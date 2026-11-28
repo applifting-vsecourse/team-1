@@ -71,6 +71,8 @@ function renderPage(options: {
   match?: () => Response
   /** The amount the preview is computed from; else the one of the row. */
   previewCents?: () => number | undefined
+  /** What a re-import has done to the rows by now. */
+  reimported?: () => Record<string, unknown>
   /** The amount a re-import gives the rows while the match request runs. */
   reimportedCents?: number
   /** The match request answers only after this promise settles. */
@@ -99,7 +101,8 @@ function renderPage(options: {
       if (reimportedCents) rows = rows.map((row) => ({ ...row, amountCents: reimportedCents }))
       return (options.matchGate ?? Promise.resolve()).then(() => response)
     }
-    return Promise.resolve(json({ transactions: rows }))
+    const transactions = rows.map((row) => ({ ...row, ...options.reimported?.() }))
+    return Promise.resolve(json({ transactions }))
   })
   const root = createRootRoute()
   const page = createRoute({
@@ -285,6 +288,39 @@ describe("manual match of an unmatched payment (US-562)", () => {
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }))
     expect(await screen.findByRole("radio")).toBeChecked()
     expect(screen.getByRole("button", { name: "Assign payment" })).toBeEnabled()
+  })
+
+  it("closes the open panel and drops the choice when the currency changes", async () => {
+    let currency = "CZK"
+    renderPage({ rows: [transaction("b1")], candidates: [two], reimported: () => ({ currency }) })
+    await userEvent.click(await screen.findByRole("button", { name: /^Assign/ }))
+    await userEvent.type(screen.getByLabelText("Find an application"), "Jana")
+    await userEvent.click((await screen.findAllByRole("radio"))[1]!)
+
+    currency = "EUR"
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Assign payment" })).toBeNull())
+    expect(screen.queryByRole("button", { name: /^Assign/ })).toBeNull()
+
+    currency = "CZK"
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    // The panel comes back empty: nothing chosen before is still chosen.
+    await screen.findByRole("button", { name: "Assign payment" })
+    expect(screen.getByLabelText("Find an application")).toHaveValue("")
+    expect(screen.queryByRole("radio")).toBeNull()
+  })
+
+  it("sends nothing when the payment of the row has no preview", async () => {
+    const withoutPreview = { ...jana, terms: [{ ...term("t1", 1, 4900), afterPayment: null }] }
+    renderPage({ rows: [transaction("b1")], candidates: [withoutPreview] })
+    await userEvent.click(await screen.findByRole("button", { name: /^Assign/ }))
+    await userEvent.type(screen.getByLabelText("Find an application"), "Jana")
+    const alert = await screen.findByRole("alert")
+    expect(within(alert).getByText("Load the preview again and check the payment.")).toBeVisible()
+    expect(screen.queryByRole("radio")).toBeNull()
+    expect(screen.getByRole("button", { name: "Assign payment" })).toBeDisabled()
   })
 
   it("does not send the old selection while the changed search is still waiting", async () => {

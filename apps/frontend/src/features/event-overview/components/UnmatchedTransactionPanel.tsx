@@ -71,9 +71,12 @@ export function UnmatchedTransactionPanel({
     ...applicationCandidatesQueryOptions(eventId, query, transaction),
     enabled: query !== "",
   })
-  // A re-import between the list and the search: the preview is not of the amount that would be sent.
+  // A re-import between the list and the search: the preview is not of the amount that would be sent,
+  // or there is none because the payment cannot be assigned any more (another currency).
   const isOutdated =
-    candidates.data !== undefined && candidates.data.previewAmountCents !== transaction.amountCents
+    candidates.data !== undefined &&
+    (candidates.data.previewAmountCents !== transaction.amountCents ||
+      candidates.data.candidates.some(({ terms }) => terms.some((term) => !term.afterPayment)))
   // Nor does the one kept after a failed refresh: the error hides the list, so nothing of it is sent.
   const found =
     query === "" || !isSettled || candidates.isError || isOutdated
@@ -159,7 +162,7 @@ export function UnmatchedTransactionPanel({
       ) : isOutdated ? (
         <ErrorState
           title={t("bankStatement.unmatchedList.previewOutdated")}
-          error={new Error(t("BANK_TRANSACTION_CHANGED", { ns: "errors" }))}
+          error={new Error(t("bankStatement.unmatchedList.previewOutdatedHint"))}
           onRetry={() => void queryClient.invalidateQueries({ queryKey: ["eventOverview"] })}
         />
       ) : found.length === 0 ? (

@@ -215,9 +215,10 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
             </TableHeader>
             <TableBody className="max-md:block">
               {data.transactions.map((row) => {
-                const isOpen = openId === row.id
                 // Only a payment in whole crowns can be assigned by hand.
                 const isAssignable = row.currency === "CZK" && row.amountCents % 100 === 0
+                // A re-import can change that under an open panel: it closes and the choice is dropped.
+                const isOpen = isAssignable && openId === row.id
                 return (
                   <Fragment key={row.id}>
                     <TableRow

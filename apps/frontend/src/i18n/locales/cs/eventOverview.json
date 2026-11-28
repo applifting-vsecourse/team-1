@@ -178,6 +178,7 @@
       "owed": "dluh {{amount}}",
       "payer": "Plátce a zpráva",
       "previewOutdated": "Platba se změnila",
+      "previewOutdatedHint": "Načtěte náhled znovu a platbu zkontrolujte.",
       "reason": "Důvod",
       "reasons": {
         "AMOUNT_NOT_WHOLE": "Částka není v celých korunách",

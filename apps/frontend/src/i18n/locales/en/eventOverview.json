@@ -178,6 +178,7 @@
       "owed": "owed {{amount}}",
       "payer": "Payer and message",
       "previewOutdated": "The payment changed",
+      "previewOutdatedHint": "Load the preview again and check the payment.",
       "reason": "Reason",
       "reasons": {
         "AMOUNT_NOT_WHOLE": "The amount is not in whole crowns",
