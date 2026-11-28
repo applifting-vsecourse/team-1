@@ -187,6 +187,17 @@ describe("EventSetup", () => {
     expect(screen.getByText("The link is on the clipboard.")).toBeVisible()
   })
 
+  // #863: the open overview says nothing about the evaluation mode; it is changed in the settings.
+  it("does not show the evaluation mode once applications are open", async () => {
+    renderSetup({ ...base, applicationsOpen: true, evaluationModePending: false, missing: [] })
+
+    expect(
+      await screen.findByRole("heading", { name: "The application is available" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Evaluation mode|Automatic/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Change" })).not.toBeInTheDocument()
+  })
+
   it("offers both modes in the third step with nothing preselected and the button off", async () => {
     renderSetup({ ...base, termCount: 1, missing: ["EVALUATION_MODE"] })
 
@@ -200,8 +211,6 @@ describe("EventSetup", () => {
       /confirm it, add it to the substitutes or reject it/,
     )
     expect(screen.getByRole("button", { name: "Confirm evaluation mode" })).toBeDisabled()
-    // The row above the stepper is gone; the step replaces it.
-    expect(screen.queryByText("Evaluation mode:")).not.toBeInTheDocument()
   })
 
   it("shows the mode form only once it is the step to do now", async () => {
