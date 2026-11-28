@@ -272,7 +272,6 @@
     "assign": "Assign",
     "assignAria": "Assign {{name}} to a room",
     "assignDescription": "Choose a room in the term {{term}}.",
-    "assignResult": "After saving, {{name}} will be in {{room}} and disappear from the unassigned.",
     "assignTitle": "Assign a participant to a room",
     "assigned": "Participant assigned to the room",
     "assignedDescription": "{{name}} · {{room}}",

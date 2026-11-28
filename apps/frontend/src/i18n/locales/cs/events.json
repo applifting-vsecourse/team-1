@@ -272,7 +272,6 @@
     "assign": "Přiřadit",
     "assignAria": "Přiřadit účastníka {{name}} do pokoje",
     "assignDescription": "Vyberte pokoj v termínu {{term}}.",
-    "assignResult": "Po uložení bude {{name}} v pokoji {{room}} a ze seznamu nepřiřazených zmizí.",
     "assignTitle": "Přiřadit účastníka do pokoje",
     "assigned": "Účastník je přiřazený do pokoje",
     "assignedDescription": "{{name}} · {{room}}",

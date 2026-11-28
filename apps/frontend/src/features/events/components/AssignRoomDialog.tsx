@@ -146,7 +146,7 @@ export function AssignRoomDialog({
             from: current ? current.name : "",
           })
         : checked.length === 0
-          ? t("roomAssignments.assignResult", { name, room: selected.name })
+          ? null
           : t(
               checked.length === 1
                 ? "roomAssignments.alsoResult"
@@ -310,7 +310,13 @@ export function AssignRoomDialog({
               />
             ) : null}
             {selected ? (
-              <div className="flex flex-col gap-1 rounded-lg bg-accent p-3 text-sm text-accent-foreground">
+              <div
+                className={cn(
+                  "flex flex-col gap-1 rounded-lg bg-accent p-3 text-sm text-accent-foreground",
+                  // The picked room line is desktop only: without a sentence the mobile box is empty.
+                  !result && !extraBedNote && "max-sm:hidden",
+                )}
+              >
                 <p className="hidden font-semibold sm:block">
                   {t("roomAssignments.pickedRoom", {
                     room: selected.name,
