@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -80,7 +81,7 @@ export function CopyProgramBlockDialog({
       <DialogContent
         aria-describedby={undefined}
         closeButtonDisabled={mutation.isPending}
-        className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:gap-4 max-sm:rounded-b-none sm:max-w-140 max-sm:[&>[data-slot=dialog-close]]:top-10"
+        className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:gap-4 max-sm:rounded-b-none sm:top-20 sm:max-h-[calc(100dvh-6rem)] sm:max-w-140 sm:translate-y-0 max-sm:[&>[data-slot=dialog-close]]:top-10"
       >
         <div
           aria-hidden
@@ -141,7 +142,7 @@ export function CopyProgramBlockDialog({
                     key={day}
                     value={day}
                   >
-                    {formatDay(day)}
+                    {formatDay(day, "short")}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -150,6 +151,7 @@ export function CopyProgramBlockDialog({
         </div>
         {conflicts.length > 0 && (
           <Alert variant="warning">
+            <TriangleAlert aria-hidden />
             <AlertTitle>
               {conflicts
                 .map((item) => t("blockCopy.conflict", { name: item.name, time: timeRange(item) }))

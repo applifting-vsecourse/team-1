@@ -140,12 +140,13 @@ test("organizer copies a block to another term and day without changing the sour
   await page.getByRole("option").last().click()
   await copy.getByRole("combobox", { name: "Target day" }).click()
   await page.getByRole("option").last().click()
-  const day = await copy.getByRole("combobox", { name: "Target day" }).innerText()
+  const targetDay = await copy.getByRole("combobox", { name: "Target day" }).innerText()
+  const date = targetDay.split(", ").at(-1)!
   await submit.click()
   await expect(copy).toBeHidden()
 
   await page.setViewportSize({ width: 360, height: 800 })
-  await expect(page.getByRole("combobox", { name: "Day", exact: true })).toHaveText(day)
+  await expect(page.getByRole("combobox", { name: "Day", exact: true })).toContainText(date)
   await page.getByRole("button", { name: `Show details of ${name} · 10:00–11:00 · Hall` }).click()
   const detail = page.getByRole("dialog", { name })
   await expect(detail.getByText("Bring a notebook")).toBeVisible()

@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
 import {
   DndContext,
   PointerSensor,
@@ -36,6 +36,7 @@ type CalendarProps = {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
   onAction?: OnBlockAction
+  copyHighlight?: { date: string; id?: string } | null
   onMove?: (block: ProgramBlock) => void
   isSaving?: boolean
 }
@@ -53,6 +54,7 @@ export function ProgramCalendar({
       onSelect={props.onSelect}
       selectedDay={day ?? selectedDay}
       onAction={props.onAction}
+      highlightedId={props.copyHighlight?.id}
       onDayChange={(day) => {
         setSelectedDay(day)
         onDayChange?.(day)
@@ -68,7 +70,14 @@ export function ProgramCalendar({
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
  * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
  */
-function ProgramTimeline({ term, onSelect, onAction, onMove, isSaving = false }: CalendarProps) {
+function ProgramTimeline({
+  term,
+  onSelect,
+  onAction,
+  onMove,
+  copyHighlight,
+  isSaving = false,
+}: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
   const { from, to } = hourRange(term.blocks)
@@ -89,6 +98,13 @@ function ProgramTimeline({ term, onSelect, onAction, onMove, isSaving = false }:
     .map((end, i) => `minmax(${((end - boundaries[i]!) * HOUR_HEIGHT) / 60}px, auto)`)
     .join(" ")
   const grid = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (copyHighlight?.id) {
+      grid.current
+        ?.querySelector('article[data-highlighted="true"]')
+        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }
+  }, [copyHighlight])
   const drag = useProgramDrag(term, days, boundaries, grid, onMove)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const conflictNames = drag.conflicts
@@ -113,7 +129,8 @@ function ProgramTimeline({ term, onSelect, onAction, onMove, isSaving = false }:
             return (
               <h2
                 key={day}
-                className="flex min-h-12 items-center gap-2 border-l px-3 text-sm"
+                data-highlighted={copyHighlight?.date === day}
+                className="flex min-h-12 items-center gap-2 border-l px-3 text-sm data-[highlighted=true]:bg-primary/20"
               >
                 <span className="font-medium">{header.weekday}</span>
                 <span className="text-muted-foreground">{header.date}</span>
@@ -164,6 +181,7 @@ function ProgramTimeline({ term, onSelect, onAction, onMove, isSaving = false }:
                   onSelect={onSelect}
                   onAction={onAction}
                   onMoveKeyDown={onMove && drag.keyDown}
+                  isHighlighted={copyHighlight?.id === item.block.id}
                   isSaving={isSaving}
                   isSource={drag.preview?.id === item.block.id}
                 />
@@ -236,6 +254,7 @@ function CalendarBlock({
   onMoveKeyDown,
   onAction,
   isSaving,
+  isHighlighted,
   isSource,
 }: {
   block: ProgramBlock
@@ -244,6 +263,7 @@ function CalendarBlock({
   onAction?: OnBlockAction
   onMoveKeyDown?: (event: KeyboardEvent<HTMLButtonElement>, block: ProgramBlock) => void
   isSaving: boolean
+  isHighlighted: boolean
   isSource?: boolean
   gridRow: string
   onSelect: (block: ProgramBlock) => void
@@ -259,7 +279,8 @@ function CalendarBlock({
     <article
       ref={setNodeRef}
       data-moving={isSource}
-      className="relative col-start-1 my-px flex min-h-11 min-w-0 flex-col rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
+      data-highlighted={isHighlighted}
+      className="group/block @container/block relative col-start-1 my-px flex min-h-11 min-w-0 flex-col rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[highlighted=true]:bg-primary/20 data-[moving=true]:opacity-40"
       style={{
         gridRow,
         marginLeft: `calc(${String((column * 100) / columns)}% + 2px)`,
@@ -291,7 +312,7 @@ function CalendarBlock({
           aria-label={t("move.label", { name: block.name })}
           aria-pressed={isSource}
           onKeyDown={(event) => onMoveKeyDown(event, block)}
-          className="absolute top-0 right-0 z-10 cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing"
+          className="absolute right-11 bottom-0 z-10 cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing @max-[88px]/block:top-0 @max-[88px]/block:right-0"
         >
           <GripVertical
             aria-hidden
@@ -300,7 +321,7 @@ function CalendarBlock({
         </Button>
       )}
       <div
-        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "min-h-11 pr-10" : ""}`}
+        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "@max-[88px]/block:min-h-11 @max-[88px]/block:pr-10" : ""}`}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
           {block.name}
@@ -317,7 +338,7 @@ function CalendarBlock({
         ) : null}
       </div>
       {onAction && (
-        <div className="relative z-10 mt-auto ml-auto min-h-11 w-fit">
+        <div className="relative z-10 mt-auto ml-auto min-h-11 w-fit group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
           <ProgramBlockMenu
             block={block}
             onAction={onAction}

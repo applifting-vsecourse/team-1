@@ -55,6 +55,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProgramBlock | null>(null)
+  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id?: string } | null>(null)
   const [copyingBlock, setCopyingBlock] = useState<ProgramBlock | null>(null)
   const [isCopying, setIsCopying] = useState(false)
   // The copy result is a snapshot; `blockIds` are the blocks the copy created, so the overlaps are
@@ -69,6 +70,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   // The copy result describes the program as it was right after the copy, so the organizer's next
   // action in the program (another term, a block, adding, another copy) dismisses it.
   const dismissCopied = () => {
+    setCopyHighlight(null)
     setCopied(null)
   }
 
@@ -266,8 +268,12 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ) : null}
       <ProgramCalendar
         key={term.termId}
+        copyHighlight={copyHighlight}
         day={agendaDay}
-        onDayChange={setAgendaDay}
+        onDayChange={(day) => {
+          setCopyHighlight(null)
+          setAgendaDay(day)
+        }}
         onAction={(action, block) => {
           dismissCopied()
           if (action === "copy") setCopyingBlock(block)
@@ -303,7 +309,26 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           block={copyingBlock}
           onClose={() => setCopyingBlock(null)}
           onCopied={async (targetId, date) => {
-            await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            const before = new Set(
+              terms.find((item) => item.termId === targetId)?.blocks.map((block) => block.id),
+            )
+            const key = programKeys.event(eventId)
+            await queryClient.invalidateQueries({ queryKey: key })
+            const after = queryClient
+              .getQueryData(eventProgramQueryOptions(eventId).queryKey)
+              ?.terms.find((item) => item.termId === targetId)
+            // A concurrent copy can produce two indistinguishable blocks. In that case highlight just the destination day.
+            const matches = after?.blocks.filter(
+              (item) =>
+                !before.has(item.id) &&
+                item.date === date &&
+                item.name === copyingBlock.name &&
+                item.startTime === copyingBlock.startTime &&
+                item.endTime === copyingBlock.endTime &&
+                item.place === copyingBlock.place &&
+                item.description === copyingBlock.description,
+            )
+            setCopyHighlight({ date, id: matches?.length === 1 ? matches[0]?.id : undefined })
             setTermId(targetId)
             setAgendaDay(date)
             setCopyingBlock(null)

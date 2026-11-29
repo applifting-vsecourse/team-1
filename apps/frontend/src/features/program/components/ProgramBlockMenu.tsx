@@ -34,7 +34,10 @@ export function ProgramBlockMenu({
           <Ellipsis />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent
+        align="end"
+        className="w-50 [&_[role=menuitem]]:min-h-10"
+      >
         <DropdownMenuItem onSelect={() => onAction("edit", block)}>
           {t("editTitle")}
         </DropdownMenuItem>
