@@ -196,6 +196,13 @@ describe("PaymentsOverviewPage", () => {
     expect(screen.queryByText("Petr Černý")).not.toBeInTheDocument()
     await user.click(sheet.getByRole("button", { name: "Close filters" }))
     expect(await screen.findByRole("button", { name: "Filters (1)" })).toBeInTheDocument()
+    // The applied filter is a removable chip under the search.
+    const chips = screen.getByRole("group", { name: "Active filters" })
+    expect(chips).toHaveClass("lg:hidden")
+    await user.click(within(chips).getByRole("button", { name: "Remove filter: With debt" }))
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "Active filters" })).not.toBeInTheDocument()
+    expect(screen.getByText("Petr Černý")).toBeInTheDocument()
   })
 
   it("shows only still-indebted participants when filtering sent reminders", async () => {

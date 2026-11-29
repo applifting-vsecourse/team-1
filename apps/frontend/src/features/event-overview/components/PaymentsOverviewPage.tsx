@@ -159,7 +159,32 @@ export function PaymentsOverviewPage({
       onSelect: () => showOnly("ALL", "SENT"),
     },
   ]
-  const filterCount = [termId, status, reminder].filter((value) => value !== "ALL").length
+  // Below lg what is applied shows as removable chips under the search (DESIGN.md, list filters on a phone).
+  const selectedTerm = terms.find((term) => term.id === termId)
+  const chips = [
+    ...(selectedTerm
+      ? [{ key: "term", name: termTitle(selectedTerm), clear: () => setTermId("ALL") }]
+      : []),
+    ...(status === "ALL"
+      ? []
+      : [
+          {
+            key: "status",
+            name: t(`paymentsOverview.statuses.${status}`),
+            clear: () => setStatus("ALL"),
+          },
+        ]),
+    ...(reminder === "ALL"
+      ? []
+      : [
+          {
+            key: "reminder",
+            name: t(`paymentsOverview.reminders.${reminder}`),
+            clear: () => setReminder("ALL"),
+          },
+        ]),
+  ]
+  const filterCount = chips.length
   // The term, status and reminder filters: in the toolbar from lg (the name is the field's prefix),
   // in the bottom sheet below lg (the name is a label above the field).
   const filterFields = (isSheet: boolean) => {
@@ -404,6 +429,30 @@ export function PaymentsOverviewPage({
             {filterFields(true)}
           </SheetContent>
         </Sheet>
+        {chips.length > 0 ? (
+          <div
+            className="flex basis-full flex-wrap gap-2 lg:hidden"
+            role="group"
+            aria-label={t("applications.activeFilters")}
+          >
+            {chips.map((chip) => (
+              <Button
+                key={chip.key}
+                variant="outline"
+                size="lg"
+                className="h-auto min-h-11 max-w-full"
+                aria-label={t("applications.removeFilter", { filter: chip.name })}
+                onClick={chip.clear}
+              >
+                <span className="min-w-0 text-left break-words whitespace-normal">{chip.name}</span>
+                <X
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
+              </Button>
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p aria-live="polite">
