@@ -65,6 +65,8 @@
     "title": "Copy program"
   },
   "copyDay": {
+    "blockCount_few": "{{count}} blocks",
+    "blockCount_many": "{{count}} blocks",
     "blockCount_one": "{{count}} block",
     "blockCount_other": "{{count}} blocks",
     "cancel": "Cancel",
@@ -73,6 +75,8 @@
     "menuLabel": "Actions for {{date}}",
     "open": "Copy day",
     "overlapHint": "You can still copy the program.",
+    "overlaps_few": "{{count}} blocks overlap existing blocks.",
+    "overlaps_many": "{{count}} blocks overlap existing blocks.",
     "overlaps_one": "{{count}} block overlaps an existing block.",
     "overlaps_other": "{{count}} blocks overlap existing blocks.",
     "source": "Source",
