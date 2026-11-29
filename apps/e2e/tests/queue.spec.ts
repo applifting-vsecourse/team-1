@@ -104,7 +104,7 @@ async function previewAndEvaluate(page: Page, applicants: string[]) {
   await expect(page.getByRole("button", { name: "Move to waitlist", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Evaluate", exact: true }).click()
   const preview = page.getByRole("dialog")
-  await expect(preview.getByText("Will be confirmed")).toBeVisible()
+  await expect(preview.getByText("Will be confirmed", { exact: true })).toBeVisible()
   for (const applicant of applicants) await expect(preview.getByText(applicant)).toBeVisible()
 
   await preview.getByRole("button", { name: "Cancel", exact: true }).click()
@@ -114,7 +114,7 @@ async function previewAndEvaluate(page: Page, applicants: string[]) {
     ).toBeChecked()
   }
   await page.getByRole("button", { name: "Evaluate", exact: true }).click()
-  await expect(preview.getByText("Will be confirmed")).toBeVisible()
+  await expect(preview.getByText("Will be confirmed", { exact: true })).toBeVisible()
   await preview.getByRole("button", { name: "Evaluate", exact: true }).click()
   const noun = applicants.length === 1 ? "application" : "applications"
   await expect(page.getByText(`${applicants.length} ${noun} evaluated`)).toBeVisible()
