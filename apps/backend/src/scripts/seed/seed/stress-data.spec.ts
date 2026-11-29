@@ -1,0 +1,87 @@
+import { PrismaService } from "@/core/prisma/prisma.service"
+import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
+import { mockDeep } from "jest-mock-extended"
+import { seedStressData } from "./stress-data"
+import { BIG, bigTerms } from "./stress/big-event"
+import { buildEvent } from "./stress/builder"
+
+describe("seedStressData", () => {
+  const betterAuth = mockDeep<BetterAuth>()
+
+  beforeEach(() => jest.spyOn(console, "log").mockImplementation(() => undefined))
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([
+    ["under NODE_ENV=test, even when switched on", "test", true],
+    ["locally without the switch", "development", false],
+    ["without NODE_ENV and without the switch", undefined, false],
+  ])("does not touch the database %s", async (_case, nodeEnv, stressDataEnabled) => {
+    const prisma = mockDeep<PrismaService>()
+
+    await seedStressData(prisma, { nodeEnv, stressDataEnabled }, betterAuth)
+
+    expect(prisma.event.count).not.toHaveBeenCalled()
+    expect(prisma.organizationMember.count).not.toHaveBeenCalled()
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["the marker event exists", 1, 0],
+    ["the stress organizer already has an organization", 0, 1],
+  ])("skips when %s", async (_case, events, memberships) => {
+    const prisma = mockDeep<PrismaService>()
+    prisma.event.count.mockResolvedValue(events)
+    prisma.organizationMember.count.mockResolvedValue(memberships)
+
+    await seedStressData(prisma, { nodeEnv: undefined, stressDataEnabled: true }, betterAuth)
+
+    expect(prisma.user.findUnique).not.toHaveBeenCalled()
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+    expect(console.log).toHaveBeenCalledWith("Stress data already present — skipping.")
+  })
+})
+
+// The expiry job cancels, and e-mails, everyone waitlisted in a term that has started.
+describe("stress data waitlist", () => {
+  it("keeps every term of the big event but the past one far in the future", () => {
+    const starts = bigTerms(100)
+      .filter((_, index) => index !== BIG.past)
+      .map((term) => term.startsOn)
+
+    expect(starts.every((startsOn) => startsOn >= "2028-01-01")).toBe(true)
+  })
+
+  it("seeds nobody as waitlisted in a term that has started", async () => {
+    const prisma = mockDeep<PrismaService>()
+    prisma.event.create.mockResolvedValue({ id: "event" } as never)
+    const full = { name: null, priceCzk: 100, rooms: [] }
+
+    await buildEvent(prisma, {
+      organizationId: "organization",
+      recordedById: "organizer",
+      publicToken: "stress-test",
+      name: "Event",
+      evaluationMode: "AUTOMATIC",
+      terms: [
+        { ...full, startsOn: "2020-01-01", endsOn: "2020-01-02" },
+        { ...full, startsOn: "2999-01-01", endsOn: "2999-01-02" },
+      ],
+      applicants: [
+        {
+          firstName: "Jana",
+          lastName: "Nováková",
+          birthDate: "2000-01-01",
+          gender: "FEMALE",
+          email: "stress-a@example.com",
+          termIndexes: [0, 1],
+        },
+      ],
+    })
+
+    const [call] = prisma.applicationTerm.createMany.mock.calls
+    expect(call[0]?.data).toEqual([
+      expect.objectContaining({ status: "CANCELLED" }),
+      expect.objectContaining({ status: "WAITLISTED" }),
+    ])
+  })
+})

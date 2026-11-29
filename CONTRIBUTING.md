@@ -148,6 +148,30 @@ Akce pro Sprint Demo (organizace Letní kemp z. s., vidí je `organizator@exampl
 
 V „Letním kempu 2027 – demo“ je jedno odeslání se dvěma účastníky pod `rodina.vesela@example.com`, každý čtvrtý zaplatil celé, každý čtvrtý polovinu a jedna přihláška má přeplatek 500 Kč.
 
+#### Stress data (#907)
+
+Na stagingu přidává seed navíc extrémní data z #531 pod dvěma samostatnými účty. Ostatní účty je nevidí a v katalogu nejsou.
+
+| E-mail                           | Heslo             | Typ         | Co vidí                                                                               |
+| -------------------------------- | ----------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `stress-organizator@example.com` | `password-stress` | organizátor | „Togena stres test“: 57 akcí, asi 2 000 přihlášek                                     |
+| `stress-ucastnik@example.com`    | `password-stress` | účastník    | 91 přihlášek, jedna z nich do všech 100 termínů velké akce, 15 žádostí organizátorovi |
+
+- **Velká akce** (`/apply/stress-velka-akce`): 100 termínů, 1 500 přihlášek, termín se 300 pokoji, přes 3 000 plateb, pořadník 315 náhradníků, dlouhé texty a neobvyklé znaky.
+- **Ostatní:** ruční vyhodnocování s frontou K vyhodnocení (`/apply/stress-rucni-vyhodnocovani`), hraniční akce (bez termínů, bez pokojů, 999 termínů…) a 45 dalších akcí. Všechny odkazy začínají `stress-`.
+- **Lokálně:** `pnpm dev` je nevytváří. Spusť `pnpm backend seed:stress` (databáze musí být migrovaná). Pod `NODE_ENV=test` se nevytvoří nikdy.
+- **Opakované spuštění** data přeskočí. Vzniká všechno, nebo nic (jedna transakce).
+- **Smazání** (lokálně i v Admineru na stagingu), v tomto pořadí:
+
+  ```sql
+  DELETE FROM organization WHERE id IN (SELECT "organizationId" FROM event WHERE "publicToken" = 'stress-velka-akce');
+  DELETE FROM "user" WHERE email IN ('stress-organizator@example.com', 'stress-ucastnik@example.com');
+  ```
+
+  Na stagingu se po dalším startu vytvoří znovu (`STRESS_DATA_ENABLED=true` v `deploy.yml`).
+
+- **E-maily:** seed žádné neposílá. Akce v aplikaci nad stress daty (zrušení termínu, potvrzení, platba…) je ale na adresy `@example.com` posílat zkusí a Resend na stagingu je nedoručí; hromadné akce spotřebují jeho limit. Náhradníci jsou jen v termínech od roku 2028; od začátku takového termínu je aplikace zruší a pošle jim e-mail, do té doby data smaž.
+
 Porty jsou zafixované: API přijímá požadavky jen z přesného originu frontendu, takže posunutý port se projeví jako CORS chyba.
 
 E-maily se lokálně vypisují do terminálu backendu.
