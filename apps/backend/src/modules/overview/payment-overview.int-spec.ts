@@ -152,7 +152,7 @@ describe("payment overview API", () => {
         status: string
         amountCzk: number
         variableSymbol: string
-      summaryVariableSymbol: string
+        summaryVariableSymbol: string
       }[]
     }
     const forApplication = async () =>
