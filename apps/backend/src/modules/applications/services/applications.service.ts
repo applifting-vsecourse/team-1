@@ -194,54 +194,60 @@ export class ApplicationsService {
     }
 
     const email = input.email.trim().toLowerCase()
-    // One submission per event at a time: the duplicate check and the account
-    // creation below are outside the event lock of `saveEvaluated`, so without
-    // this two identical requests with new e-mails would both create an account
-    // before one of them is rejected (US-23). Single backend instance only —
-    // the check under the event lock stays as the guard for the data itself.
-    const { account, applications, saved } = await this.eventLocks.run(event.id, async () => {
-      // Before the account is created: a rejected duplicate must leave nothing behind.
-      await this.repository.assertNoDuplicate(event.id, input.participants, locale)
+    const { mustSetPassword, applications, saved } = await this.eventLocks.run(
+      event.id,
+      async () => {
+        // Before the account is created: a rejected duplicate must leave nothing behind.
+        await this.repository.assertNoDuplicate(event.id, input.participants, locale)
 
-      // Own connection, so it runs before the evaluation transaction starts.
-      const first = input.participants[0]
-      const account = await this.accounts.ensureAccount({
-        email: input.email,
-        name: `${first.firstName} ${first.lastName}`,
-      })
+        const first = input.participants[0]
+        let userId: string | undefined
+        let mustSetPassword = false
+        // Resolve at most once, after the selected terms pass validation under the event lock.
+        const resolveUserId = async () => {
+          if (userId) return userId
+          const account = await this.accounts.ensureAccount({
+            email: input.email,
+            name: `${first.firstName} ${first.lastName}`,
+          })
+          userId = account.userId
+          mustSetPassword = account.mustSetPassword
+          return userId
+        }
 
-      const consentAt = new Date()
-      const applications: NewApplication[] = input.participants.map((participant) => ({
-        ...participant,
-        pronouns: normalizePronouns(participant.pronouns),
-        ...normalizeAccommodation(
-          participant.individualAccommodation,
-          participant.accommodationRequest,
-        ),
-        email,
-        locale,
-        userId: account.userId,
-        consentAt,
-        accessToken: generateToken(),
-      }))
+        const consentAt = new Date()
+        const applications: ApplicationToSave[] = input.participants.map((participant) => ({
+          ...participant,
+          pronouns: normalizePronouns(participant.pronouns),
+          ...normalizeAccommodation(
+            participant.individualAccommodation,
+            participant.accommodationRequest,
+          ),
+          email,
+          locale,
+          userId: resolveUserId,
+          consentAt,
+          accessToken: generateToken(),
+        }))
 
-      const saved = await this.repository.saveEvaluated(event, applications, (snapshot, mode) =>
-        evaluateSubmission(
-          applications.map((application) => ({
-            gender: application.gender,
-            terms: application.termIds.map((termId) => ({
-              termId,
-              priceCzk: priceByTerm.get(termId) as number,
+        const saved = await this.repository.saveEvaluated(event, applications, (snapshot, mode) =>
+          evaluateSubmission(
+            applications.map((application) => ({
+              gender: application.gender,
+              terms: application.termIds.map((termId) => ({
+                termId,
+                priceCzk: priceByTerm.get(termId) as number,
+              })),
             })),
-          })),
-          snapshot,
-          mode,
-        ),
-      )
-      return { account, applications, saved }
-    })
+            snapshot,
+            mode,
+          ),
+        )
+        return { mustSetPassword, applications, saved }
+      },
+    )
 
-    await this.sendConfirmation(event, email, locale, account.mustSetPassword, applications, saved)
+    await this.sendConfirmation(event, email, locale, mustSetPassword, applications, saved)
     return saved
   }
 

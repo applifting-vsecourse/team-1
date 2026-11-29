@@ -59,7 +59,12 @@ describe("ApplicationsService", () => {
     service = new ApplicationsService(repository, accounts, mailer, access)
     repository.findEventForSubmission.mockResolvedValue(event)
     accounts.ensureAccount.mockResolvedValue({ userId: "u1", isNew: true, mustSetPassword: true })
-    repository.saveEvaluated.mockResolvedValue([savedApplication])
+    repository.saveEvaluated.mockImplementation(async (_event, applications) => {
+      for (const application of applications) {
+        if (typeof application.userId === "function") await application.userId()
+      }
+      return [savedApplication]
+    })
   })
 
   it("sends the ordinary confirmation and access e-mail after an organizer adds an application", async () => {

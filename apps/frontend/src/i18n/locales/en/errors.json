@@ -67,6 +67,7 @@
   "TERM_ENDED": "This term is already over, so it can no longer take applications.",
   "TERM_END_BEFORE_START": "Enter an end date that is not before the start date.",
   "TERM_LIMIT_REACHED": "The event already has the maximum number of terms (999).",
+  "TERM_STARTED": "This term has already started and registration is closed.",
   "TOO_MANY_REQUESTS": "Too many attempts in a short time. Wait a moment and try again.",
   "TRANSPORT_AFTER_TERM_END": "The departure can't be after the term ends ({{endsOn}}).",
   "TRANSPORT_EDIT_CLOSED": "The transport can no longer be changed: the term is over.",

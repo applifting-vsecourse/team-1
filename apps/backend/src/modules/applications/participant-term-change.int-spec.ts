@@ -117,6 +117,58 @@ describe("participant changes before cancellation starts (integration)", () => {
     await prisma?.$disconnect()
   })
 
+  it("rejects a started destination both directly and through a change request", async () => {
+    const original = await prisma.term.findUniqueOrThrow({ where: { id: secondId } })
+    const today = todayInPrague(new Date())
+    try {
+      await prisma.term.update({ where: { id: secondId }, data: { startsOn: today } })
+      const response = await options()
+      const body = await response.json()
+      expect(body.terms).toContainEqual(expect.objectContaining({ id: firstId, selected: true }))
+      expect(body.terms).not.toContainEqual(expect.objectContaining({ id: secondId }))
+      const direct = await change([secondId])
+      expect(direct.status).toBe(409)
+      expect(await direct.json()).toMatchObject({ code: "TERM_STARTED" })
+
+      await prisma.event.update({ where: { id: eventId }, data: { cancellationStartsOn: today } })
+      const requested = await fetch(
+        api(`/participant/applications/${applicationId}/change-requests`),
+        {
+          method: "POST",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({ termIds: [secondId] }),
+        },
+      )
+      expect(requested.status).toBe(409)
+      expect(await requested.json()).toMatchObject({ code: "TERM_STARTED" })
+      await prisma.term.update({ where: { id: secondId }, data: { startsOn: original.startsOn } })
+      const pending = await fetch(
+        api(`/participant/applications/${applicationId}/change-requests`),
+        {
+          method: "POST",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({ termIds: [secondId] }),
+        },
+      )
+      expect(pending.status).toBe(201)
+      const request = await pending.json()
+      await prisma.term.update({ where: { id: secondId }, data: { startsOn: today } })
+      const approval = await fetch(
+        api(`/organizer/events/${eventId}/change-requests/${request.id}/approve`),
+        { method: "PATCH", headers: { Cookie: organizerCookie } },
+      )
+      expect(approval.status).toBe(409)
+      expect(await approval.json()).toMatchObject({ code: "TERM_STARTED" })
+      await prisma.changeRequest.delete({ where: { id: request.id } })
+      expect(
+        await prisma.applicationTerm.count({ where: { applicationId, termId: secondId } }),
+      ).toBe(0)
+    } finally {
+      await prisma.event.update({ where: { id: eventId }, data: { cancellationStartsOn: null } })
+      await prisma.term.update({ where: { id: secondId }, data: { startsOn: original.startsOn } })
+    }
+  })
+
   it("without a date immediately replaces terms, records the cancellation and keeps the payment", async () => {
     expect(await (await options()).json()).toMatchObject({
       canChangeImmediately: true,

@@ -6,6 +6,8 @@ import {
   selectionPriceCzk,
 } from "@/modules/applications/domain/change-request"
 import { participantChangeAllowed } from "@/modules/applications/domain/participant-term-change"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { HealthDecision } from "@/modules/health/domain/health"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { AppException } from "@/shared/errors/app.exception"
@@ -85,7 +87,7 @@ export class ChangeRequestRepository {
           organizationId: application.organizationId,
           cancelledAt: null,
         },
-        select: { id: true, _count: { select: { rooms: true } } },
+        select: { id: true, startsOn: true, endsOn: true, _count: { select: { rooms: true } } },
       })
       if (
         requestedTermIds.some((id) => cancelled.has(id)) ||
@@ -93,6 +95,10 @@ export class ChangeRequestRepository {
         offered.some((term) => term._count.rooms === 0)
       ) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+      const today = todayInPrague(new Date())
+      if (offered.some((term) => !termAcceptsSelection(term, today, false))) {
+        throw new AppException(HttpStatus.CONFLICT, "TERM_STARTED")
       }
       const pending = await tx.changeRequest.findFirst({
         where: { applicationId, status: "PENDING", kind: "TERMS" },
