@@ -154,9 +154,9 @@ describe("PaymentsOverviewPage", () => {
     expect(row).toHaveTextContent("VS 23001")
     expect(row).toHaveTextContent("Partly paid")
     expect(row).toHaveTextContent(/2,900/)
-    // Tonal badges like Přihlášky; „Past due“ is the one red badge, on desktop too.
-    expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-warning-bg")
-    expect(within(row).getByText("Past due")).toHaveClass("bg-status-error-bg")
+    // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
+    expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
+    expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
     expect(row).toHaveTextContent("Reminders: 1 · last")
     expect(screen.getByRole("columnheader", { name: "Participant" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()

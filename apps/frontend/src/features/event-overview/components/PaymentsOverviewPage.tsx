@@ -548,8 +548,8 @@ function PaymentEntries({
 
 const STATUS_BADGE = {
   PAID: "success",
-  PARTIALLY_PAID: "warning",
-  UNPAID: "secondary",
+  PARTIALLY_PAID: "attention",
+  UNPAID: "critical",
 } as const
 
 function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
@@ -587,10 +587,10 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
         </span>
       </TableCell>
       <TableCell className="flex flex-wrap gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4">
-        {/* Tonal like the payment badge in Přihlášky; the only red one is „overdue“ (F7). */}
+        {/* Like the payment badge in Přihlášky: unpaid and overdue a full red, partly paid a full amber. */}
         <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
         {entry.overdue ? (
-          <Badge variant="danger">{t("paymentsOverview.statuses.OVERDUE")}</Badge>
+          <Badge variant="critical">{t("paymentsOverview.statuses.OVERDUE")}</Badge>
         ) : null}
       </TableCell>
       <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-right md:text-sm">

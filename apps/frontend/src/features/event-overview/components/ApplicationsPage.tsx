@@ -826,12 +826,16 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
   return (
     <Badge
       variant={
+        // Unpaid and partly paid are critical: a full red / amber fill (user decision 2026-11-29).
         application.paymentStatus === "PAID"
           ? "success"
-          : application.paymentStatus === "PARTIALLY_PAID" ||
-              application.paymentStatus === "OVERPAID"
-            ? "warning"
-            : "secondary"
+          : application.paymentStatus === "UNPAID"
+            ? "critical"
+            : application.paymentStatus === "PARTIALLY_PAID"
+              ? "attention"
+              : application.paymentStatus === "OVERPAID"
+                ? "warning"
+                : "secondary"
       }
     >
       {t(`applications.${labels[application.paymentStatus]}`)}
