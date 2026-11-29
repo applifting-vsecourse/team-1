@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { ROUTES } from "@/app/routes"
@@ -44,14 +45,18 @@ export function LogoSymbol({ className, fraction }: { className?: string; fracti
 export function Logo({
   to = ROUTES.home,
   isSmall = false,
+  onClick,
 }: {
   to?: string
+  /** `preventDefault` stops the navigation, e.g. to sign out first. */
+  onClick?: MouseEventHandler<HTMLAnchorElement>
   /** The small lockup at every width (the footer); by default it grows from `md`. */
   isSmall?: boolean
 }) {
   return (
     <Link
       to={to}
+      onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 text-lg leading-none font-semibold tracking-tight",
         !isSmall && "md:gap-2.5 md:text-3xl",
