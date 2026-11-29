@@ -196,10 +196,12 @@ describe("ApplicationsPage", () => {
       const views = await screen.findByRole("radiogroup", { name: "Application views" })
       const add = screen.getByRole("link", { name: "Add application" })
       // The segment sits in its sideways scroll strip, which shares the toolbar row with the actions (F6).
+      // Below lg the four views don't fit a phone: a two-column grid instead of the strip.
       const strip = views.parentElement!
       expect(strip).toHaveClass("overflow-x-auto")
-      const actions = add.parentElement!
-      expect(actions).toHaveClass("justify-end", "lg:ml-auto")
+      expect(views).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
+      const actions = add.parentElement!.parentElement!
+      expect(actions).toHaveClass("lg:justify-end", "lg:ml-auto")
       expect(strip.parentElement).toBe(actions.parentElement)
       expect(strip.parentElement).toHaveClass("lg:flex-row")
       expect(screen.getByRole("heading", { level: 2, name: "Applications" })).toHaveClass("sr-only")

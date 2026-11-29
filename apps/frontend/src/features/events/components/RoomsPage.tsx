@@ -179,6 +179,7 @@ export function RoomsPage({
     <div className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
+          isGrid
           aria-label={t("roomOverview.views")}
           value={view}
           onValueChange={(next) => {

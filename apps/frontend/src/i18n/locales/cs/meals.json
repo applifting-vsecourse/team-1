@@ -31,6 +31,7 @@
     "departureColumn": "Odjezd",
     "description": "{{event}} · Stravování",
     "diet": "Strava",
+    "groupBy": "Seskupit",
     "nameColumn": "Jméno",
     "notes": "Alergie a poznámky",
     "optionColumn": "Strava",
@@ -46,6 +47,7 @@
     "setUpOptions": "Nastavit varianty stravy",
     "specialRequestsTitle": "Speciální požadavky",
     "staysTitle": "Příjezdy a odjezdy",
+    "summaryView": "Souhrn pro kuchyni",
     "termLabel": "Termín",
     "title": "Stravování",
     "viewLabel": "Zobrazení"

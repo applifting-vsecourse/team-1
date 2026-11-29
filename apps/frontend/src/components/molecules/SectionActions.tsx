@@ -14,10 +14,13 @@ import { cn } from "@/lib/utils"
 export const sectionMenuItemClassName = "min-h-11 px-3 text-base"
 
 // Figma (Design system v2): F6 · Panel sekce akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126549 (menu ⋯ na mobilu 27926-126864)
+// Phone row (2026-11-29): https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27923-126659
 /**
  * The actions at the end of an event section's toolbar: secondary (outline) first, the one primary
- * last. Below `lg` the secondary actions move into a „⋯“ menu next to the primary (`menu` holds the
- * same actions as `DropdownMenuItem`s); a section without a primary keeps its secondary in sight.
+ * last. Below `lg` the actions span the row: the primary grows and the secondary actions move into a
+ * „⋯“ menu at the end of the row (`menu` holds the same actions as `DropdownMenuItem`s), like the
+ * filter icon after the search; a section without a primary keeps its secondary in sight, sharing
+ * the row.
  */
 export function SectionActions({
   primary,
@@ -33,10 +36,23 @@ export function SectionActions({
   const { t } = useTranslation("common")
   const hasMenu = Boolean(primary && secondary && menu)
   return (
-    <div className={cn("flex items-center justify-end gap-2 lg:ml-auto print:hidden", className)}>
+    <div
+      className={cn(
+        "flex w-full items-center gap-2 lg:ml-auto lg:w-auto lg:justify-end print:hidden",
+        className,
+      )}
+    >
       {secondary ? (
-        <div className={cn("flex items-center gap-2", hasMenu && "max-lg:hidden")}>{secondary}</div>
+        <div
+          className={cn(
+            "flex items-center gap-2 max-lg:flex-1 max-lg:*:flex-1",
+            hasMenu && "max-lg:hidden",
+          )}
+        >
+          {secondary}
+        </div>
       ) : null}
+      {primary ? <div className="flex max-lg:flex-1 max-lg:*:w-full">{primary}</div> : null}
       {hasMenu ? (
         // Not modal: an item may open a dialog, which a modal menu would leave without pointer events.
         <DropdownMenu modal={false}>
@@ -44,7 +60,7 @@ export function SectionActions({
             <Button
               variant="outline"
               size="icon-lg"
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
               aria-label={t("sectionActions.more")}
             >
               <Ellipsis aria-hidden />
@@ -58,7 +74,6 @@ export function SectionActions({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-      {primary}
     </div>
   )
 }
