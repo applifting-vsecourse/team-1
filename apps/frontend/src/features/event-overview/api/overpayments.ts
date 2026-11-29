@@ -14,6 +14,7 @@ const overpaymentSchema = z.object({
   endsOn: z.string(),
   status: z.enum(["CONFIRMED", "WAITLISTED", "TO_EVALUATE", "CANCELLED", "ARCHIVED"]),
   variableSymbol: z.string(),
+  summaryVariableSymbol: z.string(),
   amountCzk: z.number().int().positive(),
 })
 

@@ -46,6 +46,7 @@ export function outstandingOverpayments(terms: OutstandingOverpaymentTerm[]) {
       {
         ...term,
         variableSymbol: variableSymbol(term.applicationNumber, termNumber),
+        summaryVariableSymbol: variableSymbol(term.applicationNumber),
         amountCzk,
       },
     ]

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Search } from "lucide-react"
@@ -47,6 +47,7 @@ import {
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { paymentSearch } from "@/features/event-overview/lib/payment-search"
 
 const ALL_TERMS = "all"
 
@@ -54,8 +55,6 @@ type TermOption = { id: string; name: string | null; startsOn: string; endsOn: s
 
 const rowKey = (entry: Pick<Overpayment, "applicationId" | "termId">) =>
   `${entry.applicationId}:${entry.termId}`
-
-const normalizeSearch = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 
 // Figma (Design system v2): #371 Přehled nevrácených přeplatků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23402-93403 (360 px: 23402-93706)
 // Figma (Design system v2): #371 Po částečné vratce 23402-93907 (360 px: 23402-94218), po úplné 23402-94427 (360 px: 23402-94721), prázdný stav 23402-94910 (360 px: 23402-95075)
@@ -87,24 +86,13 @@ export function OverpaymentsPage({
       })
     }
   }
-  const words = normalizeSearch(search.trim()).split(/\s+/).filter(Boolean)
-  const exactSymbols = new Set(
-    words.filter((word) => entries.some((entry) => entry.variableSymbol === word)),
-  )
+  const searchFilter = paymentSearch(search, entries)
   const matches = entries.filter(
-    (entry) =>
-      (termId === ALL_TERMS || entry.termId === termId) &&
-      words.every((word) =>
-        exactSymbols.has(word)
-          ? entry.variableSymbol === word
-          : normalizeSearch(
-              `${entry.firstName} ${entry.lastName} ${entry.variableSymbol}`,
-            ).includes(word),
-      ),
+    (entry) => (termId === ALL_TERMS || entry.termId === termId) && searchFilter.matches(entry),
   )
   const total = entries.reduce((sum, entry) => sum + entry.amountCzk, 0)
   const selected = matches.reduce((sum, entry) => sum + entry.amountCzk, 0)
-  const isFiltered = words.length > 0 || termId !== ALL_TERMS
+  const isFiltered = searchFilter.hasSearch || termId !== ALL_TERMS
   const pagination = usePagination(matches, JSON.stringify([search, termId, pageSize]), pageSize)
   const { pageItems } = pagination
   const openRefund = (entry: Overpayment) => {
@@ -217,7 +205,7 @@ export function OverpaymentsPage({
           ) : null}
           {matches.length > 0 ? (
             <>
-              <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
+              <div className="hidden overflow-hidden rounded-lg border border-border-strong bg-card md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -352,6 +340,7 @@ export function OverpaymentsPage({
         <RefundEditor
           entry={editor}
           onClose={() => setEditor(null)}
+          onStale={query.refetch}
           onRecorded={(type, termId) => {
             if (type === "refund" && termId) {
               notify.success(t("overpayments.refundRecorded"))
@@ -419,10 +408,12 @@ function StatusBadge({ status }: { status: Overpayment["status"] }) {
 function RefundEditor({
   entry,
   onClose,
+  onStale,
   onRecorded,
 }: {
   entry: Overpayment
   onClose: () => void
+  onStale: () => void
   onRecorded: (type: RecordType, termId?: string) => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -431,13 +422,13 @@ function RefundEditor({
   // later refetches update the limit, including when the refund removes the overpayment.
   const [initialData, setInitialData] = useState<PaymentApplication | null>(null)
   const term = query.data?.terms.find((item) => item.termId === entry.termId)
-  if (
-    !initialData &&
-    query.isFetchedAfterMount &&
-    query.isSuccess &&
-    term &&
-    term.refundableCzk > 0
-  ) {
+  const hasRefundableAmount = (term?.refundableCzk ?? 0) > 0
+  const isFresh = query.isFetchedAfterMount && !query.isFetching && query.isSuccess
+  const isStale = !initialData && isFresh && !hasRefundableAmount
+  useEffect(() => {
+    if (isStale) onStale()
+  }, [isStale, onStale])
+  if (!initialData && isFresh && hasRefundableAmount) {
     setInitialData(query.data)
   }
   if (initialData) {
@@ -469,7 +460,7 @@ function RefundEditor({
             onRetry={() => void query.refetch()}
           />
         ) : (
-          <p>{t("payment.refundUnavailableHint")}</p>
+          <p>{t("overpayments.refundNoLongerAvailable")}</p>
         )}
       </DialogContent>
     </Dialog>

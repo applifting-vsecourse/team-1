@@ -152,6 +152,7 @@ describe("payment overview API", () => {
         status: string
         amountCzk: number
         variableSymbol: string
+      summaryVariableSymbol: string
       }[]
     }
     const forApplication = async () =>
@@ -176,6 +177,7 @@ describe("payment overview API", () => {
         status: "CANCELLED",
         amountCzk: 700,
         variableSymbol: variableSymbol(application.number, first.term.number),
+        summaryVariableSymbol: variableSymbol(application.number),
       }),
     ])
     const cancelledPaymentId = randomUUID()

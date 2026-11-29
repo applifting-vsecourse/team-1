@@ -561,6 +561,7 @@
     "participant": "Účastník",
     "perPage": "{{size}} na stránku",
     "refund": "Zapsat vratku",
+    "refundNoLongerAvailable": "U tohoto termínu už není evidován přeplatek.",
     "refundRecorded": "Vratka zapsána",
     "remaining": "Zbývající přeplatek",
     "search": "Hledat jméno nebo VS",

@@ -38,13 +38,10 @@ import {
   paymentOverviewQueryOptions,
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
+import { paymentSearch } from "@/features/event-overview/lib/payment-search"
 
 type StatusFilter = "ALL" | "DEBT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE"
 type ReminderFilter = "ALL" | "SENT" | "NOT_SENT"
-
-function searchText(text: string) {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-}
 
 function matches(entry: PaymentOverviewEntry, status: StatusFilter, reminder: ReminderFilter) {
   const isPaymentMatch =
@@ -90,31 +87,13 @@ export function PaymentsOverviewPage({
     )
   }
 
-  const words = searchText(search).trim().split(/\s+/).filter(Boolean)
-  const exactSymbols = new Set(
-    words.filter(
-      (word) =>
-        /^\d+$/.test(word) &&
-        data.entries.some(
-          (entry) => entry.variableSymbol === word || entry.summaryVariableSymbol === word,
-        ),
-    ),
+  const searchFilter = paymentSearch(search, data.entries)
+  const entries = data.entries.filter(
+    (entry) =>
+      matches(entry, status, reminder) &&
+      (termId === "ALL" || entry.termId === termId) &&
+      searchFilter.matches(entry),
   )
-  const entries = data.entries.filter((entry) => {
-    if (!matches(entry, status, reminder) || (termId !== "ALL" && entry.termId !== termId)) {
-      return false
-    }
-    const text = searchText(
-      [entry.firstName, entry.lastName, entry.variableSymbol, entry.summaryVariableSymbol].join(
-        " ",
-      ),
-    )
-    return words.every((word) =>
-      exactSymbols.has(word)
-        ? entry.variableSymbol === word || entry.summaryVariableSymbol === word
-        : text.includes(word),
-    )
-  })
   const selectionDebt = entries.reduce((sum, entry) => sum + entry.payableCzk, 0)
   const isFiltered = search !== "" || termId !== "ALL" || status !== "ALL" || reminder !== "ALL"
   // A tile is a shortcut to the same selection through the existing filters.

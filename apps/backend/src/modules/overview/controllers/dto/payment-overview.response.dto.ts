@@ -75,5 +75,6 @@ export class OutstandingOverpaymentDto {
   @ApiProperty({ enum: ["CONFIRMED", "WAITLISTED", "TO_EVALUATE", "CANCELLED", "ARCHIVED"] })
   status!: ApplicationTermStatus
   @ApiProperty() variableSymbol!: string
+  @ApiProperty() summaryVariableSymbol!: string
   @ApiProperty() amountCzk!: number
 }

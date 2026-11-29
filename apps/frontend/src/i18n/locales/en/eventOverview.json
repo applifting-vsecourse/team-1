@@ -561,6 +561,7 @@
     "participant": "Participant",
     "perPage": "{{size}} per page",
     "refund": "Record refund",
+    "refundNoLongerAvailable": "There is no remaining overpayment for this term.",
     "refundRecorded": "Refund recorded",
     "remaining": "Remaining overpayment",
     "search": "Search by name or payment reference",
