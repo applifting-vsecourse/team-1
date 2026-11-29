@@ -197,7 +197,7 @@ describe("CostsPage", () => {
     ).toBeInTheDocument()
   })
 
-  it("stays open and locked while sending, then shows the new item marked", async () => {
+  it("stays open and locked while sending, then shows the new item", async () => {
     const success = vi.spyOn(notify, "success")
     let isAdded = false
     let answer: () => void = () => undefined
@@ -237,8 +237,7 @@ describe("CostsPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(success).toHaveBeenCalledWith("Item added")
     const table = within(screen.getByRole("table"))
-    expect(table.getByRole("row", { name: /^Bus/ })).toHaveAttribute("data-created")
-    expect(table.getByRole("row", { name: /^Rent/ })).not.toHaveAttribute("data-created")
+    expect(table.getByRole("row", { name: /^Bus/ })).toBeInTheDocument()
   })
 
   it("keeps the dialog with the translated error when the API refuses", async () => {

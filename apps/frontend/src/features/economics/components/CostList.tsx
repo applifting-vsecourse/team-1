@@ -17,18 +17,9 @@ import type { CostOverview } from "@/features/economics/api/costs"
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
 const amountCell = "px-4 text-right tabular-nums"
 
-/**
- * Cost items under their categories with the total: a table from `md`, cards on a phone. The item
- * that was just added keeps the selected surface.
- */
+/** Cost items under their categories with the total: a table from `md`, cards on a phone. */
 // Figma (Design system v2): #814 Náklady · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257 (360 px: node-id=27769-124291); Po přidání 27774-30834 / 27774-31501
-export function CostList({
-  overview,
-  createdId,
-}: {
-  overview: CostOverview
-  createdId: string | null
-}) {
+export function CostList({ overview }: { overview: CostOverview }) {
   const { t } = useTranslation("economics")
   const { categories, total } = overview
 
@@ -36,16 +27,14 @@ export function CostList({
     <>
       <div className={cn(box, "hidden md:block")}>
         <Table>
-          <TableHeader className="bg-wash [&_tr]:border-b-0">
-            <TableRow className="hover:bg-wash">
-              <TableHead className="px-4 text-muted-foreground">{t("columns.item")}</TableHead>
-              <TableHead className="w-40 px-4 text-muted-foreground">
-                {t("columns.calculation")}
-              </TableHead>
-              <TableHead className={cn(amountCell, "w-32 text-muted-foreground")}>
+          <TableHeader className="text-[13px] [&_tr]:border-b-2">
+            <TableRow className="hover:bg-card">
+              <TableHead className="px-4 font-semibold">{t("columns.item")}</TableHead>
+              <TableHead className="w-40 px-4 font-semibold">{t("columns.calculation")}</TableHead>
+              <TableHead className={cn(amountCell, "w-32 font-semibold")}>
                 {t("columns.plan")}
               </TableHead>
-              <TableHead className={cn(amountCell, "w-36 text-muted-foreground")}>
+              <TableHead className={cn(amountCell, "w-36 font-semibold")}>
                 {t("columns.forecast")}
               </TableHead>
             </TableRow>
@@ -56,11 +45,11 @@ export function CostList({
               // The last row of the table leaves the line to the ink one above the total.
               className={cn(index < categories.length - 1 && "[&_tr:last-child]:border-b")}
             >
-              <TableRow className="h-10 bg-wash font-medium hover:bg-wash">
+              <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
                   scope="rowgroup"
                   colSpan={3}
-                  className="px-4 whitespace-normal"
+                  className="px-4 font-semibold whitespace-normal"
                 >
                   {category.name}
                 </TableHead>
@@ -69,11 +58,7 @@ export function CostList({
               {category.items.map((item) => (
                 <TableRow
                   key={item.id}
-                  data-created={item.id === createdId || undefined}
-                  className={cn(
-                    "h-15",
-                    item.id === createdId ? "bg-accent hover:bg-accent" : "hover:bg-card",
-                  )}
+                  className="h-15 hover:bg-accent"
                 >
                   <TableCell className="px-4 text-base font-semibold wrap-anywhere whitespace-normal">
                     {item.name}
@@ -111,7 +96,7 @@ export function CostList({
       >
         {categories.map((category) => (
           <section key={category.id}>
-            <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 font-medium">
+            <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 font-semibold">
               <h3 className="min-w-0 flex-1 wrap-anywhere">{category.name}</h3>
               <span className="tabular-nums">{formatCzk(category.forecast)}</span>
             </div>
@@ -119,11 +104,7 @@ export function CostList({
               {category.items.map((item) => (
                 <li
                   key={item.id}
-                  data-created={item.id === createdId || undefined}
-                  className={cn(
-                    "flex flex-col gap-2 border-b border-border px-4 py-3",
-                    item.id === createdId && "bg-accent",
-                  )}
+                  className="flex flex-col gap-2 border-b border-border px-4 py-3 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
                 >
                   <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
