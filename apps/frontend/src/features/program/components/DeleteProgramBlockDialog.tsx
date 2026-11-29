@@ -47,7 +47,10 @@ export function DeleteProgramBlockDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="gap-4 p-6 sm:max-w-140">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="gap-4 p-6 sm:max-w-140"
+      >
         <DialogHeader>
           <DialogTitle className="text-lg tracking-tight">{t("deleteTitle")}</DialogTitle>
           <DialogDescription>

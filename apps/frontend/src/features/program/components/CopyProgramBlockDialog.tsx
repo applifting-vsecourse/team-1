@@ -80,7 +80,8 @@ export function CopyProgramBlockDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus}
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         aria-describedby={undefined}
         closeButtonDisabled={mutation.isPending}
         className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:gap-4 max-sm:rounded-b-none sm:top-20 sm:max-h-[calc(100dvh-6rem)] sm:max-w-140 sm:translate-y-0 max-sm:[&>[data-slot=dialog-close]]:top-10"

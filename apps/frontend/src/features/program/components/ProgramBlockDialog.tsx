@@ -155,7 +155,10 @@ export function ProgramBlockDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="bg-card p-4 sm:max-w-140 sm:p-6">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="bg-card p-4 sm:max-w-140 sm:p-6"
+      >
         <DialogTitle>{t(block ? "editTitle" : "addTitle")}</DialogTitle>
         <DialogDescription>{t(block ? "hintEdit" : "hintAdd")}</DialogDescription>
         <Form {...form}>

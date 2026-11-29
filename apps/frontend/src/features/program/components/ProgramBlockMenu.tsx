@@ -47,7 +47,9 @@ export function ProgramBlockMenu({
           type="button"
           variant="ghost"
           size={isCompact ? "icon-sm" : "icon-lg"}
-          className={isCompact ? "w-full rounded-checkbox focus-visible:-outline-offset-2" : undefined}
+          className={
+            isCompact ? "w-full rounded-checkbox focus-visible:-outline-offset-2" : undefined
+          }
           aria-label={t("blockCopy.actions", { name: block.name })}
         >
           <Ellipsis aria-hidden />
@@ -61,12 +63,8 @@ export function ProgramBlockMenu({
           isOpeningDialog.current = false
         }}
       >
-        <DropdownMenuItem onSelect={() => select("edit")}>
-          {t("editTitle")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => select("copy")}>
-          {t("blockCopy.title")}
-        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => select("edit")}>{t("editTitle")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => select("copy")}>{t("blockCopy.title")}</DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => select("delete")}
