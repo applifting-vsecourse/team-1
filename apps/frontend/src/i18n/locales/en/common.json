@@ -187,5 +187,8 @@
     "light": "Light",
     "system": "System",
     "toggle": "Toggle theme"
+  },
+  "toolbarSelect": {
+    "all": "All"
   }
 }

@@ -293,6 +293,7 @@ function FilterFields({
           // In the toolbar the filter's name is the prefix inside the field, not a label above it (F6).
           <ToolbarSelectTrigger
             label={option.label}
+            isAll={!filters[option.key]}
             id={`${idPrefix}-filter-${option.key}`}
             disabled={option.isLocked}
             aria-describedby={

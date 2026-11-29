@@ -164,7 +164,12 @@ export function PaymentsOverviewPage({
   // in the bottom sheet below lg (the name is a label above the field).
   const filterFields = (isSheet: boolean) => {
     const id = (key: string) => `${isSheet ? "sheet" : "toolbar"}-payment-${key}`
-    const field = (key: string, label: string, select: (trigger: ReactNode) => ReactNode) =>
+    const field = (
+      key: string,
+      label: string,
+      isAll: boolean,
+      select: (trigger: ReactNode) => ReactNode,
+    ) =>
       isSheet ? (
         <div
           key={key}
@@ -186,12 +191,13 @@ export function PaymentsOverviewPage({
             <ToolbarSelectTrigger
               id={id(key)}
               label={label}
+              isAll={isAll}
             />,
           )}
         </div>
       )
     return [
-      field("term", t("paymentsOverview.term"), (trigger) => (
+      field("term", t("paymentsOverview.term"), termId === "ALL", (trigger) => (
         <Select
           value={termId}
           onValueChange={setTermId}
@@ -210,7 +216,7 @@ export function PaymentsOverviewPage({
           </SelectContent>
         </Select>
       )),
-      field("status", t("paymentsOverview.statusFilter"), (trigger) => (
+      field("status", t("paymentsOverview.statusFilter"), status === "ALL", (trigger) => (
         <Select
           value={status}
           onValueChange={(value) => setStatus(value as StatusFilter)}
@@ -230,7 +236,7 @@ export function PaymentsOverviewPage({
           </SelectContent>
         </Select>
       )),
-      field("reminders", t("paymentsOverview.reminderFilter"), (trigger) => (
+      field("reminders", t("paymentsOverview.reminderFilter"), reminder === "ALL", (trigger) => (
         <Select
           value={reminder}
           onValueChange={(value) => setReminder(value as ReminderFilter)}
@@ -347,7 +353,7 @@ export function PaymentsOverviewPage({
             type="search"
             aria-label={t("paymentsOverview.search")}
             placeholder={t("paymentsOverview.search")}
-            className="h-11 w-full py-0 pl-11 lg:w-64"
+            className="h-11 w-full py-0 pl-11 lg:w-72"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />

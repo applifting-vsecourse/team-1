@@ -294,8 +294,9 @@ describe("PaymentsOverviewPage", () => {
       "1 application in a term · debt in selection CZK 2,900",
     )
     await user.click(screen.getByRole("button", { name: /^After a sent reminder/ }))
+    // A filter set to everything shows just „All“ next to its prefix (F6).
     expect(screen.getByRole("combobox", { name: "Payment status" })).toHaveTextContent(
-      "All statuses",
+      /^Payment statusAll$/,
     )
     expect(screen.getByRole("combobox", { name: "Payment reminders" })).toHaveTextContent(
       "Sent, still unpaid",

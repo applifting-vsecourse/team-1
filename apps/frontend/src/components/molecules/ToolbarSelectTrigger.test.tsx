@@ -22,4 +22,20 @@ describe("ToolbarSelectTrigger", () => {
     expect(screen.getByText("Term")).toHaveClass("text-muted-foreground")
     expect(document.querySelector("label")).toBeNull()
   })
+
+  it("shows just „All“ for a filter set to everything, while the list keeps the full option", () => {
+    render(
+      <Select value="all">
+        <ToolbarSelectTrigger
+          label="Status"
+          isAll
+        />
+        <SelectContent>
+          <SelectItem value="all">All statuses</SelectItem>
+        </SelectContent>
+      </Select>,
+    )
+
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(/^StatusAll$/)
+  })
 })
