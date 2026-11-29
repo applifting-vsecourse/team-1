@@ -42,6 +42,7 @@ import { BulkRoomsDialog } from "@/features/events/components/BulkRoomsDialog"
 import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
+import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccupancyPanel"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
@@ -53,14 +54,15 @@ import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicat
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
-/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), and Individuální požadavky (#514). */
-export type RoomsView = "assignment" | "overview" | "requests"
+/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), Individuální požadavky (#514), and Po nocích (#658). */
+export type RoomsView = "assignment" | "overview" | "requests" | "nightly"
 
-const VIEWS = ["assignment", "overview", "requests"] as const
+const VIEWS = ["assignment", "overview", "requests", "nightly"] as const
 const VIEW_LABELS = {
   assignment: "roomOverview.viewAssignment",
   overview: "roomOverview.viewOverview",
   requests: "roomOverview.viewRequests",
+  nightly: "roomOverview.viewNightly",
 } as const
 
 /** What the page needs to know about every active term; the route reads it from the occupancy. */
@@ -110,7 +112,7 @@ export function RoomsPage({
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined,
+    enabled: selected !== undefined && view !== "nightly",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
@@ -190,7 +192,12 @@ export function RoomsPage({
           value={view}
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
-            if (next === "assignment" || next === "overview" || next === "requests") {
+            if (
+              next === "assignment" ||
+              next === "overview" ||
+              next === "requests" ||
+              next === "nightly"
+            ) {
               onSelectView(next)
             }
           }}
@@ -230,7 +237,7 @@ export function RoomsPage({
                   <Button
                     variant="outline"
                     size="lg"
-                    disabled={roomIds.length === 0}
+                    disabled={view !== "nightly" && roomIds.length === 0}
                     onClick={() => window.print()}
                   >
                     {t("roomOverview.print")}
@@ -244,6 +251,25 @@ export function RoomsPage({
       {termSelect}
     </div>
   )
+  if (view === "nightly") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("nightlyOccupancy.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
+        {viewBar}
+        <NightlyOccupancyPanel
+          eventId={eventId}
+          termId={selected.id}
+          termLabel={termDatesLine(selected)}
+          hasNights={selected.startsOn < selected.endsOn}
+          onShowAssignment={() => onSelectView("assignment")}
+        />
+      </div>
+    )
+  }
   if (view === "requests") {
     // The requests do not depend on the rooms: a failed rooms query must not hide them or the term switcher.
     return (
