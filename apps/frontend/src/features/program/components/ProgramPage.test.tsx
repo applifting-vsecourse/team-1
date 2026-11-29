@@ -173,27 +173,27 @@ describe("ProgramPage", () => {
     const { calendar, grid, tuesday, elementFromPoint, mouse } = await mockCalendarLayout()
     const start = mouse(176)
     const end = mouse(224)
-    const preview = within(calendar).queryByText
+    const preview = () => within(calendar).queryByText("09:00–10:00")
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerUp(grid, start)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerMove(grid, end)
-    expect(preview("09:00–10:00")).toBeVisible()
+    expect(preview()).toBeVisible()
     fireEvent.keyDown(window, { key: "Escape" })
     fireEvent.pointerUp(grid, end)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    await waitFor(() => expect(preview("09:00–10:00")).not.toBeInTheDocument())
+    await waitFor(() => expect(preview()).not.toBeInTheDocument())
 
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerMove(grid, end)
-    expect(preview("09:00–10:00")).toBeVisible()
+    expect(preview()).toBeVisible()
     elementFromPoint.mockReturnValue(null)
     fireEvent.pointerMove(grid, end)
     fireEvent.pointerUp(grid, end)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    await waitFor(() => expect(preview("09:00–10:00")).not.toBeInTheDocument())
+    await waitFor(() => expect(preview()).not.toBeInTheDocument())
   })
 
   it("previews a keyboard move, warns about overlaps and only writes on confirmation", async () => {
