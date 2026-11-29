@@ -19,7 +19,8 @@ _Nic._
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/SLOVNIK.md` | pojem Lhůta na zaplacení |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/procesy/zpracovani-prihlasky/README.md` | poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
-| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky |
+| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
+| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/PROJEKT.md` | sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení |
 
 ## Změny dřívějších rozhodnutí
 
@@ -3204,10 +3205,10 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
 - **Datum:** 2026-11-29 · **Rozhodl:** `pm`
-- **Text:** Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Platí to pro cílový i opouštěný termín.
+- **Text:** Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku cílového termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Poslední den se hlídá jen u cílového termínu: žádost, která opouští už skončený nezaplacený termín, smí organizátor schválit stejně jako u přímé výměny (D-257).
 - **Dotčené US:** [#486](https://github.com/applifting-vsecourse/team-1/issues/486)
-- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062)
-- **Poznámka:** Doplňuje D-137. D-257 dovoluje přímou výměnou opustit i skončený termín; zda to platí i pro schválení žádosti, rozhodnuto není.
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062); [upřesnění PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6105119194)
+- **Poznámka:** Doplňuje D-137.
 
 <a id="d-257"></a>
 
@@ -3226,11 +3227,12 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** platby
 - **Datum:** 2026-11-29 · **Rozhodl:** `pm`
-- **Text:** Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“.
+- **Text:** Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“. Původní cena je cena uložená u přihlášky v termínu; ukládá se už od podání přihlášky, takže platí i pro termín zrušený ještě před vyhodnocením.
 - **Dotčené US:** [#869](https://github.com/applifting-vsecourse/team-1/issues/869)
-- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #902](https://github.com/applifting-vsecourse/team-1/pull/902#pullrequestreview-6103985458)
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky
-- **Poznámka:** Doplňuje D-015 a D-228.
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #902](https://github.com/applifting-vsecourse/team-1/pull/902#pullrequestreview-6103985458); [upřesnění PM 29. 11. 2026 k otázce v PR #919](https://github.com/applifting-vsecourse/team-1/pull/919#issuecomment-7259927830)
+- **Dokumentace:** `docs/SLOVNIK.md`: ceka, Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení
+- **Poznámka:** Doplňuje D-015 a D-228. D-015 popisuje zmrazení ceny při vyhodnocení a nemění se.
 
 <a id="d-259"></a>
 
@@ -3249,6 +3251,7 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** moje přihláška
 - **Datum:** 2026-11-29 · **Rozhodl:** `pm`
-- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti.
+- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci.
 - **Dotčené US:** [#763](https://github.com/applifting-vsecourse/team-1/issues/763)
-- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268)
+- **Poznámka:** Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.

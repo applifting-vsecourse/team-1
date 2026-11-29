@@ -5192,13 +5192,15 @@ rozhodnuti:
   poznamka: Výjimka z D-197 jen pro pohled „Po nocích“.
 - id: D-256
   nazev: 'Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu'
-  text: 'Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Platí to pro cílový i opouštěný termín.'
+  text: 'Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku cílového termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Poslední den se hlídá jen u cílového termínu: žádost, která opouští už skončený nezaplacený termín, smí organizátor schválit stejně jako u přímé výměny (D-257).'
   typ: produkt
   oblast: přihlašování na akce
   datum: '2026-11-29'
   zdroj:
   - popis: 'rozhodnutí PM 29. 11. 2026, review PR #898'
     url: https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062
+  - popis: 'upřesnění PM 29. 11. 2026, review PR #898'
+    url: https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6105119194
   us:
   - label: '#486'
     url: https://github.com/applifting-vsecourse/team-1/issues/486
@@ -5210,7 +5212,7 @@ rozhodnuti:
   navazne_tickety:
   - popis: 'Stav „přihlašování uzavřeno“ u organizátora a započaté termíny v katalogu'
     url: https://github.com/applifting-vsecourse/team-1/issues/916
-  poznamka: 'Doplňuje D-137. D-257 dovoluje přímou výměnou opustit i skončený termín; zda to platí i pro schválení žádosti, rozhodnuto není.'
+  poznamka: Doplňuje D-137.
 - id: D-257
   nazev: 'Organizátor smí výměnou zrušit i skončený nezaplacený termín'
   text: 'Organizátor smí výměnou termínu zrušit i už skončený nezaplacený termín a přesunout přihlášku do budoucího. Přihlašovatel nesmí vyměnit ani termín, který už začal.'
@@ -5231,13 +5233,15 @@ rozhodnuti:
   poznamka: Doplňuje D-137.
 - id: D-258
   nazev: 'Dříve zrušený termín se do přihlášky vrací za původní cenu'
-  text: 'Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“.'
+  text: 'Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“. Původní cena je cena uložená u přihlášky v termínu; ukládá se už od podání přihlášky, takže platí i pro termín zrušený ještě před vyhodnocením.'
   typ: produkt
   oblast: platby
   datum: '2026-11-29'
   zdroj:
   - popis: 'rozhodnutí PM 29. 11. 2026, review PR #902'
     url: https://github.com/applifting-vsecourse/team-1/pull/902#pullrequestreview-6103985458
+  - popis: 'upřesnění PM 29. 11. 2026 k otázce v PR #919'
+    url: https://github.com/applifting-vsecourse/team-1/pull/919#issuecomment-7259927830
   us:
   - label: '#869'
     url: https://github.com/applifting-vsecourse/team-1/issues/869
@@ -5247,9 +5251,12 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/SLOVNIK.md
-    popis: 'Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky'
+    popis: 'Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání'
     stav: ceka
-  poznamka: Doplňuje D-015 a D-228.
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení'
+    stav: ceka
+  poznamka: 'Doplňuje D-015 a D-228. D-015 popisuje zmrazení ceny při vyhodnocení a nemění se.'
 - id: D-259
   nazev: 'Přehled příjezdů a odjezdů po skončení termínu ukazuje jen archivované přihlášky'
   text: 'Po skončení termínu ukazuje přehled pozdějších příjezdů a dřívějších odjezdů jen archivované přihlášky v termínu. Potvrzené s nedoplatkem v něm nejsou.'
@@ -5270,13 +5277,15 @@ rozhodnuti:
   poznamka: Doplňuje D-239.
 - id: D-260
   nazev: 'Moje přihlášky: dluh po splatnosti má přednost před bližší akcí'
-  text: 'V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti.'
+  text: 'V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci.'
   typ: produkt
   oblast: moje přihláška
   datum: '2026-11-29'
   zdroj:
   - popis: 'rozhodnutí PM 29. 11. 2026, review PR #777'
     url: https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932
+  - popis: 'upřesnění PM 29. 11. 2026, review PR #777'
+    url: https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268
   us:
   - label: '#763'
     url: https://github.com/applifting-vsecourse/team-1/issues/763
@@ -5285,3 +5294,4 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+  poznamka: Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.
