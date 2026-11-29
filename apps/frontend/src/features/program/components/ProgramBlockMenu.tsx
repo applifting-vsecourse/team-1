@@ -31,12 +31,10 @@ export function ProgramBlockMenu({
 }) {
   const { t } = useTranslation("program")
   const trigger = useRef<HTMLButtonElement>(null)
-  const isOpeningDialog = useRef(false)
+  const selectedAction = useRef<BlockAction | null>(null)
 
   const select = (action: BlockAction) => {
-    if (!trigger.current) return
-    isOpeningDialog.current = true
-    onAction(action, block, trigger.current)
+    selectedAction.current = action
   }
 
   return (
@@ -59,8 +57,12 @@ export function ProgramBlockMenu({
         align="end"
         className="w-50 [&_[role=menuitem]]:min-h-10"
         onCloseAutoFocus={(event) => {
-          if (isOpeningDialog.current) event.preventDefault()
-          isOpeningDialog.current = false
+          const action = selectedAction.current
+          selectedAction.current = null
+          if (!action || !trigger.current) return
+          event.preventDefault()
+          // Let Radix finish closing the menu before the dialog takes over focus.
+          onAction(action, block, trigger.current)
         }}
       >
         <DropdownMenuItem onSelect={() => select("edit")}>{t("editTitle")}</DropdownMenuItem>
