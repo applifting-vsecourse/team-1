@@ -65,6 +65,7 @@ export function RoomsOverview({
   onShowAssignment,
   onEditExtraBeds,
   isPrintOnly = false,
+  draftView,
   openRoomIds,
   onToggleRoom,
   paging,
@@ -76,6 +77,7 @@ export function RoomsOverview({
   onEditExtraBeds: (roomId: string) => void
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
   isPrintOnly?: boolean
+  draftView?: ReactNode
   /** Rooms with their beds listed on screen (#698). */
   openRoomIds?: ReadonlySet<string>
   onToggleRoom?: (roomId: string) => void
@@ -178,9 +180,13 @@ export function RoomsOverview({
               </Card>
             ))}
           </dl>
+          {draftView}
           <ul
             ref={listRef}
-            className="grid scroll-mt-32 items-start gap-3 md:scroll-mt-24 md:grid-cols-2 print:block print:columns-2 print:gap-4"
+            className={cn(
+              "scroll-mt-32 items-start gap-3 md:scroll-mt-24 md:grid-cols-2 print:block print:columns-2 print:gap-4",
+              draftView ? "hidden" : "grid",
+            )}
           >
             {data.rooms.map((room) => (
               <li
@@ -198,7 +204,7 @@ export function RoomsOverview({
                 <RoomOverviewCard
                   room={room}
                   controls={
-                    isPrintOnly || !roomsOnScreen.has(room.id)
+                    isPrintOnly || draftView || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
                           isEligible: dnd.isEligible(room),
@@ -220,7 +226,7 @@ export function RoomsOverview({
               </li>
             ))}
           </ul>
-          {isPrintOnly || pages.pageCount <= 1 ? null : (
+          {isPrintOnly || draftView || pages.pageCount <= 1 ? null : (
             <div className="print:hidden">
               <Pagination
                 // Compact: on a phone three page numbers fit one row.
@@ -236,7 +242,7 @@ export function RoomsOverview({
               />
             </div>
           )}
-          {isPrintOnly ? null : (
+          {isPrintOnly || draftView ? null : (
             <UnassignedPanel
               className="print:hidden"
               isFullWidth
@@ -266,7 +272,7 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly ? null : actions.dialogs(data.rooms)}
+      {isPrintOnly || draftView ? null : actions.dialogs(data.rooms)}
     </section>
   )
   return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
@@ -309,7 +315,14 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
   const count = room.participants.length
   const isFull = count >= room.beds
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
-  const chunks = chunkBeds(overviewBeds(room))
+  const beds = overviewBeds(room)
+  const chunks = chunkBeds(beds)
+  const first = beds[0]
+  let summary = t("roomOverview.freeBedsSummary", { count: room.beds })
+  if (first?.kind === "taken") {
+    const name = participantName(first.participant)
+    summary = count > 1 ? t("roomAssignments.listPreview", { first: name, count: count - 1 }) : name
+  }
   const bedsId = useId()
   const isBedListOpen = controls?.isBedListOpen ?? false
   return (
@@ -414,14 +427,17 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
             <Button
               variant="ghost"
               size="lg"
-              className="mx-3 mb-1 justify-between print:hidden"
-              aria-label={`${t("roomOverview.beds")} · ${room.name}`}
+              className="mx-3 mb-1 h-auto min-h-11 justify-between py-2 print:hidden"
+              aria-label={t("roomAssignments.listLabel", {
+                list: `${t("roomOverview.beds")} · ${room.name}`,
+                summary,
+              })}
               aria-expanded={isBedListOpen}
               aria-controls={chunks.map((_, index) => `${bedsId}-${index}`).join(" ")}
               data-beds-open={isBedListOpen}
               onClick={controls.onToggleBedList}
             >
-              {t("roomOverview.beds")}
+              <span className="min-w-0 text-left wrap-anywhere whitespace-normal">{summary}</span>
               <ChevronDown
                 aria-hidden
                 className={cn("size-4", isBedListOpen && "rotate-180")}

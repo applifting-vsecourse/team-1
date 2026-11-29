@@ -199,7 +199,7 @@
       "modeNow": "Choose how new applications are processed in every term.",
       "modeStep": "Evaluation mode",
       "progress": "Done: {{done}} / {{total}}",
-      "roomNow": "In accommodation, add rooms and their number of beds.",
+      "roomNow": "Choose the room mode and add rooms.",
       "roomStep": "Capacity",
       "setCapacity": "Set capacity",
       "steps": "Application setup steps",
@@ -292,6 +292,8 @@
     "full": "Full",
     "individual": "Individual accommodation",
     "individualShort": "Individual",
+    "listLabel": "{{list}} · {{summary}}",
+    "listPreview": "{{first}} +{{count}}",
     "loadFailed": "Could not load the room assignment.",
     "male": "Man",
     "move": "Move to another room…",
@@ -335,6 +337,7 @@
     "extraBed": "Extra bed",
     "free": "Free beds",
     "freeBed": "Free bed",
+    "freeBedsSummary": "Free beds: {{count}}",
     "includingExtra_few": "including {{count}} extra beds",
     "includingExtra_many": "including {{count}} extra beds",
     "includingExtra_one": "including {{count}} extra bed",
@@ -465,6 +468,8 @@
     "none": "No roommate wishes",
     "openApplication": "Open application: {{name}}",
     "participant": "Participant",
+    "showUnfulfilled": "Unfulfilled wishes ({{count}})",
+    "showUnfulfilledWithoutCount": "Unfulfilled wishes",
     "status": "Status",
     "title": "Roommate wishes",
     "unfulfilled": "Not fulfilled",
@@ -474,7 +479,6 @@
   "rooms": {
     "actionsColumn": "Actions",
     "add": "Add room",
-    "addExtraBedShort": "Add extra bed",
     "available": "Beds available",
     "beds_few": "{{count}} beds",
     "beds_many": "{{count}} beds",
@@ -596,7 +600,6 @@
     "deleteRoomCapacity": "Room capacity",
     "deleteTitle": "Delete {{name}}?",
     "edit": "Edit room",
-    "editExtraBedsShort": "Edit extra beds ({{count}})",
     "editRoom": "Edit room {{name}}",
     "empty": "Rooms of this term will appear here.",
     "exhausted": "Capacity exhausted",
@@ -678,9 +681,8 @@
   },
   "roomsPublication": {
     "failed": "The setting could not be saved.",
-    "hintOff": "Confirmed participants do not see the assignment yet.",
     "switch": "Publish the room assignment",
-    "title": "Publishing the assignment"
+    "title": "Room distribution"
   },
   "settings": {
     "title": "Event settings"

@@ -199,7 +199,7 @@
       "modeNow": "Zvolte, jak se nové přihlášky zpracují v každém termínu.",
       "modeStep": "Režim vyhodnocování",
       "progress": "Hotovo: {{done}} / {{total}}",
-      "roomNow": "Ve správě ubytování přidejte pokoje a jejich počet lůžek.",
+      "roomNow": "Zvolte režim pokojů a přidejte pokoje.",
       "roomStep": "Kapacita",
       "setCapacity": "Nastavit kapacitu",
       "steps": "Kroky přípravy přihlášky",
@@ -292,6 +292,8 @@
     "full": "Plný",
     "individual": "Individuální ubytování",
     "individualShort": "Individuální",
+    "listLabel": "{{list}} · {{summary}}",
+    "listPreview": "{{first}} +{{count}}",
     "loadFailed": "Rozdělení do pokojů se nepodařilo načíst.",
     "male": "Muž",
     "move": "Přesunout do jiného pokoje…",
@@ -335,6 +337,7 @@
     "extraBed": "Přistýlka",
     "free": "Volná lůžka",
     "freeBed": "Volné lůžko",
+    "freeBedsSummary": "Volná lůžka: {{count}}",
     "includingExtra_few": "včetně {{count}} přistýlek",
     "includingExtra_many": "včetně {{count}} přistýlek",
     "includingExtra_one": "včetně {{count}} přistýlky",
@@ -465,6 +468,8 @@
     "none": "Bez přání spolubydlení",
     "openApplication": "Otevřít přihlášku: {{name}}",
     "participant": "Účastník",
+    "showUnfulfilled": "Nesplněná přání ({{count}})",
+    "showUnfulfilledWithoutCount": "Nesplněná přání",
     "status": "Stav",
     "title": "Přání spolubydlení",
     "unfulfilled": "Nesplněno",
@@ -474,7 +479,6 @@
   "rooms": {
     "actionsColumn": "Akce",
     "add": "Přidat pokoj",
-    "addExtraBedShort": "Přidat přistýlku",
     "available": "Lůžka dostupná",
     "beds_few": "{{count}} místa",
     "beds_many": "{{count}} míst",
@@ -596,7 +600,6 @@
     "deleteRoomCapacity": "Kapacita pokoje",
     "deleteTitle": "Smazat {{name}}?",
     "edit": "Upravit pokoj",
-    "editExtraBedsShort": "Upravit přistýlky ({{count}})",
     "editRoom": "Upravit pokoj {{name}}",
     "empty": "Zde se zobrazí pokoje tohoto termínu.",
     "exhausted": "Kapacita vyčerpaná",
@@ -678,9 +681,8 @@
   },
   "roomsPublication": {
     "failed": "Nastavení se nepodařilo uložit.",
-    "hintOff": "Potvrzení účastníci rozdělení zatím nevidí.",
-    "switch": "Zveřejnit rozdělení pokojů",
-    "title": "Zveřejnění rozdělení"
+    "switch": "Zveřejnit rozdělení",
+    "title": "Rozdělení do pokojů"
   },
   "settings": {
     "title": "Nastavení akce"
