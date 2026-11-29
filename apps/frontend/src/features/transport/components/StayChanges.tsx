@@ -58,7 +58,9 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
     </Link>
   )
   const kind = (change: StayChange) => (
-    <Badge>{t(change.kind === "ARRIVAL" ? "stay.arrival" : "stay.departure")}</Badge>
+    <Badge className="bg-wash">
+      {t(change.kind === "ARRIVAL" ? "stay.arrival" : "stay.departure")}
+    </Badge>
   )
   const keyOf = (change: StayChange) => `${change.applicationId}:${change.kind}`
 
@@ -69,7 +71,7 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
     >
       <div className="hidden lg:block">
         <Table className="table-fixed">
-          <TableHeader className="bg-accent">
+          <TableHeader className="bg-wash [&_th]:text-muted-foreground">
             <TableRow>
               <TableHead className="w-[19%] ps-4">{t("stay.dateAndTime")}</TableHead>
               <TableHead className="w-[25%]">{t("stay.name")}</TableHead>
@@ -80,7 +82,7 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
           <TableBody>
             {changes.data.map((change) => (
               <TableRow key={keyOf(change)}>
-                <TableCell className="ps-4">
+                <TableCell className="py-3 ps-4">
                   <div className="flex items-center gap-3">
                     <DateTile date={change.at.slice(0, 10)} />
                     <ChangeTime at={change.at} />
