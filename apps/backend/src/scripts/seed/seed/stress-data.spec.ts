@@ -4,7 +4,7 @@ import { isEmail } from "class-validator"
 import { mockDeep } from "jest-mock-extended"
 import { seedStressData } from "./stress-data"
 import { BIG, bigTerms } from "./stress/big-event"
-import { buildEvent } from "./stress/builder"
+import { buildEvent, StressPayment } from "./stress/builder"
 import { longEmail } from "./stress/texts"
 
 describe("seedStressData", () => {
@@ -60,45 +60,53 @@ describe("seedStressData", () => {
   })
 })
 
-describe("stress data refunds", () => {
+// Two confirmed terms for 100 and 200 CZK; the first one starts later than the second.
+async function paidPerTerm(payment: StressPayment): Promise<number[]> {
+  const prisma = mockDeep<PrismaService>()
+  prisma.event.create.mockResolvedValue({ id: "event" } as never)
+  const rooms = [{ name: "Room", capacity: 1, gender: "FEMALE" as const }]
+
+  await buildEvent(prisma, {
+    organizationId: "organization",
+    recordedById: "organizer",
+    publicToken: "stress-test",
+    name: "Event",
+    evaluationMode: "AUTOMATIC",
+    terms: [
+      { name: null, startsOn: "2999-02-01", endsOn: "2999-02-02", priceCzk: 100, rooms },
+      { name: null, startsOn: "2999-01-01", endsOn: "2999-01-02", priceCzk: 200, rooms },
+    ],
+    applicants: [
+      {
+        firstName: "Jana",
+        lastName: "Nováková",
+        birthDate: "2000-01-01",
+        gender: "FEMALE",
+        email: "stress-a@example.com",
+        termIndexes: [0, 1],
+        payment,
+      },
+    ],
+  })
+
+  const rows = prisma.payment.createMany.mock.calls[0][0]?.data as {
+    applicationTermId: string
+    amountCzk: number
+  }[]
+  const paid = new Map<string, number>()
+  for (const row of rows) {
+    paid.set(row.applicationTermId, (paid.get(row.applicationTermId) ?? 0) + row.amountCzk)
+  }
+  return [...paid.values()].sort((a, b) => a - b)
+}
+
+describe("stress data payments", () => {
   it("returns an overpayment on the term the allocation left it on", async () => {
-    const prisma = mockDeep<PrismaService>()
-    prisma.event.create.mockResolvedValue({ id: "event" } as never)
-    const rooms = [{ name: "Room", capacity: 1, gender: "FEMALE" as const }]
+    expect(await paidPerTerm({ kind: "refund", extraCzk: 50 })).toEqual([100, 200])
+  })
 
-    await buildEvent(prisma, {
-      organizationId: "organization",
-      recordedById: "organizer",
-      publicToken: "stress-test",
-      name: "Event",
-      evaluationMode: "AUTOMATIC",
-      // The first term starts later than the second.
-      terms: [
-        { name: null, startsOn: "2999-02-01", endsOn: "2999-02-02", priceCzk: 100, rooms },
-        { name: null, startsOn: "2999-01-01", endsOn: "2999-01-02", priceCzk: 200, rooms },
-      ],
-      applicants: [
-        {
-          firstName: "Jana",
-          lastName: "Nováková",
-          birthDate: "2000-01-01",
-          gender: "FEMALE",
-          email: "stress-a@example.com",
-          termIndexes: [0, 1],
-          payment: { kind: "refund", extraCzk: 50 },
-        },
-      ],
-    })
-
-    const rows = prisma.payment.createMany.mock.calls[0][0]?.data as {
-      applicationTermId: string
-      amountCzk: number
-    }[]
-    const paid = new Map<string, number>()
-    for (const row of rows) {
-      paid.set(row.applicationTermId, (paid.get(row.applicationTermId) ?? 0) + row.amountCzk)
-    }
-    expect([...paid.values()].sort((a, b) => a - b)).toEqual([100, 200])
+  it("splits each instalment over what the earlier ones left to pay", async () => {
+    expect(await paidPerTerm({ kind: "parts", count: 4 })).toEqual([100, 200])
   })
 })
 

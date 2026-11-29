@@ -6,7 +6,7 @@ import { evaluateApplication } from "@/modules/applications/domain/evaluation"
 import {
   allocatePayment,
   computeAmountDue,
-  computeTermDue,
+  computeTermOwed,
 } from "@/modules/applications/domain/pricing"
 import { isWaitlistExpired } from "@/modules/applications/domain/waitlist-expiry"
 import { generateToken } from "@/shared/utils/token"
@@ -331,20 +331,16 @@ export async function buildEvent(
     const amountDue = computeAmountDue(dueTerms)
     const payment = applicant.payment
     if (payment && amountDue > 0) {
-      const allocation = (amount: number): ReturnType<typeof allocatePayment> =>
-        allocatePayment(
-          amount,
-          dueTerms.map((term) => ({
-            applicationTermId: term.applicationTermId,
-            status: term.status,
-            startsOn: term.startsOn,
-            termNumber: term.termNumber,
-            owedCzk: computeTermDue(term),
-          })),
-        )
+      // Each receipt is split over what the terms still owe after the earlier ones.
+      const paid = new Map<string, number>()
       const addReceipt = (amount: number, createdAt: Date): void => {
         const receiptId = randomUUID()
-        for (const row of allocation(amount)) {
+        const owing = dueTerms.map((term) => ({
+          ...term,
+          owedCzk: computeTermOwed(term, [{ amountCzk: paid.get(term.applicationTermId) ?? 0 }]),
+        }))
+        for (const row of allocatePayment(amount, owing)) {
+          paid.set(row.applicationTermId, (paid.get(row.applicationTermId) ?? 0) + row.amountCzk)
           paymentRows.push({
             organizationId,
             applicationTermId: row.applicationTermId,
