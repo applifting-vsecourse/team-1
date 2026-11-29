@@ -26,7 +26,6 @@ export function CostsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [isAdding, setIsAdding] = useState(false)
-  const [createdId, setCreatedId] = useState<string | null>(null)
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
@@ -103,16 +102,12 @@ export function CostsPage({ eventId }: { eventId: string }) {
           <p className="text-sm text-muted-foreground">
             {t("itemCount", { total: overview.itemCount })}
           </p>
-          <CostList
-            overview={overview}
-            createdId={createdId}
-          />
+          <CostList overview={overview} />
         </>
       )}
       {isAdding ? (
         <AddCostItemDialog
           eventId={eventId}
-          onAdded={setCreatedId}
           onClose={() => {
             setIsAdding(false)
           }}

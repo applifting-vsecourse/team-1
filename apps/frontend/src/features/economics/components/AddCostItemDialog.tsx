@@ -48,15 +48,7 @@ type Values = { name: string; categoryId: string; amount: string }
 
 // A new cost item with a fixed amount; N4 and N5 add the other calculations to the same choice.
 // Figma (Design system v2): #814 Dialog · Přidat položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48363 (360 px: node-id=27774-48479); chyby a odesílání 27774-48583 / 27774-48758
-export function AddCostItemDialog({
-  eventId,
-  onAdded,
-  onClose,
-}: {
-  eventId: string
-  onAdded: (id: string) => void
-  onClose: () => void
-}) {
+export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClose: () => void }) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
@@ -78,18 +70,16 @@ export function AddCostItemDialog({
     onSuccess: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
-    let id: string
     try {
-      ;({ id } = await mutation.mutateAsync({
+      await mutation.mutateAsync({
         ...values,
         // The schema let only a readable amount through.
         amount: parseAmount(values.amount, language)!,
-      }))
+      })
     } catch {
       return
     }
     notify.success(t("dialog.added"))
-    onAdded(id)
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
