@@ -39,6 +39,23 @@ describe("seedStressData", () => {
     expect(prisma.$transaction).not.toHaveBeenCalled()
     expect(console.log).toHaveBeenCalledWith("Stress data already present — skipping.")
   })
+
+  it("leaves an account it cannot use as it is", async () => {
+    const prisma = mockDeep<PrismaService>()
+    prisma.event.count.mockResolvedValue(0)
+    prisma.organizationMember.count.mockResolvedValue(0)
+    prisma.user.findUnique.mockResolvedValue({
+      accountType: "PARTICIPANT",
+      accounts: [],
+    } as never)
+
+    await expect(
+      seedStressData(prisma, { nodeEnv: undefined, stressDataEnabled: true }, betterAuth),
+    ).rejects.toThrow("Stress data not created")
+
+    expect(prisma.user.delete).not.toHaveBeenCalled()
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
 })
 
 // The expiry job cancels, and e-mails, everyone waitlisted in a term that has started.

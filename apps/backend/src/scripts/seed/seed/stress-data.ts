@@ -93,7 +93,10 @@ export async function seedStressData(
   console.log(`Stress data created in ${seconds} s (accounts in CONTRIBUTING.md).`)
 }
 
-/** Reuses an account left by an unfinished run; one without a password is created again. */
+/**
+ * Creates the account, or reuses the one an unfinished run left. The step only adds data: an
+ * account it cannot use is left as it is and the step fails.
+ */
 async function ensureUser(
   prisma: PrismaService,
   betterAuth: BetterAuth,
@@ -103,7 +106,9 @@ async function ensureUser(
     where: { email: params.email },
     include: { accounts: { where: { providerId: "credential" } } },
   })
-  if (existing?.accountType === params.accountType && existing.accounts.length > 0) return existing
-  if (existing) await prisma.user.delete({ where: { id: existing.id } })
-  return createUser(betterAuth, { ...params, password: STRESS_PASSWORD })
+  if (!existing) return createUser(betterAuth, { ...params, password: STRESS_PASSWORD })
+  if (existing.accountType === params.accountType && existing.accounts.length > 0) return existing
+  throw new Error(
+    `Stress data not created: account ${params.email} exists with another type or without a password.`,
+  )
 }
