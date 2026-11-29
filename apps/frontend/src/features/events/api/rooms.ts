@@ -56,6 +56,26 @@ export const roomsQueryOptions = (eventId: string, termId: string) =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
 
+const nightlyOccupancySchema = z.object({
+  beds: z.number().int().nonnegative(),
+  nights: z.array(
+    z.object({
+      startsOn: z.iso.date(),
+      endsOn: z.iso.date(),
+      occupied: z.number().int().nonnegative(),
+    }),
+  ),
+})
+
+export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
+  queryOptions({
+    queryKey: ["events", eventId, "nightly-occupancy", termId],
+    queryFn: async () =>
+      nightlyOccupancySchema.parse(
+        await api.get(`${base(eventId, termId)}/rooms/nightly-occupancy`).json(),
+      ),
+  })
+
 export async function saveRoom(
   eventId: string,
   termId: string,
