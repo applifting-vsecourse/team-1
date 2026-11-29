@@ -140,7 +140,7 @@ const requestsByTerm: Record<string, unknown[]> = {
 function renderRooms(
   termId: string,
   view: RoomsView = "assignment",
-  options: { failRooms?: boolean; failRequests?: boolean } = {},
+  options: { failRooms?: boolean; failRequests?: boolean; withWish?: boolean } = {},
 ) {
   const onSelectTerm = vi.fn()
   const onSelectView = vi.fn()
@@ -163,7 +163,23 @@ function renderRooms(
               eventId: "e1",
               termId: assignmentTerm.termId,
               rooms: assignmentTerm.rooms.map((room) => ({ ...room, participants: [] })),
-              unassigned: [],
+              unassigned: options.withWish
+                ? [
+                    {
+                      applicationTermId: "p1",
+                      applicationId: "a1",
+                      firstName: "Jana",
+                      lastName: "Nováková",
+                      birthYear: 2011,
+                      gender: "FEMALE",
+                      individualAccommodation: false,
+                      accommodationRequest: null,
+                      status: "CONFIRMED",
+                      alsoInTerms: [],
+                      wishes: [{ name: "Tereza Malá", status: "impossible", roomName: null }],
+                    },
+                  ]
+                : [],
               warnings: [],
               summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 0 },
             }
@@ -224,7 +240,7 @@ describe("accommodation by term", () => {
     expect(within(table).getByText("Extra bed +2")).toBeInTheDocument()
   })
 
-  it("switches between Assignment and Rooms with a switcher above the term (#542)", async () => {
+  it("switches between Assignment and Rooms with a switcher above the term (#542, F6)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -311,6 +327,13 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
 
+  it("opens the wishes from the Rooms view with impossible wishes counted", async () => {
+    const { user } = renderRooms("t1", "overview", { withWish: true })
+    await user.click(await screen.findByRole("button", { name: "Unfulfilled wishes (1)" }))
+    expect(screen.getByRole("button", { name: "All · 1" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("Cannot be fulfilled")).toBeVisible()
+  })
+
   it.each(["assignment", "overview"] as const)(
     "has the print button in the shared bar of the %s view and prints the same overview",
     async (view) => {
@@ -362,13 +385,13 @@ describe("accommodation by term", () => {
     ).toBeInTheDocument()
   })
 
-  it("labels the extra bed actions with the room and includes the existing extra bed count", async () => {
+  it("renders icon-only extra bed actions named for the room and the existing extra bed count", async () => {
     renderRooms("t1")
     const table = await screen.findByRole("table")
     const edit = within(table).getByRole("button", { name: "Edit extra beds (2) – Gendered room" })
     const add = within(table).getByRole("button", { name: "Add an extra bed – Men's room" })
-    expect(edit).toHaveTextContent("Edit extra beds (2)")
-    expect(add).toHaveTextContent("Add extra bed")
+    expect(edit.textContent).toBe("")
+    expect(add.textContent).toBe("")
     expect(edit.querySelector("svg")).not.toBeNull()
     expect(add.querySelector("svg")).not.toBeNull()
   })

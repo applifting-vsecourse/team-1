@@ -184,6 +184,7 @@ describe("room assignment", () => {
   })
 
   it("lists the unassigned with their status, the rooms with people and free beds, and the count", async () => {
+    data.rooms[0]!.participants.push(person("p5", "Marie", "Malá"))
     const user = renderCard()
     expect(await screen.findByText("Barbora Šimková")).toBeInTheDocument()
     expect(screen.getByText("Woman · Confirmed")).toBeInTheDocument()
@@ -191,10 +192,14 @@ describe("room assignment", () => {
     expect(screen.getByLabelText("Unassigned participants: 2")).toHaveTextContent("2")
     const table = screen.getByRole("table")
     const roomA = within(table).getByRole("row", { name: /Room A/ })
-    expect(within(roomA).queryByText("Jana Nováková")).not.toBeInTheDocument()
-    await user.click(within(roomA).getByRole("button", { name: "Participants" }))
-    expect(within(roomA).getByText("Jana Nováková")).toBeVisible()
-    expect(within(table).getAllByText("3 free beds")).toHaveLength(2)
+    const preview = within(roomA).getByRole("button", {
+      name: "Participants · Jana Nováková +1",
+    })
+    expect(preview).toHaveTextContent("Jana Nováková +1")
+    expect(within(roomA).queryByText("Marie Malá")).not.toBeInTheDocument()
+    await user.click(preview)
+    expect(within(roomA).getByText("Marie Malá")).toBeVisible()
+    expect(within(table).getByText("3 free beds")).toBeVisible()
     expect(within(table).getByText("Full")).toBeInTheDocument()
   })
 
@@ -203,9 +208,7 @@ describe("room assignment", () => {
     await user.click(await screen.findByRole("button", { name: "Assign Nikola Králová to a room" }))
     const dialog = await screen.findByRole("dialog")
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
-    expect(
-      within(dialog).getByText(/After saving, Nikola Králová will be in Room C/),
-    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Assign" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p4", {
@@ -239,7 +242,9 @@ describe("room assignment", () => {
     expect(within(dialog).getByText("No room selected yet.")).toBeInTheDocument()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(assign).toBeEnabled()
-    expect(within(dialog).getByText("Room C · 3 free beds")).toBeInTheDocument()
+    const picked = within(dialog).getByText("Room C · 3 free beds")
+    // The line is desktop only, so on mobile the box without a sentence must not show (#862).
+    expect(picked.parentElement).toHaveClass("max-sm:hidden")
     expect(put).not.toHaveBeenCalled()
   })
 
@@ -315,11 +320,7 @@ describe("room assignment", () => {
         await within(dialog).findByRole("checkbox", { name: /same room in the term/ }),
       )
       expect(within(dialog).queryByText(/in both terms/)).not.toBeInTheDocument()
-      expect(
-        within(dialog).getByText(
-          "After saving, Barbora Šimková will be in Room C and disappear from the unassigned.",
-        ),
-      ).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       await user.click(within(dialog).getByRole("button", { name: "Assign" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
@@ -539,7 +540,7 @@ describe("room assignment", () => {
     const card = within(cards!)
       .getAllByRole("listitem")
       .find((item) => within(item).queryByRole("button", { name: "Actions r1" }))!
-    await user.click(within(card).getByRole("button", { name: "Participants" }))
+    await user.click(within(card).getByRole("button", { name: /^Participants · / }))
     await user.click(within(card).getByRole("button", { name: "Actions for Jana Nováková" }))
     const sheet = await screen.findByRole("dialog", { name: "Jana Nováková" })
     expect(sheet).toHaveAccessibleDescription(/Room A/)
@@ -561,7 +562,7 @@ describe("room assignment", () => {
     const card = within(cards!)
       .getAllByRole("listitem")
       .find((item) => within(item).queryByRole("button", { name: "Actions r2" }))!
-    await user.click(within(card).getByRole("button", { name: "Participants" }))
+    await user.click(within(card).getByRole("button", { name: /^Participants · / }))
     await user.click(within(card).getByRole("button", { name: "Actions for Eva Horká" }))
     const sheet = await screen.findByRole("dialog", { name: "Eva Horká" })
     await user.click(within(sheet).getByRole("button", { name: "Remove from room" }))
@@ -702,10 +703,10 @@ describe("room assignment", () => {
       const table = screen.getByRole("table")
       const roomA = within(table).getByRole("row", { name: /Room A/ })
       const roomB = within(table).getByRole("row", { name: /Room B/ })
-      await user.click(within(roomA).getByRole("button", { name: "Participants" }))
-      await user.click(within(roomB).getByRole("button", { name: "Participants" }))
+      await user.click(within(roomA).getByRole("button", { name: /^Participants · / }))
+      await user.click(within(roomB).getByRole("button", { name: /^Participants · / }))
       expect(within(roomA).getByText("Individual")).toBeVisible()
-      expect(within(roomB).getByText("Eva Horká")).toBeVisible()
+      expect(within(roomB).getByRole("button", { name: "Actions for Eva Horká" })).toBeVisible()
       expect(screen.getByRole("button", { name: "Assign Barbora Šimková to a room" })).toBeEnabled()
     })
 
@@ -782,9 +783,7 @@ describe("room assignment", () => {
       expect(await screen.findByText("rule broken")).toBeInTheDocument()
       expect(screen.queryByText("confirmed without a bed")).not.toBeInTheDocument()
       const table = screen.getByRole("table")
-      expect(
-        within(table).getByText("Overcrowded room: 2 participants for 1 bed."),
-      ).toBeInTheDocument()
+      expect(within(table).getByText("Overcrowded room · Occupancy: 2 / 1.")).toBeInTheDocument()
       expect(within(table).getByText("Overcrowded")).toBeInTheDocument()
     })
 
@@ -795,6 +794,7 @@ describe("room assignment", () => {
       const table = await screen.findByRole("table")
       await user.click(within(table).getByRole("button", { name: "Confirm with a note" }))
       const dialog = await screen.findByRole("dialog", { name: "Confirm the warning" })
+      expect(within(dialog).getByText("Overcrowded · Occupancy: 2 / 1")).toBeVisible()
       expect(
         within(dialog).getByText("Only the organizers of the event see the note."),
       ).toBeInTheDocument()
@@ -938,7 +938,7 @@ describe("room assignment", () => {
     expect(await screen.findByText("Test Osoba00")).toBeInTheDocument()
     expect(screen.getByText("Test Osoba09")).toBeInTheDocument()
     expect(screen.queryByText("Test Osoba10")).not.toBeInTheDocument()
-    expect(screen.getByText("1–10 of 11 results")).toBeInTheDocument()
+    expect(screen.getByText("1–10 / 11")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Next page" }))
     expect(await screen.findByText("Test Osoba10")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
