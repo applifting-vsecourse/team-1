@@ -4,7 +4,7 @@ import { clockTime, interpolate, trackOffsets } from "@/features/program/lib/cal
 
 export type ProgramRange = { date: string; startTime: string; endTime: string }
 
-type Gesture = { id: number; date: string; start: number; clientY: number }
+type Gesture = { id: number; date: string; start: number; startY: number }
 const STEP = 15
 const DRAG_THRESHOLD = 5
 
@@ -68,7 +68,7 @@ export function useProgramRange(
     const offsets = trackOffsets(grid)
     const y = event.clientY - grid.getBoundingClientRect().top
     const time = timeAt(y, offsets)
-    if (Math.abs(event.clientY - active.clientY) < DRAG_THRESHOLD || time === active.start) {
+    if (Math.abs(y - active.startY) < DRAG_THRESHOLD || time === active.start) {
       setPreview(null)
       if (!isDragging) gesture.current = null
       return
@@ -111,8 +111,9 @@ export function useProgramRange(
         event.preventDefault()
         grid.setPointerCapture(event.pointerId)
         setPreview(null)
-        const start = timeAt(event.clientY - grid.getBoundingClientRect().top, offsets)
-        gesture.current = { id: event.pointerId, date, start, clientY: event.clientY }
+        const startY = event.clientY - grid.getBoundingClientRect().top
+        const start = timeAt(startY, offsets)
+        gesture.current = { id: event.pointerId, date, start, startY }
       },
       onPointerMove: (event: PointerEvent<HTMLDivElement>) => update(event, true),
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => update(event, false),
