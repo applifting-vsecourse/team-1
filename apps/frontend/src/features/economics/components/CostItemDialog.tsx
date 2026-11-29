@@ -260,7 +260,8 @@ export function CostItemDialog({
                   type="button"
                   variant="ghost"
                   size="xl"
-                  className="px-5 text-destructive sm:mr-auto"
+                  // The frame's „danger“ red, the one of the „Smazat“ button.
+                  className="px-5 text-field-error sm:mr-auto"
                   disabled={isPending}
                   onClick={onDelete}
                 >
