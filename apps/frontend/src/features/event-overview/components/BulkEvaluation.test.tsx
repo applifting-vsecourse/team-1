@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router"
 import { act, configure, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { HTTPError, TimeoutError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
@@ -84,7 +85,9 @@ function setup(filters: ApplicationsSearch = { status: "TO_EVALUATE", term: "t1"
                 byGender: null,
               })),
             }
-          : rows,
+          : path.endsWith("substitute-proposals")
+            ? []
+            : rows,
       ),
   }))
   // The previews and results come from each test.
@@ -260,6 +263,62 @@ describe("previewing and evaluating the selected applications (#872)", () => {
       )
     },
   )
+
+  it("counts only evaluated applications in the title and reports unchanged ones separately", async () => {
+    post.mockImplementation((path: string) =>
+      json(
+        path.endsWith("preview")
+          ? sharedPreview(2, 1, 2)
+          : result({ confirmed: ["a1"], waitlisted: ["a3"], unchanged: ["a2"] }),
+      ),
+    )
+    setup()
+    const user = userEvent.setup()
+    const dialog = await openDialog(user)
+    await user.click(await within(dialog).findByRole("radio", { name: "Waitlist" }))
+    await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
+
+    await waitFor(() =>
+      expect(notifySuccess).toHaveBeenCalledWith(
+        "2 applications evaluated",
+        "1 confirmed · 1 substitute · Unchanged: 1",
+      ),
+    )
+  })
+
+  it.each([
+    ["timeout", new TimeoutError(new Request("http://localhost"))],
+    [
+      "HTTP 503",
+      new HTTPError(
+        new Response(null, { status: 503 }),
+        new Request("http://localhost"),
+        {} as ConstructorParameters<typeof HTTPError>[2],
+      ),
+    ],
+  ] as const)("refreshes the list without repeating the evaluation after %s", async (_, error) => {
+    const write = vi.fn(() => Promise.reject(error))
+    post.mockImplementation((path: string) =>
+      path.endsWith("preview") ? json(sharedPreview(3, 0, 3)) : { json: write },
+    )
+    setup()
+    const user = userEvent.setup()
+    const dialog = await openDialog(user)
+    await within(dialog).findByText("All will be confirmed.")
+    await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Some applications may have been processed.",
+    )
+    expect(within(dialog).queryByRole("button", { name: "Evaluate" })).toBeNull()
+    get.mockClear()
+    await user.click(within(dialog).getByRole("button", { name: "Refresh list" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(get).toHaveBeenCalledWith("organizer/events/e1/applications", expect.anything())
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(notifySuccess).not.toHaveBeenCalled()
+  })
 
   it("shows the same totals when the beds are split by gender", async () => {
     post.mockImplementation(() =>

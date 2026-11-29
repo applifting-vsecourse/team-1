@@ -3123,6 +3123,6 @@ _Nic._
 - **Datum:** 2026-11-28 · **Rozhodl:** `pm`
 - **Text:** Při výběru přihlášek k vyhodnocení v jednom termínu jsou na desktopu i mobilu jen hromadné akce Vyhodnotit a Zamítnout. Vyhodnotit otevře náhled konkrétních přihlášek, které se potvrdí v pořadí přijetí podle volných lůžek, a těch, které se nevejdou. Stavy se změní až po potvrzení náhledu.
 - **Dotčené US:** [#872](https://github.com/applifting-vsecourse/team-1/issues/872)
-- **Zdroj:** [rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4](https://github.com/applifting-vsecourse/team-1/issues/872)
+- **Zdroj:** [rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4](https://github.com/applifting-vsecourse/team-1/issues/872); [odpovědi PM na otázky z #872](https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891); [upřesnění PM k obsazení lůžka během vyhodnocení](https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677)
 - **Mění:** [D-142](#d-142), [D-157](#d-157), [D-168](#d-168)
-- **Poznámka:** U D-168 se mění dostupnost samostatných hromadných akcí a náhled jmenuje konkrétní přihlášky. Další postup pro přihlášky nad volnou kapacitou a zařazení přihlášky, která by se vešla, jsou v
+- **Poznámka:** PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.

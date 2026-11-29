@@ -5084,6 +5084,10 @@ rozhodnuti:
   zdroj:
   - popis: 'rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4'
     url: https://github.com/applifting-vsecourse/team-1/issues/872
+  - popis: 'odpovědi PM na otázky z #872'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891
+  - popis: 'upřesnění PM k obsazení lůžka během vyhodnocení'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677
   us:
   - label: '#872'
     url: https://github.com/applifting-vsecourse/team-1/issues/872
@@ -5094,4 +5098,4 @@ rozhodnuti:
   - D-142
   - D-157
   - D-168
-  poznamka: U D-168 se mění dostupnost samostatných hromadných akcí a náhled jmenuje konkrétní přihlášky. Další postup pro přihlášky nad volnou kapacitou a zařazení přihlášky, která by se vešla, jsou v #872 vedené jako otevřené otázky.
+  poznamka: 'PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.'
