@@ -52,6 +52,7 @@ describe("ApplicationsService", () => {
   let service: ApplicationsService
 
   beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2026-11-29T12:00:00Z") })
     repository = mock<ApplicationsRepository>()
     accounts = mock<ParticipantAccountsService>()
     mailer = mock<ApplicationConfirmationMailer>()
@@ -59,12 +60,11 @@ describe("ApplicationsService", () => {
     service = new ApplicationsService(repository, accounts, mailer, access)
     repository.findEventForSubmission.mockResolvedValue(event)
     accounts.ensureAccount.mockResolvedValue({ userId: "u1", isNew: true, mustSetPassword: true })
-    repository.saveEvaluated.mockImplementation(async (_event, applications) => {
-      for (const application of applications) {
-        if (typeof application.userId === "function") await application.userId()
-      }
-      return [savedApplication]
-    })
+    repository.saveEvaluated.mockResolvedValue([savedApplication])
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it("sends the ordinary confirmation and access e-mail after an organizer adds an application", async () => {
@@ -166,6 +166,11 @@ describe("ApplicationsService", () => {
     expect(accounts.ensureAccount).toHaveBeenCalledWith(
       expect.objectContaining({ email: "A@Example.com" }),
     )
+    expect(repository.saveEvaluated).toHaveBeenCalledWith(
+      event,
+      [expect.objectContaining({ userId: "u1" })],
+      expect.any(Function),
+    )
     expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledTimes(1)
     expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -262,6 +267,30 @@ describe("ApplicationsService", () => {
       ),
     ).rejects.toMatchObject({ status: 400 })
     expect(accounts.ensureAccount).not.toHaveBeenCalled()
+  })
+
+  it("rejects a shared submission with a started term before touching accounts", async () => {
+    repository.findEventForSubmission.mockResolvedValue({
+      ...event,
+      terms: [
+        event.terms[0],
+        { ...event.terms[0], id: "started", startsOn: "2026-11-29", endsOn: "2026-11-30" },
+      ],
+    })
+
+    await expect(
+      service.submit(
+        "link",
+        {
+          email: "new@example.com",
+          participants: [participant, { ...participant, firstName: "Adam", termIds: ["started"] }],
+        },
+        "en",
+      ),
+    ).rejects.toMatchObject(new AppException(HttpStatus.CONFLICT, "TERM_STARTED"))
+
+    expect(accounts.ensureAccount).not.toHaveBeenCalled()
+    expect(repository.saveEvaluated).not.toHaveBeenCalled()
   })
 
   it("creates no account and saves nothing for a duplicate participant", async () => {
