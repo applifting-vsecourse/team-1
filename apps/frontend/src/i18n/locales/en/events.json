@@ -234,6 +234,7 @@
     "save": "Save public details",
     "saveFailed": "The public details could not be saved",
     "saved": "Public details are saved.",
+    "savedAwaitingRegistration": "The event will appear in the catalog once registration is working.",
     "savedDirectLink": "The event is not listed in the catalog. Its public page is available via a direct link.",
     "savedPublished": "The event is listed in the catalog. The public event page shows the same details.",
     "savedUnpublished": "The event is not listed in the catalog.",
