@@ -75,14 +75,12 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
 
-  const returnFocusToBlockMenu = (trigger?: HTMLButtonElement) =>
-    trigger
-      ? (event: Event) => {
-          event.preventDefault()
-          const target = trigger.isConnected ? trigger : termSelector.current
-          target?.focus({ preventScroll: true })
-        }
-      : undefined
+  const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
+    if (!trigger) return
+    event.preventDefault()
+    const target = trigger.isConnected ? trigger : termSelector.current
+    target?.focus({ preventScroll: true })
+  }
 
   // The copy result describes the program as it was right after the copy, so the organizer's next
   // action in the program (another term, a block, adding, another copy) dismisses it.
@@ -350,7 +348,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           source={term}
           terms={terms}
           block={copyingBlock.block}
-          onCloseAutoFocus={returnFocusToBlockMenu(copyingBlock.trigger)}
+          onCloseAutoFocus={(event) => returnFocusToBlockMenu(event, copyingBlock.trigger)}
           onClose={() => setCopyingBlock(null)}
           onCopied={async (targetId, date) => {
             const { block } = copyingBlock
@@ -434,7 +432,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           term={term}
           block={editor.block}
           defaultDate={editor.date}
-          onCloseAutoFocus={returnFocusToBlockMenu(editor.trigger)}
+          onCloseAutoFocus={(event) => returnFocusToBlockMenu(event, editor.trigger)}
           onClose={() => {
             setEditor(null)
           }}
@@ -444,7 +442,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         <DeleteProgramBlockDialog
           eventId={eventId}
           block={deleting.block}
-          onCloseAutoFocus={returnFocusToBlockMenu(deleting.trigger)}
+          onCloseAutoFocus={(event) => returnFocusToBlockMenu(event, deleting.trigger)}
           onClose={() => {
             setDeleting(null)
           }}

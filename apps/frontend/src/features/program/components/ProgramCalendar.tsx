@@ -303,6 +303,7 @@ function CalendarBlock({
     id: block.id,
     disabled: !onMoveKeyDown || isSaving,
   })
+  const hasControls = Boolean(onAction ?? onMoveKeyDown)
   const start = toMinutes(block.startTime)
   const minutes = toMinutes(block.endTime) - start
   return (
@@ -336,7 +337,7 @@ function CalendarBlock({
       <div
         className={cn(
           "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
-          (onAction || onMoveKeyDown) && minutes < 60 && "@min-[112px]/block:pr-16",
+          hasControls && minutes < 60 && "@min-[112px]/block:pr-16",
         )}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
@@ -353,7 +354,7 @@ function CalendarBlock({
           </span>
         ) : null}
       </div>
-      {(onMoveKeyDown || onAction) && (
+      {hasControls && (
         <div className="pointer-events-none absolute right-0 bottom-0 z-10 flex max-w-full items-center *:pointer-events-auto">
           {onMoveKeyDown && (
             <Button
@@ -381,7 +382,7 @@ function CalendarBlock({
               <ProgramBlockMenu
                 block={block}
                 onAction={onAction}
-                compact
+                isCompact
               />
             </div>
           )}
