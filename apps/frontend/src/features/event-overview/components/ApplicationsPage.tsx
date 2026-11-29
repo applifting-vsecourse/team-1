@@ -319,7 +319,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="w-full pl-11 md:w-56"
+              className="w-full pl-11 max-md:h-11 max-md:py-2 md:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
