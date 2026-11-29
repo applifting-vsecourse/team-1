@@ -75,8 +75,7 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
             <TableRow>
               <TableHead className="w-[19%] ps-4">{t("stay.dateAndTime")}</TableHead>
               <TableHead className="w-[25%]">{t("stay.name")}</TableHead>
-              <TableHead className="w-[12%]">{t("stay.kind")}</TableHead>
-              <TableHead>{t("stay.transportNote")}</TableHead>
+              <TableHead>{t("stay.kind")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -90,7 +89,6 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
                 </TableCell>
                 <TableCell className="whitespace-normal">{name(change)}</TableCell>
                 <TableCell>{kind(change)}</TableCell>
-                <TableCell>—</TableCell>
               </TableRow>
             ))}
           </TableBody>

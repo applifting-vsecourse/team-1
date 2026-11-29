@@ -82,8 +82,7 @@
     "empty": "V tomto termínu nikdo nepřijede později ani neodjede dřív.",
     "error": "Příjezdy a odjezdy se nepodařilo načíst.",
     "kind": "Typ",
-    "name": "Jméno",
-    "transportNote": "Poznámka dopravy"
+    "name": "Jméno"
   },
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",

@@ -82,8 +82,7 @@
     "empty": "Nobody is arriving late or leaving early in this term.",
     "error": "Could not load arrivals and departures.",
     "kind": "Type",
-    "name": "Name",
-    "transportNote": "Transport note"
+    "name": "Name"
   },
   "termLabel": "Term",
   "termParticipants_few": "{{count}} participants · {{term}}",
