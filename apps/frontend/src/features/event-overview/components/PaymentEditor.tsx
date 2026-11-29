@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
-import { cn } from "@/lib/utils"
 
 import {
   recordPayment,
@@ -178,12 +177,8 @@ export function PaymentEditor({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent
-        className={cn(
-          "max-h-[calc(100dvh-2rem)] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-160",
-          isRefundUnavailable && "sm:gap-6",
-        )}
-      >
+      {/* Both modes use the payment form's height, with extra room for stacked mobile actions. */}
+      <DialogContent className="h-186 grid-rows-[auto_1fr] gap-4 sm:h-160 sm:max-w-160">
         <DialogHeader>
           <DialogTitle className="text-lg tracking-tight">
             {t(isRefund ? "payment.refundTitle" : "payment.record")}
@@ -457,7 +452,7 @@ export function PaymentEditor({
               {mutation.error.message}
             </p>
           ) : null}
-          <DialogFooter>
+          <DialogFooter className="mt-auto">
             <Button
               type="button"
               variant="outline"

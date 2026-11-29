@@ -16,16 +16,16 @@ test.describe("Payments", () => {
     await page.getByRole("option", { name: "Unpaid", exact: true }).click()
     await page.getByRole("link", { name: "Record payment" }).first().click()
     await page.getByRole("button", { name: "Record payment for the term" }).first().click()
+    const dialog = page.getByRole("dialog")
+    const paymentHeight = await dialog.evaluate((element) => element.offsetHeight)
+    await dialog.getByRole("radio", { name: "Refund", exact: true }).check()
+    await expect(dialog.getByRole("heading", { name: "Record refund" })).toBeVisible()
+    expect(await dialog.evaluate((element) => element.offsetHeight)).toBe(paymentHeight)
+    await dialog.getByRole("radio", { name: "Payment", exact: true }).check()
     await page.getByLabel("Record another amount").check()
-    await page
-      .getByRole("dialog")
-      .getByRole("textbox", { name: /^Amount/ })
-      .fill("1")
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /Record payment/ })
-      .click()
-    await expect(page.getByRole("dialog")).not.toBeVisible()
+    await dialog.getByRole("textbox", { name: /^Amount/ }).fill("1")
+    await dialog.getByRole("button", { name: /Record payment/ }).click()
+    await expect(dialog).not.toBeVisible()
     await expect(
       page
         .getByRole("listitem")
