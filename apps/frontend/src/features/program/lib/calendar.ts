@@ -14,6 +14,28 @@ export function toMinutes(time: string): number {
   return hours * 60 + minutes
 }
 
+export const clockTime = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
+
+// Short activities can expand their CSS grid track. Interpolate between the rendered
+// track edges instead of assuming every pixel represents the same number of minutes.
+export function interpolate(value: number, from: number[], to: number[]) {
+  const last = from.length - 1
+  if (value >= from[last]!) return to[last]!
+  const end = from.findIndex((edge) => edge > value)
+  if (end < 1) return to[0]!
+  const part = (value - from[end - 1]!) / (from[end]! - from[end - 1]!)
+  return to[end - 1]! + part * (to[end]! - to[end - 1]!)
+}
+
+/** Cumulative edges of the actual CSS grid rows, including content-driven expansion. */
+export function trackOffsets(grid: HTMLElement): number[] {
+  const sizes = getComputedStyle(grid).gridTemplateRows.split(" ").map(Number.parseFloat)
+  const offsets = [0]
+  for (const size of sizes) offsets.push(offsets[offsets.length - 1]! + size)
+  return offsets
+}
+
 /** The hours shown: 7:00–18:00; to midnight when a block ends later, earlier start when one starts earlier. */
 export function hourRange(blocks: Timed[]): { from: number; to: number } {
   let from = DEFAULT_FROM

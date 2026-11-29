@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
@@ -67,11 +68,13 @@ function hourAfter(time: string): string {
 // Overlap warning: X25e · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23390-121032
 // Design: Figma (Design system) US-66 · X25 Přidat blok / X25a Upravit blok / X25b Chyby u polí /
 // X25c Den mimo termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23264-91877
+// Figma: #660 · Prefilled form · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-45136
 export function ProgramBlockDialog({
   eventId,
   term,
   block,
   defaultDate,
+  defaultTimes,
   onClose,
 }: {
   eventId: string
@@ -80,10 +83,12 @@ export function ProgramBlockDialog({
   block?: ProgramBlock
   /** The day a new block starts on. */
   defaultDate: string
+  defaultTimes?: Pick<Values, "startTime" | "endTime">
   onClose: () => void
 }) {
   const { t } = useTranslation("program")
   const client = useQueryClient()
+  const nameInput = useRef<HTMLInputElement>(null)
   const days = daysOfTerm(term)
   // A block that kept a day the term no longer has stays selectable, so the error can be shown.
   const options = block && !days.includes(block.date) ? [block.date, ...days] : days
@@ -116,8 +121,8 @@ export function ProgramBlockDialog({
     resolver: zodResolver(schema),
     defaultValues: {
       date: block?.date ?? defaultDate,
-      startTime: block?.startTime ?? DEFAULT_START,
-      endTime: block?.endTime ?? DEFAULT_END,
+      startTime: block?.startTime ?? defaultTimes?.startTime ?? DEFAULT_START,
+      endTime: block?.endTime ?? defaultTimes?.endTime ?? DEFAULT_END,
       name: block?.name ?? "",
       place: block?.place ?? "",
       description: block?.description ?? "",
@@ -153,7 +158,15 @@ export function ProgramBlockDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="bg-card p-4 sm:max-w-140 sm:p-6">
+      <DialogContent
+        className="bg-card p-4 sm:max-w-140 sm:p-6"
+        onOpenAutoFocus={(event) => {
+          if (defaultTimes && nameInput.current) {
+            event.preventDefault()
+            nameInput.current.focus()
+          }
+        }}
+      >
         <DialogTitle>{t(block ? "editTitle" : "addTitle")}</DialogTitle>
         <DialogDescription>{t(block ? "hintEdit" : "hintAdd")}</DialogDescription>
         <Form {...form}>
@@ -246,6 +259,10 @@ export function ProgramBlockDialog({
                     <FormControl>
                       <Input
                         {...field}
+                        ref={(input) => {
+                          field.ref(input)
+                          nameInput.current = input
+                        }}
                         maxLength={100}
                       />
                     </FormControl>

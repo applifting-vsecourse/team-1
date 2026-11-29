@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 
 import { ActiveCorners } from "@/components/atoms/ActiveCorners"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 import type { ProgramBlock } from "@/features/program/api/program"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
@@ -19,6 +20,7 @@ import { calendarDays, formatDayHeader, timeRange } from "@/features/program/lib
 
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
+import { useProgramRange, type ProgramRange } from "./useProgramRange"
 
 const DAY_MIN_WIDTH = 150
 const AGENDA_QUERY = "(width < 48rem)"
@@ -35,6 +37,8 @@ type CalendarProps = {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
   onMove?: (block: ProgramBlock) => void
+  onCreate?: (range: ProgramRange) => void
+  hasRangeEditor?: boolean
   isSaving?: boolean
 }
 
@@ -64,7 +68,15 @@ export function ProgramCalendar({
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
  * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
  */
-function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarProps) {
+// Figma: #660 · Drag selection and cancellation · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-44849
+function ProgramTimeline({
+  term,
+  onSelect,
+  onMove,
+  onCreate,
+  hasRangeEditor,
+  isSaving = false,
+}: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
   const { from, to } = hourRange(term.blocks)
@@ -86,6 +98,13 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarP
     .join(" ")
   const grid = useRef<HTMLDivElement>(null)
   const drag = useProgramDrag(term, days, boundaries, grid, onMove)
+  const selection = useProgramRange(
+    boundaries,
+    term,
+    drag.preview || isSaving ? undefined : onCreate,
+  )
+  const rangePreview =
+    selection.preview?.phase === "released" && !hasRangeEditor ? null : selection.preview
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const conflictNames = drag.conflicts
     .map(({ name, minutes }) => t("move.overlap", { name, count: minutes }))
@@ -119,6 +138,7 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarP
         </div>
         <div
           ref={grid}
+          {...selection.handlers}
           className="relative grid"
           style={{ gridTemplateColumns: columns, gridTemplateRows: rows }}
         >
@@ -163,6 +183,20 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarP
                   isSource={drag.preview?.id === item.block.id}
                 />
               ))}
+              {rangePreview?.range.date === day && (
+                <div
+                  aria-hidden
+                  data-program-range
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15 px-2 text-xs leading-none font-semibold whitespace-nowrap text-foreground",
+                    rangePreview.phase === "cancelled" &&
+                      "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
+                  )}
+                  style={{ top: rangePreview.top, height: rangePreview.height }}
+                >
+                  {timeRange(rangePreview.range)}
+                </div>
+              )}
               {drag.preview?.date === day && (
                 <div
                   aria-hidden

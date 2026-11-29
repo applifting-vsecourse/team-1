@@ -104,3 +104,79 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(detail.getByText("09:10–09:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
+
+test("organizer creates a block by dragging across a time range in one day", async ({ page }) => {
+  const name = `Drag workshop ${Date.now()}`
+  await signIn(page, "organizer", ORGANIZER)
+  await openEventList(page)
+  await page.getByRole("link", { name: camp }).click()
+  await page
+    .getByRole("navigation", { name: "Event sections" })
+    .getByRole("link", { name: "Program", exact: true })
+    .click()
+
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  await calendar.getByRole("heading", { name: "Mon 05/07" }).scrollIntoViewIfNeeded()
+  const point = async (day: string, hour: number, fraction: number) => {
+    // Grid track heights can grow for short blocks. Use the rendered hour lines as anchors.
+    const box = await calendar.getByRole("heading", { name: day }).boundingBox()
+    const line = (value: number) =>
+      calendar.getByText(`${String(value).padStart(2, "0")}:00`, { exact: true }).boundingBox()
+    const current = await line(hour)
+    const next = await line(hour + 1)
+    return { x: box!.x + box!.width / 2, y: current!.y + (next!.y - current!.y) * fraction + 1 }
+  }
+  const start = await point("Mon 05/07", 9, 0.25)
+  const end = await point("Sun 04/07", 7, 0.75)
+  const dialog = page.getByRole("dialog", { name: "Add block" })
+  const preview = calendar.getByText("07:45–09:15", { exact: true })
+  const drag = async () => {
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: 10 })
+    await expect(preview).toBeVisible()
+  }
+
+  await drag()
+  await page.keyboard.press("Escape")
+  await page.mouse.up()
+  await expect(dialog).toBeHidden()
+  await expect(preview).toBeHidden()
+
+  await drag()
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await expect(dialog).toBeHidden()
+  await expect(preview).toBeHidden()
+
+  await drag()
+  await page.mouse.up()
+  await expect(dialog.getByRole("combobox", { name: /^Day/ })).toHaveText(monday)
+  await expect(dialog.getByLabel(/^From/)).toHaveValue("07:45")
+  await expect(dialog.getByLabel(/^To/)).toHaveValue("09:15")
+  await expect(dialog.getByLabel(/^Block name/)).toBeFocused()
+  await dialog.getByLabel(/^Block name/).fill(name)
+  await expect(calendar.getByRole("button", { name: `Show details of ${name}` })).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Add block" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(calendar.getByRole("button", { name: `Show details of ${name}` })).toBeVisible()
+
+  // The drag can end inside an existing block. The existing form warns and permits saving.
+  const before = await point("Mon 05/07", 7, 0.5)
+  const overlapped = await point("Mon 05/07", 8, 0.25)
+  await page.mouse.move(before.x, before.y)
+  await page.mouse.down()
+  await page.mouse.move(overlapped.x, overlapped.y, { steps: 5 })
+  await page.mouse.up()
+  await expect(dialog.getByRole("alert")).toContainText(name)
+  await expect(dialog.getByRole("button", { name: "Add block" })).toBeEnabled()
+  const overlappingPreview = calendar.getByText("07:30–08:15", { exact: true })
+  await expect(overlappingPreview).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(overlappingPreview).toBeHidden()
+
+  await page.getByRole("button", { name: "Add block" }).press("Enter")
+  await expect(dialog.getByLabel(/^From/)).toHaveValue("09:00")
+  await expect(dialog.getByLabel(/^To/)).toHaveValue("10:00")
+})
