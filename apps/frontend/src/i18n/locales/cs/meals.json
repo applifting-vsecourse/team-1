@@ -70,6 +70,7 @@
     "pageTitle": "Stravování",
     "restrictions": "Stravovací omezení",
     "save": "Uložit stravování",
+    "saveFailed": "Stravování se nepodařilo uložit",
     "saved": "Stravování uloženo",
     "specialRequestLabel": "Speciální požadavek"
   }

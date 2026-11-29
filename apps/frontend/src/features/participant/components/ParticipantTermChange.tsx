@@ -75,7 +75,6 @@ export function ParticipantTermActions({
       </Button>
       <Button
         variant="destructive"
-        size="lg"
         disabled={requests.isPending || requests.isError || isPendingRequest}
         onClick={() => onStart("cancel")}
       >

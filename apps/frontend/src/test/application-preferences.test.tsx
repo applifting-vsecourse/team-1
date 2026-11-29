@@ -1,0 +1,227 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router"
+import { act, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { ROUTES } from "@/app/routes"
+import { notify } from "@/lib/notify"
+import { Route as HealthRoute } from "@/routes/participant/_app/applications.$applicationId_.health"
+import { Route as MealsRoute } from "@/routes/participant/_app/applications.$applicationId_.meals"
+
+const { get, put, detail } = vi.hoisted(() => ({
+  get: vi.fn(),
+  put: vi.fn(),
+  detail: { mealsEditable: true },
+}))
+vi.mock("@/lib/api-client", () => ({ api: { get, put } }))
+vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }))
+// Only the „Before the event“ links of the detail matter here: they open the dialogs.
+vi.mock("@/features/participant/components/ApplicationDetail", async () => {
+  const { BeforeEvent } = await import("@/features/participant/components/ApplicationTermList")
+  return {
+    ApplicationDetail: () => (
+      <BeforeEvent
+        application={
+          {
+            id: "a1",
+            terms: [],
+            mealsDecided: false,
+            healthDecided: false,
+            mealsEditable: detail.mealsEditable,
+          } as never
+        }
+      />
+    ),
+  }
+})
+
+const participant = { applicationId: "a1", eventName: "Camp", firstName: "Eva", lastName: "Malá" }
+
+const editors = {
+  meals: {
+    link: /^Meals/,
+    save: "Save meals",
+    failure: "Could not save the meals",
+    data: {
+      ...participant,
+      options: [],
+      selectedOptionIds: [],
+      allergies: null,
+      specialRequest: null,
+      noRestrictions: false,
+      editable: true,
+    },
+  },
+  health: {
+    link: /^Health restriction/,
+    save: "Save health information",
+    failure: "Could not save the health restriction",
+    data: {
+      ...participant,
+      note: null,
+      noRestriction: false,
+      editable: true,
+      consentAt: null,
+      pendingRequest: null,
+    },
+  },
+}
+type Editor = keyof typeof editors
+
+async function openDialog(editor: Editor) {
+  const root = createRootRoute()
+  vi.spyOn(MealsRoute, "useParams").mockReturnValue({ applicationId: "a1" })
+  vi.spyOn(HealthRoute, "useParams").mockReturnValue({ applicationId: "a1" })
+  const { ApplicationDetail } = await import("@/features/participant/components/ApplicationDetail")
+  const routes = [
+    createRoute({
+      getParentRoute: () => root,
+      path: ROUTES.participant.application,
+      component: () => <ApplicationDetail applicationId="a1" />,
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: ROUTES.participant.applicationMeals,
+      component: MealsRoute.options.component,
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: ROUTES.participant.applicationHealth,
+      component: HealthRoute.options.component,
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: ROUTES.participant.editApplication,
+      component: () => <h1>Edit application</h1>,
+    }),
+  ]
+  const router = createRouter({
+    routeTree: root.addChildren(routes),
+    history: createMemoryHistory({ initialEntries: ["/participant/applications/a1"] }),
+  })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("link", { name: editors[editor].link }))
+  await screen.findByRole("button", { name: editors[editor].save })
+  return { user, router, client }
+}
+
+/** Saves with „no restriction“ ticked; the request stays open until the test settles it. */
+async function startSaving(user: ReturnType<typeof userEvent.setup>, editor: Editor) {
+  const request = Promise.withResolvers<unknown>()
+  put.mockReturnValue({ json: () => request.promise })
+  await user.click(screen.getByRole("checkbox", { name: /I have no .* restriction/ }))
+  await user.click(screen.getByRole("button", { name: editors[editor].save }))
+  await waitFor(() => expect(put).toHaveBeenCalledOnce())
+  return request
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  detail.mealsEditable = true
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+  get.mockImplementation((path: string) => ({
+    json: () => Promise.resolve(editors[path.endsWith("meals") ? "meals" : "health"].data),
+  }))
+})
+
+describe.each(["meals", "health"] as const)("the %s dialog over the application", (editor) => {
+  const { link, failure, data } = editors[editor]
+
+  it("stays open with the typed text when the applicant taps beside it", async () => {
+    const { user } = await openDialog(editor)
+    const [field] = screen.getAllByRole("textbox")
+    await user.type(field!, "Peanuts")
+    await user.click(document.querySelector('[data-slot="dialog-overlay"]')!)
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(field).toHaveValue("Peanuts")
+  })
+
+  it("gives the focus back to its link after closing", async () => {
+    const { user } = await openDialog(editor)
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.getByRole("link", { name: link })).toHaveFocus())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("cannot be closed while saving, then closes and gives the focus back", async () => {
+    const { user } = await openDialog(editor)
+    const request = await startSaving(user, editor)
+    await user.keyboard("{Escape}")
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+
+    act(() => request.resolve({ ...data, noRestrictions: true, noRestriction: true }))
+    await waitFor(() => expect(screen.getByRole("link", { name: link })).toHaveFocus())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("shows a failed save in the dialog, without a toast", async () => {
+    const { user } = await openDialog(editor)
+    const request = await startSaving(user, editor)
+    act(() => request.reject(new Error("Server said no")))
+    expect(await screen.findByText("Server said no")).toBeVisible()
+    expect(notify.error).not.toHaveBeenCalled()
+  })
+
+  it.each(["succeeds", "fails"])(
+    "does not redirect from another screen when a save left by browser Back %s",
+    async (result) => {
+      const { user, router, client } = await openDialog(editor)
+      const request = await startSaving(user, editor)
+      act(() => router.history.back())
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      await act(() =>
+        router.navigate({
+          to: ROUTES.participant.editApplication,
+          params: { applicationId: "a1" },
+        }),
+      )
+
+      act(() => {
+        if (result === "fails") request.reject(new Error("Server said no"))
+        else request.resolve({ ...data, noRestrictions: true, noRestriction: true })
+      })
+      await waitFor(() => expect(client.isMutating()).toBe(0))
+
+      expect(router.state.location.pathname).toBe("/participant/applications/a1/edit")
+      expect(screen.getByRole("heading", { name: "Edit application" })).toBeInTheDocument()
+      if (result === "fails") {
+        expect(notify.error).toHaveBeenCalledWith(failure, "Server said no")
+      } else {
+        expect(notify.success).toHaveBeenCalledOnce()
+        expect(notify.error).not.toHaveBeenCalled()
+      }
+    },
+  )
+})
+
+describe("the meals dialog opened from the health dialog", () => {
+  it.each([
+    { isMealsEditable: true, link: /^Meals/ },
+    // Meals that can no longer be changed have no link: the health one keeps the focus.
+    { isMealsEditable: false, link: /^Health restriction/ },
+  ])(
+    "does not lose the focus on closing (meals editable: $isMealsEditable)",
+    async ({ isMealsEditable, link }) => {
+      detail.mealsEditable = isMealsEditable
+      const { user } = await openDialog("health")
+      await user.click(screen.getByRole("link", { name: "Go to meals" }))
+      await screen.findByRole("button", { name: "Save meals" })
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(screen.getByRole("link", { name: link })).toHaveFocus())
+    },
+  )
+})

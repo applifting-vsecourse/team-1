@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -76,6 +76,7 @@ function HealthFields({
   const [note, setNote] = useState(health.note ?? "")
   const [hasConsent, setHasConsent] = useState(health.consentAt !== null)
   const [hasNone, setHasNone] = useState(health.noRestriction && !isStored)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const mutation = useMutation({
     mutationKey: ownHealthQueryOptions(applicationId).queryKey,
@@ -103,7 +104,12 @@ function HealthFields({
         queryKey: ["organizer", "applications", applicationId, "health"],
       })
       notify.success(t(isStored ? "requestSent" : "saved"))
-      await onClose()
+      // Browser Back during the save removed the form: don't pull the applicant off their screen.
+      if (formRef.current) await onClose()
+    },
+    onError: (error) => {
+      // Without the form its alert cannot show the error.
+      if (!formRef.current) notify.error(t("organizerSaveFailed"), error.message)
     },
   })
 
@@ -126,6 +132,7 @@ function HealthFields({
 
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
