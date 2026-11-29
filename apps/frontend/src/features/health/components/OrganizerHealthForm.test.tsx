@@ -18,16 +18,21 @@ const CONSENT = /I confirm that I have the applicant’s explicit consent/
 const SAVE = "Save for the participant"
 
 function setup(hasConfirmedNone = false, isClosed = false) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient()
+  const form = (hasStoredConfirmation: boolean) => (
+    <QueryClientProvider client={client}>
       <OrganizerHealthForm
         eventId="e1"
         applicationId="a1"
-        hasConfirmedNone={hasConfirmedNone}
+        hasConfirmedNone={hasStoredConfirmation}
         isClosed={isClosed}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const { rerender } = render(form(hasConfirmedNone))
+  return {
+    refreshConfirmation: (hasStoredConfirmation: boolean) => rerender(form(hasStoredConfirmation)),
+  }
 }
 
 describe("OrganizerHealthForm (#789)", () => {
@@ -95,6 +100,27 @@ describe("OrganizerHealthForm (#789)", () => {
         consentConfirmed: false,
       }),
     )
+  })
+
+  it("keeps saving disabled when an untouched form receives a stored confirmation", () => {
+    const { refreshConfirmation } = setup()
+
+    refreshConfirmation(true)
+
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "I have no health restriction" })).toBeChecked()
+  })
+
+  it("adopts a stored confirmation after the organizer returns the checkbox to its original value", async () => {
+    const { refreshConfirmation } = setup()
+    const checkbox = screen.getByRole("checkbox", { name: "I have no health restriction" })
+    await userEvent.click(checkbox)
+    await userEvent.click(checkbox)
+
+    refreshConfirmation(true)
+
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
+    expect(checkbox).toBeChecked()
   })
 
   it("still needs consent when replacing the stored confirmation with a note", async () => {

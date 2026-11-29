@@ -41,8 +41,9 @@ export function OrganizerHealthForm({
   const client = useQueryClient()
   const navigate = useNavigate()
   const [note, setNote] = useState("")
-  const [hasNone, setHasNone] = useState(hasConfirmedNone)
+  const [hasNoneOverride, setHasNoneOverride] = useState<boolean>()
   const [hasConsent, setHasConsent] = useState(false)
+  const hasNone = hasNoneOverride ?? hasConfirmedNone
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -84,7 +85,10 @@ export function OrganizerHealthForm({
           label={t("noRestriction")}
           checked={hasNone}
           disabled={isClosed}
-          onCheckedChange={(isChecked) => setHasNone(isChecked === true)}
+          onCheckedChange={(isChecked) => {
+            const isSelected = isChecked === true
+            setHasNoneOverride(isSelected === hasConfirmedNone ? undefined : isSelected)
+          }}
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor={noteId}>{t("noteLabel")}</Label>
