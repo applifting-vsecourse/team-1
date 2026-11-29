@@ -17,6 +17,7 @@ import type { ProgramBlock } from "@/features/program/api/program"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
 import { calendarDays, formatDayHeader, timeRange } from "@/features/program/lib/days"
 
+import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
 
@@ -34,21 +35,24 @@ const showAgenda = () => window.matchMedia?.(AGENDA_QUERY).matches ?? false
 type CalendarProps = {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
+  onAction?: OnBlockAction
   onMove?: (block: ProgramBlock) => void
   isSaving?: boolean
 }
 
 export function ProgramCalendar({
   onDayChange,
+  day,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void }) {
+}: CalendarProps & { onDayChange?: (day: string) => void; day?: string | null }) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
   return isCompact ? (
     <ProgramDayAgenda
       term={props.term}
       onSelect={props.onSelect}
-      selectedDay={selectedDay}
+      selectedDay={day ?? selectedDay}
+      onAction={props.onAction}
       onDayChange={(day) => {
         setSelectedDay(day)
         onDayChange?.(day)
@@ -64,7 +68,7 @@ export function ProgramCalendar({
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
  * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
  */
-function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarProps) {
+function ProgramTimeline({ term, onSelect, onAction, onMove, isSaving = false }: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
   const { from, to } = hourRange(term.blocks)
@@ -158,6 +162,7 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarP
                   {...item}
                   gridRow={`${line(toMinutes(item.block.startTime))} / ${line(toMinutes(item.block.endTime))}`}
                   onSelect={onSelect}
+                  onAction={onAction}
                   onMoveKeyDown={onMove && drag.keyDown}
                   isSaving={isSaving}
                   isSource={drag.preview?.id === item.block.id}
@@ -229,12 +234,14 @@ function CalendarBlock({
   gridRow,
   onSelect,
   onMoveKeyDown,
+  onAction,
   isSaving,
   isSource,
 }: {
   block: ProgramBlock
   column: number
   columns: number
+  onAction?: OnBlockAction
   onMoveKeyDown?: (event: KeyboardEvent<HTMLButtonElement>, block: ProgramBlock) => void
   isSaving: boolean
   isSource?: boolean
@@ -252,7 +259,7 @@ function CalendarBlock({
     <article
       ref={setNodeRef}
       data-moving={isSource}
-      className="relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
+      className="relative col-start-1 my-px flex min-h-11 min-w-0 flex-col rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
       style={{
         gridRow,
         marginLeft: `calc(${String((column * 100) / columns)}% + 2px)`,
@@ -293,7 +300,7 @@ function CalendarBlock({
         </Button>
       )}
       <div
-        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "pr-10" : ""}`}
+        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "min-h-11 pr-10" : ""}`}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
           {block.name}
@@ -309,6 +316,14 @@ function CalendarBlock({
           </span>
         ) : null}
       </div>
+      {onAction && (
+        <div className="relative z-10 mt-auto ml-auto min-h-11 w-fit">
+          <ProgramBlockMenu
+            block={block}
+            onAction={onAction}
+          />
+        </div>
+      )}
     </article>
   )
 }

@@ -1,6 +1,18 @@
 {
   "add": "Add block",
   "addTitle": "Add block",
+  "blockCopy": {
+    "actions": "Actions for {{name}}",
+    "block": "Block",
+    "cancel": "Cancel",
+    "confirm": "Copy",
+    "conflict": "Overlaps with “{{name}}” ({{time}}).",
+    "day": "Target day",
+    "done": "Block copied",
+    "failed": "Could not copy the block",
+    "hint": "You can still copy the block.",
+    "title": "Copy block"
+  },
   "calendarLabel": "Program calendar",
   "cancel": "Close",
   "copy": {

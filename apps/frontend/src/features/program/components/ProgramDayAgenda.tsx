@@ -14,16 +14,20 @@ import {
 import type { ProgramBlock } from "@/features/program/api/program"
 import { calendarDays, formatDay, resolveDay, timeRange } from "@/features/program/lib/days"
 
+import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
+
 // Figma v2: M14 (23266-93029) and M16 (23270-27504), adapted to a single-day agenda for #663.
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23266-93029
 export function ProgramDayAgenda({
   term,
   onSelect,
+  onAction,
   selectedDay,
   onDayChange,
 }: {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
+  onAction?: OnBlockAction
   selectedDay: string
   onDayChange: (day: string) => void
 }) {
@@ -67,7 +71,10 @@ export function ProgramDayAgenda({
       {blocks.length ? (
         <ul className="min-w-0 space-y-2">
           {blocks.map((block) => (
-            <li key={block.id}>
+            <li
+              key={block.id}
+              className="flex items-center gap-1"
+            >
               <button
                 type="button"
                 aria-label={`${t("info", { name: block.name })} · ${timeRange(block)}${block.place ? ` · ${block.place}` : ""}`}
@@ -88,6 +95,12 @@ export function ProgramDayAgenda({
                   </span>
                 )}
               </button>
+              {onAction && (
+                <ProgramBlockMenu
+                  block={block}
+                  onAction={onAction}
+                />
+              )}
             </li>
           ))}
         </ul>

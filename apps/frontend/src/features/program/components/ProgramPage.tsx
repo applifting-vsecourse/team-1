@@ -31,6 +31,7 @@ import {
   type ProgramBlock,
   type ProgramCopyResult,
 } from "@/features/program/api/program"
+import { CopyProgramBlockDialog } from "@/features/program/components/CopyProgramBlockDialog"
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
@@ -54,6 +55,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProgramBlock | null>(null)
+  const [copyingBlock, setCopyingBlock] = useState<ProgramBlock | null>(null)
   const [isCopying, setIsCopying] = useState(false)
   // The copy result is a snapshot; `blockIds` are the blocks the copy created, so the overlaps are
   // recomputed from the current blocks after every change. `null` when the program could not be
@@ -264,7 +266,14 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ) : null}
       <ProgramCalendar
         key={term.termId}
+        day={agendaDay}
         onDayChange={setAgendaDay}
+        onAction={(action, block) => {
+          dismissCopied()
+          if (action === "copy") setCopyingBlock(block)
+          if (action === "edit") setEditor({ block, date: block.date })
+          if (action === "delete") setDeleting(block)
+        }}
         onMove={(block) => {
           const handle = document.activeElement
           const shouldRestoreFocus =
@@ -286,6 +295,22 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           setViewing(block)
         }}
       />
+      {copyingBlock && (
+        <CopyProgramBlockDialog
+          eventId={eventId}
+          source={term}
+          terms={terms}
+          block={copyingBlock}
+          onClose={() => setCopyingBlock(null)}
+          onCopied={async (targetId, date) => {
+            await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            setTermId(targetId)
+            setAgendaDay(date)
+            setCopyingBlock(null)
+            notify.success(t("blockCopy.done"))
+          }}
+        />
+      )}
       {isCopying ? (
         <CopyProgramDialog
           eventId={eventId}

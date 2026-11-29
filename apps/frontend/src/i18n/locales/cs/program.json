@@ -1,6 +1,18 @@
 {
   "add": "Přidat blok",
   "addTitle": "Přidat blok",
+  "blockCopy": {
+    "actions": "Akce bloku {{name}}",
+    "block": "Blok",
+    "cancel": "Zrušit",
+    "confirm": "Kopírovat",
+    "conflict": "Překrývá se s blokem „{{name}}“ ({{time}}).",
+    "day": "Cílový den",
+    "done": "Blok zkopírován",
+    "failed": "Blok se nepodařilo zkopírovat",
+    "hint": "Kopírovat i tak jde.",
+    "title": "Kopírovat blok"
+  },
   "calendarLabel": "Kalendář programu",
   "cancel": "Zavřít",
   "copy": {
