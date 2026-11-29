@@ -77,7 +77,7 @@ Podmínka „zaplaceno“ pro větu o vrácení platby: **E07** zobrazuje větu 
 - **Logo a ikona upozornění:** zatím textové logo a upozornění bez ikony; hostovaný PNG se rozhodne později.
 - **Název termínu v identifikaci změnových e-mailů:** je-li termín pojmenovaný, zobrazuje se „datum · název“. Schváleno.
 - **Anglické štítky stavů** v E01–E04 (Awaiting review, Place confirmed, Waitlisted): schváleno, doplněno do TEXTY.md.
-- **E13:** je zatím jednotermínová zpráva typu `TERMS_CHANGED`; sloučení více termínů je úkol 7.
+- **E13:** je zatím jednotermínová zpráva typu `TERMS_CHANGED`; sloučení více termínů je úkol 7. Přidání nebo obnovení přihlášky v termínu organizátorem používá `TERMS_CHANGED` přes `TermStatusService.changeTermsByOrganizer`. Zpráva uvádí dotčený termín a jeho případný nedoplatek (#869).
 
 ## Pro designéra
 

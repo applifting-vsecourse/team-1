@@ -139,6 +139,33 @@ describe("buildChangeProps", () => {
     expect(props.payment?.terms.map((term) => term.variableSymbol)).toEqual(["49001", "49002"])
   })
 
+  it.each([0, 750])("uses only the restored term's remaining debt (%i CZK)", (owedCzk) => {
+    const term = {
+      name: "Restored",
+      termNumber: 2,
+      status: "CONFIRMED" as const,
+      priceCzk: 4500,
+      owedCzk,
+    }
+    const props = buildChangeProps(
+      change({
+        kind: "TERMS_CHANGED",
+        isAmountChanged: true,
+        application: { ...application, terms: [term] },
+      }),
+      "https://app",
+    )
+    expect(props.terms).toEqual([{ name: "Restored", status: "CONFIRMED" }])
+    if (owedCzk === 0) {
+      expect(props.payment).toBeNull()
+    } else {
+      expect(props.payment).toMatchObject({
+        amount: expect.stringContaining("750"),
+        variableSymbol: "49002",
+      })
+    }
+  })
+
   it("excludes archived terms and their prices from the term change email", () => {
     const props = buildChangeProps(
       change({

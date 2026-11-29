@@ -4,10 +4,12 @@ import {
   OrganizerTermChangeRequestDto,
   OrganizerTermChangeResponseDto,
   OrganizerTermOptionDto,
+  OrganizerTermSelectionPreviewQueryDto,
   OrganizerWithdrawalPreviewResponseDto,
   OrganizerWithdrawalRequestDto,
   OrganizerWithdrawalResponseDto,
 } from "@/modules/applications/controllers/dto/organizer-term-change.dto"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -41,7 +43,9 @@ export class OrganizerTermChangeController {
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
   ): Promise<OrganizerTermOptionDto[]> {
-    return (await this.statuses.changeOptionsForOrganizer(user, applicationId)).terms
+    const { terms } = await this.statuses.changeOptionsForOrganizer(user, applicationId)
+    const today = todayInPrague(new Date()).toISOString().slice(0, 10)
+    return terms.map((term) => ({ ...term, canAdd: !term.selected && term.endsOn >= today }))
   }
 
   @Get("change-preview")
@@ -53,10 +57,15 @@ export class OrganizerTermChangeController {
   async preview(
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
-    @Query() query: OrganizerTermChangePreviewQueryDto,
+    @Query() query: OrganizerTermSelectionPreviewQueryDto,
   ): Promise<OrganizerTermChangePreviewResponseDto> {
     return OrganizerTermChangePreviewResponseDto.fromDomain(
-      await this.statuses.previewChangeByOrganizer(user, applicationId, query.termIds),
+      await this.statuses.previewChangeByOrganizer(
+        user,
+        applicationId,
+        query.termIds,
+        query.addOnly === "true",
+      ),
     )
   }
 
@@ -78,6 +87,7 @@ export class OrganizerTermChangeController {
       applicationId,
       body.termIds,
       body.confirmOverCapacity === true,
+      body.addOnly === true,
     )
     return {
       changed: result.changed,

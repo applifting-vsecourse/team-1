@@ -781,6 +781,10 @@
     "title": "Obsazení uvolněných lůžek"
   },
   "termChange": {
+    "add": {
+      "done": "Termín byl přidán",
+      "label": "Přidat termín"
+    },
     "cancel": "Zrušit",
     "done": {
       "description": "Přihlašovatel dostane e-mail o změně.",
@@ -813,6 +817,12 @@
     "original": "Původní termín",
     "participant": "Účastník",
     "pick": "Vyberte termín",
+    "restore": {
+      "back": "Zpět",
+      "done": "Termín byl obnoven",
+      "fullTitle": "Termín je plně obsazený",
+      "label": "Obnovit termín"
+    },
     "submit": "Potvrdit změnu termínu",
     "title": "Změnit termín",
     "trigger": "Změnit termín"

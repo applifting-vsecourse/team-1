@@ -101,9 +101,15 @@ export class TermStatusService {
     user: Identity,
     applicationId: string,
     termIds: string[],
+    addOnly: boolean,
   ): Promise<TermChangeImpact> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    const impact = await this.repository.previewTermChange(organizationId, applicationId, termIds)
+    const impact = await this.repository.previewTermChange(
+      organizationId,
+      applicationId,
+      termIds,
+      addOnly,
+    )
     if (!impact) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     return impact
   }
@@ -118,6 +124,7 @@ export class TermStatusService {
     applicationId: string,
     termIds: string[],
     isOverCapacityConfirmed: boolean,
+    addOnly: boolean,
   ): Promise<{ changed: boolean; changedAt: Date; changedByName: string | null }> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const change = await this.repository.changeTermsByOrganizer(
@@ -126,6 +133,7 @@ export class TermStatusService {
       termIds,
       user.id,
       isOverCapacityConfirmed,
+      addOnly,
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     if (change) await this.mailer.sendApplicationChange(change)

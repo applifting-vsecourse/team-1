@@ -781,6 +781,10 @@
     "title": "Filling freed beds"
   },
   "termChange": {
+    "add": {
+      "done": "Term added",
+      "label": "Add term"
+    },
     "cancel": "Cancel",
     "done": {
       "description": "The applicant will get an e-mail about the change.",
@@ -813,6 +817,12 @@
     "original": "Original term",
     "participant": "Participant",
     "pick": "Choose a term",
+    "restore": {
+      "back": "Back",
+      "done": "Term restored",
+      "fullTitle": "The term is full",
+      "label": "Restore term"
+    },
     "submit": "Confirm the term change",
     "title": "Change term",
     "trigger": "Change term"

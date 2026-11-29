@@ -21,6 +21,8 @@ export type SubmittedApplication = {
     termNumber: number
     status: ApplicationTermStatus
     priceCzk: number
+    /** Net debt when payment details are scoped to added or restored terms. */
+    owedCzk?: number
   }[]
 }
 

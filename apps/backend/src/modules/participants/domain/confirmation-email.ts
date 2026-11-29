@@ -2,7 +2,7 @@ import { formatCzk } from "@/core/email/format-czk"
 import type { ApplicationChangeProps } from "@/core/email/templates/application-change"
 import type { ConfirmationWithdrawnProps } from "@/core/email/templates/application-change-confirmation-withdrawn"
 import type { ConfirmationApplicationProps } from "@/core/email/templates/application-confirmation"
-import { computeAmountDue, computeTermDue } from "@/modules/applications/domain/pricing"
+import { computeSelectionPrice, computeTermDue } from "@/modules/applications/domain/pricing"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import {
   ApplicationChange,
@@ -29,17 +29,25 @@ function paymentOf(
   bankAccount: string,
   locale: SubmissionConfirmation["locale"],
 ): Payment | null {
-  const confirmed = application.terms.filter((term) => term.status === "CONFIRMED")
+  const confirmed = application.terms.filter(
+    (term) => term.status === "CONFIRMED" && (term.owedCzk === undefined || term.owedCzk > 0),
+  )
   if (confirmed.length === 0) return null
+  const [first] = confirmed
+  const termNumber =
+    confirmed.length === 1 && first.owedCzk !== undefined ? first.termNumber : undefined
   return {
-    amount: formatCzk(computeAmountDue(confirmed), locale),
+    amount: formatCzk(
+      computeSelectionPrice(confirmed.map((term) => term.owedCzk ?? computeTermDue(term))),
+      locale,
+    ),
     bankAccount,
-    variableSymbol: variableSymbol(application.number),
+    variableSymbol: variableSymbol(application.number, termNumber),
     terms:
       confirmed.length > 1
         ? confirmed.map((term) => ({
             name: term.name,
-            amount: formatCzk(computeTermDue(term), locale),
+            amount: formatCzk(term.owedCzk ?? computeTermDue(term), locale),
             variableSymbol: variableSymbol(application.number, term.termNumber),
           }))
         : [],

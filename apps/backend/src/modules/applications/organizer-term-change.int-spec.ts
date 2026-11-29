@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import {
+  allEmailsTo,
+  api,
+  connectTestPrisma,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
 
 describe("organizer changes the terms of an application (integration)", () => {
   let prisma: PrismaService
@@ -11,6 +18,8 @@ describe("organizer changes the terms of an application (integration)", () => {
   let secondId: string
   let fullId: string
   let organizationId: string
+  let eventId: string
+  let organizerId: string
 
   const url = (suffix = ""): string =>
     api(`/organizer/applications/${applicationId}/terms${suffix}`)
@@ -49,6 +58,7 @@ describe("organizer changes the terms of an application (integration)", () => {
     const organizer = await prisma.user.findUniqueOrThrow({
       where: { email: "organizator@example.com" },
     })
+    organizerId = organizer.id
     const event = await prisma.event.create({
       data: {
         organizationId,
@@ -64,6 +74,7 @@ describe("organizer changes the terms of an application (integration)", () => {
       },
       include: { terms: { orderBy: { number: "asc" } } },
     })
+    eventId = event.id
     ;[firstId, secondId, fullId] = event.terms.map((row) => row.id)
     const person = (firstName: string) => ({
       organizationId,
@@ -218,5 +229,150 @@ describe("organizer changes the terms of an application (integration)", () => {
     expect(
       await prisma.applicationTerm.count({ where: { termId: fullId, status: "CONFIRMED" } }),
     ).toBe(2)
+  })
+
+  const addOnlyFixture = async () => {
+    const suffix = randomUUID()
+    return prisma.application.create({
+      data: {
+        organizationId,
+        eventId,
+        accessToken: suffix,
+        firstName: "Anton",
+        lastName: suffix,
+        birthDate: new Date("2010-01-02"),
+        gender: "MALE",
+        email: `organizer-term-${suffix}@example.com`,
+        consentAt: new Date(),
+        terms: {
+          create: [{ organizationId, termId: firstId, status: "CANCELLED", priceCzk: 1000 }],
+        },
+      },
+      include: { terms: true },
+    })
+  }
+
+  const suffixUrl = (targetId: string, suffix = "") =>
+    api(`/organizer/applications/${targetId}/terms${suffix}`)
+
+  const previewAddition = (targetId: string, termId: string) =>
+    fetch(suffixUrl(targetId, `/change-preview?termIds=${termId}&addOnly=true`), {
+      headers: { Cookie: cookie },
+    })
+
+  const add = (targetId: string, termId: string, confirmOverCapacity = false) =>
+    fetch(suffixUrl(targetId), {
+      method: "PUT",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ termIds: [termId], addOnly: true, confirmOverCapacity }),
+    })
+
+  const termStatuses = async (targetId: string): Promise<unknown> => {
+    const response = await fetch(suffixUrl(targetId), { headers: { Cookie: cookie } })
+    expect(response.status).toBe(200)
+    return response.json()
+  }
+
+  it("restores a fully paid term when no terms are active and sends one change email", async () => {
+    const target = await addOnlyFixture()
+    const applicationTermId = target.terms[0].id
+    await prisma.payment.create({
+      data: {
+        organizationId,
+        applicationTermId,
+        receiptId: randomUUID(),
+        amountCzk: 1000,
+        recordedById: organizerId,
+      },
+    })
+
+    await prisma.term.update({ where: { id: firstId }, data: { priceCzk: 1500 } })
+    try {
+      const impact = await previewAddition(target.id, firstId)
+      expect(impact.status).toBe(200)
+      expect(await impact.json()).toMatchObject({
+        added: [{ termId: firstId, priceCzk: 1000, paidCzk: 1000, toPayCzk: 0 }],
+        removed: [],
+      })
+      expect((await add(target.id, firstId)).status).toBe(200)
+    } finally {
+      await prisma.term.update({ where: { id: firstId }, data: { priceCzk: 1000 } })
+    }
+    expect(await termStatuses(target.id)).toEqual([
+      expect.objectContaining({ termId: firstId, status: "CONFIRMED", owedCzk: 0 }),
+    ])
+    expect(await prisma.payment.findFirst({ where: { applicationTermId } })).toMatchObject({
+      amountCzk: 1000,
+    })
+    expect(allEmailsTo(target.email)).toHaveLength(1)
+    expect(await (await add(target.id, firstId)).json()).toMatchObject({ changed: false })
+    expect(allEmailsTo(target.email)).toHaveLength(1)
+  })
+
+  it("keeps existing terms and requires confirmation for a full term", async () => {
+    const target = await addOnlyFixture()
+    expect((await add(target.id, secondId)).status).toBe(200)
+    const preview = await previewAddition(target.id, fullId)
+    expect(preview.status).toBe(200)
+    expect(await preview.json()).toMatchObject({
+      added: [{ termId: fullId, fits: false }],
+      removed: [],
+    })
+    const refused = await add(target.id, fullId)
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ code: "CAPACITY_EXCEEDED" })
+    // Both commands can run at once and neither replaces the other's selection.
+    const responses = await Promise.all([add(target.id, fullId, true), add(target.id, firstId)])
+    expect(responses.map((response) => response.status)).toEqual([200, 200])
+    expect(await termStatuses(target.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ termId: firstId, status: "CONFIRMED", owedCzk: 1000 }),
+        expect.objectContaining({ termId: secondId, status: "CONFIRMED", owedCzk: 2000 }),
+        expect.objectContaining({ termId: fullId, status: "CONFIRMED", owedCzk: 3000 }),
+      ]),
+    )
+  })
+
+  it("allows the last day in Prague and rejects adding or restoring ended or cancelled terms", async () => {
+    const target = await addOnlyFixture()
+    const today = todayInPrague(new Date())
+    const yesterday = new Date(today)
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+    const createTerm = (number: number, day: Date, cancelledAt: Date | null = null) =>
+      prisma.term.create({
+        data: { ...term(number, 500, 2, day.toISOString()), eventId, cancelledAt },
+      })
+    const open = await createTerm(4, today)
+    const ended = await createTerm(5, yesterday)
+    const cancelled = await createTerm(6, today, new Date())
+    const optionsResponse = await fetch(suffixUrl(target.id, "/change-options"), {
+      headers: { Cookie: cookie },
+    })
+    const options = (await optionsResponse.json()) as { id: string; canAdd: boolean }[]
+    expect(options.find((row) => row.id === open.id)?.canAdd).toBe(true)
+    expect(options.find((row) => row.id === ended.id)?.canAdd).toBe(false)
+    expect(options.some((row) => row.id === cancelled.id)).toBe(false)
+
+    for (const unavailable of [ended, cancelled]) {
+      const code = unavailable === ended ? "TERM_ENDED" : "VALIDATION_FAILED"
+      expect(await (await previewAddition(target.id, unavailable.id)).json()).toMatchObject({
+        code,
+      })
+      expect(await (await add(target.id, unavailable.id, true)).json()).toMatchObject({ code })
+      await prisma.applicationTerm.create({
+        data: {
+          applicationId: target.id,
+          organizationId,
+          termId: unavailable.id,
+          status: "CANCELLED",
+          priceCzk: 500,
+        },
+      })
+      expect(await (await previewAddition(target.id, unavailable.id)).json()).toMatchObject({
+        code,
+      })
+      expect(await (await add(target.id, unavailable.id, true)).json()).toMatchObject({ code })
+    }
+    expect((await add(target.id, open.id)).status).toBe(200)
   })
 })

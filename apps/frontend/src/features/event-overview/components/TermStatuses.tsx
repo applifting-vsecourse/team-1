@@ -59,8 +59,15 @@ export function TermStatuses({
           {t(data.length === 0 ? "termStatus.emptyTitle" : "termStatus.title")}
         </h2>
       </div>
-      {active.length > 1 ? (
-        <div className="flex border-b pb-4">
+      {data.length === 0 ? <p>{t("termStatus.emptyDescription")}</p> : null}
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        <OrganizerTermChange
+          applicationId={applicationId}
+          application={application}
+          term={null}
+          existingTermIds={data.map((term) => term.termId)}
+        />
+        {active.length > 1 ? (
           <Button
             variant="destructive"
             className={NEGATIVE}
@@ -69,18 +76,8 @@ export function TermStatuses({
             <LogOut aria-hidden />
             {t("withdrawal.triggerWhole")}
           </Button>
-        </div>
-      ) : null}
-      {data.length === 0 ? (
-        <div className="flex flex-col gap-3">
-          <p>{t("termStatus.emptyDescription")}</p>
-          <OrganizerTermChange
-            applicationId={applicationId}
-            application={application}
-            term={null}
-          />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <ul className="flex flex-col gap-3">
         {data.map((term) => (
           <li
@@ -134,7 +131,7 @@ export function TermStatuses({
                     {t("termStatus.change")}
                   </Button>
                 ) : null}
-                {term.status !== "CANCELLED" && term.status !== "ARCHIVED" ? (
+                {term.status !== "ARCHIVED" ? (
                   <>
                     <OrganizerTermChange
                       applicationId={applicationId}
