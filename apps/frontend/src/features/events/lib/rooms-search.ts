@@ -4,7 +4,7 @@ import { z } from "zod"
 export const roomsSearchSchema = z.object({
   termId: z.string().optional().catch(undefined),
   /** The room assignment is the page itself; only the other views (US-36, #514) are named in the link. */
-  view: z.enum(["overview", "requests"]).optional().catch(undefined),
+  view: z.enum(["overview", "requests", "nightly"]).optional().catch(undefined),
   /** Page of the rooms (#728), 1-based; absent means the first. */
   page: z.coerce.number().int().min(1).max(10000).optional().catch(undefined),
 })
