@@ -399,7 +399,9 @@ describe("expand and collapse all beds (#698)", () => {
 
     await user.click(screen.getByRole("radio", { name: "By night" }))
     await screen.findByRole("region", { name: "Nightly occupancy" })
-    expect(screen.queryByRole("button", { name: /^(Expand|Collapse) all$/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /^(Expand|Collapse) all$/ }),
+    ).not.toBeInTheDocument()
   })
 
   it("starts collapsed in another term and view and expands assignment rooms across pages", async () => {
