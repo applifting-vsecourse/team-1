@@ -278,13 +278,26 @@ describe("TermStatuses", () => {
     },
   )
 
-  it("offers no withdrawal from a cancelled term", async () => {
-    get.mockReturnValue({
-      json: () => Promise.resolve([term({ status: "CANCELLED", allowedStatuses: [] })]),
-    })
+  it("offers restoration and no withdrawal for an eligible cancelled term", async () => {
+    const cancelled = term({ status: "CANCELLED", allowedStatuses: [] })
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/terms")
+          ? Promise.resolve([cancelled])
+          : Promise.resolve([
+              {
+                id: cancelled.termId,
+                name: cancelled.name,
+                startsOn: cancelled.startsOn,
+                endsOn: cancelled.endsOn,
+                selected: false,
+                canAdd: true,
+              },
+            ]),
+    }))
     setup()
 
-    await screen.findByRole("heading", { name: "T1 · Cancelled" })
+    expect(await screen.findByRole("button", { name: "Restore term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Withdraw" })).not.toBeInTheDocument()
   })
 })
