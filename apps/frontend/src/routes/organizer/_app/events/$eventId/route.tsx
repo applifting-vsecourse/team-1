@@ -33,9 +33,11 @@ function EventLayout() {
   const { eventId } = Route.useParams()
 
   return (
-    <>
+    // `contents` keeps the shell's spacing; the group lets the header hide its back link when the
+    // sub-page has its own (one way back per screen).
+    <div className="group/event contents">
       <EventHeader eventId={eventId} />
       <Outlet />
-    </>
+    </div>
   )
 }

@@ -69,7 +69,7 @@ export function BankStatementImportPage({
   return (
     <section className="flex flex-col gap-6">
       <Seo title={t("bankStatement.title")} />
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.eventPayments}
           params={{ eventId }}
