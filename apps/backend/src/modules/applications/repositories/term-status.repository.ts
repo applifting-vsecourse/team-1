@@ -552,16 +552,19 @@ export class TermStatusRepository {
       }
 
       const today = todayInPrague(new Date())
-      const isOrganizer = organizer !== undefined
-      const replacesStartedTerm =
-        !isOrganizer &&
+      const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
+      const replacesTermOutsideWindow =
+        !organizer &&
         addedIds.length > 0 &&
-        removed.some(({ term }) => !termAcceptsSelection(term, today, false))
+        removed.some(({ term }) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
       if (
-        replacesStartedTerm ||
-        offered.some((term) => !termAcceptsSelection(term, today, isOrganizer))
+        replacesTermOutsideWindow ||
+        offered.some((term) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
       ) {
-        throw new AppException(HttpStatus.CONFLICT, isOrganizer ? "TERM_ENDED" : "TERM_STARTED")
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          usesOrganizerDeadline ? "TERM_ENDED" : "TERM_STARTED",
+        )
       }
 
       let hasNewConfirmation = false
