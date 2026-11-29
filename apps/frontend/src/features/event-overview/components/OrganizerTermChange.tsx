@@ -300,19 +300,16 @@ export function OrganizerTermChange({
                       </div>
                     ) : null}
                     <div className="flex flex-col gap-3 border-t pt-4">
-                      <p className="font-medium">
-                        {isRestore ? (
-                          termLine(next)
-                        ) : (
-                          <>
-                            {t("termChange.next")}
-                            <span className="font-normal text-muted-foreground">
-                              {" · "}
-                              {termTitle(next)}
-                            </span>
-                          </>
-                        )}
-                      </p>
+                      {isRestore ? <p className="font-medium">{termLine(next)}</p> : null}
+                      {original ? (
+                        <p className="font-medium">
+                          {t("termChange.next")}
+                          <span className="font-normal text-muted-foreground">
+                            {" · "}
+                            {termTitle(next)}
+                          </span>
+                        </p>
+                      ) : null}
                       <dl className="grid grid-cols-3 gap-3">
                         <ImpactFigure label={t("termChange.impact.price")}>
                           <MoneyAmount amountCzk={added.priceCzk} />
