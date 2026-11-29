@@ -92,17 +92,15 @@ export function OrganizerWithdrawal({
     : null
   const title = t(isWhole ? "withdrawal.wholeTitle" : "withdrawal.title")
   const impactRows = preview.data?.terms.filter((row) => row.isWithdrawn) ?? []
-  const isWaitlistWithdrawal =
-    !isWhole && impactRows.length === 1 && impactRows[0]?.status === "WAITLISTED"
-  const hasNoWaitlistImpact =
-    isWaitlistWithdrawal &&
-    impactRows.every(
-      (row) =>
-        !row.hasFinancialImpact &&
-        row.paidCzk === 0 &&
-        row.debtCzk === 0 &&
-        row.overpaymentCzk === 0,
-    )
+  const single = !isWhole && impactRows.length === 1 ? impactRows[0] : undefined
+  const isWaitlistWithdrawal = single?.status === "WAITLISTED"
+  // D-226: neither a waitlisted nor a not yet evaluated term holds a bed or owes money.
+  const hasNoBedImpact =
+    single !== undefined &&
+    !single.hasFinancialImpact &&
+    single.paidCzk === 0 &&
+    single.debtCzk === 0 &&
+    single.overpaymentCzk === 0
   const submitLabel = !isWhole
     ? t(isWaitlistWithdrawal ? "withdrawal.submitWaitlist" : "withdrawal.submit")
     : terms.length === 2
@@ -179,7 +177,7 @@ export function OrganizerWithdrawal({
                     className="flex flex-col gap-3 border-t pt-4"
                   >
                     <p className="font-medium">{termTitle(term)}</p>
-                    {row.status === "WAITLISTED" && <p>{t("termStatus.state.WAITLISTED")}</p>}
+                    {row.status !== "CONFIRMED" && <p>{t(`termStatus.state.${row.status}`)}</p>}
                     <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-3">
                       <ImpactFigure
                         label={t("withdrawal.paid")}
@@ -222,14 +220,10 @@ export function OrganizerWithdrawal({
           <Alert>
             <TriangleAlert aria-hidden />
             <AlertTitle className="line-clamp-none">
-              {t(hasNoWaitlistImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
+              {t(hasNoBedImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
             </AlertTitle>
             <AlertDescription>
-              {t(
-                hasNoWaitlistImpact
-                  ? "withdrawal.waitlistNotice"
-                  : "withdrawal.noRefundDescription",
-              )}
+              {t(hasNoBedImpact ? "withdrawal.waitlistNotice" : "withdrawal.noRefundDescription")}
             </AlertDescription>
           </Alert>
           {mutation.error ? (

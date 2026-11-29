@@ -146,6 +146,29 @@ describe("OrganizerWithdrawal", () => {
     expect(screen.queryByText("The payment is not refunded automatically")).toBeNull()
     expect(screen.getByRole("button", { name: "Withdraw waitlisted participant" })).toBeEnabled()
   })
+  it("shows no refund warning for a term still awaiting evaluation (D-226)", async () => {
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("withdraw-preview")
+            ? {
+                terms: [
+                  { ...row("t2", true, 0, 0), status: "TO_EVALUATE", hasFinancialImpact: false },
+                ],
+                overpaymentCzk: 0,
+              }
+            : application,
+        ),
+    }))
+    setup("t2")
+    expect(
+      await screen.findByText("No bed is assigned. The financial impact is zero."),
+    ).toBeVisible()
+    expect(screen.getByText("Awaiting evaluation")).toBeVisible()
+    expect(screen.queryByText("The payment is not refunded automatically")).toBeNull()
+    expect(screen.getByRole("button", { name: "Withdraw participant" })).toBeEnabled()
+  })
+
   it("withdraws from the whole application with the impact per term", async () => {
     const onClose = setup(null)
     const user = userEvent.setup()
