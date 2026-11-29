@@ -29,7 +29,6 @@ export function CostsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
-  const [savedId, setSavedId] = useState<string | null>(null)
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
@@ -111,9 +110,11 @@ export function CostsPage({ eventId }: { eventId: string }) {
           </p>
           <CostList
             overview={overview}
-            highlightedId={savedId}
             onEdit={(item) => {
               setDialog({ kind: "edit", item })
+            }}
+            onDelete={(item) => {
+              setDialog({ kind: "delete", item })
             }}
           />
         </>
@@ -128,7 +129,6 @@ export function CostsPage({ eventId }: { eventId: string }) {
         <CostItemDialog
           eventId={eventId}
           item={dialog.kind === "edit" ? dialog.item : undefined}
-          onSaved={setSavedId}
           onDelete={
             dialog.kind === "edit"
               ? () => {

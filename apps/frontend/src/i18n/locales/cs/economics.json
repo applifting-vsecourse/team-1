@@ -1,5 +1,6 @@
 {
   "actions": {
+    "delete": "Smazat",
     "edit": "Upravit",
     "menu": "Další akce: {{name}}"
   },

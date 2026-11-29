@@ -200,7 +200,7 @@ describe("CostsPage", () => {
     ).toBeInTheDocument()
   })
 
-  it("stays open and locked while sending, then shows the new item marked", async () => {
+  it("stays open and locked while sending, then shows the new item", async () => {
     const success = vi.spyOn(notify, "success")
     let isAdded = false
     let answer: () => void = () => undefined
@@ -240,8 +240,7 @@ describe("CostsPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(success).toHaveBeenCalledWith("Item added")
     const table = within(screen.getByRole("table"))
-    expect(table.getByRole("row", { name: /^Bus/ })).toHaveAttribute("data-highlighted")
-    expect(table.getByRole("row", { name: /^Rent/ })).not.toHaveAttribute("data-highlighted")
+    expect(table.getByRole("row", { name: /^Bus/ })).toBeInTheDocument()
   })
 
   it("keeps the dialog with the translated error when the API refuses", async () => {
@@ -280,7 +279,7 @@ const openEdit = async () => {
   const user = userEvent.setup()
   const table = within(await screen.findByRole("table"))
   await user.click(table.getByRole("button", { name: "More actions: Bus" }))
-  expect(await screen.findAllByRole("menuitem")).toHaveLength(1)
+  expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Edit", "Delete"])
   await user.click(screen.getByRole("menuitem", { name: "Edit" }))
   return { user, dialog: within(await screen.findByRole("dialog", { name: "Edit item" })) }
 }
@@ -337,7 +336,7 @@ describe("CostsPage · changing an item", () => {
     expect(writes(fetch)).toEqual([])
   })
 
-  it("stays locked while saving, then recounts the totals and marks the item", async () => {
+  it("stays locked while saving, then recounts the totals", async () => {
     const success = vi.spyOn(notify, "success")
     let isSaved = false
     let answer: () => void = () => undefined
@@ -387,7 +386,6 @@ describe("CostsPage · changing an item", () => {
       "CoachFixed amountCZK 15,000CZK 15,000",
       "TotalCZK 60,000CZK 60,000",
     ])
-    expect(table.getByRole("row", { name: /^Coach/ })).toHaveAttribute("data-highlighted")
   })
 
   it("keeps the edit dialog with the translated error when the API refuses", async () => {
@@ -442,6 +440,19 @@ describe("CostsPage · changing an item", () => {
     expect(texts(within(screen.getByRole("table")).getAllByRole("row")).at(-1)).toBe(
       "TotalCZK 45,000CZK 45,000",
     )
+  })
+
+  it("asks for the same confirmation from the row menu", async () => {
+    const fetch = renderPage({ overview: answering(filled) })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+
+    expect(await screen.findByRole("dialog", { name: "Delete item?" })).toHaveAccessibleDescription(
+      "The item Bus will be permanently deleted.",
+    )
+    expect(writes(fetch)).toEqual([])
   })
 
   it("keeps the confirmation with the error when deleting fails", async () => {

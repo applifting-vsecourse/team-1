@@ -56,13 +56,11 @@ type Values = { name: string; categoryId: string; amount: string }
 export function CostItemDialog({
   eventId,
   item,
-  onSaved,
   onDelete,
   onClose,
 }: {
   eventId: string
   item?: ListedCostItem
-  onSaved: (id: string) => void
   onDelete?: () => void
   onClose: () => void
 }) {
@@ -95,18 +93,16 @@ export function CostItemDialog({
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
-    let id: string
     try {
-      ;({ id } = await mutation.mutateAsync({
+      await mutation.mutateAsync({
         ...values,
         // The schema let only a readable amount through.
         amount: parseAmount(values.amount, language)!,
-      }))
+      })
     } catch {
       return
     }
     notify.success(t(item ? "edit.saved" : "dialog.added"))
-    onSaved(id)
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting

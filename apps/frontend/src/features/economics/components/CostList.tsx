@@ -28,20 +28,20 @@ const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
 const amountCell = "px-4 text-right tabular-nums"
 
 /**
- * Cost items under their categories with the total: a table from `md`, cards on a phone. The item
- * that was just added or saved keeps the selected surface. Editing starts in the row menu, on a
- * phone in the opened card.
+ * Cost items under their categories with the total: a table from `md`, cards on a phone. Editing
+ * and deleting start in the row menu; on a phone editing starts in the opened card and deleting in
+ * the edit dialog.
  */
 // Figma (Design system v2): #814 Náklady · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257 (360 px: node-id=27769-124291); Po přidání 27774-30834 / 27774-31501
 // Figma (Design system v2): #815 Náklady · po uložení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-31854 (360 px: node-id=27774-32479); nabídka ⋯ podle #821 27774-38572, rozbalená karta podle #818 27774-34638
 export function CostList({
   overview,
-  highlightedId,
   onEdit,
+  onDelete,
 }: {
   overview: CostOverview
-  highlightedId: string | null
   onEdit: (item: ListedCostItem) => void
+  onDelete: (item: ListedCostItem) => void
 }) {
   const { t } = useTranslation("economics")
   const { categories, total } = overview
@@ -50,16 +50,14 @@ export function CostList({
     <>
       <div className={cn(box, "hidden md:block")}>
         <Table>
-          <TableHeader className="bg-wash [&_tr]:border-b-0">
-            <TableRow className="hover:bg-wash">
-              <TableHead className="px-4 text-muted-foreground">{t("columns.item")}</TableHead>
-              <TableHead className="w-40 px-4 text-muted-foreground">
-                {t("columns.calculation")}
-              </TableHead>
-              <TableHead className={cn(amountCell, "w-32 text-muted-foreground")}>
+          <TableHeader className="text-[13px] [&_tr]:border-b-2">
+            <TableRow className="hover:bg-card">
+              <TableHead className="px-4 font-semibold">{t("columns.item")}</TableHead>
+              <TableHead className="w-40 px-4 font-semibold">{t("columns.calculation")}</TableHead>
+              <TableHead className={cn(amountCell, "w-32 font-semibold")}>
                 {t("columns.plan")}
               </TableHead>
-              <TableHead className={cn(amountCell, "w-36 text-muted-foreground")}>
+              <TableHead className={cn(amountCell, "w-36 font-semibold")}>
                 {t("columns.forecast")}
               </TableHead>
               <TableCell className="w-17" />
@@ -71,11 +69,11 @@ export function CostList({
               // The last row of the table leaves the line to the ink one above the total.
               className={cn(index < categories.length - 1 && "[&_tr:last-child]:border-b")}
             >
-              <TableRow className="h-10 bg-wash font-medium hover:bg-wash">
+              <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
                   scope="rowgroup"
                   colSpan={3}
-                  className="px-4 whitespace-normal"
+                  className="px-4 font-semibold whitespace-normal"
                 >
                   {category.name}
                 </TableHead>
@@ -85,13 +83,8 @@ export function CostList({
               {category.items.map((item) => (
                 <TableRow
                   key={item.id}
-                  data-highlighted={item.id === highlightedId || undefined}
-                  className={cn(
-                    "h-15",
-                    item.id === highlightedId
-                      ? "bg-accent hover:bg-accent has-aria-expanded:bg-accent"
-                      : "hover:bg-card has-aria-expanded:bg-card",
-                  )}
+                  // The row stays mint while its menu is open.
+                  className="h-15 hover:bg-accent has-aria-expanded:bg-accent"
                 >
                   <TableCell className="px-4 text-base font-semibold wrap-anywhere whitespace-normal">
                     {item.name}
@@ -109,7 +102,8 @@ export function CostList({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-9 text-muted-foreground"
+                          // The wash stays while the menu is open.
+                          className="size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
                           aria-label={t("actions.menu", { name: item.name })}
                         >
                           <Ellipsis aria-hidden />
@@ -127,6 +121,20 @@ export function CostList({
                           }}
                         >
                           {t("actions.edit")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          // The frames' „danger“ red, as the other delete controls.
+                          className="px-3 py-2 data-[variant=destructive]:text-field-error data-[variant=destructive]:focus:text-field-error"
+                          onSelect={() => {
+                            onDelete({
+                              ...item,
+                              categoryId: category.id,
+                              categoryName: category.name,
+                            })
+                          }}
+                        >
+                          {t("actions.delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -158,7 +166,7 @@ export function CostList({
       >
         {categories.map((category) => (
           <section key={category.id}>
-            <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 font-medium">
+            <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 font-semibold">
               <h3 className="min-w-0 flex-1 wrap-anywhere">{category.name}</h3>
               <span className="tabular-nums">{formatCzk(category.forecast)}</span>
             </div>
@@ -167,7 +175,6 @@ export function CostList({
                 <CostCard
                   key={item.id}
                   item={item}
-                  isHighlighted={item.id === highlightedId}
                   onEdit={() => {
                     onEdit({ ...item, categoryId: category.id, categoryName: category.name })
                   }}
@@ -191,21 +198,16 @@ export function CostList({
 /** One item on a phone; opening the card shows what can be done with it. */
 function CostCard({
   item,
-  isHighlighted,
   onEdit,
 }: {
   item: CostOverview["categories"][number]["items"][number]
-  isHighlighted: boolean
   onEdit: () => void
 }) {
   const { t } = useTranslation("economics")
   const [isOpen, setIsOpen] = useState(false)
 
   return (
-    <li
-      data-highlighted={isHighlighted || undefined}
-      className={cn("border-b border-border", isHighlighted && "bg-accent")}
-    >
+    <li className="border-b border-border transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent">
       <Collapsible
         open={isOpen}
         onOpenChange={setIsOpen}
