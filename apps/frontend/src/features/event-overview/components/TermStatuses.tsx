@@ -138,15 +138,13 @@ export function TermStatuses({
                       application={application}
                       term={term}
                     />
-                    {term.status === "CONFIRMED" ? (
-                      <Button
-                        variant="destructive"
-                        className={NEGATIVE}
-                        onClick={() => setWithdrawal({ termId: term.termId })}
-                      >
-                        {t("withdrawal.trigger")}
-                      </Button>
-                    ) : null}
+                    <Button
+                      variant="destructive"
+                      className={NEGATIVE}
+                      onClick={() => setWithdrawal({ termId: term.termId })}
+                    >
+                      {t("withdrawal.trigger")}
+                    </Button>
                   </>
                 ) : null}
               </div>

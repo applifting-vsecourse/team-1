@@ -81,6 +81,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { data: terms } = useQuery(termsQueryOptions(event.id))
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
+  // The catalog lists a published event only while its registration works (#803).
+  const isListed = event.publishedInCatalog && event.applicationsOpen
 
   // Errors show after the first try to save and then follow the fields as they are fixed.
   const errors = hasSubmitted ? validatePublicPage(values) : {}
@@ -94,13 +96,15 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const save = useMutation({
     mutationFn: () => savePublicPage(event.id, values),
     onSuccess: async (saved) => {
+      const publishedMessage = saved.applicationsOpen
+        ? "publicPage.savedPublished"
+        : "publicPage.savedAwaitingRegistration"
+      const unpublishedMessage = event.applicationsOpen
+        ? "publicPage.savedDirectLink"
+        : "publicPage.savedUnpublished"
       notify.success(
         t("publicPage.saved"),
-        saved.publishedInCatalog
-          ? t("publicPage.savedPublished")
-          : t(
-              event.applicationsOpen ? "publicPage.savedDirectLink" : "publicPage.savedUnpublished",
-            ),
+        t(saved.publishedInCatalog ? publishedMessage : unpublishedMessage),
       )
       setHasSubmitted(false)
       setOpenSection("")
@@ -168,8 +172,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             description={t("publicPage.sectionDescription")}
             descriptionId="public-page-summary"
             aside={
-              <Badge variant={event.publishedInCatalog ? "success" : "secondary"}>
-                {t(event.publishedInCatalog ? "publicPage.listed" : "publicPage.notListed")}
+              <Badge variant={isListed ? "success" : "secondary"}>
+                {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
               </Badge>
             }
           />

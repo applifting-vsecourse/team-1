@@ -110,6 +110,16 @@ export class ProgramCopyRequestDto {
   strategy!: ProgramCopyStrategy
 }
 
+export class ProgramDayCopyRequestDto extends ProgramCopyRequestDto {
+  @ApiProperty({ example: "2027-07-13", description: "Day within the source term" })
+  @IsString()
+  sourceDate!: string
+
+  @ApiProperty({ example: "2027-07-15", description: "Day within the target term" })
+  @IsString()
+  targetDate!: string
+}
+
 export class ProgramOverlapDto implements ProgramOverlap {
   @ApiProperty() startTime!: string
   @ApiProperty() endTime!: string

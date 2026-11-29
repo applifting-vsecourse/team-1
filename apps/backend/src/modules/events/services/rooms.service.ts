@@ -1,5 +1,6 @@
 import { computeIndividualBeds, computeRoomCapacity } from "@/modules/applications/domain/capacity"
 import { BulkRoomsPlan, BulkRoomsResult } from "@/modules/events/domain/bulk-rooms"
+import { NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
 import {
   RoomCopyStrategy,
   RoomGenderAssignment,
@@ -33,6 +34,14 @@ export class RoomsService {
         individualBeds: computeIndividualBeds(term.rooms),
       },
     }
+  }
+
+  async nightlyOccupancy(
+    user: Identity,
+    eventId: string,
+    termId: string,
+  ): Promise<NightlyOccupancy> {
+    return this.repository.findNightlyOccupancy(await this.scope(user, eventId, termId))
   }
 
   async setMode(
