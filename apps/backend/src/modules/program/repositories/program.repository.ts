@@ -2,7 +2,10 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   ApplicationProgram,
   EventProgram,
+  isDayWithinTerm,
+  isRealDay,
   planProgramCopy,
+  planProgramDayCopy,
   ProgramBlock,
   ProgramCopyPlan,
   ProgramCopyStrategy,
@@ -138,7 +141,7 @@ export class ProgramRepository {
   }
 
   /**
-   * One-off copy of the blocks of another term of the event (US-142); the copies are independent rows
+   * Copy a whole term (US-142) or one day of the event; the copies are independent rows
    * and nobody is notified. In one transaction, so a failed replace leaves the program as it was.
    * `null` when a term is not the event's.
    */
@@ -147,8 +150,16 @@ export class ProgramRepository {
     termId: string,
     sourceTermId: string,
     strategy: ProgramCopyStrategy,
+    dates?: { sourceDate: string; targetDate: string },
   ): Promise<ProgramCopyPlan | null> {
     return this.prisma.$transaction(async (tx) => {
+      // Serialize concurrent copies before reading either program's blocks.
+      await tx.$queryRaw`
+        SELECT id FROM term
+        WHERE "eventId" = ${eventId} AND "organizationId" = ${organizationId}
+          AND id IN (${sourceTermId}, ${termId})
+        ORDER BY id FOR UPDATE
+      `
       const [source, target] = await Promise.all(
         [sourceTermId, termId].map((id) =>
           tx.term.findFirst({
@@ -160,7 +171,7 @@ export class ProgramRepository {
       if (!source || !target) return null
       if (target.cancelledAt || source.cancelledAt)
         throw new AppException(HttpStatus.BAD_REQUEST, "TERM_CANCELLED")
-      if (source.id === target.id || !source.programBlocks.length) {
+      if (source.id === target.id && (!dates || dates.sourceDate === dates.targetDate)) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
       const toInput = (block: (typeof source.programBlocks)[number]): ProgramInput => ({
@@ -171,18 +182,40 @@ export class ProgramRepository {
         place: block.place,
         description: block.description,
       })
-      const plan = planProgramCopy(
-        {
-          term: { startsOn: isoDay(source.startsOn), endsOn: isoDay(source.endsOn) },
-          blocks: source.programBlocks.map(toInput),
-        },
-        { startsOn: isoDay(target.startsOn), endsOn: isoDay(target.endsOn) },
-        strategy === "REPLACE" ? [] : target.programBlocks.map(toInput),
-      )
-      // Nothing fits into the target: refuse, so a replace never wipes the program for no copy.
+      const sourceTerm = { startsOn: isoDay(source.startsOn), endsOn: isoDay(source.endsOn) }
+      const targetTerm = { startsOn: isoDay(target.startsOn), endsOn: isoDay(target.endsOn) }
+      const sourceBlocks = source.programBlocks.map(toInput)
+      const kept = strategy === "REPLACE" ? [] : target.programBlocks.map(toInput)
+      if (dates) {
+        for (const [date, term] of [
+          [dates.sourceDate, sourceTerm],
+          [dates.targetDate, targetTerm],
+        ] as const) {
+          if (!isRealDay(date)) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+          if (!isDayWithinTerm(date, term)) {
+            throw new AppException(
+              HttpStatus.BAD_REQUEST,
+              "PROGRAM_DAY_OUTSIDE_TERM",
+              undefined,
+              term,
+            )
+          }
+        }
+      }
+      const plan = dates
+        ? planProgramDayCopy(
+            sourceBlocks.filter((block) => block.date === dates.sourceDate),
+            dates.targetDate,
+            kept,
+          )
+        : planProgramCopy({ term: sourceTerm, blocks: sourceBlocks }, targetTerm, kept)
+      // A replace must never delete anything when there are no copies to write.
       if (!plan.blocks.length) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      if (strategy === "REPLACE")
-        await tx.programBlock.deleteMany({ where: { termId, organizationId } })
+      if (strategy === "REPLACE") {
+        await tx.programBlock.deleteMany({
+          where: { termId, organizationId, ...(dates && { date: new Date(dates.targetDate) }) },
+        })
+      }
       await tx.programBlock.createMany({
         data: plan.blocks.map((input) => ({ organizationId, termId, ...toData(input) })),
       })

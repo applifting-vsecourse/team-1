@@ -347,6 +347,18 @@
     size: A4;
     margin: 15mm;
   }
+  /* White paper even with "print backgrounds" on (#861). `.dark` sits on <html>, so these win in
+     the dark theme too, where the text has to turn dark with the surfaces. */
+  html:has([data-print-area]) {
+    color-scheme: light !important; /* next-themes sets it inline; dark paints the page margins */
+  }
+  body:has([data-print-area]) {
+    --background: #fff;
+    --foreground: #031a1e;
+    --card: #fff;
+    --card-foreground: #031a1e;
+    --muted-foreground: #50686d;
+  }
   /* Everything outside the block is removed from the layout (`display: none`), not just hidden:
      hidden content still takes its height and pushed the block onto blank pages. The block's
      ancestors stay, flattened to plain blocks so no fixed height, overflow or offset cuts the
