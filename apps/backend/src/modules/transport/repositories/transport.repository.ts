@@ -8,6 +8,7 @@ import {
   EventTransport,
   fullName,
   StayChange,
+  stayChangesForTerm,
   TermInfo,
   TransportInput,
   TransportKind,
@@ -133,25 +134,7 @@ export class TransportRepository {
     })
     if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
 
-    const status = isEditWindowOpen(term.endsOn, today) ? "CONFIRMED" : "ARCHIVED"
-    return term.applicationTerms
-      .filter((row) => row.status === status)
-      .flatMap(({ applicationId, application, lateArrivalAt, earlyDepartureAt }) => {
-        const person = {
-          applicationId,
-          name: fullName(application.firstName, application.lastName),
-        }
-        const changes: StayChange[] = []
-        if (lateArrivalAt) changes.push({ ...person, kind: "ARRIVAL", at: lateArrivalAt })
-        if (earlyDepartureAt) changes.push({ ...person, kind: "DEPARTURE", at: earlyDepartureAt })
-        return changes
-      })
-      .sort(
-        (a, b) =>
-          a.at.getTime() - b.at.getTime() ||
-          a.name.localeCompare(b.name, "cs") ||
-          a.applicationId.localeCompare(b.applicationId),
-      )
+    return stayChangesForTerm(term.applicationTerms, term.endsOn, today)
   }
 
   /** The term of the event for validating a new transport; `null` when it is not the event's. */

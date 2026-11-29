@@ -1,3 +1,6 @@
+import { isEditWindowOpen } from "@/modules/applications/domain/edit-window"
+import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+
 /** A ride with a place and time of departure, or "own transport": the participant gets there alone. */
 export type TransportKind = "SCHEDULED" | "OWN"
 
@@ -42,6 +45,38 @@ export type StayChange = {
   name: string
   kind: "ARRIVAL" | "DEPARTURE"
   at: Date
+}
+
+type StayChangeSource = {
+  applicationId: string
+  application: { firstName: string; lastName: string }
+  status: ApplicationTermStatus
+  lateArrivalAt: Date | null
+  earlyDepartureAt: Date | null
+}
+
+/** D-239: confirmed through the last day in Prague, archived on later days. */
+export function stayChangesForTerm(
+  rows: StayChangeSource[],
+  endsOn: Date,
+  today: Date,
+): StayChange[] {
+  const status = isEditWindowOpen(endsOn, today) ? "CONFIRMED" : "ARCHIVED"
+  return rows
+    .filter((row) => row.status === status)
+    .flatMap(({ applicationId, application, lateArrivalAt, earlyDepartureAt }) => {
+      const person = { applicationId, name: fullName(application.firstName, application.lastName) }
+      const changes: StayChange[] = []
+      if (lateArrivalAt) changes.push({ ...person, kind: "ARRIVAL", at: lateArrivalAt })
+      if (earlyDepartureAt) changes.push({ ...person, kind: "DEPARTURE", at: earlyDepartureAt })
+      return changes
+    })
+    .sort(
+      (a, b) =>
+        a.at.getTime() - b.at.getTime() ||
+        a.name.localeCompare(b.name, "cs") ||
+        a.applicationId.localeCompare(b.applicationId),
+    )
 }
 
 export type TransportParticipant = {
