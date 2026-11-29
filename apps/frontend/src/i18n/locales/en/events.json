@@ -180,6 +180,15 @@
     },
     "title": "Create event"
   },
+  "nightlyOccupancy": {
+    "empty": "Nobody is assigned yet",
+    "hint": "Counts participants assigned to rooms according to their arrival and departure.",
+    "loadFailed": "Could not load nightly occupancy",
+    "night": "Night",
+    "noNights": "This term has no overnight stays",
+    "occupied": "Occupied beds",
+    "title": "Nightly occupancy"
+  },
   "overview": {
     "copied": "Link copied to the clipboard",
     "copiedHint": "The link is on the clipboard.",
@@ -350,6 +359,7 @@
     "rooms": "Rooms",
     "unassignedTitle": "Confirmed without a room",
     "viewAssignment": "Assignment",
+    "viewNightly": "By night",
     "viewOverview": "Rooms",
     "viewRequests": "Individual requests",
     "views": "Accommodation view"

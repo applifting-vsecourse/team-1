@@ -1,3 +1,4 @@
+import { NightlyOccupancyResponseDto } from "@/modules/events/controllers/dto/nightly-occupancy.response.dto"
 import {
   RoomCopyRequestDto,
   RoomExtraBedsRequestDto,
@@ -45,6 +46,17 @@ export class RoomsController {
     @Param("termId") termId: string,
   ): Promise<RoomsResponseDto> {
     return RoomsResponseDto.fromDomain(await this.rooms.list(user, eventId, termId))
+  }
+
+  @Get("rooms/nightly-occupancy")
+  @ApiOperation({ summary: "Planned occupied beds for each night of a term" })
+  @ApiResponse({ status: 200, type: NightlyOccupancyResponseDto })
+  async nightlyOccupancy(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+  ): Promise<NightlyOccupancyResponseDto> {
+    return this.rooms.nightlyOccupancy(user, eventId, termId)
   }
 
   @Patch("room-mode")

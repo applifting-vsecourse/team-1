@@ -180,6 +180,15 @@
     },
     "title": "Vytvořit akci"
   },
+  "nightlyOccupancy": {
+    "empty": "Zatím nikdo není přiřazen",
+    "hint": "Počítají se účastníci přiřazení do pokoje podle příjezdu a odjezdu.",
+    "loadFailed": "Obsazenost po nocích se nepodařilo načíst",
+    "night": "Noc",
+    "noNights": "Termín je bez noclehu",
+    "occupied": "Obsazená lůžka",
+    "title": "Obsazenost po nocích"
+  },
   "overview": {
     "copied": "Odkaz zkopírován do schránky",
     "copiedHint": "Odkaz je ve schránce.",
@@ -350,6 +359,7 @@
     "rooms": "Pokoje",
     "unassignedTitle": "Potvrzení bez pokoje",
     "viewAssignment": "Rozřazování",
+    "viewNightly": "Po nocích",
     "viewOverview": "Pokoje",
     "viewRequests": "Individuální požadavky",
     "views": "Pohled na ubytování"
