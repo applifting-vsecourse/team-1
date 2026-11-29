@@ -170,7 +170,7 @@ test("organizer creates a block by dragging across a time range in one day", asy
   await page.mouse.up()
   await expect(dialog.getByRole("alert")).toContainText(name)
   await expect(dialog.getByRole("button", { name: "Add block" })).toBeEnabled()
-  const overlappingPreview = calendar.getByText("07:30–08:15", { exact: true })
+  const overlappingPreview = page.getByText("07:30–08:15", { exact: true })
   await expect(overlappingPreview).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
