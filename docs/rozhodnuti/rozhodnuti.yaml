@@ -3164,6 +3164,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-252
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit.'
@@ -5070,3 +5072,96 @@ rozhodnuti:
   - soubor: docs/FIGMA-REMAKE.md
     popis: místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871)
     stav: ceka
+- id: D-250
+  nazev: 'Nákladové kategorie patří organizaci'
+  text: 'Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-11-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 11. 2026, PR #878'
+    url: https://github.com/applifting-vsecourse/team-1/pull/878#issuecomment-7244100635
+  us:
+  - label: '#813'
+    url: https://github.com/applifting-vsecourse/team-1/issues/813
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: kategorie nákladů patří organizaci (pojem a diagram tříd)
+    stav: hotovo
+    commit: 23294dac
+  poznamka: Doplňuje D-213.
+- id: D-251
+  nazev: 'Nákladová položka: limity, chyba částky a výpočet v řádku'
+  text: 'Název nákladové položky má nejvýš 200 znaků. Částka je v celých korunách od 0 do 100 000 000 Kč; u prázdné, záporné nebo necelé částky se ukáže „Zadejte částku v celých korunách, 0 nebo vyšší.“, nad limitem „Zadejte částku nejvýše 100 000 000 Kč.“. Výpočet „Pevná částka“ je v řádku položky na desktopu i na šířce 360 px.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, #814'
+    url: https://github.com/applifting-vsecourse/team-1/issues/814#issuecomment-7259657460
+  us:
+  - label: '#814'
+    url: https://github.com/applifting-vsecourse/team-1/issues/814
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-252
+  nazev: 'Hláška po vratce z přehledu nevrácených přeplatků'
+  text: 'Po vratce zapsané z přehledu nevrácených přeplatků se ukáže hláška „Vratka zapsána“, protože po úplné vratce řádek z přehledu zmizí. V detailu přihlášky se hláška dál nezobrazuje.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #840'
+    url: https://github.com/applifting-vsecourse/team-1/pull/840#pullrequestreview-6103955800
+  us:
+  - label: '#371'
+    url: https://github.com/applifting-vsecourse/team-1/issues/371
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  meni:
+  - D-149
+  dokumentace: []
+- id: D-253
+  nazev: 'Logo v onboardingu organizátora odhlašuje'
+  text: 'Klik na logo v onboardingu organizátora bez potvrzení odhlásí a otevře úvodní stránku, a to i na posledním kroku „Organizace je připravená“.'
+  typ: produkt
+  oblast: účty
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, PR #886'
+    url: https://github.com/applifting-vsecourse/team-1/pull/886#issuecomment-7259657152
+  us:
+  - label: '#859'
+    url: https://github.com/applifting-vsecourse/team-1/issues/859
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-254
+  nazev: 'Přehled příjezdů a odjezdů nemá individuální dopravní poznámku'
+  text: 'Přehled pozdějších příjezdů a dřívějších odjezdů nemá u účastníka dopravní poznámku a takový údaj se nezavádí.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, PR #897'
+    url: https://github.com/applifting-vsecourse/team-1/pull/897#issuecomment-7259657859
+  us:
+  - label: '#661'
+    url: https://github.com/applifting-vsecourse/team-1/issues/661
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Doplňuje D-239.

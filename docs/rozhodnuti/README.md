@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**242 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**247 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -60,6 +60,7 @@ _Nic._
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | 2026-11-28 | mění [D-099](#d-099) |
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | nahrazuje [D-179](#d-179)mění [D-115](#d-115), mění [D-139](#d-139) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | mění [D-038](#d-038), mění [D-042](#d-042), mění [D-147](#d-147) |
+| [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | mění [D-149](#d-149) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -86,6 +87,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-251](#d-251) | Nákladová položka: limity, chyba částky a výpočet v řádku | 2026-11-29 | `pm` | produkt |
+| [D-250](#d-250) | Nákladové kategorie patří organizaci | 2026-11-28 | `pm` | produkt |
 | [D-234](#d-234) | Příjmová položka: jen jeden druh, datum povinné | 2026-11-28 | `pm` | produkt |
 | [D-233](#d-233) | Co kdyby bez potvrzených: výchozí počet je kapacita všech termínů | 2026-11-28 | `pm` | produkt |
 | [D-232](#d-232) | Další příjmy se počítají i do očekávaného výsledku | 2026-11-28 | `pm` | produkt |
@@ -129,6 +132,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-254](#d-254) | Přehled příjezdů a odjezdů nemá individuální dopravní poznámku | 2026-11-29 | `pm` | produkt |
 | [D-240](#d-240) | Doprava: kapacita autobusu jen informativně a seznam „v autobusu nebudou“ | 2026-11-28 | `pm` | produkt |
 | [D-238](#d-238) | Jídla a časy podle organizátora: sloupce, výchozí jídla a umístění | 2026-11-28 | `pm` | produkt |
 | [D-237](#d-237) | Souhrn pro kuchyni: nuly, bez řádku Celkem, příjezdy v tisku | 2026-11-28 | `pm` | produkt |
@@ -174,6 +178,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | `pm` | produkt |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | 2026-11-28 | `pm` | produkt |
 | [D-185](#d-185) | Ruční spárování bankovní transakce: rozsah první verze | 2026-11-25 | `pm` | produkt |
 | [D-181](#d-181) | Kopie bankovního výpisu s výsledkem párování se neukládá | 2026-11-22 | `pm` | produkt |
@@ -354,6 +359,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-253](#d-253) | Logo v onboardingu organizátora odhlašuje | 2026-11-29 | `pm` | produkt |
 | [D-225](#d-225) | Obnova hesla organizátora vyžaduje zopakování hesla | 2026-11-28 | `pm` | produkt |
 | [D-189](#d-189) | „Získat nový odkaz“ je ohraničené tlačítko v plné šířce | 2026-11-25 | `pm` | design |
 | [D-147](#d-147) | Jazyk a vzhled se přepínají v Nastavení účtu | 2026-11-08 | `pm` | produkt |
@@ -2043,6 +2049,7 @@ _Nic._
 - **Text:** Organizátor může zapsat platbu na celou přihlášku (souhrn, rozpočítá se podle D-087), jakmile má potvrzený termín nebo přeplatek. Vratka se nabízí jen u termínu s přeplatkem a předvolí termín s největším přeplatkem; po zapsané vratce se potvrzující hláška nezobrazuje, stačí řádek v historii.
 - **Dotčené US:** [US-111](https://github.com/applifting-vsecourse/team-1/issues/204)
 - **Zdroj:** [PR #313 (US-111), komentáře PM 4. 11.](https://github.com/applifting-vsecourse/team-1/pull/313); [PR #468](https://github.com/applifting-vsecourse/team-1/pull/468)
+- **Změněno v:** [D-252](#d-252)
 - **Poznámka:** Doporučení: schválit.
 
 <a id="d-150"></a>
@@ -3110,3 +3117,57 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026, PR #871](https://github.com/applifting-vsecourse/team-1/pull/871#issuecomment-7243349749)
 - **Mění:** [D-038](#d-038), [D-042](#d-042), [D-147](#d-147)
 - **Dokumentace:** `docs/FIGMA-REMAKE.md`: ceka, místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871)
+
+<a id="d-250"></a>
+
+### D-250 – Nákladové kategorie patří organizaci
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-11-28 · **Rozhodl:** `pm`
+- **Text:** Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.
+- **Dotčené US:** [#813](https://github.com/applifting-vsecourse/team-1/issues/813)
+- **Zdroj:** [rozhodnutí PM 28. 11. 2026, PR #878](https://github.com/applifting-vsecourse/team-1/pull/878#issuecomment-7244100635)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (23294dac), kategorie nákladů patří organizaci (pojem a diagram tříd)
+- **Poznámka:** Doplňuje D-213.
+
+<a id="d-251"></a>
+
+### D-251 – Nákladová položka: limity, chyba částky a výpočet v řádku
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Název nákladové položky má nejvýš 200 znaků. Částka je v celých korunách od 0 do 100 000 000 Kč; u prázdné, záporné nebo necelé částky se ukáže „Zadejte částku v celých korunách, 0 nebo vyšší.“, nad limitem „Zadejte částku nejvýše 100 000 000 Kč.“. Výpočet „Pevná částka“ je v řádku položky na desktopu i na šířce 360 px.
+- **Dotčené US:** [#814](https://github.com/applifting-vsecourse/team-1/issues/814)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, #814](https://github.com/applifting-vsecourse/team-1/issues/814#issuecomment-7259657460)
+
+<a id="d-252"></a>
+
+### D-252 – Hláška po vratce z přehledu nevrácených přeplatků
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Po vratce zapsané z přehledu nevrácených přeplatků se ukáže hláška „Vratka zapsána“, protože po úplné vratce řádek z přehledu zmizí. V detailu přihlášky se hláška dál nezobrazuje.
+- **Dotčené US:** [#371](https://github.com/applifting-vsecourse/team-1/issues/371)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #840](https://github.com/applifting-vsecourse/team-1/pull/840#pullrequestreview-6103955800)
+- **Mění:** [D-149](#d-149)
+
+<a id="d-253"></a>
+
+### D-253 – Logo v onboardingu organizátora odhlašuje
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** účty
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Klik na logo v onboardingu organizátora bez potvrzení odhlásí a otevře úvodní stránku, a to i na posledním kroku „Organizace je připravená“.
+- **Dotčené US:** [#859](https://github.com/applifting-vsecourse/team-1/issues/859)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, PR #886](https://github.com/applifting-vsecourse/team-1/pull/886#issuecomment-7259657152)
+
+<a id="d-254"></a>
+
+### D-254 – Přehled příjezdů a odjezdů nemá individuální dopravní poznámku
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Přehled pozdějších příjezdů a dřívějších odjezdů nemá u účastníka dopravní poznámku a takový údaj se nezavádí.
+- **Dotčené US:** [#661](https://github.com/applifting-vsecourse/team-1/issues/661)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, PR #897](https://github.com/applifting-vsecourse/team-1/pull/897#issuecomment-7259657859)
+- **Poznámka:** Doplňuje D-239.
