@@ -75,6 +75,16 @@
   "searchParticipant": "Vyhledat účastníka",
   "showParticipants": "Zobrazit účastníky",
   "showParticipantsOf": "Zobrazit účastníky dopravy {{name}}",
+  "stay": {
+    "arrival": "Příjezd",
+    "dateAndTime": "Datum a čas",
+    "departure": "Odjezd",
+    "empty": "V tomto termínu nikdo nepřijede později ani neodjede dřív.",
+    "error": "Příjezdy a odjezdy se nepodařilo načíst.",
+    "kind": "Typ",
+    "name": "Jméno",
+    "transportNote": "Poznámka dopravy"
+  },
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",
   "termParticipants_many": "{{count}} účastníků · {{term}}",
@@ -87,6 +97,11 @@
   "typeOwnHint": "Účastníci se na akci dopraví sami.",
   "typeRide": "Organizovaná doprava",
   "typeRideHint": "Vámi organizovaná doprava, např. autobus nebo sdílená jízda.",
+  "views": {
+    "connections": "Spoje",
+    "label": "Pohled dopravy",
+    "stay": "Příjezdy a odjezdy"
+  },
   "whenHint": "Datum a čas napište nebo vyberte z kalendáře. Např. 12. 7. 2027 8:00.",
   "whenInvalid": "Zadejte platné datum a čas.",
   "whenLabel": "Datum a čas odjezdu *"

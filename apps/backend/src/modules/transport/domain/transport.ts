@@ -37,6 +37,13 @@ export type EventTransport = {
   terms: TermTransport[]
 }
 
+export type StayChange = {
+  applicationId: string
+  name: string
+  kind: "ARRIVAL" | "DEPARTURE"
+  at: Date
+}
+
 export type TransportParticipant = {
   applicationId: string
   name: string

@@ -7,6 +7,7 @@ import {
   ApplicationTransport,
   EventTransport,
   fullName,
+  StayChange,
   TermInfo,
   TransportInput,
   TransportKind,
@@ -105,6 +106,52 @@ export class TransportRepository {
         })),
       })),
     }
+  }
+
+  async stayChanges({ eventId, organizationId }: Scope, termId: string): Promise<StayChange[]> {
+    const today = todayInPrague(new Date())
+    const term = await this.prisma.term.findFirst({
+      where: { id: termId, eventId, organizationId, cancelledAt: null },
+      select: {
+        endsOn: true,
+        applicationTerms: {
+          where: {
+            organizationId,
+            application: { eventId, organizationId },
+            status: { in: ["CONFIRMED", "ARCHIVED"] },
+            OR: [{ lateArrivalAt: { not: null } }, { earlyDepartureAt: { not: null } }],
+          },
+          select: {
+            applicationId: true,
+            status: true,
+            lateArrivalAt: true,
+            earlyDepartureAt: true,
+            application: { select: { firstName: true, lastName: true } },
+          },
+        },
+      },
+    })
+    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+
+    const status = isEditWindowOpen(term.endsOn, today) ? "CONFIRMED" : "ARCHIVED"
+    return term.applicationTerms
+      .filter((row) => row.status === status)
+      .flatMap(({ applicationId, application, lateArrivalAt, earlyDepartureAt }) => {
+        const person = {
+          applicationId,
+          name: fullName(application.firstName, application.lastName),
+        }
+        const changes: StayChange[] = []
+        if (lateArrivalAt) changes.push({ ...person, kind: "ARRIVAL", at: lateArrivalAt })
+        if (earlyDepartureAt) changes.push({ ...person, kind: "DEPARTURE", at: earlyDepartureAt })
+        return changes
+      })
+      .sort(
+        (a, b) =>
+          a.at.getTime() - b.at.getTime() ||
+          a.name.localeCompare(b.name, "cs") ||
+          a.applicationId.localeCompare(b.applicationId),
+      )
   }
 
   /** The term of the event for validating a new transport; `null` when it is not the event's. */
