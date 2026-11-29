@@ -257,7 +257,7 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("overview")
   })
 
-  it("offers Individual requests as the third view next to Assignment and Rooms (#514)", async () => {
+  it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -265,9 +265,11 @@ describe("accommodation by term", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Individual requests"])
+    ).toEqual(["Assignment", "Rooms", "Individual requests", "By night"])
     await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
+    await user.click(within(views).getByRole("radio", { name: "By night" }))
+    expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
   it("lists who asked for individual accommodation in the term with the full request and a link to the application (#514)", async () => {

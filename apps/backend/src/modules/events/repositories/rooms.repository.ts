@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client"
 import { computeRoomBeds, countByGender } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
+import { nightlyOccupancy, NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
 import {
   RoomCopyStrategy,
   RoomGenderAssignment,
@@ -59,6 +60,39 @@ export class RoomsRepository {
         }),
       ),
     }
+  }
+
+  async findNightlyOccupancy({
+    eventId,
+    termId,
+    organizationId,
+  }: TermScope): Promise<NightlyOccupancy> {
+    const term = await this.prisma.term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      select: {
+        startsOn: true,
+        endsOn: true,
+        rooms: {
+          where: { organizationId },
+          select: {
+            capacity: true,
+            extraBeds: true,
+            assignments: {
+              where: { organizationId, applicationTerm: { organizationId, termId } },
+              select: {
+                applicationTerm: { select: { lateArrivalAt: true, earlyDepartureAt: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
+    const stays = term.rooms.flatMap((room) =>
+      room.assignments.map(({ applicationTerm }) => applicationTerm),
+    )
+    return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
   }
 
   /** All room writes and submissions share this event lock; no capacity snapshot can race a write. */
