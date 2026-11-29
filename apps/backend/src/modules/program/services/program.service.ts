@@ -88,9 +88,10 @@ export class ProgramService {
     termId: string,
     sourceTermId: string,
     strategy: ProgramCopyStrategy,
+    dates?: { sourceDate: string; targetDate: string },
   ): Promise<ProgramCopyPlan> {
     const scope = await this.scope(user, eventId)
-    const plan = await this.repository.copy(scope, termId, sourceTermId, strategy)
+    const plan = await this.repository.copy(scope, termId, sourceTermId, strategy, dates)
     if (!plan) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return plan
   }
