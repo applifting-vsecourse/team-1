@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
-import { X } from "lucide-react"
+import { SlidersHorizontal, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import {
@@ -21,7 +22,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
 
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
@@ -52,7 +52,7 @@ export function ApplicationFilters({
   const [isOpen, setIsOpen] = useState(false)
   useEffect(() => {
     if (!window.matchMedia) return
-    const desktop = window.matchMedia("(min-width: 768px)")
+    const desktop = window.matchMedia("(min-width: 1024px)")
     const closeOnDesktop = () => {
       if (desktop.matches) setIsOpen(false)
     }
@@ -145,8 +145,9 @@ export function ApplicationFilters({
     </Button>
   )
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 md:w-auto md:max-w-full md:flex-row md:flex-wrap md:items-end">
-      <div className="hidden flex-wrap gap-2 md:flex">
+    // Part of the toolbar row with the search: below lg an icon button next to it, from lg the filters inline.
+    <div className="contents">
+      <div className="hidden flex-wrap gap-2 lg:flex">
         <FilterFields
           options={options}
           filters={filters}
@@ -159,13 +160,26 @@ export function ApplicationFilters({
         onOpenChange={setIsOpen}
       >
         <SheetTrigger asChild>
+          {/* The same icon button with the orange count pill as the events list (DESIGN.md, list filters on a phone). */}
           <Button
             variant="outline"
-            size="lg"
-            className="w-fit md:hidden"
+            size="icon-lg"
+            aria-label={
+              activeCount > 0
+                ? t("applications.filtersCount", { count: activeCount })
+                : t("applications.filters")
+            }
+            className="relative shrink-0 lg:hidden"
           >
-            {t("applications.filters")}
-            {activeCount > 0 ? ` · ${activeCount}` : ""}
+            <SlidersHorizontal aria-hidden />
+            {activeCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-warm px-1.5 text-xs font-semibold text-brand-warm-foreground"
+              >
+                {activeCount}
+              </span>
+            ) : null}
           </Button>
         </SheetTrigger>
         <SheetContent
@@ -210,7 +224,7 @@ export function ApplicationFilters({
       </Sheet>
       {activeCount > 0 && (
         <div
-          className="flex flex-wrap gap-2 md:hidden"
+          className="flex basis-full flex-wrap gap-2 lg:hidden"
           role="group"
           aria-label={t("applications.activeFilters")}
         >
@@ -218,12 +232,12 @@ export function ApplicationFilters({
           {gender && chip("gender", gender)}
         </div>
       )}
-      {gender && chip("gender", gender, "hidden md:inline-flex")}
+      {gender && chip("gender", gender, "hidden lg:inline-flex")}
       {canClear && (
         <Button
           variant="ghost"
           size="icon-lg"
-          className="hidden shrink-0 md:inline-flex"
+          className="hidden shrink-0 lg:inline-flex"
           aria-label={t("applications.clear")}
           title={t("applications.clear")}
           onClick={onClear}
@@ -250,6 +264,7 @@ function FilterFields({
   idPrefix: string
 }) {
   const { t } = useTranslation("eventOverview")
+  const isSheet = idPrefix === "mobile"
   return options.map((option) => {
     const select = (
       <Select
@@ -263,14 +278,28 @@ function FilterFields({
           })
         }
       >
-        <SelectTrigger
-          id={`${idPrefix}-filter-${option.key}`}
-          disabled={option.isLocked}
-          aria-describedby={option.isLocked ? `${idPrefix}-filter-${option.key}-locked` : undefined}
-          className="w-full"
-        >
-          <SelectValue />
-        </SelectTrigger>
+        {isSheet ? (
+          <SelectTrigger
+            id={`${idPrefix}-filter-${option.key}`}
+            disabled={option.isLocked}
+            aria-describedby={
+              option.isLocked ? `${idPrefix}-filter-${option.key}-locked` : undefined
+            }
+            className="w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+        ) : (
+          // In the toolbar the filter's name is the prefix inside the field, not a label above it (F6).
+          <ToolbarSelectTrigger
+            label={option.label}
+            id={`${idPrefix}-filter-${option.key}`}
+            disabled={option.isLocked}
+            aria-describedby={
+              option.isLocked ? `${idPrefix}-filter-${option.key}-locked` : undefined
+            }
+          />
+        )}
         <SelectContent>
           <SelectItem value="all">{option.all}</SelectItem>
           {option.values.map((value) => (
@@ -287,18 +316,15 @@ function FilterFields({
     return (
       <div
         key={option.key}
-        className={cn(
-          "flex min-w-0 flex-col gap-2 md:w-56",
-          // Wide enough for the whole value ("Náhradníci s volným lůžkem", a date range) on one line.
-          option.key === "waitlist" && "md:w-60",
-          option.key === "payment" && "md:w-48",
-        )}
+        className="flex min-w-0 flex-col gap-2"
       >
-        <Label htmlFor={`${idPrefix}-filter-${option.key}`}>{option.label}</Label>
+        {isSheet ? (
+          <Label htmlFor={`${idPrefix}-filter-${option.key}`}>{option.label}</Label>
+        ) : null}
         {option.isLocked ? (
           // A disabled control gets no pointer events, so the tooltip hangs on a wrapper.
           <TooltipProvider>
-            {idPrefix === "mobile" ? (
+            {isSheet ? (
               select
             ) : (
               <Tooltip>
@@ -310,7 +336,7 @@ function FilterFields({
             )}
             <span
               id={`${idPrefix}-filter-${option.key}-locked`}
-              className={idPrefix === "mobile" ? "text-sm text-muted-foreground" : "sr-only"}
+              className={isSheet ? "text-sm text-muted-foreground" : "sr-only"}
             >
               {t("applications.statusLocked")}
             </span>

@@ -138,6 +138,9 @@
     "organizers": "For organizers",
     "signIn": "Sign in"
   },
+  "sectionActions": {
+    "more": "More actions"
+  },
   "state": {
     "connectionRestored": "Your device is back online.",
     "loading": "Loading…",

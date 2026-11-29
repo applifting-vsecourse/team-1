@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -168,6 +168,34 @@ describe("PaymentsOverviewPage", () => {
     await user.click(await screen.findByRole("option", { name: "Sent, still unpaid" }))
     expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
     expect(screen.getByText(/debt in selection/)).toHaveTextContent(/2,900/)
+  })
+
+  // F6: from lg the filters sit in the toolbar with their name as a prefix; below lg they are in a
+  // bottom sheet behind an icon button next to the search, and „Cancellation terms“ is in the „⋯“ menu.
+  it("puts the phone filters in a sheet and the secondary action in the „⋯“ menu", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText("Adam Dvořák")
+    expect(screen.getByRole("link", { name: "Cancellation terms" }).parentElement).toHaveClass(
+      "max-lg:hidden",
+    )
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    expect(await screen.findByRole("menuitem", { name: "Cancellation terms" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/payments/cancellation",
+    )
+    await user.keyboard("{Escape}")
+
+    const trigger = screen.getByRole("button", { name: "Filters" })
+    expect(trigger).toHaveClass("lg:hidden")
+    expect(trigger.parentElement).toContainElement(screen.getByRole("searchbox"))
+    await user.click(trigger)
+    const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
+    await user.click(sheet.getByRole("combobox", { name: "Payment status" }))
+    await user.click(await screen.findByRole("option", { name: "With debt" }))
+    expect(screen.queryByText("Petr Černý")).not.toBeInTheDocument()
+    await user.click(sheet.getByRole("button", { name: "Close filters" }))
+    expect(await screen.findByRole("button", { name: "Filters (1)" })).toBeInTheDocument()
   })
 
   it("shows only still-indebted participants when filtering sent reminders", async () => {

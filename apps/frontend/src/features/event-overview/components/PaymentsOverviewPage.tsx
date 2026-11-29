@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Search } from "lucide-react"
+import { Search, SlidersHorizontal, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -10,9 +10,12 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Pagination } from "@/components/molecules/Pagination"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -22,6 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import {
   Table,
   TableBody,
@@ -148,38 +159,145 @@ export function PaymentsOverviewPage({
       onSelect: () => showOnly("ALL", "SENT"),
     },
   ]
+  const filterCount = [termId, status, reminder].filter((value) => value !== "ALL").length
+  // The term, status and reminder filters: in the toolbar from lg (the name is the field's prefix),
+  // in the bottom sheet below lg (the name is a label above the field).
+  const filterFields = (isSheet: boolean) => {
+    const id = (key: string) => `${isSheet ? "sheet" : "toolbar"}-payment-${key}`
+    const field = (key: string, label: string, select: (trigger: ReactNode) => ReactNode) =>
+      isSheet ? (
+        <div
+          key={key}
+          className="flex flex-col gap-2"
+        >
+          <Label htmlFor={id(key)}>{label}</Label>
+          {select(
+            <SelectTrigger
+              id={id(key)}
+              className="w-full"
+            >
+              <SelectValue />
+            </SelectTrigger>,
+          )}
+        </div>
+      ) : (
+        <div key={key}>
+          {select(
+            <ToolbarSelectTrigger
+              id={id(key)}
+              label={label}
+            />,
+          )}
+        </div>
+      )
+    return [
+      field("term", t("paymentsOverview.term"), (trigger) => (
+        <Select
+          value={termId}
+          onValueChange={setTermId}
+        >
+          {trigger}
+          <SelectContent>
+            <SelectItem value="ALL">{t("applications.allTerms")}</SelectItem>
+            {terms.map((term) => (
+              <SelectItem
+                key={term.id}
+                value={term.id}
+              >
+                {termTitle(term)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )),
+      field("status", t("paymentsOverview.statusFilter"), (trigger) => (
+        <Select
+          value={status}
+          onValueChange={(value) => setStatus(value as StatusFilter)}
+        >
+          {trigger}
+          <SelectContent>
+            {(["ALL", "DEBT", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERDUE"] as const).map(
+              (value) => (
+                <SelectItem
+                  key={value}
+                  value={value}
+                >
+                  {t(`paymentsOverview.statuses.${value}`)}
+                </SelectItem>
+              ),
+            )}
+          </SelectContent>
+        </Select>
+      )),
+      field("reminders", t("paymentsOverview.reminderFilter"), (trigger) => (
+        <Select
+          value={reminder}
+          onValueChange={(value) => setReminder(value as ReminderFilter)}
+        >
+          {trigger}
+          <SelectContent>
+            {(["ALL", "SENT", "NOT_SENT"] as const).map((value) => (
+              <SelectItem
+                key={value}
+                value={value}
+              >
+                {t(`paymentsOverview.reminders.${value}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )),
+    ]
+  }
   return (
     <section className="flex flex-col gap-6">
       <Seo title={t("paymentsOverview.title")} />
       <SectionHeader
         isTitleHidden
         title={t("paymentsOverview.title")}
-        actions={
-          <>
-            <Button
-              asChild
-              variant="ghost"
-              size="lg"
+      />
+      <SectionActions
+        secondary={
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+          >
+            <Link
+              to={ROUTES.organizer.eventCancellationTerms}
+              params={{ eventId }}
             >
-              <Link
-                to={ROUTES.organizer.eventCancellationTerms}
-                params={{ eventId }}
-              >
-                {t("paymentsOverview.cancellationTerms")}
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
+              {t("paymentsOverview.cancellationTerms")}
+            </Link>
+          </Button>
+        }
+        menu={
+          <DropdownMenuItem
+            asChild
+            className={sectionMenuItemClassName}
+          >
+            <Link
+              to={ROUTES.organizer.eventCancellationTerms}
+              params={{ eventId }}
             >
-              <Link
-                to={ROUTES.organizer.eventPaymentsImport}
-                params={{ eventId }}
-              >
-                {t("paymentsOverview.uploadStatement")}
-              </Link>
-            </Button>
-          </>
+              {t("paymentsOverview.cancellationTerms")}
+            </Link>
+          </DropdownMenuItem>
+        }
+        primary={
+          <Button
+            asChild
+            size="lg"
+          >
+            <Link
+              to={ROUTES.organizer.eventPaymentsImport}
+              params={{ eventId }}
+            >
+              <Upload aria-hidden />
+              {t("paymentsOverview.uploadStatement")}
+            </Link>
+          </Button>
         }
       />
       {/* 360 px: the three tiles are rows of one box. */}
@@ -219,8 +337,8 @@ export function PaymentsOverviewPage({
           )
         })}
       </div>
-      <div className="grid gap-4 md:grid-cols-2 md:items-end lg:grid-cols-4">
-        <div className="relative">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 lg:flex-none">
           <Search
             aria-hidden
             className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
@@ -229,86 +347,57 @@ export function PaymentsOverviewPage({
             type="search"
             aria-label={t("paymentsOverview.search")}
             placeholder={t("paymentsOverview.search")}
-            className="pl-11"
+            className="h-11 w-full py-0 pl-11 lg:w-64"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="payment-term">{t("paymentsOverview.term")}</Label>
-          <Select
-            value={termId}
-            onValueChange={setTermId}
-          >
-            <SelectTrigger
-              id="payment-term"
-              className="w-full"
+        <div className="hidden flex-wrap gap-2 lg:flex">{filterFields(false)}</div>
+        {/* Below lg the filters are in a bottom sheet behind an icon button, as in the applications. */}
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon-lg"
+              aria-label={
+                filterCount > 0
+                  ? t("applications.filtersCount", { count: filterCount })
+                  : t("applications.filters")
+              }
+              className="relative shrink-0 lg:hidden"
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">{t("applications.allTerms")}</SelectItem>
-              {terms.map((term) => (
-                <SelectItem
-                  key={term.id}
-                  value={term.id}
+              <SlidersHorizontal aria-hidden />
+              {filterCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-warm px-1.5 text-xs font-semibold text-brand-warm-foreground"
                 >
-                  {termTitle(term)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="payment-status">{t("paymentsOverview.statusFilter")}</Label>
-          <Select
-            value={status}
-            onValueChange={(value) => setStatus(value as StatusFilter)}
+                  {filterCount}
+                </span>
+              ) : null}
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
           >
-            <SelectTrigger
-              id="payment-status"
-              className="w-full"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["ALL", "DEBT", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERDUE"] as const).map(
-                (value) => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                  >
-                    {t(`paymentsOverview.statuses.${value}`)}
-                  </SelectItem>
-                ),
-              )}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="payment-reminders">{t("paymentsOverview.reminderFilter")}</Label>
-          <Select
-            value={reminder}
-            onValueChange={(value) => setReminder(value as ReminderFilter)}
-          >
-            <SelectTrigger
-              id="payment-reminders"
-              className="w-full"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["ALL", "SENT", "NOT_SENT"] as const).map((value) => (
-                <SelectItem
-                  key={value}
-                  value={value}
+            <div className="flex items-center justify-between">
+              <SheetTitle className="text-lg">{t("applications.filters")}</SheetTitle>
+              <SheetClose asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={t("applications.closeFilters")}
                 >
-                  {t(`paymentsOverview.reminders.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+                  <X aria-hidden />
+                </Button>
+              </SheetClose>
+            </div>
+            <SheetDescription>{t("applications.filtersImmediate")}</SheetDescription>
+            {filterFields(true)}
+          </SheetContent>
+        </Sheet>
       </div>
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p aria-live="polite">

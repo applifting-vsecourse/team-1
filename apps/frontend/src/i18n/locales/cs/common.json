@@ -138,6 +138,9 @@
     "organizers": "Pro organizátory",
     "signIn": "Přihlásit se"
   },
+  "sectionActions": {
+    "more": "Další akce"
+  },
   "state": {
     "connectionRestored": "Připojení zařízení k síti bylo obnoveno.",
     "loading": "Načítání…",

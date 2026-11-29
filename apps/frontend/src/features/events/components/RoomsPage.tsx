@@ -9,7 +9,9 @@ import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -150,36 +152,32 @@ export function RoomsPage({
     )
   }
   const termSelect = (
-    <div className="flex flex-col gap-2 sm:w-72 print:hidden">
-      <Label htmlFor="accommodation-term">{t("rooms.termLabel")}</Label>
-      <Select
-        value={selected.id}
-        onValueChange={onSelectTerm}
-      >
-        <SelectTrigger
-          id="accommodation-term"
-          className="w-full bg-card"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {terms.map((item) => (
-            <SelectItem
-              key={item.id}
-              value={item.id}
-            >
-              {termDatesLine(item)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select
+      value={selected.id}
+      onValueChange={onSelectTerm}
+    >
+      <ToolbarSelectTrigger
+        label={t("rooms.termLabel")}
+        className="print:hidden"
+      />
+      <SelectContent>
+        {terms.map((item) => (
+          <SelectItem
+            key={item.id}
+            value={item.id}
+          >
+            {termDatesLine(item)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
   // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
   // A new view only has to be added to the tabs; it gets the print button without more work.
+  const canPrint = view !== "requests"
   const viewBar = (
-    <div className="flex flex-col gap-6 print:hidden">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end print:hidden">
+    <div className="flex flex-col gap-3 print:hidden">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
           aria-label={t("roomOverview.views")}
           value={view}
@@ -200,31 +198,41 @@ export function RoomsPage({
           ))}
         </ViewToggleGroup>
         {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
-        {canToggleBeds ? (
-          <Button
-            variant="outline"
-            size="lg"
-            className="max-sm:w-full sm:ml-auto"
-            aria-expanded={isAnyBedListOpen}
-            onClick={() =>
-              setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+        {canToggleBeds || canPrint ? (
+          <SectionActions
+            secondary={
+              <>
+                {canToggleBeds ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    aria-expanded={isAnyBedListOpen}
+                    onClick={() =>
+                      setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+                    }
+                  >
+                    {isAnyBedListOpen ? (
+                      <ChevronsDownUp aria-hidden />
+                    ) : (
+                      <ChevronsUpDown aria-hidden />
+                    )}
+                    {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
+                  </Button>
+                ) : null}
+                {canPrint ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={roomIds.length === 0}
+                    onClick={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </Button>
+                ) : null}
+              </>
             }
-          >
-            {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
-            {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
-          </Button>
+          />
         ) : null}
-        {view === "requests" ? null : (
-          <Button
-            variant="outline"
-            size="lg"
-            className={cn("max-sm:w-full", !canToggleBeds && "sm:ml-auto")}
-            disabled={roomIds.length === 0}
-            onClick={() => window.print()}
-          >
-            {t("roomOverview.print")}
-          </Button>
-        )}
       </div>
       {termSelect}
     </div>
