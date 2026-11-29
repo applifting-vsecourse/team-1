@@ -90,6 +90,19 @@ describe("TransportList", () => {
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
+  // jsdom has no layout: this pins the classes that let the control grow and wrap (#864).
+  it("does not limit the term select to a fixed width or one line on desktop", async () => {
+    renderList()
+    const select = await screen.findByRole("combobox", { name: "Term" })
+    expect(select).toHaveTextContent("Letní týden")
+    expect(select).toHaveClass(
+      "sm:w-auto",
+      "sm:whitespace-normal",
+      "sm:*:data-[slot=select-value]:line-clamp-none",
+    )
+    expect(select).not.toHaveClass("sm:w-60")
+  })
+
   it("shows outlined participant links that can be focused and activated with the keyboard", async () => {
     renderList()
     const user = userEvent.setup()

@@ -124,7 +124,8 @@ export function TransportList({ eventId }: { eventId: string }) {
         >
           <SelectTrigger
             id="transport-term"
-            className="w-full bg-card sm:w-60"
+            // A term name has up to 200 characters: from sm the control grows with it, then wraps (#864).
+            className="w-full bg-card sm:w-auto sm:min-w-60 sm:text-left sm:wrap-anywhere sm:whitespace-normal sm:*:data-[slot=select-value]:line-clamp-none"
           >
             <SelectValue />
           </SelectTrigger>
