@@ -1,4 +1,8 @@
 {
+  "actions": {
+    "edit": "Edit",
+    "menu": "More actions: {{name}}"
+  },
   "add": "Add item",
   "calculation": {
     "FIXED": "Fixed amount"
@@ -8,6 +12,12 @@
     "forecast": "In the result",
     "item": "Item",
     "plan": "Plan"
+  },
+  "delete": {
+    "confirm": "Delete",
+    "deleted": "Item deleted",
+    "description": "The item {{name}} will be permanently deleted.",
+    "title": "Delete item?"
   },
   "dialog": {
     "added": "Item added",
@@ -23,6 +33,12 @@
     "requiredNote": "* Required fields.",
     "submitting": "Adding…",
     "title": "Add item"
+  },
+  "edit": {
+    "delete": "Delete item",
+    "saved": "Item saved",
+    "submit": "Save",
+    "title": "Edit item"
   },
   "empty": {
     "message": "Record the planned costs of the event, such as rent or transport.",

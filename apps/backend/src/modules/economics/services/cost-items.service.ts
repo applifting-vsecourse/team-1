@@ -1,4 +1,9 @@
-import { checkNewCostItem, CostOverview, costOverview } from "@/modules/economics/domain/cost-item"
+import {
+  checkCostItem,
+  CostItemInput,
+  CostOverview,
+  costOverview,
+} from "@/modules/economics/domain/cost-item"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -26,15 +31,46 @@ export class CostItemsService {
   async create(
     user: Identity,
     eventId: string,
-    input: Parameters<typeof checkNewCostItem>[0],
+    input: Parameters<typeof checkCostItem>[0],
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const checked = checkNewCostItem(input)
+    const item = await this.checked(organizationId, input)
+    return this.items.create(eventId, organizationId, item)
+  }
+
+  async update(
+    user: Identity,
+    eventId: string,
+    id: string,
+    input: Parameters<typeof checkCostItem>[0],
+  ): Promise<{ id: string }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const item = await this.checked(organizationId, input)
+    if (!(await this.items.update(id, eventId, organizationId, item))) throw this.notFound()
+    return { id }
+  }
+
+  async delete(user: Identity, eventId: string, id: string): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    if (!(await this.items.delete(id, eventId, organizationId))) throw this.notFound()
+  }
+
+  /** The rules a new and a changed item share. */
+  private async checked(
+    organizationId: string,
+    input: Parameters<typeof checkCostItem>[0],
+  ): Promise<CostItemInput> {
+    const checked = checkCostItem(input)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     // A category of another organization answers like a missing one: 403, no content.
     const categories = await this.categories.findByOrganization(organizationId)
     if (!categories.some((category) => category.id === checked.item.categoryId))
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
-    return this.items.create(eventId, organizationId, checked.item)
+    return checked.item
+  }
+
+  /** The same answer for an unknown id and for an item of another event: neither is revealed. */
+  private notFound(): AppException {
+    return new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
   }
 }

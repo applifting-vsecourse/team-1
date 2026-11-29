@@ -1,6 +1,6 @@
 import { CostCategory } from "./cost-category"
 import {
-  checkNewCostItem,
+  checkCostItem,
   CostItem,
   costOverview,
   forecastAmount,
@@ -53,6 +53,17 @@ describe("cost overview", () => {
     expect(overview.total).toEqual({ plan: 57_000, forecast: 57_000 })
   })
 
+  it("recounts the groups and totals after an item changes its amount and category", () => {
+    const rent = item("rent", "venue", 45_000)
+    const changed = costOverview(categories, [rent, item("bus", "food", 15_000)])
+
+    expect(changed.categories.map((group) => [group.category.id, group.forecast])).toEqual([
+      ["venue", 45_000],
+      ["food", 15_000],
+    ])
+    expect(changed.total).toEqual({ plan: 60_000, forecast: 60_000 })
+  })
+
   it("is empty without items", () => {
     expect(costOverview(categories, [])).toEqual({
       itemCount: 0,
@@ -62,12 +73,12 @@ describe("cost overview", () => {
   })
 })
 
-describe("a new fixed cost item", () => {
+describe("the input of a fixed cost item", () => {
   const valid = { name: "  Autobus ", categoryId: "transport", amount: 0 }
 
   it("trims the name and takes an amount of zero or the largest one", () => {
-    expect(checkNewCostItem(valid)).toEqual({ item: { ...valid, name: "Autobus" } })
-    expect(checkNewCostItem({ ...valid, amount: MAX_COST_AMOUNT_CZK })).toHaveProperty("item")
+    expect(checkCostItem(valid)).toEqual({ item: { ...valid, name: "Autobus" } })
+    expect(checkCostItem({ ...valid, amount: MAX_COST_AMOUNT_CZK })).toHaveProperty("item")
   })
 
   it.each([
@@ -81,6 +92,6 @@ describe("a new fixed cost item", () => {
     [{ amount: undefined }, "COST_ITEM_AMOUNT_INVALID"],
     [{ amount: MAX_COST_AMOUNT_CZK + 1 }, "COST_ITEM_AMOUNT_INVALID"],
   ])("rejects %j", (change, error) => {
-    expect(checkNewCostItem({ ...valid, ...change })).toEqual({ error })
+    expect(checkCostItem({ ...valid, ...change })).toEqual({ error })
   })
 })

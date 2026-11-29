@@ -14,7 +14,8 @@ export type CostItem = {
   amount: number
 }
 
-export type NewCostItem = { name: string; categoryId: string; amount: number }
+/** What the organizer enters, for a new item and for a change of one. */
+export type CostItemInput = { name: string; categoryId: string; amount: number }
 
 export type CostAmounts = { plan: number; forecast: number }
 
@@ -61,12 +62,12 @@ export const costOverview = (categories: CostCategory[], items: CostItem[]): Cos
   }
 }
 
-/** The input of a new fixed item with the name trimmed, or the code of the first thing wrong. */
-export const checkNewCostItem = (input: {
+/** The input of a fixed item with the name trimmed, or the code of the first thing wrong. */
+export const checkCostItem = (input: {
   name?: string
   categoryId?: string
   amount?: unknown
-}): { item: NewCostItem } | { error: ErrorCode } => {
+}): { item: CostItemInput } | { error: ErrorCode } => {
   const name = input.name?.trim()
   const { categoryId, amount } = input
   if (!name) return { error: "COST_ITEM_NAME_REQUIRED" }

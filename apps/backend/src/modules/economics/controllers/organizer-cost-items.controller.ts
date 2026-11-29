@@ -1,16 +1,31 @@
 import { Locale } from "@/core/email/locale"
 import {
+  CostItemIdResponseDto,
+  CostItemRequestDto,
   CostOverviewResponseDto,
-  CreateCostItemRequestDto,
-  CreatedCostItemResponseDto,
 } from "@/modules/economics/controllers/dto/cost-item.dto"
 import { CostItemsService } from "@/modules/economics/services/cost-items.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
 import { RequestLocale } from "@/shared/i18n/request-locale"
-import { Body, Controller, Get, Param, Post, UsePipes, ValidationPipe } from "@nestjs/common"
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+
+const INVALID_ITEM =
+  "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED or COST_ITEM_AMOUNT_INVALID"
+const NO_ITEM = "NOT_FOUND: the event has no such item."
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-items")
@@ -36,16 +51,40 @@ export class OrganizerCostItemsController {
 
   @Post()
   @ApiOperation({ summary: "Add a planned cost item with a fixed amount (US-814)" })
-  @ApiResponse({ status: 201, type: CreatedCostItemResponseDto })
-  @ApiResponse({
-    status: 400,
-    description: "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED or COST_ITEM_AMOUNT_INVALID",
-  })
+  @ApiResponse({ status: 201, type: CostItemIdResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_ITEM })
   create(
     @User() user: Identity,
     @Param("eventId") eventId: string,
-    @Body() body: CreateCostItemRequestDto,
-  ): Promise<CreatedCostItemResponseDto> {
+    @Body() body: CostItemRequestDto,
+  ): Promise<CostItemIdResponseDto> {
     return this.items.create(user, eventId, body)
+  }
+
+  @Put(":itemId")
+  @ApiOperation({ summary: "Change a planned cost item (US-815)" })
+  @ApiResponse({ status: 200, type: CostItemIdResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_ITEM })
+  @ApiResponse({ status: 404, description: NO_ITEM })
+  update(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+    @Body() body: CostItemRequestDto,
+  ): Promise<CostItemIdResponseDto> {
+    return this.items.update(user, eventId, itemId, body)
+  }
+
+  @Delete(":itemId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Delete a planned cost item for good (US-815)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 404, description: NO_ITEM })
+  delete(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+  ): Promise<void> {
+    return this.items.delete(user, eventId, itemId)
   }
 }

@@ -13,9 +13,12 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { currentLanguage } from "@/i18n"
 
-import { costOverviewQueryOptions } from "@/features/economics/api/costs"
-import { AddCostItemDialog } from "@/features/economics/components/AddCostItemDialog"
+import { costOverviewQueryOptions, type ListedCostItem } from "@/features/economics/api/costs"
+import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
+import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
+
+type OpenDialog = { kind: "add" } | { kind: "edit" | "delete"; item: ListedCostItem }
 
 /**
  * Economics → Costs: the planned cost items of an event by category. V1 and S1 add their views
@@ -25,13 +28,16 @@ import { CostList } from "@/features/economics/components/CostList"
 export function CostsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
-  const [isAdding, setIsAdding] = useState(false)
-  const [createdId, setCreatedId] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
+  const [savedId, setSavedId] = useState<string | null>(null)
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
   const open = () => {
-    setIsAdding(true)
+    setDialog({ kind: "add" })
+  }
+  const close = () => {
+    setDialog(null)
   }
 
   return (
@@ -105,17 +111,32 @@ export function CostsPage({ eventId }: { eventId: string }) {
           </p>
           <CostList
             overview={overview}
-            createdId={createdId}
+            highlightedId={savedId}
+            onEdit={(item) => {
+              setDialog({ kind: "edit", item })
+            }}
           />
         </>
       )}
-      {isAdding ? (
-        <AddCostItemDialog
+      {dialog?.kind === "delete" ? (
+        <DeleteCostItemDialog
           eventId={eventId}
-          onAdded={setCreatedId}
-          onClose={() => {
-            setIsAdding(false)
-          }}
+          item={dialog.item}
+          onClose={close}
+        />
+      ) : dialog ? (
+        <CostItemDialog
+          eventId={eventId}
+          item={dialog.kind === "edit" ? dialog.item : undefined}
+          onSaved={setSavedId}
+          onDelete={
+            dialog.kind === "edit"
+              ? () => {
+                  setDialog({ kind: "delete", item: dialog.item })
+                }
+              : undefined
+          }
+          onClose={close}
         />
       ) : null}
     </div>

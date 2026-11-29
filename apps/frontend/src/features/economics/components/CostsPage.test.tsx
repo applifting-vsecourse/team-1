@@ -34,17 +34,20 @@ const categories = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
-/** The API of one event: `overview` answers the list, `create` a POST. */
+/** The API of one event: `overview` answers the list, `create` a POST, `change` a PUT or DELETE. */
 function renderPage({
   overview,
   create = () => Promise.resolve(json({ id: "bus" }, 201)),
+  change = () => Promise.resolve(json({ id: "bus" })),
 }: {
   overview: () => Promise<Response>
   create?: (body: unknown) => Promise<Response>
+  change?: (request: Request) => Promise<Response>
 }) {
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "POST") return create(await request.json())
+    if (request.method !== "GET") return change(request)
     return request.url.endsWith("/cost-categories") ? json(categories) : overview()
   })
   render(
@@ -237,8 +240,8 @@ describe("CostsPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(success).toHaveBeenCalledWith("Item added")
     const table = within(screen.getByRole("table"))
-    expect(table.getByRole("row", { name: /^Bus/ })).toHaveAttribute("data-created")
-    expect(table.getByRole("row", { name: /^Rent/ })).not.toHaveAttribute("data-created")
+    expect(table.getByRole("row", { name: /^Bus/ })).toHaveAttribute("data-highlighted")
+    expect(table.getByRole("row", { name: /^Rent/ })).not.toHaveAttribute("data-highlighted")
   })
 
   it("keeps the dialog with the translated error when the API refuses", async () => {
@@ -252,5 +255,221 @@ describe("CostsPage", () => {
 
     expect(await form.dialog.findByRole("alert")).not.toBeEmptyDOMElement()
     expect(form.dialog.getByLabelText("Name *")).toHaveValue("Bus")
+  })
+})
+
+/** `filled` after „Bus“ moved to Venue and costs 15 000. */
+const moved = {
+  itemCount: 2,
+  categories: [
+    {
+      id: "venue",
+      name: "Venue",
+      forecast: 60_000,
+      items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
+    },
+  ],
+  total: { plan: 60_000, forecast: 60_000 },
+}
+
+const writes = (fetch: ReturnType<typeof renderPage>) =>
+  fetch.mock.calls.filter(([input]) => (input as Request).method !== "GET")
+
+/** Opens the edit dialog of „Bus“ from its row menu. */
+const openEdit = async () => {
+  const user = userEvent.setup()
+  const table = within(await screen.findByRole("table"))
+  await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+  expect(await screen.findAllByRole("menuitem")).toHaveLength(1)
+  await user.click(screen.getByRole("menuitem", { name: "Edit" }))
+  return { user, dialog: within(await screen.findByRole("dialog", { name: "Edit item" })) }
+}
+
+const openDelete = async () => {
+  const { user, dialog } = await openEdit()
+  await user.click(dialog.getByRole("button", { name: "Delete item" }))
+  return { user, dialog: within(await screen.findByRole("dialog", { name: "Delete item?" })) }
+}
+
+describe("CostsPage · changing an item", () => {
+  it("fills the edit dialog with the item, also before the categories arrive", async () => {
+    renderPage({ overview: answering(filled) })
+    const { dialog } = await openEdit()
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Bus")
+    expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
+    expect(dialog.getByRole("combobox", { name: "Category *" })).toHaveTextContent("Transport")
+    expect(dialog.getByRole("radio", { name: "Fixed amount" })).toBeChecked()
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("12,000")
+    expect(dialog.getByText("* Required fields.")).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Delete item", "Cancel", "Save"])
+  })
+
+  it("opens the edit dialog from the opened card on a 360 px phone", async () => {
+    window.innerWidth = 360
+    renderPage({ overview: answering(filled) })
+    const user = userEvent.setup()
+    const cards = within(await screen.findByRole("group", { name: "Costs" }))
+    expect(cards.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
+
+    const card = cards.getByRole("button", { name: /^Bus/ })
+    await user.click(card)
+    expect(card).toHaveAttribute("aria-expanded", "true")
+    await user.click(cards.getByRole("button", { name: "Edit" }))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
+    // As drawn, the card is closed again.
+    expect(card).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("checks the changed item like a new one and sends nothing", async () => {
+    const fetch = renderPage({ overview: answering(filled) })
+    const { user, dialog } = await openEdit()
+    await user.clear(dialog.getByLabelText("Name *"))
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "-5")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    expect(await dialog.findByText("Enter a name.")).toBeInTheDocument()
+    expect(dialog.getByText("Enter the amount in whole crowns, 0 or more.")).toBeInTheDocument()
+    expect(writes(fetch)).toEqual([])
+  })
+
+  it("stays locked while saving, then recounts the totals and marks the item", async () => {
+    const success = vi.spyOn(notify, "success")
+    let isSaved = false
+    let answer: () => void = () => undefined
+    let sent: unknown
+    renderPage({
+      overview: () => Promise.resolve(json(isSaved ? moved : filled)),
+      change: async (request) => {
+        sent = [request.method, new URL(request.url).pathname, await request.json()]
+        return new Promise((resolve) => {
+          answer = () => {
+            isSaved = true
+            resolve(json({ id: "bus" }))
+          }
+        })
+      },
+    })
+    const { user, dialog } = await openEdit()
+    await user.clear(dialog.getByLabelText("Name *"))
+    await user.type(dialog.getByLabelText("Name *"), "Coach")
+    await user.click(dialog.getByRole("combobox", { name: "Category *" }))
+    await user.click(await screen.findByRole("option", { name: "Venue" }))
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "15000")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(dialog.getByRole("button", { name: "Save" })).toHaveAttribute("aria-busy", "true"),
+    )
+    expect(dialog.getByRole("button", { name: "Delete item" })).toBeDisabled()
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    await waitFor(() =>
+      expect(sent).toEqual([
+        "PUT",
+        expect.stringMatching(/\/events\/e1\/cost-items\/bus$/),
+        { name: "Coach", categoryId: "venue", amount: 15_000 },
+      ]),
+    )
+    answer()
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(success).toHaveBeenCalledWith("Item saved")
+    const table = within(screen.getByRole("table"))
+    expect(texts(table.getAllByRole("row"))).toEqual([
+      "ItemCalculationPlanIn the result",
+      "VenueCZK 60,000",
+      "RentFixed amountCZK 45,000CZK 45,000",
+      "CoachFixed amountCZK 15,000CZK 15,000",
+      "TotalCZK 60,000CZK 60,000",
+    ])
+    expect(table.getByRole("row", { name: /^Coach/ })).toHaveAttribute("data-highlighted")
+  })
+
+  it("keeps the edit dialog with the translated error when the API refuses", async () => {
+    renderPage({
+      overview: answering(filled),
+      change: () => Promise.resolve(json({ code: "NOT_FOUND" }, 404)),
+    })
+    const { user, dialog } = await openEdit()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    expect(await dialog.findByRole("alert")).not.toBeEmptyDOMElement()
+    expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
+  })
+
+  it("asks before deleting and deletes nothing on „Cancel“", async () => {
+    const fetch = renderPage({ overview: answering(filled) })
+    const { user, dialog } = await openDelete()
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1)
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      "The item Bus will be permanently deleted.",
+    )
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete"])
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(writes(fetch)).toEqual([])
+  })
+
+  it("deletes the item once confirmed and recounts the totals", async () => {
+    const success = vi.spyOn(notify, "success")
+    let isDeleted = false
+    const rest = {
+      itemCount: 1,
+      categories: [filled.categories[0]],
+      total: { plan: 45_000, forecast: 45_000 },
+    }
+    const fetch = renderPage({
+      overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
+      change: () => {
+        isDeleted = true
+        return Promise.resolve(new Response(null, { status: 204 }))
+      },
+    })
+    const { user, dialog } = await openDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(writes(fetch).map(([input]) => (input as Request).method)).toEqual(["DELETE"])
+    expect(success).toHaveBeenCalledWith("Item deleted")
+    expect(screen.getByText("Items: 1")).toBeInTheDocument()
+    expect(texts(within(screen.getByRole("table")).getAllByRole("row")).at(-1)).toBe(
+      "TotalCZK 45,000CZK 45,000",
+    )
+  })
+
+  it("keeps the confirmation with the error when deleting fails", async () => {
+    renderPage({
+      overview: answering(filled),
+      change: () => Promise.resolve(json({ code: "FORBIDDEN" }, 403)),
+    })
+    const { user, dialog } = await openDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    expect(await dialog.findByRole("alert")).not.toBeEmptyDOMElement()
+    expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled()
+  })
+
+  it("speaks Czech with the copy of the design", async () => {
+    await i18n.changeLanguage("cs")
+    renderPage({ overview: answering(filled) })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "Další akce: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Upravit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Upravit položku" }))
+    expect(footerButtonNames()).toEqual(["Smazat položku", "Zrušit", "Uložit"])
+    await user.click(edit.getByRole("button", { name: "Smazat položku" }))
+
+    expect(
+      await screen.findByRole("dialog", { name: "Smazat položku?" }),
+    ).toHaveAccessibleDescription("Položka Bus bude trvale smazána.")
+    expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
   })
 })
