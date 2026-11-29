@@ -28,8 +28,8 @@
       "newTerm": "Za nový termín zaplatíte {{owed}}.",
       "newTermFree": "Za nový termín nic neplatíte.",
       "paid": "Zaplatili jste {{paid}}.",
-      "partialCancel": "Zaplatili jste {{paid}} z {{total}}. Zbytek už doplácet nemusíte.",
-      "partialChange": "Zaplatili jste {{paid}} z {{total}}.",
+      "partialCancel": "Zaplatili jste {{paid}}. Cena celkem: {{total}}. Zbytek už doplácet nemusíte.",
+      "partialChange": "Zaplatili jste {{paid}}. Cena celkem: {{total}}.",
       "toEvaluate": "Zatím nemáte lůžko ani platbu.",
       "unpaidCancel": "Zatím jste nic nezaplatili, nemusíte nic řešit.",
       "unpaidChange": "Zatím jste nic nezaplatili.",
@@ -80,10 +80,7 @@
     "program": "Program",
     "roomBeds": "Lůžka",
     "roomNotAssigned": "Zatím nemáte přiřazený pokoj.",
-    "roomOccupancy_few": "{{occupied}} z {{count}} lůžek obsazeno",
-    "roomOccupancy_many": "{{occupied}} z {{count}} lůžek obsazeno",
-    "roomOccupancy_one": "{{occupied}} z {{count}} lůžka obsazeno",
-    "roomOccupancy_other": "{{occupied}} z {{count}} lůžek obsazeno",
+    "roomOccupancy": "Obsazená lůžka: {{occupied}} / {{beds}}",
     "roomSelf": "(vy)",
     "roomVacant": "Volné",
     "sections": {
@@ -223,6 +220,7 @@
     "changeTitle": "Požadovaná změna termínu",
     "createdDate": "Podáno {{date}}",
     "current": "Původní termín",
+    "currentAttendance": "Aktuální účast",
     "loadError": "Žádosti se nepodařilo načíst",
     "message": {
       "APPROVED": {
@@ -235,12 +233,13 @@
       }
     },
     "onlyTerms": "Pouze {{terms}}",
-    "pendingDescription": "Odesláno {{date}}. Do schválení se termíny, lůžko ani platby nemění.",
-    "pendingDescriptionWithoutBed": "Odesláno {{date}}. Do schválení se termíny ani platby nemění.",
-    "pendingTitle": "Žádost čeká na rozhodnutí organizátora",
-    "reason": "Důvod: {{reason}}",
+    "pendingAttendance": "Vaše původní účast zatím zůstává platná.",
+    "pendingCancelTitle": "Odhlášení z termínu",
+    "pendingChangeTitle": "Změna termínu",
+    "reason": "Důvod",
     "request": "Žádost",
     "requested": "Nový termín",
+    "requestedTerm": "Požadovaný termín",
     "reviewedDate": "Vyřízeno {{date}}",
     "status": {
       "APPROVED": "Schváleno",

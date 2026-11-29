@@ -21,8 +21,8 @@ import { applicationLink } from "@/features/events/lib/application-link"
 
 /**
  * The event overview under the event header: either the steps still missing before the application
- * link works (the „Příprava přihlášky“ card) or the evaluation mode and the link itself with its
- * copy button; a toast confirms the copy.
+ * link works (the „Příprava přihlášky“ card) or the link itself with its copy button; a toast
+ * confirms the copy.
  */
 // Figma v2: US-13 Přehled akce · Termíny, ceny a sdílení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15409-10508 (mobile 15409-10575)
 export function EventSetup({ eventId }: { eventId: string }) {
@@ -45,30 +45,10 @@ export function EventSetup({ eventId }: { eventId: string }) {
   return (
     <CardGrid>
       {event.applicationsOpen ? (
-        <>
-          <p className={`${CARD_GRID_WIDE} text-sm`}>
-            <span className="text-muted-foreground">{t("evaluationMode.overviewLabel")}: </span>
-            <span className="font-medium">
-              {t(`evaluationMode.${event.evaluationMode === "AUTOMATIC" ? "automatic" : "manual"}`)}
-            </span>
-            {event.evaluationModeLocked ? null : (
-              <>
-                {" · "}
-                <Link
-                  to={ROUTES.organizer.eventSettings}
-                  params={{ eventId }}
-                  className="text-link hover:underline"
-                >
-                  {t("evaluationMode.change")}
-                </Link>
-              </>
-            )}
-          </p>
-          <ShareLink
-            key={link}
-            link={link}
-          />
-        </>
+        <ShareLink
+          key={link}
+          link={link}
+        />
       ) : (
         <MissingSteps event={event} />
       )}
