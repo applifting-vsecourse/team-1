@@ -252,8 +252,8 @@
     "waitlistTitle": "Zařadit vybrané mezi náhradníky"
   },
   "bulkEvaluation": {
-    "action": "Vyhodnotit přihlášky",
-    "changed": "Mezitím se změnila volná lůžka. Zkontrolujte nové počty.",
+    "action": "Vyhodnotit",
+    "changed": "Výsledek vyhodnocení se změnil. Zkontrolujte nový náhled.",
     "confirmAll": "Potvrdí se všechny.",
     "confirmNone": "Nepotvrdí se žádná.",
     "doneConfirmed_few": "{{count}} potvrzené",
@@ -273,6 +273,7 @@
     "doneTitle_many": "Vyhodnoceno {{count}} přihlášek",
     "doneTitle_one": "Vyhodnocena {{count}} přihláška",
     "doneTitle_other": "Vyhodnoceno {{count}} přihlášek",
+    "empty": "Žádná z vybraných přihlášek není ve stavu K vyhodnocení.",
     "restQuestion_few": "Zbylé {{count}}:",
     "restQuestion_many": "Zbylých {{count}}:",
     "restQuestion_one": "Zbývá {{count}}:",

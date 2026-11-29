@@ -21,8 +21,7 @@ export class BulkEvaluationController {
   @Post("preview")
   @HttpCode(200)
   @ApiOperation({
-    summary:
-      "How many of the selected applications would be confirmed and how many do not fit (US-140)",
+    summary: "Which of the selected applications would be confirmed and which do not fit (#872)",
   })
   @ApiResponse({ status: 200, type: BulkEvaluationPreviewResponseDto })
   @ApiResponse({ status: 403, description: "Wrong account type or foreign event" })
@@ -53,7 +52,7 @@ export class BulkEvaluationController {
   })
   @ApiResponse({
     status: 409,
-    description: "EVALUATION_PLAN_CHANGED: the capacity changed since the preview, nothing changed",
+    description: "EVALUATION_PLAN_CHANGED: the groups changed since the preview, nothing changed",
   })
   async evaluate(
     @User() user: Identity,
@@ -67,7 +66,7 @@ export class BulkEvaluationController {
         eventId,
         termId,
         body.applicationIds,
-        body.expectedConfirmed,
+        body.expectedPlan,
         body.rest,
       ),
     )

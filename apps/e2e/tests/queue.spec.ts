@@ -38,7 +38,7 @@ test.describe("Queue to evaluate", () => {
     await expect(row).toContainText(`lenka-fronta-${unique}@example.com`)
     await expect(page.getByRole("combobox", { name: "Term" })).toBeVisible()
     await row.getByRole("checkbox").check()
-    await expect(page.getByRole("button", { name: "Move to waitlist" })).toBeEnabled()
+    await previewAndEvaluate(page, [`Lenka Fronta ${unique}`])
   })
 })
 
@@ -91,13 +91,31 @@ async function evaluateOnPhone(page: Page, unique: string) {
   for (const checkbox of checkboxes) await expect(checkbox).not.toBeChecked()
   await expect(page.getByRole("radio", { name: "Awaiting evaluation" })).toBeChecked()
   for (const checkbox of checkboxes) await checkbox.tap()
-  await page.getByRole("button", { name: "Move to waitlist", exact: true }).tap()
-  const confirmation = page.getByRole("dialog", { name: "Move selected to the waitlist" })
-  for (const applicant of applicants) await expect(confirmation).toContainText(applicant)
-  await confirmation.getByRole("button", { name: "Move to the waitlist" }).tap()
-  await expect(page.getByText("2 applications moved to the waitlist")).toBeVisible()
+  await previewAndEvaluate(page, applicants)
   await sections.getByRole("button", { name: "Applications" }).tap()
   await page.getByRole("menuitem", { name: "Capacity" }).tap()
   await expect(sections.getByRole("button", { name: "Capacity" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Occupancy of all terms" })).toBeVisible()
+}
+
+async function previewAndEvaluate(page: Page, applicants: string[]) {
+  await expect(page.getByRole("button", { name: "Reject", exact: true })).toBeEnabled()
+  await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Move to waitlist", exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Evaluate", exact: true }).click()
+  const preview = page.getByRole("dialog")
+  await expect(preview.getByText("Will be confirmed")).toBeVisible()
+  for (const applicant of applicants) await expect(preview.getByText(applicant)).toBeVisible()
+
+  await preview.getByRole("button", { name: "Cancel", exact: true }).click()
+  for (const applicant of applicants) {
+    await expect(
+      page.getByRole("checkbox", { name: `Select application: ${applicant}` }),
+    ).toBeChecked()
+  }
+  await page.getByRole("button", { name: "Evaluate", exact: true }).click()
+  await expect(preview.getByText("Will be confirmed")).toBeVisible()
+  await preview.getByRole("button", { name: "Evaluate", exact: true }).click()
+  const noun = applicants.length === 1 ? "application" : "applications"
+  await expect(page.getByText(`${applicants.length} ${noun} evaluated`)).toBeVisible()
 }

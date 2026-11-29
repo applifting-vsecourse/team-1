@@ -139,7 +139,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         path: `${t}/bulk-evaluation`,
         body: {
           applicationIds: [application],
-          expectedConfirmed: { FEMALE: 0, MALE: 0 },
+          expectedPlan: { confirm: [], rest: [] },
           rest: "REJECT",
         },
       },
@@ -313,7 +313,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
           `${t}/bulk-evaluation`,
           {
             applicationIds: [ids.application],
-            expectedConfirmed: { FEMALE: 0, MALE: 0 },
+            expectedPlan: { confirm: [], rest: [] },
             rest: "REJECT",
           },
         ],

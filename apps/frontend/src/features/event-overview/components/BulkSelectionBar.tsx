@@ -2,21 +2,16 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 
-import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
-
 // Figma (Design system v2): US-140 Výběr v jednom termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24909-147541 (mobile 24909-147776)
-// Figma (Design system): US-107 Přihlášky · Vybrané přihlášky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15803-15850 (mobile 15803-16041)
-/** What the organizer can do with the selected applications: evaluate them in one step (US-140), or confirm, waitlist or reject them (US-107, US-108); each action has its own colour. */
+// #872 reduces the existing selection bar to evaluation and rejection.
 export function BulkSelectionBar({
   count,
   onEvaluate,
-  onConfirm,
-  onDecide,
+  onReject,
 }: {
   count: number
   onEvaluate: () => void
-  onConfirm: () => void
-  onDecide: (decision: BulkDecision) => void
+  onReject: () => void
 }) {
   const { t } = useTranslation("eventOverview")
   return (
@@ -43,25 +38,9 @@ export function BulkSelectionBar({
         </Button>
         <Button
           size="lg"
-          variant="secondary"
-          className="h-auto min-h-11 border border-border whitespace-normal"
-          onClick={onConfirm}
-        >
-          {t("bulk.confirm")}
-        </Button>
-        <Button
-          size="lg"
-          variant="secondary"
-          className="h-auto min-h-11 border border-border whitespace-normal"
-          onClick={() => onDecide("WAITLIST")}
-        >
-          {t("bulkDecision.waitlist")}
-        </Button>
-        <Button
-          size="lg"
           variant="destructive"
           className="h-auto min-h-11 whitespace-normal"
-          onClick={() => onDecide("REJECT")}
+          onClick={onReject}
         >
           {t("bulkDecision.reject")}
         </Button>

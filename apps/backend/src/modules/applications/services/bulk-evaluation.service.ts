@@ -1,6 +1,9 @@
 import { inReceiptOrder } from "@/modules/applications/domain/bulk-confirmation"
 import { BulkDecision, DECISION_TARGET } from "@/modules/applications/domain/bulk-decision"
-import { planBulkEvaluation } from "@/modules/applications/domain/bulk-evaluation"
+import {
+  BulkEvaluationPlan,
+  planBulkEvaluation,
+} from "@/modules/applications/domain/bulk-evaluation"
 import {
   computeAvailablePlaces,
   countByGender,
@@ -22,13 +25,20 @@ export type GenderBreakdown = { total: number; byGender: GenderCounts }
 export type BulkEvaluationPreview = {
   /** Selected applications that are still waiting for evaluation in the term. */
   selected: GenderBreakdown
-  confirm: GenderBreakdown
+  confirm: EvaluationGroup
   /** Do not fit: the organizer chooses what happens to them. */
-  rest: GenderBreakdown
+  rest: EvaluationGroup
   freePlaces: GenderCounts
   /** Shared rooms: both genders draw from one pool, so the two numbers are the same. */
   isShared: boolean
 }
+
+type EvaluationGroup = GenderBreakdown & {
+  applications: { applicationId: string; name: string }[]
+}
+
+const sameOrder = (current: string[], expected: string[]) =>
+  current.length === expected.length && current.every((id, index) => id === expected[index])
 
 export type BulkEvaluationResult = {
   confirmed: string[]
@@ -43,9 +53,7 @@ const breakdown = (candidates: { gender: "FEMALE" | "MALE" }[]): GenderBreakdown
 })
 
 /**
- * Evaluates the selected applications waiting for evaluation in one term in one step (US-140):
- * the ones that fit into the free beds are confirmed, the others become substitutes, in order of
- * receipt. Capacity, the transition rules, the log and the e-mails are not repeated here: every
+ * Previews and evaluates the selected applications of one term (#872) in order of receipt. Capacity, the transition rules, the log and the e-mails are not repeated here: every
  * change is the single change of `TermStatusService`, as for an individual decision (US-28).
  */
 @Injectable()
@@ -71,15 +79,12 @@ export class BulkEvaluationService {
     eventId: string,
     termId: string,
     applicationIds: string[],
-    expectedConfirmed: GenderCounts,
+    expectedPlan: BulkEvaluationPlan,
     rest?: BulkDecision,
   ): Promise<BulkEvaluationResult> {
     const { organizationId, state } = await this.load(user, eventId, termId, applicationIds)
     const plan = planBulkEvaluation(state.rooms, state.confirmedGenders, state.candidates)
-    const byId = new Map(state.candidates.map((row) => [row.applicationId, row]))
-    const confirmed = countByGender(plan.confirm.map((id) => byId.get(id)!))
-    // The organizer saw another result (capacity changed since the preview): nothing is changed.
-    if (confirmed.FEMALE !== expectedConfirmed.FEMALE || confirmed.MALE !== expectedConfirmed.MALE)
+    if (!sameOrder(plan.confirm, expectedPlan.confirm) || !sameOrder(plan.rest, expectedPlan.rest))
       throw new AppException(HttpStatus.CONFLICT, "EVALUATION_PLAN_CHANGED")
     // Whoever does not fit must be decided on knowingly: no choice, no evaluation.
     if (plan.rest.length > 0 && !rest)
@@ -96,8 +101,9 @@ export class BulkEvaluationService {
     result.unchanged.push(...[...new Set(applicationIds)].filter((id) => !waiting.has(id)))
     for (const candidate of inReceiptOrder(state.candidates)) {
       const id = candidate.applicationId
-      const change = (to: "CONFIRMED" | "WAITLISTED" | "CANCELLED") =>
-        this.statuses.applyChange({
+      const to = toConfirm.has(id) ? "CONFIRMED" : restTarget!
+      try {
+        await this.statuses.applyChange({
           organizationId,
           applicationId: id,
           termId,
@@ -108,27 +114,11 @@ export class BulkEvaluationService {
           // Somebody may have decided the application meanwhile: that decision stays.
           expectedFrom: "TO_EVALUATE",
         })
-      try {
-        if (toConfirm.has(id)) {
-          try {
-            await change("CONFIRMED")
-            result.confirmed.push(id)
-            continue
-          } catch (error) {
-            // The bed went meanwhile (checked under the event lock): the application goes to the
-            // rest if the organizer chose what happens to it, else it stays as it is.
-            if (!isConflict(error) || !restTarget) throw error
-          }
-        }
-        if (!restTarget) {
-          result.unchanged.push(id)
-          continue
-        }
-        await change(restTarget)
-        if (restTarget === "CANCELLED") result.rejected.push(id)
+        if (to === "CONFIRMED") result.confirmed.push(id)
+        else if (to === "CANCELLED") result.rejected.push(id)
         else result.waitlisted.push(id)
       } catch (error) {
-        // Somebody else decided meanwhile (checked under the event lock): stays as it is.
+        // A concurrent decision or loss of capacity leaves this application unchanged.
         if (!isConflict(error)) throw error
         result.unchanged.push(id)
       }
@@ -139,7 +129,16 @@ export class BulkEvaluationService {
   private describe(state: BulkTermState): BulkEvaluationPreview {
     const plan = planBulkEvaluation(state.rooms, state.confirmedGenders, state.candidates)
     const byId = new Map(state.candidates.map((row) => [row.applicationId, row]))
-    const pick = (ids: string[]) => breakdown(ids.map((id) => byId.get(id)!))
+    const pick = (ids: string[]): EvaluationGroup => {
+      const candidates = ids.map((id) => byId.get(id)!)
+      return {
+        ...breakdown(candidates),
+        applications: candidates.map(({ applicationId, firstName, lastName }) => ({
+          applicationId,
+          name: `${firstName} ${lastName}`,
+        })),
+      }
+    }
     return {
       selected: breakdown(state.candidates),
       confirm: pick(plan.confirm),

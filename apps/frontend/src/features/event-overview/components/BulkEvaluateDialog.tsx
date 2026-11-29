@@ -20,17 +20,20 @@ import {
   type BulkEvaluationPreview,
   type BulkEvaluationResult,
 } from "@/features/event-overview/api/bulkEvaluation"
-import { BulkActionDialog } from "@/features/event-overview/components/BulkActionDialog"
+import {
+  BulkActionDialog,
+  BulkDetail,
+  BulkNames,
+} from "@/features/event-overview/components/BulkActionDialog"
+import {
+  hasUncertainOutcome,
+  RefreshAfterWrite,
+} from "@/features/event-overview/components/RefreshAfterWrite"
 
 // Figma (Design system v2): US-140 Volba pro zbylé · nic nevybráno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27137-114904 (mobile 27137-115190)
 // Figma (Design system v2): US-140 Volba pro zbylé · Zamítnout vybráno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27137-115342 (mobile 27137-115627)
 // Figma (Design system v2): US-140 Vše se vejde · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27137-116216 (mobile 27137-116491)
-/**
- * Evaluates the selected applications in one step (US-140): shows how many are confirmed and, when
- * some do not fit, asks what happens to the rest (waitlist or reject, no default). When the
- * capacity changed meanwhile the server changes nothing, and the dialog shows the new result to be
- * confirmed again.
- */
+// #872 adds the names from the server preview to the existing dialog.
 export function BulkEvaluateDialog({
   eventId,
   termId,
@@ -47,45 +50,65 @@ export function BulkEvaluateDialog({
   const { t } = useTranslation("eventOverview")
   const ids = applications.map((application) => application.id)
   const preview = useQuery(bulkEvaluationPreviewQueryOptions(eventId, termId, ids))
-  // The numbers the organizer is shown and confirms; replaced when the server says they are stale.
-  const [shown, setShown] = useState<BulkEvaluationPreview | null>(null)
   const [isChanged, setIsChanged] = useState(false)
   // No default: the organizer chooses what happens to those who do not fit.
   const [rest, setRest] = useState<BulkDecision | undefined>(undefined)
-  const data = shown ?? preview.data
+  const data = preview.isError ? undefined : preview.data
+  const hasCandidates = (data?.selected.total ?? 0) > 0
   const hasRest = (data?.rest.total ?? 0) > 0
   const evaluate = useMutation({
-    mutationFn: (expected: BulkEvaluationPreview["confirm"]["byGender"]) =>
-      evaluateSelected(eventId, termId, ids, expected, hasRest ? rest : undefined),
+    mutationFn: (shown: BulkEvaluationPreview) =>
+      evaluateSelected(
+        eventId,
+        termId,
+        ids,
+        {
+          confirm: shown.confirm.applications.map(({ applicationId }) => applicationId),
+          rest: shown.rest.applications.map(({ applicationId }) => applicationId),
+        },
+        shown.rest.total > 0 ? rest : undefined,
+      ),
     onSuccess: onDone,
     onError: async (error) => {
-      if (apiErrorCode(error) !== EVALUATION_PLAN_CHANGED || !data) return
+      if (apiErrorCode(error) !== EVALUATION_PLAN_CHANGED) return
       setIsChanged(true)
-      const fresh = await preview.refetch()
-      if (fresh.data) setShown(fresh.data)
+      setRest(undefined)
+      await preview.refetch()
     },
   })
   const isStaleError = apiErrorCode(evaluate.error) === EVALUATION_PLAN_CHANGED
+  const isUncertain = hasUncertainOutcome(evaluate.error)
   return (
     <BulkActionDialog
       title={
-        hasRest && (data?.confirm.total ?? 0) > 0
-          ? t("bulkEvaluation.action")
-          : t("bulkEvaluation.title", { count: data?.selected.total ?? applications.length })
+        isUncertain
+          ? t("bulkDecision.uncertainTitle")
+          : hasRest && (data?.confirm.total ?? 0) > 0
+            ? t("bulkEvaluation.action")
+            : t("bulkEvaluation.title", { count: data?.selected.total ?? applications.length })
       }
       isFullScreenOnMobile={false}
       isBusy={evaluate.isPending}
       onClose={onClose}
       submit={
-        <PendingButton
-          isPending={evaluate.isPending}
-          size="lg"
-          className="h-12 md:min-w-40"
-          disabled={!data || evaluate.isPending || preview.isFetching || (hasRest && !rest)}
-          onClick={() => data && evaluate.mutate(data.confirm.byGender)}
-        >
-          {t("bulkEvaluation.submit")}
-        </PendingButton>
+        isUncertain ? (
+          <RefreshAfterWrite
+            label={t("bulkDecision.refreshList")}
+            onRefreshed={onClose}
+          />
+        ) : (
+          <PendingButton
+            isPending={evaluate.isPending}
+            size="lg"
+            className="h-12 md:min-w-40"
+            disabled={
+              !hasCandidates || evaluate.isPending || preview.isFetching || (hasRest && !rest)
+            }
+            onClick={() => data && evaluate.mutate(data)}
+          >
+            {t("bulkEvaluation.submit")}
+          </PendingButton>
+        )
       }
     >
       {!data && preview.isPending ? (
@@ -94,6 +117,7 @@ export function BulkEvaluateDialog({
         <ErrorState
           title={t("bulkEvaluation.action")}
           error={preview.error ?? new Error()}
+          onRetry={() => void preview.refetch()}
         />
       ) : (
         <>
@@ -103,22 +127,32 @@ export function BulkEvaluateDialog({
               <AlertTitle className="line-clamp-none">{t("bulkEvaluation.changed")}</AlertTitle>
             </Alert>
           )}
-          {hasRest ? (
-            <>
-              <RestWarning data={data} />
-              <RestChoice
-                count={data.rest.total}
-                rest={rest}
-                onChange={setRest}
-                isDisabled={evaluate.isPending}
-              />
-            </>
+          {!hasCandidates ? (
+            <p>{t("bulkEvaluation.empty")}</p>
           ) : (
-            <p>{t("bulkEvaluation.confirmAll")}</p>
+            <>
+              {hasRest ? <RestWarning data={data} /> : <p>{t("bulkEvaluation.confirmAll")}</p>}
+              {data.confirm.total > 0 && (
+                <BulkDetail
+                  label={t("bulk.willConfirm")}
+                  value={<BulkNames names={data.confirm.applications.map(({ name }) => name)} />}
+                />
+              )}
+              {hasRest && (
+                <RestChoice
+                  count={data.rest.total}
+                  names={data.rest.applications.map(({ name }) => name)}
+                  rest={rest}
+                  onChange={setRest}
+                  isDisabled={evaluate.isPending}
+                />
+              )}
+            </>
           )}
         </>
       )}
-      {evaluate.error && !isStaleError && (
+      {isUncertain && <p role="alert">{t("bulkDecision.uncertain")}</p>}
+      {evaluate.error && !isStaleError && !isUncertain && (
         <ErrorState
           title={t("bulkEvaluation.action")}
           error={evaluate.error}
@@ -147,11 +181,13 @@ function RestWarning({ data }: { data: BulkEvaluationPreview }) {
 /** What happens to those who do not fit; no default, the organizer chooses. */
 function RestChoice({
   count,
+  names,
   rest,
   onChange,
   isDisabled,
 }: {
   count: number
+  names: string[]
   rest: BulkDecision | undefined
   onChange: (rest: BulkDecision) => void
   isDisabled: boolean
@@ -165,6 +201,7 @@ function RestChoice({
       >
         {t("bulkEvaluation.restQuestion", { count })}
       </p>
+      <BulkNames names={names} />
       <RadioGroup
         value={rest ?? ""}
         onValueChange={(value) => onChange(value as BulkDecision)}

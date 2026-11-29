@@ -120,10 +120,14 @@ const breakdown = (total: number, FEMALE: number, MALE: number) => ({
   total,
   byGender: { FEMALE, MALE },
 })
-const sharedPreview = (confirm: number, rest: number, free: number) => ({
+const applicants = rows.map(({ id, firstName, lastName }) => ({
+  applicationId: id,
+  name: `${firstName} ${lastName}`,
+}))
+const sharedPreview = (confirm: number, rest: number, free: number, ordered = applicants) => ({
   selected: breakdown(confirm + rest, 0, confirm + rest),
-  confirm: breakdown(confirm, 0, confirm),
-  rest: breakdown(rest, 0, rest),
+  confirm: { ...breakdown(confirm, 0, confirm), applications: ordered.slice(0, confirm) },
+  rest: { ...breakdown(rest, 0, rest), applications: ordered.slice(confirm, confirm + rest) },
   freePlaces: { FEMALE: free, MALE: free },
   isShared: true,
 })
@@ -139,8 +143,8 @@ const selectAll = async (user: ReturnType<typeof userEvent.setup>) =>
   user.click(await screen.findByRole("checkbox", { name: /Select all in the filter/ }))
 const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
   await selectAll(user)
-  await user.click(screen.getByRole("button", { name: "Evaluate applications" }))
-  return screen.findByRole("dialog", { name: /^Evaluate (?:\d+ )?applications?$/ })
+  await user.click(screen.getByRole("button", { name: "Evaluate" }))
+  return screen.findByRole("dialog", { name: /^Evaluate(?: \d+ applications?)?$/ })
 }
 
 const result = (overrides = {}) => ({
@@ -151,17 +155,18 @@ const result = (overrides = {}) => ({
   ...overrides,
 })
 
-describe("evaluating the selected applications in one step (US-140)", () => {
-  it("offers the action next to the two-step ones", async () => {
+describe("previewing and evaluating the selected applications (#872)", () => {
+  it("offers only Evaluate and Reject", async () => {
     setup()
     const user = userEvent.setup()
     await selectAll(user)
-    expect(screen.getByRole("button", { name: "Evaluate applications" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Move to waitlist" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Evaluate" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Move to waitlist" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument()
   })
 
-  it("offers no choice when everybody fits, and evaluates straight away", async () => {
+  it("previews every name when everybody fits and only writes on confirmation", async () => {
     post.mockImplementation((path: string) =>
       json(
         path.endsWith("preview")
@@ -178,11 +183,16 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     expect(within(dialog).queryByRole("alert")).toBeNull()
     const submit = within(dialog).getByRole("button", { name: "Evaluate" })
     expect(submit).toBeEnabled()
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3)
+    expect(lastEvaluation()).toBeUndefined()
 
     await user.click(submit)
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(lastEvaluation()).toEqual({
-      json: { applicationIds: ["a1", "a2", "a3"], expectedConfirmed: { FEMALE: 0, MALE: 3 } },
+      json: {
+        applicationIds: ["a1", "a2", "a3"],
+        expectedPlan: { confirm: ["a1", "a2", "a3"], rest: [] },
+      },
     })
     // Back on the list of all applications.
     expect(onFiltersChange).toHaveBeenLastCalledWith({ term: "t1" })
@@ -203,7 +213,17 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     expect(within(dialog).getByRole("radio", { name: "Waitlist" })).not.toBeChecked()
     expect(within(dialog).getByRole("radio", { name: "Reject" })).not.toBeChecked()
     expect(within(dialog).getByRole("button", { name: "Evaluate" })).toBeDisabled()
+    expect(
+      within(dialog)
+        .getAllByRole("list")
+        .map((list) =>
+          within(list)
+            .getAllByRole("listitem")
+            .map((item) => item.textContent),
+        ),
+    ).toEqual([["Adam Test", "Petr Test"], ["Jana Test"]])
     expect(post).toHaveBeenCalledTimes(1)
+    expect(lastEvaluation()).toBeUndefined()
   })
 
   it.each([
@@ -229,7 +249,7 @@ describe("evaluating the selected applications in one step (US-140)", () => {
       expect(lastEvaluation()).toEqual({
         json: {
           applicationIds: ["a1", "a2", "a3"],
-          expectedConfirmed: { FEMALE: 0, MALE: 2 },
+          expectedPlan: { confirm: ["a1", "a2"], rest: ["a3"] },
           rest,
         },
       })
@@ -245,8 +265,8 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     post.mockImplementation(() =>
       json({
         selected: breakdown(20, 6, 14),
-        confirm: breakdown(8, 4, 4),
-        rest: breakdown(12, 2, 10),
+        confirm: { ...breakdown(8, 4, 4), applications: applicants.slice(0, 2) },
+        rest: { ...breakdown(12, 2, 10), applications: applicants.slice(2) },
         freePlaces: { FEMALE: 4, MALE: 4 },
         isShared: false,
       }),
@@ -257,7 +277,7 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     expect(
       await within(dialog).findByText("To confirm: 8 / 20 (by order received)"),
     ).toBeInTheDocument()
-    expect(within(dialog).queryByRole("list")).toBeNull()
+    expect(within(dialog).getAllByRole("list")).toHaveLength(2)
     expect(within(dialog).queryByText(/Women|Men/)).toBeNull()
     expect(within(dialog).getByText("Remaining 12:")).toBeInTheDocument()
   })
@@ -269,14 +289,18 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     expect(await within(dialog).findByText("None will be confirmed.")).toBeInTheDocument()
   })
 
-  it("shows one sentence and the new result when the capacity changed meanwhile, and changes nothing before", async () => {
+  it("requires a fresh overflow choice when the preview names change with the same totals", async () => {
     let previews = 0
     post.mockImplementation(
-      (path: string, options: { json: { expectedConfirmed?: { MALE: number } } }) => {
+      (path: string, options: { json: { expectedPlan?: { confirm: string[] } } }) => {
         if (path.endsWith("preview")) {
-          return json(previews++ === 0 ? sharedPreview(10, 10, 10) : sharedPreview(8, 12, 8))
+          return json(
+            previews++ === 0
+              ? sharedPreview(2, 1, 2)
+              : sharedPreview(2, 1, 2, applicants.toReversed()),
+          )
         }
-        if (options.json.expectedConfirmed?.MALE === 10) {
+        if (options.json.expectedPlan?.confirm[0] === "a1") {
           return {
             json: () =>
               Promise.reject(
@@ -294,21 +318,29 @@ describe("evaluating the selected applications in one step (US-140)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     expect(
-      await within(dialog).findByText("The free beds changed meanwhile. Check the new numbers."),
+      await within(dialog).findByText("The evaluation result changed. Review the updated preview."),
     ).toBeInTheDocument()
-    expect(
-      await within(dialog).findByText("To confirm: 8 / 20 (by order received)"),
-    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByRole("list")
+          .map((list) =>
+            within(list)
+              .getAllByRole("listitem")
+              .map((item) => item.textContent),
+          ),
+      ).toEqual([["Jana Test", "Petr Test"], ["Adam Test"]]),
+    )
     expect(onFiltersChange).not.toHaveBeenCalled()
-
-    // The choice for the rest stays.
-    expect(within(dialog).getByRole("radio", { name: "Waitlist" })).toBeChecked()
+    expect(within(dialog).getByRole("radio", { name: "Waitlist" })).not.toBeChecked()
+    expect(within(dialog).getByRole("button", { name: "Evaluate" })).toBeDisabled()
+    await user.click(within(dialog).getByRole("radio", { name: "Waitlist" }))
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(lastEvaluation()).toEqual({
       json: {
         applicationIds: ["a1", "a2", "a3"],
-        expectedConfirmed: { FEMALE: 0, MALE: 8 },
+        expectedPlan: { confirm: ["a3", "a2"], rest: ["a1"] },
         rest: "WAITLIST",
       },
     })
@@ -387,7 +419,7 @@ describe("the dialog declines its counts (US-140)", () => {
     const dialog = await openDialog(userEvent.setup())
     await within(dialog).findByText("To confirm: 10 / 20 (by order received)")
     await act(() => i18n.changeLanguage("cs"))
-    expect(screen.getByRole("dialog", { name: "Vyhodnotit přihlášky" })).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Vyhodnotit" })).toBeInTheDocument()
     expect(within(dialog).getByText("Potvrdí se: 10 / 20 (podle pořadí)")).toBeInTheDocument()
     expect(i18n.getFixedT("cs", "eventOverview")("bulkEvaluation.confirmAll")).toBe(
       "Potvrdí se všechny.",

@@ -40,12 +40,10 @@ import {
   applicationsQueryOptions,
   type ListedApplication,
 } from "@/features/event-overview/api/applications"
-import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
 import { ApplicationViews } from "@/features/event-overview/components/ApplicationViews"
-import { BulkConfirmDialog } from "@/features/event-overview/components/BulkConfirmDialog"
 import { BulkDecisionDialog } from "@/features/event-overview/components/BulkDecisionDialog"
 import { BulkEvaluateDialog } from "@/features/event-overview/components/BulkEvaluateDialog"
 import { BulkSelectionBar } from "@/features/event-overview/components/BulkSelectionBar"
@@ -108,7 +106,11 @@ export function ApplicationsPage({
         : undefined
     : undefined
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
-  const [dialog, setDialog] = useState<"CONFIRM" | "EVALUATE" | BulkDecision | null>(null)
+  const [dialog, setDialog] = useState<{
+    action: "EVALUATE" | "REJECT"
+    termId: string
+    applications: ListedApplication[]
+  } | null>(null)
   // Filling a freed bed (US-104) works on one term of the waitlist, like deciding in bulk.
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
   const pageCount = Math.max(1, Math.ceil((query.data?.length ?? 0) / PAGE_SIZE))
@@ -140,26 +142,30 @@ export function ApplicationsPage({
     delete next.status
     onFiltersChange(next)
   }
-  const finishBulk = (
-    message: "doneConfirmed" | "doneWaitlisted" | "doneRejected",
-    { changed, unchanged }: BulkDone,
-  ) =>
-    leaveBulk(
-      t(`bulk.${message}`, { count: changed }),
-      unchanged > 0 ? t("bulk.doneUnchanged", { count: unchanged }) : undefined,
-    )
-  const finishEvaluation = ({ confirmed, waitlisted, rejected }: BulkEvaluationResult) => {
+  const finishEvaluation = ({
+    confirmed,
+    waitlisted,
+    rejected,
+    unchanged,
+  }: BulkEvaluationResult) => {
     const restCount = waitlisted.length + rejected.length
     const confirmedText = t("bulkEvaluation.doneConfirmed", { count: confirmed.length })
     const restText =
       rejected.length > 0
         ? t("bulkEvaluation.doneRejected", { count: rejected.length })
         : t("bulkEvaluation.doneSubstitutes", { count: waitlisted.length })
-    leaveBulk(
-      t("bulkEvaluation.doneTitle", { count: confirmed.length + restCount }),
+    const summary =
       restCount > 0
         ? t("bulkEvaluation.doneSplit", { confirmed: confirmedText, rest: restText })
-        : confirmedText,
+        : confirmedText
+    leaveBulk(
+      t("bulkEvaluation.doneTitle", { count: confirmed.length + restCount }),
+      unchanged.length > 0
+        ? t("bulkEvaluation.doneSplit", {
+            confirmed: summary,
+            rest: t("bulk.doneUnchanged", { count: unchanged.length }),
+          })
+        : summary,
     )
   }
   const hasFilters = Object.values(filters).some(Boolean)
@@ -606,9 +612,12 @@ export function ApplicationsPage({
                 {bulkTerm && selected.length > 0 && (
                   <BulkSelectionBar
                     count={selected.length}
-                    onEvaluate={() => setDialog("EVALUATE")}
-                    onConfirm={() => setDialog("CONFIRM")}
-                    onDecide={setDialog}
+                    onEvaluate={() =>
+                      setDialog({ action: "EVALUATE", termId: bulkTerm.id, applications: selected })
+                    }
+                    onReject={() =>
+                      setDialog({ action: "REJECT", termId: bulkTerm.id, applications: selected })
+                    }
                   />
                 )}
               </>
@@ -625,42 +634,33 @@ export function ApplicationsPage({
         )}
         <p className="text-sm text-muted-foreground">{t("applications.hint")}</p>
       </>
-      {bulkTerm && dialog === "EVALUATE" && (
+      {dialog?.termId === bulkTerm?.id && dialog?.action === "EVALUATE" && (
         <BulkEvaluateDialog
           eventId={eventId}
-          termId={bulkTerm.id}
-          applications={selected}
+          termId={dialog.termId}
+          applications={dialog.applications}
           onClose={() => setDialog(null)}
           onDone={finishEvaluation}
         />
       )}
-      {bulkTerm && dialog === "CONFIRM" && (
-        <BulkConfirmDialog
-          currentPageIds={new Set(visibleRows.map((row) => row.id))}
-          eventId={eventId}
-          termId={bulkTerm.id}
-          applications={selected}
-          onClose={() => setDialog(null)}
-          onDone={(result) => finishBulk("doneConfirmed", result)}
-        />
-      )}
-      {bulkTerm && (dialog === "WAITLIST" || dialog === "REJECT") && (
+      {dialog?.termId === bulkTerm?.id && dialog?.action === "REJECT" && (
         <BulkDecisionDialog
           eventId={eventId}
-          termId={bulkTerm.id}
-          decision={dialog}
-          applications={selected}
+          termId={dialog.termId}
+          decision="REJECT"
+          applications={dialog.applications}
           onClose={() => setDialog(null)}
-          onDone={(result) =>
-            finishBulk(dialog === "REJECT" ? "doneRejected" : "doneWaitlisted", result)
+          onDone={({ changed, unchanged }) =>
+            leaveBulk(
+              t("bulk.doneRejected", { count: changed }),
+              unchanged > 0 ? t("bulk.doneUnchanged", { count: unchanged }) : undefined,
+            )
           }
         />
       )}
     </div>
   )
 }
-
-type BulkDone = { changed: number; unchanged: number }
 
 function ApplicationIdentity({ application }: { application: ListedApplication }) {
   const { t } = useTranslation("eventOverview")

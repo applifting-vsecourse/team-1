@@ -252,8 +252,8 @@
     "waitlistTitle": "Move selected to the waitlist"
   },
   "bulkEvaluation": {
-    "action": "Evaluate applications",
-    "changed": "The free beds changed meanwhile. Check the new numbers.",
+    "action": "Evaluate",
+    "changed": "The evaluation result changed. Review the updated preview.",
     "confirmAll": "All will be confirmed.",
     "confirmNone": "None will be confirmed.",
     "doneConfirmed_few": "{{count}} confirmed",
@@ -273,6 +273,7 @@
     "doneTitle_many": "{{count}} applications evaluated",
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
+    "empty": "None of the selected applications are awaiting evaluation.",
     "restQuestion_few": "Remaining {{count}}:",
     "restQuestion_many": "Remaining {{count}}:",
     "restQuestion_one": "Remaining {{count}}:",
