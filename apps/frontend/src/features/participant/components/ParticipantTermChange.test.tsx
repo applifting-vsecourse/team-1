@@ -33,6 +33,7 @@ const term = (
   owedAfterCancellationCzk: 0,
   overpaymentAfterCancellationCzk: 0,
   selected: isSelected,
+  canReplace: true,
   ...payment,
 })
 
@@ -72,6 +73,14 @@ function setup(
 }
 
 describe("ParticipantTermChange", () => {
+  it("disables replacement when the only source has already started", async () => {
+    setup([{ ...term("t1", true), canReplace: false }, term("t2", false)])
+    expect(
+      await screen.findByText("Terms that have already started can no longer be changed."),
+    ).toBeVisible()
+    expect(screen.getByRole("combobox")).toBeDisabled()
+  })
+
   beforeEach(() => get.mockReset())
 
   it("keeps the new-term field disabled and opens no empty panel when no other term exists", async () => {

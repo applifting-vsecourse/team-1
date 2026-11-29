@@ -19,6 +19,7 @@
     "impact": "Dopad změny",
     "loadError": "Dostupné termíny se nepodařilo načíst",
     "noAvailableTerms": "Není dostupný další termín.",
+    "noReplaceableTerms": "Započaté termíny už nelze vyměnit.",
     "onlyTerm": "Pouze {{term}}",
     "open": "Změnit termíny",
     "requestSubmit": "Odeslat žádost",

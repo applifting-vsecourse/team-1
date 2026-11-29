@@ -19,6 +19,7 @@
     "impact": "Change impact",
     "loadError": "Couldn't load available terms",
     "noAvailableTerms": "No other term is available.",
+    "noReplaceableTerms": "Terms that have already started can no longer be changed.",
     "onlyTerm": "Only {{term}}",
     "open": "Change terms",
     "requestSubmit": "Send request",

@@ -66,7 +66,7 @@ export class ChangeRequestRepository {
       }
       const current = await tx.applicationTerm.findMany({
         where: { applicationId, organizationId: application.organizationId },
-        select: { termId: true, status: true },
+        select: { termId: true, status: true, term: { select: { startsOn: true, endsOn: true } } },
       })
       const requestedIds = new Set(requestedTermIds)
       if (current.some((row) => row.status === "ARCHIVED" && !requestedIds.has(row.termId))) {
@@ -97,7 +97,18 @@ export class ChangeRequestRepository {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
       const today = todayInPrague(new Date())
-      if (offered.some((term) => !termAcceptsSelection(term, today, false))) {
+      const replacesStartedTerm =
+        addedIds.length > 0 &&
+        current.some(
+          (row) =>
+            row.status !== "CANCELLED" &&
+            !requestedIds.has(row.termId) &&
+            !termAcceptsSelection(row.term, today, false),
+        )
+      if (
+        replacesStartedTerm ||
+        offered.some((term) => !termAcceptsSelection(term, today, false))
+      ) {
         throw new AppException(HttpStatus.CONFLICT, "TERM_STARTED")
       }
       const pending = await tx.changeRequest.findFirst({

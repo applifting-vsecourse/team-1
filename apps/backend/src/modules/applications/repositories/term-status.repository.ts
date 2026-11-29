@@ -252,6 +252,7 @@ export class TermStatusRepository {
             currentByTerm.get(term.id) ?? { status: "CANCELLED", priceCzk: 0 },
           ),
           selected: active.has(term.id),
+          canReplace: termAcceptsSelection(term, today, isOrganizer),
         })),
     }
   }
@@ -480,7 +481,10 @@ export class TermStatusRepository {
 
       const current = await tx.applicationTerm.findMany({
         where: { applicationId, organizationId: application.organizationId },
-        include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
+        include: {
+          term: { select: { startsOn: true, endsOn: true } },
+          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        },
       })
       const active = current.filter((row) => row.status !== "CANCELLED")
       const activeIds = new Set(active.map((row) => row.termId))
@@ -549,7 +553,14 @@ export class TermStatusRepository {
 
       const today = todayInPrague(new Date())
       const isOrganizer = organizer !== undefined
-      if (offered.some((term) => !termAcceptsSelection(term, today, isOrganizer))) {
+      const replacesStartedTerm =
+        !isOrganizer &&
+        addedIds.length > 0 &&
+        removed.some(({ term }) => !termAcceptsSelection(term, today, false))
+      if (
+        replacesStartedTerm ||
+        offered.some((term) => !termAcceptsSelection(term, today, isOrganizer))
+      ) {
         throw new AppException(HttpStatus.CONFLICT, isOrganizer ? "TERM_ENDED" : "TERM_STARTED")
       }
 

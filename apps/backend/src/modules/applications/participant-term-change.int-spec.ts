@@ -117,6 +117,38 @@ describe("participant changes before cancellation starts (integration)", () => {
     await prisma?.$disconnect()
   })
 
+  it("keeps a started source in the selection but allows a standalone cancellation", async () => {
+    const original = await prisma.term.findUniqueOrThrow({ where: { id: firstId } })
+    try {
+      await prisma.term.update({
+        where: { id: firstId },
+        data: { startsOn: todayInPrague(new Date()) },
+      })
+      const body = await (await options()).json()
+      expect(body.terms).toContainEqual(
+        expect.objectContaining({ id: firstId, selected: true, canReplace: false }),
+      )
+      const replacement = await change([secondId])
+      expect(replacement.status).toBe(409)
+      expect(await replacement.json()).toMatchObject({ code: "TERM_STARTED" })
+      expect((await change([firstId])).status).toBe(200)
+      const cancelled = await change([])
+      expect(cancelled.status).toBe(200)
+      expect(
+        await prisma.applicationTerm.findFirst({
+          where: { applicationId, termId: firstId },
+          select: { status: true },
+        }),
+      ).toEqual({ status: "CANCELLED" })
+    } finally {
+      await prisma.term.update({ where: { id: firstId }, data: { startsOn: original.startsOn } })
+      await prisma.applicationTerm.updateMany({
+        where: { applicationId, termId: firstId },
+        data: { status: "CONFIRMED" },
+      })
+    }
+  })
+
   it("rejects a started destination both directly and through a change request", async () => {
     const original = await prisma.term.findUniqueOrThrow({ where: { id: secondId } })
     const today = todayInPrague(new Date())
