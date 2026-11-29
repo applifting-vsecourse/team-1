@@ -448,6 +448,7 @@
         "stay": "Later arrival and earlier departure",
         "transport": "Transport"
       },
+      "healthUnset": "Not provided",
       "noRestriction": "No restriction (entered by the organiser)",
       "noWishes": "No wishes",
       "own": "Own transport",

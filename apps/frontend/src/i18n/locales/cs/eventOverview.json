@@ -448,6 +448,7 @@
         "stay": "Pozdější příjezd a dřívější odjezd",
         "transport": "Doprava"
       },
+      "healthUnset": "Nevyplněno",
       "noRestriction": "Nemá žádné omezení (zapsal organizátor)",
       "noWishes": "Nemám přání",
       "own": "Vlastní doprava",
