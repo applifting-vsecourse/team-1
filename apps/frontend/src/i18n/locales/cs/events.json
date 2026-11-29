@@ -236,6 +236,7 @@
     "save": "Uložit veřejné údaje",
     "saveFailed": "Veřejné údaje se nepodařilo uložit",
     "saved": "Veřejné údaje jsou uložené.",
+    "savedAwaitingRegistration": "Akce se v katalogu zobrazí, až bude přihlašování funkční.",
     "savedDirectLink": "Akce není zveřejněná v katalogu. Veřejná stránka je dostupná přes přímý odkaz.",
     "savedPublished": "Akce je zveřejněná v katalogu. Stejné údaje se zobrazují na veřejné stránce akce.",
     "savedUnpublished": "Akce není zveřejněná v katalogu.",
