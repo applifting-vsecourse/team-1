@@ -38,15 +38,13 @@ export interface ApplicationChangeProps {
   kind: ChangeKind
   /** Result of each term when several terms changed in one request. */
   terms: { name: string; dates?: string; status: Exclude<ApplicationTermStatus, "ARCHIVED"> }[]
-  /** Only when the application became confirmed; amounts are already formatted. */
-  payment: {
-    /** Everything due now, paid under the summary variable symbol (`…000`). */
-    amount: string
-    bankAccount: string
-    variableSymbol: string
-    /** One line per confirmed term with its own symbol; empty with a single confirmed term. */
-    terms: { name: string; amount: string; variableSymbol: string }[]
-  } | null
+  /** Only when the change creates an amount due; amounts are already formatted. */
+  payment:
+    | ({
+        bankAccount: string
+        terms: { name: string; amount: string; variableSymbol: string }[]
+      } & ({ amount: string; variableSymbol: string } | { amount?: never; variableSymbol?: never }))
+    | null
   confirmationUrl: string
 }
 
@@ -115,12 +113,18 @@ export function ApplicationChange({
       details={
         payment
           ? [
-              { label: pay.amountDue, value: payment.amount },
+              ...(payment.amount === undefined
+                ? []
+                : [{ label: pay.amountDue, value: payment.amount }]),
               { label: pay.account, value: payment.bankAccount },
-              {
-                label: payment.terms.length ? pay.applicationSymbol : pay.variableSymbol,
-                value: payment.variableSymbol,
-              },
+              ...(payment.variableSymbol === undefined
+                ? []
+                : [
+                    {
+                      label: payment.terms.length ? pay.applicationSymbol : pay.variableSymbol,
+                      value: payment.variableSymbol,
+                    },
+                  ]),
               ...payment.terms.map((item) => ({
                 label: pay.termSymbol(item.name),
                 value: `${item.amount} · ${item.variableSymbol}`,

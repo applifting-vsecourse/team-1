@@ -339,7 +339,7 @@ describe("organizer changes the terms of an application (integration)", () => {
     const target = await addOnlyFixture()
     const existing = await prisma.term.create({
       data: {
-        ...term(7, 700, 2, "2027-07-22"),
+        ...term(7, 700, 2, "2027-06-22"),
         eventId,
         name: "Existing term with unpaid balance",
       },

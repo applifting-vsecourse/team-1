@@ -401,6 +401,42 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
     expect(html).toContain("2900123456/2010")
   })
 
+  it("renders individual payment instructions for multiple terms with scoped debt", async () => {
+    const { mailer, sendEmail } = setup()
+    await mailer.sendApplicationChange(
+      change({
+        kind: "TERMS_CHANGED",
+        isAmountChanged: true,
+        application: application({
+          number: 49,
+          terms: [
+            {
+              name: "První termín",
+              termNumber: 1,
+              status: "CONFIRMED",
+              priceCzk: 2500,
+              owedCzk: 2000,
+            },
+            {
+              name: "Druhý termín",
+              termNumber: 2,
+              status: "CONFIRMED",
+              priceCzk: 3000,
+              owedCzk: 3000,
+            },
+          ],
+        }),
+      }),
+    )
+
+    const { html } = sent(sendEmail)
+    expect(html).toContain("2900123456/2010")
+    expect(html).toContain("2 000 Kč · 49001")
+    expect(html).toContain("3 000 Kč · 49002")
+    expect(html).not.toContain("5 000 Kč")
+    expect(html).not.toContain("49000")
+  })
+
   it("sends the English e-mail of Figma frame 02 EN for a confirmation, with payment details", async () => {
     const { mailer, sendEmail } = setup()
 

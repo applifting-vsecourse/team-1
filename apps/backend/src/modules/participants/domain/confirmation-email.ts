@@ -89,6 +89,15 @@ export function buildChangeProps(
   frontendUrl: string,
 ): ApplicationChangeProps {
   const { application } = change
+  const payment =
+    change.isAmountChanged && PAYING_KINDS.includes(change.kind)
+      ? paymentOf(application, change.bankAccount, change.locale)
+      : null
+  // An application-wide symbol can allocate a payment to an older term outside this change.
+  const isScopedToSeveralTerms =
+    payment &&
+    payment.terms.length > 0 &&
+    application.terms.some((term) => term.owedCzk !== undefined)
   return {
     locale: change.locale,
     eventName: change.eventName,
@@ -104,10 +113,9 @@ export function buildChangeProps(
             status === "ARCHIVED" || includedInChange === false ? [] : [{ name, dates, status }],
           )
         : [],
-    payment:
-      change.isAmountChanged && PAYING_KINDS.includes(change.kind)
-        ? paymentOf(application, change.bankAccount, change.locale)
-        : null,
+    payment: isScopedToSeveralTerms
+      ? { bankAccount: payment.bankAccount, terms: payment.terms }
+      : payment,
     confirmationUrl: confirmationUrl(frontendUrl, application.accessToken),
   }
 }
