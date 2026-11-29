@@ -293,12 +293,12 @@ export function ApplicationsPage({
         />
       )}
       <>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:flex md:flex-wrap">
           <form
             id="term-waitlist"
             role="search"
             aria-label={t("applications.search")}
-            className="relative w-full md:w-auto"
+            className="relative min-w-0"
             onSubmit={(event) => event.preventDefault()}
           >
             <Label

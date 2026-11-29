@@ -145,7 +145,7 @@ export function ApplicationFilters({
     </Button>
   )
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 md:w-auto md:max-w-full md:flex-row md:flex-wrap md:items-end">
+    <div className="contents md:flex md:max-w-full md:min-w-0 md:flex-wrap md:items-end md:gap-2">
       <div className="hidden flex-wrap gap-2 md:flex">
         <FilterFields
           options={options}
@@ -210,7 +210,7 @@ export function ApplicationFilters({
       </Sheet>
       {activeCount > 0 && (
         <div
-          className="flex flex-wrap gap-2 md:hidden"
+          className="col-span-full flex min-w-0 flex-wrap gap-2 md:hidden"
           role="group"
           aria-label={t("applications.activeFilters")}
         >
