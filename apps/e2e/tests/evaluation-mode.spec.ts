@@ -22,9 +22,11 @@ test.describe("Evaluation mode", () => {
     await expect(page.getByRole("button", { name: "Confirm evaluation mode" })).toBeDisabled()
 
     await chooseEvaluationMode(page, "Manual")
-    // All steps are done: the link is open and the overview shows the chosen mode.
-    await expect(page.getByText("Evaluation mode:")).toBeVisible()
-    await expect(page.getByText("Manual", { exact: true })).toBeVisible()
+    // All steps are done: the link is open, the overview doesn't name the mode, the settings do.
+    await expect(page.getByRole("link", { name: "Open page" })).toBeVisible()
+    await expect(page.getByText("Evaluation mode:")).toBeHidden()
+    await sections(page).getByRole("link", { name: "Settings" }).click()
+    await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()
   })
 
   test("the mode stays changeable while applications are open and locks with the first application", async ({
