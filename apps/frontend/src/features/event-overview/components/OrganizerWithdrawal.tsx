@@ -234,7 +234,8 @@ export function OrganizerWithdrawal({
               {mutation.error.message}
             </p>
           ) : null}
-          <DialogFooter>
+          {/* One row on a phone: stacked, the back circle fell half below the dialog's fold. */}
+          <DialogFooter className="flex-row">
             <BackButton
               disabled={mutation.isPending}
               onClick={onClose}
@@ -245,6 +246,7 @@ export function OrganizerWithdrawal({
               isPending={mutation.isPending}
               variant="destructive"
               size="lg"
+              className="flex-1"
               disabled={!preview.data || mutation.isPending}
               onClick={() => mutation.mutate()}
             >
