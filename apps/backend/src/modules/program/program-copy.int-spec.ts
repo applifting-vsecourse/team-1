@@ -256,4 +256,87 @@ describe("copying the program between terms (integration)", () => {
   it("copies every block into a longer term", async () => {
     expect(((await (await copy(longTarget, source, "ADD")).json()) as Result).copied).toBe(4)
   })
+
+  describe("copying one program day", () => {
+    const copyDay = (
+      to: string,
+      sourceTermId: string,
+      sourceDate: string,
+      targetDate: string,
+      strategy: "ADD" | "REPLACE" = "ADD",
+      session = cookie,
+    ) =>
+      call(
+        `/terms/${to}/copy-day`,
+        "POST",
+        { sourceTermId, sourceDate, targetDate, strategy },
+        session,
+      )
+
+    it("copies only the selected day to a different ordinal day in another term", async () => {
+      const before = await blocks(source)
+      const response = await copyDay(target, source, "2027-06-04", "2027-06-10")
+      expect(response.status).toBe(200)
+      expect((await response.json()) as Result).toMatchObject({
+        copied: 1,
+        skipped: 0,
+        blocks: [
+          {
+            name: "Čtvrtý",
+            date: "2027-06-10",
+            place: "Louka",
+            description: "Popis",
+            startTime: "10:00",
+            endTime: "11:00",
+          },
+        ],
+        overlaps: [{ first: "Čtvrtý", second: "První", date: "2027-06-10" }],
+      })
+      const copy = (await blocks(target)).find((item) => item.name === "Čtvrtý")!
+      expect(copy.id).not.toBe(before.find((item) => item.name === copy.name)?.id)
+      expect((await call(`/blocks/${copy.id}`, "DELETE")).status).toBe(204)
+      expect(await blocks(source)).toEqual(before)
+    })
+
+    it("replaces only the target day within a single term even when two requests overlap", async () => {
+      const before = await blocks(source)
+      const responses = await Promise.all([
+        copyDay(source, source, "2027-06-01", "2027-06-04", "REPLACE"),
+        copyDay(source, source, "2027-06-01", "2027-06-04", "REPLACE"),
+      ])
+      expect(responses.map(({ status }) => status)).toEqual([200, 200])
+      const after = await blocks(source)
+      expect(after.slice(0, -1)).toEqual(before.slice(0, -1))
+      const last = after[after.length - 1]
+      expect(last).toMatchObject({ name: "První", date: "2027-06-04" })
+      expect(last?.id).not.toBe(before[0]?.id)
+    })
+
+    it("blocks invalid or forbidden copies before deleting anything", async () => {
+      const before = await blocks(target)
+      expect(
+        (await copyDay(target, source, "2027-06-01", "2027-06-10", "REPLACE", "")).status,
+      ).toBe(401)
+      expect(
+        (await copyDay(target, source, "2027-06-01", "2027-06-10", "REPLACE", participantCookie))
+          .status,
+      ).toBe(403)
+      expect(
+        (await copyDay(target, foreignTerm, "2027-06-01", "2027-06-10", "REPLACE")).status,
+      ).toBe(403)
+      expect((await copyDay(target, source, "2027-02-30", "2027-06-10", "REPLACE")).status).toBe(
+        400,
+      )
+      expect((await copyDay(target, source, "2027-06-01", "2027-06-12", "REPLACE")).status).toBe(
+        400,
+      )
+      expect(
+        (await copyDay(target, longTarget, "2027-06-25", "2027-06-10", "REPLACE")).status,
+      ).toBe(400)
+      expect((await copyDay(target, target, "2027-06-10", "2027-06-10", "REPLACE")).status).toBe(
+        400,
+      )
+      expect(await blocks(target)).toEqual(before)
+    })
+  })
 })

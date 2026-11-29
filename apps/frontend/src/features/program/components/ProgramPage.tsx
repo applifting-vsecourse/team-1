@@ -27,6 +27,7 @@ import {
   type ProgramBlock,
   type ProgramCopyResult,
 } from "@/features/program/api/program"
+import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog"
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
@@ -41,6 +42,7 @@ type Editor = { block?: ProgramBlock; date: string }
 // in a dialog, delete after a confirmation. Each term has its own program.
 // Figma v2: US-66 O35 Program termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23263-91745 (360 px: M14 23266-93029)
 // Figma v2: O35a Prázdný program · node-id=23263-92161 (360 px: M14a 23266-93325); O35b Akce bez termínů · node-id=23263-92538 (M14b 23266-93636)
+// Figma v2: Program dne zkopírován · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27773-126276 (360 px: 27775-9321)
 // Figma v2: Program zkopírován / nahrazen · node-id=24910-18756 / 24910-18343
 export function ProgramPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("program")
@@ -50,6 +52,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProgramBlock | null>(null)
+  const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
+    null,
+  )
   const [isCopying, setIsCopying] = useState(false)
   // The copy result is a snapshot; `blockIds` are the blocks the copy created, so the overlaps are
   // recomputed from the current blocks after every change. `null` when the program could not be
@@ -266,6 +271,15 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       <ProgramCalendar
         key={term.termId}
         onDayChange={setAgendaDay}
+        shownDay={resolveDay(term, agendaDay)}
+        onCopyDay={
+          terms.length > 1 || term.startsOn !== term.endsOn
+            ? (date, trigger) => {
+                dismissCopied()
+                setSourceDay({ date, trigger })
+              }
+            : undefined
+        }
         onMove={(block) => {
           const handle = document.activeElement
           const shouldRestoreFocus =
@@ -287,6 +301,23 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           setViewing(block)
         }}
       />
+      {sourceDay && (
+        <CopyProgramDayDialog
+          eventId={eventId}
+          source={term}
+          sourceDate={sourceDay.date}
+          terms={terms}
+          returnFocus={sourceDay.trigger}
+          onClose={() => setSourceDay(null)}
+          onCopied={(targetId, day) => {
+            setSourceDay(null)
+            setTermId(targetId)
+            setAgendaDay(day)
+            void queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            notify.success(t("copyDay.done"))
+          }}
+        />
+      )}
       {isCopying ? (
         <CopyProgramDialog
           eventId={eventId}

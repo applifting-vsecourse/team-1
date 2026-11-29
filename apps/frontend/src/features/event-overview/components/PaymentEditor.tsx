@@ -42,6 +42,7 @@ import {
 type Props = {
   application: PaymentApplication
   onClose: () => void
+  onRecorded?: (type: RecordType, termId?: string) => void
   /** Term preselected in the dialog (US-110); without it the summary of the application. */
   term?: PaymentTerm
   /** Opens the dialog on the refund of the overpayment (#399) instead of on a payment. */
@@ -80,6 +81,7 @@ const WHOLE_APPLICATION = "all"
 export function PaymentEditor({
   application,
   onClose,
+  onRecorded,
   term: initialTerm,
   initialType = "payment",
 }: Props) {
@@ -166,11 +168,14 @@ export function PaymentEditor({
         client.invalidateQueries({ queryKey: ["eventOverview"] }),
         client.invalidateQueries({ queryKey: ["participant", "applications"] }),
       ])
+      onRecorded?.(type, term?.termId)
       onClose()
     },
   })
 
   const isUncertain = hasUncertainOutcome(mutation.error)
+  const shouldShowRefundUnavailable =
+    isRefundUnavailable && !mutation.isPending && !mutation.isSuccess && !isUncertain
   return (
     <Dialog
       open
@@ -181,7 +186,7 @@ export function PaymentEditor({
       <DialogContent
         className={cn(
           "max-h-[calc(100dvh-2rem)] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-160",
-          isRefundUnavailable && "sm:gap-6",
+          shouldShowRefundUnavailable && "sm:gap-6",
         )}
       >
         <DialogHeader>
@@ -245,7 +250,7 @@ export function PaymentEditor({
               <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
             </div>
           </RadioGroup>
-          {isRefundUnavailable && (
+          {shouldShowRefundUnavailable && (
             <p
               role="status"
               className="text-sm text-muted-foreground"
