@@ -98,7 +98,7 @@ function OptionsForm({
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
         <Card className="gap-4 p-4">
-          <h2 className="text-2xl font-bold">{t("options.cardTitle")}</h2>
+          <h2 className="text-lg font-semibold">{t("options.cardTitle")}</h2>
           <p>{t("options.instructions")}</p>
           {rows.map((row, index) => (
             <div
@@ -156,7 +156,7 @@ function OptionsForm({
           </PendingButton>
         </Card>
         <Card className="gap-4 p-4">
-          <h2 className="text-2xl font-bold">{t("options.preview")}</h2>
+          <h2 className="text-lg font-semibold">{t("options.preview")}</h2>
           {rows
             .filter((row) => row.name.trim())
             .map((row) => (
