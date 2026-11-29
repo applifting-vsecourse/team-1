@@ -446,7 +446,7 @@ export function ApplicationsPage({
               <>
                 <div className="hidden md:-mx-6 md:block">
                   <Table>
-                    <TableHeader className="bg-action-subtle [&_th]:h-10 [&_th]:px-4">
+                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
                       <TableRow>
                         {bulkTerm && (
                           <TableHead className="w-10">

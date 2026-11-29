@@ -140,7 +140,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
       {matches.length ? (
         <div className="md:-mx-4">
           <Table aria-label={t("edit.roster")}>
-            <TableHeader className="bg-action-subtle max-md:sr-only [&_th]:h-10 [&_th]:px-4">
+            <TableHeader className="max-md:sr-only [&_th]:h-10 [&_th]:px-4">
               <TableRow>
                 <TableHead>{t("kitchen.participantColumn")}</TableHead>
                 <TableHead>{t("kitchen.diet")}</TableHead>

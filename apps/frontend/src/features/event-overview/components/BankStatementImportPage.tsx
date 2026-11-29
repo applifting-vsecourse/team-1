@@ -200,7 +200,7 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
         <div className="rounded-lg border border-border-strong bg-card nested:border-border">
           <Table className="min-w-190">
             <caption className="sr-only">{t("bankStatement.unmatchedList.list")}</caption>
-            <TableHeader className="bg-muted">
+            <TableHeader>
               <TableRow>
                 <TableHead className="h-12 px-4">{t("bankStatement.unmatchedList.date")}</TableHead>
                 <TableHead className="px-4">

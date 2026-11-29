@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Search, SlidersHorizontal, Upload, X } from "lucide-react"
+import { ArrowRight, Search, SlidersHorizontal, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -331,42 +331,38 @@ export function PaymentsOverviewPage({
           </Button>
         }
       />
-      {/* 360 px: the three tiles are rows of one box. */}
-      <div className="grid gap-4 rounded-lg border border-border-strong bg-card p-4 sm:grid-cols-3 sm:border-0 sm:bg-transparent sm:p-0 nested:border-border">
-        {tiles.map((tile) => {
-          const content = (
-            <>
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">{tile.title}</span>
-                <MoneyAmount
-                  amountCzk={tile.amount}
-                  className="text-2xl font-medium"
-                />
-              </span>
-              <span className="text-sm sm:text-base">{tile.detail}</span>
-            </>
-          )
-          const box =
-            "flex flex-col gap-1 text-left sm:gap-4 sm:rounded-lg sm:border sm:border-border-strong sm:bg-card sm:p-4"
-          return tile.onSelect ? (
-            <Button
-              key={tile.title}
-              type="button"
-              variant="ghost"
-              className={`${box} h-auto items-stretch justify-start rounded-md font-normal whitespace-normal hover:text-foreground`}
-              onClick={tile.onSelect}
-            >
-              {content}
-            </Button>
-          ) : (
-            <div
-              key={tile.title}
-              className={box}
-            >
-              {content}
-            </div>
-          )
-        })}
+      {/* F7: one card, three cells split by grey hairlines (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27930-126837); a cell with a shortcut
+          sets the same filters as the table below. */}
+      <div
+        aria-label={t("paymentsOverview.overview")}
+        role="group"
+        className="grid divide-y divide-border rounded-lg border border-border-strong bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0 nested:border-border"
+      >
+        {tiles.map((tile) => (
+          <div
+            key={tile.title}
+            className="flex flex-col items-start gap-1 p-5"
+          >
+            <span className="text-sm text-muted-foreground">{tile.title}</span>
+            <MoneyAmount
+              amountCzk={tile.amount}
+              className="text-2xl font-bold"
+            />
+            <span className="text-sm text-muted-foreground">{tile.detail}</span>
+            {tile.onSelect ? (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto min-h-11 p-0"
+                aria-label={`${t("paymentsOverview.showInTable")}: ${tile.title}`}
+                onClick={tile.onSelect}
+              >
+                {t("paymentsOverview.showInTable")}
+                <ArrowRight aria-hidden />
+              </Button>
+            ) : null}
+          </div>
+        ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 lg:flex-none">
@@ -454,38 +450,49 @@ export function PaymentsOverviewPage({
           </div>
         ) : null}
       </div>
-      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p aria-live="polite">
-          {t("paymentsOverview.selection", { count: entries.length })}
-          {" · "}
-          {t("paymentsOverview.selectionDebt")} <MoneyAmount amountCzk={selectionDebt} />
-        </p>
-        {isFiltered ? (
-          <Button
-            variant="ghost"
-            onClick={clearFilters}
-          >
-            {t("paymentsOverview.clearFilters")}
-          </Button>
-        ) : null}
-      </div>
-      {entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-6 py-4">
-          <h3 className="text-xl font-semibold">
+      <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:px-6 md:py-5">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <h2
+              aria-live="polite"
+              className="text-lg font-semibold"
+            >
+              {t("paymentsOverview.selection", { count: entries.length })}
+            </h2>
+            {isFiltered ? (
+              <Button
+                variant="link"
+                className="h-auto min-h-11 p-0"
+                onClick={clearFilters}
+              >
+                {t("paymentsOverview.clearFilters")}
+              </Button>
+            ) : null}
+          </div>
+          <p className="flex items-baseline gap-2 text-sm text-muted-foreground">
+            {t("paymentsOverview.selectionDebtLabel")}
+            <MoneyAmount
+              amountCzk={selectionDebt}
+              className="text-base font-semibold text-foreground"
+            />
+          </p>
+        </div>
+        {entries.length === 0 ? (
+          <p className="py-8 text-center text-muted-foreground md:border-t md:px-6">
             {t(
               data.entries.length === 0
                 ? "paymentsOverview.noApplications"
                 : "paymentsOverview.empty",
             )}
-          </h3>
-        </div>
-      ) : (
-        <PaymentEntries
-          entries={entries}
-          eventId={eventId}
-          resetKey={JSON.stringify([search, termId, status, reminder])}
-        />
-      )}
+          </p>
+        ) : (
+          <PaymentEntries
+            entries={entries}
+            eventId={eventId}
+            resetKey={JSON.stringify([search, termId, status, reminder])}
+          />
+        )}
+      </div>
     </section>
   )
 }
@@ -503,15 +510,17 @@ function PaymentEntries({
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
   return (
     <div className="flex flex-col gap-4">
-      <div className="md:rounded-lg md:border md:border-border-strong md:bg-card">
+      <div>
         <Table className="block w-full md:table">
           <caption className="sr-only">{t("paymentsOverview.list")}</caption>
-          <TableHeader className="sr-only bg-muted md:not-sr-only md:table-header-group">
+          <TableHeader className="sr-only md:not-sr-only md:table-header-group">
             <TableRow>
-              <TableHead className="h-12 px-4">{t("paymentsOverview.participant")}</TableHead>
+              <TableHead className="h-12 px-4 md:pl-6">
+                {t("paymentsOverview.participant")}
+              </TableHead>
               <TableHead className="px-4">{t("paymentsOverview.term")}</TableHead>
               <TableHead className="px-4">{t("paymentsOverview.statusFilter")}</TableHead>
-              <TableHead className="px-4">{t("paymentsOverview.debt")}</TableHead>
+              <TableHead className="px-4 text-right">{t("paymentsOverview.debt")}</TableHead>
               <TableHead className="px-4">{t("paymentsOverview.dueAndReminders")}</TableHead>
               <TableHead className="px-4">
                 <span className="sr-only">{t("paymentsOverview.detail")}</span>
@@ -537,6 +546,12 @@ function PaymentEntries({
   )
 }
 
+const STATUS_BADGE = {
+  PAID: "success",
+  PARTIALLY_PAID: "warning",
+  UNPAID: "secondary",
+} as const
+
 function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const status =
@@ -544,10 +559,11 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
       ? "PAID"
       : entry.paymentStatus
   const name = termName({ name: entry.termName })
+  const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (
     <TableRow className="grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0">
-      <TableCell className="p-0 whitespace-normal md:px-4 md:py-4">
-        <span className="text-2xl font-bold md:text-sm md:font-medium">
+      <TableCell className="p-0 whitespace-normal md:py-4 md:pr-4 md:pl-6">
+        <span className="text-2xl font-bold md:text-sm md:font-semibold">
           {entry.firstName} {entry.lastName}
         </span>
         {entry.applicationNumber !== undefined && (
@@ -571,25 +587,13 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
         </span>
       </TableCell>
       <TableCell className="flex flex-wrap gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4">
-        <Badge
-          variant={status === "PARTIALLY_PAID" ? "warning" : undefined}
-          className={
-            status === "PAID"
-              ? "bg-primary text-primary-foreground"
-              : status === "UNPAID"
-                ? "bg-destructive text-destructive-foreground"
-                : undefined
-          }
-        >
-          {t(`paymentsOverview.statuses.${status}`)}
-        </Badge>
+        {/* Tonal like the payment badge in Přihlášky; the only red one is „overdue“ (F7). */}
+        <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
         {entry.overdue ? (
-          <Badge className="bg-destructive text-destructive-foreground md:hidden">
-            {t("paymentsOverview.statuses.OVERDUE")}
-          </Badge>
+          <Badge variant="danger">{t("paymentsOverview.statuses.OVERDUE")}</Badge>
         ) : null}
       </TableCell>
-      <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-sm md:text-muted-foreground">
+      <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-right md:text-sm">
         {entry.amountOwedCzk >= 0 && (
           <span className="text-sm font-medium text-foreground md:hidden">
             {t("paymentsOverview.toPay")}
@@ -607,16 +611,11 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
         )}
       </TableCell>
       <TableCell className="flex flex-col gap-4 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-sm">
-        <span className={entry.overdue ? "md:text-destructive" : undefined}>
+        <span>
           <span className="md:hidden">{t("paymentsOverview.dueOn")} </span>
           {formatDate(entry.paymentDueAt)}
-          {entry.overdue ? (
-            <span className="max-md:hidden">
-              {` · ${t("paymentsOverview.statuses.OVERDUE").toLowerCase()}`}
-            </span>
-          ) : null}
         </span>
-        <span className={entry.overdue ? "md:block md:text-destructive" : "md:block"}>
+        <span className="md:block md:text-muted-foreground">
           {entry.lastReminderAt
             ? t("paymentsOverview.remindersLast", {
                 count: entry.reminderCount,
@@ -628,20 +627,19 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}
         </span>
       </TableCell>
-      <TableCell className="p-0 md:px-4 md:py-2 md:text-right">
+      <TableCell className="p-0 md:py-2 md:pr-6 md:pl-4 md:text-right">
         <Button
           asChild
           variant="outline"
           size="sm"
-          className="max-w-full whitespace-normal"
+          className="max-w-full whitespace-normal max-md:w-full"
         >
           <Link
             to={ROUTES.organizer.application}
             params={{ eventId, applicationId: entry.applicationId }}
-            aria-label={`${t("paymentsOverview.detail")} ${entry.firstName} ${entry.lastName}`}
+            aria-label={`${action} ${entry.firstName} ${entry.lastName}`}
           >
-            <span className="md:hidden">{t("paymentsOverview.paymentDetail")}</span>
-            <span className="max-md:hidden">{t("paymentsOverview.detail")}</span>
+            {action}
           </Link>
         </Button>
       </TableCell>
