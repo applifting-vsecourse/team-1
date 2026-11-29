@@ -30,6 +30,7 @@ import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { eventKeys } from "@/features/events/api/events"
+import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import {
   roomModeSchema,
   roomsQueryOptions,
@@ -117,15 +118,22 @@ export function RoomsPage({
   const [isCopying, setIsCopying] = useState(false)
   const [isBulk, setIsBulk] = useState(false)
   const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
-  // #698: whose beds are listed in the view Rooms. Kept here for the button above the view and
-  // across its pages; another term or view starts collapsed.
+  const assignments = useQuery({
+    ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
+    enabled: selected !== undefined && view === "assignment" && proposal?.termId !== selected.id,
+  })
+  // Shared by the toolbar and room lists across pages; another term or view starts collapsed.
   const bedsKey = `${view}:${selected?.id}`
   const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
   if (beds.key !== bedsKey) setBeds({ key: bedsKey, openIds: new Set() })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
-  const isAnyBedListOpen = roomIds.some((id) => beds.openIds.has(id))
+  const expandableRoomIds =
+    view === "assignment"
+      ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ?? [])
+      : roomIds
+  const isAnyBedListOpen = expandableRoomIds.some((id) => beds.openIds.has(id))
   const canToggleBeds =
-    view === "overview" && roomIds.length > 0 && proposal?.termId !== selected?.id
+    view !== "requests" && expandableRoomIds.length > 0 && proposal?.termId !== selected?.id
   const toggleBeds = (roomId: string) =>
     setBeds(({ key, openIds }) => {
       const next = new Set(openIds)
@@ -213,7 +221,7 @@ export function RoomsPage({
             className="max-sm:w-full sm:ml-auto"
             aria-expanded={isAnyBedListOpen}
             onClick={() =>
-              setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+              setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
             }
           >
             {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
@@ -511,6 +519,8 @@ export function RoomsPage({
                   <TooltipProvider>
                     <RoomAssignmentsCard
                       term={term}
+                      openRoomIds={beds.openIds}
+                      onToggleRoom={toggleBeds}
                       paging={paging}
                       onAddRoom={() => setEditor("new")}
                       roomActions={(roomId) => {

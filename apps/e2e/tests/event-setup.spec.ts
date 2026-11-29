@@ -92,6 +92,12 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await dialog.getByRole("button", { name: "Assign", exact: true }).tap()
       const originalRoom = roomCard(page, LAST_FREE_ROOM)
       await originalRoom.getByRole("button", { name: /^Participants · / }).tap()
+      await page.getByRole("button", { name: "Collapse all" }).tap()
+      await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      )
+      await page.getByRole("button", { name: "Expand all" }).tap()
       await expect(
         originalRoom.getByRole("button", { name: "Actions for " + person }),
       ).toBeVisible()
@@ -131,7 +137,8 @@ assignmentTest(
     const originalRoom = page.getByRole("row").filter({
       has: page.getByRole("cell", { name: LAST_FREE_ROOM, exact: true }),
     })
-    await originalRoom.getByRole("button", { name: /^Participants · / }).press("Enter")
+    await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toBeVisible()
+    await page.getByRole("button", { name: "Expand all" }).press("Enter")
     const actions = originalRoom.getByRole("button", { name: "Actions for " + person })
     await expect(actions).toBeVisible()
     await dragToRoom(page, actions, FULL_ROOM, "E2E Room 1")
