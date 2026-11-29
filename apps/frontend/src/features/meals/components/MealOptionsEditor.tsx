@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { PageHeader } from "@/components/molecules/PageHeader"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -25,7 +24,7 @@ const NAME_MAX_LENGTH = 100
 
 /** The meal restrictions an event offers on the application, defined by the organizer. */
 // Figma v2: US-64 Upravit varianty stravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20719-62231 (mobile 20719-62373)
-export function MealOptionsEditor({ eventId, eventName }: { eventId: string; eventName?: string }) {
+export function MealOptionsEditor({ eventId }: { eventId: string }) {
   const { t } = useTranslation("meals")
   const { data, isPending, error, refetch } = useQuery(mealOptionsQueryOptions(eventId))
 
@@ -43,22 +42,13 @@ export function MealOptionsEditor({ eventId, eventName }: { eventId: string; eve
     <OptionsForm
       eventId={eventId}
       options={data}
-      eventName={eventName}
     />
   )
 }
 
 type Row = { key: string; id?: string; name: string }
 
-function OptionsForm({
-  eventId,
-  options,
-  eventName,
-}: {
-  eventId: string
-  options: MealOption[]
-  eventName?: string
-}) {
+function OptionsForm({ eventId, options }: { eventId: string; options: MealOption[] }) {
   const { t } = useTranslation("meals")
   const client = useQueryClient()
   const [rows, setRows] = useState<Row[]>(() =>
@@ -90,12 +80,6 @@ function OptionsForm({
         mutation.mutate()
       }}
     >
-      <PageHeader
-        hasBand
-        motif="forms"
-        title={t("options.title")}
-        description={eventName ? t("kitchen.description", { event: eventName }) : undefined}
-      />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
         <Card className="gap-4 p-4">
           <h2 className="text-lg font-semibold">{t("options.cardTitle")}</h2>
