@@ -114,10 +114,12 @@ export function personName(
 
 /** Local part padded so the whole address is exactly 254 characters (a valid maximum). */
 export function longEmail(prefix: string): string {
-  const domain = "@dlouha-domena-pro-test.example.com"
+  const domain = "dlouha-domena-pro-test.example.com"
   const local = fit(exactly(`${prefix}.`, 64), 64).replace(/\.$/, "x")
-  const labels = exactly("a", 254 - local.length - domain.length - 1)
-  return `${local}${domain.replace("@", `@${labels}.`)}`.slice(0, 254)
+  // The padding is split into labels: one label of a domain may have 63 characters at most.
+  const length = 254 - local.length - domain.length - 2
+  const labels = exactly(`${"a".repeat(49)}.`, length).replace(/\.$/, "a")
+  return `${local}@${labels}.${domain}`
 }
 
 export const PHONES: (string | null)[] = [

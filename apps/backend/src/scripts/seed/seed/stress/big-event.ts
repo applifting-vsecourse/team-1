@@ -86,8 +86,8 @@ export function bigTerms(count: number): StressTerm[] {
         i % 3 === 0
           ? null
           : i % 11 === 0
-            ? exactly(`Turnus ${i + 1} s velmi dlouhým názvem `, LIMITS.termName)
-            : `Turnus ${i + 1}`,
+            ? exactly(`Termín ${i + 1} s velmi dlouhým názvem `, LIMITS.termName)
+            : `Termín ${i + 1}`,
       startsOn: base,
       endsOn: addDays(base, 6),
       priceCzk: 2000 + (i % 7) * 500,

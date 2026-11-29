@@ -1,9 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
+import { isEmail } from "class-validator"
 import { mockDeep } from "jest-mock-extended"
 import { seedStressData } from "./stress-data"
 import { BIG, bigTerms } from "./stress/big-event"
 import { buildEvent } from "./stress/builder"
+import { longEmail } from "./stress/texts"
 
 describe("seedStressData", () => {
   const betterAuth = mockDeep<BetterAuth>()
@@ -97,6 +99,16 @@ describe("stress data refunds", () => {
       paid.set(row.applicationTermId, (paid.get(row.applicationTermId) ?? 0) + row.amountCzk)
     }
     expect([...paid.values()].sort((a, b) => a - b)).toEqual([100, 200])
+  })
+})
+
+describe("stress data e-mails", () => {
+  // Every length of the number in the prefix the big event uses, so each padding case.
+  it.each([0, 53, 530, 1484])("keeps the longest address valid (applicant %i)", (index) => {
+    const email = longEmail(`stress.p${index}`)
+
+    expect(email).toHaveLength(254)
+    expect(isEmail(email)).toBe(true)
   })
 })
 

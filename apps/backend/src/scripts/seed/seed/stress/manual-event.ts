@@ -12,7 +12,7 @@ import { ALLERGY_TEXTS, exactly, personName, PHONES } from "./texts"
 export async function seedManualEvent(ctx: StressContext): Promise<void> {
   const { prisma, rng } = ctx
   const terms: StressTerm[] = Array.from({ length: VOLUME.manualEventTerms }, (_, i) => ({
-    name: `Ruční turnus ${i + 1}`,
+    name: `Ruční termín ${i + 1}`,
     startsOn: `2028-0${1 + (i % 9)}-${String(5 + (i % 15)).padStart(2, "0")}`,
     endsOn: `2028-0${1 + (i % 9)}-${String(11 + (i % 15)).padStart(2, "0")}`,
     priceCzk: 3000 + (i % 5) * 700,
