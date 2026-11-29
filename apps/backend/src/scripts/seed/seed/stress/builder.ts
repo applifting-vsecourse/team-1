@@ -382,8 +382,12 @@ export async function buildEvent(
         case "refund": {
           // Overpaid, then the overpayment refunded as a negative row on one term.
           addReceipt(amountDue + payment.extraCzk, at)
-          const confirmedTerms = dueTerms.filter((t) => t.status === "CONFIRMED")
-          const target = confirmedTerms[confirmedTerms.length - 1]
+          // Latest term first, in the reverse of `allocatePayment`'s order: it holds the overpayment.
+          const [target] = dueTerms
+            .filter((term) => term.status === "CONFIRMED")
+            .sort(
+              (a, b) => b.startsOn.getTime() - a.startsOn.getTime() || b.termNumber - a.termNumber,
+            )
           if (target) {
             paymentRows.push({
               organizationId,
