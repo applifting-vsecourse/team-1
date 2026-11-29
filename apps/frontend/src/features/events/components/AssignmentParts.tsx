@@ -370,8 +370,7 @@ function AssignedParticipants({
   onRemoveParticipant,
   isParticipantsOpen,
   onToggleParticipants,
-}: ComponentProps<typeof Chips> &
-  Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
+}: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
   const first = room.participants[0]
   if (!first) return null

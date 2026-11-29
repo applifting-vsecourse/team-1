@@ -129,7 +129,8 @@ export function RoomsPage({
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
   const expandableRoomIds =
     view === "assignment"
-      ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ?? [])
+      ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ??
+        [])
       : roomIds
   const isAnyBedListOpen = expandableRoomIds.some((id) => beds.openIds.has(id))
   const canToggleBeds =

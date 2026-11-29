@@ -385,7 +385,7 @@ describe("expand and collapse all beds (#698)", () => {
     expect(beds(2)).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("starts collapsed in another term and is offered only in the view Rooms", async () => {
+  it("starts collapsed in another term and view and expands assignment rooms across pages", async () => {
     const { user } = renderAt("/rooms?termId=t1&view=overview")
     await screen.findByRole("navigation", { name: "Pagination" })
     await user.click(button("Expand all"))
@@ -396,9 +396,19 @@ describe("expand and collapse all beds (#698)", () => {
     expect(beds(1)).toHaveAttribute("aria-expanded", "false")
 
     await user.click(screen.getByRole("radio", { name: "Assignment" }))
-    await screen.findByRole("table")
-    expect(
-      screen.queryByRole("button", { name: /Expand all|Collapse all/ }),
-    ).not.toBeInTheDocument()
+    const jana = within(await screen.findByRole("table")).getByRole("button", {
+      name: "Participants · Jana Nováková",
+    })
+    expect(jana).toHaveAttribute("aria-expanded", "false")
+    await user.click(button("Expand all"))
+    expect(jana).toHaveAttribute("aria-expanded", "true")
+
+    await goToPage(user, 2)
+    const eva = await within(await screen.findByRole("table")).findByRole("button", {
+      name: "Participants · Eva Nováková",
+    })
+    expect(eva).toHaveAttribute("aria-expanded", "true")
+    await user.click(button("Collapse all"))
+    expect(eva).toHaveAttribute("aria-expanded", "false")
   })
 })
