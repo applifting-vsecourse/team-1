@@ -19,6 +19,16 @@ describe("print stylesheet", () => {
     expect(printBlock).toMatch(/:has\(\[data-print-area\]\)[^{]*\{[^}]*height: auto/)
   })
 
+  // The tinted app canvas used up colour ink; the dark theme printed dark on dark (#861).
+  it("prints on white surfaces in both themes", () => {
+    expect(printBlock).toMatch(/html:has\(\[data-print-area\]\)[^{]*\{[^}]*color-scheme: light/)
+    for (const token of ["--background", "--card"]) {
+      expect(printBlock).toMatch(
+        new RegExp(`body:has\\(\\[data-print-area\\]\\)\\s*\\{[^}]*${token}: #fff;`),
+      )
+    }
+  })
+
   // A flex container fragments badly across pages: a blank last page, a room split in two (#697).
   it("prints the area itself as a block", () => {
     expect(printBlock).toMatch(/\[data-print-area\]\s*\{\s*display: block !important/)
