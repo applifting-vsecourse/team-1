@@ -3,6 +3,7 @@ import {
   ProgramBlockRequestDto,
   ProgramCopyRequestDto,
   ProgramCopyResponseDto,
+  ProgramDayCopyRequestDto,
 } from "@/modules/program/controllers/dto/program.dto"
 import { ProgramService } from "@/modules/program/services/program.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -86,6 +87,30 @@ export class OrganizerProgramController {
       skipped: plan.skipped,
       overlaps: plan.overlaps,
     }
+  }
+
+  @Post("terms/:termId/copy-day")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Copy the program of one day to another day of the same event",
+    description: "The days may be in the same term. Overlapping blocks are copied and reported.",
+  })
+  @ApiResponse({ status: 200, type: ProgramCopyResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid dates, same day of the same term, empty source day or cancelled term",
+  })
+  async copyDay(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() { sourceTermId, strategy, sourceDate, targetDate }: ProgramDayCopyRequestDto,
+  ): Promise<ProgramCopyResponseDto> {
+    const plan = await this.program.copy(user, eventId, termId, sourceTermId, strategy, {
+      sourceDate,
+      targetDate,
+    })
+    return { ...plan, copied: plan.blocks.length }
   }
 
   @Put("blocks/:id")

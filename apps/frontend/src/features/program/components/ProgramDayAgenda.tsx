@@ -2,6 +2,7 @@ import { useId } from "react"
 import { MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { DateTile } from "@/components/atoms/DateTile"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -14,6 +15,8 @@ import {
 import type { ProgramBlock } from "@/features/program/api/program"
 import { calendarDays, formatDay, resolveDay, timeRange } from "@/features/program/lib/days"
 
+import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
+
 // Figma v2: M14 (23266-93029) and M16 (23270-27504), adapted to a single-day agenda for #663.
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23266-93029
 export function ProgramDayAgenda({
@@ -21,11 +24,13 @@ export function ProgramDayAgenda({
   onSelect,
   selectedDay,
   onDayChange,
+  onCopyDay,
 }: {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
   selectedDay: string
   onDayChange: (day: string) => void
+  onCopyDay?: CopyDayAction
 }) {
   const { t } = useTranslation("program")
   const dayField = useId()
@@ -64,6 +69,24 @@ export function ProgramDayAgenda({
           </SelectContent>
         </Select>
       </div>
+      {onCopyDay && (
+        <div className="flex items-center gap-3">
+          <DateTile date={day} />
+          <div>
+            <h2 className="font-semibold">{formatDay(day)}</h2>
+            <p className="text-sm text-muted-foreground">
+              {t("copyDay.blockCount", { count: blocks.length })}
+            </p>
+          </div>
+          {day >= term.startsOn && day <= term.endsOn && (
+            <ProgramDayMenu
+              day={day}
+              canCopy={blocks.length > 0}
+              onCopy={onCopyDay}
+            />
+          )}
+        </div>
+      )}
       {blocks.length ? (
         <ul className="min-w-0 space-y-2">
           {blocks.map((block) => (
