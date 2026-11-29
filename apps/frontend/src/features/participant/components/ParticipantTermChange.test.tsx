@@ -75,10 +75,9 @@ function setup(
 describe("ParticipantTermChange", () => {
   it("disables replacement when the only source has already started", async () => {
     setup([{ ...term("t1", true), canReplace: false }, term("t2", false)])
-    expect(
-      await screen.findByText("Terms that have already started can no longer be changed."),
-    ).toBeVisible()
-    expect(screen.getByRole("combobox")).toBeDisabled()
+    const target = await screen.findByRole("combobox", { name: "New term" })
+    expect(target).toBeDisabled()
+    expect(target).toHaveTextContent("No other term is available.")
   })
 
   beforeEach(() => get.mockReset())

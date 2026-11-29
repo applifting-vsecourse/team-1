@@ -253,13 +253,11 @@ export function ParticipantTermChange({
               </div>
             ) : source ? (
               <DetailItem label={t("change.sourceTerm")}>{termLine(source)}</DetailItem>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("change.noReplaceableTerms")}</p>
-            )}
+            ) : null}
             <div className="flex flex-col gap-2">
               <Label htmlFor="target-term">{t("change.targetTerm")}</Label>
               <Select
-                value={target?.id}
+                value={source ? (target?.id ?? "") : ""}
                 onValueChange={setTargetId}
                 disabled={!source || available.length === 0}
               >
