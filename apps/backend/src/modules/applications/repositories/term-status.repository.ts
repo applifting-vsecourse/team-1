@@ -37,6 +37,7 @@ import {
   ParticipantTermChangeResult,
 } from "@/modules/applications/domain/participant-term-change"
 import {
+  computePayableAmount,
   computeTermDue,
   computeTermOwed,
   computeTermPaid,
@@ -163,7 +164,7 @@ export class TermStatusRepository {
   private async changeOptions(
     where: Prisma.ApplicationWhereInput,
     /** An organizer may put the application back into a term it was cancelled in (US-33). */
-    includeCancelled: boolean,
+    isOrganizer: boolean,
   ): Promise<ParticipantChangeOptions | null> {
     const application = await this.prisma.application.findFirst({
       where,
@@ -212,9 +213,11 @@ export class TermStatusRepository {
       application.terms.filter((row) => row.status === "CANCELLED").map((row) => row.termId),
     )
     const currentByTerm = new Map(application.terms.map((row) => [row.termId, row]))
+    const now = new Date()
+    const today = todayInPrague(now)
     const canChangeImmediately = participantChangeAllowed(
       application.event.cancellationStartsOn,
-      new Date(),
+      now,
     )
     const termsToEvaluate = application.event.terms.map((term) => ({
       termId: term.id,
@@ -226,7 +229,7 @@ export class TermStatusRepository {
     }))
     const policy = termChangeApprovalPolicy(
       application.event.evaluationMode,
-      includeCancelled || !canChangeImmediately,
+      isOrganizer || !canChangeImmediately,
       application.gender,
       termsToEvaluate,
     )
@@ -241,22 +244,34 @@ export class TermStatusRepository {
       terms: application.event.terms
         .filter(
           (term) =>
-            (includeCancelled || !cancelled.has(term.id)) &&
-            (active.has(term.id) || term._count.rooms > 0),
+            (isOrganizer || !cancelled.has(term.id)) &&
+            (active.has(term.id) ||
+              (term._count.rooms > 0 && (!isOrganizer || isEditWindowOpen(term.endsOn, today)))),
         )
-        .map((term) => ({
-          id: term.id,
-          name: term.name,
-          startsOn: term.startsOn.toISOString().slice(0, 10),
-          endsOn: term.endsOn.toISOString().slice(0, 10),
-          priceCzk: term.priceCzk,
-          owedAfterChangeCzk: owedByTerm.get(term.id)!,
-          ...cancellationPaymentImpact(
-            currentByTerm.get(term.id)?.payments ?? [],
-            currentByTerm.get(term.id) ?? { status: "CANCELLED", priceCzk: 0 },
-          ),
-          selected: active.has(term.id),
-        })),
+        .map((term) => {
+          const current = currentByTerm.get(term.id)
+          const restored = isOrganizer && current?.status === "CANCELLED" ? current : null
+          return {
+            id: term.id,
+            name: term.name,
+            startsOn: term.startsOn.toISOString().slice(0, 10),
+            endsOn: term.endsOn.toISOString().slice(0, 10),
+            priceCzk: restored?.priceCzk ?? term.priceCzk,
+            owedAfterChangeCzk: restored
+              ? computePayableAmount([
+                  computeTermOwed(
+                    { status: "CONFIRMED", priceCzk: restored.priceCzk },
+                    restored.payments,
+                  ),
+                ])
+              : owedByTerm.get(term.id)!,
+            ...cancellationPaymentImpact(
+              current?.payments ?? [],
+              current ?? { status: "CANCELLED", priceCzk: 0 },
+            ),
+            selected: active.has(term.id),
+          }
+        }),
     }
   }
 
@@ -335,7 +350,7 @@ export class TermStatusRepository {
       const previous = current.find((row) => row.termId === term.id)
       return {
         termId: term.id,
-        priceCzk: isAddition ? (previous?.priceCzk ?? term.priceCzk) : term.priceCzk,
+        priceCzk: previous?.priceCzk ?? term.priceCzk,
         // Payments of a cancelled row come back with it when the organizer reactivates it.
         paidCzk: (previous?.payments ?? []).reduce((sum, payment) => sum + payment.amountCzk, 0),
         freePlaces: computeAvailablePlaces(term.rooms, genders),
@@ -669,10 +684,7 @@ export class TermStatusRepository {
           if (cancelledRow) {
             await tx.applicationTerm.update({
               where: { id: cancelledRow.id },
-              data: {
-                status: term.status,
-                priceCzk: isOrganizerAddition ? cancelledRow.priceCzk : term.priceCzk,
-              },
+              data: { status: term.status },
             })
             await tx.applicationTermStatusChange.create({
               data: {

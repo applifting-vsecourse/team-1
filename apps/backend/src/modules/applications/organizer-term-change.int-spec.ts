@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto"
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
+import { ApplicationChange } from "@/core/email/templates/application-change"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
+import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
+import { buildChangeProps } from "@/modules/participants/domain/confirmation-email"
 import {
   allEmailsTo,
   api,
@@ -8,6 +14,8 @@ import {
   resetAndSeed,
   signIn,
 } from "@/test/integration/test-api"
+import { createElement } from "react"
+import { prerender } from "react-dom/static"
 
 describe("organizer changes the terms of an application (integration)", () => {
   let prisma: PrismaService
@@ -203,19 +211,37 @@ describe("organizer changes the terms of an application (integration)", () => {
     expect(log.changedBy?.email).toBe("organizator@example.com")
   })
 
-  it("puts the application back into the term it was cancelled in, with its payment", async () => {
-    const options = await (
-      await fetch(url("/change-options"), { headers: { Cookie: cookie } })
-    ).json()
-    expect(options).toContainEqual(expect.objectContaining({ id: firstId, selected: false }))
-    expect((await (await preview([firstId])).json()).added[0]).toMatchObject({ paidCzk: 1000 })
-    expect((await change([firstId])).status).toBe(200)
-    expect(
-      await prisma.applicationTerm.findFirstOrThrow({
-        where: { applicationId, termId: firstId },
-        include: { payments: true },
-      }),
-    ).toMatchObject({ status: "CONFIRMED", payments: [{ amountCzk: 1000 }] })
+  it("uses the original price and payment when swapping back into a term that became more expensive", async () => {
+    await prisma.term.update({ where: { id: firstId }, data: { priceCzk: 1500 } })
+    try {
+      const options = await fetch(url("/change-options"), { headers: { Cookie: cookie } })
+      expect(options.status).toBe(200)
+      expect(await options.json()).toContainEqual(
+        expect.objectContaining({
+          id: firstId,
+          selected: false,
+          priceCzk: 1000,
+          owedAfterChangeCzk: 0,
+        }),
+      )
+      const impact = await preview([firstId])
+      expect(impact.status).toBe(200)
+      expect(await impact.json()).toMatchObject({
+        newPriceCzk: 1000,
+        amountToPayCzk: 0,
+        added: [{ termId: firstId, priceCzk: 1000, paidCzk: 1000, toPayCzk: 0 }],
+        removed: [{ termId: secondId }],
+      })
+      expect((await change([firstId])).status).toBe(200)
+      expect(
+        await prisma.applicationTerm.findFirstOrThrow({
+          where: { applicationId, termId: firstId },
+          include: { payments: true },
+        }),
+      ).toMatchObject({ status: "CONFIRMED", priceCzk: 1000, payments: [{ amountCzk: 1000 }] })
+    } finally {
+      await prisma.term.update({ where: { id: firstId }, data: { priceCzk: 1000 } })
+    }
     expect((await change([secondId])).status).toBe(200)
   })
 
@@ -309,6 +335,54 @@ describe("organizer changes the terms of an application (integration)", () => {
     expect(allEmailsTo(target.email)).toHaveLength(1)
   })
 
+  it("includes only the added term and its payment details in the change email", async () => {
+    const target = await addOnlyFixture()
+    const existing = await prisma.term.create({
+      data: {
+        ...term(7, 700, 2, "2027-07-22"),
+        eventId,
+        name: "Existing term with unpaid balance",
+      },
+    })
+    await prisma.applicationTerm.create({
+      data: {
+        applicationId: target.id,
+        organizationId,
+        termId: existing.id,
+        status: "CONFIRMED",
+        priceCzk: existing.priceCzk,
+      },
+    })
+    const repository = new TermStatusRepository(
+      prisma,
+      new NotificationsRepository(prisma),
+      new PrismaEmailJobRepository(prisma),
+    )
+
+    // The console mailer logs links only, so render the message returned by the real write.
+    const message = await repository.changeTermsByOrganizer(
+      organizationId,
+      target.id,
+      [secondId],
+      organizerId,
+      false,
+      true,
+    )
+    if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
+    const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
+    const { prelude } = await prerender(createElement(ApplicationChange, props))
+    const html = (await new Response(prelude).text()).replace(/[\u00a0\u202f]/g, " ")
+
+    expect(html).toContain(">T2</")
+    expect(html).toContain(">CZK 2,000</")
+    expect(html).toContain(`>${variableSymbol(target.number, 2)}</`)
+    expect(html).not.toContain(existing.name)
+    expect(html).not.toContain(">CZK 700</")
+    expect(html).not.toContain(">CZK 2,700</")
+    expect(html).not.toContain(variableSymbol(target.number, existing.number))
+    expect(html).not.toContain(variableSymbol(target.number))
+  })
+
   it("keeps existing terms and requires confirmation for a full term", async () => {
     const target = await addOnlyFixture()
     expect((await add(target.id, secondId)).status).toBe(200)
@@ -350,7 +424,7 @@ describe("organizer changes the terms of an application (integration)", () => {
     })
     const options = (await optionsResponse.json()) as { id: string; canAdd: boolean }[]
     expect(options.find((row) => row.id === open.id)?.canAdd).toBe(true)
-    expect(options.find((row) => row.id === ended.id)?.canAdd).toBe(false)
+    expect(options.some((row) => row.id === ended.id)).toBe(false)
     expect(options.some((row) => row.id === cancelled.id)).toBe(false)
 
     for (const unavailable of [ended, cancelled]) {
