@@ -318,9 +318,10 @@ describe("accommodation by term", () => {
       const { user } = renderRooms("t1", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
       const button = await screen.findByRole("button", { name: "Print overview" })
-      // The button sits in the bar with the switcher, hidden from the paper.
-      expect(button.parentElement).toContainElement(screen.getByRole("radiogroup"))
-      expect(button.parentElement).toHaveClass("print:hidden")
+      // The button ends the toolbar row with the switcher (F6), hidden from the paper.
+      const row = button.closest(".lg\\:flex-row")
+      expect(row).toContainElement(screen.getByRole("radiogroup"))
+      expect(button.closest(".print\\:hidden")).not.toBeNull()
       // Both views carry the one print sheet of the term.
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
       await user.click(button)
@@ -336,11 +337,13 @@ describe("accommodation by term", () => {
     delete byTerm.t3
   })
 
-  it("stacks the bar on a phone: the print button takes the whole width (360 px)", async () => {
+  it("stacks the bar on a phone: the print button stays right-aligned in sight (360 px)", async () => {
     renderRooms("t1", "overview")
-    expect(await screen.findByRole("button", { name: "Print overview" })).toHaveClass(
-      "max-sm:w-full",
-    )
+    const print = await screen.findByRole("button", { name: "Print overview" })
+    // No primary action here, so the secondary is not hidden in a „⋯“ menu.
+    expect(print).not.toHaveClass("w-full")
+    expect(print.parentElement).not.toHaveClass("max-lg:hidden")
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     // The view segment is one row that scrolls sideways instead of wrapping.
     expect(screen.getByRole("radiogroup")).toHaveClass("w-max", "flex-nowrap")
     expect(screen.getByRole("radiogroup").parentElement).toHaveClass("overflow-x-auto")

@@ -29,6 +29,7 @@
     "error": "Přihlášky se nepodařilo načíst",
     "female": "žena",
     "filters": "Filtry",
+    "filtersCount": "Filtry ({{count}})",
     "filtersImmediate": "Změny filtrů se projeví okamžitě.",
     "hideTerms": "Zobrazit méně",
     "hint": "Filtry lze kombinovat: termín, stav přihlášky v termínu a platba. Nezaplaceno = dluh větší než 0 Kč. Jedna přihláška může mít více termínů s různým stavem. Dluh je součet za celou přihlášku; náhradník za daný termín nic neplatí.",
