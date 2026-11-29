@@ -228,6 +228,7 @@ describe("TermStatuses", () => {
                     startsOn: "2027-07-19",
                     endsOn: "2027-07-25",
                     selected: false,
+                    canAdd: true,
                   },
                 ])
               : new Promise<never>(() => undefined),
