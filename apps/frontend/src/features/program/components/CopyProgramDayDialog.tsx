@@ -114,16 +114,16 @@ export function CopyProgramDayDialog({
             returnFocus.focus()
           }
         }}
-        className="gap-4 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:shadow-none sm:top-[calc(var(--dialog-viewport-top,0px)+min(4.5rem,8dvh))] sm:max-w-[35rem] sm:translate-y-0"
+        className="gap-4 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:shadow-none sm:top-[calc(var(--dialog-viewport-top,0px)+min(4.5rem,8dvh))] sm:max-w-[35rem] sm:translate-y-0 sm:gap-5 max-sm:[&_[data-slot=dialog-close]]:top-11"
       >
         <div
           aria-hidden="true"
           className="mx-auto h-1 w-10 rounded-full bg-border sm:hidden"
         />
-        <DialogHeader>
-          <DialogTitle>{t("copyDay.title")}</DialogTitle>
+        <DialogHeader className="min-h-11 justify-center">
+          <DialogTitle className="max-sm:text-xl">{t("copyDay.title")}</DialogTitle>
         </DialogHeader>
-        <dl className="space-y-2 rounded-lg bg-accent p-4">
+        <dl className="space-y-2 rounded-lg bg-wash px-4 py-3">
           <dt className="text-sm text-muted-foreground">{t("copyDay.source")}</dt>
           <dd>{sourceLabel}</dd>
         </dl>
