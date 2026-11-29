@@ -89,6 +89,12 @@ const terms: AccommodationTerm[] = ["t1", "t2"].map((id, i) => ({
 
 function respond(path: string): object {
   const termId = /terms\/([^/]+)\//.exec(path)?.[1] ?? "t1"
+  if (path.endsWith("/rooms/nightly-occupancy")) {
+    return {
+      beds: roomCount * 2,
+      nights: [{ startsOn: "2027-07-12", endsOn: "2027-07-13", occupied: 1 }],
+    }
+  }
   if (path.endsWith("room-assignments")) {
     return {
       eventId: "e1",
@@ -383,6 +389,17 @@ describe("expand and collapse all beds (#698)", () => {
     await user.click(beds(2))
     await user.click(button("Collapse all"))
     expect(beds(2)).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("hides bulk expansion in the nightly view after loading rooms in assignment", async () => {
+    roomCount = 2
+    const { user } = renderAt("/rooms?termId=t1")
+    await screen.findByRole("table")
+    expect(button("Expand all")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("radio", { name: "By night" }))
+    await screen.findByRole("region", { name: "Nightly occupancy" })
+    expect(screen.queryByRole("button", { name: /^(Expand|Collapse) all$/ })).not.toBeInTheDocument()
   })
 
   it("starts collapsed in another term and view and expands assignment rooms across pages", async () => {

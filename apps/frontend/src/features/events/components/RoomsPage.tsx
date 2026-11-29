@@ -136,7 +136,9 @@ export function RoomsPage({
       : roomIds
   const isAnyBedListOpen = expandableRoomIds.some((id) => beds.openIds.has(id))
   const canToggleBeds =
-    view !== "requests" && expandableRoomIds.length > 0 && proposal?.termId !== selected?.id
+    (view === "assignment" || view === "overview") &&
+    expandableRoomIds.length > 0 &&
+    proposal?.termId !== selected?.id
   const toggleBeds = (roomId: string) =>
     setBeds(({ key, openIds }) => {
       const next = new Set(openIds)
