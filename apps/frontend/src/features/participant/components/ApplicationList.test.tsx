@@ -380,7 +380,9 @@ describe("ApplicationList", () => {
     ])
     renderList()
 
-    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/due-first")
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/due-first",
+    )
     await user.click(screen.getByRole("button", { name: "Show more (2)" }))
     expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
       "/participant/applications/due-first",
@@ -401,7 +403,9 @@ describe("ApplicationList", () => {
 
     expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/running")
     await user.click(screen.getByRole("tab", { name: "Past" }))
-    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/ended-last")
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/ended-last",
+    )
     await user.click(screen.getByRole("button", { name: "Show more (1)" }))
     expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
       "/participant/applications/ended-last",
