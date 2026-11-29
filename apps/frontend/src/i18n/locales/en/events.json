@@ -81,7 +81,6 @@
     "manual": "Manual",
     "manualHint": "You evaluate each application and decide who moves off the waiting list.",
     "manualInfo": "You decide on every application: confirm it, add it to the substitutes or reject it.",
-    "overviewLabel": "Evaluation mode",
     "save": "Save mode",
     "saveFailed": "Could not save the change",
     "saved": "Evaluation mode saved.",
