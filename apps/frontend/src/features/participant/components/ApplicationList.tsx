@@ -273,7 +273,8 @@ function ListSkeleton() {
 function PaymentReminders({ applications }: { applications: MyApplication[] }) {
   const { t } = useTranslation("participant")
   const [isExpanded, setExpanded] = useState(false)
-  const today = todayIsoInAppZone()
+  const now = new Date()
+  const today = todayIsoInAppZone(now)
 
   const reminders = applications.flatMap((application) => {
     const task = paymentTask(application)
@@ -290,15 +291,20 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
       }
     }
 
-    return [{ application, task, nextDate, lastEnd }]
+    const deadline = task.deadline === null ? null : Date.parse(task.deadline)
+    const isOverdue = deadline !== null && deadline <= now.getTime()
+    return [{ application, task, nextDate, lastEnd, deadline, isOverdue }]
   })
-  // A current or upcoming debt comes first. Keep past and undated reminders available.
-  reminders.sort(
-    (a, b) =>
-      Number(!a.nextDate) - Number(!b.nextDate) ||
+  reminders.sort((a, b) => {
+    return (
+      Number(b.isOverdue) - Number(a.isOverdue) ||
+      Number(a.nextDate === undefined) - Number(b.nextDate === undefined) ||
       (a.nextDate ?? "").localeCompare(b.nextDate ?? "") ||
-      (b.lastEnd ?? "").localeCompare(a.lastEnd ?? ""),
-  )
+      (a.nextDate === undefined ? (b.lastEnd ?? "").localeCompare(a.lastEnd ?? "") : 0) ||
+      Number(a.deadline === null) - Number(b.deadline === null) ||
+      (a.deadline ?? 0) - (b.deadline ?? 0)
+    )
+  })
 
   const [first, ...more] = reminders
   if (!first) return null
