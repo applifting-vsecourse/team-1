@@ -11,14 +11,17 @@ import { GripVertical, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ActiveCorners } from "@/components/atoms/ActiveCorners"
+import { DateTile } from "@/components/atoms/DateTile"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 import type { ProgramBlock } from "@/features/program/api/program"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
-import { calendarDays, formatDayHeader, timeRange } from "@/features/program/lib/days"
+import { calendarDays, formatDay, formatDayHeader, timeRange } from "@/features/program/lib/days"
 
 import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
+import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
 
 const DAY_MIN_WIDTH = 150
@@ -39,22 +42,24 @@ type CalendarProps = {
   copyHighlight?: { date: string; id?: string } | null
   onMove?: (block: ProgramBlock) => void
   isSaving?: boolean
+  onCopyDay?: CopyDayAction
 }
 
 export function ProgramCalendar({
   onDayChange,
-  day,
+  shownDay,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void; day?: string | null }) {
+}: CalendarProps & { onDayChange?: (day: string) => void; shownDay?: string }) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
   return isCompact ? (
     <ProgramDayAgenda
       term={props.term}
       onSelect={props.onSelect}
-      selectedDay={day ?? selectedDay}
+      selectedDay={shownDay ?? selectedDay}
       onAction={props.onAction}
       highlightedId={props.copyHighlight?.id}
+      onCopyDay={props.onCopyDay}
       onDayChange={(day) => {
         setSelectedDay(day)
         onDayChange?.(day)
@@ -77,6 +82,7 @@ function ProgramTimeline({
   onMove,
   copyHighlight,
   isSaving = false,
+  onCopyDay,
 }: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
@@ -127,14 +133,38 @@ function ProgramTimeline({
           {days.map((day) => {
             const header = formatDayHeader(day)
             return (
-              <h2
+              <div
                 key={day}
                 data-highlighted={copyHighlight?.date === day}
-                className="flex min-h-12 items-center gap-2 border-l px-3 text-sm data-[highlighted=true]:bg-primary/20"
+                className="flex min-h-12 items-center gap-2 border-l px-2 text-sm data-[highlighted=true]:bg-wash"
               >
-                <span className="font-medium">{header.weekday}</span>
-                <span className="text-muted-foreground">{header.date}</span>
-              </h2>
+                {onCopyDay && (
+                  <DateTile
+                    date={day}
+                    className="my-1 w-10"
+                  />
+                )}
+                <h2 className="flex items-center gap-2">
+                  <span
+                    className="font-medium"
+                    aria-hidden={onCopyDay ? true : undefined}
+                  >
+                    {header.weekday}
+                  </span>
+                  {onCopyDay ? (
+                    <span className="sr-only">{formatDay(day)}</span>
+                  ) : (
+                    <span className="text-muted-foreground">{header.date}</span>
+                  )}
+                </h2>
+                {onCopyDay && day >= term.startsOn && day <= term.endsOn && (
+                  <ProgramDayMenu
+                    day={day}
+                    canCopy={term.blocks.some((block) => block.date === day)}
+                    onCopy={onCopyDay}
+                  />
+                )}
+              </div>
             )
           })}
         </div>
@@ -280,7 +310,11 @@ function CalendarBlock({
       ref={setNodeRef}
       data-moving={isSource}
       data-highlighted={isHighlighted}
-      className="group/block @container/block relative col-start-1 my-px flex min-h-11 min-w-0 flex-col rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[highlighted=true]:bg-primary/20 data-[moving=true]:opacity-40"
+      className={cn(
+        "group/block @container/block relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
+        onAction ? "bg-wash" : "bg-accent",
+        isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
+      )}
       style={{
         gridRow,
         marginLeft: `calc(${String((column * 100) / columns)}% + 2px)`,
@@ -294,34 +328,16 @@ function CalendarBlock({
           if (event.pointerType === "mouse") listeners?.onPointerDown?.(event)
         }}
         aria-label={t("info", { name: block.name })}
-        className="absolute inset-0 size-full rounded-checkbox p-0 focus-visible:-outline-offset-2"
+        className="absolute inset-0 size-full rounded-checkbox p-0 hover:bg-foreground/5 focus-visible:-outline-offset-2"
         onClick={() => {
           onSelect(block)
         }}
       />
-      {onMoveKeyDown && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          disabled={isSaving}
-          data-program-move={block.id}
-          aria-label={t("move.label", { name: block.name })}
-          aria-pressed={isSource}
-          onKeyDown={(event) => onMoveKeyDown(event, block)}
-          className="absolute right-11 bottom-0 z-10 cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing @max-[88px]/block:top-0 @max-[88px]/block:right-0"
-        >
-          <GripVertical
-            aria-hidden
-            className="size-4"
-          />
-        </Button>
-      )}
       <div
-        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "@max-[88px]/block:min-h-11 @max-[88px]/block:pr-10" : ""}`}
+        className={cn(
+          "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
+          (onAction || onMoveKeyDown) && minutes < 60 && "@min-[112px]/block:pr-16",
+        )}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
           {block.name}
@@ -337,12 +353,38 @@ function CalendarBlock({
           </span>
         ) : null}
       </div>
-      {onAction && (
-        <div className="relative z-10 mt-auto ml-auto min-h-11 w-fit group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
-          <ProgramBlockMenu
-            block={block}
-            onAction={onAction}
-          />
+      {(onMoveKeyDown || onAction) && (
+        <div className="pointer-events-none absolute right-0 bottom-0 z-10 flex max-w-full items-center *:pointer-events-auto">
+          {onMoveKeyDown && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              ref={setActivatorNodeRef}
+              {...attributes}
+              {...listeners}
+              disabled={isSaving}
+              data-program-move={block.id}
+              aria-label={t("move.label", { name: block.name })}
+              aria-pressed={isSource}
+              onKeyDown={(event) => onMoveKeyDown(event, block)}
+              className="min-w-0 shrink cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing"
+            >
+              <GripVertical
+                aria-hidden
+                className="size-4"
+              />
+            </Button>
+          )}
+          {onAction && (
+            <div className="w-8 min-w-0 shrink group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
+              <ProgramBlockMenu
+                block={block}
+                onAction={onAction}
+                compact
+              />
+            </div>
+          )}
         </div>
       )}
     </article>

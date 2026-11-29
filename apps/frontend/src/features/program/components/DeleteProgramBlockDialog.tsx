@@ -23,10 +23,12 @@ export function DeleteProgramBlockDialog({
   eventId,
   block,
   onClose,
+  onCloseAutoFocus,
 }: {
   eventId: string
   block: ProgramBlock
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation("program")
   const client = useQueryClient()
@@ -45,7 +47,7 @@ export function DeleteProgramBlockDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent className="gap-4 p-6 sm:max-w-140">
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="gap-4 p-6 sm:max-w-140">
         <DialogHeader>
           <DialogTitle className="text-lg tracking-tight">{t("deleteTitle")}</DialogTitle>
           <DialogDescription>

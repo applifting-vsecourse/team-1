@@ -2,6 +2,7 @@ import { useId } from "react"
 import { MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { DateTile } from "@/components/atoms/DateTile"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -11,10 +12,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+import { cn } from "@/lib/utils"
+
 import type { ProgramBlock } from "@/features/program/api/program"
 import { calendarDays, formatDay, resolveDay, timeRange } from "@/features/program/lib/days"
 
 import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
+import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 
 // Figma v2: M14 (23266-93029) and M16 (23270-27504), adapted to a single-day agenda for #663.
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23266-93029
@@ -25,6 +29,7 @@ export function ProgramDayAgenda({
   selectedDay,
   highlightedId,
   onDayChange,
+  onCopyDay,
 }: {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
@@ -32,6 +37,7 @@ export function ProgramDayAgenda({
   highlightedId?: string
   selectedDay: string
   onDayChange: (day: string) => void
+  onCopyDay?: CopyDayAction
 }) {
   const { t } = useTranslation("program")
   const dayField = useId()
@@ -70,18 +76,40 @@ export function ProgramDayAgenda({
           </SelectContent>
         </Select>
       </div>
+      {onCopyDay && (
+        <div className="flex items-center gap-3">
+          <DateTile date={day} />
+          <div>
+            <h2 className="font-semibold">{formatDay(day)}</h2>
+            <p className="text-sm text-muted-foreground">
+              {t("copyDay.blockCount", { count: blocks.length })}
+            </p>
+          </div>
+          {day >= term.startsOn && day <= term.endsOn && (
+            <ProgramDayMenu
+              day={day}
+              canCopy={blocks.length > 0}
+              onCopy={onCopyDay}
+            />
+          )}
+        </div>
+      )}
       {blocks.length ? (
         <ul className="min-w-0 space-y-2">
           {blocks.map((block) => (
             <li
               key={block.id}
               data-highlighted={block.id === highlightedId}
-              className="flex items-center gap-1 rounded-checkbox border-l-4 border-l-primary bg-accent data-[highlighted=true]:bg-primary/20"
+              className={cn(
+                "flex items-center gap-1 rounded-checkbox border-l-4 border-l-primary",
+                onAction ? "bg-wash" : "bg-accent",
+                block.id === highlightedId && "bg-accent ring-1 ring-primary ring-inset",
+              )}
             >
               <button
                 type="button"
                 aria-label={`${t("info", { name: block.name })} · ${timeRange(block)}${block.place ? ` · ${block.place}` : ""}`}
-                className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-checkbox px-3 py-2 text-left text-sm text-accent-foreground transition-colors outline-none hover:bg-accent/80 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+                className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-checkbox px-3 py-2 text-left text-sm text-accent-foreground transition-colors outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
                 onClick={() => onSelect(block)}
               >
                 <span className="text-xs text-muted-foreground tabular-nums">

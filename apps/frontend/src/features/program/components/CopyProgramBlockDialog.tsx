@@ -39,6 +39,7 @@ export function CopyProgramBlockDialog({
   source,
   terms,
   onClose,
+  onCloseAutoFocus,
   onCopied,
 }: {
   eventId: string
@@ -46,6 +47,7 @@ export function CopyProgramBlockDialog({
   source: TermProgram
   terms: TermProgram[]
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onCopied: (termId: string, day: string) => Promise<void>
 }) {
   const { t } = useTranslation("program")
@@ -78,7 +80,7 @@ export function CopyProgramBlockDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}
         aria-describedby={undefined}
         closeButtonDisabled={mutation.isPending}
         className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:gap-4 max-sm:rounded-b-none sm:top-20 sm:max-h-[calc(100dvh-6rem)] sm:max-w-140 sm:translate-y-0 max-sm:[&>[data-slot=dialog-close]]:top-10"

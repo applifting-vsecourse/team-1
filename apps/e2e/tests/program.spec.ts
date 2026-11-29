@@ -105,10 +105,51 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
 
+test("organizer copies a day and the participant sees its blocks on the destination day at 360 px", async ({
+  page,
+}) => {
+  const source = "Tuesday, 06/07/2027"
+  const target = "Saturday, 10/07/2027"
+  const name = `Orienteering ${Date.now()}`
+
+  await signIn(page, "organizer", ORGANIZER)
+  await openEventList(page)
+  await page.getByRole("link", { name: camp }).click()
+  await page
+    .getByRole("navigation", { name: "Event sections" })
+    .getByRole("link", { name: "Program", exact: true })
+    .click()
+  await page.setViewportSize({ width: 360, height: 800 })
+  const day = page.getByRole("combobox", { name: "Day", exact: true })
+  await chooseDay(page, day, source)
+  await addBlock(page, { name, start: "08:30", end: "09:30" })
+
+  await page.getByRole("button", { name: `Actions for ${source}` }).click()
+  await page.getByRole("menuitem", { name: "Copy day" }).click()
+  const dialog = page.getByRole("dialog", { name: "Copy day program" })
+  await chooseDay(page, dialog.getByRole("combobox", { name: "Target day" }), "Sat 10 Jul 2027")
+  await dialog.getByRole("button", { name: "Copy", exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(day).toHaveText(target)
+  const block = page.getByRole("button", { name: `Show details of ${name} · 08:30–09:30` })
+  await expect(block).toBeVisible()
+
+  await signOut(page, ORGANIZER)
+  await expect(page).toHaveURL(/\/$/)
+  await signIn(page, "participant", PARTICIPANT)
+  await page.getByRole("region", { name: camp }).getByRole("link").first().click()
+  await page.getByRole("link", { name: "Program", exact: true }).click()
+  for (const date of [source, target]) {
+    await chooseDay(page, day, date)
+    await expect(block).toBeVisible()
+  }
+})
+
 test("organizer copies a block to another term and day without changing the source", async ({
   page,
 }) => {
   const name = `Workshop ${Date.now()}`
+  const actions = page.getByRole("button", { name: `Actions for ${name}`, exact: true })
   await signIn(page, "organizer", ORGANIZER)
   await openEventList(page)
   await page.getByRole("link", { name: camp }).click()
@@ -125,15 +166,35 @@ test("organizer copies a block to another term and day without changing the sour
   await create.getByLabel("Description").fill("Bring a notebook")
   await create.getByRole("button", { name: "Add block" }).click()
   await expect(create).toBeHidden()
-  await page.getByRole("button", { name: `Actions for ${name}`, exact: true }).click()
+  for (const [item, title] of [
+    ["Edit block", "Edit block"],
+    ["Copy block", "Copy block"],
+    ["Delete block", "Delete block?"],
+  ]) {
+    await actions.press("Enter")
+    await page.getByRole("menuitem", { name: item }).press("Enter")
+    const dialog = page.getByRole("dialog", { name: title })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await expect(actions).toBeFocused()
+  }
+
+  await actions.click()
   await page.getByRole("menuitem", { name: "Copy block" }).click()
   const copy = page.getByRole("dialog", { name: "Copy block" })
   await expect(copy.getByRole("alert")).toContainText(name)
   const submit = copy.getByRole("button", { name: "Copy", exact: true })
   await submit.click()
   await expect(copy).toBeHidden()
-  const actions = page.getByRole("button", { name: `Actions for ${name}`, exact: true })
   await expect(actions).toHaveCount(2)
+  const copies = page.getByRole("article").filter({ has: actions })
+  const highlighted = copies.and(page.locator('[data-highlighted="true"]'))
+  await expect(highlighted).toHaveCount(1)
+  const originalColor = await copies
+    .and(page.locator('[data-highlighted="false"]'))
+    .evaluate((block) => getComputedStyle(block).backgroundColor)
+  await expect(highlighted).not.toHaveCSS("background-color", originalColor)
   await actions.first().click()
   await page.getByRole("menuitem", { name: "Copy block" }).click()
   await copy.getByRole("combobox", { name: "Target term" }).click()
@@ -144,9 +205,16 @@ test("organizer copies a block to another term and day without changing the sour
   const date = targetDay.split(", ").at(-1)!
   await submit.click()
   await expect(copy).toBeHidden()
+  await expect(page.getByRole("combobox", { name: "Term", exact: true })).toBeFocused()
 
   await page.setViewportSize({ width: 360, height: 800 })
   await expect(page.getByRole("combobox", { name: "Day", exact: true })).toContainText(date)
+  const copyRow = page.getByRole("listitem").filter({ has: actions })
+  await expect(copyRow).toHaveAttribute("data-highlighted", "true")
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Edit block" }).click()
+  await page.keyboard.press("Escape")
+  await expect(actions).toBeFocused()
   await page.getByRole("button", { name: `Show details of ${name} · 10:00–11:00 · Hall` }).click()
   const detail = page.getByRole("dialog", { name })
   await expect(detail.getByText("Bring a notebook")).toBeVisible()

@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -12,41 +13,63 @@ import {
 import type { ProgramBlock } from "@/features/program/api/program"
 
 export type BlockAction = "edit" | "copy" | "delete"
-export type OnBlockAction = (action: BlockAction, block: ProgramBlock) => void
+export type OnBlockAction = (
+  action: BlockAction,
+  block: ProgramBlock,
+  trigger: HTMLButtonElement,
+) => void
 
 // Figma: Menu bloku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-5979
 export function ProgramBlockMenu({
   block,
   onAction,
+  compact = false,
 }: {
   block: ProgramBlock
   onAction: OnBlockAction
+  compact?: boolean
 }) {
   const { t } = useTranslation("program")
+  const trigger = useRef<HTMLButtonElement>(null)
+  const isOpeningDialog = useRef(false)
+
+  const select = (action: BlockAction) => {
+    if (!trigger.current) return
+    isOpeningDialog.current = true
+    onAction(action, block, trigger.current)
+  }
+
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={trigger}
+          type="button"
           variant="ghost"
-          size="icon-lg"
+          size={compact ? "icon-sm" : "icon-lg"}
+          className={compact ? "w-full rounded-checkbox focus-visible:-outline-offset-2" : undefined}
           aria-label={t("blockCopy.actions", { name: block.name })}
         >
-          <Ellipsis />
+          <Ellipsis aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-50 [&_[role=menuitem]]:min-h-10"
+        onCloseAutoFocus={(event) => {
+          if (isOpeningDialog.current) event.preventDefault()
+          isOpeningDialog.current = false
+        }}
       >
-        <DropdownMenuItem onSelect={() => onAction("edit", block)}>
+        <DropdownMenuItem onSelect={() => select("edit")}>
           {t("editTitle")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction("copy", block)}>
+        <DropdownMenuItem onSelect={() => select("copy")}>
           {t("blockCopy.title")}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
-          onSelect={() => onAction("delete", block)}
+          onSelect={() => select("delete")}
         >
           {t("delete")}
         </DropdownMenuItem>

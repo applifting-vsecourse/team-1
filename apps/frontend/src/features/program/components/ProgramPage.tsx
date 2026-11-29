@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Copy } from "lucide-react"
@@ -32,6 +32,7 @@ import {
   type ProgramCopyResult,
 } from "@/features/program/api/program"
 import { CopyProgramBlockDialog } from "@/features/program/components/CopyProgramBlockDialog"
+import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog"
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
@@ -40,12 +41,14 @@ import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
 
-type Editor = { block?: ProgramBlock; date: string }
+type BlockActionTarget = { block: ProgramBlock; trigger?: HTMLButtonElement }
+type Editor = { block?: ProgramBlock; date: string; trigger?: HTMLButtonElement }
 
 // The program of an event, term by term: pick a term, see its days with blocks by time, add / edit
 // in a dialog, delete after a confirmation. Each term has its own program.
 // Figma v2: US-66 O35 Program termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23263-91745 (360 px: M14 23266-93029)
 // Figma v2: O35a Prázdný program · node-id=23263-92161 (360 px: M14a 23266-93325); O35b Akce bez termínů · node-id=23263-92538 (M14b 23266-93636)
+// Figma v2: Program dne zkopírován · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27773-126276 (360 px: 27775-9321)
 // Figma v2: Program zkopírován / nahrazen · node-id=24910-18756 / 24910-18343
 export function ProgramPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("program")
@@ -54,9 +57,12 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [agendaDay, setAgendaDay] = useState<string | null>(null)
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
-  const [deleting, setDeleting] = useState<ProgramBlock | null>(null)
+  const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
   const [copyHighlight, setCopyHighlight] = useState<{ date: string; id?: string } | null>(null)
-  const [copyingBlock, setCopyingBlock] = useState<ProgramBlock | null>(null)
+  const [copyingBlock, setCopyingBlock] = useState<BlockActionTarget | null>(null)
+  const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
+    null,
+  )
   const [isCopying, setIsCopying] = useState(false)
   // The copy result is a snapshot; `blockIds` are the blocks the copy created, so the overlaps are
   // recomputed from the current blocks after every change. `null` when the program could not be
@@ -67,6 +73,17 @@ export function ProgramPage({ eventId }: { eventId: string }) {
     blockIds: ReadonlySet<string> | null
   } | null>(null)
   const queryClient = useQueryClient()
+  const termSelector = useRef<HTMLButtonElement>(null)
+
+  const returnFocusToBlockMenu = (trigger?: HTMLButtonElement) =>
+    trigger
+      ? (event: Event) => {
+          event.preventDefault()
+          const target = trigger.isConnected ? trigger : termSelector.current
+          target?.focus({ preventScroll: true })
+        }
+      : undefined
+
   // The copy result describes the program as it was right after the copy, so the organizer's next
   // action in the program (another term, a block, adding, another copy) dismisses it.
   const dismissCopied = () => {
@@ -158,6 +175,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
             }}
           >
             <SelectTrigger
+              ref={termSelector}
               id="program-term"
               className="w-full bg-card sm:w-80"
             >
@@ -268,17 +286,25 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ) : null}
       <ProgramCalendar
         key={term.termId}
+        shownDay={resolveDay(term, agendaDay)}
+        onCopyDay={
+          terms.length > 1 || term.startsOn !== term.endsOn
+            ? (date, trigger) => {
+                dismissCopied()
+                setSourceDay({ date, trigger })
+              }
+            : undefined
+        }
         copyHighlight={copyHighlight}
-        day={agendaDay}
         onDayChange={(day) => {
           setCopyHighlight(null)
           setAgendaDay(day)
         }}
-        onAction={(action, block) => {
+        onAction={(action, block, trigger) => {
           dismissCopied()
-          if (action === "copy") setCopyingBlock(block)
-          if (action === "edit") setEditor({ block, date: block.date })
-          if (action === "delete") setDeleting(block)
+          if (action === "copy") setCopyingBlock({ block, trigger })
+          if (action === "edit") setEditor({ block, date: block.date, trigger })
+          if (action === "delete") setDeleting({ block, trigger })
         }}
         onMove={(block) => {
           const handle = document.activeElement
@@ -301,14 +327,33 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           setViewing(block)
         }}
       />
+      {sourceDay && (
+        <CopyProgramDayDialog
+          eventId={eventId}
+          source={term}
+          sourceDate={sourceDay.date}
+          terms={terms}
+          returnFocus={sourceDay.trigger}
+          onClose={() => setSourceDay(null)}
+          onCopied={(targetId, day) => {
+            setSourceDay(null)
+            setTermId(targetId)
+            setAgendaDay(day)
+            void queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            notify.success(t("copyDay.done"))
+          }}
+        />
+      )}
       {copyingBlock && (
         <CopyProgramBlockDialog
           eventId={eventId}
           source={term}
           terms={terms}
-          block={copyingBlock}
+          block={copyingBlock.block}
+          onCloseAutoFocus={returnFocusToBlockMenu(copyingBlock.trigger)}
           onClose={() => setCopyingBlock(null)}
           onCopied={async (targetId, date) => {
+            const { block } = copyingBlock
             const before = new Set(
               terms.find((item) => item.termId === targetId)?.blocks.map((block) => block.id),
             )
@@ -322,11 +367,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
               (item) =>
                 !before.has(item.id) &&
                 item.date === date &&
-                item.name === copyingBlock.name &&
-                item.startTime === copyingBlock.startTime &&
-                item.endTime === copyingBlock.endTime &&
-                item.place === copyingBlock.place &&
-                item.description === copyingBlock.description,
+                item.name === block.name &&
+                item.startTime === block.startTime &&
+                item.endTime === block.endTime &&
+                item.place === block.place &&
+                item.description === block.description,
             )
             setCopyHighlight({ date, id: matches?.length === 1 ? matches[0]?.id : undefined })
             setTermId(targetId)
@@ -374,7 +419,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
             setViewing(null)
           }}
           onDelete={() => {
-            setDeleting(viewing)
+            setDeleting({ block: viewing })
             setViewing(null)
           }}
           onClose={() => {
@@ -389,6 +434,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           term={term}
           block={editor.block}
           defaultDate={editor.date}
+          onCloseAutoFocus={returnFocusToBlockMenu(editor.trigger)}
           onClose={() => {
             setEditor(null)
           }}
@@ -397,7 +443,8 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       {deleting ? (
         <DeleteProgramBlockDialog
           eventId={eventId}
-          block={deleting}
+          block={deleting.block}
+          onCloseAutoFocus={returnFocusToBlockMenu(deleting.trigger)}
           onClose={() => {
             setDeleting(null)
           }}

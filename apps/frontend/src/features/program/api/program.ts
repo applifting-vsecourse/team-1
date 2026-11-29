@@ -117,3 +117,20 @@ export async function copyProgram(
       .json(),
   )
 }
+
+export async function copyProgramDay(
+  eventId: string,
+  termId: string,
+  input: {
+    sourceTermId: string
+    sourceDate: string
+    targetDate: string
+    strategy: ProgramCopyStrategy
+  },
+): Promise<ProgramCopyResult> {
+  return copyResultSchema.parse(
+    await api
+      .post(`${base(eventId)}/terms/${encodeURIComponent(termId)}/copy-day`, { json: input })
+      .json(),
+  )
+}

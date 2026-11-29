@@ -317,6 +317,17 @@ describe("SubmissionStatus", () => {
     expect(screen.queryByText("123456789/0800")).not.toBeInTheDocument()
   })
 
+  it.each(["CONFIRMED", "WAITLISTED"] as const)(
+    "offers only the way back to the application, no catalog button, when %s (#751)",
+    async (status) => {
+      await renderStatus(data({ applications: [jana(status)] }))
+
+      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "/participant/login",
+      ])
+    },
+  )
+
   // Centred like the empty, error and system pages (the user's wish); the summary stays a table.
   it("centres the hero, the state blocks and the account block, not the summary", async () => {
     await renderStatus(data())
