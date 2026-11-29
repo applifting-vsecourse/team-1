@@ -42,15 +42,15 @@ const target: TermProgram = {
   blocks: [],
 }
 
-function open() {
+function open(sourceTerm = source) {
   const onCopied = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CopyProgramDayDialog
         eventId="event"
-        source={source}
+        source={sourceTerm}
         sourceDate={startsOn}
-        terms={[source, target]}
+        terms={[sourceTerm, target]}
         returnFocus={document.createElement("button")}
         onClose={vi.fn()}
         onCopied={onCopied}
@@ -88,6 +88,15 @@ describe("CopyProgramDayDialog", () => {
       },
     })
     await vi.waitFor(() => expect(onCopied).toHaveBeenCalledWith("first", "2027-07-13"))
+  })
+
+  it("includes each overlapping pair in the source only once", async () => {
+    const { dialog } = open({
+      ...source,
+      blocks: [...source.blocks, { ...sample, id: "internal", date: startsOn, name: "Briefing" }],
+    })
+    await userEvent.click(dialog.getByRole("radio", { name: "Replace the existing program" }))
+    expect(dialog.getByRole("alert")).toHaveTextContent("1 time overlap")
   })
 
   it("lets the organizer choose an empty day of another term", async () => {

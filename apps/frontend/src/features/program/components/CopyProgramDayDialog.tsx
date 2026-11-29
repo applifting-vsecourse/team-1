@@ -32,7 +32,7 @@ import {
   type ProgramCopyStrategy,
   type TermProgram,
 } from "@/features/program/api/program"
-import { overlapping } from "@/features/program/lib/calendar"
+import { overlapping, trackedOverlaps } from "@/features/program/lib/calendar"
 import { daysOfTerm, formatDayHeader } from "@/features/program/lib/days"
 
 const shortDate = (day: string) => `${formatDayHeader(day).weekday} ${formatDate(day)}`
@@ -76,8 +76,9 @@ export function CopyProgramDayDialog({
       ? 0
       : sourceBlocks.filter((block) => overlapping(existing, { ...block, date: day }).length > 0)
           .length
-  const overlapsSource = sourceBlocks.filter(
-    (block) => overlapping(sourceBlocks, block, block.id).length > 0,
+  const overlapsSource = trackedOverlaps(
+    sourceBlocks,
+    new Set(sourceBlocks.map((block) => block.id)),
   ).length
   const mutation = useMutation({
     mutationFn: (destination: { termId: string; day: string }) =>
