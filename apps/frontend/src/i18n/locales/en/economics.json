@@ -1,0 +1,42 @@
+{
+  "add": "Add item",
+  "calculation": {
+    "FIXED": "Fixed amount"
+  },
+  "columns": {
+    "calculation": "Calculation",
+    "forecast": "In the result",
+    "item": "Item",
+    "plan": "Plan"
+  },
+  "dialog": {
+    "added": "Item added",
+    "amountInvalid": "Enter the amount in whole crowns, 0 or more.",
+    "amountLabel": "Amount (CZK) *",
+    "amountTooHigh": "Enter an amount of at most 100,000,000 CZK.",
+    "cancel": "Cancel",
+    "categoryLabel": "Category *",
+    "categoryPlaceholder": "Choose a category",
+    "categoryRequired": "Choose a category.",
+    "nameLabel": "Name *",
+    "namePlaceholder": "E.g. Venue rental",
+    "nameRequired": "Enter a name.",
+    "requiredNote": "* Required fields.",
+    "submitting": "Adding…",
+    "title": "Add item"
+  },
+  "empty": {
+    "message": "Record the planned costs of the event, such as rent or transport.",
+    "title": "No costs yet"
+  },
+  "itemCount": "Items: {{total}}",
+  "loadFailed": "The costs could not be loaded.",
+  "loading": "Loading…",
+  "planOf": "Plan: {{amount}}",
+  "title": "Costs",
+  "total": "Total",
+  "views": {
+    "costs": "Costs",
+    "label": "Economics views"
+  }
+}

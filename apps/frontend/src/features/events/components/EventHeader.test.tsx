@@ -98,6 +98,7 @@ describe("EventHeader sections", () => {
       "Overview",
       "Applications",
       "Payments",
+      "Economics",
       "Capacity",
       "Meals",
       "Accommodation",
@@ -108,9 +109,10 @@ describe("EventHeader sections", () => {
       "Settings",
     ])
     expect(items[0]).toHaveAttribute("aria-current", "page")
-    expect(items[3]).toHaveAttribute("href", "/organizer/events/e1/capacity")
+    expect(items[3]).toHaveAttribute("href", "/organizer/events/e1/economics/costs")
+    expect(items[4]).toHaveAttribute("href", "/organizer/events/e1/capacity")
 
-    await userEvent.click(items[3]!)
+    await userEvent.click(items[4]!)
     expect(await screen.findByRole("button", { name: "Capacity" })).toBeVisible()
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
