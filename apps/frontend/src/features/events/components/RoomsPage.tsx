@@ -9,7 +9,7 @@ import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
@@ -17,6 +17,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -184,6 +185,10 @@ export function RoomsPage({
   // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
   // A new view only has to be added to the tabs; it gets the print button without more work.
   const canPrint = view !== "requests"
+  // F6: the room actions of Rozřazování belong in the section toolbar, not in the card header.
+  const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
+  const canCopyRooms = canEditRooms && terms.length > 1
+  const isPrintDisabled = view !== "nightly" && roomIds.length === 0
   const viewBar = (
     <div className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -215,6 +220,43 @@ export function RoomsPage({
         {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
         {canToggleBeds || canPrint ? (
           <SectionActions
+            primary={
+              canEditRooms ? (
+                <Button
+                  size="lg"
+                  onClick={() => setEditor("new")}
+                >
+                  {t("rooms.add")}
+                </Button>
+              ) : undefined
+            }
+            menu={
+              <>
+                {canPrint ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    disabled={isPrintDisabled}
+                    onSelect={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </DropdownMenuItem>
+                ) : null}
+                {canCopyRooms ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setIsBulk(true)}
+                >
+                  {t("rooms.bulk.open")}
+                </DropdownMenuItem>
+              </>
+            }
             secondary={
               <>
                 {canToggleBeds ? (
@@ -238,10 +280,28 @@ export function RoomsPage({
                   <Button
                     variant="outline"
                     size="lg"
-                    disabled={view !== "nightly" && roomIds.length === 0}
+                    disabled={isPrintDisabled}
                     onClick={() => window.print()}
                   >
                     {t("roomOverview.print")}
+                  </Button>
+                ) : null}
+                {canCopyRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </Button>
+                ) : null}
+                {canEditRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsBulk(true)}
+                  >
+                    {t("rooms.bulk.open")}
                   </Button>
                 ) : null}
               </>
@@ -517,32 +577,6 @@ export function RoomsPage({
                       >
                         {t("rooms.showTerms")}
                       </Link>
-                    </Button>
-                    {terms.length > 1 ? (
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="max-sm:w-full"
-                        onClick={() => setIsCopying(true)}
-                      >
-                        {t("rooms.copy.open")}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="max-sm:w-full"
-                      onClick={() => setIsBulk(true)}
-                    >
-                      {t("rooms.bulk.open")}
-                    </Button>
-                    <Button
-                      size="lg"
-                      className="max-sm:w-full"
-                      variant="outline"
-                      onClick={() => setEditor("new")}
-                    >
-                      {t("rooms.add")}
                     </Button>
                   </div>
                 </CardHeader>

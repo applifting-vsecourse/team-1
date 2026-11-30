@@ -1,0 +1,12 @@
+import { createFileRoute } from "@tanstack/react-router"
+
+import { CostsPage } from "@/features/economics/components/CostsPage"
+
+export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/costs")({
+  component: EventCostsPage,
+})
+
+function EventCostsPage() {
+  const { eventId } = Route.useParams()
+  return <CostsPage eventId={eventId} />
+}
