@@ -25,14 +25,13 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 const INVALID_ITEM =
   "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED or COST_ITEM_AMOUNT_INVALID"
-const NO_ITEM = "NOT_FOUND: the event has no such item."
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-items")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
-@ApiResponse({ status: 403, description: "Unknown or foreign event or category." })
+@ApiResponse({ status: 403, description: "Unknown or foreign event, category or item." })
 export class OrganizerCostItemsController {
   constructor(private readonly items: CostItemsService) {}
 
@@ -65,7 +64,6 @@ export class OrganizerCostItemsController {
   @ApiOperation({ summary: "Change a planned cost item (US-815)" })
   @ApiResponse({ status: 200, type: CostItemIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_ITEM })
-  @ApiResponse({ status: 404, description: NO_ITEM })
   update(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -79,7 +77,6 @@ export class OrganizerCostItemsController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a planned cost item for good (US-815)" })
   @ApiResponse({ status: 204 })
-  @ApiResponse({ status: 404, description: NO_ITEM })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,

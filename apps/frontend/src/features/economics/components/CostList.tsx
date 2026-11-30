@@ -100,6 +100,7 @@ export function CostList({
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
+                          data-cost-item={item.id}
                           variant="ghost"
                           size="icon"
                           // The wash stays while the menu is open.
@@ -212,7 +213,10 @@ function CostCard({
         open={isOpen}
         onOpenChange={setIsOpen}
       >
-        <CollapsibleTrigger className="group flex w-full flex-col gap-2 px-4 py-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+        <CollapsibleTrigger
+          data-cost-item={item.id}
+          className="group flex w-full flex-col gap-2 px-4 py-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+        >
           <span className="flex w-full items-center gap-2">
             <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
               {item.name}

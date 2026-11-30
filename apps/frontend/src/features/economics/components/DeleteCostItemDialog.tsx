@@ -20,10 +20,12 @@ export function DeleteCostItemDialog({
   eventId,
   item,
   onClose,
+  onCloseAutoFocus,
 }: {
   eventId: string
   item: ListedCostItem
   onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation("economics")
   const client = useQueryClient()
@@ -51,7 +53,10 @@ export function DeleteCostItemDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent className="gap-4 sm:max-w-120">
+      <DialogContent
+        className="gap-4 sm:max-w-120"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogTitle className="text-xl/7">{t("delete.title")}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
           {t("delete.description", { name: item.name })}

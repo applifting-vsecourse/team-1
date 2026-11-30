@@ -58,11 +58,13 @@ export function CostItemDialog({
   item,
   onDelete,
   onClose,
+  onCloseAutoFocus,
 }: {
   eventId: string
   item?: ListedCostItem
   onDelete?: () => void
   onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
@@ -122,6 +124,7 @@ export function CostItemDialog({
         // Only the edit dialog has a description: the name of the item.
         {...(item ? {} : { "aria-describedby": undefined })}
         className="gap-4 sm:max-w-120"
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="text-xl/7">{t(item ? "edit.title" : "dialog.title")}</DialogTitle>
         {item ? (

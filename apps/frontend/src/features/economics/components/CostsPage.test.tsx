@@ -414,7 +414,7 @@ describe("CostsPage · changing an item", () => {
   it("keeps the edit dialog with the translated error when the API refuses", async () => {
     renderPage({
       overview: answering(filled),
-      change: () => Promise.resolve(json({ code: "NOT_FOUND" }, 404)),
+      change: () => Promise.resolve(json({ code: "FORBIDDEN" }, 403)),
     })
     const { user, dialog } = await openEdit()
     await user.click(dialog.getByRole("button", { name: "Save" }))
@@ -488,6 +488,62 @@ describe("CostsPage · changing an item", () => {
 
     expect(await dialog.findByRole("alert")).not.toBeEmptyDOMElement()
     expect(dialog.getByRole("button", { name: "Delete" })).toBeEnabled()
+  })
+
+  it.each([
+    ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    [
+      "Cancel",
+      async (user: ReturnType<typeof userEvent.setup>) =>
+        user.click(screen.getByRole("button", { name: "Cancel" })),
+    ],
+  ])("returns the focus to the row menu after %s", async (_, leave) => {
+    renderPage({ overview: answering(filled) })
+    const { user } = await openDelete()
+    await leave(user)
+
+    const menu = within(screen.getByRole("table")).getByRole("button", {
+      name: "More actions: Bus",
+    })
+    await waitFor(() => expect(menu).toHaveFocus())
+  })
+
+  it("moves the focus to „Add item“ when the row is gone", async () => {
+    let isDeleted = false
+    renderPage({
+      overview: () => Promise.resolve(json(isDeleted ? empty : filled)),
+      change: () => {
+        isDeleted = true
+        return Promise.resolve(new Response(null, { status: 204 }))
+      },
+    })
+    const { user, dialog } = await openDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    await screen.findByRole("heading", { name: "No costs yet" })
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add item" })).toHaveFocus())
+  })
+
+  it("says the list may be out of date when it cannot be reloaded after a change", async () => {
+    let reloads: "fail" | "work" = "work"
+    const fetch = renderPage({
+      overview: () =>
+        Promise.resolve(reloads === "fail" ? json({ code: "INTERNAL" }, 500) : json(filled)),
+      change: () => {
+        reloads = "fail"
+        return Promise.resolve(new Response(null, { status: 204 }))
+      },
+    })
+    const { user, dialog } = await openDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The costs could not be loaded.")
+    expect(screen.getByRole("table")).toBeInTheDocument()
+    reloads = "work"
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+    expect(writes(fetch)).toHaveLength(1)
   })
 
   it("speaks Czech with the copy of the design", async () => {
