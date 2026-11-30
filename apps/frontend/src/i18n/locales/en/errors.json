@@ -18,6 +18,7 @@
   "COST_ITEM_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
   "COST_ITEM_CATEGORY_REQUIRED": "Choose a category.",
   "COST_ITEM_NAME_REQUIRED": "Enter a name.",
+  "COST_ITEM_QUANTITY_INVALID": "Enter the quantity as a whole number, 0 or more.",
   "EMAIL_DELIVERY_FAILED": "The verification e-mail could not be sent. Try again later.",
   "EMAIL_TAKEN": "This e-mail is already taken.",
   "EMAIL_VERIFICATION_BYPASS_DISABLED": "Skipping e-mail verification is not available here.",

@@ -6,7 +6,9 @@
   },
   "add": "Přidat položku",
   "calculation": {
-    "FIXED": "Pevná částka"
+    "FIXED": "Pevná částka",
+    "PER_COUNT": "Cena × počet",
+    "PER_PARTICIPANT": "Cena × účastníci"
   },
   "columns": {
     "calculation": "Výpočet",
@@ -32,9 +34,18 @@
     "nameLabel": "Název *",
     "namePlaceholder": "Např. Pronájem areálu",
     "nameRequired": "Vyplňte název.",
+    "participantPriceLabel": "Cena za účastníka (Kč) *",
+    "participantsNote": "Počítá potvrzené a archivované přihlášky v termínu ve všech termínech.",
+    "participantsResult_few": "× {{count}} potvrzené účasti = {{amount}}",
+    "participantsResult_many": "× {{count}} potvrzených účastí = {{amount}}",
+    "participantsResult_one": "× {{count}} potvrzená účast = {{amount}}",
+    "participantsResult_other": "× {{count}} potvrzených účastí = {{amount}}",
+    "quantityInvalid": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
+    "quantityLabel": "Počet *",
     "requiredNote": "* Povinné údaje.",
     "submitting": "Přidávám…",
-    "title": "Přidat položku"
+    "title": "Přidat položku",
+    "unitPriceLabel": "Cena za jednotku (Kč) *"
   },
   "edit": {
     "delete": "Smazat položku",

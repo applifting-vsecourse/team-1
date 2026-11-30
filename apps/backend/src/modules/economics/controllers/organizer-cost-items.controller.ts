@@ -24,7 +24,8 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 const INVALID_ITEM =
-  "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED or COST_ITEM_AMOUNT_INVALID"
+  "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED, COST_ITEM_AMOUNT_INVALID, " +
+  "COST_ITEM_AMOUNT_TOO_HIGH, COST_ITEM_QUANTITY_INVALID or VALIDATION_FAILED"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-items")
@@ -49,7 +50,7 @@ export class OrganizerCostItemsController {
   }
 
   @Post()
-  @ApiOperation({ summary: "Add a planned cost item with a fixed amount (US-814)" })
+  @ApiOperation({ summary: "Add a planned cost item (US-814, US-816, US-817)" })
   @ApiResponse({ status: 201, type: CostItemIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_ITEM })
   create(

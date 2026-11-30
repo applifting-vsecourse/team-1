@@ -1,12 +1,13 @@
 import { Locale } from "@/core/email/locale"
 import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
 import {
+  COST_CALCULATIONS,
   CostCalculation,
   CostOverview,
   MAX_COST_AMOUNT_CZK,
 } from "@/modules/economics/domain/cost-item"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsOptional, IsString } from "class-validator"
+import { Allow, IsIn, IsOptional, IsString } from "class-validator"
 
 /**
  * The shape only; the rules are in `checkCostItem`, so every broken one answers
@@ -23,14 +24,29 @@ export class CostItemRequestDto {
   @IsString()
   categoryId?: string
 
+  @ApiProperty({ enum: COST_CALCULATIONS })
+  @IsIn(COST_CALCULATIONS)
+  calculation!: CostCalculation
+
   @ApiProperty({
     example: 45000,
     minimum: 0,
     maximum: MAX_COST_AMOUNT_CZK,
-    description: "Fixed amount in whole CZK",
+    description: "Whole CZK: the amount of a FIXED item, the unit price of a calculated one",
   })
   @Allow()
   amount?: number
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    type: Number,
+    example: 8,
+    minimum: 0,
+    description: "Whole number, required for PER_COUNT; ignored otherwise",
+  })
+  @Allow()
+  quantity?: number | null
 }
 
 export class CostItemIdResponseDto {
@@ -41,9 +57,17 @@ export class CostItemIdResponseDto {
 export class CostItemDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
-  @ApiProperty({ enum: ["FIXED"] }) calculation!: CostCalculation
-  @ApiProperty() amount!: number
-  @ApiProperty() plan!: number
+  @ApiProperty({ enum: COST_CALCULATIONS }) calculation!: CostCalculation
+  @ApiProperty({ description: "The unit price of a calculated item" }) amount!: number
+  @ApiProperty({ nullable: true, type: Number, description: "Only of PER_COUNT" })
+  quantity!: number | null
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: "Only of PER_PARTICIPANT: confirmed and archived applications in terms (D-215)",
+  })
+  participantCount!: number | null
+  @ApiProperty({ description: "Counted on read, not stored" }) plan!: number
   @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
 }
 
@@ -62,22 +86,27 @@ export class CostTotalDto {
 
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
+  @ApiProperty({ description: "Confirmed and archived applications in all terms (D-215)" })
+  participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
   static fromDomain(overview: CostOverview, locale: Locale): CostOverviewResponseDto {
     return {
       itemCount: overview.itemCount,
+      participantCount: overview.participantCount,
       categories: overview.categories.map(({ category, forecast, items }) => ({
         id: category.id,
         defaultKey: category.defaultKey,
         name: costCategoryName(category, locale),
         forecast,
-        items: items.map(({ id, name, calculation, amount, plan, forecast }) => ({
+        items: items.map(({ id, name, calculation, amount, quantity, plan, forecast }) => ({
           id,
           name,
           calculation,
           amount,
+          quantity,
+          participantCount: calculation === "PER_PARTICIPANT" ? overview.participantCount : null,
           plan,
           forecast,
         })),

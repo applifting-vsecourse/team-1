@@ -21,11 +21,12 @@ export class CostItemsService {
 
   async overview(user: Identity, eventId: string): Promise<CostOverview> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items] = await Promise.all([
+    const [categories, items, participantCount] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
+      this.items.countParticipations(eventId, organizationId),
     ])
-    return costOverview(categories, items)
+    return costOverview(categories, items, participantCount)
   }
 
   async create(

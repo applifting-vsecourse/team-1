@@ -1,5 +1,9 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { CostItem, CostItemInput } from "@/modules/economics/domain/cost-item"
+import {
+  CostItem,
+  CostItemInput,
+  COUNTED_PARTICIPATION_STATUSES,
+} from "@/modules/economics/domain/cost-item"
 import { Injectable } from "@nestjs/common"
 
 @Injectable()
@@ -9,8 +13,26 @@ export class CostItemsRepository {
   findByEvent(eventId: string, organizationId: string): Promise<CostItem[]> {
     return this.prisma.costItem.findMany({
       where: { eventId, organizationId },
-      select: { id: true, categoryId: true, name: true, calculation: true, amount: true },
+      select: {
+        id: true,
+        categoryId: true,
+        name: true,
+        calculation: true,
+        amount: true,
+        quantity: true,
+      },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    })
+  }
+
+  /** Applications in a term that count (D-215): one per term, over all terms of the event. */
+  countParticipations(eventId: string, organizationId: string): Promise<number> {
+    return this.prisma.applicationTerm.count({
+      where: {
+        organizationId,
+        status: { in: [...COUNTED_PARTICIPATION_STATUSES] },
+        application: { eventId },
+      },
     })
   }
 

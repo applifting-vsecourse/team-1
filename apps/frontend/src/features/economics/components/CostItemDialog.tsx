@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
@@ -38,20 +38,37 @@ import { notify } from "@/lib/notify"
 import { cn } from "@/lib/utils"
 
 import {
+  COST_CALCULATIONS,
   costCategoriesQueryOptions,
   costKeys,
   createCostItem,
   updateCostItem,
+  type CostCalculation,
   type CostItemInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
+import { CostCalculationResult } from "@/features/economics/components/CostCalculationResult"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
-type Values = { name: string; categoryId: string; amount: string }
+type Values = {
+  name: string
+  categoryId: string
+  calculation: CostCalculation
+  amount: string
+  quantity: string
+}
 
-// A cost item with a fixed amount, new or being changed (`item`); N4 and N5 add the other
-// calculations to the same choice.
+const PRICE_LABELS = {
+  FIXED: "dialog.amountLabel",
+  PER_PARTICIPANT: "dialog.participantPriceLabel",
+  PER_COUNT: "dialog.unitPriceLabel",
+} as const
+
+// A cost item, new or being changed (`item`). Switching the calculation keeps what was typed;
+// only „price × quantity“ sends the quantity.
 // Figma (Design system v2): #814 Dialog · Přidat položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48363 (360 px: node-id=27774-48479); chyby a odesílání 27774-48583 / 27774-48758
+// Figma (Design system v2): #816 Dialog · Cena × účastníci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49316 (360 px: node-id=27774-49435)
+// Figma (Design system v2): #817 Dialog · Cena × počet · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49542 (360 px: node-id=27774-49665)
 // Figma (Design system v2): #815 Dialog · Upravit položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48918 (360 px: node-id=27774-49039)
 export function CostItemDialog({
   eventId,
@@ -73,25 +90,32 @@ export function CostItemDialog({
   // The chosen category of an edited item is an option before the list of categories arrives.
   const options =
     categories.data ?? (item ? [{ id: item.categoryId, name: item.categoryName }] : [])
-  const schema = z.object({
-    name: z.string().trim().min(1, t("dialog.nameRequired")),
-    categoryId: z.string().min(1, t("dialog.categoryRequired")),
-    amount: z
-      .string()
-      .refine((text) => parseAmount(text, language) !== null, t("dialog.amountInvalid"))
-      .refine(
+  const wholeNumber = (message: string) =>
+    z.string().refine((text) => parseAmount(text, language) !== null, message)
+  const schemaFor = (calculation: CostCalculation) =>
+    z.object({
+      name: z.string().trim().min(1, t("dialog.nameRequired")),
+      categoryId: z.string().min(1, t("dialog.categoryRequired")),
+      calculation: z.enum(COST_CALCULATIONS),
+      amount: wholeNumber(t("dialog.amountInvalid")).refine(
         (text) => (parseAmount(text, language) ?? 0) <= MAX_AMOUNT_CZK,
         t("dialog.amountTooHigh"),
       ),
-  })
+      // A quantity left in a hidden field is not checked.
+      quantity: calculation === "PER_COUNT" ? wholeNumber(t("dialog.quantityInvalid")) : z.string(),
+    })
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: (values, context, options) =>
+      zodResolver(schemaFor(values.calculation))(values, context, options),
     defaultValues: {
       name: item?.name ?? "",
       categoryId: item?.categoryId ?? "",
+      calculation: item?.calculation ?? "FIXED",
       amount: item ? groupAmount(String(item.amount), language) : "",
+      quantity: item?.quantity == null ? "" : groupAmount(String(item.quantity), language),
     },
   })
+  const calculation = useWatch({ control: form.control, name: "calculation" })
   const mutation = useMutation({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
@@ -102,8 +126,10 @@ export function CostItemDialog({
     try {
       await mutation.mutateAsync({
         ...values,
-        // The schema let only a readable amount through.
+        // The schema let only readable numbers through.
         amount: parseAmount(values.amount, language)!,
+        quantity:
+          values.calculation === "PER_COUNT" ? parseAmount(values.quantity, language) : null,
       })
     } catch {
       return
@@ -200,55 +226,101 @@ export function CostItemDialog({
                   </FormItem>
                 )}
               />
-              <div className="flex flex-col gap-2">
-                <Label
-                  id="cost-item-calculation"
-                  className="leading-5"
-                >
-                  {t("columns.calculation")}
-                </Label>
-                <RadioGroup
-                  value="FIXED"
-                  aria-labelledby="cost-item-calculation"
-                >
-                  <div className="flex items-center gap-3">
-                    <RadioGroupItem
-                      value="FIXED"
-                      id="cost-item-fixed"
-                      className="size-5"
-                    />
-                    <Label
-                      htmlFor="cost-item-fixed"
-                      className="text-base font-normal"
-                    >
-                      {t("calculation.FIXED")}
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
               <FormField
                 control={form.control}
-                name="amount"
+                name="calculation"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("dialog.amountLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        onBlur={() => {
-                          field.onChange(groupAmount(field.value, language))
-                          field.onBlur()
-                        }}
-                        aria-required
-                        autoComplete="off"
-                        inputMode="numeric"
-                        placeholder="0"
-                        className="h-12"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div className="flex flex-col gap-2">
+                    <Label
+                      id="cost-item-calculation"
+                      className="leading-5"
+                    >
+                      {t("columns.calculation")}
+                    </Label>
+                    <RadioGroup
+                      ref={field.ref}
+                      name={field.name}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      aria-labelledby="cost-item-calculation"
+                      className="gap-2"
+                    >
+                      {COST_CALCULATIONS.map((option) => (
+                        <div
+                          key={option}
+                          className="flex items-center gap-3"
+                        >
+                          <RadioGroupItem
+                            value={option}
+                            id={`cost-item-${option}`}
+                            className="size-5"
+                          />
+                          <Label
+                            htmlFor={`cost-item-${option}`}
+                            className="text-base font-normal"
+                          >
+                            {t(`calculation.${option}`)}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </div>
                 )}
+              />
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-3">
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem className="w-full sm:flex-1">
+                      <FormLabel>{t(PRICE_LABELS[calculation])}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          onBlur={() => {
+                            field.onChange(groupAmount(field.value, language))
+                            field.onBlur()
+                          }}
+                          aria-required
+                          autoComplete="off"
+                          inputMode="numeric"
+                          placeholder="0"
+                          className="h-12"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {calculation === "PER_COUNT" ? (
+                  <FormField
+                    control={form.control}
+                    name="quantity"
+                    render={({ field }) => (
+                      <FormItem className="w-full sm:flex-1">
+                        <FormLabel>{t("dialog.quantityLabel")}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            onBlur={() => {
+                              field.onChange(groupAmount(field.value, language))
+                              field.onBlur()
+                            }}
+                            aria-required
+                            autoComplete="off"
+                            inputMode="numeric"
+                            className="h-12"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
+              </div>
+              <CostCalculationResult
+                eventId={eventId}
+                control={form.control}
               />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>

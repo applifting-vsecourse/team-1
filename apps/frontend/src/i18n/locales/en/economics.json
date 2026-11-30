@@ -6,7 +6,9 @@
   },
   "add": "Add item",
   "calculation": {
-    "FIXED": "Fixed amount"
+    "FIXED": "Fixed amount",
+    "PER_COUNT": "Price × quantity",
+    "PER_PARTICIPANT": "Price × participants"
   },
   "columns": {
     "calculation": "Calculation",
@@ -32,9 +34,18 @@
     "nameLabel": "Name *",
     "namePlaceholder": "E.g. Venue rental",
     "nameRequired": "Enter a name.",
+    "participantPriceLabel": "Price per participant (CZK) *",
+    "participantsNote": "Counts confirmed and archived applications in a term across all terms.",
+    "participantsResult_few": "× {{count}} confirmed participations = {{amount}}",
+    "participantsResult_many": "× {{count}} confirmed participations = {{amount}}",
+    "participantsResult_one": "× {{count}} confirmed participation = {{amount}}",
+    "participantsResult_other": "× {{count}} confirmed participations = {{amount}}",
+    "quantityInvalid": "Enter the quantity as a whole number, 0 or more.",
+    "quantityLabel": "Quantity *",
     "requiredNote": "* Required fields.",
     "submitting": "Adding…",
-    "title": "Add item"
+    "title": "Add item",
+    "unitPriceLabel": "Price per unit (CZK) *"
   },
   "edit": {
     "delete": "Delete item",
