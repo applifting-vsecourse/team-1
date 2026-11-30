@@ -58,6 +58,7 @@
     "applications": "Přihlášky",
     "board": "Nástěnka",
     "capacity": "Kapacita",
+    "economics": "Ekonomika",
     "meals": "Stravování",
     "overview": "Přehled",
     "payments": "Platby",
@@ -131,6 +132,8 @@
   },
   "publicHeader": {
     "catalog": "Katalog akcí",
+    "myApplications": "Moje přihlášky",
+    "myEvents": "Moje akce",
     "organizers": "Pro organizátory",
     "signIn": "Přihlásit se"
   },

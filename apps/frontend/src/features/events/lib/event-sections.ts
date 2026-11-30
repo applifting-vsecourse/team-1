@@ -4,6 +4,7 @@ import {
   Bus,
   CalendarClock,
   CalendarDays,
+  ChartColumn,
   ClipboardList,
   Gauge,
   LayoutGrid,
@@ -20,6 +21,7 @@ const SECTION_ROUTES = {
   overview: ROUTES.organizer.event,
   applications: ROUTES.organizer.eventApplications,
   payments: ROUTES.organizer.eventPayments,
+  economics: ROUTES.organizer.eventCosts,
   capacity: ROUTES.organizer.eventCapacity,
   meals: ROUTES.organizer.eventMeals,
   rooms: ROUTES.organizer.eventRooms,
@@ -57,6 +59,7 @@ export const EVENT_SECTION_GROUPS: EventSection[][] = [
     section("overview", LayoutGrid, true),
     section("applications", ClipboardList),
     section("payments", Wallet),
+    section("economics", ChartColumn),
   ],
   [
     section("capacity", Gauge),
