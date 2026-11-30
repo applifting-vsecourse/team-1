@@ -49,7 +49,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
         {isEmpty || hasFailed ? null : (
           <Button
             size="lg"
-            className="max-md:w-full"
+            className="text-base font-semibold max-md:w-full"
             onClick={open}
           >
             {t("add")}
