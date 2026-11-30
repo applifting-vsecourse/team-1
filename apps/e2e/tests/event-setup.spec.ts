@@ -92,12 +92,15 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await dialog.getByRole("button", { name: "Assign", exact: true }).tap()
       const originalRoom = roomCard(page, LAST_FREE_ROOM)
       await originalRoom.getByRole("button", { name: /^Participants · / }).tap()
-      await page.getByRole("button", { name: "Collapse all" }).tap()
+      const moreActions = page.getByRole("button", { name: "More actions" })
+      await moreActions.tap()
+      await page.getByRole("menuitem", { name: "Collapse all" }).tap()
       await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toHaveAttribute(
         "aria-expanded",
         "false",
       )
-      await page.getByRole("button", { name: "Expand all" }).tap()
+      await moreActions.tap()
+      await page.getByRole("menuitem", { name: "Expand all" }).tap()
       await expect(
         originalRoom.getByRole("button", { name: "Actions for " + person }),
       ).toBeVisible()

@@ -142,6 +142,11 @@ export function RoomsPage({
     (view === "assignment" || view === "overview") &&
     expandableRoomIds.length > 0 &&
     proposal?.termId !== selected?.id
+  const toggleAllBeds = () =>
+    setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
+  const toggleAllBedsLabel = t(
+    isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll",
+  )
   const toggleBeds = (roomId: string) =>
     setBeds(({ key, openIds }) => {
       const next = new Set(openIds)
@@ -228,20 +233,6 @@ export function RoomsPage({
           ))}
         </ViewToggleGroup>
         {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
-        {canToggleBeds ? (
-          <Button
-            variant="outline"
-            size="lg"
-            className="max-sm:w-full"
-            aria-expanded={isAnyBedListOpen}
-            onClick={() =>
-              setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
-            }
-          >
-            {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
-            {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
-          </Button>
-        ) : null}
         {canPrint ? (
           <SectionActions
             primary={
@@ -256,6 +247,14 @@ export function RoomsPage({
             }
             menu={
               <>
+                {canToggleBeds ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={toggleAllBeds}
+                  >
+                    {toggleAllBedsLabel}
+                  </DropdownMenuItem>
+                ) : null}
                 {canPrint ? (
                   <DropdownMenuItem
                     className={sectionMenuItemClassName}
@@ -283,6 +282,21 @@ export function RoomsPage({
             }
             secondary={
               <>
+                {canToggleBeds ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    aria-expanded={isAnyBedListOpen}
+                    onClick={toggleAllBeds}
+                  >
+                    {isAnyBedListOpen ? (
+                      <ChevronsDownUp aria-hidden />
+                    ) : (
+                      <ChevronsUpDown aria-hidden />
+                    )}
+                    {toggleAllBedsLabel}
+                  </Button>
+                ) : null}
                 {canPrint ? (
                   <Button
                     variant="outline"
