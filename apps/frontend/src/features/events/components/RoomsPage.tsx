@@ -238,11 +238,7 @@ export function RoomsPage({
               setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
             }
           >
-            {isAnyBedListOpen ? (
-              <ChevronsDownUp aria-hidden />
-            ) : (
-              <ChevronsUpDown aria-hidden />
-            )}
+            {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
             {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
           </Button>
         ) : null}
