@@ -5,7 +5,6 @@ import {
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
-import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
@@ -33,12 +32,10 @@ function hasWorkingApplicationForm(
   },
   today: Date,
 ): boolean {
-  return (
-    event.terms.some((term) => termAcceptsSelection(term, today, false)) &&
-    isOpenForTerms(
-      event.terms.map((term) => ({ roomCount: term._count.rooms })),
-      event.evaluationModePending,
-    )
+  return isOpenForTerms(
+    event.terms.map(({ startsOn, endsOn, _count }) => ({ startsOn, endsOn, roomCount: _count.rooms })),
+    event.evaluationModePending,
+    today,
   )
 }
 
