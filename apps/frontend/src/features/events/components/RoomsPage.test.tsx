@@ -495,6 +495,21 @@ describe("accommodation by term", () => {
     expect(await screen.findByRole("tooltip", { name: "Delete room" })).toBeVisible()
   })
 
+  // F6: the room actions sit in the section toolbar, Přidat pokoj as its one primary, not in the card header.
+  it("puts the room actions of Rozřazování in the section toolbar", async () => {
+    renderRooms("t1")
+    const table = await screen.findByRole("table")
+    const add = screen.getByRole("button", { name: "Add room" })
+    const card = table.closest<HTMLElement>("[data-slot=card]")!
+    expect(card).not.toContainElement(add)
+    const actions = add.closest<HTMLElement>(".print\\:hidden")!
+    // The primary comes after the secondary actions (F6).
+    const bulk = within(actions).getByRole("button", { name: "Add multiple rooms" })
+    expect(bulk.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(actions).getByRole("button", { name: "Add multiple rooms" })).toBeVisible()
+    expect(within(card).queryByRole("button", { name: "Add multiple rooms" })).toBeNull()
+  })
+
   it("keeps editing and deleting available and opens the room of the term", async () => {
     const { user } = renderRooms("t1")
     const table = await screen.findByRole("table")

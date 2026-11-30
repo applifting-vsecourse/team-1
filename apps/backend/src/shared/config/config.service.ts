@@ -120,6 +120,11 @@ export class Config {
   @Env("EMAIL_QUEUE_INTERVAL_MS", { expose: true, defaultValue: 30_000 })
   readonly emailQueueIntervalMs!: number
 
+  // Staging only (#907): the seed adds the stress data set of #531. Off unless set.
+  @Env("STRESS_DATA_ENABLED", { expose: true, defaultValue: false })
+  @IsBoolean()
+  readonly stressDataEnabled!: boolean
+
   // Staging and demo only (US-115): lets a participant simulate paying a debt. Off unless set.
   @Env("PAYMENT_SIMULATION_ENABLED", { expose: true, defaultValue: false })
   @IsBoolean()
