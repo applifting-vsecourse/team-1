@@ -60,18 +60,14 @@ export function CopyProgramBlockDialog({
   const conflicts = overlapping(target.blocks, { ...block, date })
   const mutation = useMutation({
     mutationFn: () =>
-      createProgramBlock(
-        eventId,
-        target.termId,
-        {
-          date,
-          name: block.name,
-          startTime: block.startTime,
-          endTime: block.endTime,
-          place: block.place ?? "",
-          description: block.description ?? "",
-        },
-      ),
+      createProgramBlock(eventId, target.termId, {
+        date,
+        name: block.name,
+        startTime: block.startTime,
+        endTime: block.endTime,
+        place: block.place ?? "",
+        description: block.description ?? "",
+      }),
     onSuccess: ({ id }) => onCopied(target.termId, date, id),
   })
   return (
