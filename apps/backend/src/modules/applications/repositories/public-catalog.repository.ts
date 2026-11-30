@@ -33,7 +33,11 @@ function hasWorkingApplicationForm(
   today: Date,
 ): boolean {
   return isOpenForTerms(
-    event.terms.map(({ startsOn, endsOn, _count }) => ({ startsOn, endsOn, roomCount: _count.rooms })),
+    event.terms.map(({ startsOn, endsOn, _count }) => ({
+      startsOn,
+      endsOn,
+      roomCount: _count.rooms,
+    })),
     event.evaluationModePending,
     today,
   )
