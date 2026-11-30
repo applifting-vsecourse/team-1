@@ -61,6 +61,10 @@
   --color-status-success-bg: var(--status-success-bg);
   --color-status-warning: var(--status-warning);
   --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-critical: var(--status-critical);
+  --color-status-critical-foreground: var(--status-critical-foreground);
+  --color-status-attention: var(--status-attention);
+  --color-status-attention-foreground: var(--status-attention-foreground);
   --color-status-info: var(--status-info);
   --color-status-info-bg: var(--status-info-bg);
   --color-status-waitlist: var(--status-waitlist);
@@ -162,6 +166,12 @@
   --status-success-bg: #eaf6f0; /* color/status/success-bg */
   --status-warning: #8a4b0e; /* color/status/warning */
   --status-warning-bg: #fff5e6; /* color/status/warning-bg */
+  /* Critical payment states (user decision 2026-11-29): a full fill so „unpaid“ and „overdue“ read as
+     red and „partly paid“ as amber at a glance. White on critical 5.4:1, ink on attention 8.7:1. */
+  --status-critical: #b34640; /* = field-error */
+  --status-critical-foreground: #ffffff;
+  --status-attention: #f5a524;
+  --status-attention-foreground: #031a1e;
   --status-info: #006363; /* color/status/info */
   --status-info-bg: #c3ecdf; /* color/status/info-bg */
   --status-waitlist: #6941a5; /* color/status/waitlist */
@@ -241,6 +251,10 @@
   --status-success-bg: #14382b; /* color/status/success-bg */
   --status-warning: #f6c779; /* color/status/warning */
   --status-warning-bg: #3c2d18; /* color/status/warning-bg */
+  --status-critical: #f84b4b; /* ink on it 5.2:1 */
+  --status-critical-foreground: #031a1e;
+  --status-attention: #f6c779;
+  --status-attention-foreground: #031a1e;
   --status-info: #00bba7; /* color/status/info */
   --status-info-bg: #173f43; /* color/status/info-bg */
   --status-waitlist: #c9aeff; /* color/status/waitlist */
