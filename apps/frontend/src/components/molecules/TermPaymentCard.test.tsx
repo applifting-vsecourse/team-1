@@ -92,6 +92,8 @@ describe("TermPaymentCard", () => {
     )
 
     expect(screen.getByText("Overpayment")).toBeInTheDocument()
+    // Same badge as Přihlášky (DESIGN.md, „Tables and metrics“).
+    expect(screen.getByText("Overpaid")).toHaveClass("bg-status-warning-bg")
     expect(screen.queryByText("Variable symbol")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Overpaid/ })).not.toBeInTheDocument()
   })

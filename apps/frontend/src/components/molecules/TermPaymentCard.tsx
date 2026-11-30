@@ -53,7 +53,7 @@ const badgeVariant = {
   UNPAID: "critical",
   PARTIALLY_PAID: "attention",
   PAID: "success",
-  OVERPAID: "info",
+  OVERPAID: "warning",
 } as const
 
 /**
