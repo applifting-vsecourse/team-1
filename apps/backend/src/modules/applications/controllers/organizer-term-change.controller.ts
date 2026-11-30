@@ -9,7 +9,6 @@ import {
   OrganizerWithdrawalRequestDto,
   OrganizerWithdrawalResponseDto,
 } from "@/modules/applications/controllers/dto/organizer-term-change.dto"
-import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -43,9 +42,7 @@ export class OrganizerTermChangeController {
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
   ): Promise<OrganizerTermOptionDto[]> {
-    const { terms } = await this.statuses.changeOptionsForOrganizer(user, applicationId)
-    const today = todayInPrague(new Date()).toISOString().slice(0, 10)
-    return terms.map((term) => ({ ...term, canAdd: !term.selected && term.endsOn >= today }))
+    return this.statuses.changeOptionsForOrganizer(user, applicationId)
   }
 
   @Get("change-preview")

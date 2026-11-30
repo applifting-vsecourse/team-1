@@ -2,6 +2,7 @@ import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-c
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
   ParticipantChangeOptions,
+  ParticipantTermOption,
   ParticipantTermChangeResult,
 } from "@/modules/applications/domain/participant-term-change"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
@@ -89,11 +90,12 @@ export class TermStatusService {
   async changeOptionsForOrganizer(
     user: Identity,
     applicationId: string,
-  ): Promise<ParticipantChangeOptions> {
+  ): Promise<(ParticipantTermOption & { canAdd: boolean })[]> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const options = await this.repository.organizerChangeOptions(organizationId, applicationId)
     if (!options) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return options
+    // The repository only offers unselected terms that can still be added.
+    return options.terms.map((term) => ({ ...term, canAdd: !term.selected }))
   }
 
   /** What an organizer's change of terms would do, before it is saved (US-33). */
