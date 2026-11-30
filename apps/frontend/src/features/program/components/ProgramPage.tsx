@@ -40,7 +40,7 @@ import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
 
-import type { ProgramRange } from "./useProgramRange"
+import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 
 type Editor = { block?: ProgramBlock; date: string; range?: ProgramRange }
 

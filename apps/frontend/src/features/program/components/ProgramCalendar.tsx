@@ -22,7 +22,7 @@ import { calendarDays, formatDay, formatDayHeader, timeRange } from "@/features/
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
 import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
-import { useProgramRange, type ProgramRange } from "./useProgramRange"
+import { useProgramRange, type ProgramRange } from "@/features/program/hooks/useProgramRange"
 
 const DAY_MIN_WIDTH = 150
 const AGENDA_QUERY = "(width < 48rem)"
