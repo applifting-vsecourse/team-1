@@ -524,11 +524,15 @@ function PaymentEntries({
               <TableHead className="h-12 px-4 md:pl-6">
                 {t("paymentsOverview.participant")}
               </TableHead>
-              <TableHead className="px-4">{t("paymentsOverview.term")}</TableHead>
-              <TableHead className="px-4">{t("paymentsOverview.statusFilter")}</TableHead>
-              <TableHead className="px-4 text-right">{t("paymentsOverview.debt")}</TableHead>
-              <TableHead className="px-4">{t("paymentsOverview.dueAndReminders")}</TableHead>
-              <TableHead className="px-4">
+              <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
+              <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
+              <TableHead className="px-3 text-right xl:px-4">
+                {t("paymentsOverview.debt")}
+              </TableHead>
+              <TableHead className="px-3 whitespace-normal xl:px-4">
+                {t("paymentsOverview.dueAndReminders")}
+              </TableHead>
+              <TableHead className="px-3 xl:px-4">
                 <span className="sr-only">{t("paymentsOverview.detail")}</span>
               </TableHead>
             </TableRow>
@@ -568,7 +572,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (
     <TableRow className="grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0">
-      <TableCell className="p-0 whitespace-normal md:py-4 md:pr-4 md:pl-6">
+      <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
         <span className="text-2xl font-bold md:text-sm md:font-semibold">
           {entry.firstName} {entry.lastName}
         </span>
@@ -581,7 +585,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
         </span>
       </TableCell>
-      <TableCell className="p-0 whitespace-normal md:px-4 md:py-4 md:text-sm md:text-muted-foreground">
+      <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 md:text-sm md:text-muted-foreground xl:px-4">
         {name ? (
           <>
             <span className="md:block">{name}</span>
@@ -592,14 +596,14 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {termDates({ startsOn: entry.startsOn, endsOn: entry.endsOn })}
         </span>
       </TableCell>
-      <TableCell className="flex flex-wrap gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4">
+      <TableCell className="flex flex-wrap gap-2 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 xl:px-4">
         {/* Like the payment badge in Přihlášky: unpaid and overdue a full red, partly paid a full amber. */}
         <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
         {entry.overdue ? (
           <Badge variant="critical">{t("paymentsOverview.statuses.OVERDUE")}</Badge>
         ) : null}
       </TableCell>
-      <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-right md:text-sm">
+      <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 md:text-right md:text-sm xl:px-4">
         {entry.amountOwedCzk >= 0 && (
           <span className="text-sm font-medium text-foreground md:hidden">
             {t("paymentsOverview.toPay")}
@@ -616,7 +620,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           />
         )}
       </TableCell>
-      <TableCell className="flex flex-col gap-4 p-0 whitespace-normal md:table-cell md:px-4 md:py-4 md:text-sm">
+      <TableCell className="flex flex-col gap-4 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 md:text-sm xl:px-4">
         <span>
           <span className="md:hidden">{t("paymentsOverview.dueOn")} </span>
           {formatDate(entry.paymentDueAt)}
@@ -633,12 +637,12 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}
         </span>
       </TableCell>
-      <TableCell className="p-0 md:py-2 md:pr-6 md:pl-4 md:text-right">
+      <TableCell className="p-0 md:py-2 md:pr-6 md:pl-3 md:text-right xl:pl-4">
         <Button
           asChild
           variant="outline"
           size="sm"
-          className="h-auto min-h-8 max-w-full py-1 text-center whitespace-normal max-md:w-full"
+          className="max-md:w-full"
         >
           <Link
             to={ROUTES.organizer.application}
