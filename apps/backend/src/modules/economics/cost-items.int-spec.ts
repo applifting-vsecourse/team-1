@@ -123,7 +123,9 @@ describe("planned cost items (integration)", () => {
     [{ amount: -1 }, "COST_ITEM_AMOUNT_INVALID"],
     [{ amount: 10.5 }, "COST_ITEM_AMOUNT_INVALID"],
     [{ amount: undefined }, "COST_ITEM_AMOUNT_INVALID"],
-    [{ amount: 3_000_000_000 }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: 100_000_001 }, "COST_ITEM_AMOUNT_TOO_HIGH"],
+    [{ amount: 3_000_000_000 }, "COST_ITEM_AMOUNT_TOO_HIGH"],
+    [{ name: "a".repeat(201) }, "VALIDATION_FAILED"],
   ])("rejects %j", async (change, code) => {
     const response = await request(items(), olga, {
       name: "Autobus",

@@ -13,6 +13,7 @@
     "added": "Položka přidána",
     "amountInvalid": "Zadejte částku v celých korunách, 0 nebo vyšší.",
     "amountLabel": "Částka (Kč) *",
+    "amountTooHigh": "Zadejte částku nejvýše 100 000 000 Kč.",
     "cancel": "Zrušit",
     "categoryLabel": "Kategorie *",
     "categoryPlaceholder": "Vyberte kategorii",

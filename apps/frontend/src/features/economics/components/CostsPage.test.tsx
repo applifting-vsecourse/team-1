@@ -120,8 +120,8 @@ describe("CostsPage", () => {
       "Transport",
     ])
     expect(texts(cards.getAllByRole("listitem"))).toEqual([
-      "RentCZK 45,000Plan: CZK 45,000",
-      "BusCZK 12,000Plan: CZK 12,000",
+      "RentCZK 45,000Fixed amount · Plan: CZK 45,000",
+      "BusCZK 12,000Fixed amount · Plan: CZK 12,000",
     ])
     expect(cards.getByText("Plan: CZK 57,000")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:w-full")
@@ -195,6 +195,29 @@ describe("CostsPage", () => {
     expect(
       await form.dialog.findByText("Enter the amount in whole crowns, 0 or more."),
     ).toBeInTheDocument()
+  })
+
+  it("limits the name to 200 characters and the amount to 100 million", async () => {
+    let isSent = false
+    renderPage({
+      overview: answering(empty),
+      create: () => {
+        isSent = true
+        return Promise.resolve(json({ id: "bus" }, 201))
+      },
+    })
+    const form = await openDialog()
+    expect(form.dialog.getByLabelText("Name *")).toHaveAttribute("maxlength", "200")
+    await fill(form)
+    const amount = form.dialog.getByLabelText("Amount (CZK) *")
+    await form.user.clear(amount)
+    await form.user.type(amount, "100000001")
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+
+    expect(
+      await form.dialog.findByText("Enter an amount of at most 100,000,000 CZK."),
+    ).toBeInTheDocument()
+    expect(isSent).toBe(false)
   })
 
   it("stays open and locked while sending, then shows the new item", async () => {

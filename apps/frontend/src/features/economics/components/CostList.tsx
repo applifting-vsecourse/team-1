@@ -113,6 +113,7 @@ export function CostList({ overview }: { overview: CostOverview }) {
                     <span className="font-medium tabular-nums">{formatCzk(item.forecast)}</span>
                   </div>
                   <p className="text-muted-foreground">
+                    {t(`calculation.${item.calculation}`)} ·{" "}
                     {t("planOf", { amount: formatCzk(item.plan) })}
                   </p>
                 </li>

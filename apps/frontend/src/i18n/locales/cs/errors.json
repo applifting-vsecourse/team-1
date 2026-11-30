@@ -15,6 +15,7 @@
   "CHANGE_REQUEST_PENDING": "Pro tuto přihlášku už jedna žádost čeká na schválení.",
   "CHANGE_REQUEST_STALE": "Přihláška se od podání žádosti změnila. Obnovte detail.",
   "COST_ITEM_AMOUNT_INVALID": "Zadejte částku v celých korunách, 0 nebo vyšší.",
+  "COST_ITEM_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
   "COST_ITEM_CATEGORY_REQUIRED": "Vyberte kategorii.",
   "COST_ITEM_NAME_REQUIRED": "Vyplňte název.",
   "EMAIL_DELIVERY_FAILED": "Ověřovací e-mail se nepodařilo odeslat. Zkuste to prosím později.",
