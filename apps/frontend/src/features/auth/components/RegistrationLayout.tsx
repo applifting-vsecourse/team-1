@@ -73,6 +73,7 @@ export function RegistrationLayout({ children, step = "accountStep", isSignedIn 
         ) : undefined
       }
       onLogoClick={isSignedIn ? signOutByLogo : undefined}
+      hasOrganizersLink={!isSignedIn}
       below={step ? <StepDots step={step} /> : undefined}
     >
       {children}
