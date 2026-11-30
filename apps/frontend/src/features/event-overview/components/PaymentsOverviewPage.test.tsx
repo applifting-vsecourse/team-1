@@ -142,6 +142,10 @@ describe("PaymentsOverviewPage", () => {
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
     expect(rowActions()).toHaveLength(3)
+    // A label that wraps in a narrow column (768–1279 px) grows the button instead of spilling out of it.
+    for (const action of rowActions()) {
+      expect(action).toHaveClass("whitespace-normal", "h-auto", "min-h-8")
+    }
     expect(screen.getByRole("link", { name: /Adam Dvořák$/ }).getAttribute("href")).toContain(
       "/organizer/events/e1/applications/a1",
     )

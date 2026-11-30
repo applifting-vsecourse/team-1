@@ -638,7 +638,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           asChild
           variant="outline"
           size="sm"
-          className="max-w-full whitespace-normal max-md:w-full"
+          className="h-auto min-h-8 max-w-full py-1 whitespace-normal max-md:w-full"
         >
           <Link
             to={ROUTES.organizer.application}
