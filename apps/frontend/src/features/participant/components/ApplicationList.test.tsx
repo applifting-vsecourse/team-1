@@ -353,7 +353,7 @@ describe("ApplicationList", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("puts overdue payments first and orders those payments by event date", async () => {
+  it("puts overdue payments first and orders them by the oldest deadline in Upcoming", async () => {
     const user = userEvent.setup()
     respondWith([
       unpaidApplication("next", "2026-11-29", "2026-11-30", "2026-11-28T11:00:00.000Z"),
@@ -362,12 +362,31 @@ describe("ApplicationList", () => {
     ])
     renderList()
 
-    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/overdue")
+    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/last")
     await user.click(screen.getByRole("button", { name: "Show more (2)" }))
     expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
-      "/participant/applications/overdue",
       "/participant/applications/last",
+      "/participant/applications/overdue",
       "/participant/applications/next",
+    ])
+  })
+
+  it("puts the oldest overdue deadline first in Past even when another term ended later", async () => {
+    const user = userEvent.setup()
+    respondWith([
+      unpaidApplication("ended-last", "2026-11-24", "2026-11-27", "2026-11-23T10:00:00.000Z"),
+      unpaidApplication("ended-earlier", "2026-11-20", "2026-11-26", "2026-11-19T10:00:00.000Z"),
+    ])
+    renderList()
+
+    await user.click(await screen.findByRole("tab", { name: "Past" }))
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/ended-earlier",
+    )
+    await user.click(screen.getByRole("button", { name: "Show more (1)" }))
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/ended-earlier",
+      "/participant/applications/ended-last",
     ])
   })
 

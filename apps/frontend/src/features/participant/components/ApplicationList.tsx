@@ -296,13 +296,17 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
     return [{ application, task, nextDate, lastEnd, deadline, isOverdue }]
   })
   reminders.sort((a, b) => {
+    const byDeadline =
+      Number(a.deadline === null) - Number(b.deadline === null) ||
+      (a.deadline ?? 0) - (b.deadline ?? 0)
+
     return (
       Number(b.isOverdue) - Number(a.isOverdue) ||
+      (a.isOverdue ? byDeadline : 0) ||
       Number(a.nextDate === undefined) - Number(b.nextDate === undefined) ||
       (a.nextDate ?? "").localeCompare(b.nextDate ?? "") ||
       (a.nextDate === undefined ? (b.lastEnd ?? "").localeCompare(a.lastEnd ?? "") : 0) ||
-      Number(a.deadline === null) - Number(b.deadline === null) ||
-      (a.deadline ?? 0) - (b.deadline ?? 0)
+      byDeadline
     )
   })
 
