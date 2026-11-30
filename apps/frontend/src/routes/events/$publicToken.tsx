@@ -6,6 +6,7 @@ import { NotFoundPage } from "@/components/pages/NotFoundPage"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 import { HTTPError } from "@/lib/api-client"
 
+import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
 import { catalogEventQueryOptions } from "@/features/catalog/api/catalog"
 import { EventPage } from "@/features/catalog/components/EventPage"
 
@@ -32,6 +33,7 @@ function CatalogEventRoute() {
       <Seo title={event.name} />
       <PublicLayout
         isFullWidth
+        headerAction={<PublicAccountAction />}
         hasFullFooter
         headerContentClassName="max-w-275"
         hasBottomBar
