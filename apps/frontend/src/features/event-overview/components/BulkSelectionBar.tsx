@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 
 // Figma (Design system v2): US-140 Výběr v jednom termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24909-147541 (mobile 24909-147776)
+// Figma (Design system): US-107 Přihlášky · Vybrané přihlášky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15803-15850 (mobile 15803-16041)
 // #872 reduces the existing selection bar to evaluation and rejection.
 export function BulkSelectionBar({
   count,
