@@ -37,10 +37,9 @@ import { DeleteProgramBlockDialog } from "@/features/program/components/DeletePr
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
-
-import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 
 type Editor = { block?: ProgramBlock; date: string; range?: ProgramRange }
 

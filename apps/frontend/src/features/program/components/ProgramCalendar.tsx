@@ -16,13 +16,13 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import type { ProgramBlock } from "@/features/program/api/program"
+import { useProgramRange, type ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
 import { calendarDays, formatDay, formatDayHeader, timeRange } from "@/features/program/lib/days"
 
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
 import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
-import { useProgramRange, type ProgramRange } from "@/features/program/hooks/useProgramRange"
 
 const DAY_MIN_WIDTH = 150
 const AGENDA_QUERY = "(width < 48rem)"
