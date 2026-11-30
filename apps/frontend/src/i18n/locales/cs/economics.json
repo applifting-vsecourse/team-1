@@ -1,4 +1,9 @@
 {
+  "actions": {
+    "delete": "Smazat",
+    "edit": "Upravit",
+    "menu": "Další akce: {{name}}"
+  },
   "add": "Přidat položku",
   "calculation": {
     "FIXED": "Pevná částka"
@@ -8,6 +13,12 @@
     "forecast": "Do výsledku",
     "item": "Položka",
     "plan": "Plán"
+  },
+  "delete": {
+    "confirm": "Smazat",
+    "deleted": "Položka smazána",
+    "description": "Položka {{name}} bude trvale smazána.",
+    "title": "Smazat položku?"
   },
   "dialog": {
     "added": "Položka přidána",
@@ -24,6 +35,12 @@
     "requiredNote": "* Povinné údaje.",
     "submitting": "Přidávám…",
     "title": "Přidat položku"
+  },
+  "edit": {
+    "delete": "Smazat položku",
+    "saved": "Položka uložena",
+    "submit": "Uložit",
+    "title": "Upravit položku"
   },
   "empty": {
     "message": "Zapište plánované náklady akce, třeba pronájem nebo dopravu.",
