@@ -9,7 +9,9 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import {
   Accordion,
@@ -19,14 +21,7 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
 
 import {
@@ -120,7 +115,7 @@ export function TransportList({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-4 md:flex-row md:items-center">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
           aria-label={t("views.label")}
           value={view}
@@ -131,22 +126,11 @@ export function TransportList({ eventId }: { eventId: string }) {
           <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
           <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
         </ViewToggleGroup>
-        <Label
-          className={view === "stay" ? "sr-only" : undefined}
-          htmlFor="transport-term"
-        >
-          {t("termLabel")}
-        </Label>
         <Select
           value={term.termId}
           onValueChange={setTermId}
         >
-          <SelectTrigger
-            id="transport-term"
-            className="w-full bg-card md:w-60"
-          >
-            <SelectValue />
-          </SelectTrigger>
+          <ToolbarSelectTrigger label={t("termLabel")} />
           <SelectContent>
             {terms.map((item) => (
               <SelectItem
@@ -158,6 +142,21 @@ export function TransportList({ eventId }: { eventId: string }) {
             ))}
           </SelectContent>
         </Select>
+        {view === "connections" ? (
+          <SectionActions
+            primary={
+              <Button
+                size="lg"
+                onClick={() => {
+                  setEditor({ kind: "SCHEDULED" })
+                }}
+              >
+                <Plus aria-hidden />
+                {t("add")}
+              </Button>
+            }
+          />
+        ) : null}
       </div>
       {view === "stay" ? (
         <StayChanges
@@ -225,16 +224,6 @@ export function TransportList({ eventId }: { eventId: string }) {
           ) : (
             <EmptyState message={t("empty")} />
           )}
-          <Button
-            size="lg"
-            className="self-start max-sm:w-full"
-            onClick={() => {
-              setEditor({ kind: "SCHEDULED" })
-            }}
-          >
-            <Plus aria-hidden />
-            {t("add")}
-          </Button>
         </section>
       )}
       {editor ? (

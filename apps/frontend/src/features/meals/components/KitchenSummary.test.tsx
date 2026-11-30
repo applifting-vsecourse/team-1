@@ -111,18 +111,22 @@ function expectRow(...cells: string[]) {
 
 async function showByCategory() {
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("combobox", { name: "View" }))
-  await user.click(await screen.findByRole("option", { name: "By category" }))
+  await user.click(await screen.findByRole("radio", { name: "By category" }))
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("KitchenSummary", () => {
+  // F6: the view is a segment in the toolbar row with the actions, the term a prefixed select below it.
   it("starts with the merged table per participant, as drawn", async () => {
     renderPage()
-    expect(await screen.findByRole("combobox", { name: "View" })).toHaveTextContent(
-      "By participant",
-    )
+    const views = await screen.findByRole("radiogroup", { name: "View" })
+    expect(within(views).getByRole("radio", { name: "By participant" })).toBeChecked()
+    expect(
+      within(views)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual(["Edit meal preferences", "By category", "By participant"])
     expect(screen.getByRole("button", { name: "Portions by diet" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
     expect(screen.getByRole("columnheader", { name: "Participant / diet" })).toBeInTheDocument()
@@ -206,7 +210,7 @@ describe("KitchenSummary", () => {
       },
       terms[1]!,
     ])
-    await screen.findByRole("combobox", { name: "View" })
+    await screen.findByRole("radiogroup", { name: "View" })
     const people = within(screen.getByRole("table", { name: "Allergies and other requests" }))
     const firstAdam = within(people.getByRole("row", { name: /Adam Dvořák.*Peanuts/ }))
     expect(firstAdam.getByText("Early dinner")).toBeVisible()

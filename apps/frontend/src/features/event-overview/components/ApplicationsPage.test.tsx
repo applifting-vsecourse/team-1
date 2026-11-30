@@ -195,8 +195,13 @@ describe("ApplicationsPage", () => {
       setup([application])
       const views = await screen.findByRole("radiogroup", { name: "Application views" })
       const add = screen.getByRole("link", { name: "Add application" })
-      expect(views.parentElement).toBe(add.parentElement)
-      expect(views.parentElement).toHaveClass("justify-between")
+      // The segment sits in its sideways scroll strip, which shares the toolbar row with the actions (F6).
+      const strip = views.parentElement!
+      expect(strip).toHaveClass("overflow-x-auto")
+      const actions = add.parentElement!
+      expect(actions).toHaveClass("justify-end", "lg:ml-auto")
+      expect(strip.parentElement).toBe(actions.parentElement)
+      expect(strip.parentElement).toHaveClass("lg:flex-row")
       expect(screen.getByRole("heading", { level: 2, name: "Applications" })).toHaveClass("sr-only")
     })
 
@@ -256,7 +261,7 @@ describe("ApplicationsPage", () => {
   it("applies a mobile selection immediately and keeps it after closing the panel", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Filters · 4" }))
+    await user.click(await screen.findByRole("button", { name: "Filters (4)" }))
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     await user.click(within(dialog).getByRole("combobox", { name: "Status" }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
@@ -288,7 +293,7 @@ describe("ApplicationsPage", () => {
   it("counts active filters and removes individual criteria while preserving the search", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    expect(await screen.findByRole("button", { name: "Filters · 4" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Filters (4)" })).toBeInTheDocument()
     const chips = screen.getByRole("group", { name: "Active filters" })
     await user.click(within(chips).getByRole("button", { name: "Remove filter: Confirmed" }))
     expect(change).toHaveBeenLastCalledWith({
@@ -297,7 +302,7 @@ describe("ApplicationsPage", () => {
       gender: "FEMALE",
       q: "Jana",
     })
-    expect(screen.getByRole("button", { name: "Filters · 3" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument()
     await user.click(within(chips).getByRole("button", { name: "Remove filter: woman" }))
     expect(change).toHaveBeenLastCalledWith({ term: "t1", payment: "UNPAID", q: "Jana" })
     expect(screen.getByRole("searchbox")).toHaveValue("Jana")
@@ -307,7 +312,7 @@ describe("ApplicationsPage", () => {
   it("opens the mobile panel, clears all criteria immediately and restores trigger focus on close", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    const trigger = await screen.findByRole("button", { name: "Filters · 4" })
+    const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     // Status, payment and term, and since US-38 the accommodation.
@@ -319,7 +324,12 @@ describe("ApplicationsPage", () => {
     )
     await user.click(within(dialog).getByRole("button", { name: "Show applications" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(trigger).toHaveTextContent(/^Filters$/)
+    // The icon button next to the search (F6) loses its count pill.
+    expect(trigger).toHaveAccessibleName("Filters")
+    expect(trigger).toHaveTextContent("")
+    // ApplicationFilters is `contents`, so the button lays out in the search's row.
+    expect(trigger.parentElement).toHaveClass("contents")
+    expect(trigger.parentElement!.parentElement).toContainElement(screen.getByRole("searchbox"))
     expect(trigger).toHaveFocus()
     expect(screen.queryByRole("group", { name: "Active filters" })).not.toBeInTheDocument()
     expect(screen.getByRole("searchbox")).toHaveValue("")
@@ -661,7 +671,7 @@ describe("ApplicationsPage", () => {
     it("clears mobile filters while keeping the evaluation view", async () => {
       const change = setup([waiting], false, undefined, null, { status: "TO_EVALUATE", term: "t1" })
       const user = userEvent.setup()
-      await user.click(await screen.findByRole("button", { name: "Filters · 1" }))
+      await user.click(await screen.findByRole("button", { name: "Filters (1)" }))
       const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
       expect(sheet.getByText(/The status is set by the chosen view/)).toBeVisible()
 

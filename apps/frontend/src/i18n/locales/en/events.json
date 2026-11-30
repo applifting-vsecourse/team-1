@@ -81,7 +81,6 @@
     "manual": "Manual",
     "manualHint": "You evaluate each application and decide who moves off the waiting list.",
     "manualInfo": "You decide on every application: confirm it, add it to the substitutes or reject it.",
-    "overviewLabel": "Evaluation mode",
     "save": "Save mode",
     "saveFailed": "Could not save the change",
     "saved": "Evaluation mode saved.",
@@ -137,18 +136,23 @@
     "title": "Individual accommodation requests"
   },
   "list": {
+    "activeFilters": "Applied filters",
     "clearOrganization": "Clear filter",
+    "closeFilters": "Close filters",
     "create": "Create event",
     "created": "The event {{name}} was created.",
     "empty": "There are no events yet.",
     "errorTitle": "Couldn't load the events",
     "eventColumn": "Event",
+    "filters": "Filters",
+    "filtersCount": "Filters ({{count}})",
     "noCapacity": "—",
     "noMatch": "No event matches the search and filters.",
     "occupancy": "Occupancy",
     "occupancyConfirmed": "Beds: {{confirmed}} / {{capacity}}",
     "organizationAll": "All organizations",
     "organizationFilter": "Organization",
+    "removeFilter": "Remove filter {{filter}}",
     "search": "Search event name",
     "searchPlaceholder": "Search event name…",
     "segment": {
@@ -179,6 +183,15 @@
       "submit": "Create event"
     },
     "title": "Create event"
+  },
+  "nightlyOccupancy": {
+    "empty": "Nobody is assigned yet",
+    "hint": "Counts participants assigned to rooms according to their arrival and departure.",
+    "loadFailed": "Could not load nightly occupancy",
+    "night": "Night",
+    "noNights": "This term has no overnight stays",
+    "occupied": "Occupied beds",
+    "title": "Nightly occupancy"
   },
   "overview": {
     "copied": "Link copied to the clipboard",
@@ -235,6 +248,7 @@
     "save": "Save public details",
     "saveFailed": "The public details could not be saved",
     "saved": "Public details are saved.",
+    "savedAwaitingRegistration": "The event will appear in the catalog once registration is working.",
     "savedDirectLink": "The event is not listed in the catalog. Its public page is available via a direct link.",
     "savedPublished": "The event is listed in the catalog. The public event page shows the same details.",
     "savedUnpublished": "The event is not listed in the catalog.",
@@ -271,7 +285,6 @@
     "assign": "Assign",
     "assignAria": "Assign {{name}} to a room",
     "assignDescription": "Choose a room in the term {{term}}.",
-    "assignResult": "After saving, {{name}} will be in {{room}} and disappear from the unassigned.",
     "assignTitle": "Assign a participant to a room",
     "assigned": "Participant assigned to the room",
     "assignedDescription": "{{name}} · {{room}}",
@@ -350,6 +363,7 @@
     "rooms": "Rooms",
     "unassignedTitle": "Confirmed without a room",
     "viewAssignment": "Assignment",
+    "viewNightly": "By night",
     "viewOverview": "Rooms",
     "viewRequests": "Individual requests",
     "views": "Accommodation view"
