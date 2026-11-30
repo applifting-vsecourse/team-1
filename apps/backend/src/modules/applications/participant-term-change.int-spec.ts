@@ -393,7 +393,7 @@ describe("participant changes before cancellation starts (integration)", () => {
     },
   )
 
-  it("allows approval through the last day of both terms in a requested replacement", async () => {
+  it("allows approval on the target's last day when the unpaid source has ended", async () => {
     const today = todayInPrague(new Date())
     const yesterday = new Date(today.getTime() - 86_400_000)
     const originalEvent = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
@@ -408,17 +408,18 @@ describe("participant changes before cancellation starts (integration)", () => {
       expect(pending.status).toBe(201)
       const request = await pending.json()
 
-      for (const termId of [firstId, secondId]) {
-        await prisma.term.update({
-          where: { id: termId },
-          data: { startsOn: yesterday, endsOn: yesterday },
-        })
-        const approval = await approveChange(request.id)
-        expect(approval.status).toBe(409)
-        expect(await approval.json()).toMatchObject({ code: "TERM_ENDED" })
-        await prisma.term.update({ where: { id: termId }, data: { endsOn: today } })
-      }
+      await prisma.term.updateMany({
+        where: { id: { in: [firstId, secondId] } },
+        data: { startsOn: yesterday, endsOn: yesterday },
+      })
+      const approval = await approveChange(request.id)
+      expect(approval.status).toBe(409)
+      expect(await approval.json()).toMatchObject({ code: "TERM_ENDED" })
+      expect(await prisma.changeRequest.findUnique({ where: { id: request.id } })).toMatchObject({
+        status: "PENDING",
+      })
 
+      await prisma.term.update({ where: { id: secondId }, data: { endsOn: today } })
       expect((await approveChange(request.id)).status).toBe(204)
       expect(await prisma.changeRequest.findUnique({ where: { id: request.id } })).toMatchObject({
         status: "APPROVED",
