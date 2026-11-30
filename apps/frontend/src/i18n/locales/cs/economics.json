@@ -1,0 +1,42 @@
+{
+  "add": "Přidat položku",
+  "calculation": {
+    "FIXED": "Pevná částka"
+  },
+  "columns": {
+    "calculation": "Výpočet",
+    "forecast": "Do výsledku",
+    "item": "Položka",
+    "plan": "Plán"
+  },
+  "dialog": {
+    "added": "Položka přidána",
+    "amountInvalid": "Zadejte částku v celých korunách, 0 nebo vyšší.",
+    "amountLabel": "Částka (Kč) *",
+    "amountTooHigh": "Zadejte částku nejvýše 100 000 000 Kč.",
+    "cancel": "Zrušit",
+    "categoryLabel": "Kategorie *",
+    "categoryPlaceholder": "Vyberte kategorii",
+    "categoryRequired": "Vyberte kategorii.",
+    "nameLabel": "Název *",
+    "namePlaceholder": "Např. Pronájem areálu",
+    "nameRequired": "Vyplňte název.",
+    "requiredNote": "* Povinné údaje.",
+    "submitting": "Přidávám…",
+    "title": "Přidat položku"
+  },
+  "empty": {
+    "message": "Zapište plánované náklady akce, třeba pronájem nebo dopravu.",
+    "title": "Zatím žádné náklady"
+  },
+  "itemCount": "Položky: {{total}}",
+  "loadFailed": "Náklady se nepodařilo načíst.",
+  "loading": "Načítám…",
+  "planOf": "Plán: {{amount}}",
+  "title": "Náklady",
+  "total": "Celkem",
+  "views": {
+    "costs": "Náklady",
+    "label": "Pohledy ekonomiky"
+  }
+}

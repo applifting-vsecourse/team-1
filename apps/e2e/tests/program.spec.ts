@@ -104,3 +104,43 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(detail.getByText("09:10–09:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
+
+test("organizer copies a day and the participant sees its blocks on the destination day at 360 px", async ({
+  page,
+}) => {
+  const source = "Tuesday, 06/07/2027"
+  const target = "Saturday, 10/07/2027"
+  const name = `Orienteering ${Date.now()}`
+
+  await signIn(page, "organizer", ORGANIZER)
+  await openEventList(page)
+  await page.getByRole("link", { name: camp }).click()
+  await page
+    .getByRole("navigation", { name: "Event sections" })
+    .getByRole("link", { name: "Program", exact: true })
+    .click()
+  await page.setViewportSize({ width: 360, height: 800 })
+  const day = page.getByRole("combobox", { name: "Day", exact: true })
+  await chooseDay(page, day, source)
+  await addBlock(page, { name, start: "08:30", end: "09:30" })
+
+  await page.getByRole("button", { name: `Actions for ${source}` }).click()
+  await page.getByRole("menuitem", { name: "Copy day" }).click()
+  const dialog = page.getByRole("dialog", { name: "Copy day program" })
+  await chooseDay(page, dialog.getByRole("combobox", { name: "Target day" }), "Sat 10 Jul 2027")
+  await dialog.getByRole("button", { name: "Copy", exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(day).toHaveText(target)
+  const block = page.getByRole("button", { name: `Show details of ${name} · 08:30–09:30` })
+  await expect(block).toBeVisible()
+
+  await signOut(page, ORGANIZER)
+  await expect(page).toHaveURL(/\/$/)
+  await signIn(page, "participant", PARTICIPANT)
+  await page.getByRole("region", { name: camp }).getByRole("link").first().click()
+  await page.getByRole("link", { name: "Program", exact: true }).click()
+  for (const date of [source, target]) {
+    await chooseDay(page, day, date)
+    await expect(block).toBeVisible()
+  }
+})

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { Backdrop } from "@/components/atoms/Backdrop"
 import { Header } from "@/components/organisms/Header"
@@ -12,6 +12,7 @@ type AuthLayoutProps = {
   headerAction?: ReactNode
   /** Under the card, e.g. the step dots of the registration wizard. */
   below?: ReactNode
+  onLogoClick?: ComponentProps<typeof Header>["onLogoClick"]
 }
 
 /**
@@ -20,12 +21,13 @@ type AuthLayoutProps = {
  * card's heading.
  */
 // Figma (Design system v2): US-02 / Přihlášení přihlašovatele · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15315-2 (mobile 15315-52)
-export function AuthLayout({ children, headerAction, below }: AuthLayoutProps) {
+export function AuthLayout({ children, headerAction, below, onLogoClick }: AuthLayoutProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <Header
         hasSignIn={false}
         action={headerAction}
+        onLogoClick={onLogoClick}
         contentClassName="max-w-224"
       />
       <div className="relative flex flex-1 flex-col">

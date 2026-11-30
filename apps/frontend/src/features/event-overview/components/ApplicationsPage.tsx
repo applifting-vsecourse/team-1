@@ -299,12 +299,12 @@ export function ApplicationsPage({
         />
       )}
       <>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:flex md:flex-wrap">
           <form
             id="term-waitlist"
             role="search"
             aria-label={t("applications.search")}
-            className="relative w-full md:w-auto"
+            className="relative min-w-0"
             onSubmit={(event) => event.preventDefault()}
           >
             <Label
@@ -325,7 +325,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="w-full pl-11 md:w-56"
+              className="w-full pl-11 max-md:h-11 max-md:py-2 md:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })

@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**243 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**254 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -19,6 +19,8 @@ _Nic._
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/SLOVNIK.md` | pojem Lhůta na zaplacení |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | `docs/procesy/zpracovani-prihlasky/README.md` | poznámka o lhůtě v procesech obou režimů (YAML a generované diagramy) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
+| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
+| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/PROJEKT.md` | sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení |
 
 ## Změny dřívějších rozhodnutí
 
@@ -61,6 +63,8 @@ _Nic._
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | nahrazuje [D-179](#d-179)mění [D-115](#d-115), mění [D-139](#d-139) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | mění [D-038](#d-038), mění [D-042](#d-042), mění [D-147](#d-147) |
 | [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | mění [D-142](#d-142), mění [D-157](#d-157), mění [D-168](#d-168) |
+| [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | mění [D-149](#d-149) |
+| [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | mění [D-197](#d-197) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -87,6 +91,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-251](#d-251) | Nákladová položka: limity, chyba částky a výpočet v řádku | 2026-11-29 | `pm` | produkt |
+| [D-250](#d-250) | Nákladové kategorie patří organizaci | 2026-11-28 | `pm` | produkt |
 | [D-234](#d-234) | Příjmová položka: jen jeden druh, datum povinné | 2026-11-28 | `pm` | produkt |
 | [D-233](#d-233) | Co kdyby bez potvrzených: výchozí počet je kapacita všech termínů | 2026-11-28 | `pm` | produkt |
 | [D-232](#d-232) | Další příjmy se počítají i do očekávaného výsledku | 2026-11-28 | `pm` | produkt |
@@ -130,6 +136,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-259](#d-259) | Přehled příjezdů a odjezdů po skončení termínu ukazuje jen archivované přihlášky | 2026-11-29 | `pm` | produkt |
+| [D-254](#d-254) | Přehled příjezdů a odjezdů nemá individuální dopravní poznámku | 2026-11-29 | `pm` | produkt |
 | [D-240](#d-240) | Doprava: kapacita autobusu jen informativně a seznam „v autobusu nebudou“ | 2026-11-28 | `pm` | produkt |
 | [D-238](#d-238) | Jídla a časy podle organizátora: sloupce, výchozí jídla a umístění | 2026-11-28 | `pm` | produkt |
 | [D-237](#d-237) | Souhrn pro kuchyni: nuly, bez řádku Celkem, příjezdy v tisku | 2026-11-28 | `pm` | produkt |
@@ -146,6 +154,12 @@ _Nic._
 | [D-124](#d-124) | Doprava patří k termínu, bez kapacity a ceny | 2026-11-09 | `pm` | produkt |
 | [D-122](#d-122) | Zdravotní omezení: souhlas, vidí organizátoři organizace, změna žádostí | 2026-11-07 | `pm` | produkt |
 | [D-121](#d-121) | Stravovací omezení: výchozí varianty, souhrn jen z potvrzených | 2026-11-07 | `pm` | produkt |
+
+### moje přihláška
+
+| ID | Rozhodnutí | Datum | Rozhodl | Typ |
+| --- | --- | --- | --- | --- |
+| [D-260](#d-260) | Moje přihlášky: dluh po splatnosti má přednost před bližší akcí | 2026-11-29 | `pm` | produkt |
 
 ### nastavení akce
 
@@ -175,6 +189,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | 2026-11-29 | `pm` | produkt |
+| [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | `pm` | produkt |
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | 2026-11-28 | `pm` | produkt |
 | [D-185](#d-185) | Ruční spárování bankovní transakce: rozsah první verze | 2026-11-25 | `pm` | produkt |
 | [D-181](#d-181) | Kopie bankovního výpisu s výsledkem párování se neukládá | 2026-11-22 | `pm` | produkt |
@@ -232,6 +248,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-257](#d-257) | Organizátor smí výměnou zrušit i skončený nezaplacený termín | 2026-11-29 | `pm` | produkt |
+| [D-256](#d-256) | Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu | 2026-11-29 | `pm` | produkt |
 | [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | `pm` | produkt |
 | [D-228](#d-228) | Organizátor přidá termín a obnoví zrušený v téže přihlášce | 2026-11-28 | `pm` | produkt |
 | [D-226](#d-226) | Organizátor zadá odhlášku i u náhradníka a u přihlášky K vyhodnocení | 2026-11-28 | `pm` | produkt |
@@ -323,6 +341,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | `pm` | design |
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | `pm` | produkt |
 | [D-239](#d-239) | Příjezd a odjezd: jmenný přehled a denní výpočty | 2026-11-28 | `pm` | produkt |
 | [D-236](#d-236) | Ubytování: pohled Přání jako přehled, blok přání zůstává | 2026-11-28 | `pm` | produkt |
@@ -356,6 +375,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-253](#d-253) | Logo v onboardingu organizátora odhlašuje | 2026-11-29 | `pm` | produkt |
 | [D-225](#d-225) | Obnova hesla organizátora vyžaduje zopakování hesla | 2026-11-28 | `pm` | produkt |
 | [D-189](#d-189) | „Získat nový odkaz“ je ohraničené tlačítko v plné šířce | 2026-11-25 | `pm` | design |
 | [D-147](#d-147) | Jazyk a vzhled se přepínají v Nastavení účtu | 2026-11-08 | `pm` | produkt |
@@ -2045,6 +2065,7 @@ _Nic._
 - **Text:** Organizátor může zapsat platbu na celou přihlášku (souhrn, rozpočítá se podle D-087), jakmile má potvrzený termín nebo přeplatek. Vratka se nabízí jen u termínu s přeplatkem a předvolí termín s největším přeplatkem; po zapsané vratce se potvrzující hláška nezobrazuje, stačí řádek v historii.
 - **Dotčené US:** [US-111](https://github.com/applifting-vsecourse/team-1/issues/204)
 - **Zdroj:** [PR #313 (US-111), komentáře PM 4. 11.](https://github.com/applifting-vsecourse/team-1/pull/313); [PR #468](https://github.com/applifting-vsecourse/team-1/pull/468)
+- **Změněno v:** [D-252](#d-252)
 - **Poznámka:** Doporučení: schválit.
 
 <a id="d-150"></a>
@@ -2569,6 +2590,7 @@ _Nic._
 - **Text:** V Ubytování je pořadí shora: výběr termínu → záložky pohledů → zveřejnění → režim pokojů. Termín je nad záložkami, protože platí pro všechny pohledy.
 - **Dotčené US:** [#651](https://github.com/applifting-vsecourse/team-1/issues/651), [#706](https://github.com/applifting-vsecourse/team-1/issues/706)
 - **Zdroj:** [rozhodnutí PM 26. 11. 2026 v chatu k review PR #771](https://github.com/applifting-vsecourse/team-1/pull/771#pullrequestreview-6073430626)
+- **Změněno v:** [D-255](#d-255)
 - **Poznámka:** Mění pořadí z kritéria #706.
 
 <a id="d-198"></a>
@@ -3126,3 +3148,126 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4](https://github.com/applifting-vsecourse/team-1/issues/872); [odpovědi PM na otázky z #872](https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891); [upřesnění PM k obsazení lůžka během vyhodnocení](https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677)
 - **Mění:** [D-142](#d-142), [D-157](#d-157), [D-168](#d-168)
 - **Poznámka:** PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.
+
+<a id="d-250"></a>
+
+### D-250 – Nákladové kategorie patří organizaci
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-11-28 · **Rozhodl:** `pm`
+- **Text:** Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.
+- **Dotčené US:** [#813](https://github.com/applifting-vsecourse/team-1/issues/813)
+- **Zdroj:** [rozhodnutí PM 28. 11. 2026, PR #878](https://github.com/applifting-vsecourse/team-1/pull/878#issuecomment-7244100635)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (23294dac), kategorie nákladů patří organizaci (pojem a diagram tříd)
+- **Poznámka:** Doplňuje D-213.
+
+<a id="d-251"></a>
+
+### D-251 – Nákladová položka: limity, chyba částky a výpočet v řádku
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Název nákladové položky má nejvýš 200 znaků. Částka je v celých korunách od 0 do 100 000 000 Kč; u prázdné, záporné nebo necelé částky se ukáže „Zadejte částku v celých korunách, 0 nebo vyšší.“, nad limitem „Zadejte částku nejvýše 100 000 000 Kč.“. Výpočet „Pevná částka“ je v řádku položky na desktopu i na šířce 360 px.
+- **Dotčené US:** [#814](https://github.com/applifting-vsecourse/team-1/issues/814)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, #814](https://github.com/applifting-vsecourse/team-1/issues/814#issuecomment-7259657460)
+
+<a id="d-252"></a>
+
+### D-252 – Hláška po vratce z přehledu nevrácených přeplatků
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Po vratce zapsané z přehledu nevrácených přeplatků se ukáže hláška „Vratka zapsána“, protože po úplné vratce řádek z přehledu zmizí. V detailu přihlášky se hláška dál nezobrazuje.
+- **Dotčené US:** [#371](https://github.com/applifting-vsecourse/team-1/issues/371)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #840](https://github.com/applifting-vsecourse/team-1/pull/840#pullrequestreview-6103955800)
+- **Mění:** [D-149](#d-149)
+
+<a id="d-253"></a>
+
+### D-253 – Logo v onboardingu organizátora odhlašuje
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** účty
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Klik na logo v onboardingu organizátora bez potvrzení odhlásí a otevře úvodní stránku, a to i na posledním kroku „Organizace je připravená“.
+- **Dotčené US:** [#859](https://github.com/applifting-vsecourse/team-1/issues/859)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, PR #886](https://github.com/applifting-vsecourse/team-1/pull/886#issuecomment-7259657152)
+
+<a id="d-254"></a>
+
+### D-254 – Přehled příjezdů a odjezdů nemá individuální dopravní poznámku
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Přehled pozdějších příjezdů a dřívějších odjezdů nemá u účastníka dopravní poznámku a takový údaj se nezavádí.
+- **Dotčené US:** [#661](https://github.com/applifting-vsecourse/team-1/issues/661)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, PR #897](https://github.com/applifting-vsecourse/team-1/pull/897#issuecomment-7259657859)
+- **Poznámka:** Doplňuje D-239.
+
+<a id="d-255"></a>
+
+### D-255 – Ubytování „Po nocích“: výběr termínu smí být za záložkami
+
+- **Stav:** platné · **Typ:** design · **Oblast:** ubytování
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** V pohledu „Po nocích“ smí být výběr termínu za záložkami pohledů, platí schválené rámce z 28. 11. 2026. Pro ostatní pohledy Ubytování dál platí pořadí podle D-197.
+- **Dotčené US:** [#658](https://github.com/applifting-vsecourse/team-1/issues/658)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #899](https://github.com/applifting-vsecourse/team-1/pull/899#pullrequestreview-6103976583)
+- **Mění:** [D-197](#d-197)
+- **Poznámka:** Výjimka z D-197 jen pro pohled „Po nocích“.
+
+<a id="d-256"></a>
+
+### D-256 – Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku cílového termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Poslední den se hlídá jen u cílového termínu: žádost, která opouští už skončený nezaplacený termín, smí organizátor schválit stejně jako u přímé výměny (D-257).
+- **Dotčené US:** [#486](https://github.com/applifting-vsecourse/team-1/issues/486)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062); [upřesnění PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6105119194)
+- **Poznámka:** Doplňuje D-137.
+
+<a id="d-257"></a>
+
+### D-257 – Organizátor smí výměnou zrušit i skončený nezaplacený termín
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Organizátor smí výměnou termínu zrušit i už skončený nezaplacený termín a přesunout přihlášku do budoucího. Přihlašovatel nesmí vyměnit ani termín, který už začal.
+- **Dotčené US:** [#486](https://github.com/applifting-vsecourse/team-1/issues/486)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062)
+- **Poznámka:** Doplňuje D-137.
+
+<a id="d-258"></a>
+
+### D-258 – Dříve zrušený termín se do přihlášky vrací za původní cenu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“. Původní cena je cena uložená u přihlášky v termínu; ukládá se už od podání přihlášky, takže platí i pro termín zrušený ještě před vyhodnocením.
+- **Dotčené US:** [#869](https://github.com/applifting-vsecourse/team-1/issues/869)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #902](https://github.com/applifting-vsecourse/team-1/pull/902#pullrequestreview-6103985458); [upřesnění PM 29. 11. 2026 k otázce v PR #919](https://github.com/applifting-vsecourse/team-1/pull/919#issuecomment-7259927830)
+- **Dokumentace:** `docs/SLOVNIK.md`: ceka, Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání
+- **Dokumentace:** `docs/PROJEKT.md`: ceka, sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení
+- **Poznámka:** Doplňuje D-015 a D-228. D-015 popisuje zmrazení ceny při vyhodnocení a nemění se.
+
+<a id="d-259"></a>
+
+### D-259 – Přehled příjezdů a odjezdů po skončení termínu ukazuje jen archivované přihlášky
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** Po skončení termínu ukazuje přehled pozdějších příjezdů a dřívějších odjezdů jen archivované přihlášky v termínu. Potvrzené s nedoplatkem v něm nejsou.
+- **Dotčené US:** [#661](https://github.com/applifting-vsecourse/team-1/issues/661)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #897](https://github.com/applifting-vsecourse/team-1/pull/897#pullrequestreview-6104006401)
+- **Poznámka:** Doplňuje D-239.
+
+<a id="d-260"></a>
+
+### D-260 – Moje přihlášky: dluh po splatnosti má přednost před bližší akcí
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** moje přihláška
+- **Datum:** 2026-11-29 · **Rozhodl:** `pm`
+- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci.
+- **Dotčené US:** [#763](https://github.com/applifting-vsecourse/team-1/issues/763)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268)
+- **Poznámka:** Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.

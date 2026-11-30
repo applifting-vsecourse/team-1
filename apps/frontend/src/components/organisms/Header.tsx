@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -16,6 +16,7 @@ type HeaderProps = {
   action?: ReactNode
   /** Width of the page's content column the header lines up with; 1200 px by default. */
   contentClassName?: string
+  onLogoClick?: ComponentProps<typeof Logo>["onClick"]
 }
 
 /**
@@ -24,7 +25,12 @@ type HeaderProps = {
  * hero entries lead on, and language and theme move to the top of the footer.
  */
 // Figma (Design system v2): Togena / Navigation / Public header · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27609-4438 (desktop 27609-4370, mobile 27609-4424)
-export function Header({ hasSignIn = true, action, contentClassName = "max-w-300" }: HeaderProps) {
+export function Header({
+  hasSignIn = true,
+  action,
+  contentClassName = "max-w-300",
+  onLogoClick,
+}: HeaderProps) {
   const { t } = useTranslation()
 
   return (
@@ -35,7 +41,7 @@ export function Header({ hasSignIn = true, action, contentClassName = "max-w-300
           contentClassName,
         )}
       >
-        <Logo />
+        <Logo onClick={onLogoClick} />
         <nav
           aria-label={t("nav.main")}
           className="hidden items-center gap-2 md:flex"

@@ -208,9 +208,7 @@ describe("room assignment", () => {
     await user.click(await screen.findByRole("button", { name: "Assign Nikola Králová to a room" }))
     const dialog = await screen.findByRole("dialog")
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
-    expect(
-      within(dialog).getByText(/After saving, Nikola Králová will be in Room C/),
-    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Assign" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p4", {
@@ -244,7 +242,9 @@ describe("room assignment", () => {
     expect(within(dialog).getByText("No room selected yet.")).toBeInTheDocument()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(assign).toBeEnabled()
-    expect(within(dialog).getByText("Room C · 3 free beds")).toBeInTheDocument()
+    const picked = within(dialog).getByText("Room C · 3 free beds")
+    // The line is desktop only, so on mobile the box without a sentence must not show (#862).
+    expect(picked.parentElement).toHaveClass("max-sm:hidden")
     expect(put).not.toHaveBeenCalled()
   })
 
@@ -320,11 +320,7 @@ describe("room assignment", () => {
         await within(dialog).findByRole("checkbox", { name: /same room in the term/ }),
       )
       expect(within(dialog).queryByText(/in both terms/)).not.toBeInTheDocument()
-      expect(
-        within(dialog).getByText(
-          "After saving, Barbora Šimková will be in Room C and disappear from the unassigned.",
-        ),
-      ).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       await user.click(within(dialog).getByRole("button", { name: "Assign" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {

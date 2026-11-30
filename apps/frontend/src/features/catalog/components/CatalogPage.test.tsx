@@ -126,7 +126,10 @@ describe("CatalogPage", () => {
       "href",
       expect.stringContaining("organization=o1"),
     )
-    expect(screen.getByText("2 events")).toBeInTheDocument()
+    // #751: the count sits right after the organization name.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Alpine Collective" }).nextElementSibling,
+    ).toHaveTextContent("2 events")
     expect(card).toHaveAttribute("href", "/events/tok")
     expect(card).toHaveTextContent("Applications open")
     expect(card).toHaveTextContent("2 terms · July 2027")

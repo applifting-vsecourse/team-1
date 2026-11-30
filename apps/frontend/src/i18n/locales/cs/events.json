@@ -81,7 +81,6 @@
     "manual": "Ručně",
     "manualHint": "Každou přihlášku vyhodnotíte vy. Ručně rozhodujete také o náhradnících.",
     "manualInfo": "O každé přihlášce rozhodujete sami: potvrdíte ji, zařadíte mezi náhradníky, nebo ji zamítnete.",
-    "overviewLabel": "Režim vyhodnocování",
     "save": "Uložit režim",
     "saveFailed": "Změnu se nepodařilo uložit",
     "saved": "Režim vyhodnocování byl uložen.",
@@ -180,6 +179,15 @@
     },
     "title": "Vytvořit akci"
   },
+  "nightlyOccupancy": {
+    "empty": "Zatím nikdo není přiřazen",
+    "hint": "Počítají se účastníci přiřazení do pokoje podle příjezdu a odjezdu.",
+    "loadFailed": "Obsazenost po nocích se nepodařilo načíst",
+    "night": "Noc",
+    "noNights": "Termín je bez noclehu",
+    "occupied": "Obsazená lůžka",
+    "title": "Obsazenost po nocích"
+  },
   "overview": {
     "copied": "Odkaz zkopírován do schránky",
     "copiedHint": "Odkaz je ve schránce.",
@@ -235,6 +243,7 @@
     "save": "Uložit veřejné údaje",
     "saveFailed": "Veřejné údaje se nepodařilo uložit",
     "saved": "Veřejné údaje jsou uložené.",
+    "savedAwaitingRegistration": "Akce se v katalogu zobrazí, až bude přihlašování funkční.",
     "savedDirectLink": "Akce není zveřejněná v katalogu. Veřejná stránka je dostupná přes přímý odkaz.",
     "savedPublished": "Akce je zveřejněná v katalogu. Stejné údaje se zobrazují na veřejné stránce akce.",
     "savedUnpublished": "Akce není zveřejněná v katalogu.",
@@ -271,7 +280,6 @@
     "assign": "Přiřadit",
     "assignAria": "Přiřadit účastníka {{name}} do pokoje",
     "assignDescription": "Vyberte pokoj v termínu {{term}}.",
-    "assignResult": "Po uložení bude {{name}} v pokoji {{room}} a ze seznamu nepřiřazených zmizí.",
     "assignTitle": "Přiřadit účastníka do pokoje",
     "assigned": "Účastník je přiřazený do pokoje",
     "assignedDescription": "{{name}} · {{room}}",
@@ -350,6 +358,7 @@
     "rooms": "Pokoje",
     "unassignedTitle": "Potvrzení bez pokoje",
     "viewAssignment": "Rozřazování",
+    "viewNightly": "Po nocích",
     "viewOverview": "Pokoje",
     "viewRequests": "Individuální požadavky",
     "views": "Pohled na ubytování"

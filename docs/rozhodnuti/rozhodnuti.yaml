@@ -3165,6 +3165,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-252
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit.'
@@ -4106,6 +4108,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-255
   z_otazek: []
   dokumentace: []
   poznamka: 'Mění pořadí z kritéria #706.'
@@ -5099,3 +5103,224 @@ rozhodnuti:
   - D-157
   - D-168
   poznamka: 'PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.'
+- id: D-250
+  nazev: 'Nákladové kategorie patří organizaci'
+  text: 'Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-11-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 11. 2026, PR #878'
+    url: https://github.com/applifting-vsecourse/team-1/pull/878#issuecomment-7244100635
+  us:
+  - label: '#813'
+    url: https://github.com/applifting-vsecourse/team-1/issues/813
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: kategorie nákladů patří organizaci (pojem a diagram tříd)
+    stav: hotovo
+    commit: 23294dac
+  poznamka: Doplňuje D-213.
+- id: D-251
+  nazev: 'Nákladová položka: limity, chyba částky a výpočet v řádku'
+  text: 'Název nákladové položky má nejvýš 200 znaků. Částka je v celých korunách od 0 do 100 000 000 Kč; u prázdné, záporné nebo necelé částky se ukáže „Zadejte částku v celých korunách, 0 nebo vyšší.“, nad limitem „Zadejte částku nejvýše 100 000 000 Kč.“. Výpočet „Pevná částka“ je v řádku položky na desktopu i na šířce 360 px.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, #814'
+    url: https://github.com/applifting-vsecourse/team-1/issues/814#issuecomment-7259657460
+  us:
+  - label: '#814'
+    url: https://github.com/applifting-vsecourse/team-1/issues/814
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-252
+  nazev: 'Hláška po vratce z přehledu nevrácených přeplatků'
+  text: 'Po vratce zapsané z přehledu nevrácených přeplatků se ukáže hláška „Vratka zapsána“, protože po úplné vratce řádek z přehledu zmizí. V detailu přihlášky se hláška dál nezobrazuje.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #840'
+    url: https://github.com/applifting-vsecourse/team-1/pull/840#pullrequestreview-6103955800
+  us:
+  - label: '#371'
+    url: https://github.com/applifting-vsecourse/team-1/issues/371
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  meni:
+  - D-149
+  dokumentace: []
+- id: D-253
+  nazev: 'Logo v onboardingu organizátora odhlašuje'
+  text: 'Klik na logo v onboardingu organizátora bez potvrzení odhlásí a otevře úvodní stránku, a to i na posledním kroku „Organizace je připravená“.'
+  typ: produkt
+  oblast: účty
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, PR #886'
+    url: https://github.com/applifting-vsecourse/team-1/pull/886#issuecomment-7259657152
+  us:
+  - label: '#859'
+    url: https://github.com/applifting-vsecourse/team-1/issues/859
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-254
+  nazev: 'Přehled příjezdů a odjezdů nemá individuální dopravní poznámku'
+  text: 'Přehled pozdějších příjezdů a dřívějších odjezdů nemá u účastníka dopravní poznámku a takový údaj se nezavádí.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, PR #897'
+    url: https://github.com/applifting-vsecourse/team-1/pull/897#issuecomment-7259657859
+  us:
+  - label: '#661'
+    url: https://github.com/applifting-vsecourse/team-1/issues/661
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Doplňuje D-239.
+- id: D-255
+  nazev: 'Ubytování „Po nocích“: výběr termínu smí být za záložkami'
+  text: 'V pohledu „Po nocích“ smí být výběr termínu za záložkami pohledů, platí schválené rámce z 28. 11. 2026. Pro ostatní pohledy Ubytování dál platí pořadí podle D-197.'
+  typ: design
+  oblast: ubytování
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #899'
+    url: https://github.com/applifting-vsecourse/team-1/pull/899#pullrequestreview-6103976583
+  us:
+  - label: '#658'
+    url: https://github.com/applifting-vsecourse/team-1/issues/658
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  meni:
+  - D-197
+  dokumentace: []
+  navazne_tickety:
+  - popis: 'Přehled „Po nocích“ u skončeného termínu'
+    url: https://github.com/applifting-vsecourse/team-1/issues/915
+  poznamka: Výjimka z D-197 jen pro pohled „Po nocích“.
+- id: D-256
+  nazev: 'Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu'
+  text: 'Včas podanou žádost o změnu termínu smí organizátor schválit i po začátku cílového termínu, až do jeho posledního dne; po něm schválit nejde. Schválení je akce organizátora a řídí se D-137. Poslední den se hlídá jen u cílového termínu: žádost, která opouští už skončený nezaplacený termín, smí organizátor schválit stejně jako u přímé výměny (D-257).'
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #898'
+    url: https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062
+  - popis: 'upřesnění PM 29. 11. 2026, review PR #898'
+    url: https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6105119194
+  us:
+  - label: '#486'
+    url: https://github.com/applifting-vsecourse/team-1/issues/486
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  navazne_tickety:
+  - popis: 'Stav „přihlašování uzavřeno“ u organizátora a započaté termíny v katalogu'
+    url: https://github.com/applifting-vsecourse/team-1/issues/916
+  poznamka: Doplňuje D-137.
+- id: D-257
+  nazev: 'Organizátor smí výměnou zrušit i skončený nezaplacený termín'
+  text: 'Organizátor smí výměnou termínu zrušit i už skončený nezaplacený termín a přesunout přihlášku do budoucího. Přihlašovatel nesmí vyměnit ani termín, který už začal.'
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #898'
+    url: https://github.com/applifting-vsecourse/team-1/pull/898#pullrequestreview-6103982062
+  us:
+  - label: '#486'
+    url: https://github.com/applifting-vsecourse/team-1/issues/486
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Doplňuje D-137.
+- id: D-258
+  nazev: 'Dříve zrušený termín se do přihlášky vrací za původní cenu'
+  text: 'Když organizátor do přihlášky vrací dříve zrušený termín, platí vždy jeho původní cena, ať použije „Obnovit termín“, nebo „Změnit termín“. Původní cena je cena uložená u přihlášky v termínu; ukládá se už od podání přihlášky, takže platí i pro termín zrušený ještě před vyhodnocením.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #902'
+    url: https://github.com/applifting-vsecourse/team-1/pull/902#pullrequestreview-6103985458
+  - popis: 'upřesnění PM 29. 11. 2026 k otázce v PR #919'
+    url: https://github.com/applifting-vsecourse/team-1/pull/919#issuecomment-7259927830
+  us:
+  - label: '#869'
+    url: https://github.com/applifting-vsecourse/team-1/issues/869
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: 'Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání'
+    stav: ceka
+  - soubor: docs/PROJEKT.md
+    popis: 'sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení'
+    stav: ceka
+  poznamka: 'Doplňuje D-015 a D-228. D-015 popisuje zmrazení ceny při vyhodnocení a nemění se.'
+- id: D-259
+  nazev: 'Přehled příjezdů a odjezdů po skončení termínu ukazuje jen archivované přihlášky'
+  text: 'Po skončení termínu ukazuje přehled pozdějších příjezdů a dřívějších odjezdů jen archivované přihlášky v termínu. Potvrzené s nedoplatkem v něm nejsou.'
+  typ: produkt
+  oblast: logistika
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #897'
+    url: https://github.com/applifting-vsecourse/team-1/pull/897#pullrequestreview-6104006401
+  us:
+  - label: '#661'
+    url: https://github.com/applifting-vsecourse/team-1/issues/661
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Doplňuje D-239.
+- id: D-260
+  nazev: 'Moje přihlášky: dluh po splatnosti má přednost před bližší akcí'
+  text: 'V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci.'
+  typ: produkt
+  oblast: moje přihláška
+  datum: '2026-11-29'
+  zdroj:
+  - popis: 'rozhodnutí PM 29. 11. 2026, review PR #777'
+    url: https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932
+  - popis: 'upřesnění PM 29. 11. 2026, review PR #777'
+    url: https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268
+  us:
+  - label: '#763'
+    url: https://github.com/applifting-vsecourse/team-1/issues/763
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.
