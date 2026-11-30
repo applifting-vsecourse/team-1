@@ -99,6 +99,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
         "aria-expanded",
         "false",
       )
+      await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0)
       await moreActions.tap()
       await page.getByRole("menuitem", { name: "Expand all" }).tap()
       await expect(
