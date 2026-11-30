@@ -25,14 +25,15 @@ import {
 import { termDatesLine } from "@/lib/term-label"
 
 import {
-  saveProgramBlock,
+  createProgramBlock,
   type ProgramBlock,
   type TermProgram,
 } from "@/features/program/api/program"
 import { overlapping } from "@/features/program/lib/calendar"
 import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
 
-// Figma: Kopírovat blok · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-6317 · mobil 27775-9762
+// Figma (Design system v2): Kopírovat blok · desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-6317
+// Figma (Design system v2): Kopírovat blok · mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27775-9762
 export function CopyProgramBlockDialog({
   eventId,
   block,
@@ -48,7 +49,7 @@ export function CopyProgramBlockDialog({
   terms: TermProgram[]
   onClose: () => void
   onCloseAutoFocus?: (event: Event) => void
-  onCopied: (termId: string, day: string) => Promise<void>
+  onCopied: (termId: string, day: string, id: string) => Promise<void>
 }) {
   const { t } = useTranslation("program")
   const [targetId, setTargetId] = useState(source.termId)
@@ -59,8 +60,9 @@ export function CopyProgramBlockDialog({
   const conflicts = overlapping(target.blocks, { ...block, date })
   const mutation = useMutation({
     mutationFn: () =>
-      saveProgramBlock(
+      createProgramBlock(
         eventId,
+        target.termId,
         {
           date,
           name: block.name,
@@ -69,9 +71,8 @@ export function CopyProgramBlockDialog({
           place: block.place ?? "",
           description: block.description ?? "",
         },
-        { termId: target.termId },
       ),
-    onSuccess: () => onCopied(target.termId, date),
+    onSuccess: ({ id }) => onCopied(target.termId, date, id),
   })
   return (
     <Dialog

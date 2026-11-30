@@ -1,4 +1,5 @@
 import {
+  CreatedProgramBlockDto,
   EventProgramResponseDto,
   ProgramBlockRequestDto,
   ProgramCopyRequestDto,
@@ -43,11 +44,10 @@ export class OrganizerProgramController {
   }
 
   @Post("terms/:termId/blocks")
-  @HttpCode(204)
   @ApiOperation({
     summary: "Add a block (day, time, name, place, description) to the program of a term",
   })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 201, type: CreatedProgramBlockDto })
   @ApiResponse({
     status: 400,
     description:
@@ -58,8 +58,8 @@ export class OrganizerProgramController {
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
     @Body() body: ProgramBlockRequestDto,
-  ): Promise<void> {
-    await this.program.create(user, eventId, termId, body.toInput())
+  ): Promise<CreatedProgramBlockDto> {
+    return this.program.create(user, eventId, termId, body.toInput())
   }
 
   @Post("terms/:termId/copy")

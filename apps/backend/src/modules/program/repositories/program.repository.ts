@@ -125,8 +125,15 @@ export class ProgramRepository {
     }
   }
 
-  async create({ organizationId }: Scope, termId: string, input: ProgramInput): Promise<void> {
-    await this.prisma.programBlock.create({ data: { organizationId, termId, ...toData(input) } })
+  async create(
+    { organizationId }: Scope,
+    termId: string,
+    input: ProgramInput,
+  ): Promise<{ id: string }> {
+    return this.prisma.programBlock.create({
+      data: { organizationId, termId, ...toData(input) },
+      select: { id: true },
+    })
   }
 
   async update({ organizationId }: Scope, id: string, input: ProgramInput): Promise<void> {

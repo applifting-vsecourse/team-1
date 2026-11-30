@@ -19,7 +19,8 @@ export type OnBlockAction = (
   trigger: HTMLButtonElement,
 ) => void
 
-// Figma: Menu bloku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-5979
+// Figma (Design system v2): Menu bloku · desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-5979
+// Figma (Design system v2): Menu bloku · mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27775-9538
 export function ProgramBlockMenu({
   block,
   onAction,

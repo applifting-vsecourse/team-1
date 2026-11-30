@@ -52,6 +52,9 @@ function renderPage(
       void input.clone().json().then(onPost)
     }
     if (method === "PUT" && input instanceof Request && onPut) void input.clone().json().then(onPut)
+    if (method === "POST") {
+      return Promise.resolve(Response.json({ id: "created-block" }, { status: 201 }))
+    }
     return Promise.resolve(
       method === "GET"
         ? new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } })

@@ -55,11 +55,11 @@ export class ProgramService {
     eventId: string,
     termId: string,
     raw: Partial<ProgramInput>,
-  ): Promise<void> {
+  ): Promise<{ id: string }> {
     const scope = await this.scope(user, eventId)
     const term = await this.repository.findTerm(scope, termId)
     if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    await this.repository.create(scope, termId, this.valid(term, raw))
+    return this.repository.create(scope, termId, this.valid(term, raw))
   }
 
   async update(

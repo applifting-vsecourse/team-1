@@ -95,25 +95,24 @@ describe("program (integration)", () => {
   })
 
   it("lets the organizer add a block and lists blocks by day and time", async () => {
-    expect(
-      (await add(block({ date: nextDay, startTime: "08:00", endTime: "09:00", name: "Snídaně" })))
-        .status,
-    ).toBe(204)
-    expect((await add(block())).status).toBe(204)
-    expect(
-      (
-        await add(
-          block({
-            startTime: "08:30",
-            endTime: "09:30",
-            name: "Rozcvička",
-            place: "  ",
-            description: "",
-          }),
-        )
-      ).status,
-    ).toBe(204)
+    const breakfast = await add(
+      block({ date: nextDay, startTime: "08:00", endTime: "09:00", name: "Snídaně" }),
+    )
+    expect(breakfast.status).toBe(201)
+    expect((await add(block())).status).toBe(201)
+    const warmup = await add(
+      block({
+        startTime: "08:30",
+        endTime: "09:30",
+        name: "Rozcvička",
+        place: "  ",
+        description: "",
+      }),
+    )
+    expect(warmup.status).toBe(201)
     const list = await blocks()
+    expect(await warmup.json()).toEqual({ id: list[0].id })
+    expect(await breakfast.json()).toEqual({ id: list[2].id })
     expect(list.map((item) => item.name)).toEqual(["Rozcvička", "Dílny", "Snídaně"])
     expect(list[0]).toMatchObject({ place: null, description: null, date: day })
   })
@@ -164,7 +163,7 @@ describe("program (integration)", () => {
 
     expect(
       (await add(block({ name: "Nový blok", startTime: "20:00", endTime: "21:00" }))).status,
-    ).toBe(204)
+    ).toBe(201)
     expect((await seen())[0].blocks.map((item) => item.name)).toContain("Nový blok")
     const created = (await blocks()).find((item) => item.name === "Nový blok")!
     await send(`${base()}/blocks/${created.id}`, organizer, "DELETE")

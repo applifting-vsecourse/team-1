@@ -58,7 +58,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
-  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id?: string } | null>(null)
+  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id: string } | null>(null)
   const [copyingBlock, setCopyingBlock] = useState<BlockActionTarget | null>(null)
   const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
     null,
@@ -350,28 +350,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           block={copyingBlock.block}
           onCloseAutoFocus={(event) => returnFocusToBlockMenu(event, copyingBlock.trigger)}
           onClose={() => setCopyingBlock(null)}
-          onCopied={async (targetId, date) => {
-            const { block } = copyingBlock
-            const before = new Set(
-              terms.find((item) => item.termId === targetId)?.blocks.map((block) => block.id),
-            )
-            const key = programKeys.event(eventId)
-            await queryClient.invalidateQueries({ queryKey: key })
-            const after = queryClient
-              .getQueryData(eventProgramQueryOptions(eventId).queryKey)
-              ?.terms.find((item) => item.termId === targetId)
-            // A concurrent copy can produce two indistinguishable blocks. In that case highlight just the destination day.
-            const matches = after?.blocks.filter(
-              (item) =>
-                !before.has(item.id) &&
-                item.date === date &&
-                item.name === block.name &&
-                item.startTime === block.startTime &&
-                item.endTime === block.endTime &&
-                item.place === block.place &&
-                item.description === block.description,
-            )
-            setCopyHighlight({ date, id: matches?.length === 1 ? matches[0]?.id : undefined })
+          onCopied={async (targetId, date, id) => {
+            await queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            setCopyHighlight({ date, id })
             setTermId(targetId)
             setAgendaDay(date)
             setCopyingBlock(null)
