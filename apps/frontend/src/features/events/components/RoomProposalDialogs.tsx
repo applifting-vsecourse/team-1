@@ -50,7 +50,7 @@ export function EditProposalDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-card shadow-md sm:max-w-160">
+      <DialogContent className="bg-card sm:max-w-160">
         <DialogTitle>{t("roomProposal.editTitle")}</DialogTitle>
         <DialogDescription className="text-base">
           {t("roomProposal.editDescription", { name })}
@@ -139,7 +139,7 @@ export function ConfirmProposalDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="bg-card shadow-md sm:max-w-160">
+      <DialogContent className="bg-card sm:max-w-160">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription className="text-base">{description}</DialogDescription>
         {error ? (
@@ -150,8 +150,7 @@ export function ConfirmProposalDialog({
         ) : null}
         <DialogFooter className="gap-4">
           <Button
-            type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
             disabled={isPending}
             onClick={onClose}

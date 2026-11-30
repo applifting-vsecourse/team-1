@@ -1,17 +1,14 @@
-import { useQuery } from "@tanstack/react-query"
+import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Card } from "@/components/ui/card"
-import { formatDate, formatDateTime } from "@/lib/date"
+import { formatDate, formatDateTime, formatTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
 
-import {
-  applicationHistoryQueryOptions,
-  type HistoryEntry,
-} from "@/features/event-overview/api/applicationHistory"
+import type { HistoryEntry } from "@/features/event-overview/api/applicationHistory"
 
 /**
  * US-53: every change of the application with its time, author and what changed — the creation,
@@ -19,11 +16,12 @@ import {
  * the change, the system for an automatic one. The server decides what the history holds.
  */
 // Figma v2: US-53 Detail účastníka · Historie změn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
-export function ApplicationHistory({ applicationId }: { applicationId: string }) {
+export function ApplicationHistory({
+  query: { data, isPending, error, refetch },
+}: {
+  query: UseQueryResult<HistoryEntry[]>
+}) {
   const { t } = useTranslation("eventOverview")
-  const { data, isPending, error, refetch } = useQuery(
-    applicationHistoryQueryOptions(applicationId),
-  )
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -48,18 +46,45 @@ export function ApplicationHistory({ applicationId }: { applicationId: string })
       }
       return t("history.edit", {
         changes: entry.changes
-          .map(({ field, from, to }) =>
-            // The note is long free text: the history only says that it changed.
-            field === "accommodationRequest"
-              ? t("history.noteChanged")
-              : t("history.change", {
-                  field: t(`history.field.${field}`),
-                  from: value(field, from),
-                  to: value(field, to),
-                }),
-          )
+          .map(({ field, from, to }) => {
+            if (field === "accommodationRequest") return t("history.noteChanged")
+            return t("history.change", {
+              field: t(`history.field.${field}`),
+              from: value(field, from),
+              to: value(field, to),
+            })
+          })
           .join("; "),
       })
+    }
+    if (entry.kind === "LOGISTICS") {
+      const empty = t("history.emptyValue")
+      // The values are tokens, names or instants: the screen says them in the language of the user.
+      const wall = (value: string) => `${formatDate(value)} ${formatTime(value)}`
+      const value = (text: string | null | undefined): string => {
+        if (!text) return empty
+        if (text === "@own") return t("history.logistics.own")
+        if (text === "NO_WISHES") return t("history.logistics.noWishes")
+        if (text === "NO_RESTRICTION") return t("history.logistics.noRestriction")
+        if (text === "WRITTEN") return t("history.logistics.written")
+        if (entry.field === "stay") {
+          const [arrival, departure] = text.split("|")
+          return [
+            t("history.logistics.arrival", { value: arrival ? wall(arrival) : empty }),
+            t("history.logistics.departure", { value: departure ? wall(departure) : empty }),
+          ].join(", ")
+        }
+        return text
+      }
+      const term =
+        entry.startsOn && entry.endsOn
+          ? ` (${termTitle({ name: entry.termName ?? null, startsOn: entry.startsOn, endsOn: entry.endsOn })})`
+          : ""
+      const field = `${t(`history.logistics.field.${entry.field}`)}${term}`
+      // The health note is never listed: only that it was written.
+      return entry.field === "health"
+        ? `${field}: ${value(entry.to)}`
+        : t("history.change", { field, from: value(entry.from), to: value(entry.to) })
     }
     if (entry.kind === "STATUS_CHANGE") {
       return t("history.status", {

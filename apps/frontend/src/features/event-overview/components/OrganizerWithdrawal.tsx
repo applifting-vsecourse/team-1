@@ -26,7 +26,7 @@ import {
 import { notify } from "@/lib/notify"
 import { termDates, termTitle } from "@/lib/term-label"
 
-import { paymentQueryOptions } from "@/features/event-overview/api/payments"
+import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import {
   withdrawalPreviewQueryOptions,
@@ -46,11 +46,13 @@ const ALL = "all"
 // Figma (Design system): #32 Odhlásit celou přihlášku · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35279 (mobile: 19786-35421)
 export function OrganizerWithdrawal({
   applicationId,
+  application,
   terms,
   initialTermId,
   onClose,
 }: {
   applicationId: string
+  application: Pick<PaymentApplication, "firstName" | "lastName" | "eventName"> | undefined
   /** Active terms only (neither cancelled nor archived). */
   terms: TermStatusDetail[]
   /** The term the dialog opens on; null withdraws from the whole application. */
@@ -59,7 +61,6 @@ export function OrganizerWithdrawal({
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
-  const application = useQuery(paymentQueryOptions(applicationId))
   const isWhole = initialTermId === null
   const [scope, setScope] = useState(initialTermId ?? ALL)
   const termIds = isWhole ? terms.map((term) => term.termId) : [scope]
@@ -86,22 +87,20 @@ export function OrganizerWithdrawal({
     },
   })
 
-  const subject = application.data
-    ? `${application.data.firstName} ${application.data.lastName} · ${application.data.eventName}`
+  const subject = application
+    ? `${application.firstName} ${application.lastName} · ${application.eventName}`
     : null
   const title = t(isWhole ? "withdrawal.wholeTitle" : "withdrawal.title")
   const impactRows = preview.data?.terms.filter((row) => row.isWithdrawn) ?? []
-  const isWaitlistWithdrawal =
-    !isWhole && impactRows.length === 1 && impactRows[0]?.status === "WAITLISTED"
-  const hasNoWaitlistImpact =
-    isWaitlistWithdrawal &&
-    impactRows.every(
-      (row) =>
-        !row.hasFinancialImpact &&
-        row.paidCzk === 0 &&
-        row.debtCzk === 0 &&
-        row.overpaymentCzk === 0,
-    )
+  const single = !isWhole && impactRows.length === 1 ? impactRows[0] : undefined
+  const isWaitlistWithdrawal = single?.status === "WAITLISTED"
+  // D-226: neither a waitlisted nor a not yet evaluated term holds a bed or owes money.
+  const hasNoBedImpact =
+    single !== undefined &&
+    !single.hasFinancialImpact &&
+    single.paidCzk === 0 &&
+    single.debtCzk === 0 &&
+    single.overpaymentCzk === 0
   const submitLabel = !isWhole
     ? t(isWaitlistWithdrawal ? "withdrawal.submitWaitlist" : "withdrawal.submit")
     : terms.length === 2
@@ -125,12 +124,12 @@ export function OrganizerWithdrawal({
             <DialogTitle className="text-2xl">{title}</DialogTitle>
             <DialogDescription className="sr-only">{subject ?? title}</DialogDescription>
           </DialogHeader>
-          {application.data ? (
+          {application ? (
             <div className="flex flex-col gap-1">
               <span className="text-lg font-semibold text-foreground">
-                {application.data.firstName} {application.data.lastName}
+                {application.firstName} {application.lastName}
               </span>
-              <span className="text-sm text-muted-foreground">{application.data.eventName}</span>
+              <span className="text-sm text-muted-foreground">{application.eventName}</span>
             </div>
           ) : null}
           {!isWhole ? (
@@ -178,7 +177,7 @@ export function OrganizerWithdrawal({
                     className="flex flex-col gap-3 border-t pt-4"
                   >
                     <p className="font-medium">{termTitle(term)}</p>
-                    {row.status === "WAITLISTED" && <p>{t("termStatus.state.WAITLISTED")}</p>}
+                    {row.status !== "CONFIRMED" && <p>{t(`termStatus.state.${row.status}`)}</p>}
                     <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-3">
                       <ImpactFigure
                         label={t("withdrawal.paid")}
@@ -221,14 +220,10 @@ export function OrganizerWithdrawal({
           <Alert>
             <TriangleAlert aria-hidden />
             <AlertTitle className="line-clamp-none">
-              {t(hasNoWaitlistImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
+              {t(hasNoBedImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
             </AlertTitle>
             <AlertDescription>
-              {t(
-                hasNoWaitlistImpact
-                  ? "withdrawal.waitlistNotice"
-                  : "withdrawal.noRefundDescription",
-              )}
+              {t(hasNoBedImpact ? "withdrawal.waitlistNotice" : "withdrawal.noRefundDescription")}
             </AlertDescription>
           </Alert>
           {mutation.error ? (
@@ -239,7 +234,8 @@ export function OrganizerWithdrawal({
               {mutation.error.message}
             </p>
           ) : null}
-          <DialogFooter>
+          {/* One row on a phone, so the footer never falls below the dialog's fold. */}
+          <DialogFooter className="flex-row">
             <Button
               variant="outline"
               size="lg"
@@ -252,6 +248,7 @@ export function OrganizerWithdrawal({
               isPending={mutation.isPending}
               variant="destructive"
               size="lg"
+              className="flex-1"
               disabled={!preview.data || mutation.isPending}
               onClick={() => mutation.mutate()}
             >

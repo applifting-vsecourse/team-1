@@ -18,6 +18,7 @@ const term = (overrides: Partial<MyApplicationTerm> = {}): MyApplicationTerm => 
   priceCzk: 4500,
   transportOffered: false,
   transportDecided: false,
+  termEditable: true,
   stay: { lateArrival: null, earlyDeparture: null },
   ...overrides,
 })
@@ -32,8 +33,8 @@ const renderSection = (terms: MyApplicationTerm[]) =>
     </QueryClientProvider>,
   )
 
-const open = async () =>
-  userEvent.click(screen.getByRole("button", { name: "Add late arrival or early departure" }))
+const ADD = /^Add late arrival or early departure – /
+const open = async () => userEvent.click(screen.getByRole("button", { name: ADD }))
 describe("TermStaySection", () => {
   beforeEach(() => {
     put.mockReset().mockResolvedValue(undefined)
@@ -44,6 +45,58 @@ describe("TermStaySection", () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it("shows a short visible label with the full action and the term as its accessible name", () => {
+    renderSection([term()])
+    const button = screen.getByRole("button", { name: ADD })
+    expect(button).toHaveTextContent(/^Add$/)
+    expect(button).not.toHaveClass("whitespace-normal")
+  })
+
+  it("writes to the organizer's endpoint when the organizer enters it for the participant (D-191)", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TermStaySection
+          applicationId="a1"
+          writer="organizer"
+          terms={[term()]}
+        />
+      </QueryClientProvider>,
+    )
+    await open()
+    const [arrivalDate] = screen.getAllByLabelText("Date", { selector: "input" })
+    await userEvent.type(arrivalDate!, "13. 7. 2027")
+    const [arrivalTime] = screen.getAllByLabelText("Time", { selector: "input" })
+    await userEvent.type(arrivalTime!, "10:30")
+    await userEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms/t1/stay", {
+        json: { lateArrival: "2027-07-13T10:30", earlyDeparture: null },
+      }),
+    )
+  })
+
+  it("gives the organizer the delete next to edit, not in the dialog", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TermStaySection
+          applicationId="a1"
+          writer="organizer"
+          terms={[term({ stay: { lateArrival: "2027-07-13T10:30", earlyDeparture: null } })]}
+        />
+      </QueryClientProvider>,
+    )
+    await userEvent.click(screen.getByRole("button", { name: /^Edit arrival or departure – / }))
+    expect(screen.queryByRole("button", { name: "Delete all details" })).not.toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(await screen.findByRole("button", { name: "Delete all details" }))
+    await userEvent.click(screen.getByRole("button", { name: "Delete details" }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms/t1/stay", {
+        json: { lateArrival: null, earlyDeparture: null },
+      }),
+    )
+  })
+
   it("shows no arrival or departure while none is given", () => {
     renderSection([term()])
     expect(screen.queryByText(/^Arrival /)).not.toBeInTheDocument()
@@ -52,9 +105,7 @@ describe("TermStaySection", () => {
 
   it("returns keyboard focus to the selected term after closing its dialog", async () => {
     renderSection([term(), term({ termId: "t2" })])
-    const action = screen.getAllByRole("button", {
-      name: "Add late arrival or early departure",
-    })[1]!
+    const action = screen.getAllByRole("button", { name: ADD })[1]!
     await userEvent.click(action)
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(action).toHaveFocus())
@@ -92,7 +143,7 @@ describe("TermStaySection", () => {
     renderSection([
       term({ stay: { lateArrival: "2027-07-13T10:30", earlyDeparture: "2027-07-13T09:45" } }),
     ])
-    await userEvent.click(screen.getByRole("button", { name: "Edit arrival or departure" }))
+    await userEvent.click(screen.getByRole("button", { name: /^Edit arrival or departure – / }))
     await userEvent.click(screen.getByRole("button", { name: "Save" }))
     expect(await screen.findByText("The departure must be later than the arrival.")).toBeVisible()
     expect(put).not.toHaveBeenCalled()
@@ -104,7 +155,7 @@ describe("TermStaySection", () => {
     ])
     expect(screen.getByText("Arrival 13 Jul 2027 at 10:30")).toBeVisible()
     expect(screen.getByText("Departure 18 Jul 2027 at 16:00")).toBeVisible()
-    await userEvent.click(screen.getByRole("button", { name: "Edit arrival or departure" }))
+    await userEvent.click(screen.getByRole("button", { name: /^Edit arrival or departure – / }))
     const [, departureTime] = screen.getAllByLabelText("Time", { selector: "input" })
     await userEvent.clear(departureTime!)
     await userEvent.type(departureTime!, "17:30")
@@ -118,7 +169,6 @@ describe("TermStaySection", () => {
 
   it("deletes both after a confirmation", async () => {
     renderSection([term({ stay: { lateArrival: "2027-07-13T10:30", earlyDeparture: null } })])
-    await userEvent.click(screen.getByRole("button", { name: "Edit arrival or departure" }))
     await userEvent.click(screen.getByRole("button", { name: "Delete all details" }))
     expect(screen.getByRole("heading", { name: "Delete arrival and departure?" })).toBeVisible()
     expect(put).not.toHaveBeenCalled()
@@ -134,7 +184,7 @@ describe("TermStaySection", () => {
     renderSection([
       term({ stay: { lateArrival: "2027-07-13T10:30", earlyDeparture: "2027-07-18T16:00" } }),
     ])
-    await userEvent.click(screen.getByRole("button", { name: "Edit arrival or departure" }))
+    await userEvent.click(screen.getByRole("button", { name: /^Edit arrival or departure – / }))
     await userEvent.click(screen.getByRole("button", { name: "Remove arrival" }))
     await userEvent.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() =>

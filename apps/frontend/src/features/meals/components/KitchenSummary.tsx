@@ -4,10 +4,13 @@ import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { CardColumns } from "@/components/molecules/CardGrid"
+import { CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
+import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import {
   Accordion,
   AccordionContent,
@@ -16,14 +19,8 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -116,7 +113,7 @@ function KitchenSection({
   return (
     <Card
       className={cn(
-        "gap-0 p-0 [&_[data-slot=accordion-content][data-state=closed]]:hidden print:[&_[data-slot=accordion-content][data-state=closed]]:block print:[&_[data-slot=accordion-trigger]>svg]:hidden",
+        "gap-0 p-0 [&_[data-slot=accordion-content][data-state=closed]]:hidden print:[&_[data-slot=accordion-content][data-state=closed]]:block print:[&_[data-slot=accordion-trigger]>svg]:hidden [&:has([data-slot=accordion-content][data-state=closed])]:self-start print:[&:has([data-slot=accordion-content][data-state=closed])]:self-stretch",
         className,
       )}
     >
@@ -128,7 +125,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-2xl font-bold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -148,10 +145,7 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   const { t } = useTranslation("meals")
   const people = participantNotes(term)
   return (
-    <KitchenSection
-      title={t("kitchen.participantNotesTitle")}
-      className="order-2 lg:order-none print:order-2"
-    >
+    <KitchenSection title={t("kitchen.participantNotesTitle")}>
       {people.length > 0 && (
         <Table aria-label={t("kitchen.participantNotesTitle")}>
           <TableHeader className="max-sm:sr-only">
@@ -166,10 +160,10 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
                 key={person.applicationId}
                 className="max-sm:flex max-sm:flex-col max-sm:border-0"
               >
-                <TableCell className="align-top font-medium break-words whitespace-normal max-sm:text-lg">
+                <TableCell className="align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
                   {person.firstName} {person.lastName}
                 </TableCell>
-                <TableCell className="space-y-1 text-sm break-words whitespace-pre-line text-muted-foreground">
+                <TableCell className="space-y-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {person.allergies && <p>{person.allergies}</p>}
                   {person.specialRequest && <p>{person.specialRequest}</p>}
                   {person.lateArrival && (
@@ -193,9 +187,12 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
   const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
 
+  // Two views: what the kitchen gets and editing the participants' meals. How the summary is grouped
+  // is a choice inside it, not a view (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126801).
+  const [view, setView] = useState<"summary" | "edit">("summary")
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
-  const [view, setView] = useState("participant")
-  const isByParticipant = view === "participant"
+  const [grouping, setGrouping] = useState<"participant" | "category">("participant")
+  const isByParticipant = grouping === "participant"
 
   if (isPending) return <LoadingState />
   if (error) {
@@ -215,112 +212,181 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
       className="flex min-w-0 flex-col gap-6"
       data-print-area
     >
-      <SectionHeader title={t("kitchen.title")} />
+      <SectionHeader
+        isTitleHidden
+        title={t("kitchen.title")}
+      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
+        {term ? (
+          <ViewToggleGroup
+            aria-label={t("kitchen.viewLabel")}
+            value={view}
+            onValueChange={(next) => {
+              // Pressing the active view again must not leave the group empty.
+              if (next === "summary" || next === "edit") setView(next)
+            }}
+          >
+            <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
+          </ViewToggleGroup>
+        ) : null}
+        <SectionActions
+          secondary={
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+            >
+              <Link
+                to={ROUTES.organizer.eventMealOptions}
+                params={{ eventId }}
+              >
+                {t("kitchen.setUpOptions")}
+              </Link>
+            </Button>
+          }
+          menu={
+            <DropdownMenuItem
+              asChild
+              className={sectionMenuItemClassName}
+            >
+              <Link
+                to={ROUTES.organizer.eventMealOptions}
+                params={{ eventId }}
+              >
+                {t("kitchen.setUpOptions")}
+              </Link>
+            </DropdownMenuItem>
+          }
+          primary={
+            term && view === "summary" ? (
+              <Button
+                size="lg"
+                onClick={() => window.print()}
+              >
+                {t("kitchen.print")}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
       {term ? (
         <>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <div className="grid flex-1 gap-4 sm:max-w-196 sm:grid-cols-2">
-              <div className="flex flex-col gap-2 sm:max-w-96">
-                <Label htmlFor="meal-term">{t("kitchen.termLabel")}</Label>
-                <Select
-                  value={term.termId}
-                  onValueChange={setTermId}
-                >
-                  <SelectTrigger
-                    id="meal-term"
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.map((entry) => (
-                      <SelectItem
-                        key={entry.termId}
-                        value={entry.termId}
-                      >
-                        {termLine(entry)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 sm:max-w-96 print:hidden">
-                <Label htmlFor="kitchen-view">{t("kitchen.viewLabel")}</Label>
-                <Select
-                  value={view}
-                  onValueChange={setView}
-                >
-                  <SelectTrigger
-                    id="kitchen-view"
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="edit">{t("edit.view")}</SelectItem>
-                    <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
-                    <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <Button
-              className="sm:ml-auto print:hidden"
-              onClick={() => window.print()}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <Select
+              value={term.termId}
+              onValueChange={setTermId}
             >
-              {t("kitchen.print")}
-            </Button>
+              <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
+              <SelectContent>
+                {data.map((entry) => (
+                  <SelectItem
+                    key={entry.termId}
+                    value={entry.termId}
+                  >
+                    {termLine(entry)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {view === "summary" ? (
+              <Select
+                value={grouping}
+                onValueChange={(next) => {
+                  if (next === "participant" || next === "category") setGrouping(next)
+                }}
+              >
+                <ToolbarSelectTrigger
+                  label={t("kitchen.groupBy")}
+                  className="print:hidden"
+                />
+                <SelectContent>
+                  <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
+                  <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
           </div>
-          <Card className="gap-3 p-4">
-            <h2 className="text-2xl font-bold tabular-nums">
-              {t("kitchen.confirmed", { count: term.total })}
-            </h2>
-          </Card>
-          {/* Left: counts, requests. Right: allergies (long list), arrivals and departures. One column below lg: counts, allergies, requests, stays. */}
-          <CardColumns
-            className={view === "edit" ? "lg:flex-col lg:items-stretch" : undefined}
-            left={
+          {/* F9: the count heads the cards like the count in Přihlášky, not a card of its own. */}
+          <h2 className="text-lg font-semibold tabular-nums">
+            {t("kitchen.confirmed", { count: term.total })}
+          </h2>
+          <CardGrid
+            className={cn(
+              "items-stretch print:flex print:flex-col",
+              view === "edit" && "lg:grid-cols-1",
+            )}
+          >
+            <KitchenSection title={t("kitchen.countsTitle")}>
+              <KitchenTable
+                head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
+                isLastRight
+              >
+                {[
+                  { id: "regular", name: t("kitchen.regular"), count: term.regular },
+                  ...term.options,
+                ].map((option) => (
+                  <TableRow
+                    key={option.id}
+                    className="md:h-[84px]"
+                  >
+                    <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
+                      {option.name}
+                    </TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
+                      {option.count}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </KitchenTable>
+              <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
+            </KitchenSection>
+            {view === "edit" ? (
+              <>
+                <OrganizerMealRoster
+                  key={term.termId}
+                  eventId={eventId}
+                  termId={term.termId}
+                />
+                <div className="hidden print:order-first print:block">
+                  <ParticipantNotes term={term} />
+                </div>
+              </>
+            ) : isByParticipant ? (
+              <ParticipantNotes term={term} />
+            ) : (
               <>
                 <KitchenSection
-                  title={t("kitchen.countsTitle")}
-                  className="order-1 lg:order-none print:order-1"
+                  title={t("kitchen.allergiesTitle")}
+                  count={term.allergies.length}
                 >
-                  <KitchenTable
-                    head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
-                    isLastRight
-                  >
-                    {[
-                      { id: "regular", name: t("kitchen.regular"), count: term.regular },
-                      ...term.options,
-                    ].map((option) => (
-                      <TableRow
-                        key={option.id}
-                        className="md:h-[84px]"
-                      >
-                        <TableCell className="break-words whitespace-normal md:p-4 md:text-base">
-                          {option.name}
-                        </TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
-                          {option.count}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </KitchenTable>
-                  <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
+                  {term.allergies.length > 0 ? (
+                    <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.allergiesColumn")]}>
+                      {term.allergies.map((entry) => (
+                        <TableRow key={entry.applicationId}>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {entry.firstName} {entry.lastName}
+                          </TableCell>
+                          <TableCell className="wrap-anywhere whitespace-pre-line">
+                            {entry.allergies}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </KitchenTable>
+                  ) : null}
                 </KitchenSection>
-                {view === "category" && term.specialRequests.length > 0 ? (
+                {term.specialRequests.length > 0 ? (
                   <KitchenSection
                     title={t("kitchen.specialRequestsTitle")}
                     count={term.specialRequests.length}
-                    className="order-3 lg:order-none print:order-3"
                   >
                     <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.requestColumn")]}>
                       {term.specialRequests.map((entry) => (
                         <TableRow key={entry.applicationId}>
-                          <TableCell className="whitespace-normal">
+                          <TableCell className="wrap-anywhere whitespace-normal">
                             {entry.firstName} {entry.lastName}
                           </TableCell>
-                          <TableCell className="break-words whitespace-pre-line">
+                          <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.specialRequest}
                           </TableCell>
                         </TableRow>
@@ -328,95 +394,40 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
                     </KitchenTable>
                   </KitchenSection>
                 ) : null}
-              </>
-            }
-            right={
-              view === "edit" ? (
-                <>
-                  <OrganizerMealRoster
-                    key={term.termId}
-                    eventId={eventId}
-                    termId={term.termId}
-                  />
-                  <div className="hidden print:block">
-                    <ParticipantNotes term={term} />
-                  </div>
-                </>
-              ) : isByParticipant ? (
-                <ParticipantNotes term={term} />
-              ) : (
-                <>
+                {term.stays.length > 0 ? (
+                  // Figma (Design system v2): US-143 Organizátor · Souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256)
                   <KitchenSection
-                    title={t("kitchen.allergiesTitle")}
-                    count={term.allergies.length}
-                    className="order-2 lg:order-none print:order-2"
+                    title={t("kitchen.staysTitle")}
+                    count={term.stays.length}
                   >
-                    {term.allergies.length > 0 ? (
-                      <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.allergiesColumn")]}>
-                        {term.allergies.map((entry) => (
-                          <TableRow key={entry.applicationId}>
-                            <TableCell className="whitespace-normal">
-                              {entry.firstName} {entry.lastName}
-                            </TableCell>
-                            <TableCell className="break-words whitespace-pre-line">
-                              {entry.allergies}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </KitchenTable>
-                    ) : null}
-                  </KitchenSection>
-                  {term.stays.length > 0 ? (
-                    // Figma (Design system v2): US-143 Organizátor · Souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256)
-                    <KitchenSection
-                      title={t("kitchen.staysTitle")}
-                      count={term.stays.length}
-                      className="order-4 lg:order-none print:order-4"
+                    <KitchenTable
+                      head={[
+                        t("kitchen.nameColumn"),
+                        t("kitchen.arrivalColumn"),
+                        t("kitchen.departureColumn"),
+                      ]}
                     >
-                      <KitchenTable
-                        head={[
-                          t("kitchen.nameColumn"),
-                          t("kitchen.arrivalColumn"),
-                          t("kitchen.departureColumn"),
-                        ]}
-                      >
-                        {term.stays.map((entry) => (
-                          <TableRow key={entry.applicationId}>
-                            <TableCell className="whitespace-normal">
-                              {entry.firstName} {entry.lastName}
-                            </TableCell>
-                            <TableCell className="whitespace-normal">
-                              {entry.lateArrival ? when(entry.lateArrival) : "–"}
-                            </TableCell>
-                            <TableCell className="whitespace-normal">
-                              {entry.earlyDeparture ? when(entry.earlyDeparture) : "–"}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </KitchenTable>
-                    </KitchenSection>
-                  ) : null}
-                </>
-              )
-            }
-          />
+                      {term.stays.map((entry) => (
+                        <TableRow key={entry.applicationId}>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {entry.firstName} {entry.lastName}
+                          </TableCell>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {entry.lateArrival ? when(entry.lateArrival) : "–"}
+                          </TableCell>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {entry.earlyDeparture ? when(entry.earlyDeparture) : "–"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </KitchenTable>
+                  </KitchenSection>
+                ) : null}
+              </>
+            )}
+          </CardGrid>
         </>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <Button
-          asChild
-          variant="ghost"
-          size="lg"
-          className="w-full sm:w-auto"
-        >
-          <Link
-            to={ROUTES.organizer.eventMealOptions}
-            params={{ eventId }}
-          >
-            {t("kitchen.setUpOptions")}
-          </Link>
-        </Button>
-      </div>
     </section>
   )
 }

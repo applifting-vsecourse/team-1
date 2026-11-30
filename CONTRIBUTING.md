@@ -123,6 +123,8 @@ pnpm format                         # Prettier na celý repozitář
 
 ### Účty ze seedu
 
+> Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). V dev a na stagingu se seedují jen data pro demo: akce „Jarní prázdniny 2028“ (`apps/backend/src/scripts/seed/seed/presentation-data.ts`). „Letní kemp 2027 – demo“ a další akce ze Sprint Demo níže se tam nevytvářejí. Tabulky níže popisují sadu pro testy; v demo sadě přibývají data podle potřeb prezentace.
+
 Registrace je vypnutá (ve sprintu 1 se nikdo neregistruje), takže se přihlašuj účty ze seedu:
 
 | E-mail                     | Heslo       | Typ         | Co vidí                                                            |
@@ -145,6 +147,30 @@ Akce pro Sprint Demo (organizace Letní kemp z. s., vidí je `organizator@exampl
 | „Zimní výjezd 2028“      | `/apply/demo-zimni-vyjezd-2028`   | rozpracovaná: termín s cenou, bez pokojů — přehled ukáže, co chybí, odkaz vrací 404                                                                            |
 
 V „Letním kempu 2027 – demo“ je jedno odeslání se dvěma účastníky pod `rodina.vesela@example.com`, každý čtvrtý zaplatil celé, každý čtvrtý polovinu a jedna přihláška má přeplatek 500 Kč.
+
+#### Stress data (#907)
+
+Na stagingu přidává seed navíc extrémní data z #531 pod dvěma samostatnými účty. Ostatní účty je nevidí a v katalogu nejsou.
+
+| E-mail                           | Heslo             | Typ         | Co vidí                                                                               |
+| -------------------------------- | ----------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `stress-organizator@example.com` | `password-stress` | organizátor | „Togena stres test“: 57 akcí, asi 2 000 přihlášek                                     |
+| `stress-ucastnik@example.com`    | `password-stress` | účastník    | 91 přihlášek, jedna z nich do všech 100 termínů velké akce, 15 žádostí organizátorovi |
+
+- **Velká akce** (`/apply/stress-velka-akce`): 100 termínů, 1 500 přihlášek, termín se 300 pokoji, přes 3 000 plateb, pořadník 315 náhradníků, dlouhé texty a neobvyklé znaky.
+- **Ostatní:** ruční vyhodnocování s frontou K vyhodnocení (`/apply/stress-rucni-vyhodnocovani`), hraniční akce (bez termínů, bez pokojů, 999 termínů…) a 45 dalších akcí. Všechny odkazy začínají `stress-`.
+- **Lokálně:** `pnpm dev` je nevytváří. Spusť `pnpm backend seed:stress` (databáze musí být migrovaná). Pod `NODE_ENV=test` se nevytvoří nikdy.
+- **Opakované spuštění** data přeskočí. Vzniká všechno, nebo nic (jedna transakce).
+- **Smazání** (lokálně i v Admineru na stagingu), v tomto pořadí:
+
+  ```sql
+  DELETE FROM organization WHERE id IN (SELECT "organizationId" FROM event WHERE "publicToken" = 'stress-velka-akce');
+  DELETE FROM "user" WHERE email IN ('stress-organizator@example.com', 'stress-ucastnik@example.com');
+  ```
+
+  Na stagingu se po dalším startu vytvoří znovu (`STRESS_DATA_ENABLED=true` v `deploy.yml`).
+
+- **E-maily:** seed žádné neposílá. Akce v aplikaci nad stress daty (zrušení termínu, potvrzení, platba…) je ale na adresy `@example.com` posílat zkusí a Resend na stagingu je nedoručí; hromadné akce spotřebují jeho limit. Náhradníci jsou jen v termínech od roku 2028; od začátku takového termínu je aplikace zruší a pošle jim e-mail, do té doby data smaž.
 
 Porty jsou zafixované: API přijímá požadavky jen z přesného originu frontendu, takže posunutý port se projeví jako CORS chyba.
 

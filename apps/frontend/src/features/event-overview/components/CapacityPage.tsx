@@ -33,14 +33,14 @@ type Room = { gender: Gender | null; beds: number }
 
 const GENDERS = ["FEMALE", "MALE"] as const
 
-/** Rooms of one gender grouped by their beds with the extra beds (přistýlky), largest first: `[{ beds: 5, count: 10 }]`. */
+/** Rooms of one gender grouped by their beds with the extra beds (přistýlky), largest first: `[{ beds: 5, rooms: 10 }]`. */
 function roomGroups(rooms: readonly Room[], gender: Gender) {
   const groups = new Map<number, number>()
   for (const room of rooms) {
     if (room.gender !== gender) continue
     groups.set(room.beds, (groups.get(room.beds) ?? 0) + 1)
   }
-  return [...groups].sort(([a], [b]) => b - a).map(([beds, count]) => ({ beds, count }))
+  return [...groups].sort(([a], [b]) => b - a).map(([beds, rooms]) => ({ beds, rooms }))
 }
 
 /**
@@ -68,7 +68,10 @@ export function CapacityPage({
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("capacity.title")} />
-      <SectionHeader title={t("capacity.title")} />
+      <SectionHeader
+        isTitleHidden
+        title={t("capacity.title")}
+      />
       {query.isError ? (
         <ErrorState
           title={t("capacity.loadFailed")}
@@ -132,16 +135,16 @@ function Filled({
   capacity: number
 }) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex min-w-0 flex-1 items-center gap-2">
       <CapacityProgress
         confirmed={confirmed}
         capacity={capacity}
         label={label}
-        className="w-30 shrink-0"
+        className="min-w-0 flex-1 lg:max-w-30"
       />
       <span
         className={cn(
-          "text-sm font-medium tabular-nums",
+          "shrink-0 text-sm font-medium whitespace-nowrap tabular-nums",
           confirmed > capacity && "text-destructive",
         )}
       >
@@ -201,11 +204,13 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                 params={{ eventId }}
                 search={{ termId: term.id }}
                 className={cn(
-                  "relative grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 pr-10 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring lg:grid-cols-none lg:items-center lg:py-2.5 lg:pr-3",
+                  "relative -mx-3 grid grid-cols-1 gap-x-4 gap-y-2 rounded-md px-3 py-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring lg:mx-0 lg:grid-cols-none lg:items-center lg:py-2.5",
                   columns,
                 )}
               >
-                <TermLabel term={term} />
+                <span className="pr-8 lg:pr-0">
+                  <TermLabel term={term} />
+                </span>
                 {term.byGender ? (
                   GENDERS.map((gender) => (
                     <Cell
@@ -262,7 +267,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
                 </Cell>
                 <ChevronRight
                   aria-hidden
-                  className="absolute top-4 right-3 size-5 text-muted-foreground lg:static lg:justify-self-end"
+                  className="absolute top-4 right-0 size-5 text-muted-foreground lg:static lg:justify-self-end"
                 />
               </Link>
             </li>
@@ -285,7 +290,7 @@ function Cell({
 }) {
   return (
     <span className={cn("flex items-center gap-3", className)}>
-      <span className="w-24 shrink-0 text-xs text-muted-foreground lg:sr-only">{label}</span>
+      <span className="w-20 shrink-0 text-xs text-muted-foreground lg:sr-only">{label}</span>
       {children}
     </span>
   )
@@ -370,9 +375,7 @@ function TermDetail({
                 figures={byGender[gender]}
                 helper={[
                   freeText(byGender[gender], t),
-                  ...roomGroups(rooms, gender).map((group) =>
-                    t(gender === "FEMALE" ? "capacity.roomsFemale" : "capacity.roomsMale", group),
-                  ),
+                  ...roomGroups(rooms, gender).map((group) => t("capacity.roomsGroup", group)),
                 ].join(" · ")}
               />
             ))
@@ -386,7 +389,7 @@ function TermDetail({
           <CheckCircle2 aria-hidden="true" />
           <AlertTitle className="line-clamp-none">
             {t(increase.gender === "FEMALE" ? "capacity.increasedWomen" : "capacity.increasedMen", {
-              count: increase.addedBeds,
+              addedBeds: increase.addedBeds,
             })}
           </AlertTitle>
           <AlertDescription>
@@ -395,10 +398,8 @@ function TermDetail({
                 ? "capacity.increaseWomenDetail"
                 : "capacity.increaseMenDetail",
               {
-                confirmed: t("events:terms.cancelDialog.confirmed", {
-                  count: changedFigures.confirmed,
-                }),
-                beds: t("capacity.increaseBedTotal", { count: changedFigures.capacity }),
+                confirmed: changedFigures.confirmed,
+                beds: changedFigures.capacity,
                 free:
                   changedFigures.free < 0
                     ? t("capacity.missingBeds", { count: -changedFigures.free })
@@ -419,7 +420,7 @@ function TermDetail({
                   gender: t(gender === "FEMALE" ? "capacity.women" : "capacity.men"),
                   excess: -byGender[gender].free,
                   confirmed: byGender[gender].confirmed,
-                  count: byGender[gender].capacity,
+                  capacity: byGender[gender].capacity,
                 })}
               </p>
             ))}

@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next"
 import chevron from "@/assets/calendar/chevron.svg"
 import endCorner from "@/assets/calendar/end.svg"
 import startCorner from "@/assets/calendar/start.svg"
+import { BackButton } from "@/components/atoms/BackLink"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { currentLanguage, INTL_LOCALES } from "@/i18n"
@@ -179,7 +180,7 @@ export function DateCalendar({
       disabled={isDisabled}
       ref={root}
       data-slot="date-calendar"
-      className="relative flex w-81 max-w-full min-w-0 flex-col gap-4 rounded-2xl border bg-card p-6 text-card-foreground disabled:opacity-45 md:w-102"
+      className="relative flex w-81 max-w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-strong bg-card p-6 text-card-foreground disabled:opacity-45 md:w-102 nested:border-border"
     >
       <div className="flex items-center gap-2">
         {navigationButton(-1)}
@@ -331,14 +332,7 @@ export function DateCalendar({
           <p className="text-sm text-muted-foreground">
             {t(view === "months" ? "calendar.monthHint" : "calendar.yearHint")}
           </p>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11"
-            onClick={() => setView("days")}
-          >
-            {t("calendar.back")}
-          </Button>
+          <BackButton onClick={() => setView("days")}>{t("calendar.back")}</BackButton>
         </>
       )}
     </fieldset>

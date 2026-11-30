@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Clock } from "lucide-react"
+import { CalendarClock, Clock, LogIn, LogOut, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -27,7 +27,17 @@ import {
   saveStay,
   type MyApplicationTerm,
   type Stay,
+  type WriterRole,
 } from "@/features/participant/api/applications"
+
+/** What the card needs of a term: the participant's application and the organizer's one both have it. */
+export type StayTerm = Pick<
+  MyApplicationTerm,
+  "termId" | "name" | "startsOn" | "endsOn" | "stay"
+> & {
+  /** `false` once the term is over: the values stay visible, nothing can be changed. */
+  termEditable?: boolean
+}
 
 type Fields = {
   arrivalDate: string
@@ -56,9 +66,11 @@ const formatWall = (label: string, wall: string, at: string) =>
 export function TermStaySection({
   applicationId,
   terms,
+  writer = "participant",
 }: {
   applicationId: string
-  terms: MyApplicationTerm[]
+  terms: StayTerm[]
+  writer?: WriterRole
 }) {
   const withStay = terms.filter((term) => term.stay !== undefined)
   if (withStay.length === 0) return null
@@ -69,6 +81,7 @@ export function TermStaySection({
           key={term.termId}
           applicationId={applicationId}
           term={term}
+          writer={writer}
         />
       ))}
     </>
@@ -77,58 +90,106 @@ export function TermStaySection({
 
 // Figma (Design system v2): US-143 Přihlašovatel · Termín bez údajů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-9124 (mobile 24969-11093)
 // Figma (Design system v2): US-143 Přihlašovatel · Příjezd i odjezd uložen · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10098 (mobile 24969-11807)
-function TermStayCard({ applicationId, term }: { applicationId: string; term: MyApplicationTerm }) {
+// Figma (Design system v2): #788 / Příjezd a odjezd, smazání vedle úpravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27488-124950 (360 px: node-id=27488-125121)
+function TermStayCard({
+  applicationId,
+  term,
+  writer,
+}: {
+  applicationId: string
+  term: StayTerm
+  writer: WriterRole
+}) {
   const { t } = useTranslation("participant")
   const [mode, setMode] = useState<"view" | "edit" | "confirmDelete">("view")
   const saved: Stay = term.stay ?? { lateArrival: null, earlyDeparture: null }
   const hasSaved = saved.lateArrival !== null || saved.earlyDeparture !== null
   const actionRef = useRef<HTMLButtonElement>(null)
   const headingId = `term-stay-${term.termId}`
+  const isClosed = term.termEditable === false
 
   return (
     <section
       aria-labelledby={headingId}
       className="flex flex-col gap-4"
     >
-      <Card className="gap-2 p-3 sm:p-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2
-            id={headingId}
-            className="text-2xl font-semibold tracking-tight"
+      <Card className="gap-4 p-4 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
           >
-            {t("stay.title")}
-          </h2>
-          <p className="text-sm font-medium tabular-nums">{termLine(term)}</p>
+            <CalendarClock className="size-5" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <h2
+              id={headingId}
+              className="text-2xl font-semibold tracking-tight"
+            >
+              {t("stay.title")}
+            </h2>
+            <p className="text-sm font-medium text-muted-foreground tabular-nums">
+              {termLine(term)}
+            </p>
+          </div>
         </div>
         {hasSaved ? (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2 rounded-lg border bg-secondary/40 p-3">
             {saved.lateArrival ? (
-              <p>{formatWall(t("stay.arrival"), saved.lateArrival, t("stay.at"))}</p>
+              <p className="flex items-center gap-2">
+                <LogIn
+                  aria-hidden
+                  className="size-4 shrink-0 text-primary"
+                />
+                {formatWall(t("stay.arrival"), saved.lateArrival, t("stay.at"))}
+              </p>
             ) : null}
             {saved.earlyDeparture ? (
-              <p>{formatWall(t("stay.departure"), saved.earlyDeparture, t("stay.at"))}</p>
+              <p className="flex items-center gap-2">
+                <LogOut
+                  aria-hidden
+                  className="size-4 shrink-0 text-primary"
+                />
+                {formatWall(t("stay.departure"), saved.earlyDeparture, t("stay.at"))}
+              </p>
             ) : null}
           </div>
         ) : null}
-        <div>
+        {isClosed ? <p className="text-sm text-muted-foreground">{t("termClosed")}</p> : null}
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="h-auto min-h-12 w-full whitespace-normal sm:w-auto"
+            className="w-full whitespace-nowrap sm:w-auto"
+            aria-label={t(hasSaved ? "stay.editLabel" : "stay.addLabel", { term: termLine(term) })}
             ref={actionRef}
+            disabled={isClosed}
             onClick={() => setMode("edit")}
           >
+            {hasSaved ? <Pencil aria-hidden /> : <Plus aria-hidden />}
             {t(hasSaved ? "stay.edit" : "stay.add")}
           </Button>
+          {hasSaved ? (
+            <Button
+              type="button"
+              variant="destructive"
+              size="lg"
+              className="w-full sm:w-auto"
+              disabled={isClosed}
+              onClick={() => setMode("confirmDelete")}
+            >
+              {t("stay.delete")}
+            </Button>
+          ) : null}
         </div>
       </Card>
       {mode !== "view" ? (
         <StayDialog
           applicationId={applicationId}
           term={term}
+          writer={writer}
           saved={saved}
-          hasSaved={hasSaved}
           mode={mode}
           onMode={setMode}
           restoreFocus={() => actionRef.current?.focus()}
@@ -144,16 +205,16 @@ function TermStayCard({ applicationId, term }: { applicationId: string; term: My
 function StayDialog({
   applicationId,
   term,
+  writer,
   saved,
-  hasSaved,
   mode,
   onMode,
   restoreFocus,
 }: {
   applicationId: string
-  term: MyApplicationTerm
+  term: StayTerm
+  writer: WriterRole
   saved: Stay
-  hasSaved: boolean
   mode: "edit" | "confirmDelete"
   onMode: (mode: "view" | "edit" | "confirmDelete") => void
   restoreFocus: () => void
@@ -165,7 +226,7 @@ function StayDialog({
   const set = (patch: Partial<Fields>) => setFields({ ...fields, ...patch })
 
   const mutation = useMutation({
-    mutationFn: (next: Stay) => saveStay(applicationId, term.termId, next),
+    mutationFn: (next: Stay) => saveStay(applicationId, term.termId, next, writer),
     onSuccess: async (_data, next) => {
       onMode("view")
       notify.success(
@@ -175,7 +236,7 @@ function StayDialog({
             : "stay.toast.saved",
         ),
       )
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: [writer, "applications"] })
     },
   })
 
@@ -256,7 +317,7 @@ function StayDialog({
                 size="lg"
                 className="flex-1"
                 disabled={mutation.isPending}
-                onClick={() => onMode("edit")}
+                onClick={() => onMode("view")}
               >
                 {t("stay.cancel")}
               </Button>
@@ -335,18 +396,6 @@ function StayDialog({
                 {t("stay.save")}
               </PendingButton>
             </DialogFooter>
-            {hasSaved ? (
-              <Button
-                type="button"
-                variant="destructive"
-                size="lg"
-                className="self-start"
-                disabled={mutation.isPending}
-                onClick={() => onMode("confirmDelete")}
-              >
-                {t("stay.delete")}
-              </Button>
-            ) : null}
           </form>
         )}
       </DialogContent>
@@ -371,7 +420,7 @@ function StayFields({
   date: string
   time: string
   error?: string
-  term: MyApplicationTerm
+  term: StayTerm
   removeLabel: string
   onRemove: () => void
   onDate: (value: string) => void

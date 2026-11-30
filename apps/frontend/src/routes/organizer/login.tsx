@@ -1,13 +1,13 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
 import { AuthLayout } from "@/components/templates/AuthLayout"
-import { Button } from "@/components/ui/button"
 
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions"
+import { CardFooterLinks } from "@/features/auth/components/CardFooterLinks"
 import { SignInWithRedirect } from "@/features/auth/components/SignInWithRedirect"
 import { accountHome } from "@/features/auth/lib/account-home"
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/organizer/login")({
 })
 
 // US-02 (S01, S13) sign-in; US-69 adds public organizer registration.
-// Figma v2: Přihlášení organizátora · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22456-10814
+// Figma (Design system v2): Přihlášení organizátora · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27462-8620 (mobile 27462-8692)
 function OrganizerLoginPage() {
   const { from } = Route.useSearch()
   const { t } = useTranslation("auth")
@@ -34,34 +34,18 @@ function OrganizerLoginPage() {
   return (
     <>
       <Seo title={t("organizerLogin.title")} />
-      <AuthLayout
-        title={t("organizerLogin.title")}
-        description={t("organizerLogin.description")}
-        isSingleCard
-        footer={
-          <div className="flex flex-col gap-4 border-t pt-4">
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="w-full"
-            >
-              <Link to={ROUTES.organizer.register}>{t("organizerLogin.createAccount")}</Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              className="self-center"
-            >
-              <Link to={ROUTES.participant.login}>{t("organizerLogin.participantLink")}</Link>
-            </Button>
-          </div>
-        }
-      >
+      <AuthLayout>
+        <h1 className="text-center text-2xl font-bold">{t("organizerLogin.title")}</h1>
         <SignInWithRedirect
           from={from}
           accountType="ORGANIZER"
           fallback={ROUTES.organizer.home}
+        />
+        <CardFooterLinks
+          links={[
+            { to: ROUTES.organizer.register, label: t("organizerLogin.createAccount") },
+            { to: ROUTES.participant.login, label: t("organizerLogin.participantLink") },
+          ]}
         />
       </AuthLayout>
     </>

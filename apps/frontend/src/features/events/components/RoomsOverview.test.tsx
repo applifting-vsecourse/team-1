@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from "react"
 import type * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
@@ -46,6 +47,7 @@ const person = (
   birthYear: over.year ?? 2011,
   gender: "FEMALE" as const,
   individualAccommodation: over.individual ?? false,
+  accommodationRequest: null,
   status: over.status ?? ("CONFIRMED" as const),
   wishes: [],
 })
@@ -112,12 +114,30 @@ let data = base()
 const onShowAssignment = vi.fn()
 const onEditExtraBeds = vi.fn()
 
+/** Stands in for the rooms page, which owns the open bed lists. */
+function Overview(props: ComponentProps<typeof RoomsOverview>) {
+  const [openIds, setOpenIds] = useState(new Set<string>())
+  return (
+    <RoomsOverview
+      {...props}
+      openRoomIds={openIds}
+      onToggleRoom={(id) =>
+        setOpenIds((current) => {
+          const next = new Set(current)
+          if (!next.delete(id)) next.add(id)
+          return next
+        })
+      }
+    />
+  )
+}
+
 function renderOverview(isPrintOnly = false) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <RoomsOverview
+      <Overview
         term={term}
         isPrintOnly={isPrintOnly}
         onShowAssignment={onShowAssignment}
@@ -176,6 +196,9 @@ describe("RoomsOverview (US-36)", () => {
     const a = within(await roomCard("Room A"))
     expect(a.getByText("2 / 4")).toBeInTheDocument()
     expect(a.getByText("2 free beds")).toBeInTheDocument()
+    expect(a.getByRole("button", { name: "Beds · Room A · Eva Horká +1" })).toHaveTextContent(
+      "Eva Horká +1",
+    )
     expect(a.getByText("Eva Horká")).toBeInTheDocument()
     expect(a.getByText("b. 2010")).toBeInTheDocument()
     expect(a.getByText("Jana Nováková")).toBeInTheDocument()
@@ -239,7 +262,11 @@ describe("RoomsOverview (US-36)", () => {
   it("shows every bed free when nobody is assigned", async () => {
     data.rooms = [room("r1", "Room A", 3), room("r2", "Room B", 2)]
     renderOverview()
-    expect(within(await roomCard("Room A")).getAllByText("Free bed")).toHaveLength(3)
+    const a = within(await roomCard("Room A"))
+    expect(a.getByRole("button", { name: "Beds · Room A · Free beds: 3" })).toHaveTextContent(
+      "Free beds: 3",
+    )
+    expect(a.getAllByText("Free bed")).toHaveLength(3)
     expect(screen.getAllByText("Free bed")).toHaveLength(5)
   })
 
@@ -317,7 +344,7 @@ describe("RoomsOverview (US-36)", () => {
     it("moves a person from the menu with the same dialog as the assignment", async () => {
       const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      await user.click(card.getByRole("button", { name: "Beds · Room A" }))
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
       await user.click(card.getByRole("button", { name: "Actions for Jana Nováková" }))
       await user.click(await screen.findByRole("menuitem", { name: "Move to another room…" }))
       expect(
@@ -329,7 +356,7 @@ describe("RoomsOverview (US-36)", () => {
       del.mockReturnValue(Promise.resolve({}))
       const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      await user.click(card.getByRole("button", { name: "Beds · Room A" }))
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
       await user.click(card.getByRole("button", { name: "Actions for Jana Nováková" }))
       await user.click(await screen.findByRole("menuitem", { name: "Remove from room" }))
       await vi.waitFor(() => expect(del).toHaveBeenCalledOnce())
@@ -452,13 +479,6 @@ describe("RoomsOverview (US-36)", () => {
     expect(label.parentElement).not.toContainElement(card.getByText("b. 2010"))
   })
 
-  it("makes every room card the same size", async () => {
-    renderOverview()
-    const card = await roomCard("Room A")
-    expect(card.parentElement).toHaveClass("md:auto-rows-fr")
-    expect(card.firstElementChild).toHaveClass("h-full")
-  })
-
   it("lists who is without a room with gender and status", async () => {
     renderOverview()
     const heading = await screen.findByRole("heading", { name: "Confirmed without a room" })
@@ -553,5 +573,21 @@ describe("RoomsOverview (US-36)", () => {
     const card = await roomCard("Room A")
     expect(card.parentElement).toHaveClass("md:grid-cols-2")
     expect(card.parentElement).not.toHaveClass("grid-cols-2")
+  })
+
+  it("sizes each room card by its content: a crowded room does not stretch its neighbour (#729)", async () => {
+    const crowd = Array.from({ length: 50 }, (_, index) =>
+      person(`c${index}`, `Dítě${index}`, "Zástup"),
+    )
+    data = { ...base(), rooms: [room("r1", "Crowded", 50, crowd), room("r2", "Empty", 2)] }
+    renderOverview()
+    const empty = await roomCard("Empty")
+    const list = empty.parentElement!
+    expect(list.className).not.toMatch(/auto-rows-fr|items-stretch/)
+    expect(list).toHaveClass("items-start")
+    expect(empty.firstElementChild!.className).not.toMatch(/(^|\s)h-full/)
+    // Print keeps its columns and never splits a room that fits a page.
+    expect(list).toHaveClass("print:columns-2")
+    expect(empty).toHaveClass("print:break-inside-avoid")
   })
 })

@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -77,6 +77,11 @@ const entries: PaymentOverviewEntry[] = [
   },
 ]
 
+// F7: the debt of the selection sits in the header of the table card, the row action names its person.
+const debt = () => screen.getByText("Debt in the selection").parentElement!
+const rowActions = () =>
+  screen.getAllByRole("link", { name: /^(Record payment|Application detail) / })
+
 function renderPage(visibleEntries = entries) {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(
@@ -136,8 +141,8 @@ describe("PaymentsOverviewPage", () => {
       /7,800/,
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
-    expect(screen.getAllByRole("link", { name: /^Detail/ })).toHaveLength(3)
-    expect(screen.getByRole("link", { name: "Detail Adam Dvořák" }).getAttribute("href")).toContain(
+    expect(rowActions()).toHaveLength(3)
+    expect(screen.getByRole("link", { name: /Adam Dvořák$/ }).getAttribute("href")).toContain(
       "/organizer/events/e1/applications/a1",
     )
   })
@@ -149,7 +154,9 @@ describe("PaymentsOverviewPage", () => {
     expect(row).toHaveTextContent("VS 23001")
     expect(row).toHaveTextContent("Partly paid")
     expect(row).toHaveTextContent(/2,900/)
-    expect(row).toHaveTextContent("past due")
+    // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
+    expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
+    expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
     expect(row).toHaveTextContent("Reminders: 1 · last")
     expect(screen.getByRole("columnheader", { name: "Participant" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
@@ -163,11 +170,46 @@ describe("PaymentsOverviewPage", () => {
     expect(screen.getByText("Adam Dvořák")).toBeVisible()
     expect(screen.getByText("Jana Nováková")).toBeVisible()
     expect(screen.queryByText("Petr Černý")).not.toBeInTheDocument()
-    expect(screen.getByText(/debt in selection/)).toHaveTextContent(/7,800/)
+    expect(debt()).toHaveTextContent(/7,800/)
     await user.click(screen.getByRole("combobox", { name: "Payment reminders" }))
     await user.click(await screen.findByRole("option", { name: "Sent, still unpaid" }))
     expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
-    expect(screen.getByText(/debt in selection/)).toHaveTextContent(/2,900/)
+    expect(debt()).toHaveTextContent(/2,900/)
+  })
+
+  // F6: from lg the filters sit in the toolbar with their name as a prefix; below lg they are in a
+  // bottom sheet behind an icon button next to the search, and „Cancellation terms“ is in the „⋯“ menu.
+  it("puts the phone filters in a sheet and the secondary action in the „⋯“ menu", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText("Adam Dvořák")
+    expect(screen.getByRole("link", { name: "Cancellation terms" }).parentElement).toHaveClass(
+      "max-lg:hidden",
+    )
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    expect(await screen.findByRole("menuitem", { name: "Cancellation terms" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/payments/cancellation",
+    )
+    await user.keyboard("{Escape}")
+
+    const trigger = screen.getByRole("button", { name: "Filters" })
+    expect(trigger).toHaveClass("lg:hidden")
+    expect(trigger.parentElement).toContainElement(screen.getByRole("searchbox"))
+    await user.click(trigger)
+    const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
+    await user.click(sheet.getByRole("combobox", { name: "Payment status" }))
+    await user.click(await screen.findByRole("option", { name: "With debt" }))
+    expect(screen.queryByText("Petr Černý")).not.toBeInTheDocument()
+    await user.click(sheet.getByRole("button", { name: "Close filters" }))
+    expect(await screen.findByRole("button", { name: "Filters (1)" })).toBeInTheDocument()
+    // The applied filter is a removable chip under the search.
+    const chips = screen.getByRole("group", { name: "Active filters" })
+    expect(chips).toHaveClass("lg:hidden")
+    await user.click(within(chips).getByRole("button", { name: "Remove filter: With debt" }))
+    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "Active filters" })).not.toBeInTheDocument()
+    expect(screen.getByText("Petr Černý")).toBeInTheDocument()
   })
 
   it("shows only still-indebted participants when filtering sent reminders", async () => {
@@ -179,7 +221,7 @@ describe("PaymentsOverviewPage", () => {
     expect(screen.getByText("Adam Dvořák")).toBeVisible()
     expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
     expect(screen.queryByText("Petr Černý")).not.toBeInTheDocument()
-    expect(screen.getByText(/debt in selection/)).toHaveTextContent(/2,900/)
+    expect(debt()).toHaveTextContent(/2,900/)
   })
 
   it("intersects the search, term, status and reminder across the whole selection", async () => {
@@ -197,7 +239,6 @@ describe("PaymentsOverviewPage", () => {
       },
     ])
     const search = await screen.findByRole("searchbox")
-    const debt = () => screen.getByText(/debt in selection/)
     await user.type(search, "dvorak Adam")
     expect(debt()).toHaveTextContent(/3,600/)
     await user.clear(search)
@@ -213,13 +254,13 @@ describe("PaymentsOverviewPage", () => {
     await user.click(screen.getByRole("combobox", { name: "Payment reminders" }))
     await user.click(await screen.findByRole("option", { name: "Sent, still unpaid" }))
     expect(debt()).toHaveTextContent(/700/)
-    expect(screen.getAllByRole("link", { name: /^Detail/ })).toHaveLength(1)
+    expect(rowActions()).toHaveLength(1)
     await user.clear(search)
     await user.type(search, "Jana")
     expect(debt()).toHaveTextContent(/CZK 0/)
     await user.click(screen.getByRole("button", { name: /Clear filters/ }))
     expect(search).toHaveValue("")
-    expect(screen.getAllByRole("link", { name: /^Detail/ })).toHaveLength(4)
+    expect(rowActions()).toHaveLength(4)
   })
 
   it("prefers a complete symbol over another application with the same suffix", async () => {
@@ -232,12 +273,12 @@ describe("PaymentsOverviewPage", () => {
     for (const symbol of ["14002", "14000"]) {
       await user.clear(search)
       await user.type(search, symbol)
-      expect(screen.getByText(/debt in selection/)).toHaveTextContent(/2,900/)
+      expect(debt()).toHaveTextContent(/2,900/)
       expect(screen.queryByText("Jana Nováková")).toBeNull()
     }
     await user.clear(search)
     await user.type(search, "400")
-    expect(screen.getByText(/debt in selection/)).toHaveTextContent(/7,800/)
+    expect(debt()).toHaveTextContent(/7,800/)
   })
 
   it("labels a negative balance as an overpayment", async () => {
@@ -260,14 +301,14 @@ describe("PaymentsOverviewPage", () => {
   it("uses the overdue and reminder tiles as shortcuts to the filters", async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole("button", { name: /^Past due/ }))
+    await user.click(await screen.findByRole("button", { name: "Show in table: Past due" }))
     expect(screen.getByRole("combobox", { name: "Payment status" })).toHaveTextContent("Past due")
-    expect(screen.getByText(/debt in selection/)).toHaveTextContent(
-      "1 application in a term · debt in selection CZK 2,900",
-    )
-    await user.click(screen.getByRole("button", { name: /^After a sent reminder/ }))
+    expect(screen.getByRole("heading", { level: 2, name: "1 application in a term" })).toBeVisible()
+    expect(debt()).toHaveTextContent("Debt in the selectionCZK 2,900")
+    await user.click(screen.getByRole("button", { name: "Show in table: After a sent reminder" }))
+    // A filter set to everything shows just „All“ next to its prefix (F6).
     expect(screen.getByRole("combobox", { name: "Payment status" })).toHaveTextContent(
-      "All statuses",
+      /^Payment statusAll$/,
     )
     expect(screen.getByRole("combobox", { name: "Payment reminders" })).toHaveTextContent(
       "Sent, still unpaid",

@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { isIsoDate } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { isValidPhone, MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
+import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 
 import {
   saveApplicationDetails,
@@ -41,6 +42,7 @@ type ParticipantEditDialogProps = {
     | "id"
     | "firstName"
     | "lastName"
+    | "pronouns"
     | "birthDate"
     | "gender"
     | "email"
@@ -63,6 +65,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
   const client = useQueryClient()
   const [firstName, setFirstName] = useState(application.firstName)
   const [lastName, setLastName] = useState(application.lastName)
+  const [pronouns, setPronouns] = useState(application.pronouns ?? "")
   const [birthDate, setBirthDate] = useState(application.birthDate)
   const [phone, setPhone] = useState(application.phone ?? "")
   const [hasAccommodation, setHasAccommodation] = useState(application.individualAccommodation)
@@ -72,6 +75,9 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
   const mutation = useMutation({
     mutationFn: () =>
       saveApplicationDetails(application.id, {
+        ...(pronouns.trim() !== (application.pronouns ?? "")
+          ? { pronouns: pronouns.trim() || null }
+          : {}),
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         birthDate,
@@ -118,7 +124,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
       }}
     >
       <DialogContent
-        className="gap-5 overflow-y-auto max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-160"
+        className="gap-5 overflow-y-auto sm:max-w-160"
         aria-describedby={undefined}
       >
         <DialogHeader>
@@ -193,6 +199,17 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
                   setBirthDate(value)
                   clear("birthDate")
                 }}
+              />
+            </Field>
+            <Field
+              id="edit-pronouns"
+              label={t("participant.pronouns")}
+            >
+              <Input
+                id="edit-pronouns"
+                value={pronouns}
+                maxLength={MAX_PRONOUNS_LENGTH}
+                onChange={(event) => setPronouns(event.target.value)}
               />
             </Field>
             <Field

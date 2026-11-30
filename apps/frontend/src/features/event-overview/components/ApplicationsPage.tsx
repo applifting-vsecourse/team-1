@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { BedDouble, FilterX, Plus, Search } from "lucide-react"
@@ -10,6 +10,7 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import {
   Accordion,
   AccordionContent,
@@ -66,14 +67,18 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 export function ApplicationsPage({
   eventId,
   isAutomatic = false,
-  filters,
+  filters: search,
   onFiltersChange,
 }: {
   eventId: string
   isAutomatic?: boolean
   filters: ApplicationsSearch
-  onFiltersChange: (filters: ApplicationsSearch) => void
+  /** `isPush`: a new history entry (turning the page); filters replace the current one. */
+  onFiltersChange: (filters: ApplicationsSearch, options?: { isPush?: boolean }) => void
 }) {
+  // The page is in the URL (1-based, absent for the first), apart from the filters: changing a
+  // filter builds the next search from `filters`, so it drops the page and returns to the first.
+  const { page: urlPage, ...filters } = search
   useConnectionFeedback()
   const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
@@ -85,7 +90,9 @@ export function ApplicationsPage({
   const query = useQuery(applicationsQueryOptions(eventId, filters))
   const client = useQueryClient()
   const occupancy = useQuery(occupancyQueryOptions(eventId))
-  const [page, setPage] = useState(0)
+  const page = (urlPage ?? 1) - 1
+  const setPage = (index: number) =>
+    onFiltersChange({ ...filters, page: index > 0 ? index + 1 : undefined }, { isPush: true })
   // Deciding in bulk (US-107, US-108) works on one term: the free beds belong to a term. With a
   // single term there is no choice to make, so the filter "all terms" is that term.
   const terms = occupancy.data?.terms ?? []
@@ -107,6 +114,16 @@ export function ApplicationsPage({
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
   const pageCount = Math.max(1, Math.ceil((query.data?.length ?? 0) / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
+  // A page past the end (rows deleted, an old link) falls back to the last one that exists.
+  const isPastEnd = query.data !== undefined && page > currentPage
+  useEffect(() => {
+    if (isPastEnd) {
+      onFiltersChange(
+        { ...filters, page: currentPage > 0 ? currentPage + 1 : undefined },
+        { isPush: false },
+      )
+    }
+  })
   // The general list arrives newest first, with the application number breaking ties.
   const orderedRows = automaticTerm ? query.data?.toReversed() : query.data
   const visibleRows =
@@ -122,7 +139,6 @@ export function ApplicationsPage({
     // Back to the list of all applications, where the new statuses show.
     const next = { ...filters }
     delete next.status
-    setPage(0)
     onFiltersChange(next)
   }
   const finishBulk = (
@@ -158,7 +174,6 @@ export function ApplicationsPage({
     ([key, value]) => Boolean(value) && !(key === "status" && isStatusLocked),
   )
   const clearFilters = () => {
-    setPage(0)
     if (filters.term) setSelectedIds(new Set())
     onFiltersChange(isStatusLocked ? { status: filters.status } : {})
   }
@@ -190,9 +205,11 @@ export function ApplicationsPage({
       </>
     )
   }
-  const views = (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-2xl font-bold">
+  // The selected tab names the section, so its `h2` is only for screen readers (DESIGN.md, event
+  // header); the section's one primary action ends the segment row.
+  const views = (action?: ReactNode) => (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <h2 className="sr-only">
         {t(
           automaticTerm
             ? "automaticCapacity.heading"
@@ -205,19 +222,19 @@ export function ApplicationsPage({
         eventId={eventId}
         filters={filters}
         onChange={(next) => {
-          setPage(0)
           setSelectedIds(new Set())
           setTaken(null)
           onFiltersChange(next)
         }}
       />
+      {action ? <SectionActions primary={action} /> : null}
     </div>
   )
   if (filters.view === "CHANGE_REQUESTS") {
     return (
       <div className="flex flex-col gap-6">
         <Seo title={t("applications.title")} />
-        {views}
+        {views()}
         <ChangeRequestsPanel eventId={eventId} />
       </div>
     )
@@ -226,7 +243,7 @@ export function ApplicationsPage({
     return (
       <div className="flex flex-col gap-6">
         <Seo title={t("applications.title")} />
-        {views}
+        {views()}
         <SubstituteTaken
           {...taken}
           onRefresh={() => {
@@ -240,21 +257,21 @@ export function ApplicationsPage({
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("applications.title")} />
-      {views}
-      {automaticTerm ? <AutomaticCapacity term={automaticTerm} /> : null}
-      <Button
-        asChild
-        size="lg"
-        className="self-start"
-      >
-        <Link
-          to={ROUTES.organizer.newApplication}
-          params={{ eventId }}
+      {views(
+        <Button
+          asChild
+          size="lg"
         >
-          <Plus className="size-4" />
-          {t("manual.add")}
-        </Link>
-      </Button>
+          <Link
+            to={ROUTES.organizer.newApplication}
+            params={{ eventId }}
+          >
+            <Plus className="size-4" />
+            {t("manual.add")}
+          </Link>
+        </Button>,
+      )}
+      {automaticTerm ? <AutomaticCapacity term={automaticTerm} /> : null}
       {substituteTerm && (
         <SubstitutesPanel
           hasWaitlistedParticipants={(query.data?.length ?? 0) > 0}
@@ -276,12 +293,12 @@ export function ApplicationsPage({
         />
       )}
       <>
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <form
             id="term-waitlist"
             role="search"
             aria-label={t("applications.search")}
-            className="relative w-full md:w-auto"
+            className="relative min-w-0 flex-1 lg:flex-none"
             onSubmit={(event) => event.preventDefault()}
           >
             <Label
@@ -302,9 +319,8 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="w-full pl-11 md:w-56"
+              className="h-11 w-full py-0 pl-11 lg:w-56"
               onChange={(event) => {
-                setPage(0)
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
               }}
@@ -318,7 +334,6 @@ export function ApplicationsPage({
               name: formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true }),
             }))}
             onChange={(next) => {
-              setPage(0)
               if (next.term !== filters.term) setSelectedIds(new Set())
               onFiltersChange(next)
             }}
@@ -335,7 +350,7 @@ export function ApplicationsPage({
         ) : (
           <section
             aria-busy={query.isFetching}
-            className="flex flex-col gap-4 md:rounded-lg md:border md:bg-card md:p-6"
+            className="flex flex-col gap-4 md:rounded-lg md:border md:border-border-strong md:bg-card md:p-6"
           >
             <div className="flex flex-wrap justify-between gap-2">
               <h2 className="text-lg font-semibold">
@@ -431,7 +446,7 @@ export function ApplicationsPage({
               <>
                 <div className="hidden md:-mx-6 md:block">
                   <Table>
-                    <TableHeader className="bg-action-subtle [&_th]:h-10 [&_th]:px-4">
+                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
                       <TableRow>
                         {bulkTerm && (
                           <TableHead className="w-10">
@@ -482,11 +497,14 @@ export function ApplicationsPage({
                               />
                             </TableCell>
                           )}
-                          <TableCell>
+                          <TableCell className="max-w-72 min-w-0 whitespace-normal">
                             <ApplicationIdentity application={row} />
                           </TableCell>
-                          <TableCell>
-                            <Terms application={row} />
+                          <TableCell className="whitespace-normal">
+                            <Terms
+                              application={row}
+                              filters={filters}
+                            />
                           </TableCell>
                           <TableCell>
                             <PaymentStatus application={row} />
@@ -503,7 +521,7 @@ export function ApplicationsPage({
                             <Button
                               asChild
                               variant="outline"
-                              size="lg"
+                              size="sm"
                             >
                               <Link
                                 to={ROUTES.organizer.application}
@@ -527,7 +545,7 @@ export function ApplicationsPage({
                     <li
                       key={row.id}
                       className={cn(
-                        "flex flex-col gap-1 rounded-lg border bg-card px-3",
+                        "flex flex-col gap-1 rounded-lg border border-border-strong bg-card px-3 nested:border-border",
                         selectedIds.has(row.id) && "bg-accent",
                       )}
                     >
@@ -543,7 +561,10 @@ export function ApplicationsPage({
                         )}
                         <ApplicationIdentity application={row} />
                       </div>
-                      <Terms application={row} />
+                      <Terms
+                        application={row}
+                        filters={filters}
+                      />
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t py-1 text-sm">
                         <PaymentStatus application={row} />
                         <span className="font-medium">
@@ -552,7 +573,7 @@ export function ApplicationsPage({
                         <Button
                           asChild
                           variant="outline"
-                          size="lg"
+                          size="sm"
                           className="ms-auto h-auto min-h-11 max-w-full whitespace-normal"
                         >
                           <Link
@@ -702,11 +723,11 @@ function SelectRow({
 
 // Each status has its own colour; the waitlist and the cancelled ones use tokens the badge has no variant for.
 const STATUS_BADGE = {
-  TO_EVALUATE: { variant: "warning", className: undefined },
+  TO_EVALUATE: { variant: "neutral", className: undefined },
   CONFIRMED: { variant: "success", className: undefined },
-  WAITLISTED: { variant: "secondary", className: "bg-status-waitlist-bg text-status-waitlist" },
+  WAITLISTED: { variant: "waitlist", className: undefined },
   ARCHIVED: { variant: "secondary", className: undefined },
-  CANCELLED: { variant: "secondary", className: "bg-destructive/10 text-destructive" },
+  CANCELLED: { variant: "inactive", className: undefined },
 } as const
 
 const STATUS_LABEL = {
@@ -717,26 +738,79 @@ const STATUS_LABEL = {
   ARCHIVED: "archived",
 } as const
 
-function Terms({ application }: { application: ListedApplication }) {
+/** More terms than this collapse to a summary, so a row does not grow with the number of terms (#727). */
+const VISIBLE_TERMS = 3
+
+function Terms({
+  application,
+  filters,
+}: {
+  application: ListedApplication
+  filters: ApplicationsSearch
+}) {
   const { t } = useTranslation("eventOverview")
+  const [isExpanded, setIsExpanded] = useState(false)
+  const listId = useId()
+  // The term and status the list is filtered by come first, so the reason the row matches is always in view.
+  const rank = (term: ListedApplication["terms"][number]) =>
+    (filters.term && term.id === filters.term ? 0 : 2) +
+    (filters.status && term.status === filters.status ? 0 : 1)
+  const sorted =
+    application.terms.length > VISIBLE_TERMS
+      ? [...application.terms].sort((a, b) => rank(a) - rank(b))
+      : application.terms
+  const isCollapsible = sorted.length > VISIBLE_TERMS
+  const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_TERMS) : sorted
+  const hidden = sorted.slice(VISIBLE_TERMS)
+  const summary = (Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
+    .map((status) => ({ status, count: hidden.filter((term) => term.status === status).length }))
+    .filter((entry) => entry.count > 0)
+    .map((entry) => t(`applications.termCount.${entry.status}`, { count: entry.count }))
+    .join(", ")
   return (
     <div className="flex flex-col gap-2">
-      {application.terms.map((term) => (
-        <div
-          key={term.id}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <span>{formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}</span>
-          <Badge
-            variant={STATUS_BADGE[term.status].variant}
-            className={STATUS_BADGE[term.status].className}
+      <div
+        id={listId}
+        className="flex flex-col gap-2"
+      >
+        {shown.map((term) => (
+          <div
+            key={term.id}
+            className="flex flex-wrap items-center gap-2"
           >
-            {term.status === "WAITLISTED" && term.waitlistPosition !== null
-              ? t("applications.waitlistedPosition", { position: term.waitlistPosition })
-              : t(`applications.${STATUS_LABEL[term.status]}`)}
-          </Badge>
+            <span>{formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}</span>
+            <Badge
+              variant={STATUS_BADGE[term.status].variant}
+              className={STATUS_BADGE[term.status].className}
+            >
+              {term.status === "WAITLISTED" && term.waitlistPosition !== null
+                ? t("applications.waitlistedPosition", { position: term.waitlistPosition })
+                : t(`applications.${STATUS_LABEL[term.status]}`)}
+            </Badge>
+          </div>
+        ))}
+      </div>
+      {isCollapsible ? (
+        <div className="flex flex-col items-start gap-1">
+          {isExpanded ? null : (
+            <p className="text-sm whitespace-normal text-muted-foreground">
+              {t("applications.termsHidden", { count: hidden.length, summary })}
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto min-h-11 p-0 whitespace-normal"
+            aria-expanded={isExpanded}
+            aria-controls={listId}
+            onClick={() => setIsExpanded(!isExpanded)}
+          >
+            {t(isExpanded ? "applications.hideTerms" : "applications.showAllTerms", {
+              count: sorted.length,
+            })}
+          </Button>
         </div>
-      ))}
+      ) : null}
     </div>
   )
 }
@@ -752,12 +826,16 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
   return (
     <Badge
       variant={
+        // Unpaid and partly paid are critical: a full red / amber fill (user decision 2026-11-29).
         application.paymentStatus === "PAID"
           ? "success"
-          : application.paymentStatus === "PARTIALLY_PAID" ||
-              application.paymentStatus === "OVERPAID"
-            ? "warning"
-            : "secondary"
+          : application.paymentStatus === "UNPAID"
+            ? "critical"
+            : application.paymentStatus === "PARTIALLY_PAID"
+              ? "attention"
+              : application.paymentStatus === "OVERPAID"
+                ? "warning"
+                : "secondary"
       }
     >
       {t(`applications.${labels[application.paymentStatus]}`)}

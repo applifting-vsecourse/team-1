@@ -8,11 +8,11 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { formatDate, formatDateTime } from "@/lib/date"
+import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
@@ -112,8 +112,9 @@ function setup(
           eventId="e1"
           isAutomatic={isAutomatic}
           filters={filters}
-          onFiltersChange={(next) => {
-            onFiltersChange(next)
+          onFiltersChange={(next, options) => {
+            if (options) onFiltersChange(next, options)
+            else onFiltersChange(next)
             setFilters(next)
           }}
         />
@@ -188,6 +189,24 @@ describe("ApplicationsPage", () => {
       expect(screen.getByText(/The women’s beds are full/)).toBeVisible()
     })
 
+    // The selected tab names the section, so the h2 is only for screen readers and the one primary
+    // action ends the segment row (DESIGN.md, event header).
+    it("names the section only for screen readers and ends the segment row with Add application", async () => {
+      setup([application])
+      const views = await screen.findByRole("radiogroup", { name: "Application views" })
+      const add = screen.getByRole("link", { name: "Add application" })
+      // The segment sits in its sideways scroll strip, which shares the toolbar row with the actions (F6).
+      // Below lg the four views don't fit a phone: a two-column grid instead of the strip.
+      const strip = views.parentElement!
+      expect(strip).toHaveClass("overflow-x-auto")
+      expect(views).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
+      const actions = add.parentElement!.parentElement!
+      expect(actions).toHaveClass("lg:justify-end", "lg:ml-auto")
+      expect(strip.parentElement).toBe(actions.parentElement)
+      expect(strip.parentElement).toHaveClass("lg:flex-row")
+      expect(screen.getByRole("heading", { level: 2, name: "Applications" })).toHaveClass("sr-only")
+    })
+
     it("leaves a manual event’s order and heading in place", async () => {
       setup([application], false, undefined, { terms: [shared] }, { term: "t1" })
       await screen.findAllByText("Jana Test")
@@ -244,7 +263,7 @@ describe("ApplicationsPage", () => {
   it("applies a mobile selection immediately and keeps it after closing the panel", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Filters · 4" }))
+    await user.click(await screen.findByRole("button", { name: "Filters (4)" }))
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     await user.click(within(dialog).getByRole("combobox", { name: "Status" }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
@@ -276,7 +295,7 @@ describe("ApplicationsPage", () => {
   it("counts active filters and removes individual criteria while preserving the search", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    expect(await screen.findByRole("button", { name: "Filters · 4" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Filters (4)" })).toBeInTheDocument()
     const chips = screen.getByRole("group", { name: "Active filters" })
     await user.click(within(chips).getByRole("button", { name: "Remove filter: Confirmed" }))
     expect(change).toHaveBeenLastCalledWith({
@@ -285,7 +304,7 @@ describe("ApplicationsPage", () => {
       gender: "FEMALE",
       q: "Jana",
     })
-    expect(screen.getByRole("button", { name: "Filters · 3" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument()
     await user.click(within(chips).getByRole("button", { name: "Remove filter: woman" }))
     expect(change).toHaveBeenLastCalledWith({ term: "t1", payment: "UNPAID", q: "Jana" })
     expect(screen.getByRole("searchbox")).toHaveValue("Jana")
@@ -295,7 +314,7 @@ describe("ApplicationsPage", () => {
   it("opens the mobile panel, clears all criteria immediately and restores trigger focus on close", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    const trigger = await screen.findByRole("button", { name: "Filters · 4" })
+    const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     // Status, payment and term, and since US-38 the accommodation.
@@ -307,7 +326,12 @@ describe("ApplicationsPage", () => {
     )
     await user.click(within(dialog).getByRole("button", { name: "Show applications" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(trigger).toHaveTextContent(/^Filters$/)
+    // The icon button next to the search (F6) loses its count pill.
+    expect(trigger).toHaveAccessibleName("Filters")
+    expect(trigger).toHaveTextContent("")
+    // ApplicationFilters is `contents`, so the button lays out in the search's row.
+    expect(trigger.parentElement).toHaveClass("contents")
+    expect(trigger.parentElement!.parentElement).toContainElement(screen.getByRole("searchbox"))
     expect(trigger).toHaveFocus()
     expect(screen.queryByRole("group", { name: "Active filters" })).not.toBeInTheDocument()
     expect(screen.getByRole("searchbox")).toHaveValue("")
@@ -352,13 +376,48 @@ describe("ApplicationsPage", () => {
     await user.clear(input)
     expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ q: undefined }))
   })
+  it("shows the whole search placeholder (#753)", async () => {
+    setup()
+    expect(await screen.findByRole("searchbox")).toHaveAttribute("placeholder", "Name, e-mail, VS")
+  })
   it("starts at the first page of search results", async () => {
     setup(Array.from({ length: 21 }, (_, index) => ({ ...application, id: `a${index}` })))
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Next page" }))
-    expect(screen.getByText("21–21 of 21 results")).toBeInTheDocument()
+    expect(screen.getByText("21–21 / 21")).toBeInTheDocument()
     await user.type(screen.getByRole("searchbox"), "jana")
-    expect(await screen.findByText("1–20 of 21 results")).toBeInTheDocument()
+    expect(await screen.findByText("1–20 / 21")).toBeInTheDocument()
+  })
+  describe("page in the URL (#734)", () => {
+    const rows = Array.from({ length: 41 }, (_, index) => ({ ...application, id: `a${index}` }))
+
+    it("writes the 1-based page to the search as a new history step, keeping the filters", async () => {
+      const change = setup(rows)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Next page" }))
+      expect(change).toHaveBeenLastCalledWith(
+        { term: "t1", status: "CONFIRMED", payment: "UNPAID", gender: "FEMALE", page: 2 },
+        { isPush: true },
+      )
+    })
+
+    it("shows the page the URL holds, as after a reload or a shared link", async () => {
+      setup(rows, false, undefined, null, { page: 3 })
+      expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
+    })
+
+    it("returns to the first page when a filter or the search changes", async () => {
+      const change = setup(rows, false, undefined, null, { term: "t1", page: 2 })
+      const user = userEvent.setup()
+      await user.type(await screen.findByRole("searchbox"), "j")
+      expect(change).toHaveBeenLastCalledWith({ term: "t1", q: "j" })
+    })
+
+    it("falls back to the last existing page when the page is past the end", async () => {
+      const change = setup(rows, false, undefined, null, { page: 9 })
+      expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
+      await waitFor(() => expect(change).toHaveBeenCalledWith({ page: 3 }, { isPush: false }))
+    })
   })
   it("passes combined filters, displays all terms and links to payment", async () => {
     setup()
@@ -591,7 +650,7 @@ describe("ApplicationsPage", () => {
       expect(within(row).getByRole("button", { name: "Jana Test" })).toBeVisible()
       expect(within(row).getByText("Awaiting evaluation")).toBeInTheDocument()
       expect(screen.getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
-      expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toBeVisible()
+      expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toHaveClass("sr-only")
       const calls = get.mock.calls as [string, { searchParams: URLSearchParams }][]
       const search = calls.find(([path]) => path.endsWith("applications"))![1].searchParams
       expect(search.get("status")).toBe("TO_EVALUATE")
@@ -614,7 +673,7 @@ describe("ApplicationsPage", () => {
     it("clears mobile filters while keeping the evaluation view", async () => {
       const change = setup([waiting], false, undefined, null, { status: "TO_EVALUATE", term: "t1" })
       const user = userEvent.setup()
-      await user.click(await screen.findByRole("button", { name: "Filters · 1" }))
+      await user.click(await screen.findByRole("button", { name: "Filters (1)" }))
       const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
       expect(sheet.getByText(/The status is set by the chosen view/)).toBeVisible()
 
@@ -657,5 +716,77 @@ describe("ApplicationsPage", () => {
       await user.click(await screen.findByRole("radio", { name: "Awaiting evaluation" }))
       expect(change).toHaveBeenLastCalledWith({ status: "TO_EVALUATE" })
     })
+  })
+})
+
+/** A confirmed / waitlisted / cancelled term per index, one week each. */
+const manyTerms = (count: number) =>
+  Array.from({ length: count }, (_, index) => {
+    const start = new Date(Date.UTC(2027, 0, 1 + index * 7))
+    const end = new Date(Date.UTC(2027, 0, 7 + index * 7))
+    return {
+      id: `t${index}`,
+      name: `Term ${index}`,
+      startsOn: start.toISOString().slice(0, 10),
+      endsOn: end.toISOString().slice(0, 10),
+      status: (["CONFIRMED", "WAITLISTED", "CANCELLED"] as const)[index % 3],
+      priceCzk: 1000,
+    }
+  })
+
+describe("ApplicationsPage with a lot of content (#726, #727)", () => {
+  const longName = "Maximiliána-Alexandra-Hohenlohe-Schillingsfürstová-".repeat(2)
+  const longEmail = `${"a".repeat(100)}@${"b".repeat(40)}.example.com`
+
+  it("lets a long name and e-mail wrap inside a bounded participant column (#726)", async () => {
+    setup(
+      [{ ...application, firstName: longName, lastName: "Novák", email: longEmail }],
+      false,
+      undefined,
+      null,
+      {},
+    )
+    const trigger = (await screen.findAllByRole("button", { name: new RegExp(longName) }))[0]!
+    const cell = trigger.closest("td")!
+    expect(cell).toHaveClass("whitespace-normal", "max-w-72")
+    expect(trigger.querySelector(".wrap-anywhere")).not.toBeNull()
+    await userEvent.setup().click(trigger)
+    const email = screen.getAllByText(longEmail)[0]!
+    expect(email.closest(".wrap-anywhere")).not.toBeNull()
+  })
+
+  it("collapses a hundred terms to three, a summary and a button to show them all (#727)", async () => {
+    const user = userEvent.setup()
+    setup([{ ...application, terms: manyTerms(100) }], false, undefined, null, {})
+    const toggle = (await screen.findAllByRole("button", { name: "Show all (100)" }))[0]!
+    const list = document.getElementById(toggle.getAttribute("aria-controls")!)!
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    expect(list.children).toHaveLength(3)
+    expect(
+      screen.getAllByText(/\+ 97 more terms: .*confirmed.*waitlisted.*cancelled/)[0]!,
+    ).toBeVisible()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute("aria-expanded", "true")
+    expect(list.children).toHaveLength(100)
+    await user.click(screen.getAllByRole("button", { name: "Show fewer" })[0]!)
+    expect(list.children).toHaveLength(3)
+  })
+
+  it("keeps a row with up to three terms as it was, without a summary (#727)", async () => {
+    setup([{ ...application, terms: manyTerms(3) }], false, undefined, null, {})
+    await screen.findAllByRole("button", { name: "Jana Test" })
+    expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+  })
+
+  it("always shows the term the list is filtered by, even when it is the 77th (#727)", async () => {
+    setup([{ ...application, terms: manyTerms(100) }], false, undefined, null, { term: "t77" })
+    const toggle = (await screen.findAllByRole("button", { name: "Show all (100)" }))[0]!
+    const list = document.getElementById(toggle.getAttribute("aria-controls")!)!
+    expect(list.children).toHaveLength(3)
+    expect(list.firstElementChild).toHaveTextContent(
+      formatDateRange(manyTerms(100)[77]!.startsOn, manyTerms(100)[77]!.endsOn, {
+        shouldShowYear: true,
+      }),
+    )
   })
 })

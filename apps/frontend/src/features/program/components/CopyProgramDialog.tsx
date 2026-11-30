@@ -82,7 +82,7 @@ export function CopyProgramDialog({
       }}
     >
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto bg-card shadow-md sm:max-w-170"
+        className="bg-card sm:max-w-170"
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -238,9 +238,9 @@ export function CopyProgramDialog({
         <DialogFooter className="gap-4">
           <DialogClose asChild>
             <Button
-              ref={cancelRef}
-              variant="ghost"
+              variant="outline"
               size="lg"
+              ref={cancelRef}
               disabled={mutation.isPending}
             >
               {t("copy.cancel")}

@@ -127,7 +127,7 @@ export function CopyRoomsDialog({
       }}
     >
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto bg-card shadow-md sm:max-w-160"
+        className="bg-card sm:max-w-160"
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -296,12 +296,6 @@ export function CopyRoomsDialog({
                     </div>
                   </dl>
                   {copiedBox}
-                  <p>
-                    {t("rooms.copy.emptyBody", {
-                      rooms: rooms(sourceRooms.length),
-                      beds: beds(sourceBeds),
-                    })}
-                  </p>
                 </>
               )}
             </div>
@@ -314,21 +308,31 @@ export function CopyRoomsDialog({
           />
         ) : null}
         <DialogFooter className="gap-4">
-          <Button
-            ref={cancelRef}
-            onClick={() => {
-              if (isPreview) {
+          {isPreview ? (
+            <Button
+              variant="outline"
+              size="lg"
+              ref={cancelRef}
+              disabled={mutation.isPending}
+              onClick={() => {
                 setPreview(false)
                 mutation.reset()
-              } else onClose()
-            }}
-            variant="outline"
-            size="lg"
-            className="sm:w-38"
-            disabled={mutation.isPending}
-          >
-            {t(isPreview ? "rooms.copy.back" : "rooms.copy.cancel")}
-          </Button>
+              }}
+            >
+              {t("rooms.copy.back")}
+            </Button>
+          ) : (
+            <Button
+              ref={cancelRef}
+              onClick={onClose}
+              variant="outline"
+              size="lg"
+              className="sm:w-38"
+              disabled={mutation.isPending}
+            >
+              {t("rooms.copy.cancel")}
+            </Button>
+          )}
 
           <PendingButton
             isPending={mutation.isPending}

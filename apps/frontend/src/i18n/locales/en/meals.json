@@ -1,5 +1,6 @@
 {
   "edit": {
+    "actions": "Actions",
     "all": "All",
     "cancel": "Cancel",
     "empty": "No participants match your selection.",
@@ -9,6 +10,7 @@
     "none": "No restrictions",
     "restricted": "With restrictions",
     "roster": "Participants",
+    "rosterFilter": "Meal preferences status",
     "search": "Search participants",
     "title": "Edit meal preferences",
     "view": "Edit meal preferences"
@@ -27,12 +29,13 @@
     "countsTitle": "Portions by diet",
     "departure": "Departure {{when}}",
     "departureColumn": "Departure",
-    "description": "{{event}} · Meals",
     "diet": "Diet",
+    "groupBy": "Grouping",
     "nameColumn": "Name",
     "notes": "Allergies and notes",
     "optionColumn": "Meal",
     "overlapNote": "Restrictions may overlap.",
+    "participantColumn": "Participant",
     "participantNotesTitle": "Allergies and other requests",
     "personDiet": "Participant / diet",
     "portions": "Portions",
@@ -43,6 +46,7 @@
     "setUpOptions": "Set up meal options",
     "specialRequestsTitle": "Special requests",
     "staysTitle": "Arrivals and departures",
+    "summaryView": "Kitchen summary",
     "termLabel": "Term",
     "title": "Meals",
     "viewLabel": "View"
@@ -61,14 +65,13 @@
   },
   "own": {
     "allergiesLabel": "Allergies and other dietary requirements",
-    "back": "Back to application",
+    "closed": "All terms of the application are over or cancelled, the meals can no longer be changed.",
     "multiple": "You can select more than one option.",
     "noRestrictions": "I have no dietary restriction",
     "pageTitle": "Meals",
     "restrictions": "Dietary restrictions",
     "save": "Save meals",
     "saved": "Meals saved",
-    "specialRequestLabel": "Special request",
-    "title": "Meals · {{name}}"
+    "specialRequestLabel": "Special request"
   }
 }

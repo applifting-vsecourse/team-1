@@ -65,16 +65,20 @@ export function TransportParticipants({
   return (
     <div className="flex flex-col gap-6">
       <Seo title={title} />
-      <BackLink
-        to={ROUTES.organizer.eventTransport}
-        params={{ eventId }}
-      >
-        {t("back")}
-      </BackLink>
-      <SectionHeader
-        title={title}
-        description={termLine(termValue)}
-      />
+      <div className="flex flex-col gap-3">
+        <BackLink
+          to={ROUTES.organizer.eventTransport}
+          params={{ eventId }}
+        >
+          {t("back")}
+        </BackLink>
+        <div className="min-w-0 flex-1 wrap-anywhere">
+          <SectionHeader
+            title={title}
+            description={termLine(termValue)}
+          />
+        </div>
+      </div>
       {participants.length === 0 ? (
         <EmptyState message={t("noParticipants")} />
       ) : (
@@ -156,7 +160,7 @@ function ParticipantTable({
             type="multiple"
             value={expandedIds}
             onValueChange={setExpandedIds}
-            className="rounded-lg border bg-card"
+            className="rounded-lg border border-border-strong bg-card nested:border-border"
           >
             {pageItems.map((participant) => (
               <AccordionItem

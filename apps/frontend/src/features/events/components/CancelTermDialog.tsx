@@ -89,12 +89,23 @@ export function CancelTermDialog({
     }
   }
 
+  const isBusy = cancel.isPending || isVerifying
+
   return (
     <Dialog
       open
-      onOpenChange={(isOpen) => (isOpen ? undefined : onClose())}
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isBusy) onClose()
+      }}
     >
-      <DialogContent className="max-h-dvh max-w-full gap-4 overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:max-w-160 sm:p-6">
+      <DialogContent
+        className="gap-4 p-4 sm:max-w-160 sm:p-6"
+        closeButtonDisabled={isBusy}
+        onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          if (isBusy) event.preventDefault()
+        }}
+      >
         <DialogHeader>
           <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-2xl font-bold tracking-tight">
@@ -178,9 +189,9 @@ export function CancelTermDialog({
 
         <DialogFooter>
           <Button
-            type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
+            disabled={isBusy}
             onClick={onClose}
           >
             {t("terms.cancelDialog.back")}
