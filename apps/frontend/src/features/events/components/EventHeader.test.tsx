@@ -104,7 +104,7 @@ describe("EventHeader sections", () => {
           .map((link) => link.textContent),
       ),
     ).toEqual([
-      ["Overview", "Applications", "Payments"],
+      ["Overview", "Applications", "Payments", "Economics"],
       ["Capacity", "Meals", "Accommodation", "Terms", "Transport"],
       ["Program", "Board"],
       ["Settings"],
@@ -112,6 +112,10 @@ describe("EventHeader sections", () => {
     const overview = within(sheet).getByRole("link", { name: "Overview" })
     expect(overview).toHaveAttribute("aria-current", "page")
     expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-11")
+    expect(within(sheet).getByRole("link", { name: "Economics" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/economics/costs",
+    )
     const capacity = within(sheet).getByRole("link", { name: "Capacity" })
     expect(capacity).toHaveAttribute("href", "/organizer/events/e1/capacity")
 

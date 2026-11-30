@@ -9,6 +9,7 @@ import { HTTPError } from "@/lib/api-client"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
 import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer"
+import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
 
 export const Route = createFileRoute("/apply/$token")({
   // An unknown link — or an event that has no term or room yet — is a 404.
@@ -36,6 +37,7 @@ function ApplicationFormPage() {
       <Seo title={t("form.heading", { event: event.name })} />
       <PublicLayout
         isFullWidth
+        headerAction={<PublicAccountAction />}
         headerContentClassName="max-w-288"
       >
         <div className="mx-auto w-full max-w-[1248px] px-4 py-4 md:p-12">

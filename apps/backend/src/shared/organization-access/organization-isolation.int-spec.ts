@@ -54,6 +54,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         prisma.applicationTermStatusChange.findMany({ where, orderBy: { id: "asc" } }),
         prisma.payment.findMany({ where, orderBy: { id: "asc" } }),
         prisma.changeRequest.findMany({ where, orderBy: { id: "asc" } }),
+        prisma.costItem.findMany({ where, orderBy: { id: "asc" } }),
       ]),
     )
   }
@@ -81,6 +82,14 @@ describe("organization isolation of organizer endpoints (integration)", () => {
       { method: "POST", path: `${e}/terms`, body: termBody },
       { method: "PATCH", path: t, body: termBody },
       { method: "POST", path: `${t}/cancel`, body: { reason: "Foreign" } },
+      // economics
+      { method: "GET", path: `${e}/cost-categories` },
+      { method: "GET", path: `${e}/cost-items` },
+      {
+        method: "POST",
+        path: `${e}/cost-items`,
+        body: { name: "X", categoryId: "unknown", amount: 1 },
+      },
       // transport
       { method: "GET", path: `${e}/transport` },
       {

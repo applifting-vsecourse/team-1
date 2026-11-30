@@ -58,6 +58,7 @@
     "applications": "Applications",
     "board": "Board",
     "capacity": "Capacity",
+    "economics": "Economics",
     "meals": "Meals",
     "overview": "Overview",
     "payments": "Payments",
@@ -131,6 +132,8 @@
   },
   "publicHeader": {
     "catalog": "Event catalog",
+    "myApplications": "My applications",
+    "myEvents": "My events",
     "organizers": "For organizers",
     "signIn": "Sign in"
   },

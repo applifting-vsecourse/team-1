@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Seo } from "@/components/atoms/Seo"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 
+import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
 import { redirectSignedIn } from "@/features/auth/lib/redirect-signed-in"
 import { LandingClosing } from "@/features/landing/components/LandingClosing"
 import { LandingFeatures } from "@/features/landing/components/LandingFeatures"
@@ -24,6 +25,7 @@ function LandingPage() {
       <Seo />
       <PublicLayout
         isFullWidth
+        headerAction={<PublicAccountAction />}
         hasFullFooter
       >
         <LandingHero />

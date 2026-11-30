@@ -87,7 +87,7 @@ describe("EventSidebarNav", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Event sections" })
     expect(within(nav).getAllByRole("list")).toHaveLength(4)
-    expect(within(nav).getAllByRole("link")).toHaveLength(11)
+    expect(within(nav).getAllByRole("link")).toHaveLength(12)
     const applications = within(nav).getByRole("link", { name: "Applications" })
     await vi.waitFor(() => expect(applications).toHaveAttribute("aria-current", "page"))
     expect(applications).toHaveClass("min-h-10", "text-sm")
