@@ -31,6 +31,7 @@
     "departureColumn": "Departure",
     "description": "{{event}} · Meals",
     "diet": "Diet",
+    "groupBy": "Grouping",
     "nameColumn": "Name",
     "notes": "Allergies and notes",
     "optionColumn": "Meal",
@@ -46,6 +47,7 @@
     "setUpOptions": "Set up meal options",
     "specialRequestsTitle": "Special requests",
     "staysTitle": "Arrivals and departures",
+    "summaryView": "Kitchen summary",
     "termLabel": "Term",
     "title": "Meals",
     "viewLabel": "View"

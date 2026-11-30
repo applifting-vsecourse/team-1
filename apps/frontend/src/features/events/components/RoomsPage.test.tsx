@@ -502,10 +502,11 @@ describe("accommodation by term", () => {
     const add = screen.getByRole("button", { name: "Add room" })
     const card = table.closest<HTMLElement>("[data-slot=card]")!
     expect(card).not.toContainElement(add)
-    expect(add.parentElement!.lastElementChild).toBe(add)
-    expect(
-      within(add.parentElement!).getByRole("button", { name: "Add multiple rooms" }),
-    ).toBeVisible()
+    const actions = add.closest<HTMLElement>(".print\\:hidden")!
+    // The primary comes after the secondary actions (F6).
+    const bulk = within(actions).getByRole("button", { name: "Add multiple rooms" })
+    expect(bulk.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(actions).getByRole("button", { name: "Add multiple rooms" })).toBeVisible()
     expect(within(card).queryByRole("button", { name: "Add multiple rooms" })).toBeNull()
   })
 
