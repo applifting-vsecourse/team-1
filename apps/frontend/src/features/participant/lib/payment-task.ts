@@ -1,6 +1,6 @@
-import type { MyApplication, MyApplicationTerm } from "@/features/participant/api/applications"
-
 import { todayIsoInAppZone } from "@/lib/date-input"
+
+import type { MyApplication, MyApplicationTerm } from "@/features/participant/api/applications"
 
 export type PaymentTask = {
   /** The summary debt: what the summary symbol pays now. */

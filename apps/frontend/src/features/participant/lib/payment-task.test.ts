@@ -67,11 +67,12 @@ describe("paymentTask", () => {
 
 describe("sortedPaymentReminders", () => {
   it("prioritizes the oldest overdue debt before ongoing and future terms", () => {
-    const reminder = (id: string, startsOn: string, endsOn: string, deadline: string | null) => ({
-      ...application(500, [payment("t1", 500, deadline)]),
-      id,
-      terms: [{ ...term("t1"), startsOn, endsOn }],
-    }) as MyApplication
+    const reminder = (id: string, startsOn: string, endsOn: string, deadline: string | null) =>
+      ({
+        ...application(500, [payment("t1", 500, deadline)]),
+        id,
+        terms: [{ ...term("t1"), startsOn, endsOn }],
+      }) as MyApplication
 
     const applications = [
       reminder("future", "2027-07-10", "2027-07-16", null),
@@ -82,7 +83,10 @@ describe("sortedPaymentReminders", () => {
 
     const ordered = sortedPaymentReminders(applications, new Date("2027-07-04T08:00:00Z"))
     expect(ordered.map(({ application }) => application.id)).toEqual([
-      "oldest", "overdue", "ongoing", "future",
+      "oldest",
+      "overdue",
+      "ongoing",
+      "future",
     ])
   })
 })
