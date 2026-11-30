@@ -494,7 +494,9 @@ describe("organizer writes for the participant (integration)", () => {
         consentAt: null,
       })
       expect(await stored(applicationId)).toMatchObject({ note: null, noRestriction: false })
-      expect((await write(applicationId, organizer, withdraw)).status).toBe(200)
+      const repeated = await write(applicationId, organizer, withdraw)
+      expect(repeated.status).toBe(400)
+      expect(await repeated.json()).toMatchObject({ code: "VALIDATION_FAILED" })
       const actor = await prisma.user.findUniqueOrThrow({
         where: { email: "organizator@example.com" },
       })

@@ -118,7 +118,8 @@ export class HealthRepository {
       if (row.health) throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
       if (!areTermsEditable(row.terms))
         throw new AppException(HttpStatus.CONFLICT, "HEALTH_EDIT_CLOSED")
-      if (!row.noHealthRestriction) return
+      if (!row.noHealthRestriction)
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid health input")
       await tx.application.update({
         where: { id: applicationId },
         data: { noHealthRestriction: false },
