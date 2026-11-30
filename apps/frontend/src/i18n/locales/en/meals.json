@@ -29,7 +29,6 @@
     "countsTitle": "Portions by diet",
     "departure": "Departure {{when}}",
     "departureColumn": "Departure",
-    "description": "{{event}} · Meals",
     "diet": "Diet",
     "groupBy": "Grouping",
     "nameColumn": "Name",

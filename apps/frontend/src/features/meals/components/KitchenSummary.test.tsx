@@ -142,6 +142,10 @@ describe("KitchenSummary", () => {
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
     expect(screen.getByRole("heading", { name: "10 confirmed participants" })).toBeVisible()
+    // F9: the count heads the cards on the subhead scale, not a card of its own.
+    const count = screen.getByRole("heading", { name: "10 confirmed participants" })
+    expect(count).toHaveClass("text-lg")
+    expect(count.closest("[data-slot=card]")).toBeNull()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
     expectRow("Regular meal", "6")

@@ -29,7 +29,6 @@
     "countsTitle": "Počty porcí podle stravy",
     "departure": "Odjezd {{when}}",
     "departureColumn": "Odjezd",
-    "description": "{{event}} · Stravování",
     "diet": "Strava",
     "groupBy": "Seskupit",
     "nameColumn": "Jméno",

@@ -125,7 +125,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-2xl font-bold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -307,11 +307,10 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
               </Select>
             ) : null}
           </div>
-          <Card className="gap-3 p-4">
-            <h2 className="text-2xl font-bold tabular-nums">
-              {t("kitchen.confirmed", { count: term.total })}
-            </h2>
-          </Card>
+          {/* F9: the count heads the cards like the count in Přihlášky, not a card of its own. */}
+          <h2 className="text-lg font-semibold tabular-nums">
+            {t("kitchen.confirmed", { count: term.total })}
+          </h2>
           <CardGrid
             className={cn(
               "items-stretch print:flex print:flex-col",
