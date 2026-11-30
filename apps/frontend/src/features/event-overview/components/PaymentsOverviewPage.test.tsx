@@ -142,6 +142,11 @@ describe("PaymentsOverviewPage", () => {
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
     expect(rowActions()).toHaveLength(3)
+    // The row action keeps the kit's 32 px on one line (DESIGN.md); a wrapped label spilled out of it.
+    for (const action of rowActions()) {
+      expect(action).toHaveAttribute("data-size", "sm")
+      expect(action).not.toHaveClass("whitespace-normal")
+    }
     expect(screen.getByRole("link", { name: /Adam Dvořák$/ }).getAttribute("href")).toContain(
       "/organizer/events/e1/applications/a1",
     )
