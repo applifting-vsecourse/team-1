@@ -9,12 +9,15 @@ import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -156,43 +159,39 @@ export function RoomsPage({
     )
   }
   const termSelect = (
-    <div className="flex min-w-0 flex-col gap-2 sm:w-72 print:hidden">
-      <Label
-        className={view === "nightly" ? "sr-only" : undefined}
-        htmlFor="accommodation-term"
-      >
-        {t("rooms.termLabel")}
-      </Label>
-      <Select
-        value={selected.id}
-        onValueChange={(next) => {
-          setProposal(null)
-          onSelectTerm(next)
-        }}
-      >
-        <SelectTrigger
-          id="accommodation-term"
-          className="w-full bg-card"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {terms.map((item) => (
-            <SelectItem
-              key={item.id}
-              value={item.id}
-            >
-              {termDatesLine(item)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select
+      value={selected.id}
+      onValueChange={(next) => {
+        setProposal(null)
+        onSelectTerm(next)
+      }}
+    >
+      <ToolbarSelectTrigger
+        label={t("rooms.termLabel")}
+        className="print:hidden"
+      />
+      <SelectContent>
+        {terms.map((item) => (
+          <SelectItem
+            key={item.id}
+            value={item.id}
+          >
+            {termDatesLine(item)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
+  // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
+  // A new view only has to be added to the tabs; it gets the print button without more work.
+  const canPrint = view !== "requests"
+  // F6: the room actions of Rozřazování belong in the section toolbar, not in the card header.
+  const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
+  const canCopyRooms = canEditRooms && terms.length > 1
+  const isPrintDisabled = view !== "nightly" && roomIds.length === 0
   const viewBar = (
-    <div className="flex flex-col gap-6 print:hidden">
-      {view !== "nightly" ? termSelect : null}
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end print:hidden">
+    <div className="flex flex-col gap-3 print:hidden">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
           aria-label={t("roomOverview.views")}
           value={view}
@@ -217,34 +216,99 @@ export function RoomsPage({
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
-        {view === "nightly" ? termSelect : null}
         {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
-        {canToggleBeds ? (
-          <Button
-            variant="outline"
-            size="lg"
-            className="max-sm:w-full sm:ml-auto"
-            aria-expanded={isAnyBedListOpen}
-            onClick={() =>
-              setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+        {canToggleBeds || canPrint ? (
+          <SectionActions
+            primary={
+              canEditRooms ? (
+                <Button
+                  size="lg"
+                  onClick={() => setEditor("new")}
+                >
+                  {t("rooms.add")}
+                </Button>
+              ) : undefined
             }
-          >
-            {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
-            {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
-          </Button>
+            menu={
+              <>
+                {canPrint ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    disabled={isPrintDisabled}
+                    onSelect={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </DropdownMenuItem>
+                ) : null}
+                {canCopyRooms ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setIsBulk(true)}
+                >
+                  {t("rooms.bulk.open")}
+                </DropdownMenuItem>
+              </>
+            }
+            secondary={
+              <>
+                {canToggleBeds ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    aria-expanded={isAnyBedListOpen}
+                    onClick={() =>
+                      setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+                    }
+                  >
+                    {isAnyBedListOpen ? (
+                      <ChevronsDownUp aria-hidden />
+                    ) : (
+                      <ChevronsUpDown aria-hidden />
+                    )}
+                    {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
+                  </Button>
+                ) : null}
+                {canPrint ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={isPrintDisabled}
+                    onClick={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </Button>
+                ) : null}
+                {canCopyRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </Button>
+                ) : null}
+                {canEditRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsBulk(true)}
+                  >
+                    {t("rooms.bulk.open")}
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
         ) : null}
-        {view === "requests" ? null : (
-          <Button
-            variant="outline"
-            size="lg"
-            className={cn("max-sm:w-full", !canToggleBeds && "sm:ml-auto")}
-            disabled={view !== "nightly" && roomIds.length === 0}
-            onClick={() => window.print()}
-          >
-            {t("roomOverview.print")}
-          </Button>
-        )}
       </div>
+      {termSelect}
     </div>
   )
   if (view === "nightly") {
@@ -510,32 +574,6 @@ export function RoomsPage({
                       >
                         {t("rooms.showTerms")}
                       </Link>
-                    </Button>
-                    {terms.length > 1 ? (
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="max-sm:w-full"
-                        onClick={() => setIsCopying(true)}
-                      >
-                        {t("rooms.copy.open")}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="max-sm:w-full"
-                      onClick={() => setIsBulk(true)}
-                    >
-                      {t("rooms.bulk.open")}
-                    </Button>
-                    <Button
-                      size="lg"
-                      className="max-sm:w-full"
-                      variant="outline"
-                      onClick={() => setEditor("new")}
-                    >
-                      {t("rooms.add")}
                     </Button>
                   </div>
                 </CardHeader>
