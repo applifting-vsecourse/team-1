@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -40,19 +41,38 @@ import {
   costCategoriesQueryOptions,
   costKeys,
   createCostItem,
-  type NewCostItem,
+  updateCostItem,
+  type CostItemInput,
+  type ListedCostItem,
 } from "@/features/economics/api/costs"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
 type Values = { name: string; categoryId: string; amount: string }
 
-// A new cost item with a fixed amount; N4 and N5 add the other calculations to the same choice.
+// A cost item with a fixed amount, new or being changed (`item`); N4 and N5 add the other
+// calculations to the same choice.
 // Figma (Design system v2): #814 Dialog · Přidat položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48363 (360 px: node-id=27774-48479); chyby a odesílání 27774-48583 / 27774-48758
-export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClose: () => void }) {
+// Figma (Design system v2): #815 Dialog · Upravit položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48918 (360 px: node-id=27774-49039)
+export function CostItemDialog({
+  eventId,
+  item,
+  onDelete,
+  onClose,
+  onCloseAutoFocus,
+}: {
+  eventId: string
+  item?: ListedCostItem
+  onDelete?: () => void
+  onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
+}) {
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
   const categories = useQuery(costCategoriesQueryOptions(eventId, language))
+  // The chosen category of an edited item is an option before the list of categories arrives.
+  const options =
+    categories.data ?? (item ? [{ id: item.categoryId, name: item.categoryName }] : [])
   const schema = z.object({
     name: z.string().trim().min(1, t("dialog.nameRequired")),
     categoryId: z.string().min(1, t("dialog.categoryRequired")),
@@ -66,12 +86,17 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
   })
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", categoryId: "", amount: "" },
+    defaultValues: {
+      name: item?.name ?? "",
+      categoryId: item?.categoryId ?? "",
+      amount: item ? groupAmount(String(item.amount), language) : "",
+    },
   })
   const mutation = useMutation({
-    mutationFn: (item: NewCostItem) => createCostItem(eventId, item),
-    // The dialog stays pending until the list holds the new item.
-    onSuccess: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
+    mutationFn: (input: CostItemInput) =>
+      item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
+    // The dialog stays pending until the list is current, also after a refused change.
+    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -83,7 +108,7 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
     } catch {
       return
     }
-    notify.success(t("dialog.added"))
+    notify.success(t(item ? "edit.saved" : "dialog.added"))
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
@@ -96,10 +121,17 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
       }}
     >
       <DialogContent
-        aria-describedby={undefined}
+        // Only the edit dialog has a description: the name of the item.
+        {...(item ? {} : { "aria-describedby": undefined })}
         className="gap-4 sm:max-w-120"
+        onCloseAutoFocus={onCloseAutoFocus}
       >
-        <DialogTitle className="text-xl/7">{t("dialog.title")}</DialogTitle>
+        <DialogTitle className="text-xl/7">{t(item ? "edit.title" : "dialog.title")}</DialogTitle>
+        {item ? (
+          <DialogDescription className="text-sm text-muted-foreground">
+            {item.name}
+          </DialogDescription>
+        ) : null}
         <Form {...form}>
           <form
             noValidate
@@ -154,7 +186,7 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {categories.data?.map((category) => (
+                        {options.map((category) => (
                           <SelectItem
                             key={category.id}
                             value={category.id}
@@ -226,6 +258,20 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
               </Alert>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
+              {/* First in the DOM: left on desktop, last on a phone. */}
+              {onDelete ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xl"
+                  // The frame's „danger“ red, the one of the „Smazat“ button.
+                  className="px-5 text-field-error sm:mr-auto"
+                  disabled={isPending}
+                  onClick={onDelete}
+                >
+                  {t("edit.delete")}
+                </Button>
+              ) : null}
               <DialogClose asChild>
                 <Button
                   type="button"
@@ -240,14 +286,14 @@ export function AddCostItemDialog({ eventId, onClose }: { eventId: string; onClo
               <PendingButton
                 type="submit"
                 size="xl"
-                // The loading mark stands before „Přidávám…“.
+                // The loading mark stands before „Přidávám…“; „Uložit“ keeps its label.
                 className={cn(
                   "px-5",
-                  isPending && "flex-row-reverse text-sm font-medium sm:min-w-55",
+                  isPending && !item && "flex-row-reverse text-sm font-medium sm:min-w-55",
                 )}
                 isPending={isPending}
               >
-                {t(isPending ? "dialog.submitting" : "add")}
+                {item ? t("edit.submit") : t(isPending ? "dialog.submitting" : "add")}
               </PendingButton>
             </DialogFooter>
           </form>

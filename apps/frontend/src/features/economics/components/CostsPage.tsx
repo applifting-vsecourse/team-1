@@ -12,9 +12,13 @@ import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { currentLanguage } from "@/i18n"
 
-import { costOverviewQueryOptions } from "@/features/economics/api/costs"
-import { AddCostItemDialog } from "@/features/economics/components/AddCostItemDialog"
+import { costOverviewQueryOptions, type ListedCostItem } from "@/features/economics/api/costs"
+import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
+import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
+import { returnFocus } from "@/features/economics/lib/focus"
+
+type OpenDialog = { kind: "add" } | { kind: "edit" | "delete"; item: ListedCostItem }
 
 /**
  * Economics → Costs: the planned cost items of an event by category. V1 and S1 add their views
@@ -24,12 +28,21 @@ import { CostList } from "@/features/economics/components/CostList"
 export function CostsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
-  const [isAdding, setIsAdding] = useState(false)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
   const open = () => {
-    setIsAdding(true)
+    setDialog({ kind: "add" })
+  }
+  const close = () => {
+    setDialog(null)
+  }
+  // The dialogs have no trigger of their own, so the page says where the focus goes back to.
+  const itemId = dialog && dialog.kind !== "add" ? dialog.item.id : undefined
+  const focusBack = (event: Event) => {
+    event.preventDefault()
+    returnFocus(itemId)
   }
 
   return (
@@ -48,6 +61,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
         </ViewToggleGroup>
         {isEmpty || hasFailed ? null : (
           <Button
+            data-cost-add
             size="lg"
             className="text-base font-semibold max-md:w-full"
             onClick={open}
@@ -56,7 +70,8 @@ export function CostsPage({ eventId }: { eventId: string }) {
           </Button>
         )}
       </div>
-      {hasFailed ? (
+      {/* Also above an overview that could not be reloaded: what it shows may be out of date. */}
+      {query.isError ? (
         <div className="flex flex-col items-start gap-3">
           <Alert
             variant="destructive"
@@ -76,7 +91,8 @@ export function CostsPage({ eventId }: { eventId: string }) {
             {t("state.retry", { ns: "common" })}
           </Button>
         </div>
-      ) : !overview ? (
+      ) : null}
+      {hasFailed ? null : !overview ? (
         <ListSkeleton label={t("loading")} />
       ) : isEmpty ? (
         <EmptyState
@@ -84,6 +100,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
           message={t("empty.message")}
           action={
             <Button
+              data-cost-add
               size="lg"
               className="h-12 w-full"
               onClick={open}
@@ -99,15 +116,37 @@ export function CostsPage({ eventId }: { eventId: string }) {
           <p className="text-sm text-muted-foreground">
             {t("itemCount", { total: overview.itemCount })}
           </p>
-          <CostList overview={overview} />
+          <CostList
+            overview={overview}
+            onEdit={(item) => {
+              setDialog({ kind: "edit", item })
+            }}
+            onDelete={(item) => {
+              setDialog({ kind: "delete", item })
+            }}
+          />
         </>
       )}
-      {isAdding ? (
-        <AddCostItemDialog
+      {dialog?.kind === "delete" ? (
+        <DeleteCostItemDialog
           eventId={eventId}
-          onClose={() => {
-            setIsAdding(false)
-          }}
+          item={dialog.item}
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
+      ) : dialog ? (
+        <CostItemDialog
+          eventId={eventId}
+          item={dialog.kind === "edit" ? dialog.item : undefined}
+          onDelete={
+            dialog.kind === "edit"
+              ? () => {
+                  setDialog({ kind: "delete", item: dialog.item })
+                }
+              : undefined
+          }
+          onClose={close}
+          onCloseAutoFocus={focusBack}
         />
       ) : null}
     </div>

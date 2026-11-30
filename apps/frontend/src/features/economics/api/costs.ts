@@ -27,10 +27,13 @@ const overviewSchema = z.object({
   total: z.object({ plan: z.number().int(), forecast: z.number().int() }),
 })
 const categoriesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
-const createdSchema = z.object({ id: z.string() })
+const savedSchema = z.object({ id: z.string() })
 
 export type CostOverview = z.infer<typeof overviewSchema>
-export type NewCostItem = { name: string; categoryId: string; amount: number }
+/** What the organizer enters, for a new item and for a change of one. */
+export type CostItemInput = { name: string; categoryId: string; amount: number }
+/** A listed item with its category: what the edit and delete dialogs start from. */
+export type ListedCostItem = CostItemInput & { id: string; categoryName: string }
 
 export const costKeys = {
   items: (eventId: string) => ["events", eventId, "cost-items"] as const,
@@ -51,7 +54,14 @@ export const costCategoriesQueryOptions = (eventId: string, language: Language) 
       categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
   })
 
-export const createCostItem = async (eventId: string, item: NewCostItem) =>
-  createdSchema.parse(
-    await api.post(`organizer/events/${eventId}/cost-items`, { json: item }).json(),
+export const createCostItem = async (eventId: string, item: CostItemInput) =>
+  savedSchema.parse(await api.post(`organizer/events/${eventId}/cost-items`, { json: item }).json())
+
+export const updateCostItem = async (eventId: string, itemId: string, item: CostItemInput) =>
+  savedSchema.parse(
+    await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
   )
+
+export const deleteCostItem = async (eventId: string, itemId: string) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+}
