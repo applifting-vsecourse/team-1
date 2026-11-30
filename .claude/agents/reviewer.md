@@ -48,6 +48,8 @@ Organizer navigation A (DESIGN.md, „Layout“; navigace A): a row of tabs (`Ta
 
 Czech user-facing copy (UI strings, e-mails, error messages) that uses tykání (second person singular: „zadej“, „vyber“, „tvůj“, „můžeš“, „ahoj“) instead of vykání (CLAUDE.md, "Language"), even when a Figma frame uses tykání.
 
+A way back that is a round or icon-only control, sits beside the heading instead of above it, or appears twice on one screen (a sub-page link plus the event header's „Všechny akce“); or a back link / icon in a dialog footer instead of an outline button with its label (DESIGN.md, „Back link“).
+
 A payment status badge that does not follow the shared mapping (DESIGN.md, „Tables and metrics“): unpaid or overdue not `critical`, partly paid not `attention`, or a full-fill `critical` / `attention` badge used for a state that is not critical.
 
 Numeric UI copy (DESIGN.md, "Copy") that puts a preposition before a number, uses a noun that needs inflection after a number without working plural keys, or repeats a count already shown elsewhere in the same dialog. Czech and English use `Label: value` for counts, `X / Y` for ratios, `A → B` for changes and a middle dot surrounded by spaces between values at the same level. Parentheses enclose a detail within one group, for example beds per room within a group of rooms.

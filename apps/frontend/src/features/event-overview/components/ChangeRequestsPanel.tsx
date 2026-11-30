@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
@@ -316,12 +315,14 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                   {t("changeRequests.refresh")}
                 </Button>
               )}
-              <BackButton
+              <Button
+                variant="outline"
+                size="lg"
                 disabled={mutation.isPending}
                 onClick={() => setSelectedId(null)}
               >
                 {t("changeRequests.back")}
-              </BackButton>
+              </Button>
             </div>
             {request.kind !== "HEALTH" && (
               <Dialog
@@ -345,12 +346,14 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                   {reasonField}
                   <p className="text-sm text-muted-foreground">{t("changeRequests.reasonHint")}</p>
                   <DialogFooter>
-                    <BackButton
+                    <Button
+                      variant="outline"
+                      size="lg"
                       disabled={mutation.isPending}
                       onClick={() => setDeclining(false)}
                     >
                       {t("changeRequests.backToRequest")}
-                    </BackButton>
+                    </Button>
                     <PendingButton
                       isPending={
                         mutation.isPending &&

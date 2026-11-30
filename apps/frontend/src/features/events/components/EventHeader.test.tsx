@@ -77,6 +77,9 @@ describe("EventHeader sections", () => {
     // From lg the sidebar's „All events“ is the way back, so the header's link is phone-only.
     expect(back).toHaveClass("lg:hidden", "min-h-11", "text-muted-foreground")
     expect(back).not.toHaveClass("rounded-full")
+    // One way back per screen: a sub-page's own back link (data-slot="back-link") hides this one.
+    expect(back).toHaveAttribute("data-slot", "event-back-link")
+    expect(back).toHaveClass("group-has-[[data-slot=back-link]]/event:hidden")
     await user.tab()
     expect(back).toHaveFocus()
     await user.keyboard("{Enter}")
