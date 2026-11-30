@@ -26,7 +26,7 @@ import {
   type MyApplication,
 } from "@/features/participant/api/applications"
 import { ApplicationRow } from "@/features/participant/components/ApplicationRow"
-import { paymentTask } from "@/features/participant/lib/payment-task"
+import { sortedPaymentReminders } from "@/features/participant/lib/payment-task"
 
 type ApplicationListProps = {
   /** The badge with new posts of an application (US-91); a route composes it, as features do not import each other. */
@@ -273,43 +273,7 @@ function ListSkeleton() {
 function PaymentReminders({ applications }: { applications: MyApplication[] }) {
   const { t } = useTranslation("participant")
   const [isExpanded, setExpanded] = useState(false)
-  const now = new Date()
-  const today = todayIsoInAppZone(now)
-
-  const reminders = applications.flatMap((application) => {
-    const task = paymentTask(application)
-    if (!task) return []
-
-    let nextDate: string | undefined
-    let lastEnd: string | undefined
-    for (const term of task.terms) {
-      if (term.endsOn >= today) {
-        const date = term.startsOn < today ? today : term.startsOn
-        if (nextDate === undefined || date < nextDate) nextDate = date
-      } else if (lastEnd === undefined || term.endsOn > lastEnd) {
-        lastEnd = term.endsOn
-      }
-    }
-
-    const deadline = task.deadline === null ? null : Date.parse(task.deadline)
-    const isOverdue = deadline !== null && deadline <= now.getTime()
-    return [{ application, task, nextDate, lastEnd, deadline, isOverdue }]
-  })
-  reminders.sort((a, b) => {
-    const byDeadline =
-      Number(a.deadline === null) - Number(b.deadline === null) ||
-      (a.deadline ?? 0) - (b.deadline ?? 0)
-
-    return (
-      Number(b.isOverdue) - Number(a.isOverdue) ||
-      (a.isOverdue ? byDeadline : 0) ||
-      Number(a.nextDate === undefined) - Number(b.nextDate === undefined) ||
-      (a.nextDate ?? "").localeCompare(b.nextDate ?? "") ||
-      (a.nextDate === undefined ? (b.lastEnd ?? "").localeCompare(a.lastEnd ?? "") : 0) ||
-      byDeadline
-    )
-  })
-
+  const reminders = sortedPaymentReminders(applications, new Date())
   const [first, ...more] = reminders
   if (!first) return null
 
