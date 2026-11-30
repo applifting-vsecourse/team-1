@@ -24,4 +24,10 @@ describe("usePublicHeader", () => {
     expect(result.current.hasOrganizersLink).toBe(isShown)
     expect(result.current.headerAction).toBeTruthy()
   })
+
+  it("hides For organizers while the session loads, so it never flashes for an organizer", () => {
+    session.current = { user: null, isPending: true }
+    const { result } = renderHook(() => usePublicHeader())
+    expect(result.current.hasOrganizersLink).toBe(false)
+  })
 })

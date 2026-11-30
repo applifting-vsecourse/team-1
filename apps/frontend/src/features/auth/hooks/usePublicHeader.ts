@@ -10,9 +10,10 @@ import { useSession } from "@/features/auth/hooks/useSession"
  * one: Airbnb „Airbnb your home“, Eventbrite „Create events“).
  */
 export function usePublicHeader() {
-  const { user } = useSession()
+  const { user, isPending } = useSession()
   return {
     headerAction: createElement(PublicAccountAction),
-    hasOrganizersLink: user?.accountType !== "ORGANIZER",
+    // Hidden until the session is known, so a signed-in organizer never sees it flash on a cold load.
+    hasOrganizersLink: !isPending && user?.accountType !== "ORGANIZER",
   }
 }
