@@ -1,9 +1,8 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CircleX, Plus } from "lucide-react"
+import { CircleX } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import Empty from "@/assets/illustrations/empty.svg?react"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
@@ -55,8 +54,8 @@ export function CostsPage({ eventId }: { eventId: string }) {
         </ViewToggleGroup>
         {isEmpty || hasFailed ? null : (
           <Button
-            size="xl"
-            className="px-5 max-md:w-full"
+            size="lg"
+            className="text-base font-semibold max-md:w-full"
             onClick={open}
           >
             {t("add")}
@@ -89,15 +88,13 @@ export function CostsPage({ eventId }: { eventId: string }) {
         <EmptyState
           title={t("empty.title")}
           message={t("empty.message")}
-          illustration={<Empty className="h-45 w-60" />}
           action={
             <Button
               size="lg"
               className="h-12 w-full"
               onClick={open}
             >
-              <Plus aria-hidden />
-              <span className="flex-1">{t("add")}</span>
+              {t("add")}
             </Button>
           }
           // The section and the component each have their inset (24 px; vertically 64 / 32 + 24).

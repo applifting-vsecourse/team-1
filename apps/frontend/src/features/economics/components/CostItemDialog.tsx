@@ -45,7 +45,7 @@ import {
   type CostItemInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
-import { groupAmount, parseAmount } from "@/features/economics/lib/amount"
+import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
 type Values = { name: string; categoryId: string; amount: string }
 
@@ -76,7 +76,11 @@ export function CostItemDialog({
     categoryId: z.string().min(1, t("dialog.categoryRequired")),
     amount: z
       .string()
-      .refine((text) => parseAmount(text, language) !== null, t("dialog.amountInvalid")),
+      .refine((text) => parseAmount(text, language) !== null, t("dialog.amountInvalid"))
+      .refine(
+        (text) => (parseAmount(text, language) ?? 0) <= MAX_AMOUNT_CZK,
+        t("dialog.amountTooHigh"),
+      ),
   })
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -149,6 +153,7 @@ export function CostItemDialog({
                         {...field}
                         aria-required
                         autoComplete="off"
+                        maxLength={200}
                         placeholder={t("dialog.namePlaceholder")}
                         className="h-12"
                       />

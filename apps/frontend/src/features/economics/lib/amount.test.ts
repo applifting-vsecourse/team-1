@@ -18,7 +18,7 @@ describe("parseAmount", () => {
     expect(parseAmount("10,5", "en")).toBeNull()
   })
 
-  it.each(["", "  ", "-1", "10.5", "1e3", "abc", "2147483648"])("refuses %j", (text) => {
+  it.each(["", "  ", "-1", "10.5", "1e3", "abc"])("refuses %j", (text) => {
     expect(parseAmount(text, "cs")).toBeNull()
   })
 
@@ -26,5 +26,7 @@ describe("parseAmount", () => {
     expect(groupAmount("180000", "cs")).toBe("180\u00a0000")
     expect(groupAmount("180000", "en")).toBe("180,000")
     expect(groupAmount("-5", "cs")).toBe("-5")
+    expect(groupAmount("100000001", "en")).toBe("100,000,001")
+    expect(groupAmount("99999999999999999999", "en")).toBe("99999999999999999999")
   })
 })

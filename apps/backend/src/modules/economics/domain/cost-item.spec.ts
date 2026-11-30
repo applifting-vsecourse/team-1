@@ -5,6 +5,7 @@ import {
   costOverview,
   forecastAmount,
   MAX_COST_AMOUNT_CZK,
+  MAX_COST_NAME_LENGTH,
   plannedAmount,
 } from "./cost-item"
 
@@ -78,7 +79,8 @@ describe("the input of a fixed cost item", () => {
 
   it("trims the name and takes an amount of zero or the largest one", () => {
     expect(checkCostItem(valid)).toEqual({ item: { ...valid, name: "Autobus" } })
-    expect(checkCostItem({ ...valid, amount: MAX_COST_AMOUNT_CZK })).toHaveProperty("item")
+    expect(checkCostItem({ ...valid, amount: 100_000_000 })).toHaveProperty("item")
+    expect(checkCostItem({ ...valid, name: ` ${"a".repeat(200)} ` })).toHaveProperty("item")
   })
 
   it.each([
@@ -90,7 +92,8 @@ describe("the input of a fixed cost item", () => {
     [{ amount: 1.5 }, "COST_ITEM_AMOUNT_INVALID"],
     [{ amount: "100" }, "COST_ITEM_AMOUNT_INVALID"],
     [{ amount: undefined }, "COST_ITEM_AMOUNT_INVALID"],
-    [{ amount: MAX_COST_AMOUNT_CZK + 1 }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: MAX_COST_AMOUNT_CZK + 1 }, "COST_ITEM_AMOUNT_TOO_HIGH"],
+    [{ name: "a".repeat(MAX_COST_NAME_LENGTH + 1) }, "VALIDATION_FAILED"],
   ])("rejects %j", (change, error) => {
     expect(checkCostItem({ ...valid, ...change })).toEqual({ error })
   })

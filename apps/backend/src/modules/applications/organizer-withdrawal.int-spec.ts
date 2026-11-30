@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { TermCapacity } from "@/modules/applications/domain/event-capacity"
 import {
+  allEmailsTo,
   api,
   connectTestPrisma,
   latestEmailTo,
@@ -228,6 +229,22 @@ describe("organizer withdraws a participant (integration)", () => {
     expect(body.terms[0]).toMatchObject({ hasFinancialImpact: false, debtCzk: 0 })
     expect((await withdraw(id, [firstId])).status).toBe(200)
   })
+
+  it.each(["WAITLISTED", "TO_EVALUATE"])(
+    "withdraws the only term in %s with one e-mail about the change (D-127, D-226)",
+    async (status) => {
+      const { id, email } = await createApplication([[status, 4900, 0]])
+      expect((await withdraw(id, [firstId])).status).toBe(200)
+      expect(
+        await prisma.applicationTerm.findFirstOrThrow({ where: { applicationId: id } }),
+      ).toMatchObject({ status: "CANCELLED" })
+      // Neither „cancelled by the organiser" nor „rejected": the summary of changes only.
+      await latestEmailTo(email)
+      expect(allEmailsTo(email).map((mail) => mail.subject)).toEqual([
+        "Changes to your application: US-32 withdrawal",
+      ])
+    },
+  )
 
   it("refuses a repeated withdrawal and an empty or foreign selection", async () => {
     const { id } = await createApplication([

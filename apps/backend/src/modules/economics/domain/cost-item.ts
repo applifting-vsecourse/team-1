@@ -3,8 +3,9 @@ import { ErrorCode } from "@/shared/errors/error-code"
 
 export type CostCalculation = "FIXED"
 
-/** The largest value the database column holds; no business limit is decided yet. */
-export const MAX_COST_AMOUNT_CZK = 2_147_483_647
+/** Limits decided by the product manager (issue #814). */
+export const MAX_COST_AMOUNT_CZK = 100_000_000
+export const MAX_COST_NAME_LENGTH = 200
 
 export type CostItem = {
   id: string
@@ -71,13 +72,11 @@ export const checkCostItem = (input: {
   const name = input.name?.trim()
   const { categoryId, amount } = input
   if (!name) return { error: "COST_ITEM_NAME_REQUIRED" }
+  // The form does not let a longer name be typed, so there is no message of its own.
+  if (name.length > MAX_COST_NAME_LENGTH) return { error: "VALIDATION_FAILED" }
   if (!categoryId) return { error: "COST_ITEM_CATEGORY_REQUIRED" }
-  if (
-    typeof amount !== "number" ||
-    !Number.isInteger(amount) ||
-    amount < 0 ||
-    amount > MAX_COST_AMOUNT_CZK
-  )
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0)
     return { error: "COST_ITEM_AMOUNT_INVALID" }
+  if (amount > MAX_COST_AMOUNT_CZK) return { error: "COST_ITEM_AMOUNT_TOO_HIGH" }
   return { item: { name, categoryId, amount } }
 }

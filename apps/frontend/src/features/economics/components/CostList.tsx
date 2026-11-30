@@ -224,7 +224,7 @@ function CostCard({
             />
           </span>
           <span className="text-muted-foreground">
-            {t("planOf", { amount: formatCzk(item.plan) })}
+            {t(`calculation.${item.calculation}`)} · {t("planOf", { amount: formatCzk(item.plan) })}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent className="border-t border-border bg-wash px-4 py-2">

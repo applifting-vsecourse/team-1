@@ -24,6 +24,7 @@
     "added": "Item added",
     "amountInvalid": "Enter the amount in whole crowns, 0 or more.",
     "amountLabel": "Amount (CZK) *",
+    "amountTooHigh": "Enter an amount of at most 100,000,000 CZK.",
     "cancel": "Cancel",
     "categoryLabel": "Category *",
     "categoryPlaceholder": "Choose a category",

@@ -73,6 +73,16 @@ export function formatDateRange(
   return `${dayMonth(a)} ${a.getFullYear()} – ${dayMonth(b)}${year}`
 }
 
+/** A short day label, cs: `So 3. 7.`, en: `Sat 3 Jul`. */
+export function formatWeekdayDate(date: DateInput, language: Language = currentLanguage()) {
+  const label = new Intl.DateTimeFormat(INTL_LOCALES[language], {
+    weekday: "short",
+    day: "numeric",
+    month: language === "cs" ? "numeric" : "short",
+  }).format(toDate(date))
+  return label.charAt(0).toLocaleUpperCase(INTL_LOCALES[language]) + label.slice(1)
+}
+
 /** The short month of a date tile — cs: `čvc`, en: `Jul`. */
 export function formatMonthShort(date: DateInput, language: Language = currentLanguage()) {
   return monthName(asDate(date), "short", language)
