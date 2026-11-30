@@ -48,7 +48,9 @@ for (const viewport of [
       const term = page.getByRole("heading", { name: firstTermDates })
       await expectFitsViewport(page, eventTitle, occupancy, term)
       await expectCompactHeading(eventTitle)
-      await expect(page.getByText("Applications open", { exact: true })).toBeVisible()
+      await expect(
+        page.getByRole("main").getByText("Applications open", { exact: true }),
+      ).toBeVisible()
       await expect(page.getByRole("progressbar", { name: "Occupied" }).first()).toBeVisible()
 
       await page.goto(`${eventPath}/applications?q=${encodeURIComponent(participant)}`)
@@ -119,8 +121,9 @@ for (const viewport of [
         const add = page.getByRole("button", { name: "Add room", exact: true })
         const modeBounds = (await mode.boundingBox())!
         const addBounds = (await add.boundingBox())!
-        expect(modeBounds.y).toBeLessThan(addBounds.y)
-        expect(addBounds.y).toBeLessThan((await edit.boundingBox())!.y)
+        // F6: Přidat pokoj is the section's primary in the toolbar, above the room settings.
+        expect(addBounds.y).toBeLessThan(modeBounds.y)
+        expect(modeBounds.y).toBeLessThan((await edit.boundingBox())!.y)
       }
       if (count > 1) await expect(trigger).toContainText(`+${count - 1}`)
       await expect(row.getByText(`${count} / ${room.beds}`, { exact: true })).toBeVisible()

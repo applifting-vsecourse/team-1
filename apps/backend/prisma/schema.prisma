@@ -188,6 +188,7 @@ model Organization {
   programBlocks    ProgramBlock[]
   eventPosts       EventPost[]
   costCategories   CostCategory[]
+  costItems        CostItem[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -219,8 +220,39 @@ model CostCategory {
   position       Int
   createdAt      DateTime         @default(now())
 
+  items CostItem[]
+
   @@unique([organizationId, defaultKey])
   @@map("cost_category")
+}
+
+// How the planned amount of a cost item is calculated (D-211). N4 and N5 add the
+// price × participants and price × own quantity.
+enum CostCalculation {
+  FIXED
+
+  @@map("cost_calculation")
+}
+
+// Planned cost of an event (US-814), listed within its category in the order of creation.
+model CostItem {
+  id             String          @id @default(cuid())
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  // NoAction, not Restrict: deleting an organization cascades to both tables at once.
+  category       CostCategory    @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  categoryId     String
+  name           String
+  calculation    CostCalculation @default(FIXED)
+  // Whole CZK. The planned amount of a FIXED item; the unit price of a calculated one.
+  amount         Int
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+
+  @@index([eventId])
+  @@map("cost_item")
 }
 
 // Organizer ↔ organization (M:N): one account may act for several organizations.
@@ -287,6 +319,7 @@ model Event {
   mealOptions  MealOption[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
+  costItems    CostItem[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
