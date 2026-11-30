@@ -684,7 +684,9 @@ export class TermStatusRepository {
           if (cancelledRow) {
             await tx.applicationTerm.update({
               where: { id: cancelledRow.id },
-              data: organizer ? { status: term.status } : { status: term.status, priceCzk: term.priceCzk },
+              data: organizer
+                ? { status: term.status }
+                : { status: term.status, priceCzk: term.priceCzk },
             })
             await tx.applicationTermStatusChange.create({
               data: {

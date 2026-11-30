@@ -2,8 +2,8 @@ import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-c
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
   ParticipantChangeOptions,
-  ParticipantTermOption,
   ParticipantTermChangeResult,
+  ParticipantTermOption,
 } from "@/modules/applications/domain/participant-term-change"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import { rejectStatusChange } from "@/modules/applications/domain/status-transition"
