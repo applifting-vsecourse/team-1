@@ -130,6 +130,8 @@
   },
   "publicHeader": {
     "catalog": "Katalog akcí",
+    "myApplications": "Moje přihlášky",
+    "myEvents": "Moje akce",
     "organizers": "Pro organizátory",
     "signIn": "Přihlásit se"
   },
