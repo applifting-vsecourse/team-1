@@ -6,6 +6,7 @@ import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 
+import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
 import { CatalogPage } from "@/features/catalog/components/CatalogPage"
 
 const searchSchema = z.object({
@@ -28,6 +29,7 @@ function CatalogRoute() {
       <Seo title={t("list.title")} />
       <PublicLayout
         isFullWidth
+        headerAction={<PublicAccountAction />}
         hasFullFooter
         headerContentClassName="max-w-275"
       >
