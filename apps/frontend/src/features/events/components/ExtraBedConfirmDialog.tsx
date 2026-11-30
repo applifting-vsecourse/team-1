@@ -27,11 +27,7 @@ import {
   freeBedCount,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
-import {
-  joinList,
-  otherTermOffers,
-  termLine,
-} from "@/features/events/components/room-assignment-terms"
+import { otherTermOffers, termLine } from "@/features/events/components/room-assignment-terms"
 
 /** Who goes into the full room, and whether they are moved from another room. */
 export type ExtraBedRequest = {
@@ -98,31 +94,7 @@ export function ExtraBedConfirmDialog({
     onDone({ room, isMoved: request.isMove })
     onClose()
   }
-  // The terms the participant ends up in, and those among them that get an extra bed.
-  const placed = [termLine(term), ...checked.map(({ other }) => termLine(other))]
-  const withBed = [
-    ...(isFullHere ? [termLine(term)] : []),
-    ...checked.filter(({ state }) => state === "full").map(({ other }) => termLine(other)),
-  ]
-  const and = t("roomAssignments.and")
-  const where =
-    placed.length === 2 && offers.length === 1
-      ? t("extraBedDialog.whereBoth")
-      : t(placed.length === 1 ? "extraBedDialog.whereOne" : "extraBedDialog.whereMany", {
-          terms: joinList(placed, and),
-        })
-  // "In both" only says it all when the participant is placed in exactly those two terms.
-  const beds =
-    withBed.length === 0
-      ? null
-      : withBed.length === 1
-        ? t("extraBedDialog.bedsOne", { terms: withBed[0] })
-        : withBed.length === placed.length
-          ? t(withBed.length === 2 ? "extraBedDialog.bedsBoth" : "extraBedDialog.bedsAll")
-          : t("extraBedDialog.bedsMany", { terms: joinList(withBed, and) })
-  const result = beds
-    ? t("extraBedDialog.resultBed", { name, room: room.name, where, beds })
-    : t("extraBedDialog.resultNoBed", { name, room: room.name, where })
+  const isBedAdded = isFullHere || checked.some(({ state }) => state === "full")
   const rows: [string, string, boolean?][] = [
     [t("extraBedDialog.person"), name],
     [t("extraBedDialog.room"), roomTitle(room)],
@@ -258,11 +230,6 @@ export function ExtraBedConfirmDialog({
               hasMoreTerms={hasTerms}
             />
           ) : null}
-          {hasTerms ? (
-            <p className="rounded-lg bg-accent p-3 text-sm font-medium text-accent-foreground">
-              {result}
-            </p>
-          ) : null}
           <DialogFooter className="flex-row justify-end gap-2">
             <DialogClose asChild>
               <Button
@@ -281,7 +248,7 @@ export function ExtraBedConfirmDialog({
               className="max-sm:flex-1 sm:w-55"
               onClick={() => void confirm()}
             >
-              {t(withBed.length > 0 ? "extraBedDialog.confirm" : "roomAssignments.save")}
+              {t(isBedAdded ? "extraBedDialog.confirm" : "roomAssignments.save")}
             </PendingButton>
           </DialogFooter>
         </div>
