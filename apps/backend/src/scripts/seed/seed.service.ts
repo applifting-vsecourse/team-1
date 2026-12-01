@@ -3,6 +3,7 @@ import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
 import { Inject, Injectable } from "@nestjs/common"
 import { seedDatabase } from "./seed/seed-database"
+import { seedStressData } from "./seed/stress-data"
 
 /**
  * Service for seeding the database with initial data.
@@ -19,6 +20,7 @@ export class SeedService {
   async run(): Promise<void> {
     try {
       await seedDatabase(this.prisma, this.config, this.betterAuth)
+      await seedStressData(this.prisma, this.config, this.betterAuth)
     } catch (error) {
       console.error("Error seeding data:", error)
       process.exit(1)

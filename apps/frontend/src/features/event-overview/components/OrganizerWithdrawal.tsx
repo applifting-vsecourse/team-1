@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -234,14 +234,16 @@ export function OrganizerWithdrawal({
               {mutation.error.message}
             </p>
           ) : null}
-          {/* One row on a phone: stacked, the back circle fell half below the dialog's fold. */}
+          {/* One row on a phone, so the footer never falls below the dialog's fold. */}
           <DialogFooter className="flex-row">
-            <BackButton
+            <Button
+              variant="outline"
+              size="lg"
               disabled={mutation.isPending}
               onClick={onClose}
             >
               {t("withdrawal.back")}
-            </BackButton>
+            </Button>
             <PendingButton
               isPending={mutation.isPending}
               variant="destructive"

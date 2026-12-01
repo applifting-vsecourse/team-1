@@ -69,7 +69,7 @@ export function BankStatementImportPage({
   return (
     <section className="flex flex-col gap-6">
       <Seo title={t("bankStatement.title")} />
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.eventPayments}
           params={{ eventId }}
@@ -199,7 +199,7 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
         <div className="rounded-lg border border-border-strong bg-card nested:border-border">
           <Table className="md:min-w-190">
             <caption className="sr-only">{t("bankStatement.unmatchedList.list")}</caption>
-            <TableHeader className="bg-muted max-md:sr-only">
+            <TableHeader className="max-md:sr-only">
               <TableRow>
                 <TableHead className="h-12 px-4">{t("bankStatement.unmatchedList.date")}</TableHead>
                 <TableHead className="px-4">

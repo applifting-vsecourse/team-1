@@ -111,18 +111,25 @@ function expectRow(...cells: string[]) {
 
 async function showByCategory() {
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("combobox", { name: "View" }))
+  await user.click(await screen.findByRole("combobox", { name: "Grouping" }))
   await user.click(await screen.findByRole("option", { name: "By category" }))
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("KitchenSummary", () => {
+  // F6: the view is a segment in the toolbar row with the actions, the term a prefixed select below it.
+  // Two views (summary, editing); the grouping of the summary is a prefixed select next to the term.
   it("starts with the merged table per participant, as drawn", async () => {
     renderPage()
-    expect(await screen.findByRole("combobox", { name: "View" })).toHaveTextContent(
-      "By participant",
-    )
+    const views = await screen.findByRole("radiogroup", { name: "View" })
+    expect(within(views).getByRole("radio", { name: "Kitchen summary" })).toBeChecked()
+    expect(
+      within(views)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual(["Kitchen summary", "Edit meal preferences"])
+    expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
     expect(screen.getByRole("button", { name: "Portions by diet" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
     expect(screen.getByRole("columnheader", { name: "Participant / diet" })).toBeInTheDocument()
@@ -135,6 +142,10 @@ describe("KitchenSummary", () => {
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
     expect(screen.getByRole("heading", { name: "10 confirmed participants" })).toBeVisible()
+    // F9: the count heads the cards on the subhead scale, not a card of its own.
+    const count = screen.getByRole("heading", { name: "10 confirmed participants" })
+    expect(count).toHaveClass("text-lg")
+    expect(count.closest("[data-slot=card]")).toBeNull()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
     expectRow("Regular meal", "6")
@@ -206,7 +217,7 @@ describe("KitchenSummary", () => {
       },
       terms[1]!,
     ])
-    await screen.findByRole("combobox", { name: "View" })
+    await screen.findByRole("radiogroup", { name: "View" })
     const people = within(screen.getByRole("table", { name: "Allergies and other requests" }))
     const firstAdam = within(people.getByRole("row", { name: /Adam Dvořák.*Peanuts/ }))
     expect(firstAdam.getByText("Early dinner")).toBeVisible()
@@ -254,6 +265,17 @@ describe("KitchenSummary", () => {
       "href",
       "/organizer/events/e1/meals/options",
     )
+  })
+
+  // Editing is not printed and has no grouping: its only action is the meal options, kept in sight.
+  it("drops the print and the grouping in the editing view", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole("radio", { name: "Edit meal preferences" }))
+    expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: "Grouping" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Set up meal options" })).toBeVisible()
   })
 
   it("shows a very long allergy note in full, wrapped and never clipped (#731)", async () => {

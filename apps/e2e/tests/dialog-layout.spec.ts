@@ -112,8 +112,14 @@ async function expectActionOrder(
   }
 }
 
-async function openCopyPreview(page: Page) {
-  await page.getByRole("button", { name: "Copy program" }).click()
+async function openCopyPreview(page: Page, width: number) {
+  // Below lg the section's secondary actions are in the toolbar's „⋯“ menu (F6).
+  if (width < 1024) {
+    await page.getByRole("button", { name: "More actions" }).click()
+    await page.getByRole("menuitem", { name: "Copy program" }).click()
+  } else {
+    await page.getByRole("button", { name: "Copy program" }).click()
+  }
   const dialog = page.getByRole("dialog", { name: "Copy program" })
   await dialog.getByRole("combobox", { name: "Source term" }).click()
   await page.getByRole("option").first().click()
@@ -173,14 +179,14 @@ for (const [index, width] of [360, 1280].entries()) {
     await addBlock(page, "Long description for the program copy preview. ".repeat(40))
     await page.getByRole("combobox", { name: "Term", exact: true }).click()
     await page.getByRole("option").last().click()
-    const dialog = await openCopyPreview(page)
+    const dialog = await openCopyPreview(page, width)
     const copy = dialog.getByRole("button", { name: /^Copy \d+ blocks?$/ })
     await expectDialogToFit(dialog, width, 480)
     await expectScrollable(dialog)
     await expectActionOrder(dialog.getByRole("button", { name: "Back" }), copy, direction)
     await dialog.getByRole("button", { name: "Back" }).click()
     await expect(dialog).toBeHidden()
-    await openCopyPreview(page)
+    await openCopyPreview(page, width)
     await copy.click()
     await expect(dialog).toBeHidden()
     await expect(page.getByText(/^Copied \d+ blocks?$/)).toBeVisible()
@@ -225,8 +231,16 @@ for (const [index, width] of [360, 1280].entries()) {
       name: /Zimní kurz 2027/,
     })
     await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
-    const launch = page.getByRole("button", { name: "Copy rooms from term…" })
-    await launch.click()
+    // Below lg the section's secondary actions are in the toolbar's „⋯“ menu (F6).
+    const launch = async () => {
+      if (width < 1024) {
+        await page.getByRole("button", { name: "More actions" }).click()
+        await page.getByRole("menuitem", { name: "Copy rooms from term…" }).click()
+      } else {
+        await page.getByRole("button", { name: "Copy rooms from term…" }).click()
+      }
+    }
+    await launch()
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
     const preview = dialog.getByRole("button", { name: "Show preview" })
     const cancel = dialog.getByRole("button", { name: "Cancel" })
@@ -234,7 +248,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await expectActionOrder(cancel, preview, direction)
     await cancel.click()
     await expect(dialog).toBeHidden()
-    await launch.click()
+    await launch()
     await dialog.getByRole("combobox", { name: "Source term" }).click()
     await page.getByRole("option", { name: /Třetí týden/ }).click()
     await preview.click()

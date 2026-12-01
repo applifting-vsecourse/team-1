@@ -7,7 +7,10 @@ import { ROUTES } from "@/app/routes"
 import { CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
+import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import {
   Accordion,
   AccordionContent,
@@ -16,14 +19,8 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -128,7 +125,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-2xl font-bold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -190,9 +187,12 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
   const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
 
+  // Two views: what the kitchen gets and editing the participants' meals. How the summary is grouped
+  // is a choice inside it, not a view (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126801).
+  const [view, setView] = useState<"summary" | "edit">("summary")
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
-  const [view, setView] = useState("participant")
-  const isByParticipant = view === "participant"
+  const [grouping, setGrouping] = useState<"participant" | "category">("participant")
+  const isByParticipant = grouping === "participant"
 
   if (isPending) return <LoadingState />
   if (error) {
@@ -216,66 +216,101 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("kitchen.title")}
       />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
+        {term ? (
+          <ViewToggleGroup
+            aria-label={t("kitchen.viewLabel")}
+            value={view}
+            onValueChange={(next) => {
+              // Pressing the active view again must not leave the group empty.
+              if (next === "summary" || next === "edit") setView(next)
+            }}
+          >
+            <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
+          </ViewToggleGroup>
+        ) : null}
+        <SectionActions
+          secondary={
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+            >
+              <Link
+                to={ROUTES.organizer.eventMealOptions}
+                params={{ eventId }}
+              >
+                {t("kitchen.setUpOptions")}
+              </Link>
+            </Button>
+          }
+          menu={
+            <DropdownMenuItem
+              asChild
+              className={sectionMenuItemClassName}
+            >
+              <Link
+                to={ROUTES.organizer.eventMealOptions}
+                params={{ eventId }}
+              >
+                {t("kitchen.setUpOptions")}
+              </Link>
+            </DropdownMenuItem>
+          }
+          primary={
+            term && view === "summary" ? (
+              <Button
+                size="lg"
+                onClick={() => window.print()}
+              >
+                {t("kitchen.print")}
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
       {term ? (
         <>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <div className="grid flex-1 gap-4 sm:max-w-196 sm:grid-cols-2">
-              <div className="flex flex-col gap-2 sm:max-w-96">
-                <Label htmlFor="meal-term">{t("kitchen.termLabel")}</Label>
-                <Select
-                  value={term.termId}
-                  onValueChange={setTermId}
-                >
-                  <SelectTrigger
-                    id="meal-term"
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.map((entry) => (
-                      <SelectItem
-                        key={entry.termId}
-                        value={entry.termId}
-                      >
-                        {termLine(entry)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 sm:max-w-96 print:hidden">
-                <Label htmlFor="kitchen-view">{t("kitchen.viewLabel")}</Label>
-                <Select
-                  value={view}
-                  onValueChange={setView}
-                >
-                  <SelectTrigger
-                    id="kitchen-view"
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="edit">{t("edit.view")}</SelectItem>
-                    <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
-                    <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <Button
-              className="sm:ml-auto print:hidden"
-              onClick={() => window.print()}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <Select
+              value={term.termId}
+              onValueChange={setTermId}
             >
-              {t("kitchen.print")}
-            </Button>
+              <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
+              <SelectContent>
+                {data.map((entry) => (
+                  <SelectItem
+                    key={entry.termId}
+                    value={entry.termId}
+                  >
+                    {termLine(entry)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {view === "summary" ? (
+              <Select
+                value={grouping}
+                onValueChange={(next) => {
+                  if (next === "participant" || next === "category") setGrouping(next)
+                }}
+              >
+                <ToolbarSelectTrigger
+                  label={t("kitchen.groupBy")}
+                  className="print:hidden"
+                />
+                <SelectContent>
+                  <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
+                  <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
           </div>
-          <Card className="gap-3 p-4">
-            <h2 className="text-2xl font-bold tabular-nums">
-              {t("kitchen.confirmed", { count: term.total })}
-            </h2>
-          </Card>
+          {/* F9: the count heads the cards like the count in Přihlášky, not a card of its own. */}
+          <h2 className="text-lg font-semibold tabular-nums">
+            {t("kitchen.confirmed", { count: term.total })}
+          </h2>
           <CardGrid
             className={cn(
               "items-stretch print:flex print:flex-col",
@@ -393,21 +428,6 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
           </CardGrid>
         </>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <Button
-          asChild
-          variant="outline"
-          size="lg"
-          className="w-full sm:w-auto"
-        >
-          <Link
-            to={ROUTES.organizer.eventMealOptions}
-            params={{ eventId }}
-          >
-            {t("kitchen.setUpOptions")}
-          </Link>
-        </Button>
-      </div>
     </section>
   )
 }

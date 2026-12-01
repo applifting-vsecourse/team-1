@@ -6,6 +6,7 @@ import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 
+import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { CatalogPage } from "@/features/catalog/components/CatalogPage"
 
 const searchSchema = z.object({
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/catalog/")({
 
 // US-123: public catalog of published events; the organization is a filter in the URL.
 function CatalogRoute() {
+  const publicHeader = usePublicHeader()
   const { t } = useTranslation("catalog")
   const { organization } = Route.useSearch()
   const navigate = useNavigate()
@@ -28,6 +30,7 @@ function CatalogRoute() {
       <Seo title={t("list.title")} />
       <PublicLayout
         isFullWidth
+        {...publicHeader}
         hasFullFooter
         headerContentClassName="max-w-275"
       >
