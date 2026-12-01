@@ -76,7 +76,7 @@ export function BatchTermDialog({
   const [price, setPrice] = useState(source ? String(source.priceCzk) : "")
   const [countText, setCountText] = useState("1")
   const [shouldCopyExtraBeds, setCopyExtraBeds] = useState(false)
-  const [wasSubmitted, setSubmitted] = useState(false)
+  const [hasSubmitted, setSubmitted] = useState(false)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
 
@@ -86,9 +86,9 @@ export function BatchTermDialog({
   const count = Number(countText)
   const isValidCount = /^\d+$/.test(countText) && count >= 1 && count <= MAX_SERIES_COUNT
   const hasPreview = isSeries && hasPeriod && isValidCount && isValidPrice
-  const hasCountError = wasSubmitted && !isValidCount
-  const hasPriceError = wasSubmitted && !isValidPrice
-  const hasPeriodError = wasSubmitted && !hasPeriod
+  const hasCountError = hasSubmitted && !isValidCount
+  const hasPriceError = hasSubmitted && !isValidPrice
+  const hasPeriodError = hasSubmitted && !hasPeriod
 
   const title = isSeries
     ? t("terms.batch.addSeries")
