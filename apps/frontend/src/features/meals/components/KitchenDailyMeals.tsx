@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
-import { LogoSymbol } from "@/components/atoms/Logo"
+import { Logo } from "@/components/atoms/Logo"
 import { Card } from "@/components/ui/card"
 import {
   Table,
@@ -42,10 +42,7 @@ export function KitchenDailyMeals({
             {t("kitchen.printDetails", { dates: termDates(term), participants })}
           </p>
         </div>
-        <span className="flex items-center gap-1.5 font-semibold">
-          <LogoSymbol className="size-5 text-logo-symbol" />
-          togena
-        </span>
+        <Logo isSmall />
       </header>
       <Card className="gap-0 p-0 print:block print:rounded-sm print:[&_[data-slot=table-container]]:overflow-visible">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between print:hidden">

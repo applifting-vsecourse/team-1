@@ -140,7 +140,10 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   const { t } = useTranslation("meals")
   const people = participantNotes(term)
   return (
-    <KitchenSection title={t("kitchen.participantNotesTitle")}>
+    <KitchenSection
+      title={t("kitchen.participantNotesTitle")}
+      className={people.length === 0 ? "print:hidden" : undefined}
+    >
       {people.length > 0 && (
         <Table aria-label={t("kitchen.participantNotesTitle")}>
           <TableHeader className="max-sm:sr-only">
@@ -201,10 +204,12 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
       className="flex min-w-0 flex-col gap-6"
       data-print-area
     >
-      <SectionHeader
-        isTitleHidden
-        title={t("kitchen.title")}
-      />
+      <div className="contents print:hidden">
+        <SectionHeader
+          isTitleHidden
+          title={t("kitchen.title")}
+        />
+      </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
         {term ? (
           <ViewToggleGroup
