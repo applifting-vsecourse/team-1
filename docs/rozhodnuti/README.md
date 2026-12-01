@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**254 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**257 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -91,6 +91,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-262](#d-262) | Počítané nákladové položky: limit ceny a počtu, přepnutí výpočtu | 2026-12-01 | `pm` | produkt |
 | [D-251](#d-251) | Nákladová položka: limity, chyba částky a výpočet v řádku | 2026-11-29 | `pm` | produkt |
 | [D-250](#d-250) | Nákladové kategorie patří organizaci | 2026-11-28 | `pm` | produkt |
 | [D-234](#d-234) | Příjmová položka: jen jeden druh, datum povinné | 2026-11-28 | `pm` | produkt |
@@ -248,6 +249,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-261](#d-261) | Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky | 2026-12-01 | `pm` | produkt |
 | [D-257](#d-257) | Organizátor smí výměnou zrušit i skončený nezaplacený termín | 2026-11-29 | `pm` | produkt |
 | [D-256](#d-256) | Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu | 2026-11-29 | `pm` | produkt |
 | [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | `pm` | produkt |
@@ -341,6 +343,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-263](#d-263) | Ubytování „Po nocích“ nenabízí skončené termíny | 2026-12-01 | `pm` | produkt |
 | [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | `pm` | design |
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | `pm` | produkt |
 | [D-239](#d-239) | Příjezd a odjezd: jmenný přehled a denní výpočty | 2026-11-28 | `pm` | produkt |
@@ -3271,3 +3274,35 @@ _Nic._
 - **Dotčené US:** [#763](https://github.com/applifting-vsecourse/team-1/issues/763)
 - **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268)
 - **Poznámka:** Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.
+
+<a id="d-261"></a>
+
+### D-261 – Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Od začátku posledního termínu zveřejněná akce zmizí z veřejného katalogu a její veřejná stránka i fotka vrátí 404, i když akce ještě probíhá.
+- **Dotčené US:** [#486](https://github.com/applifting-vsecourse/team-1/issues/486)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, PR #898](https://github.com/applifting-vsecourse/team-1/pull/898#issuecomment-7307109238)
+- **Poznámka:** Doplňuje D-137 a D-205.
+
+<a id="d-262"></a>
+
+### D-262 – Počítané nákladové položky: limit ceny a počtu, přepnutí výpočtu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže.
+- **Dotčené US:** [#816](https://github.com/applifting-vsecourse/team-1/issues/816), [#817](https://github.com/applifting-vsecourse/team-1/issues/817)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #817](https://github.com/applifting-vsecourse/team-1/issues/817#issuecomment-7307109836)
+- **Poznámka:** Doplňuje D-217 a D-251.
+
+<a id="d-263"></a>
+
+### D-263 – Ubytování „Po nocích“ nenabízí skončené termíny
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Skončený termín se ve výběru pohledu „Po nocích“ nenabízí, takže se jeho počty nezobrazí ani nevytisknou.
+- **Dotčené US:** [#915](https://github.com/applifting-vsecourse/team-1/issues/915)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #915](https://github.com/applifting-vsecourse/team-1/issues/915)
