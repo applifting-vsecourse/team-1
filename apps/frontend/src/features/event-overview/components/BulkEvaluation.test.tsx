@@ -147,7 +147,7 @@ const selectAll = async (user: ReturnType<typeof userEvent.setup>) =>
 const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
   await selectAll(user)
   await user.click(screen.getByRole("button", { name: "Evaluate" }))
-  return screen.findByRole("dialog", { name: /^Evaluate(?: \d+ applications?)?$/ })
+  return screen.findByRole("dialog", { name: "Evaluate" })
 }
 
 const result = (overrides = {}) => ({
@@ -181,7 +181,9 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     const user = userEvent.setup()
     const dialog = await openDialog(user)
 
-    expect(await within(dialog).findByText("All will be confirmed.")).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText("To confirm: 3 / 3 (by order received)"),
+    ).toBeInTheDocument()
     expect(within(dialog).queryByRole("radio")).toBeNull()
     expect(within(dialog).queryByRole("alert")).toBeNull()
     const submit = within(dialog).getByRole("button", { name: "Evaluate" })
@@ -212,10 +214,15 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     expect(
       await within(dialog).findByText("To confirm: 2 / 3 (by order received)"),
     ).toBeInTheDocument()
-    expect(within(dialog).getByText("Remaining 1:")).toBeInTheDocument()
-    expect(within(dialog).getByRole("radio", { name: "Waitlist" })).not.toBeChecked()
+    expect(within(dialog).getByText("Do not fit: 1")).toBeInTheDocument()
+    expect(within(dialog).getByRole("radio", { name: "Move to waitlist" })).not.toBeChecked()
     expect(within(dialog).getByRole("radio", { name: "Reject" })).not.toBeChecked()
-    expect(within(dialog).getByRole("button", { name: "Evaluate" })).toBeDisabled()
+    expect(within(dialog).queryByRole("alert")).toBeNull()
+    await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Choose what happens to the applications that do not fit",
+    )
+    expect(within(dialog).getByRole("radiogroup")).toHaveAttribute("aria-invalid", "true")
     expect(
       within(dialog)
         .getAllByRole("list")
@@ -227,10 +234,12 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     ).toEqual([["Adam Test", "Petr Test"], ["Jana Test"]])
     expect(post).toHaveBeenCalledTimes(1)
     expect(lastEvaluation()).toBeUndefined()
+    await user.click(within(dialog).getByRole("radio", { name: "Move to waitlist" }))
+    expect(within(dialog).queryByRole("alert")).toBeNull()
   })
 
   it.each([
-    ["Waitlist", "WAITLIST", { waitlisted: ["a3"] }, "1 substitute"],
+    ["Move to waitlist", "WAITLIST", { waitlisted: ["a3"] }, "1 substitute"],
     ["Reject", "REJECT", { rejected: ["a3"] }, "1 rejected"],
   ])(
     "evaluates after choosing %s for the rest and tells the split",
@@ -275,7 +284,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     setup()
     const user = userEvent.setup()
     const dialog = await openDialog(user)
-    await user.click(await within(dialog).findByRole("radio", { name: "Waitlist" }))
+    await user.click(await within(dialog).findByRole("radio", { name: "Move to waitlist" }))
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     await waitFor(() =>
@@ -304,7 +313,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     setup()
     const user = userEvent.setup()
     const dialog = await openDialog(user)
-    await within(dialog).findByText("All will be confirmed.")
+    await within(dialog).findByText("To confirm: 3 / 3 (by order received)")
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
@@ -338,14 +347,16 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     ).toBeInTheDocument()
     expect(within(dialog).getAllByRole("list")).toHaveLength(2)
     expect(within(dialog).queryByText(/Women|Men/)).toBeNull()
-    expect(within(dialog).getByText("Remaining 12:")).toBeInTheDocument()
+    expect(within(dialog).getByText("Do not fit: 12")).toBeInTheDocument()
   })
 
   it("says when none of the selected is confirmed", async () => {
     post.mockImplementation(() => json(sharedPreview(0, 3, 0)))
     setup()
     const dialog = await openDialog(userEvent.setup())
-    expect(await within(dialog).findByText("None will be confirmed.")).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText("To confirm: 0 / 3 (by order received)"),
+    ).toBeInTheDocument()
   })
 
   it("requires a fresh overflow choice when the preview names change with the same totals", async () => {
@@ -373,7 +384,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     setup()
     const user = userEvent.setup()
     const dialog = await openDialog(user)
-    await user.click(await within(dialog).findByRole("radio", { name: "Waitlist" }))
+    await user.click(await within(dialog).findByRole("radio", { name: "Move to waitlist" }))
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     expect(
@@ -391,9 +402,11 @@ describe("previewing and evaluating the selected applications (#872)", () => {
       ).toEqual([["Jana Test", "Petr Test"], ["Adam Test"]]),
     )
     expect(onFiltersChange).not.toHaveBeenCalled()
-    expect(within(dialog).getByRole("radio", { name: "Waitlist" })).not.toBeChecked()
-    expect(within(dialog).getByRole("button", { name: "Evaluate" })).toBeDisabled()
-    await user.click(within(dialog).getByRole("radio", { name: "Waitlist" }))
+    expect(within(dialog).getByRole("radio", { name: "Move to waitlist" })).not.toBeChecked()
+    await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
+    expect(within(dialog).getByRole("radiogroup")).toHaveAttribute("aria-invalid", "true")
+    expect(lastEvaluation()).toMatchObject({ json: { expectedPlan: { confirm: ["a1", "a2"] } } })
+    await user.click(within(dialog).getByRole("radio", { name: "Move to waitlist" }))
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(lastEvaluation()).toEqual({
@@ -416,7 +429,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
   })
 })
 
-describe("the dialog declines its counts (US-140)", () => {
+describe("Czech evaluation copy", () => {
   afterEach(async () => {
     await act(() => i18n.changeLanguage("en"))
   })
@@ -425,8 +438,6 @@ describe("the dialog declines its counts (US-140)", () => {
   const cases = [
     {
       count: 1,
-      title: "Vyhodnotit 1 přihlášku",
-      rest: "Zbývá 1:",
       doneTitle: "Vyhodnocena 1 přihláška",
       confirmed: "1 potvrzená",
       rejected: "1 zamítnutá",
@@ -434,8 +445,6 @@ describe("the dialog declines its counts (US-140)", () => {
     },
     {
       count: 2,
-      title: "Vyhodnotit 2 přihlášky",
-      rest: "Zbylé 2:",
       doneTitle: "Vyhodnoceny 2 přihlášky",
       confirmed: "2 potvrzené",
       rejected: "2 zamítnuté",
@@ -443,8 +452,6 @@ describe("the dialog declines its counts (US-140)", () => {
     },
     {
       count: 5,
-      title: "Vyhodnotit 5 přihlášek",
-      rest: "Zbylých 5:",
       doneTitle: "Vyhodnoceno 5 přihlášek",
       confirmed: "5 potvrzených",
       rejected: "5 zamítnutých",
@@ -452,8 +459,6 @@ describe("the dialog declines its counts (US-140)", () => {
     },
     {
       count: 8,
-      title: "Vyhodnotit 8 přihlášek",
-      rest: "Zbylých 8:",
       doneTitle: "Vyhodnoceno 8 přihlášek",
       confirmed: "8 potvrzených",
       rejected: "8 zamítnutých",
@@ -464,27 +469,27 @@ describe("the dialog declines its counts (US-140)", () => {
   it.each(cases)("in Czech for $count", async ({ count, ...expected }) => {
     await act(() => i18n.changeLanguage("cs"))
     const t = i18n.getFixedT("cs", "eventOverview")
-    expect(t("bulkEvaluation.title", { count })).toBe(expected.title)
-    expect(t("bulkEvaluation.restQuestion", { count })).toBe(expected.rest)
     expect(t("bulkEvaluation.doneTitle", { count })).toBe(expected.doneTitle)
     expect(t("bulkEvaluation.doneConfirmed", { count })).toBe(expected.confirmed)
     expect(t("bulkEvaluation.doneRejected", { count })).toBe(expected.rejected)
     expect(t("bulkEvaluation.doneSubstitutes", { count })).toBe(expected.substitutes)
   })
 
-  it("shows the Czech title, warning and choice on screen", async () => {
+  it("shows the Czech title, summary and choice on screen", async () => {
     post.mockImplementation(() => json(sharedPreview(10, 10, 10)))
     setup()
     const dialog = await openDialog(userEvent.setup())
     await within(dialog).findByText("To confirm: 10 / 20 (by order received)")
     await act(() => i18n.changeLanguage("cs"))
     expect(screen.getByRole("dialog", { name: "Vyhodnotit" })).toBeInTheDocument()
-    expect(within(dialog).getByText("Potvrdí se: 10 / 20 (podle pořadí)")).toBeInTheDocument()
-    expect(i18n.getFixedT("cs", "eventOverview")("bulkEvaluation.confirmAll")).toBe(
-      "Potvrdí se všechny.",
-    )
-    expect(within(dialog).getByText("Zbylých 10:")).toBeInTheDocument()
-    expect(within(dialog).getByRole("radio", { name: "Mezi náhradníky" })).toBeInTheDocument()
+    expect(
+      within(dialog).getByText("K potvrzení: 10 / 20 (podle pořadí přijetí)"),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByText("Nevejdou se: 10")).toBeInTheDocument()
+    expect(within(dialog).getByRole("radiogroup", { name: "Co s nimi *" })).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole("radio", { name: "Zařadit mezi náhradníky" }),
+    ).toBeInTheDocument()
     expect(within(dialog).getByRole("radio", { name: "Zamítnout" })).toBeInTheDocument()
   })
 })

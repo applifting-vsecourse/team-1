@@ -666,17 +666,6 @@ body:has([data-price-bar]) {
       opacity: 0.45;
     }
   }
-  .selection-count-dot {
-    animation: selection-arrival 440ms ease-out;
-  }
-  @keyframes selection-arrival {
-    from {
-      transform: translateX(-0.5rem) scale(0.6);
-    }
-    to {
-      transform: translateX(0) scale(1);
-    }
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

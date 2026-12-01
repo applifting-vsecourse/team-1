@@ -266,8 +266,7 @@
   "bulkEvaluation": {
     "action": "Evaluate",
     "changed": "The evaluation result changed. Review the updated preview.",
-    "confirmAll": "All will be confirmed.",
-    "confirmNone": "None will be confirmed.",
+    "doesNotFit": "Do not fit: {{count}}",
     "doneConfirmed_few": "{{count}} confirmed",
     "doneConfirmed_many": "{{count}} confirmed",
     "doneConfirmed_one": "{{count}} confirmed",
@@ -286,17 +285,10 @@
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
     "empty": "None of the selected applications are awaiting evaluation.",
-    "restQuestion_few": "Remaining {{count}}:",
-    "restQuestion_many": "Remaining {{count}}:",
-    "restQuestion_one": "Remaining {{count}}:",
-    "restQuestion_other": "Remaining {{count}}:",
-    "restWaitlist": "Waitlist",
-    "restWarning": "To confirm: {{confirmed}} / {{selected}} (by order received)",
-    "submit": "Evaluate",
-    "title_few": "Evaluate {{count}} applications",
-    "title_many": "Evaluate {{count}} applications",
-    "title_one": "Evaluate {{count}} application",
-    "title_other": "Evaluate {{count}} applications"
+    "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
+    "restQuestion": "What should happen to them? *",
+    "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",
+    "selectedCount": "Selected: {{count}}"
   },
   "capacity": {
     "addRoom": "Add room",

@@ -85,7 +85,7 @@ async function evaluateOnPhone(page: Page, unique: string) {
     page.getByRole("checkbox", { name: `Select application: ${applicant}` }),
   )
   for (const checkbox of checkboxes) await checkbox.tap()
-  await expect(page.getByRole("status").filter({ hasText: /^2 applications$/ })).toBeVisible()
+  await expect(page.getByRole("status").filter({ hasText: /^Selected: 2$/ })).toBeVisible()
 
   await chip.tap()
   await expect(chip).toHaveCount(0)

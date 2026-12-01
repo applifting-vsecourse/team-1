@@ -266,8 +266,7 @@
   "bulkEvaluation": {
     "action": "Vyhodnotit",
     "changed": "Výsledek vyhodnocení se změnil. Zkontrolujte nový náhled.",
-    "confirmAll": "Potvrdí se všechny.",
-    "confirmNone": "Nepotvrdí se žádná.",
+    "doesNotFit": "Nevejdou se: {{count}}",
     "doneConfirmed_few": "{{count}} potvrzené",
     "doneConfirmed_many": "{{count}} potvrzených",
     "doneConfirmed_one": "{{count}} potvrzená",
@@ -286,17 +285,10 @@
     "doneTitle_one": "Vyhodnocena {{count}} přihláška",
     "doneTitle_other": "Vyhodnoceno {{count}} přihlášek",
     "empty": "Žádná z vybraných přihlášek není ve stavu K vyhodnocení.",
-    "restQuestion_few": "Zbylé {{count}}:",
-    "restQuestion_many": "Zbylých {{count}}:",
-    "restQuestion_one": "Zbývá {{count}}:",
-    "restQuestion_other": "Zbylých {{count}}:",
-    "restWaitlist": "Mezi náhradníky",
-    "restWarning": "Potvrdí se: {{confirmed}} / {{selected}} (podle pořadí)",
-    "submit": "Vyhodnotit",
-    "title_few": "Vyhodnotit {{count}} přihlášky",
-    "title_many": "Vyhodnotit {{count}} přihlášek",
-    "title_one": "Vyhodnotit {{count}} přihlášku",
-    "title_other": "Vyhodnotit {{count}} přihlášek"
+    "previewSummary": "K potvrzení: {{confirmed}} / {{selected}} (podle pořadí přijetí)",
+    "restQuestion": "Co s nimi *",
+    "restRequired": "Vyberte, co se stane s přihláškami, které se nevejdou: zařadit mezi náhradníky, nebo zamítnout.",
+    "selectedCount": "Vybráno: {{count}}"
   },
   "capacity": {
     "addRoom": "Přidat pokoj",

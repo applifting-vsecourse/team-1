@@ -358,7 +358,7 @@ export function ApplicationsPage({
             aria-busy={query.isFetching}
             className="flex flex-col gap-4 md:rounded-lg md:border md:border-border-strong md:bg-card md:p-6"
           >
-            <div className="flex flex-wrap justify-between gap-2">
+            <div className="flex flex-wrap justify-between gap-2 md:order-first">
               <h2 className="text-lg font-semibold">
                 {t("applications.count", { count: query.data.length })}
               </h2>
@@ -376,7 +376,7 @@ export function ApplicationsPage({
               <p className="text-sm text-muted-foreground">{t("bulk.chooseTerm")}</p>
             )}
             {bulkTerm && query.data.length > 0 && (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 md:order-first">
                 <Checkbox
                   id="applications-select-all"
                   className="size-6"
