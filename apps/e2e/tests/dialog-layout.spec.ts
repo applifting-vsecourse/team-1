@@ -357,18 +357,22 @@ for (const [index, width] of [360, 1280].entries()) {
     await editor.getByRole("button", { name: "Add transport" }).click()
     await expect(editor).toBeHidden()
 
-    const open = page.getByRole("button", { name: "Delete transport Own transport" })
-    await open.click()
+    const menu = page.getByRole("button", { name: "Actions for transport Own transport" })
+    const open = async () => {
+      await menu.click()
+      await page.getByRole("menuitem", { name: "Delete", exact: true }).click()
+    }
+    await open()
     const dialog = page.getByRole("dialog", { name: "Delete transport option?" })
     const cancel = dialog.getByRole("button", { name: "Cancel", exact: true })
     const remove = dialog.getByRole("button", { name: "Delete option" })
     await expectActionOrder(cancel, remove, "row")
     await cancel.click()
     await expect(dialog).toBeHidden()
-    await open.click()
+    await open()
     await remove.click()
     await expect(dialog).toBeHidden()
-    await expect(open).toHaveCount(0)
+    await expect(menu).toHaveCount(0)
   })
 }
 

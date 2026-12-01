@@ -1,10 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
-import { Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -12,14 +9,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
 
@@ -29,14 +19,12 @@ import {
   type TransportSummary,
 } from "@/features/transport/api/transport"
 import { DeleteTransportDialog } from "@/features/transport/components/DeleteTransportDialog"
+import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
-import { departureText } from "@/features/transport/lib/departure"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
-// Transport of an event, term by term: the ways to get there with their participants. Pick a term,
-// a card per way, add / edit in a dialog, delete after a warning.
-// Figma v2: US-65 Přehled dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-63432 (360 px: node-id=21206-63636)
+// Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 export function TransportList({ eventId }: { eventId: string }) {
   const { t } = useTranslation("transport")
   const query = useQuery(eventTransportQueryOptions(eventId))
@@ -72,37 +60,14 @@ export function TransportList({ eventId }: { eventId: string }) {
     )
   }
   const hasOwn = term.transports.some((item) => item.kind === "OWN")
-  const nameOf = (item: TransportSummary) => (item.kind === "OWN" ? t("own") : item.name)
-  const whenOf = (item: TransportSummary) =>
-    item.departureAt ? departureText(item.departureAt, t("at")) : null
   const copyable = terms
     .filter((item) => item.termId !== term.termId)
     .flatMap((item) => item.transports.filter((transport) => transport.kind === "SCHEDULED"))
 
-  const actions = (item: TransportSummary) => (
-    <div className="flex justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        aria-label={t("editOf", { name: nameOf(item) })}
-        onClick={() => {
-          setEditor({ kind: item.kind, transport: item })
-        }}
-      >
-        <Pencil />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        aria-label={t("deleteOf", { name: nameOf(item) })}
-        onClick={() => {
-          setDeleting(item)
-        }}
-      >
-        <Trash2 />
-      </Button>
-    </div>
-  )
+  const hasTransports = term.transports.length > 0
+  const addTransport = () => {
+    setEditor({ kind: "SCHEDULED" })
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -112,6 +77,19 @@ export function TransportList({ eventId }: { eventId: string }) {
         title={t("title")}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        {hasTransports ? (
+          <SectionActions
+            className="lg:order-1"
+            primary={
+              <Button
+                size="lg"
+                onClick={addTransport}
+              >
+                {t("add")}
+              </Button>
+            }
+          />
+        ) : null}
         <Select
           value={term.termId}
           onValueChange={setTermId}
@@ -128,79 +106,40 @@ export function TransportList({ eventId }: { eventId: string }) {
             ))}
           </SelectContent>
         </Select>
-        <SectionActions
-          primary={
-            <Button
-              size="lg"
-              onClick={() => {
-                setEditor({ kind: "SCHEDULED" })
-              }}
-            >
-              <Plus aria-hidden />
-              {t("add")}
-            </Button>
-          }
-        />
       </div>
-      <section
-        aria-label={t("listTitle")}
-        className="flex flex-col gap-6"
-      >
-        {term.transports.length ? (
-          <ul className="grid gap-4 md:grid-cols-2">
+      <section aria-label={t("listTitle")}>
+        {hasTransports ? (
+          <ul className="flex flex-col gap-4">
             {term.transports.map((item) => (
               <li key={item.id}>
-                <Card className="min-w-0 gap-2 p-3">
-                  <div className="flex items-start gap-2">
-                    <Accordion
-                      type="single"
-                      collapsible
-                      className="min-w-0 flex-1"
-                    >
-                      <AccordionItem value={item.id}>
-                        <AccordionTrigger className="min-h-11 items-center gap-2 py-2">
-                          <span className="grid min-w-0 gap-1">
-                            <span className="text-base font-semibold wrap-anywhere">
-                              {nameOf(item)}
-                            </span>
-                            <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm tabular-nums">
-                              {item.departureAt ? <span>{whenOf(item)}</span> : null}
-                              <span>{t("chosenBy", { count: item.participantsCount })}</span>
-                            </span>
-                          </span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {item.departurePlace ? (
-                            <dl className="mb-2">
-                              <dt className="text-muted-foreground">{t("placeColumn")}</dt>
-                              <dd className="wrap-anywhere">{item.departurePlace}</dd>
-                            </dl>
-                          ) : null}
-                          <Button
-                            asChild
-                            variant="outline"
-                            size="lg"
-                            className="h-auto min-h-11 max-w-full whitespace-normal"
-                          >
-                            <Link
-                              to={ROUTES.organizer.eventTransportParticipants}
-                              params={{ eventId, transportId: item.id }}
-                              aria-label={t("showParticipantsOf", { name: nameOf(item) })}
-                            >
-                              {t("showParticipants")}
-                            </Link>
-                          </Button>
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
-                    {actions(item)}
-                  </div>
-                </Card>
+                <TransportCard
+                  eventId={eventId}
+                  transport={item}
+                  onEdit={() => {
+                    setEditor({ kind: item.kind, transport: item })
+                  }}
+                  onDelete={() => {
+                    setDeleting(item)
+                  }}
+                />
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState message={t("empty")} />
+          <EmptyState
+            className="mx-auto max-w-90 px-4 py-16"
+            title={t("empty")}
+            message={t("add")}
+            action={
+              <Button
+                size="lg"
+                className="w-full max-w-58 sm:max-w-none"
+                onClick={addTransport}
+              >
+                {t("add")}
+              </Button>
+            }
+          />
         )}
       </section>
       {editor ? (
