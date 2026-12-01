@@ -133,7 +133,7 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
                     className="my-1 w-10"
                   />
                 )}
-                <h2 className="flex items-center gap-2">
+                <h2 className="relative flex items-center gap-2">
                   <span
                     className="font-medium"
                     aria-hidden={onCopyDay ? true : undefined}
