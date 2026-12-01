@@ -21,10 +21,9 @@ describe("program calendar", () => {
     expect(hourRange([block("b", "17:00", "18:30")])).toEqual({ from: 7, to: 24 })
   })
 
-  it("reserves time to 22:00 for creation and extends to midnight for later blocks", () => {
-    expect(hourRange([], true)).toEqual({ from: 7, to: 22 })
-    expect(hourRange([block("a", "20:00", "22:00")], true)).toEqual({ from: 7, to: 22 })
-    expect(hourRange([block("a", "20:00", "22:30")], true)).toEqual({ from: 7, to: 24 })
+  it("shows the entire day when creating blocks, even when the program is empty", () => {
+    expect(hourRange([], true)).toEqual({ from: 0, to: 24 })
+    expect(hourRange([block("a", "09:00", "18:00")], true)).toEqual({ from: 0, to: 24 })
   })
 
   it("finds blocks of the same day that overlap a time, not those that only touch it", () => {

@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { ProgramPage } from "@/features/program/components/ProgramPage"
+import { HOUR_HEIGHT, toMinutes } from "@/features/program/lib/calendar"
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -86,7 +87,8 @@ async function mockCalendarLayout() {
     /minmax\(([\d.]+px), auto\)/g,
     "$1",
   )
-  const gridRect = vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 80))
+  const gridTop = 80
+  const gridRect = vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(0, gridTop))
   const elementFromPoint = vi.fn<() => Element | null>().mockReturnValue(tuesday)
   Object.defineProperty(document, "elementFromPoint", {
     value: elementFromPoint,
@@ -95,8 +97,13 @@ async function mockCalendarLayout() {
   onTestFinished(() => {
     Reflect.deleteProperty(document, "elementFromPoint")
   })
-  const mouse = (clientY: number) => ({ pointerId: 1, pointerType: "mouse", button: 0, clientY })
-  return { calendar, grid, monday, tuesday, gridRect, elementFromPoint, mouse }
+  const mouseAt = (time: string, offset = 0) => ({
+    pointerId: 1,
+    pointerType: "mouse",
+    button: 0,
+    clientY: gridTop + (toMinutes(time) * HOUR_HEIGHT) / 60 + offset,
+  })
+  return { calendar, grid, monday, tuesday, gridRect, elementFromPoint, mouseAt }
 }
 
 let isCompact = false
@@ -125,13 +132,14 @@ describe("ProgramPage", () => {
   it("prefills a reverse drag on its starting day and saves only on submit", async () => {
     const onPost = vi.fn()
     const fetchMock = renderPage(program([term]), { onPost })
-    const { calendar, grid, monday, tuesday, elementFromPoint, mouse } = await mockCalendarLayout()
-    fireEvent.pointerDown(tuesday, mouse(344)) // 12:30
+    const { calendar, grid, monday, tuesday, elementFromPoint, mouseAt } =
+      await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouseAt("12:30"))
     elementFromPoint.mockReturnValue(monday)
-    fireEvent.pointerMove(grid, mouse(284)) // 11:15
+    fireEvent.pointerMove(grid, mouseAt("11:15"))
     expect(within(tuesday).getByText("11:15–12:30")).toBeVisible()
     expect(within(monday).queryByText("11:15–12:30")).not.toBeInTheDocument()
-    fireEvent.pointerUp(grid, mouse(284))
+    fireEvent.pointerUp(grid, mouseAt("11:15"))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
     expect(dialog.getByRole("combobox", { name: /^Day/ })).toHaveTextContent(/^Tue,?\s/)
@@ -163,25 +171,31 @@ describe("ProgramPage", () => {
     expect(within(calendar).queryByText("11:15–12:30")).not.toBeInTheDocument()
   })
 
-  it("lets the organizer drag the first evening block in an empty program", async () => {
-    renderPage(program([{ ...term, blocks: [] }]))
-    const { grid, tuesday, mouse } = await mockCalendarLayout()
-    fireEvent.pointerDown(tuesday, mouse(728)) // 20:30
-    fireEvent.pointerMove(grid, mouse(798)) // Last row, rounds to 22:00.
-    expect(within(tuesday).getByText("20:30–22:00")).toBeVisible()
-    fireEvent.pointerUp(grid, mouse(798))
+  it.each([
+    { startTime: "00:00", endTime: "00:30", pointerEnd: "00:30", endOffset: 0 },
+    { startTime: "23:00", endTime: "23:45", pointerEnd: "24:00", endOffset: -2 },
+  ])(
+    "lets the organizer select $startTime–$endTime in an empty program",
+    async ({ startTime, endTime, pointerEnd, endOffset }) => {
+      renderPage(program([{ ...term, blocks: [] }]))
+      const { grid, tuesday, mouseAt } = await mockCalendarLayout()
+      fireEvent.pointerDown(tuesday, mouseAt(startTime, 2))
+      fireEvent.pointerMove(grid, mouseAt(pointerEnd, endOffset))
+      expect(within(tuesday).getByText(`${startTime}–${endTime}`)).toBeVisible()
+      fireEvent.pointerUp(grid, mouseAt(pointerEnd, endOffset))
 
-    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
-    expect(dialog.getByLabelText(/^From/)).toHaveValue("20:30")
-    expect(dialog.getByLabelText(/^To/)).toHaveValue("22:00")
-  })
+      const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+      expect(dialog.getByLabelText(/^From/)).toHaveValue(startTime)
+      expect(dialog.getByLabelText(/^To/)).toHaveValue(endTime)
+    },
+  )
 
   it("opens the prefilled dialog when the calendar scrolls under a stationary pointer", async () => {
     renderPage(program([term]))
-    const { grid, tuesday, gridRect, mouse } = await mockCalendarLayout()
-    fireEvent.pointerDown(tuesday, mouse(176)) // 09:00
+    const { grid, tuesday, gridRect, mouseAt } = await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouseAt("09:00"))
     gridRect.mockReturnValue(new DOMRect(0, 8)) // Scroll down 90 minutes.
-    fireEvent.pointerUp(grid, mouse(176))
+    fireEvent.pointerUp(grid, mouseAt("09:00"))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
     const start = dialog.getByRole("textbox", { name: /^From/ })
@@ -196,9 +210,9 @@ describe("ProgramPage", () => {
 
   it("ignores clicks and cancels the drag on Escape or release outside the calendar", async () => {
     renderPage(program([term]))
-    const { calendar, grid, tuesday, elementFromPoint, mouse } = await mockCalendarLayout()
-    const start = mouse(176)
-    const end = mouse(224)
+    const { calendar, grid, tuesday, elementFromPoint, mouseAt } = await mockCalendarLayout()
+    const start = mouseAt("09:00")
+    const end = mouseAt("10:00")
     const preview = () => calendar.querySelector("[data-program-range]")
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerUp(grid, start)
