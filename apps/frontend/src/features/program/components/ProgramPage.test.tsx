@@ -82,7 +82,10 @@ async function mockCalendarLayout() {
   const tuesday = calendar.querySelector<HTMLElement>('[data-program-day="2027-07-13"]')!
   const grid = tuesday.parentElement!
   // jsdom does not resolve CSS grid tracks, scroll positions or pointer hit tests.
-  grid.style.gridTemplateRows = Array.from({ length: 11 }, () => "48px").join(" ")
+  grid.style.gridTemplateRows = grid.style.gridTemplateRows.replaceAll(
+    /minmax\(([\d.]+px), auto\)/g,
+    "$1",
+  )
   const gridRect = vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 80))
   const elementFromPoint = vi.fn<() => Element | null>().mockReturnValue(tuesday)
   Object.defineProperty(document, "elementFromPoint", {
@@ -158,6 +161,19 @@ describe("ProgramPage", () => {
     )
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(within(calendar).queryByText("11:15–12:30")).not.toBeInTheDocument()
+  })
+
+  it("lets the organizer drag the first evening block in an empty program", async () => {
+    renderPage(program([{ ...term, blocks: [] }]))
+    const { grid, tuesday, mouse } = await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouse(728)) // 20:30
+    fireEvent.pointerMove(grid, mouse(798)) // Last row, rounds to 22:00.
+    expect(within(tuesday).getByText("20:30–22:00")).toBeVisible()
+    fireEvent.pointerUp(grid, mouse(798))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+    expect(dialog.getByLabelText(/^From/)).toHaveValue("20:30")
+    expect(dialog.getByLabelText(/^To/)).toHaveValue("22:00")
   })
 
   it("opens the prefilled dialog when the calendar scrolls under a stationary pointer", async () => {

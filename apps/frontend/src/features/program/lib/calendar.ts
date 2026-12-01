@@ -3,6 +3,7 @@ export const HOUR_HEIGHT = 48
 
 const DEFAULT_FROM = 7
 const DEFAULT_TO = 18
+const CREATION_TO = 22
 /** A block ending after the default end draws the calendar to midnight. */
 const LATE_TO = 24
 
@@ -36,13 +37,14 @@ export function trackOffsets(grid: HTMLElement): number[] {
   return offsets
 }
 
-/** The hours shown: 7:00–18:00; to midnight when a block ends later, earlier start when one starts earlier. */
-export function hourRange(blocks: Timed[]): { from: number; to: number } {
+/** Reserve evening slots when creating blocks, and expand for blocks outside the default hours. */
+export function hourRange(blocks: Timed[], canCreate = false): { from: number; to: number } {
+  const defaultTo = canCreate ? CREATION_TO : DEFAULT_TO
   let from = DEFAULT_FROM
-  let to = DEFAULT_TO
+  let to = defaultTo
   for (const block of blocks) {
     from = Math.min(from, Math.floor(toMinutes(block.startTime) / 60))
-    if (toMinutes(block.endTime) > DEFAULT_TO * 60) to = LATE_TO
+    if (toMinutes(block.endTime) > defaultTo * 60) to = LATE_TO
   }
   return { from, to }
 }

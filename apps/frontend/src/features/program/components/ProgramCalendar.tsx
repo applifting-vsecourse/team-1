@@ -85,7 +85,7 @@ function ProgramTimeline({
 }: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
-  const { from, to } = hourRange(term.blocks)
+  const { from, to } = hourRange(term.blocks, Boolean(onCreate))
   const hours = Array.from({ length: to - from }, (_, index) => from + index)
   const columns = `var(--time-column) repeat(${String(days.length)}, minmax(0, 1fr))`
 
