@@ -1,13 +1,33 @@
 import {
   ApplicationTransport,
   EventTransport,
+  StayChange,
   TransportInput,
   TransportKind,
   TransportParticipants,
 } from "@/modules/transport/domain/transport"
+import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Transform } from "class-transformer"
 import { IsDateString, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator"
+
+export class StayChangeResponseDto {
+  @ApiProperty()
+  applicationId!: string
+
+  @ApiProperty()
+  name!: string
+
+  @ApiProperty({ enum: ["ARRIVAL", "DEPARTURE"] })
+  kind!: StayChange["kind"]
+
+  @ApiProperty({ example: "2027-07-12T18:30", description: "Europe/Prague wall time" })
+  at!: string
+
+  static fromDomain(change: StayChange): StayChangeResponseDto {
+    return { ...change, at: toPragueWallTime(change.at) }
+  }
+}
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value)
 

@@ -5,6 +5,7 @@ import {
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
 
@@ -22,6 +23,24 @@ const termsInclude = {
     priceCzk: true,
     _count: { select: { rooms: true } },
   },
+}
+
+function hasWorkingApplicationForm(
+  event: {
+    evaluationModePending: boolean
+    terms: { startsOn: Date; endsOn: Date; _count: { rooms: number } }[]
+  },
+  today: Date,
+): boolean {
+  return isOpenForTerms(
+    event.terms.map(({ startsOn, endsOn, _count }) => ({
+      startsOn,
+      endsOn,
+      roomCount: _count.rooms,
+    })),
+    event.evaluationModePending,
+    today,
+  )
 }
 
 @Injectable()
@@ -42,13 +61,9 @@ export class PublicCatalogRepository {
       },
     })
 
+    const today = todayInPrague(new Date())
     return events
-      .filter((event) =>
-        isOpenForTerms(
-          event.terms.map((term) => ({ roomCount: term._count.rooms })),
-          event.evaluationModePending,
-        ),
-      )
+      .filter((event) => hasWorkingApplicationForm(event, today))
       .map((event) => ({
         publicToken: event.publicToken,
         name: event.name,
@@ -92,13 +107,7 @@ export class PublicCatalogRepository {
       },
     })
     if (!event) return null
-    if (
-      !isOpenForTerms(
-        event.terms.map((term) => ({ roomCount: term._count.rooms })),
-        event.evaluationModePending,
-      )
-    )
-      return null
+    if (!hasWorkingApplicationForm(event, todayInPrague(new Date()))) return null
 
     return {
       publicToken: event.publicToken,
@@ -128,17 +137,11 @@ export class PublicCatalogRepository {
       select: {
         evaluationModePending: true,
         photo: { select: { contentType: true, data: true, updatedAt: true } },
-        terms: { where: termsInclude.where, select: { _count: { select: { rooms: true } } } },
+        terms: termsInclude,
       },
     })
     if (!event?.photo) return null
-    if (
-      !isOpenForTerms(
-        event.terms.map((term) => ({ roomCount: term._count.rooms })),
-        event.evaluationModePending,
-      )
-    )
-      return null
+    if (!hasWorkingApplicationForm(event, todayInPrague(new Date()))) return null
     return event.photo
   }
 }
