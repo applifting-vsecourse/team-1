@@ -326,7 +326,6 @@ export class TermStatusRepository {
         startsOn: true,
         endsOn: true,
         priceCzk: true,
-        endsOn: true,
         rooms: { select: ROOM_CAPACITY_SELECT },
       },
     })
