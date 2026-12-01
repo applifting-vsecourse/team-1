@@ -72,11 +72,18 @@ for (const viewport of [
       await action.click()
 
       const title = page.getByRole("heading", { name: participant })
-      const statuses = page.getByRole("heading", { name: "Status by term" })
-      await expectFitsViewport(page, title, statuses)
+      const statuses = page.getByRole("region", { name: "Status by term" })
+      await expectFitsViewport(
+        page,
+        title,
+        statuses.getByRole("heading", { name: "Status by term" }),
+      )
       await expectCompactHeading(title)
-      await expect(page.getByRole("heading", { name: /1\. týden · Confirmed/ })).toBeVisible()
-      await expect(page.getByRole("heading", { name: firstTermDates }).first()).toBeVisible()
+      const firstTerm = statuses.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name: /^1\. týden ·/ }),
+      })
+      await expect(firstTerm.getByRole("heading", { name: firstTermDates })).toBeVisible()
+      await expect(firstTerm.getByText("Confirmed", { exact: true })).toBeVisible()
       // On a phone the occupancy count sits above its fixed-width bar (user decision 2026-11-28), one
       // 10 px line more than the count and bar side by side.
       expect(eventHeight).toBeLessThanOrEqual(touch ? 190 : 100)
