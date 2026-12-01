@@ -346,10 +346,10 @@ describe("accommodation by term", () => {
     expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "All (1)" })).toBeChecked()
-    await user.click(screen.getByRole("radio", { name: "Fulfilled (0)" }))
+    expect(screen.getByRole("radio", { name: "All: 1" })).toBeChecked()
+    await user.click(screen.getByRole("radio", { name: "Fulfilled: 0" }))
     expect(screen.queryByText("Tereza Malá")).not.toBeInTheDocument()
-    await user.click(screen.getByRole("radio", { name: "Cannot be fulfilled (1)" }))
+    await user.click(screen.getByRole("radio", { name: "Cannot be fulfilled: 1" }))
     expect(screen.getByRole("link", { name: "Open application: Jana Nováková" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1",

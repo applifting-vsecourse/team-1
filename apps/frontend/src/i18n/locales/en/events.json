@@ -476,7 +476,7 @@
     "participant": "Participant",
     "showUnfulfilled": "Unfulfilled wishes ({{count}})",
     "showUnfulfilledWithoutCount": "Unfulfilled wishes",
-    "standaloneFilterCount": "{{label}} ({{count}})",
+    "standaloneFilterCount": "{{label}}: {{count}}",
     "status": "Status",
     "title": "Roommate wishes",
     "unfulfilled": "Not fulfilled",

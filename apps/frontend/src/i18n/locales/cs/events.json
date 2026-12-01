@@ -476,7 +476,7 @@
     "participant": "Účastník",
     "showUnfulfilled": "Nesplněná přání ({{count}})",
     "showUnfulfilledWithoutCount": "Nesplněná přání",
-    "standaloneFilterCount": "{{label}} ({{count}})",
+    "standaloneFilterCount": "{{label}}: {{count}}",
     "status": "Stav",
     "title": "Přání spolubydlení",
     "unfulfilled": "Nesplněno",

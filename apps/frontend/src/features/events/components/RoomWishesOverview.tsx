@@ -135,8 +135,10 @@ export function RoomWishesOverview({
       )}
       <div
         className={cn(
-          "hidden px-4 py-3 text-sm lg:grid",
-          isStandalone ? "font-medium" : "bg-muted text-muted-foreground",
+          "hidden px-4 text-sm lg:grid",
+          isStandalone
+            ? "h-10 items-center border-b-2 font-semibold"
+            : "bg-muted py-3 text-muted-foreground",
           rowLayout,
         )}
       >
@@ -149,7 +151,12 @@ export function RoomWishesOverview({
         />
       </div>
       {rows.length === 0 ? (
-        <p className="border-t p-4 text-sm text-muted-foreground">
+        <p
+          className={cn(
+            "border-t p-4 text-sm text-muted-foreground",
+            isStandalone && "lg:border-t-0",
+          )}
+        >
           {t(isStandalone ? "roomWishes.noMatchingWishes" : "roomWishes.none")}
         </p>
       ) : (
@@ -159,6 +166,7 @@ export function RoomWishesOverview({
               key={`${participant.applicationTermId}:${wish.name}`}
               className={cn(
                 "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1 border-t px-4 py-3",
+                isStandalone && "first:border-t-0",
                 rowLayout,
               )}
             >
