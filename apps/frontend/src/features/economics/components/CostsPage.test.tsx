@@ -774,6 +774,74 @@ describe("CostsPage · calculated items", () => {
     )
   })
 
+  it("remembers the price and quantity of each calculation and sends only the chosen one", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(calculated(96)),
+      change: async (request) => {
+        sent = await request.json()
+        return json({ id: "lecturers" })
+      },
+    })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Lecturers" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    const choose = (name: string) => user.click(dialog.getByRole("radio", { name }))
+    const retype = async (label: string, text: string) => {
+      await user.clear(dialog.getByLabelText(label))
+      await user.type(dialog.getByLabelText(label), text)
+    }
+
+    // A calculation with no price of its own keeps the one in the field (D-262).
+    await choose("Fixed amount")
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("6,000")
+    await retype("Amount (CZK) *", "50000")
+    await choose("Price × participants")
+    expect(dialog.getByLabelText("Price per participant (CZK) *")).toHaveValue("50,000")
+    await retype("Price per participant (CZK) *", "2090")
+
+    await choose("Price × quantity")
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("6,000")
+    expect(dialog.getByLabelText("Quantity *")).toHaveValue("8")
+    await retype("Price per unit (CZK) *", "7000")
+    await retype("Quantity *", "10")
+
+    await choose("Fixed amount")
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("50,000")
+    await choose("Price × quantity")
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("7,000")
+    expect(dialog.getByLabelText("Quantity *")).toHaveValue("10")
+    await choose("Price × participants")
+    expect(dialog.getByLabelText("Price per participant (CZK) *")).toHaveValue("2,090")
+    expect(plain(dialog.getByRole("status"))).toBe(
+      "Confirmed participations: 96 · Plan: CZK 200,640",
+    )
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ calculation: "PER_PARTICIPANT", amount: 2_090, quantity: null }),
+    )
+  })
+
+  it("checks the price again when a switch shows another one", async () => {
+    renderPage({ overview: answering(empty) })
+    const { user, dialog } = await openDialog()
+    const invalid = "Enter the amount in whole crowns, 0 or more."
+    await user.click(dialog.getByRole("radio", { name: "Price × quantity" }))
+    await user.type(dialog.getByLabelText("Price per unit (CZK) *"), "100")
+    await user.click(dialog.getByRole("radio", { name: "Fixed amount" }))
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+    expect(await dialog.findByText(invalid)).toBeInTheDocument()
+
+    await user.click(dialog.getByRole("radio", { name: "Price × quantity" }))
+
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("100")
+    await waitFor(() => expect(dialog.queryByText(invalid)).not.toBeInTheDocument())
+  })
+
   it("speaks Czech with the copy of the design", async () => {
     await i18n.changeLanguage("cs")
     renderPage({ overview: answering(calculated(96)) })
