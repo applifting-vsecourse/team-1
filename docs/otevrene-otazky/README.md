@@ -24,7 +24,7 @@
 | [Q-BEZ-02](#q-bez-02) | Jaké doklady vyžadují zdravotní pojišťovny a liší se od dokladů pro zaměstnavatele (#162)? | [#163](https://github.com/applifting-vsecourse/team-1/issues/163) | P3 | Nápad (label idea), není ve storkách ani v rozsahu sprintu. |
 | [Q-BEZ-03](#q-bez-03) | Kdo smí které zdravotní údaje vidět a zapisovat, jaké zákonné požadavky platí a má se to řešit jako jeden modul? | [#166](https://github.com/applifting-vsecourse/team-1/issues/166) | P3 | Nápad (label idea), není ve storkách ani v rozsahu sprintu. |
 | [Q-NAS-19](#q-nas-19) | Který odkaz organizátor rozesílá zájemcům: přímo formulář /apply/<token>, nebo stránku akce /events/<token> s tlačítkem k přihlášce? | [US-22](https://github.com/applifting-vsecourse/team-1/issues/22) | P3 | Obojí funguje; jde o doporučení v UI. |
-| [Q-PLA-19](#q-pla-19) | Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? | [#320](https://github.com/applifting-vsecourse/team-1/issues/320) | P3 | Ticket #320 je otevřený bez priority; D-070 řeší jen náhradníka bez platby. |
+| [Q-PLA-19](#q-pla-19) | Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? Vidí přihlašovatel i ponechanou částku (D-266)? | [#320](https://github.com/applifting-vsecourse/team-1/issues/320) | P3 | Ticket #320 je otevřený bez priority; D-070 řeší jen náhradníka bez platby. |
 | [Q-PRI-25](#q-pri-25) | Co se stane s čekajícími žádostmi účastníků (odhláška, změna termínu), když organizátor vypne schvalování smazáním data? | [US-113](https://github.com/applifting-vsecourse/team-1/issues/206) | P3 | Vznikne až s PR #464 (D-107); okrajový případ. |
 | [Q-UBY-06](#q-uby-06) | Jak má organizátor před spuštěním přihlášek předem připravit pokoje nebo konkrétní osoby (páry, rodiny), aby to nenarušilo vyhodnocení? | [US-38](https://github.com/applifting-vsecourse/team-1/issues/38) | P3 | PO řešení nechal na týmu; pro Sprint 4 stačí přiřazení při ručním vyhodnocení. |
 | [Q-UCT-07](#q-uct-07) | Má nový magic link zneplatnit jen dříve vydané nepoužité odkazy, nebo i aktivní session? | [#127](https://github.com/applifting-vsecourse/team-1/issues/127) | P3 | Řešit až se zařadí #127 (idea bez priority). |
@@ -129,7 +129,7 @@ _Nic._
 | [Q-BEZ-02](#q-bez-02) | Jaké doklady vyžadují zdravotní pojišťovny a liší se od dokladů pro zaměstnavatele (#162)? | [#163](https://github.com/applifting-vsecourse/team-1/issues/163) | otevřeno | P3 | `pm` |
 | [Q-PLA-08](#q-pla-08) | Má systém organizátora upozornit hned po první zmeškané splátce? | [US-89](https://github.com/applifting-vsecourse/team-1/issues/89) | otevřeno | P3 | `po` |
 | [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | otevřeno | P3 | `po` |
-| [Q-PLA-19](#q-pla-19) | Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? | [#320](https://github.com/applifting-vsecourse/team-1/issues/320) | otevřeno | P3 | `pm` |
+| [Q-PLA-19](#q-pla-19) | Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? Vidí přihlašovatel i ponechanou částku (D-266)? | [#320](https://github.com/applifting-vsecourse/team-1/issues/320) | otevřeno | P3 | `pm` |
 | [Q-PRI-25](#q-pri-25) | Co se stane s čekajícími žádostmi účastníků (odhláška, změna termínu), když organizátor vypne schvalování smazáním data? | [US-113](https://github.com/applifting-vsecourse/team-1/issues/206) | otevřeno | P3 | `pm` |
 
 ### Epic: platforma a web
@@ -393,6 +393,7 @@ _Nic._
   - [Zápis ze statusu s PO 25. 11.](https://github.com/applifting-vsecourse/team-1/blob/b00f623194eb68e6f1f0cd159f628bbf95f4f885/docs/zapisy/2026-11-25-sprint-5-planning.md): „Kryje je z rozpočtové rezervy a při podrobnějším sledování je třídí podle kategorií.“
 - **Priorita:** P2 – Ovlivňuje způsob zápisu a výpočet výsledku při čerpání rozpočtové rezervy.
 - **Rozhodnutí:** [D-267](../rozhodnuti/README.md#d-267): Rozpočtová rezerva se zatím vede jako nákladová položka s pevnou částkou a výdaje z ní se zapisují k ní. Samostatná funkce rezervy je navazující rozšíření (#953).
+- **Navazující ticket:** [Rozpočtová rezerva s čerpáním](https://github.com/applifting-vsecourse/team-1/issues/953)
 - **Navazující ticket:** [N2 Plánovaná položka s pevnou částkou](https://github.com/applifting-vsecourse/team-1/issues/814)
 - **Navazující ticket:** [N8 Výdaj bez položky](https://github.com/applifting-vsecourse/team-1/issues/820)
 
@@ -1030,7 +1031,7 @@ _Nic._
 ### Q-PLA-18 – Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)?
 
 - **Epic:** platby · **Dotčené US:** [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) · **Stav:** otevřeno · **Čeká na:** `po`
-- **Poznámka:** Doporučení: po MVP jako nabídka, kterou organizátor potvrdí; D-088 neměnit.
+- **Poznámka:** Doporučení: po MVP jako nabídka, kterou organizátor potvrdí; D-088 neměnit. D-266 přidává ponechanou částku.
 - **Zdroje:**
   - [ticket #339](https://github.com/applifting-vsecourse/team-1/issues/339)
   - [PR #357, komentář PM 6. 11.](https://github.com/applifting-vsecourse/team-1/pull/357)
@@ -1039,7 +1040,7 @@ _Nic._
 
 <a id="q-pla-19"></a>
 
-### Q-PLA-19 – Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)?
+### Q-PLA-19 – Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? Vidí přihlašovatel i ponechanou částku (D-266)?
 
 - **Epic:** platby · **Dotčené US:** [#320](https://github.com/applifting-vsecourse/team-1/issues/320) · **Stav:** otevřeno · **Čeká na:** `pm`
 - **Poznámka:** Doporučení: ano, řádek „Zaplaceno X Kč, vrácení domluvte s organizátorem“; #320 nechat jako P3.

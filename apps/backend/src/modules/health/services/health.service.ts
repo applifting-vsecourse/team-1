@@ -75,6 +75,12 @@ export class HealthService {
       user,
       applicationId,
     )
+    const decision = decideHealth({ ...input, consent: true })
+    if (decision.kind === "clear" && input.noRestriction === false) {
+      const editor = { id: user.id, name: user.name?.trim() || user.email }
+      await this.health.clearOrganizerConfirmation(organizationId, applicationId, editor)
+      return this.getForOrganizer(user, applicationId)
+    }
     if (!input.consentConfirmed) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -88,8 +94,6 @@ export class HealthService {
       throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
     }
     if (!stored.editable) throw this.closed()
-    // The organizer has the consent confirmed, so the participant's rule runs with `consent`.
-    const decision = decideHealth({ ...input, consent: true })
     if (decision.kind === "invalid" || decision.kind === "clear") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid health input")
     }

@@ -76,6 +76,7 @@
   "TERM_ENDED": "Tento termín už skončil, nelze do něj přidat přihlášku.",
   "TERM_END_BEFORE_START": "Konec musí být po začátku.",
   "TERM_LIMIT_REACHED": "Akce už má maximální počet termínů (999).",
+  "TERM_STARTED": "Tento termín už začal a přihlašování je uzavřené.",
   "TOO_MANY_REQUESTS": "Příliš mnoho pokusů v krátké době. Chvíli počkejte a zkuste to znovu.",
   "TRANSPORT_AFTER_TERM_END": "Odjezd nemůže být po skončení termínu ({{endsOn}}).",
   "TRANSPORT_EDIT_CLOSED": "Dopravu už nelze změnit: termín skončil.",

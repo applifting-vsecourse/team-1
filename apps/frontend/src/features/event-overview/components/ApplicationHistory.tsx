@@ -66,6 +66,7 @@ export function ApplicationHistory({
         if (text === "@own") return t("history.logistics.own")
         if (text === "NO_WISHES") return t("history.logistics.noWishes")
         if (text === "NO_RESTRICTION") return t("history.logistics.noRestriction")
+        if (text === "UNSET") return t("history.logistics.healthUnset")
         if (text === "WRITTEN") return t("history.logistics.written")
         if (entry.field === "stay") {
           const [arrival, departure] = text.split("|")

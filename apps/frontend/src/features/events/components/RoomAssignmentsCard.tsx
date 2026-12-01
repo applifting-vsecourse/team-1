@@ -57,8 +57,12 @@ export function RoomAssignmentsCard({
   roomActions,
   onAddRoom,
   paging,
+  openRoomIds,
+  onToggleRoom,
 }: {
   term: Term
+  openRoomIds: ReadonlySet<string>
+  onToggleRoom: (roomId: string) => void
   /** Edit / delete / extra-bed actions of one room, owned by the rooms page. */
   roomActions: (roomId: string) => ReactNode
   onAddRoom: () => void
@@ -120,6 +124,8 @@ export function RoomAssignmentsCard({
 
   const roomProps = (room: AssignmentRoom) => ({
     room,
+    isParticipantsOpen: openRoomIds.has(room.id),
+    onToggleParticipants: () => onToggleRoom(room.id),
     placementSequence:
       placement?.roomId === room.id && placement.termId === term.termId
         ? placement.sequence

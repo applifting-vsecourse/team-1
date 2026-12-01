@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { api, connectTestPrisma, resetAndSeed } from "@/test/integration/test-api"
 
 type CatalogBody = {
@@ -180,6 +181,31 @@ describe("public catalog (integration)", () => {
     expect(list.events.map((event) => event.publicToken)).not.toContain("catalog-bez-pokoju")
     expect(detail.status).toBe(404)
     expect(await detail.json()).toMatchObject({ statusCode: 404, code: "NOT_FOUND" })
+  })
+
+  it("omits a published event once none of its terms can take public applications", async () => {
+    const token = "demo-letni-kemp-plny"
+    const event = await prisma.event.findUniqueOrThrow({
+      where: { publicToken: token },
+      select: { id: true, terms: { select: { id: true, startsOn: true } } },
+    })
+    try {
+      await prisma.term.updateMany({
+        where: { eventId: event.id },
+        data: { startsOn: todayInPrague(new Date()) },
+      })
+      const list = (await (await fetch(api("/public/catalog"))).json()) as CatalogBody
+      expect(list.events.map((entry) => entry.publicToken)).not.toContain(token)
+      expect((await fetch(api(`/public/events/${token}`))).status).toBe(404)
+      expect((await fetch(api(`/public/events/${token}/page`))).status).toBe(404)
+      expect((await fetch(api(`/public/events/${token}/photo`))).status).toBe(404)
+    } finally {
+      await prisma.$transaction(
+        event.terms.map(({ id, startsOn }) =>
+          prisma.term.update({ where: { id }, data: { startsOn } }),
+        ),
+      )
+    }
   })
 
   it("drops an event from the catalog once unpublished, but its page stays open", async () => {

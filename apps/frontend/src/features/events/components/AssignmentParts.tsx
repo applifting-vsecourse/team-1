@@ -326,6 +326,8 @@ function IndividualBadge({
 type RoomProps = {
   placementSequence?: number
   room: AssignmentRoom
+  isParticipantsOpen: boolean
+  onToggleParticipants: () => void
   /** Something is being dragged and this room can take them (a full one as an extra bed) and is not the dragged one's own. */
   isEligible: boolean
   /** Rule warnings of this room (US-37). */
@@ -366,7 +368,9 @@ function AssignedParticipants({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
-}: ComponentProps<typeof Chips>) {
+  isParticipantsOpen,
+  onToggleParticipants,
+}: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
   const { t } = useTranslation("events")
   const first = room.participants[0]
   if (!first) return null
@@ -380,6 +384,8 @@ function AssignedParticipants({
     <Accordion
       type="single"
       collapsible
+      value={isParticipantsOpen ? room.id : ""}
+      onValueChange={onToggleParticipants}
     >
       <AccordionItem value={room.id}>
         <AccordionTrigger
@@ -550,6 +556,8 @@ export function RoomTableRow({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  isParticipantsOpen,
+  onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
   const { roomGenderLabel, roomCapacityLabel } = useAssignmentLabels()
@@ -592,6 +600,8 @@ export function RoomTableRow({
           <AssignedParticipants
             room={room}
             scope="row"
+            isParticipantsOpen={isParticipantsOpen}
+            onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
           />
@@ -641,6 +651,8 @@ export function RoomCard({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  isParticipantsOpen,
+  onToggleParticipants,
 }: RoomProps) {
   const { t } = useTranslation("events")
   const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
@@ -702,6 +714,8 @@ export function RoomCard({
           <AssignedParticipants
             room={room}
             scope="card"
+            isParticipantsOpen={isParticipantsOpen}
+            onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
           />
