@@ -5294,7 +5294,7 @@ rozhodnuti:
   poznamka: Doplňuje D-239.
 - id: D-260
   nazev: 'Moje přihlášky: dluh po splatnosti má přednost před bližší akcí'
-  text: V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného.
+  text: V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného. Běžící termíny jdou před budoucími; upozornění bez splatnosti se při stejném datu řadí za upozornění se splatností.
   typ: produkt
   oblast: moje přihláška
   datum: '2026-11-29'
@@ -5305,6 +5305,8 @@ rozhodnuti:
     url: https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268
   - popis: 'doplnění PM 1. 12. 2026, PR #777'
     url: https://github.com/applifting-vsecourse/team-1/pull/777#issuecomment-7313300925
+  - popis: 'potvrzení PM 1. 12. 2026, review PR #777'
+    url: https://github.com/applifting-vsecourse/team-1/pull/777
   us:
   - label: '#763'
     url: https://github.com/applifting-vsecourse/team-1/issues/763

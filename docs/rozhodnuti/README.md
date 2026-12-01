@@ -3292,9 +3292,9 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** moje přihláška
 - **Datum:** 2026-11-29 · **Rozhodl:** `pm`
-- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného.
+- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného. Běžící termíny jdou před budoucími; upozornění bez splatnosti se při stejném datu řadí za upozornění se splatností.
 - **Dotčené US:** [#763](https://github.com/applifting-vsecourse/team-1/issues/763)
-- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268); [doplnění PM 1. 12. 2026, PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#issuecomment-7313300925)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268); [doplnění PM 1. 12. 2026, PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#issuecomment-7313300925); [potvrzení PM 1. 12. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777)
 
 <a id="d-261"></a>
 
