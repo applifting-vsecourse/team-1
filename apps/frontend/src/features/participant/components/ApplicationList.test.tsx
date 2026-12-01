@@ -346,6 +346,11 @@ describe("ApplicationList", () => {
       "/participant/applications/later",
       "/participant/applications/last",
     ])
+    expect(
+      screen
+        .getAllByRole("link", { name: "Payment details" })
+        .map((link) => link.getAttribute("data-variant")),
+    ).toEqual(["default", "outline", "outline"])
     expect(toggle).toHaveAttribute("aria-expanded", "true")
     expect(toggle).toHaveFocus()
     await user.keyboard(" ")

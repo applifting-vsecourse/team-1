@@ -270,6 +270,10 @@ function ListSkeleton() {
   )
 }
 
+// Figma: #763 / Upozornění sbalená / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-10521
+// Figma: #763 / Upozornění rozbalená / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-11114
+// Figma: #763 / Upozornění sbalená / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-10904
+// Figma: #763 / Upozornění rozbalená / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-11430
 function PaymentReminders({ applications }: { applications: MyApplication[] }) {
   const { t } = useTranslation("participant")
   const [isExpanded, setExpanded] = useState(false)
@@ -277,7 +281,7 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
   const [first, ...more] = reminders
   if (!first) return null
 
-  const renderReminder = ({ application, task }: (typeof reminders)[number]) => (
+  const renderReminder = ({ application, task }: (typeof reminders)[number], isPrimary = false) => (
     <TaskCard
       key={application.id}
       role="note"
@@ -299,7 +303,8 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
       </div>
       <Button
         asChild
-        className="w-55 max-w-full"
+        variant={isPrimary ? "default" : "outline"}
+        className="h-12 w-55 max-w-full"
       >
         <Link
           to={ROUTES.participant.application}
@@ -317,7 +322,7 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
       onOpenChange={setExpanded}
       className="flex flex-col gap-4"
     >
-      {renderReminder(first)}
+      {renderReminder(first, true)}
       {more.length > 0 && (
         <>
           <CollapsibleTrigger asChild>
@@ -332,7 +337,9 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="flex flex-col gap-4">{more.map(renderReminder)}</div>
+            <div className="flex flex-col gap-4">
+              {more.map((reminder) => renderReminder(reminder))}
+            </div>
           </CollapsibleContent>
         </>
       )}
