@@ -145,6 +145,39 @@ describe("organizer changes the terms of an application (integration)", () => {
     ])
   })
 
+  it("keeps the last day open but hides and rejects a term that ended before today", async () => {
+    const original = await prisma.term.findUniqueOrThrow({ where: { id: secondId } })
+    const today = todayInPrague(new Date())
+    const yesterday = new Date(today.getTime() - 86_400_000)
+    const options = async () => {
+      const response = await fetch(url("/change-options"), { headers: { Cookie: cookie } })
+      expect(response.status).toBe(200)
+      return await response.json()
+    }
+    try {
+      await prisma.term.update({
+        where: { id: secondId },
+        data: { startsOn: yesterday, endsOn: today },
+      })
+      expect(await options()).toContainEqual(expect.objectContaining({ id: secondId }))
+      expect((await preview([secondId])).status).toBe(200)
+      await prisma.term.update({ where: { id: secondId }, data: { endsOn: yesterday } })
+      expect(await options()).not.toContainEqual(expect.objectContaining({ id: secondId }))
+      for (const response of [await preview([secondId]), await change([secondId])]) {
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ code: "TERM_ENDED" })
+      }
+      expect(
+        await prisma.applicationTerm.count({ where: { applicationId, termId: secondId } }),
+      ).toBe(0)
+    } finally {
+      await prisma.term.update({
+        where: { id: secondId },
+        data: { startsOn: original.startsOn, endsOn: original.endsOn },
+      })
+    }
+  })
+
   it("previews the impact without writing", async () => {
     const response = await preview([secondId])
     expect(response.status).toBe(200)

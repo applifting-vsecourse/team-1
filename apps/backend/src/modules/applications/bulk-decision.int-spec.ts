@@ -189,6 +189,36 @@ describe("bulk decision on applications in a term (integration)", () => {
     expect(await statusOf(petr.id)).toBe("CANCELLED")
   })
 
+  it("leaves one confirmed between the selection and the write as it is, without an e-mail", async () => {
+    const raced = await addApplication("MALE", 70)
+    let request: Promise<Response> | undefined
+
+    // Holding the event lock stops the bulk action after it has read the selection.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      request = post({ decision: "REJECT", applicationIds: [raced.id] })
+      let waiting = false
+      for (let attempt = 0; attempt < 40 && !waiting; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 25))
+        const [activity] = await prisma.$queryRaw<{ waiting: boolean }[]>`SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+          AND wait_event_type = 'Lock'
+          AND query LIKE 'SELECT id FROM event WHERE id = %'
+        ) AS waiting`
+        waiting = activity.waiting
+      }
+      expect(waiting).toBe(true)
+      await tx.applicationTerm.updateMany({
+        where: { applicationId: raced.id, termId },
+        data: { status: "CONFIRMED" },
+      })
+    })
+
+    expect(await (await request!).json()).toEqual({ changed: [], unchanged: [raced.id] })
+    expect(await statusOf(raced.id)).toBe("CONFIRMED")
+    expect(await hasSentNothingTo(raced.email)).toBe(true)
+  })
+
   it("validates the body and answers 404 for a term of another event", async () => {
     expect((await post({ decision: "CONFIRM", applicationIds: ["x"] })).status).toBe(400)
     expect((await post({ decision: "REJECT", applicationIds: [] })).status).toBe(400)

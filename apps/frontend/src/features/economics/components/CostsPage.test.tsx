@@ -14,11 +14,19 @@ const item = (id: string, name: string, amount: number) => ({
   name,
   calculation: "FIXED",
   amount,
+  quantity: null,
+  participantCount: null,
   plan: amount,
   forecast: amount,
 })
-const empty = { itemCount: 0, categories: [], total: { plan: 0, forecast: 0 } }
+const empty = {
+  participantCount: 96,
+  itemCount: 0,
+  categories: [],
+  total: { plan: 0, forecast: 0 },
+}
 const filled = {
+  participantCount: 96,
   itemCount: 2,
   categories: [
     { id: "venue", name: "Venue", forecast: 45_000, items: [item("rent", "Rent", 45_000)] },
@@ -176,7 +184,11 @@ describe("CostsPage", () => {
     const { user, dialog } = await openDialog()
 
     expect(dialog.getByRole("radio", { name: "Fixed amount" })).toBeChecked()
-    expect(dialog.getAllByRole("radio")).toHaveLength(1)
+    expect(texts(dialog.getAllByRole("radio").map((radio) => radio.parentElement!))).toEqual([
+      "Fixed amount",
+      "Price × participants",
+      "Price × quantity",
+    ])
     expect(dialog.getByPlaceholderText("E.g. Venue rental")).toBeInTheDocument()
     expect(dialog.getByText("* Required fields.")).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Cancel", "Add item"])
@@ -256,7 +268,13 @@ describe("CostsPage", () => {
     await form.user.keyboard("{Escape}")
     expect(screen.getByRole("dialog")).toBeInTheDocument()
     await waitFor(() =>
-      expect(sent).toEqual({ name: "Bus", categoryId: "transport", amount: 12_000 }),
+      expect(sent).toEqual({
+        name: "Bus",
+        categoryId: "transport",
+        calculation: "FIXED",
+        amount: 12_000,
+        quantity: null,
+      }),
     )
     answer()
 
@@ -282,6 +300,7 @@ describe("CostsPage", () => {
 
 /** `filled` after „Bus“ moved to Venue and costs 15 000. */
 const moved = {
+  participantCount: 96,
   itemCount: 2,
   categories: [
     {
@@ -394,7 +413,13 @@ describe("CostsPage · changing an item", () => {
       expect(sent).toEqual([
         "PUT",
         expect.stringMatching(/\/events\/e1\/cost-items\/bus$/),
-        { name: "Coach", categoryId: "venue", amount: 15_000 },
+        {
+          name: "Coach",
+          categoryId: "venue",
+          calculation: "FIXED",
+          amount: 15_000,
+          quantity: null,
+        },
       ]),
     )
     answer()
@@ -442,6 +467,7 @@ describe("CostsPage · changing an item", () => {
     const success = vi.spyOn(notify, "success")
     let isDeleted = false
     const rest = {
+      participantCount: 96,
       itemCount: 1,
       categories: [filled.categories[0]],
       total: { plan: 45_000, forecast: 45_000 },
@@ -561,5 +587,211 @@ describe("CostsPage · changing an item", () => {
       await screen.findByRole("dialog", { name: "Smazat položku?" }),
     ).toHaveAccessibleDescription("Položka Bus bude trvale smazána.")
     expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
+
+const perParticipant = (participantCount: number) => ({
+  ...item("food", "Meals", 2_090),
+  calculation: "PER_PARTICIPANT",
+  participantCount,
+  plan: 2_090 * participantCount,
+  forecast: 2_090 * participantCount,
+})
+const perCount = {
+  ...item("lecturers", "Lecturers", 6_000),
+  calculation: "PER_COUNT",
+  quantity: 8,
+  plan: 48_000,
+  forecast: 48_000,
+}
+const calculated = (participantCount: number) => {
+  const items = [perParticipant(participantCount), perCount]
+  const total = items.reduce((sum, row) => sum + row.plan, 0)
+  return {
+    participantCount,
+    itemCount: 2,
+    categories: [{ id: "venue", name: "Venue", forecast: total, items }],
+    total: { plan: total, forecast: total },
+  }
+}
+const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ")
+
+describe("CostsPage · calculated items", () => {
+  it("shows the price, the count and the plan in the row", async () => {
+    renderPage({ overview: answering(calculated(96)) })
+
+    const table = within(await screen.findByRole("table"))
+    expect(texts(table.getAllByRole("row")).slice(2)).toEqual([
+      "MealsCZK 2,090 × 96CZK 200,640CZK 200,640",
+      "LecturersCZK 6,000 × 8CZK 48,000CZK 48,000",
+      "TotalCZK 248,640CZK 248,640",
+    ])
+  })
+
+  it("plans nothing without confirmed participations", async () => {
+    renderPage({ overview: answering(calculated(0)) })
+
+    const table = within(await screen.findByRole("table"))
+    expect(texts(table.getAllByRole("row"))[2]).toBe("MealsCZK 2,090 × 0CZK 0CZK 0")
+  })
+
+  it("shows the calculation on the cards of a 360 px phone", async () => {
+    window.innerWidth = 360
+    renderPage({ overview: answering(calculated(96)) })
+
+    const cards = within(await screen.findByRole("group", { name: "Costs" }))
+    expect(texts(cards.getAllByRole("listitem"))).toEqual([
+      "MealsCZK 200,640CZK 2,090 × 96 · Plan: CZK 200,640",
+      "LecturersCZK 48,000CZK 6,000 × 8 · Plan: CZK 48,000",
+    ])
+  })
+
+  it("previews price × participants and sends it without a quantity", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(empty),
+      create: (body) => {
+        sent = body
+        return Promise.resolve(json({ id: "food" }, 201))
+      },
+    })
+    const form = await openDialog()
+    const { user, dialog } = form
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("radio", { name: "Price × participants" }))
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    expect(dialog.queryByLabelText("Quantity *")).not.toBeInTheDocument()
+    expect(
+      dialog.getByText("Counts confirmed and archived applications in a term across all terms."),
+    ).toBeInTheDocument()
+    await user.type(dialog.getByLabelText("Name *"), "Meals")
+    await user.click(dialog.getByRole("combobox", { name: "Category *" }))
+    await user.click(await screen.findByRole("option", { name: "Transport" }))
+    await user.type(dialog.getByLabelText("Price per participant (CZK) *"), "2090")
+
+    expect(plain(dialog.getByRole("status"))).toBe(
+      "Confirmed participations: 96 · Plan: CZK 200,640",
+    )
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        name: "Meals",
+        categoryId: "transport",
+        calculation: "PER_PARTICIPANT",
+        amount: 2_090,
+        quantity: null,
+      }),
+    )
+  })
+
+  it("asks for a whole quantity, previews the product and sends it", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(empty),
+      create: (body) => {
+        sent = body
+        return Promise.resolve(json({ id: "lecturers" }, 201))
+      },
+    })
+    const { user, dialog } = await openDialog()
+    await user.click(dialog.getByRole("radio", { name: "Price × quantity" }))
+    await user.type(dialog.getByLabelText("Name *"), "Lecturers")
+    await user.click(dialog.getByRole("combobox", { name: "Category *" }))
+    await user.click(await screen.findByRole("option", { name: "Transport" }))
+    const price = dialog.getByLabelText("Price per unit (CZK) *")
+    const quantity = dialog.getByLabelText("Quantity *")
+    const invalid = "Enter the quantity as a whole number, 0 or more."
+
+    await user.type(price, "-1")
+    for (const wrong of ["", "-2", "1.5"]) {
+      await user.clear(quantity)
+      if (wrong) await user.type(quantity, wrong)
+      await user.click(dialog.getByRole("button", { name: "Add item" }))
+      expect(await dialog.findByText(invalid)).toBeInTheDocument()
+      expect(quantity).toHaveAttribute("aria-invalid", "true")
+    }
+    expect(dialog.getByText("Enter the amount in whole crowns, 0 or more.")).toBeInTheDocument()
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    expect(sent).toBeUndefined()
+
+    await user.clear(price)
+    await user.type(price, "0")
+    await user.clear(quantity)
+    await user.type(quantity, "100001")
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+    expect(await dialog.findByText("Enter a quantity of at most 100,000.")).toBeInTheDocument()
+    expect(sent).toBeUndefined()
+
+    await user.clear(price)
+    await user.type(price, "6000")
+    await user.clear(quantity)
+    await user.type(quantity, "0")
+    expect(plain(dialog.getByRole("status"))).toBe("= CZK 0")
+    await user.clear(quantity)
+    await user.type(quantity, "8")
+    expect(plain(dialog.getByRole("status"))).toBe("= CZK 48,000")
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        name: "Lecturers",
+        categoryId: "transport",
+        calculation: "PER_COUNT",
+        amount: 6_000,
+        quantity: 8,
+      }),
+    )
+  })
+
+  it("keeps the typed price on a switch and ignores a hidden quantity", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(calculated(96)),
+      change: async (request) => {
+        sent = await request.json()
+        return json({ id: "lecturers" })
+      },
+    })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Lecturers" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    expect(dialog.getByRole("radio", { name: "Price × quantity" })).toBeChecked()
+    expect(dialog.getByLabelText("Quantity *")).toHaveValue("8")
+    await user.clear(dialog.getByLabelText("Quantity *"))
+    await user.click(dialog.getByRole("radio", { name: "Fixed amount" }))
+
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("6,000")
+    expect(dialog.queryByLabelText("Quantity *")).not.toBeInTheDocument()
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ calculation: "FIXED", amount: 6_000, quantity: null }),
+    )
+  })
+
+  it("speaks Czech with the copy of the design", async () => {
+    await i18n.changeLanguage("cs")
+    renderPage({ overview: answering(calculated(96)) })
+    const user = userEvent.setup()
+    await screen.findByRole("table")
+    await user.click(screen.getByRole("button", { name: "Přidat položku" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Přidat položku" }))
+    await user.click(dialog.getByRole("radio", { name: "Cena × účastníci" }))
+    await user.type(dialog.getByLabelText("Cena za účastníka (Kč) *"), "2090")
+
+    expect(plain(dialog.getByRole("status"))).toBe("Potvrzené účasti: 96 · Plán: 200 640 Kč")
+    expect(
+      dialog.getByText("Počítá potvrzené a archivované přihlášky v termínu ve všech termínech."),
+    ).toBeInTheDocument()
+    await user.click(dialog.getByRole("radio", { name: "Cena × počet" }))
+    await user.type(dialog.getByLabelText("Počet *"), "8")
+    // Grouped when the field was left.
+    expect(dialog.getByLabelText("Cena za jednotku (Kč) *")).toHaveDisplayValue(/^2\s090$/)
+    expect(plain(dialog.getByRole("status"))).toBe("= 16 720 Kč")
   })
 })

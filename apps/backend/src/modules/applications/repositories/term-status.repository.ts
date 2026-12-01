@@ -13,7 +13,6 @@ import {
   termChangeApprovalPolicy,
 } from "@/modules/applications/domain/change-request"
 import { findDuplicate } from "@/modules/applications/domain/duplicate-application"
-import { isEditWindowOpen } from "@/modules/applications/domain/edit-window"
 import {
   ApplicationTermStatus,
   evaluateApplication,
@@ -50,6 +49,7 @@ import {
 import { skippedSubstitutes } from "@/modules/applications/domain/substitute-skips"
 import { FreedBed } from "@/modules/applications/domain/substitutes"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import {
   ExpiredWaitlistEntry,
   StatusChangeCommand,
@@ -78,13 +78,6 @@ import { Gender } from "@/shared/domain/gender"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
-
-function assertTermsAreOpen(terms: { endsOn: Date }[]): void {
-  const today = todayInPrague(new Date())
-  if (terms.some((term) => !isEditWindowOpen(term.endsOn, today))) {
-    throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
-  }
-}
 
 /** What a change of terms leaves behind: the e-mail and the confirmed beds it gave up (US-31). */
 export type TermsChange = ApplicationChange &
@@ -246,7 +239,7 @@ export class TermStatusRepository {
           (term) =>
             (isOrganizer || !cancelled.has(term.id)) &&
             (active.has(term.id) ||
-              (term._count.rooms > 0 && (!isOrganizer || isEditWindowOpen(term.endsOn, today)))),
+              (term._count.rooms > 0 && termAcceptsSelection(term, today, isOrganizer))),
         )
         .map((term) => {
           const current = currentByTerm.get(term.id)
@@ -270,6 +263,7 @@ export class TermStatusRepository {
               current ?? { status: "CANCELLED", priceCzk: 0 },
             ),
             selected: active.has(term.id),
+            canReplace: termAcceptsSelection(term, today, isOrganizer),
           }
         }),
     }
@@ -329,6 +323,8 @@ export class TermStatusRepository {
       },
       select: {
         id: true,
+        startsOn: true,
+        endsOn: true,
         priceCzk: true,
         endsOn: true,
         rooms: { select: ROOM_CAPACITY_SELECT },
@@ -337,8 +333,10 @@ export class TermStatusRepository {
     if (offered.length !== addedIds.length || offered.some((term) => term.rooms.length === 0)) {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     }
-    const isAddition = active.every((row) => selected.has(row.termId))
-    if (isAddition) assertTermsAreOpen(offered)
+    const today = todayInPrague(new Date())
+    if (offered.some((term) => !termAcceptsSelection(term, today, true))) {
+      throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
+    }
     const confirmed = await this.prisma.applicationTerm.findMany({
       where: { organizationId, termId: { in: addedIds }, status: "CONFIRMED" },
       select: { termId: true, application: { select: { gender: true } } },
@@ -500,7 +498,10 @@ export class TermStatusRepository {
 
       const current = await tx.applicationTerm.findMany({
         where: { applicationId, organizationId: application.organizationId },
-        include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
+        include: {
+          term: { select: { startsOn: true, endsOn: true } },
+          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        },
       })
       const active = current.filter((row) => row.status !== "CANCELLED")
       const activeIds = new Set(active.map((row) => row.termId))
@@ -570,7 +571,21 @@ export class TermStatusRepository {
       }
 
       const isOrganizerAddition = Boolean(organizer && removed.length === 0)
-      if (isOrganizerAddition) assertTermsAreOpen(offered)
+      const today = todayInPrague(new Date())
+      const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
+      const replacesStartedTerm =
+        !usesOrganizerDeadline &&
+        addedIds.length > 0 &&
+        removed.some(({ term }) => !termAcceptsSelection(term, today, false))
+      if (
+        replacesStartedTerm ||
+        offered.some((term) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
+      ) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          usesOrganizerDeadline ? "TERM_ENDED" : "TERM_STARTED",
+        )
+      }
 
       let hasNewConfirmation = false
       const addedTerms: ParticipantTermChangeResult["addedTerms"] = []

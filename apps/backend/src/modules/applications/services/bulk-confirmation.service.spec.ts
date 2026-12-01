@@ -83,6 +83,7 @@ describe("BulkConfirmationService", () => {
       actorId: "u1",
       isOverCapacityConfirmed: false,
       isEmailQueued: true,
+      expectedFrom: "TO_EVALUATE",
     })
     expect(result.confirmed).toEqual(["adam", "jana"])
     expect(result.unchanged.sort()).toEqual(["gone", "petr"])
