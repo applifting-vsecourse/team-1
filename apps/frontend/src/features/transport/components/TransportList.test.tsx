@@ -62,9 +62,11 @@ const ownParticipants = {
 }
 
 function renderList() {
-  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
-    return Response.json(url.endsWith("/own1/participants") ? ownParticipants : listing)
+    return Promise.resolve(
+      Response.json(url.endsWith("/own1/participants") ? ownParticipants : listing),
+    )
   })
   const root = createRootRoute()
   const page = createRoute({
