@@ -34,6 +34,9 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
           <LogoSymbol className="size-5 text-logo-symbol" />
           togena
         </div>
+        <p className="fixed inset-x-0 bottom-0 max-w-3/4 truncate text-xs text-black/60">
+          {t("checklist.printed", { date: formatDate(new Date()) })} · {checklist.footer}
+        </p>
       </header>
       <table className="w-full table-fixed border-collapse text-left text-xs">
         <colgroup>
@@ -67,7 +70,7 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
               <td className="py-2">
                 <span
                   aria-hidden
-                  className="block size-4 rounded-checkbox border border-black"
+                  className="block size-4 rounded-sm border border-black"
                 />
               </td>
               <td className="py-2 pr-2 wrap-anywhere">{name}</td>
@@ -75,10 +78,19 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
             </tr>
           ))}
         </tbody>
+        {/* Reserve room for the bottom line on every printed page. */}
+        <tfoot
+          aria-hidden
+          className="break-inside-avoid"
+        >
+          <tr>
+            <td
+              colSpan={3}
+              className="h-6"
+            />
+          </tr>
+        </tfoot>
       </table>
-      <footer className="fixed inset-x-0 -bottom-8 text-xs text-black/60">
-        {t("checklist.printed", { date: formatDate(new Date()) })} · {checklist.footer}
-      </footer>
     </section>
   )
 }
