@@ -1759,8 +1759,8 @@ rozhodnuti:
     commit: 991a0edd
   poznamka: 'Rozhodl PM; PO 4. 11. (A1): vnitřní rozdělení mu je jedno, chce celek za akci. Platí i pro souhrnné QR (PM 4. 11., PR #302).'
 - id: D-088
-  nazev: 'Platba na VS bez dluhu je přeplatek přihlášky v termínu'
-  text: 'Platba na VS přihlášky v termínu bez dluhu (náhradník, zrušená, již zaplacená) se zapíše jako přeplatek té přihlášky v termínu. Nic se neodmítá. Přeplatek se nepřevádí na jinou přihlášku v termínu a vrací se vratkou. Platba zrušeného termínu nebo náhradníka zůstává u své přihlášky v termínu.'
+  nazev: Platba na VS bez dluhu je přeplatek přihlášky v termínu
+  text: Platba na VS přihlášky v termínu bez dluhu (náhradník, zrušená, již zaplacená) se zapíše jako přeplatek té přihlášky v termínu. Nic se neodmítá. Přeplatek se nepřevádí na jinou přihlášku v termínu a vrací se vratkou. Platba zrušeného termínu nebo náhradníka zůstává u své přihlášky v termínu.
   typ: produkt
   oblast: platby
   datum: '2026-11-01'
@@ -1778,10 +1778,12 @@ rozhodnuti:
   - Q-PLA-17
   dokumentace:
   - soubor: docs/SLOVNIK.md
-    popis: 'Přeplatek patří přihlášce v termínu'
+    popis: Přeplatek patří přihlášce v termínu
     stav: hotovo
     commit: 991a0edd
   poznamka: 'Upřesňuje D-051. Dluh přihlášky = součet kladných dluhů jejích termínů, přeplatek jednoho termínu se neodečítá (PM 6. 11., PR #357); seznam přihlášek sjednotí #362.'
+  zmeneno_v:
+  - D-266
 - id: D-089
   nazev: 'Příjem = řádky `Payment` po přihlášce v termínu se společným `receiptId`'
   text: 'Platba na souhrnný VS vytvoří víc řádků se stejným `receiptId`. Zrušení jednoho řádku zruší celou skupinu. Vratka se zadává přes `termId` (bez něj chyba) a je jeden záporný řádek na jedné přihlášce v termínu, omezený jejím přeplatkem. Zápis: cesta plateb přihlášky + volitelný `termId` (bez něj souhrn).'
@@ -3220,8 +3222,8 @@ rozhodnuti:
   dokumentace: []
   poznamka: 'Doporučení: schválit; v #311 a #361 opravit odkaz „D-101 e-mail č. 8“ (D-101 je oprava platby).'
 - id: D-152
-  nazev: 'Zrušený termín se do podmínky funkčního odkazu nepočítá'
-  text: 'Odkaz na přihlášku (D-067) funguje, když má akce aspoň jeden nezrušený termín s cenou a každý nezrušený termín má aspoň jeden pokoj. Zrušení termínu bez pokojů odkaz znovu otevře.'
+  nazev: Zrušený termín se do podmínky funkčního odkazu nepočítá
+  text: Odkaz na přihlášku (D-067) funguje, když má akce aspoň jeden nezrušený termín s cenou a každý nezrušený termín má aspoň jeden pokoj. Zrušení termínu bez pokojů odkaz znovu otevře.
   typ: produkt
   oblast: nastavení akce
   datum: '2026-11-02'
@@ -3238,6 +3240,8 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit jako upřesnění D-067.'
+  zmeneno_v:
+  - D-274
 - id: D-153
   nazev: 'Ruční přidání přihlášky: souhlas potvrzuje organizátor, stav po termínech'
   text: 'Organizátor při ručním přidání přihlášky vybere aspoň jeden aktivní termín, u každého určí stav (Potvrzená s dluhem, nebo Náhradník, v obou režimech vyhodnocování) a potvrdí, že má od přihlašovatele souhlas se zpracováním údajů. Telefon je povinný (D-079), potvrzení nad kapacitu je vědomé.'
@@ -5423,6 +5427,8 @@ rozhodnuti:
   us:
   - label: '#836'
     url: https://github.com/applifting-vsecourse/team-1/issues/836
+  - label: '#835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835
   rozhodl:
   - pm
   stav: platne
@@ -5431,11 +5437,16 @@ rozhodnuti:
   - D-113
   - D-119
   - D-234
+  - D-088
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
     stav: ceka
   - soubor: docs/SLOVNIK.md
+    stav: ceka
+  - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml
+    stav: ceka
+  - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml
     stav: ceka
 - id: D-267
   nazev: Rozpočtová rezerva je běžná nákladová položka
@@ -5509,6 +5520,8 @@ rozhodnuti:
   us:
   - label: '#633'
     url: https://github.com/applifting-vsecourse/team-1/issues/633
+  - label: '#964'
+    url: https://github.com/applifting-vsecourse/team-1/issues/964
   rozhodl:
   - pm
   stav: platne
@@ -5516,7 +5529,7 @@ rozhodnuti:
   dokumentace: []
 - id: D-271
   nazev: 'Započaté termíny: přihlašování uzavřeno a skrytí z katalogu'
-  text: 'Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“'
+  text: 'Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“ Stejná věta je u takové akce i na kartě Veřejné údaje.'
   typ: produkt
   oblast: přihlašování na akce
   datum: '2026-12-01'
@@ -5531,6 +5544,7 @@ rozhodnuti:
   stav: platne
   meni:
   - D-093
+  - D-272
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
@@ -5554,6 +5568,8 @@ rozhodnuti:
   - D-224
   z_otazek: []
   dokumentace: []
+  zmeneno_v:
+  - D-271
 - id: D-273
   nazev: 'Platby: termín zdarma a název termínu v kartě'
   text: Termín bez částky k úhradě má štítek „Nic k úhradě“. V kartě platby je název termínu a pod ním datum, bez názvu jen datum.
@@ -5588,12 +5604,17 @@ rozhodnuti:
   stav: platne
   meni:
   - D-067
+  - D-152
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
     stav: ceka
   - soubor: docs/procesy/zpracovani-prihlasky/README.md
     stav: ceka
+  - soubor: docs/SLOVNIK.md
+    stav: ceka
+  zmeneno_v:
+  - D-279
 - id: D-275
   nazev: 'Seznamy organizátora: řádek vede do detailu'
   text: 'Pravidla z popisu #800 platí i na mobilu. V Přihláškách je jedno tlačítko „Potvrdit“ a dialog nabídne všechny termíny, které jde potvrdit. „Zapsat platbu“ z řádku v Platbách předvolí celou přihlášku. Stravování se upravuje v detailu přihlášky. Mění se kritérium US-52 podle tabulky v #800.'
@@ -5625,6 +5646,10 @@ rozhodnuti:
   us:
   - label: '#750'
     url: https://github.com/applifting-vsecourse/team-1/issues/750
+  - label: '#962'
+    url: https://github.com/applifting-vsecourse/team-1/issues/962
+  - label: '#963'
+    url: https://github.com/applifting-vsecourse/team-1/issues/963
   rozhodl:
   - pm
   stav: platne
@@ -5646,6 +5671,8 @@ rozhodnuti:
   us:
   - label: '#823'
     url: https://github.com/applifting-vsecourse/team-1/issues/823
+  - label: '#957'
+    url: https://github.com/applifting-vsecourse/team-1/issues/957
   rozhodl:
   - pm
   stav: platne
@@ -5665,6 +5692,10 @@ rozhodnuti:
   us:
   - label: '#823'
     url: https://github.com/applifting-vsecourse/team-1/issues/823
+  - label: '#955'
+    url: https://github.com/applifting-vsecourse/team-1/issues/955
+  - label: '#956'
+    url: https://github.com/applifting-vsecourse/team-1/issues/956
   rozhodl:
   - pm
   stav: platne
@@ -5676,3 +5707,43 @@ rozhodnuti:
     stav: ceka
   - soubor: docs/SLOVNIK.md
     stav: ceka
+  zmeneno_v:
+  - D-280
+- id: D-279
+  nazev: 'Plánované spuštění: stávající akce a nesplněné požadavky'
+  text: 'Akce s funkčním odkazem v době nasazení #248 jsou spuštěné. Když spuštěná akce přestane splňovat požadavky, odkaz nefunguje a po doplnění se obnoví sám.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #248'
+    url: https://github.com/applifting-vsecourse/team-1/issues/248
+  us:
+  - label: '#248'
+    url: https://github.com/applifting-vsecourse/team-1/issues/248
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  meni:
+  - D-274
+- id: D-280
+  nazev: 'Kategorie po akcích: stávající akce a přidávání'
+  text: Při zavedení kategorií po akcích dostanou existující akce šest systémových kategorií; použité vlastní kategorie se doplní, nepoužité zmizí. Organizátor smí u akce kategorie i přidávat.
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #955'
+    url: https://github.com/applifting-vsecourse/team-1/issues/955
+  us:
+  - label: '#955'
+    url: https://github.com/applifting-vsecourse/team-1/issues/955
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  meni:
+  - D-278
