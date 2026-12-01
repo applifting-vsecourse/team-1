@@ -20,13 +20,14 @@ export const sectionMenuItemClassName = "min-h-11 px-3 text-base"
  * last. Below `lg` the actions span the row: the primary grows and the secondary actions move into a
  * „⋯“ menu at the end of the row (`menu` holds the same actions as `DropdownMenuItem`s), like the
  * filter icon after the search; a section without a primary keeps its secondary in sight, sharing
- * the row.
+ * the row. When `hasDesktopMenu` is set, the menu follows the primary on desktop too.
  */
 export function SectionActions({
   primary,
   secondary,
   pinnedSecondary,
   menu,
+  hasDesktopMenu = false,
   className,
 }: {
   primary?: ReactNode
@@ -34,10 +35,11 @@ export function SectionActions({
   /** Secondary action shown next to the primary even below lg. */
   pinnedSecondary?: ReactNode
   menu?: ReactNode
+  hasDesktopMenu?: boolean
   className?: string
 }) {
   const { t } = useTranslation("common")
-  const hasMenu = Boolean(primary && secondary && menu)
+  const hasMenu = Boolean(primary && menu) && (hasDesktopMenu || Boolean(secondary))
   return (
     <div
       className={cn(
@@ -70,7 +72,7 @@ export function SectionActions({
             <Button
               variant="outline"
               size="icon-lg"
-              className="shrink-0 lg:hidden"
+              className={cn("shrink-0", !hasDesktopMenu && "lg:hidden")}
               aria-label={t("sectionActions.more")}
             >
               <Ellipsis aria-hidden />
