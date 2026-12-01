@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { DialogSummary, DialogSummaryItem } from "@/components/molecules/DialogSummary"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,6 +11,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -19,7 +21,8 @@ import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 
 type Bed = { room: AssignmentRoom; number: number }
 
-// Figma (Design system v2): Upravit přiřazení v návrhu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-8732 (mobile 24910-9211)
+// Figma: #621 Upravit přiřazení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-27774
+// Mobile: 28047-28221.
 export function EditProposalDialog({
   name,
   beds,
@@ -32,6 +35,7 @@ export function EditProposalDialog({
   onApply: (roomId: string) => void
 }) {
   const { t } = useTranslation("events")
+  const id = useId()
   const [bedKey, setBedKey] = useState<string | null>(null)
   const key = (bed: Bed) => `${bed.room.id}:${bed.number}`
   const chosen = beds.find((bed) => key(bed) === bedKey)
@@ -50,8 +54,10 @@ export function EditProposalDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="bg-card sm:max-w-160">
-        <DialogTitle>{t("roomProposal.editTitle")}</DialogTitle>
+      <DialogContent className="sm:max-w-160">
+        <DialogHeader>
+          <DialogTitle>{t("roomProposal.editTitle")}</DialogTitle>
+        </DialogHeader>
         <DialogDescription className="text-base">
           {t("roomProposal.editDescription", { name })}
         </DialogDescription>
@@ -59,24 +65,27 @@ export function EditProposalDialog({
           <RadioGroup
             value={bedKey ?? ""}
             onValueChange={setBedKey}
-            className="gap-4 rounded-lg border border-border p-4"
+            className="gap-4"
+            aria-label={t("roomProposal.freeBeds")}
           >
-            {groups.map((group) => (
+            {groups.map((group, index) => (
               <div
                 key={group.title}
+                role="group"
+                aria-labelledby={`${id}-group-${index}`}
                 className="flex flex-col gap-3"
               >
-                <h4 className="text-lg font-semibold">{group.title}</h4>
+                <p id={`${id}-group-${index}`} className="font-semibold">{group.title}</p>
                 {group.beds.map((bed) => (
                   <div
                     key={key(bed)}
                     className="flex items-center gap-3"
                   >
                     <RadioGroupItem
-                      id={`bed-${key(bed)}`}
+                      id={`${id}-bed-${key(bed)}`}
                       value={key(bed)}
                     />
-                    <Label htmlFor={`bed-${key(bed)}`}>
+                    <Label htmlFor={`${id}-bed-${key(bed)}`} className="min-h-11 flex-1 text-base font-normal">
                       {t("roomProposal.bed", { room: bed.room.name, number: bed.number })}
                     </Label>
                   </div>
@@ -85,11 +94,11 @@ export function EditProposalDialog({
             ))}
           </RadioGroup>
         ) : null}
-        <DialogFooter className="gap-4">
+        <DialogFooter>
           <DialogClose asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="lg"
             >
               {t("roomProposal.editCancel")}
@@ -109,23 +118,19 @@ export function EditProposalDialog({
   )
 }
 
-/** The confirmation of saving (the second state of the same dialog frame: Potvrdit uložení návrhu) and of discarding. */
-// Figma (Design system v2): Potvrdit uložení návrhu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-9613 (mobile 24910-10081)
-// Figma (Design system v2): Zahodit návrh · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-10472 (mobile 24910-10937)
+type ProposalSummary = { assigned: number; unplaced: number; wishes: number }
+
+// Figma: #621 Uložit rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19883
+// Figma: #621 Zahodit návrh · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-26179
+// Mobile: 28041-20348 (save), 28047-26618 (discard).
 export function ConfirmProposalDialog({
-  title,
-  description,
-  confirmLabel,
-  isDestructive = false,
+  summary,
   isPending = false,
   error,
   onClose,
   onConfirm,
 }: {
-  title: string
-  description: string
-  confirmLabel: string
-  isDestructive?: boolean
+  summary?: ProposalSummary
   isPending?: boolean
   error?: Error | null
   onClose: () => void
@@ -139,16 +144,40 @@ export function ConfirmProposalDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="bg-card sm:max-w-160">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription className="text-base">{description}</DialogDescription>
+      <DialogContent
+        className="sm:max-w-160"
+        closeButtonDisabled={isPending}
+        {...(summary ? { "aria-describedby": undefined } : {})}
+      >
+        <DialogHeader>
+          <DialogTitle>{t(summary ? "roomProposal.saveTitle" : "roomProposal.discardTitle")}</DialogTitle>
+        </DialogHeader>
+        {summary ? (
+          <div className="flex flex-col gap-4">
+            <DialogSummary>
+              <DialogSummaryItem label={t("roomProposal.saveAssignments")}>
+                {t("roomProposal.saveParticipants", { count: summary.assigned })}
+              </DialogSummaryItem>
+              <DialogSummaryItem label={t("roomProposal.saveNoBed")}>
+                {t("roomProposal.saveParticipants", { count: summary.unplaced })}
+              </DialogSummaryItem>
+            </DialogSummary>
+            <dl className="rounded-lg bg-wash p-4">
+              <DialogSummaryItem label={t("roomProposal.saveWishes")}>
+                {t("roomProposal.saveWishesCount", { count: summary.wishes })}
+              </DialogSummaryItem>
+            </dl>
+          </div>
+        ) : (
+          <DialogDescription>{t("roomProposal.discardDescription")}</DialogDescription>
+        )}
         {error ? (
           <ErrorState
             title={t("roomProposal.saveFailed")}
             error={error}
           />
         ) : null}
-        <DialogFooter className="gap-4">
+        <DialogFooter>
           <Button
             variant="outline"
             size="lg"
@@ -161,10 +190,10 @@ export function ConfirmProposalDialog({
             isPending={isPending}
             type="button"
             size="lg"
-            variant={isDestructive ? "destructive" : "default"}
+            variant={summary ? "default" : "destructive"}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {t(summary ? "roomProposal.save" : "roomProposal.discard")}
           </PendingButton>
         </DialogFooter>
       </DialogContent>

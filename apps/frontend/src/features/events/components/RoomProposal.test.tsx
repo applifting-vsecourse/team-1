@@ -147,7 +147,14 @@ describe("room proposal (US-147)", () => {
     await user.click(screen.getByRole("button", { name: "Save distribution" }))
     const dialog = await screen.findByRole("dialog")
     expect(post).toHaveBeenCalledTimes(1)
-    await user.click(within(dialog).getByRole("button", { name: "Save distribution" }))
+    const summary = within(dialog)
+    expect(summary.getByText("New assignments")).toBeInTheDocument()
+    expect(summary.getByText("Participants: 2")).toBeInTheDocument()
+    expect(summary.getByText("Without a bed")).toBeInTheDocument()
+    expect(summary.getByText("Participants: 1")).toBeInTheDocument()
+    expect(summary.getByText("Unfulfilled wishes")).toBeInTheDocument()
+    expect(summary.getByText("Wishes: 1")).toBeInTheDocument()
+    await user.click(summary.getByRole("button", { name: "Save distribution" }))
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith("organizer/events/e1/terms/t1/room-assignments/bulk", {
         json: { assignments: proposal.placements },

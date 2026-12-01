@@ -78,10 +78,11 @@ describe("CopyProgramDialog", () => {
     const { onCopied, onClose } = open(target([]))
     expect(screen.getByRole("button", { name: /^Copy/ })).toBeDisabled()
     await pickSource()
-    expect(screen.getByText("1 block will be copied")).toBeInTheDocument()
-    expect(screen.getByText("1 block will be skipped")).toBeInTheDocument()
+    expect(screen.getByText("Blocks: 1")).toBeInTheDocument()
+    expect(screen.queryByText(/stays the same|edit the copy separately/)).not.toBeInTheDocument()
+    expect(screen.getByText("Blocks skipped: 1 (the target term has no day 3)")).toBeInTheDocument()
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Copy 1 block" }))
+    await userEvent.click(screen.getByRole("button", { name: "Copy program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
       json: { sourceTermId: "t2", strategy: "ADD" },
     })
@@ -95,9 +96,10 @@ describe("CopyProgramDialog", () => {
     open(target([block("x", "2027-07-12", "Hry", "10:30", "12:00")]))
     await pickSource()
     expect(screen.getByRole("radio", { name: "Add to the existing blocks" })).toBeChecked()
-    expect(screen.getByText("1 time overlap")).toBeInTheDocument()
+    expect(screen.getByText("Time overlaps: 1 (Orientační běh and Hry)")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("radio", { name: "Replace the existing program" }))
-    expect(screen.queryByText("1 time overlap")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Time overlaps/)).not.toBeInTheDocument()
+    expect(screen.getByText(/This cannot be undone/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Replace the program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
       json: { sourceTermId: "t2", strategy: "REPLACE" },

@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
 
 import {
@@ -26,7 +25,7 @@ import {
 } from "@/features/events/components/RoomProposalDialogs"
 import { RoomProposalDraftView } from "@/features/events/components/RoomProposalDraftView"
 
-type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
+type Term = { eventId: string; termId: string }
 
 // Automatic proposal of rooms (US-147): the button asks the API for a proposal, which is kept as
 // an unsaved draft in the browser, can be edited and discarded, and is saved in one request only
@@ -128,20 +127,11 @@ export function RoomProposal({
         ) : null}
         {dialog === "save" ? (
           <ConfirmProposalDialog
-            title={t("roomProposal.saveTitle")}
-            description={[
-              t("roomProposal.saveAssignments", {
-                count: Object.keys(draft.placements).length,
-                term: formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true }),
-              }),
-              draft.unplaced.length > 0
-                ? t("roomProposal.saveNoBed", { count: draft.unplaced.length })
-                : null,
-              unfulfilled > 0 ? t("roomProposal.saveWishes", { count: unfulfilled }) : null,
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            confirmLabel={t("roomProposal.save")}
+            summary={{
+              assigned: Object.keys(draft.placements).length,
+              unplaced: draft.unplaced.length,
+              wishes: unfulfilled,
+            }}
             isPending={save.isPending}
             error={save.error}
             onClose={() => setDialog(null)}
@@ -150,10 +140,6 @@ export function RoomProposal({
         ) : null}
         {dialog === "discard" ? (
           <ConfirmProposalDialog
-            title={t("roomProposal.discardTitle")}
-            description={t("roomProposal.discardDescription")}
-            confirmLabel={t("roomProposal.discard")}
-            isDestructive
             onClose={() => setDialog(null)}
             onConfirm={() => {
               setDialog(null)
