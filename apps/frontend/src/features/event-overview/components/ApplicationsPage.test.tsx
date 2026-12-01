@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -110,6 +110,7 @@ function setup(
         <Outlet />
         <ApplicationsPage
           eventId="e1"
+          eventName="Summer camp"
           isAutomatic={isAutomatic}
           filters={filters}
           onFiltersChange={(next, options) => {
@@ -145,6 +146,49 @@ function setup(
 }
 beforeEach(() => vi.clearAllMocks())
 describe("ApplicationsPage", () => {
+  it("prints the selected term across all pages without carrying screen filters or private fields", async () => {
+    const rows = Array.from({ length: 22 }, (_, index) => ({
+      ...application,
+      id: `print-${index}`,
+      firstName: `Participant ${index + 1}`,
+      individualAccommodation: true,
+      terms: [{ ...application.terms[0], status: index === 0 ? "ARCHIVED" : "CONFIRMED" }],
+    }))
+    const cancelled = {
+      ...application,
+      id: "cancelled",
+      firstName: "Cancelled applicant",
+      terms: [
+        { ...application.terms[0], status: "CANCELLED" },
+        { ...application.terms[1], status: "CONFIRMED" },
+      ],
+    }
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup([...rows, cancelled], false, undefined, null, { term: "t1", q: "Participant", page: 2 })
+
+    const button = await screen.findByRole("button", { name: "Print" })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(document.querySelector("[data-print-area]")).toBeNull()
+    await userEvent.click(button)
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+
+    const area = document.querySelector<HTMLElement>("[data-print-area]")!
+    expect(area).toHaveTextContent("Term participant list")
+    expect(area).toHaveTextContent("Participants: 22")
+    expect(area).toHaveTextContent("Participant 1 Test")
+    expect(area).toHaveTextContent("Participant 22 Test")
+    expect(area).toHaveTextContent(formatDate(application.birthDate))
+    expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(22)
+    expect(area).not.toHaveTextContent(/Cancelled applicant|jana@example.com|individual/i)
+    expect(get).toHaveBeenCalledWith(
+      "organizer/events/e1/applications",
+      expect.objectContaining({ searchParams: new URLSearchParams("termId=t1") }),
+    )
+    fireEvent(window, new Event("afterprint"))
+    expect(document.querySelector("[data-print-area]")).toBeNull()
+    print.mockRestore()
+  })
+
   describe("automatic capacity for a selected term (US-27)", () => {
     const figures = (capacity: number, confirmed: number) => ({
       capacity,

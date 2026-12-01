@@ -761,6 +761,11 @@
     "totalDebt": "Dluhy celé akce",
     "uploadStatement": "Nahrát výpis"
   },
+  "printChecklist": {
+    "action": "Vytisknout",
+    "birthDate": "Datum narození",
+    "title": "Seznam účastníků termínu"
+  },
   "queue": {
     "empty": "Všechny přihlášky jsou vyhodnocené.",
     "emptyHint": "Nové přihlášky v ručním režimu se objeví v této frontě.",

@@ -761,6 +761,11 @@
     "totalDebt": "Debt across the event",
     "uploadStatement": "Upload bank statement"
   },
+  "printChecklist": {
+    "action": "Print",
+    "birthDate": "Date of birth",
+    "title": "Term participant list"
+  },
   "queue": {
     "empty": "All applications are evaluated.",
     "emptyHint": "New applications in manual mode will appear in this queue.",

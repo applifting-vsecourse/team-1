@@ -354,12 +354,18 @@
   }
 }
 
-/* A page with a block marked `data-print-area` (the kitchen summary, US-64, the accommodation
-   overview, US-36) prints only that block, on A4 with 15 mm margins. */
+/* Print only the report marked with `data-print-area`, on A4 with 15 mm margins. */
 @media print {
   @page {
     size: A4;
     margin: 15mm;
+  }
+  @page checklist {
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      color: #666;
+      font-size: 9pt;
+    }
   }
   /* White paper even with "print backgrounds" on (#861). `.dark` sits on <html>, so these win in
      the dark theme too, where the text has to turn dark with the surfaces. */
@@ -372,6 +378,7 @@
     --card: #fff;
     --card-foreground: #031a1e;
     --muted-foreground: #50686d;
+    --logo-symbol: #007f72;
   }
   /* Everything outside the block is removed from the layout (`display: none`), not just hidden:
      hidden content still takes its height and pushed the block onto blank pages. The block's

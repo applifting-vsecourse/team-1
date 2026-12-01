@@ -1,5 +1,7 @@
 {
   "actionsColumn": "Akce",
+  "actionsDelete": "Smazat",
+  "actionsEdit": "Upravit",
   "add": "Přidat způsob dopravy",
   "addSubmit": "Přidat dopravu",
   "afterTermEnd": "Odjezd nemůže být po skončení termínu ({{date}}).",
@@ -27,7 +29,6 @@
   "deleteAck": "Rozumím, že účastníci o vybranou dopravu přijdou.",
   "deleteDescription": "Doprava „{{name}}“ bude nenávratně smazána.",
   "deleteFailed": "Dopravu se nepodařilo smazat",
-  "deleteOf": "Smazat dopravu {{name}}",
   "deleteTitle": "Smazat dopravu?",
   "deleteUnusedAction": "Smazat způsob",
   "deleteUnusedEffect": "Po smazání nebude v nabídce dopravy.",
@@ -43,7 +44,6 @@
   "departureColumn": "Odjezd",
   "departureTitle": "Odjezd",
   "detailsSaved": "Údaje o dopravě byly uloženy.",
-  "editOf": "Upravit dopravu {{name}}",
   "editOwnTitle": "Upravit vlastní dopravu",
   "editTitle": "Upravit dopravu",
   "empty": "V tomto termínu zatím není žádná doprava.",
@@ -68,6 +68,12 @@
   "participants_other": "Přihlášení účastníci · {{count}}",
   "placeColumn": "Místo odjezdu",
   "placeLabel": "Místo srazu *",
+  "printChecklist": {
+    "action": "Vytisknout seznam",
+    "actions": "Akce pro dopravu {{name}}",
+    "phone": "Telefon účastníka",
+    "title": "Seznam pro spoj"
+  },
   "required": "Vyplňte toto pole.",
   "save": "Uložit dopravu",
   "saveFailed": "Dopravu se nepodařilo uložit",

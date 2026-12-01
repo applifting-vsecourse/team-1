@@ -47,7 +47,7 @@ const person = (
   birthYear: over.year ?? 2011,
   gender: "FEMALE" as const,
   individualAccommodation: over.individual ?? false,
-  accommodationRequest: null,
+  accommodationRequest: null as string | null,
   status: over.status ?? ("CONFIRMED" as const),
   wishes: [],
 })
@@ -459,6 +459,18 @@ describe("RoomsOverview (US-36)", () => {
       for (const button of clickable) {
         expect(button.closest(".print\\:hidden")).not.toBeNull()
       }
+    })
+
+    it("omits a participant's individual accommodation request from the print-only sheet", async () => {
+      data.rooms[0]!.participants[0] = {
+        ...person("p1", "Jana", "Nováková", { individual: true }),
+        accommodationRequest: "Private accommodation arrangement",
+      }
+      renderOverview(true)
+      await screen.findByText("Jana Nováková")
+      const area = document.querySelector<HTMLElement>("[data-print-area]")
+      expect(area).toHaveTextContent("Jana Nováková")
+      expect(area).not.toHaveTextContent(/individual|private accommodation arrangement/i)
     })
 
     it("renders the print sheet without any control and hidden on screen", async () => {

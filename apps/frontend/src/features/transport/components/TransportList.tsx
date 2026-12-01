@@ -1,7 +1,7 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Pencil, Plus, Trash2 } from "lucide-react"
+import { Ellipsis, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,7 +9,8 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { PrintChecklist } from "@/components/molecules/PrintChecklist"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import {
@@ -20,11 +21,20 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
-import { termDatesLine } from "@/lib/term-label"
+import { usePrintChecklist } from "@/hooks/usePrintChecklist"
+import { formatDate, formatTime } from "@/lib/date"
+import { termDatesLine, termLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
+  transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
 } from "@/features/transport/api/transport"
@@ -37,8 +47,11 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Transport of an event, term by term: the ways to get there with their participants. Pick a term,
 // a card per way, add / edit in a dialog, delete after a warning.
 // Figma v2: US-65 Přehled dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-63432 (360 px: node-id=21206-63636)
+// Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
 export function TransportList({ eventId }: { eventId: string }) {
   const { t } = useTranslation("transport")
+  const client = useQueryClient()
+  const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -57,7 +70,7 @@ export function TransportList({ eventId }: { eventId: string }) {
       <LoadingState />
     )
   }
-  const { terms } = query.data
+  const { eventName, terms } = query.data
   const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
@@ -79,34 +92,38 @@ export function TransportList({ eventId }: { eventId: string }) {
     .filter((item) => item.termId !== term.termId)
     .flatMap((item) => item.transports.filter((transport) => transport.kind === "SCHEDULED"))
 
-  const actions = (item: TransportSummary) => (
-    <div className="flex justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        aria-label={t("editOf", { name: nameOf(item) })}
-        onClick={() => {
-          setEditor({ kind: item.kind, transport: item })
-        }}
-      >
-        <Pencil />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        aria-label={t("deleteOf", { name: nameOf(item) })}
-        onClick={() => {
-          setDeleting(item)
-        }}
-      >
-        <Trash2 />
-      </Button>
-    </div>
-  )
+  const printTransport = (item: TransportSummary) => {
+    void print(async () => {
+      const data = await client.fetchQuery({
+        ...transportParticipantsQueryOptions(eventId, item.id),
+        staleTime: 0,
+      })
+      const name = nameOf(item)
+      return {
+        title: t("printChecklist.title"),
+        headline: [
+          name,
+          ...(item.departureAt ? [formatDate(item.departureAt), formatTime(item.departureAt)] : []),
+          item.departurePlace,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        context: `${eventName} · ${termLine({ ...data, name: data.termName })}`,
+        detailHeading: t("printChecklist.phone"),
+        footer: name,
+        rows: data.participants.map(({ applicationId, name, phone }) => ({
+          id: applicationId,
+          name,
+          detail: phone,
+        })),
+      }
+    })
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
+      <PrintChecklist checklist={checklist} />
       <SectionHeader
         isTitleHidden
         title={t("title")}
@@ -193,7 +210,44 @@ export function TransportList({ eventId }: { eventId: string }) {
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
-                    {actions(item)}
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-lg"
+                          aria-label={t("printChecklist.actions", { name: nameOf(item) })}
+                        >
+                          <Ellipsis aria-hidden />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        className="min-w-56"
+                      >
+                        <DropdownMenuItem
+                          className={sectionMenuItemClassName}
+                          onSelect={() => setEditor({ kind: item.kind, transport: item })}
+                        >
+                          {t("actionsEdit")}
+                        </DropdownMenuItem>
+                        {item.kind === "SCHEDULED" && (
+                          <DropdownMenuItem
+                            className={sectionMenuItemClassName}
+                            disabled={isPreparing}
+                            onSelect={() => printTransport(item)}
+                          >
+                            {t("printChecklist.action")}
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          className={sectionMenuItemClassName}
+                          variant="destructive"
+                          onSelect={() => setDeleting(item)}
+                        >
+                          {t("actionsDelete")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </Card>
               </li>

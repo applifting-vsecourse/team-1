@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { BedDouble, FilterX, Plus, Search } from "lucide-react"
+import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -10,7 +10,8 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { PrintChecklist } from "@/components/molecules/PrintChecklist"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import {
   Accordion,
   AccordionContent,
@@ -21,6 +22,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -33,8 +35,10 @@ import {
 } from "@/components/ui/table"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
+import { usePrintChecklist } from "@/hooks/usePrintChecklist"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import {
@@ -64,13 +68,16 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
 // Figma (Design system): US-38 badge in the row, empty filter · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109569 (mobile: 25587-109801); empty 25587-110253 (mobile: 25587-110406)
+// Figma: #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
 export function ApplicationsPage({
   eventId,
+  eventName,
   isAutomatic = false,
   filters: search,
   onFiltersChange,
 }: {
   eventId: string
+  eventName?: string
   isAutomatic?: boolean
   filters: ApplicationsSearch
   /** `isPush`: a new history entry (turning the page); filters replace the current one. */
@@ -89,6 +96,7 @@ export function ApplicationsPage({
   const isQueue = filters.status === "TO_EVALUATE"
   const query = useQuery(applicationsQueryOptions(eventId, filters))
   const client = useQueryClient()
+  const { checklist, isPreparing, print } = usePrintChecklist()
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const page = (urlPage ?? 1) - 1
   const setPage = (index: number) =>
@@ -101,6 +109,42 @@ export function ApplicationsPage({
     isAutomatic && !filters.status && !filters.view
       ? terms.find((term) => term.id === filters.term)
       : undefined
+  const printTerm = filters.term
+    ? terms.find((term) => term.id === filters.term)
+    : terms.length === 1
+      ? terms[0]
+      : undefined
+  const canPrint = !isPreparing && Boolean(printTerm && eventName)
+  const printParticipants = () => {
+    if (!printTerm || !eventName) return
+    void print(async () => {
+      const termId = printTerm.id
+      const title = t("printChecklist.title")
+      const applications = await client.fetchQuery({
+        ...applicationsQueryOptions(eventId, { term: termId }),
+        staleTime: 0,
+      })
+      return {
+        title,
+        headline: eventName,
+        context: termLine(printTerm),
+        detailHeading: t("printChecklist.birthDate"),
+        footer: `${eventName} · ${title}`,
+        rows: applications
+          .filter((application) =>
+            application.terms.some(
+              (term) =>
+                term.id === termId && (term.status === "CONFIRMED" || term.status === "ARCHIVED"),
+            ),
+          )
+          .map(({ id, firstName, lastName, birthDate }) => ({
+            id,
+            name: `${firstName} ${lastName}`,
+            detail: formatDate(birthDate),
+          })),
+      }
+    })
+  }
   const bulkTerm = isQueue
     ? filters.term
       ? terms.find((term) => term.id === filters.term)
@@ -207,7 +251,7 @@ export function ApplicationsPage({
   }
   // The selected tab names the section, so its `h2` is only for screen readers (DESIGN.md, event
   // header); the section's one primary action ends the segment row.
-  const views = (action?: ReactNode) => (
+  const views = (action?: ReactNode, hasPrintAction = false) => (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <h2 className="sr-only">
         {t(
@@ -227,7 +271,35 @@ export function ApplicationsPage({
           onFiltersChange(next)
         }}
       />
-      {action ? <SectionActions primary={action} /> : null}
+      {action ? (
+        <SectionActions
+          primary={action}
+          secondary={
+            hasPrintAction ? (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={!canPrint}
+                onClick={printParticipants}
+              >
+                <Printer aria-hidden />
+                {t("printChecklist.action")}
+              </Button>
+            ) : undefined
+          }
+          menu={
+            hasPrintAction ? (
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                disabled={!canPrint}
+                onSelect={printParticipants}
+              >
+                {t("printChecklist.action")}
+              </DropdownMenuItem>
+            ) : undefined
+          }
+        />
+      ) : null}
     </div>
   )
   if (filters.view === "CHANGE_REQUESTS") {
@@ -270,7 +342,9 @@ export function ApplicationsPage({
             {t("manual.add")}
           </Link>
         </Button>,
+        !isQueue && !isWaitlist,
       )}
+      {!isQueue && !isWaitlist ? <PrintChecklist checklist={checklist} /> : null}
       {automaticTerm ? <AutomaticCapacity term={automaticTerm} /> : null}
       {substituteTerm && (
         <SubstitutesPanel
@@ -677,7 +751,12 @@ function ApplicationIdentity({ application }: { application: ListedApplication }
               {application.firstName} {application.lastName}
             </span>
             {application.individualAccommodation && (
-              <Badge variant="secondary">{t("applications.individualAccommodation")}</Badge>
+              <Badge
+                variant="secondary"
+                className="print:hidden"
+              >
+                {t("applications.individualAccommodation")}
+              </Badge>
             )}
           </span>
         </AccordionTrigger>
