@@ -173,7 +173,7 @@ it("previews and adds a term without replacing the active term", async () => {
   const dialog = screen.getByRole("dialog")
   await user.click(within(dialog).getByRole("combobox"))
   await user.click(await screen.findByRole("option", { name: /Second/ }))
-  expect(await within(dialog).findByText(/Capacity for men/)).toBeVisible()
+  expect(await within(dialog).findByText(/Free beds · men/)).toBeVisible()
   expect(within(dialog).queryByText("Original term")).not.toBeInTheDocument()
   await user.click(within(dialog).getByRole("button", { name: "Add term" }))
   expect(get).toHaveBeenCalledWith("organizer/applications/a1/terms/change-preview", {
@@ -195,7 +195,7 @@ it("restores the selected cancelled term without requiring an active term", asyn
     json: () =>
       Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
   })
-  setup({ ...original, termId: "t2", status: "CANCELLED" })
+  setup({ ...original, ...options[1], termId: "t2", status: "CANCELLED" })
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: "Restore term" }))
   const dialog = screen.getByRole("dialog")
@@ -206,6 +206,42 @@ it("restores the selected cancelled term without requiring an active term", asyn
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
       json: { termIds: ["t2"], addOnly: true },
+    }),
+  )
+})
+
+it("requires confirmation in the same add dialog when there is no free bed", async () => {
+  mockApi(false)
+  put.mockReturnValue({
+    json: () =>
+      Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
+  })
+  setup(null)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Add term" }))
+  const dialog = within(screen.getByRole("dialog"))
+  await user.click(dialog.getByRole("combobox", { name: "Term *" }))
+  await user.click(await screen.findByRole("option", { name: /Second/ }))
+
+  const consent = await dialog.findByRole("checkbox", {
+    name: "I knowingly confirm the application over capacity.",
+  })
+  expect(dialog.getByText("Occupancy: 50 / 50 → 51 / 50")).toBeVisible()
+  expect(dialog.getByRole("heading", { name: "Impact of the change" })).toBeVisible()
+  const submit = dialog.getByRole("button", { name: "Add term" })
+  await user.click(submit)
+  expect(consent).toHaveAttribute("aria-invalid", "true")
+  expect(
+    dialog.getByText("Confirm that you are adding the application over capacity."),
+  ).toBeVisible()
+  expect(put).not.toHaveBeenCalled()
+
+  await user.click(consent)
+  expect(consent).not.toHaveAttribute("aria-invalid")
+  await user.click(submit)
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
+      json: { termIds: ["t2"], addOnly: true, confirmOverCapacity: true },
     }),
   )
 })

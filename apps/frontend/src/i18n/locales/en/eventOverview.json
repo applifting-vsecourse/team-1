@@ -830,8 +830,10 @@
   },
   "termChange": {
     "add": {
+      "capacityError": "Confirm that you are adding the application over capacity.",
       "done": "Term added",
-      "label": "Add term"
+      "label": "Add term",
+      "term": "Term *"
     },
     "cancel": "Cancel",
     "done": {
@@ -844,11 +846,16 @@
       "alertTitle": "The change exceeds the capacity",
       "back": "Choose another term",
       "confirm": "I confirm exceeding the capacity of the term",
+      "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
       "submit": "Confirm the change",
       "title": "The new term is full"
     },
     "impact": {
       "errorTitle": "The impact of the change could not be loaded",
+      "freeBeds": {
+        "FEMALE": "Free beds · women",
+        "MALE": "Free beds · men"
+      },
       "noTransfer": "Payments are not transferred between terms.",
       "overpayment": "Overpayment",
       "paid": "Paid",
@@ -866,9 +873,8 @@
     "participant": "Participant",
     "pick": "Choose a term",
     "restore": {
-      "back": "Back",
+      "capacityError": "Confirm that you are restoring the application over capacity.",
       "done": "Term restored",
-      "fullTitle": "The term is full",
       "label": "Restore term"
     },
     "submit": "Confirm the term change",
@@ -934,6 +940,9 @@
       "WAITLISTED": "Waitlisted"
     },
     "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
+    "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
+    "summaryPriceOnly": "Price: {{price}}",
+    "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
     "system": "System",
     "title": "Status by term",

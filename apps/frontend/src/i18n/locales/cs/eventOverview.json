@@ -830,8 +830,10 @@
   },
   "termChange": {
     "add": {
+      "capacityError": "Potvrďte, že přihlášku přidáváte nad kapacitu.",
       "done": "Termín byl přidán",
-      "label": "Přidat termín"
+      "label": "Přidat termín",
+      "term": "Termín *"
     },
     "cancel": "Zrušit",
     "done": {
@@ -844,11 +846,16 @@
       "alertTitle": "Změna překročí kapacitu",
       "back": "Vybrat jiný termín",
       "confirm": "Potvrzuji překročení kapacity termínu",
+      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
       "submit": "Potvrdit změnu",
       "title": "Nový termín je plně obsazený"
     },
     "impact": {
       "errorTitle": "Dopad změny se nepodařilo načíst",
+      "freeBeds": {
+        "FEMALE": "Volná lůžka · ženy",
+        "MALE": "Volná lůžka · muži"
+      },
       "noTransfer": "Platby se mezi termíny nepřevádějí.",
       "overpayment": "Přeplatek",
       "paid": "Zaplaceno",
@@ -866,9 +873,8 @@
     "participant": "Účastník",
     "pick": "Vyberte termín",
     "restore": {
-      "back": "Zpět",
+      "capacityError": "Potvrďte, že přihlášku obnovujete nad kapacitu.",
       "done": "Termín byl obnoven",
-      "fullTitle": "Termín je plně obsazený",
       "label": "Obnovit termín"
     },
     "submit": "Potvrdit změnu termínu",
@@ -934,6 +940,9 @@
       "WAITLISTED": "Náhradník"
     },
     "summary": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Dluh: {{debt}}",
+    "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
+    "summaryPriceOnly": "Cena: {{price}}",
+    "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
     "system": "Systém",
     "title": "Stav v termínech",
