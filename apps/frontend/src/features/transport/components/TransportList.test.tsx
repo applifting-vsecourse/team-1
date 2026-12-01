@@ -51,10 +51,21 @@ const listing = {
   ],
 }
 
+const ownParticipants = {
+  ...listing.terms[0],
+  name: "",
+  kind: "OWN",
+  participants: [
+    { applicationId: "a1", name: "Jana Nováková", email: "jana@example.com", phone: null },
+    { applicationId: "a2", name: "Petr Dvořák", email: "petr@example.com", phone: null },
+  ],
+}
+
 function renderList() {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(listing), { headers: { "Content-Type": "application/json" } }),
-  )
+  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+    const url = request instanceof Request ? request.url : String(request)
+    return Response.json(url.endsWith("/own1/participants") ? ownParticipants : listing)
+  })
   const root = createRootRoute()
   const page = createRoute({
     getParentRoute: () => root,
@@ -70,45 +81,49 @@ function renderList() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return fetchTransport
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("TransportList", () => {
   it("lists the transport of a term, own transport only where it was added", async () => {
-    renderList()
+    const fetchTransport = renderList()
 
-    const user = userEvent.setup()
-    const busDetails = await screen.findByRole("button", { name: /^Autobus z Prahy/ })
+    const busDetails = await screen.findByRole("button", {
+      name: /^Participants: 24.*Autobus z Prahy/,
+    })
     expect(busDetails).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByText("Praha, Černý Most")).not.toBeInTheDocument()
-    await user.click(busDetails)
     expect(screen.getByText("Praha, Černý Most")).toBeVisible()
-    expect(screen.getByRole("link", { name: /Autobus z Prahy/ })).toBeVisible()
-    expect(screen.getAllByText("Own transport").length).toBeGreaterThan(0)
+    expect(screen.getByRole("heading", { name: "Own transport" })).toBeVisible()
+    expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
-  it("shows outlined participant links that can be focused and activated with the keyboard", async () => {
-    renderList()
+  it("opens the preview and allows keyboard access to the applications and full list", async () => {
+    const fetchTransport = renderList()
     const user = userEvent.setup()
-    const details = await screen.findByRole("button", { name: /^Own transport/ })
+    const details = await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ })
+    expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
     details.focus()
     await user.keyboard("{Enter}")
-    const link = screen.getByRole("link", {
-      name: "Show participants of transport Own transport",
-    })
-    expect(link).toHaveAttribute("data-variant", "outline")
-    expect(link).toHaveAttribute("data-size", "lg")
-    expect(link).toHaveClass(
-      "border",
-      "rounded-control",
-      "max-w-full",
-      "whitespace-normal",
-      "focus-visible:outline-2",
-    )
+    expect(details).toHaveAttribute("aria-expanded", "true")
+    expect(fetchTransport).toHaveBeenCalledTimes(2)
+    const jana = await screen.findByRole("link", { name: "Jana Nováková" })
+    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    const petr = screen.getByRole("link", { name: "Petr Dvořák" })
+    const link = screen.getByRole("link", { name: /^Show participants/ })
     expect(link).toHaveAttribute("href", "/organizer/events/e1/transport/own1/participants")
+    expect(screen.queryByText("jana@example.com")).not.toBeInTheDocument()
+    await user.tab()
+    expect(
+      screen.getByRole("button", { name: "Actions for transport Own transport" }),
+    ).toHaveFocus()
+    await user.tab()
+    expect(jana).toHaveFocus()
+    await user.tab()
+    expect(petr).toHaveFocus()
     await user.tab()
     expect(link).toHaveFocus()
     const activated = vi.fn((event: MouseEvent) => event.preventDefault())
@@ -121,10 +136,12 @@ describe("TransportList", () => {
     renderList()
     const user = userEvent.setup()
 
-    const [deleteButton] = await screen.findAllByRole("button", {
-      name: "Delete transport Autobus z Prahy",
+    const actions = await screen.findByRole("button", {
+      name: "Actions for transport Autobus z Prahy",
     })
-    await user.click(deleteButton!)
+    actions.focus()
+    await user.keyboard("{Enter}")
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
 
     expect(await screen.findByText(/24 participants chose this transport/)).toBeInTheDocument()
     const confirm = screen.getByRole("button", { name: "Delete transport" })
