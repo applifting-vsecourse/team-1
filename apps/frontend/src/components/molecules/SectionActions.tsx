@@ -46,7 +46,7 @@ export function SectionActions({
       )}
     >
       {pinnedSecondary ? (
-        <div className="flex max-lg:flex-1 max-lg:*:w-full">{pinnedSecondary}</div>
+        <div className="flex min-w-0 max-lg:flex-1 max-lg:*:w-full">{pinnedSecondary}</div>
       ) : null}
       {secondary ? (
         <div
@@ -58,7 +58,11 @@ export function SectionActions({
           {secondary}
         </div>
       ) : null}
-      {primary ? <div className="flex max-lg:flex-1 max-lg:*:w-full">{primary}</div> : null}
+      {primary ? (
+        <div className={cn("flex max-lg:flex-1 max-lg:*:w-full", pinnedSecondary && "min-w-0")}>
+          {primary}
+        </div>
+      ) : null}
       {hasMenu ? (
         // Not modal: an item may open a dialog, which a modal menu would leave without pointer events.
         <DropdownMenu modal={false}>

@@ -280,6 +280,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
           </ViewToggleGroup>
         ) : null}
         <SectionActions
+          className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
           pinnedSecondary={term && view === "summary" ? spreadsheet.button : undefined}
           secondary={
             <Button
