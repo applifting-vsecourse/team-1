@@ -17,16 +17,22 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }))
 const CONSENT = /I confirm that I have the applicant’s explicit consent/
 const SAVE = "Save for the participant"
 
-function setup(hasConfirmedNone = false) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+function setup(hasConfirmedNone = false, isClosed = false) {
+  const client = new QueryClient()
+  const form = (hasStoredConfirmation: boolean) => (
+    <QueryClientProvider client={client}>
       <OrganizerHealthForm
         eventId="e1"
         applicationId="a1"
-        hasConfirmedNone={hasConfirmedNone}
+        hasConfirmedNone={hasStoredConfirmation}
+        isClosed={isClosed}
       />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const { rerender } = render(form(hasConfirmedNone))
+  return {
+    refreshConfirmation: (hasStoredConfirmation: boolean) => rerender(form(hasStoredConfirmation)),
+  }
 }
 
 describe("OrganizerHealthForm (#789)", () => {
@@ -78,11 +84,57 @@ describe("OrganizerHealthForm (#789)", () => {
     )
   })
 
-  it("has no consent to give while the stored „no restriction“ stays selected", async () => {
+  it("withdraws a stored confirmation without seeking consent again (#868)", async () => {
     setup(true)
+    const checkbox = screen.getByRole("checkbox", { name: "I have no health restriction" })
+    const save = screen.getByRole("button", { name: SAVE })
+    expect(save).toBeDisabled()
+    await userEvent.click(checkbox)
     expect(screen.getByRole("checkbox", { name: CONSENT })).toBeDisabled()
+    expect(save).toBeEnabled()
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(saveOrganizerHealth).toHaveBeenCalledWith("a1", {
+        note: "",
+        noRestriction: false,
+        consentConfirmed: false,
+      }),
+    )
+  })
+
+  it("keeps saving disabled when an untouched form receives a stored confirmation", () => {
+    const { refreshConfirmation } = setup()
+
+    refreshConfirmation(true)
+
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "I have no health restriction" })).toBeChecked()
+  })
+
+  it("adopts a stored confirmation after the organizer returns the checkbox to its original value", async () => {
+    const { refreshConfirmation } = setup()
+    const checkbox = screen.getByRole("checkbox", { name: "I have no health restriction" })
+    await userEvent.click(checkbox)
+    await userEvent.click(checkbox)
+
+    refreshConfirmation(true)
+
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
+    expect(checkbox).toBeChecked()
+  })
+
+  it("still needs consent when replacing the stored confirmation with a note", async () => {
+    setup(true)
     await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
+    await userEvent.type(screen.getByLabelText("Participant's health restriction"), "Asthma")
     expect(screen.getByRole("checkbox", { name: CONSENT })).toBeEnabled()
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
+  })
+
+  it("disables the withdrawal after the last term", () => {
+    setup(true, true)
+    expect(screen.getByRole("checkbox", { name: "I have no health restriction" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: SAVE })).toBeDisabled()
   })
 
   it("has nothing to save while nothing is entered", () => {
