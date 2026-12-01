@@ -5441,13 +5441,17 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/SLOVNIK.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
 - id: D-267
   nazev: Rozpočtová rezerva je běžná nákladová položka
   text: Rozpočtová rezerva se zatím vede jako nákladová položka s pevnou částkou a výdaje z ní se zapisují k ní. Samostatná funkce rezervy je navazující rozšíření (#953).
@@ -5548,7 +5552,8 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
 - id: D-272
   nazev: Karta Veřejné údaje trvale ukazuje, proč akce není v katalogu
   text: 'Mimo katalog s otevřeným přihlašováním: „Akce není zveřejněna v katalogu. Přihlásit se lze přes veřejný formulář přihlášky.“ / „The event is not listed in the catalog. People can apply via the public application form.“ Mimo katalog bez funkčního přihlašování: „Akci jste v katalogu nezveřejnili.“ / „You have not published the event in the catalog.“ Zveřejněná bez funkčního přihlašování: „Akce se v katalogu zobrazí, až bude přihlašování funkční.“ / „The event will appear in the catalog once registration is working.“ Věta se přesouvá z hlášky po uložení na kartu.'
@@ -5608,11 +5613,14 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/procesy/zpracovani-prihlasky/README.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/SLOVNIK.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   zmeneno_v:
   - D-279
 - id: D-275
@@ -5656,9 +5664,11 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/SLOVNIK.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
 - id: D-277
   nazev: 'Správa nákladových kategorií: vstup, pořadí a názvy'
   text: Správa kategorií je dostupná i u akce bez nákladových položek. „Ostatní“ je vždy poslední; změna pořadí kategorií je navazující rozšíření. Stejný název se porovnává bez ohledu na velikost písmen a mezery na kraji a neupravená výchozí kategorie obsazuje název v obou jazycích. Přejmenovaná výchozí se nepřekládá; uložení beze změny nebo návrat na původní název ji vrátí mezi překládané, odebranou jde vrátit jen jako vlastní. Název má nejvýš 200 znaků, u prázdného „Vyplňte název.“
@@ -5704,9 +5714,11 @@ rozhodnuti:
   z_otazek: []
   dokumentace:
   - soubor: docs/PROJEKT.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   - soubor: docs/SLOVNIK.md
-    stav: ceka
+    stav: hotovo
+    commit: 'cd96d665'
   zmeneno_v:
   - D-280
 - id: D-279

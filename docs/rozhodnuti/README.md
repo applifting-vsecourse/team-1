@@ -21,18 +21,6 @@ _Nic._
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/PROJEKT.md` | sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/PROJEKT.md` |  |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/SLOVNIK.md` |  |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml` |  |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml` |  |
-| [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | `docs/PROJEKT.md` |  |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | `docs/PROJEKT.md` |  |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | `docs/procesy/zpracovani-prihlasky/README.md` |  |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | `docs/SLOVNIK.md` |  |
-| [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | `docs/PROJEKT.md` |  |
-| [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | `docs/SLOVNIK.md` |  |
-| [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | `docs/PROJEKT.md` |  |
-| [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | `docs/SLOVNIK.md` |  |
 
 ## Změny dřívějších rozhodnutí
 
@@ -3367,10 +3355,10 @@ _Nic._
 - **Dotčené US:** [#836](https://github.com/applifting-vsecourse/team-1/issues/836), [#835](https://github.com/applifting-vsecourse/team-1/issues/835)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #836](https://github.com/applifting-vsecourse/team-1/issues/836#issuecomment-7313290070)
 - **Mění:** [D-051](#d-051), [D-113](#d-113), [D-119](#d-119), [D-234](#d-234), [D-088](#d-088)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: ceka
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (cd96d665)
 
 <a id="d-267"></a>
 
@@ -3425,7 +3413,7 @@ _Nic._
 - **Dotčené US:** [#916](https://github.com/applifting-vsecourse/team-1/issues/916)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #916](https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7313288320)
 - **Mění:** [D-093](#d-093), [D-272](#d-272)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
 
 <a id="d-272"></a>
 
@@ -3460,9 +3448,9 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7313297080)
 - **Mění:** [D-067](#d-067), [D-152](#d-152)
 - **Změněno v:** [D-279](#d-279)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 
 <a id="d-275"></a>
 
@@ -3483,8 +3471,8 @@ _Nic._
 - **Text:** Zamknout jde účastníka v pokoji i celý pokoj. Návrh bere jen potvrzené, přesouvá jen nezamčené, ukáže přesuny a uloží se po potvrzení; ruční přesun zamčeného chce odemknutí. Po zveřejnění rozdělení smí přesouvat, před uložením varuje. Změna požadavků zamčeného účastníka jen upozorní. Zámky mění kterýkoli organizátor (D-161).
 - **Dotčené US:** [#750](https://github.com/applifting-vsecourse/team-1/issues/750), [#962](https://github.com/applifting-vsecourse/team-1/issues/962), [#963](https://github.com/applifting-vsecourse/team-1/issues/963)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #750](https://github.com/applifting-vsecourse/team-1/issues/750#issuecomment-7313290906)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 
 <a id="d-277"></a>
 
@@ -3508,8 +3496,8 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #823](https://github.com/applifting-vsecourse/team-1/issues/823)
 - **Mění:** [D-250](#d-250)
 - **Změněno v:** [D-280](#d-280)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 
 <a id="d-279"></a>
 
