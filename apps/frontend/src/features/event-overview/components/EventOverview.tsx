@@ -70,7 +70,9 @@ function AttentionCards({ eventId }: { eventId: string }) {
     )
   }
   const cards = attentionCards(data, t)
-  const isClear = cards.every((card) => card.count === 0)
+  const { failed, uncertain } = data.emailDeliveryIssues
+  const issueCount = failed + uncertain
+  const isClear = issueCount === 0 && cards.every((card) => card.count === 0)
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-2xl font-semibold">{t("attention.heading")}</h2>
@@ -99,6 +101,13 @@ function AttentionCards({ eventId }: { eventId: string }) {
             {card.body}
           </AttentionCard>
         ))}
+        <AttentionCard
+          eventId={eventId}
+          to={ROUTES.organizer.eventEmailDeliveryIssues}
+          title={t("attention.emailDeliveryIssues.title", { count: issueCount })}
+        >
+          {t("attention.emailDeliveryIssues.body", { failed, uncertain })}
+        </AttentionCard>
       </CardGrid>
     </section>
   )
@@ -153,33 +162,37 @@ function attentionCards(data: Attention, t: Translate) {
   }[]
 }
 
-/** The whole card is the link to the applications list filtered by it. */
+/** The whole card links to the list matching its count. */
 function AttentionCard({
   icon: Icon,
   eventId,
   title,
   search,
+  to = ROUTES.organizer.eventApplications,
   children,
 }: {
   eventId: string
-  icon: LucideIcon
+  icon?: LucideIcon
   title: string
-  search: ApplicationsSearch
+  to?: typeof ROUTES.organizer.eventApplications | typeof ROUTES.organizer.eventEmailDeliveryIssues
+  search?: ApplicationsSearch
   children: ReactNode
 }) {
   return (
     <Link
-      to={ROUTES.organizer.eventApplications}
+      to={to}
       params={{ eventId }}
       search={search}
       className="group block lift rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
     >
       <Card className="gap-2 rounded-lg p-3 md:p-4">
         <div className="flex items-center gap-2">
-          <Icon
-            aria-hidden
-            className="size-6 shrink-0 text-primary dark:text-link"
-          />
+          {Icon && (
+            <Icon
+              aria-hidden
+              className="size-6 shrink-0 text-primary dark:text-link"
+            />
+          )}
           <h3 className="min-w-0 flex-1 font-bold break-words">{title}</h3>
           <ChevronRight
             aria-hidden

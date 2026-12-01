@@ -103,6 +103,7 @@ describe("EventOverview", () => {
       substituteCount: 3,
       debt: { debtorCount: 6, overdueCount: 3, totalDebtCzk: 18400 },
       changeRequestCount: 2,
+      emailDeliveryIssues: { failed: 3, uncertain: 1 },
     })
     const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation · 12/ })
     expect(toEvaluate.getAttribute("href")).toContain("status=TO_EVALUATE")
@@ -116,6 +117,9 @@ describe("EventOverview", () => {
     expect(debt.getAttribute("href")).toContain("payment=DEBT")
     const requests = screen.getByRole("link", { name: /Requests awaiting approval · 2/ })
     expect(requests.getAttribute("href")).toContain("view=CHANGE_REQUESTS")
+    const emails = screen.getByRole("link", { name: /Undelivered emails · 4/ })
+    expect(emails).toHaveTextContent("Not sent: 3 · Unconfirmed: 1")
+    expect(emails).toHaveAttribute("href", "/organizer/events/e1/email-delivery-issues")
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
     expect(screen.getByRole("link", { name: "View waitlist" })).toHaveAttribute(
       "href",
@@ -131,6 +135,7 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      emailDeliveryIssues: { failed: 0, uncertain: 0 },
     })
     const [applications] = await screen.findAllByRole("link", { name: "View applications" })
     expect(applications).toHaveAttribute("data-variant", "outline")
@@ -150,6 +155,7 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      emailDeliveryIssues: { failed: 0, uncertain: 0 },
     })
     expect(await screen.findByRole("link", { name: /Awaiting evaluation · 0/ })).toBeVisible()
     expect(screen.getByRole("link", { name: /Substitutes to resolve · 0/ })).toBeVisible()
@@ -164,6 +170,7 @@ describe("EventOverview", () => {
         substituteCount: 0,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
       },
       <p>Setup steps</p>,
     )
@@ -179,6 +186,7 @@ describe("EventOverview", () => {
         substituteCount: 1,
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
       },
       undefined,
       [
@@ -215,6 +223,7 @@ describe("EventOverview", () => {
       substituteCount: 0,
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
+      emailDeliveryIssues: { failed: 0, uncertain: 0 },
     })
     await screen.findByRole("link", { name: /Awaiting evaluation/ })
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()

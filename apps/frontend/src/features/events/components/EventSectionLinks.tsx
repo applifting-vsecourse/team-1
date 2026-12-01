@@ -1,5 +1,7 @@
+import { useMatchRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
+import { ROUTES } from "@/app/routes"
 import { SidebarLink } from "@/components/atoms/SidebarLink"
 import { cn } from "@/lib/utils"
 
@@ -22,6 +24,11 @@ export function EventSectionLinks({
   onNavigate?: () => void
 }) {
   const { t } = useTranslation()
+  const matchRoute = useMatchRoute()
+  const isEmailDeliveryIssues = matchRoute({
+    to: ROUTES.organizer.eventEmailDeliveryIssues,
+    params: { eventId },
+  })
 
   return (
     <div className="flex flex-col gap-2">
@@ -42,6 +49,11 @@ export function EventSectionLinks({
                 icon={icon}
                 size={size}
                 activeOptions={isExact ? { exact: true } : undefined}
+                inactiveProps={
+                  key === "overview" && isEmailDeliveryIssues
+                    ? { "data-status": "active", "aria-current": "location" }
+                    : undefined
+                }
                 onClick={onNavigate}
               >
                 {t(`eventTabs.${key}`)}

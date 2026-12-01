@@ -103,6 +103,10 @@
       "body": "{{overdue}} overdue · Total debt {{total}}",
       "title": "Participants with a debt · {{count}}"
     },
+    "emailDeliveryIssues": {
+      "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
+      "title": "Undelivered emails · {{count}}"
+    },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
     "requests": {
@@ -426,6 +430,30 @@
     "saved": "Participant details saved.",
     "saving": "Saving…",
     "title": "Edit participant details"
+  },
+  "emailDeliveryIssues": {
+    "application": "Application details",
+    "back": "Back to overview",
+    "empty": "No undelivered emails",
+    "lastAttempt": "Last attempt",
+    "loadFailed": "Could not load undelivered emails",
+    "message": "Message",
+    "messages": {
+      "applicationChange": "Application change",
+      "confirmed": "Participation confirmed",
+      "noBedFreed": "No bed freed up",
+      "paymentReceived": "Payment confirmation",
+      "rejected": "Application rejected",
+      "termCancelled": "Event term cancelled",
+      "waitlisted": "Added to the waitlist"
+    },
+    "recipient": "Recipient",
+    "status": "Status",
+    "statuses": {
+      "FAILED": "Not sent",
+      "UNCERTAIN": "Delivery unconfirmed"
+    },
+    "title": "Undelivered emails"
   },
   "freedBeds": {
     "bedFEMALE": "women's bed",

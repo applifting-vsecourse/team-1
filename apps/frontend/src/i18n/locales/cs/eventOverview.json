@@ -103,6 +103,10 @@
       "body": "Z toho {{overdue}} po lhůtě · Dluh celkem {{total}}",
       "title": "Účastníci s dluhem · {{count}}"
     },
+    "emailDeliveryIssues": {
+      "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
+      "title": "Nedoručené e-maily · {{count}}"
+    },
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
     "requests": {
@@ -426,6 +430,30 @@
     "saved": "Údaje účastníka uloženy.",
     "saving": "Ukládám…",
     "title": "Upravit údaje účastníka"
+  },
+  "emailDeliveryIssues": {
+    "application": "Detail přihlášky",
+    "back": "Zpět na přehled",
+    "empty": "Žádné nedoručené e-maily",
+    "lastAttempt": "Čas posledního pokusu",
+    "loadFailed": "Nedoručené e-maily se nepodařilo načíst",
+    "message": "Zpráva",
+    "messages": {
+      "applicationChange": "Změna přihlášky",
+      "confirmed": "Potvrzení účasti",
+      "noBedFreed": "Neuvolnění lůžka",
+      "paymentReceived": "Potvrzení zaplacení",
+      "rejected": "Zamítnutí přihlášky",
+      "termCancelled": "Zrušení termínu akce",
+      "waitlisted": "Zařazení mezi náhradníky"
+    },
+    "recipient": "Příjemce",
+    "status": "Stav",
+    "statuses": {
+      "FAILED": "Neodesláno",
+      "UNCERTAIN": "Doručení nepotvrzeno"
+    },
+    "title": "Nedoručené e-maily"
   },
   "freedBeds": {
     "bedFEMALE": "dámské lůžko",

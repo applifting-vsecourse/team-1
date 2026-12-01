@@ -8,6 +8,7 @@ import { AttentionController } from "./controllers/attention.controller"
 import { OccupancyController } from "./controllers/occupancy.controller"
 import { PaymentOverviewController } from "./controllers/payment-overview.controller"
 import { ApplicationListRepository } from "./repositories/application-list.repository"
+import { EmailDeliveryIssuesRepository } from "./repositories/email-delivery-issues.repository"
 import { OccupancyRepository } from "./repositories/occupancy.repository"
 import { PaymentOverviewRepository } from "./repositories/payment-overview.repository"
 import { ApplicationListService } from "./services/application-list.service"
@@ -31,6 +32,7 @@ import { PaymentOverviewService } from "./services/payment-overview.service"
     PaymentOverviewService,
     PaymentOverviewRepository,
     AttentionService,
+    EmailDeliveryIssuesRepository,
   ],
 })
 export class OverviewModule {}

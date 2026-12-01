@@ -38,6 +38,7 @@ import { Route as OrganizerAppEventsEventIdIndexRouteImport } from './routes/org
 import { Route as OrganizerAppEventsEventIdApplicationsRouteImport } from './routes/organizer/_app/events/$eventId/applications'
 import { Route as OrganizerAppEventsEventIdBoardRouteImport } from './routes/organizer/_app/events/$eventId/board'
 import { Route as OrganizerAppEventsEventIdCapacityRouteImport } from './routes/organizer/_app/events/$eventId/capacity'
+import { Route as OrganizerAppEventsEventIdEmailDeliveryIssuesRouteImport } from './routes/organizer/_app/events/$eventId/email-delivery-issues'
 import { Route as OrganizerAppEventsEventIdMealsRouteImport } from './routes/organizer/_app/events/$eventId/meals'
 import { Route as OrganizerAppEventsEventIdPaymentsRouteImport } from './routes/organizer/_app/events/$eventId/payments'
 import { Route as OrganizerAppEventsEventIdProgramRouteImport } from './routes/organizer/_app/events/$eventId/program'
@@ -215,6 +216,12 @@ const OrganizerAppEventsEventIdCapacityRoute =
     path: '/capacity',
     getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
   } as any)
+const OrganizerAppEventsEventIdEmailDeliveryIssuesRoute =
+  OrganizerAppEventsEventIdEmailDeliveryIssuesRouteImport.update({
+    id: '/email-delivery-issues',
+    path: '/email-delivery-issues',
+    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
+  } as any)
 const OrganizerAppEventsEventIdMealsRoute =
   OrganizerAppEventsEventIdMealsRouteImport.update({
     id: '/meals',
@@ -387,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
   '/organizer/events/$eventId/capacity': typeof OrganizerAppEventsEventIdCapacityRoute
+  '/organizer/events/$eventId/email-delivery-issues': typeof OrganizerAppEventsEventIdEmailDeliveryIssuesRoute
   '/organizer/events/$eventId/meals': typeof OrganizerAppEventsEventIdMealsRoute
   '/organizer/events/$eventId/payments': typeof OrganizerAppEventsEventIdPaymentsRoute
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
@@ -438,6 +446,7 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
   '/organizer/events/$eventId/capacity': typeof OrganizerAppEventsEventIdCapacityRoute
+  '/organizer/events/$eventId/email-delivery-issues': typeof OrganizerAppEventsEventIdEmailDeliveryIssuesRoute
   '/organizer/events/$eventId/meals': typeof OrganizerAppEventsEventIdMealsRoute
   '/organizer/events/$eventId/payments': typeof OrganizerAppEventsEventIdPaymentsRoute
   '/organizer/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
@@ -493,6 +502,7 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/_app/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
   '/organizer/_app/events/$eventId/capacity': typeof OrganizerAppEventsEventIdCapacityRoute
+  '/organizer/_app/events/$eventId/email-delivery-issues': typeof OrganizerAppEventsEventIdEmailDeliveryIssuesRoute
   '/organizer/_app/events/$eventId/meals': typeof OrganizerAppEventsEventIdMealsRoute
   '/organizer/_app/events/$eventId/payments': typeof OrganizerAppEventsEventIdPaymentsRoute
   '/organizer/_app/events/$eventId/program': typeof OrganizerAppEventsEventIdProgramRoute
@@ -549,6 +559,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
     | '/organizer/events/$eventId/capacity'
+    | '/organizer/events/$eventId/email-delivery-issues'
     | '/organizer/events/$eventId/meals'
     | '/organizer/events/$eventId/payments'
     | '/organizer/events/$eventId/program'
@@ -600,6 +611,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
     | '/organizer/events/$eventId/capacity'
+    | '/organizer/events/$eventId/email-delivery-issues'
     | '/organizer/events/$eventId/meals'
     | '/organizer/events/$eventId/payments'
     | '/organizer/events/$eventId/program'
@@ -654,6 +666,7 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/applications'
     | '/organizer/_app/events/$eventId/board'
     | '/organizer/_app/events/$eventId/capacity'
+    | '/organizer/_app/events/$eventId/email-delivery-issues'
     | '/organizer/_app/events/$eventId/meals'
     | '/organizer/_app/events/$eventId/payments'
     | '/organizer/_app/events/$eventId/program'
@@ -903,6 +916,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdCapacityRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
+    '/organizer/_app/events/$eventId/email-delivery-issues': {
+      id: '/organizer/_app/events/$eventId/email-delivery-issues'
+      path: '/email-delivery-issues'
+      fullPath: '/organizer/events/$eventId/email-delivery-issues'
+      preLoaderRoute: typeof OrganizerAppEventsEventIdEmailDeliveryIssuesRouteImport
+      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
+    }
     '/organizer/_app/events/$eventId/meals': {
       id: '/organizer/_app/events/$eventId/meals'
       path: '/meals'
@@ -1071,6 +1091,7 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdApplicationsRoute: typeof OrganizerAppEventsEventIdApplicationsRoute
   OrganizerAppEventsEventIdBoardRoute: typeof OrganizerAppEventsEventIdBoardRoute
   OrganizerAppEventsEventIdCapacityRoute: typeof OrganizerAppEventsEventIdCapacityRoute
+  OrganizerAppEventsEventIdEmailDeliveryIssuesRoute: typeof OrganizerAppEventsEventIdEmailDeliveryIssuesRoute
   OrganizerAppEventsEventIdMealsRoute: typeof OrganizerAppEventsEventIdMealsRoute
   OrganizerAppEventsEventIdPaymentsRoute: typeof OrganizerAppEventsEventIdPaymentsRoute
   OrganizerAppEventsEventIdProgramRoute: typeof OrganizerAppEventsEventIdProgramRoute
@@ -1099,6 +1120,8 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
     OrganizerAppEventsEventIdBoardRoute: OrganizerAppEventsEventIdBoardRoute,
     OrganizerAppEventsEventIdCapacityRoute:
       OrganizerAppEventsEventIdCapacityRoute,
+    OrganizerAppEventsEventIdEmailDeliveryIssuesRoute:
+      OrganizerAppEventsEventIdEmailDeliveryIssuesRoute,
     OrganizerAppEventsEventIdMealsRoute: OrganizerAppEventsEventIdMealsRoute,
     OrganizerAppEventsEventIdPaymentsRoute:
       OrganizerAppEventsEventIdPaymentsRoute,
