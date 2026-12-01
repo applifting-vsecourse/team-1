@@ -10,6 +10,7 @@ export const ROUTES = {
 
   // Where the verification link of an e-mail change ends (US-125); the backend adds `?error=` when it fails.
   emailChange: "/email-change",
+  resetPassword: "/reset-password",
 
   applicationForm: "/apply/$token",
   applicationConfirmation: "/apply/confirmation/$accessToken",
@@ -18,6 +19,7 @@ export const ROUTES = {
     // Redirects to the overview of the last opened event, or to the events list.
     home: "/organizer",
     login: "/organizer/login",
+    forgotPassword: "/organizer/forgot-password",
     register: "/organizer/register",
     verifyEmail: "/organizer/verify-email",
     onboarding: "/organizer/onboarding",

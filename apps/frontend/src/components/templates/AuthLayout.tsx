@@ -4,6 +4,7 @@ import { Backdrop } from "@/components/atoms/Backdrop"
 import { Header } from "@/components/organisms/Header"
 import { PublicFooter } from "@/components/organisms/PublicFooter"
 import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 type AuthLayoutProps = {
   /** The content of the one card: the heading, the form or the state, the card footer. */
@@ -15,6 +16,7 @@ type AuthLayoutProps = {
   onLogoClick?: ComponentProps<typeof Header>["onLogoClick"]
   /** „Pro organizátory“ in the header nav; off for a signed-in organizer. */
   hasOrganizersLink?: boolean
+  isCentered?: boolean
 }
 
 /**
@@ -29,6 +31,7 @@ export function AuthLayout({
   below,
   onLogoClick,
   hasOrganizersLink = true,
+  isCentered = false,
 }: AuthLayoutProps) {
   return (
     <div className="flex min-h-svh flex-col">
@@ -40,9 +43,21 @@ export function AuthLayout({
         contentClassName="max-w-224"
       />
       <div className="relative flex flex-1 flex-col">
-        <Backdrop />
-        <main className="relative flex flex-1 flex-col items-center gap-6 px-4 pt-6 pb-12 md:px-6 md:pt-16">
-          <Card className="w-full max-w-110 gap-4 p-5 md:p-6">{children}</Card>
+        {isCentered ? null : <Backdrop />}
+        <main
+          className={cn(
+            "relative flex flex-1 flex-col items-center gap-6 px-4 md:px-6",
+            isCentered ? "py-6 md:justify-center" : "pt-6 pb-12 md:pt-16",
+          )}
+        >
+          <Card
+            className={cn(
+              "w-full gap-4 p-5 md:p-6",
+              isCentered ? "max-w-120 py-8 md:p-8" : "max-w-110",
+            )}
+          >
+            {children}
+          </Card>
           {below}
         </main>
         <PublicFooter isMinimal />

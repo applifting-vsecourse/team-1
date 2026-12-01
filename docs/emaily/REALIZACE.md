@@ -46,6 +46,8 @@ Stav k 5. 11. 2026, větev `t3/email-template-system`. Vše, co jde udělat bez 
 
 US-83: Ruční vytvoření přihlášky organizátorem odesílá existující potvrzení `APP_RECEIVED` přes `ApplicationsService.submitByOrganizer` → `ApplicationConfirmationMailer.sendSubmissionConfirmation`. Jde o jednu zprávu za vytvoření, se stavy vybraných termínů a při založení účtu s přístupovým odkazem; pokryto `applications.service.spec.ts`.
 
+US-153: E18 (`AUTH_RESET_PASSWORD`) odesílá odkaz po žádosti z přihlášení organizátora. BetterAuth ověřuje platnost odkazu před přesměrováním do formuláře pro nové heslo. Tok odeslání a jednorázovost pokrývá `password-reset.int-spec.ts`.
+
 ## Co musí počkat na jiné tickety
 
 Pro každou položku: co už je připravené a co udělat, až spouštěč vznikne. Odesílání se vždy napojí přes existující místo, ne novou cestou.

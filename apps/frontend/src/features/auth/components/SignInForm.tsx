@@ -1,10 +1,15 @@
 import { useEffect, useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Link } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
 import { TriangleAlert } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
+
+import { ROUTES } from "@/app/routes"
+
+import type {} from "@/features/auth/lib/password-reset-history-state"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { PasswordInput } from "@/components/molecules/PasswordInput"
@@ -38,6 +43,7 @@ type SignInFormProps = {
   defaultEmail?: string
   /** „Nemáte heslo?“ next to the password label switches the card to the link (participants only). */
   onRequestLink?: (email: string) => void
+  hasPasswordRecovery?: boolean
   isLoading: boolean
   errorMessage?: string | null
   onSubmit: (values: FormValues) => void | Promise<void>
@@ -48,6 +54,7 @@ type SignInFormProps = {
 export function SignInForm({
   defaultEmail = "",
   onRequestLink,
+  hasPasswordRecovery = false,
   isLoading,
   errorMessage,
   onSubmit,
@@ -58,6 +65,8 @@ export function SignInForm({
     resolver: zodResolver(schema),
     defaultValues: { email: defaultEmail, password: "" },
   })
+
+  const email = useWatch({ control: form.control, name: "email" })
 
   // After a failed attempt the frames keep the e-mail and empty the password.
   useEffect(() => {
@@ -107,10 +116,22 @@ export function SignInForm({
                     {t("participantLogin.noPassword")}
                   </Button>
                 ) : null}
+                {hasPasswordRecovery ? (
+                  <Link
+                    to={ROUTES.organizer.forgotPassword}
+                    state={{ recoveryEmail: email.trim() }}
+                    className="text-link underline"
+                  >
+                    {t("passwordReset.forgot")}
+                  </Link>
+                ) : null}
               </div>
               <FormControl>
                 <PasswordInput
                   autoComplete="current-password"
+                  placeholder={
+                    hasPasswordRecovery ? t("passwordReset.passwordPlaceholder") : undefined
+                  }
                   {...field}
                 />
               </FormControl>

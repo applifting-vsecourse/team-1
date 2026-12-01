@@ -7,6 +7,15 @@ import { Injectable } from "@nestjs/common"
 export class AuthUserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async isOrganizer(userId: string): Promise<boolean> {
+    return Boolean(
+      await this.prisma.user.findUnique({
+        where: { id: userId, accountType: "ORGANIZER" },
+        select: { id: true },
+      }),
+    )
+  }
+
   /** The e-mail the account signs in with right now, or `null` for an unknown user. */
   async findEmail(userId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({

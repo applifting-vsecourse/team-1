@@ -15,9 +15,11 @@ import { AuthUserRepository } from "@/shared/auth/repositories/auth-user.reposit
 import { Config } from "@/shared/config/config.service"
 import { AUTH_RATE_LIMIT_RULES } from "@/shared/rate-limit/rate-limits"
 import { TRUSTED_PROXIES } from "@/shared/rate-limit/trusted-proxies"
-import { Inject, Provider } from "@nestjs/common"
+import { Inject, Logger, Provider } from "@nestjs/common"
 import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
+
+const logger = new Logger("BetterAuth")
 
 const createAuth = (
   prismaService: PrismaService,
@@ -38,6 +40,15 @@ const createAuth = (
     // `emailAndPassword` object and silently dropped `sendResetPassword`.
     ...betterAuthCoreConfig,
     databaseHooks: {
+      verification: {
+        create: {
+          before: async (verification, context) => {
+            if (context?.path !== "/request-password-reset") return
+            // BetterAuth keeps the same response when this hook vetoes a token.
+            if (!(await authUsers.isOrganizer(verification.value))) return false
+          },
+        },
+      },
       user: {
         create: {
           before: async (user, context) => {
@@ -54,16 +65,28 @@ const createAuth = (
       // Public sign-up creates only organizers (the accountType field is
       // server-owned). Participants still come from a submitted application.
       disableSignUp: false,
-      sendResetPassword: async ({ user, token }) => {
-        const passwordResetUrl = `${config.frontendUrl}/${config.frontendResetPasswordUrl}?token=${token}`
-        // E-mails go out in the account's language (User.locale, else its first application).
-        const locale = await authUsers.findEmailLocale(user.id)
-        const html = await renderEmail(ResetPassword, {
-          username: user.name,
-          url: passwordResetUrl,
-          locale,
-        })
-        await emailProvider.sendEmail(user.email, resetPasswordSubject(locale), html)
+      sendResetPassword: ({ user, url }) => {
+        const callback = new URL(url)
+        // The destination belongs to Togena, independently of the caller's redirectTo.
+        callback.searchParams.set(
+          "callbackURL",
+          `${config.frontendUrl}/${config.frontendResetPasswordUrl}`,
+        )
+        // Wait neither for rendering nor the provider: delivery is only attempted for an account.
+        void (async () => {
+          try {
+            const locale = await authUsers.findEmailLocale(user.id)
+            const html = await renderEmail(ResetPassword, {
+              username: user.name,
+              url: callback.toString(),
+              locale,
+            })
+            await emailProvider.sendEmail(user.email, resetPasswordSubject(locale), html)
+          } catch {
+            logger.error("Password reset e-mail delivery failed")
+          }
+        })()
+        return Promise.resolve()
       },
     },
     // Sliding session: it ends after 7 days without a visit and is extended at
