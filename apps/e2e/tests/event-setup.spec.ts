@@ -77,6 +77,10 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
     async ({ page, assignment }) => {
       const { person } = assignment
       await openAssignments(page, assignment)
+      const views = page.getByRole("radiogroup", { name: "Accommodation view" })
+      for (const view of await views.getByRole("radio").all()) {
+        await expect(view).toBeInViewport({ ratio: 1 })
+      }
       await assertSwipeAndCancelDoNotAssign(page, person)
 
       const assign = page.getByRole("button", { name: "Assign " + person + " to a room" })
@@ -92,6 +96,17 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await dialog.getByRole("button", { name: "Assign", exact: true }).tap()
       const originalRoom = roomCard(page, LAST_FREE_ROOM)
       await originalRoom.getByRole("button", { name: /^Participants · / }).tap()
+      const moreActions = page.getByRole("button", { name: "More actions" })
+      await expect(page.getByRole("button", { name: "Collapse all" })).toBeHidden()
+      await moreActions.tap()
+      await page.getByRole("menuitem", { name: "Collapse all" }).tap()
+      await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      )
+      await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0)
+      await moreActions.tap()
+      await page.getByRole("menuitem", { name: "Expand all" }).tap()
       await expect(
         originalRoom.getByRole("button", { name: "Actions for " + person }),
       ).toBeVisible()
@@ -126,12 +141,30 @@ assignmentTest(
   "organizer drags with a mouse and gets the same extra-bed confirmation",
   async ({ page, assignment }) => {
     const { person } = assignment
+    await page.setViewportSize({ width: 1280, height: 900 })
     await openAssignments(page, assignment)
+    const views = page.getByRole("radiogroup", { name: "Accommodation view" })
+    const moreActions = page.getByRole("button", { name: "More actions" })
+    expect(
+      await views.evaluate((group) => group.scrollWidth - group.parentElement!.clientWidth),
+    ).toBeLessThanOrEqual(0)
+    const viewsBox = await views.boundingBox()
+    const moreActionsBox = await moreActions.boundingBox()
+    expect(Math.abs(viewsBox!.y - moreActionsBox!.y)).toBeLessThan(3)
+    await moreActions.press("Enter")
+    const menu = page.getByRole("menu")
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Print overview",
+      "Copy rooms from term…",
+      "Add multiple rooms",
+    ])
+    await page.keyboard.press("Escape")
     await dragToRoom(page, unassignedDragHandle(page, person), LAST_FREE_ROOM)
     const originalRoom = page.getByRole("row").filter({
       has: page.getByRole("cell", { name: LAST_FREE_ROOM, exact: true }),
     })
-    await originalRoom.getByRole("button", { name: /^Participants · / }).press("Enter")
+    await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toBeVisible()
+    await page.getByRole("button", { name: "Expand all" }).press("Enter")
     const actions = originalRoom.getByRole("button", { name: "Actions for " + person })
     await expect(actions).toBeVisible()
     await dragToRoom(page, actions, FULL_ROOM, "E2E Room 1")

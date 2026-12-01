@@ -273,13 +273,20 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     },
   )
 
-  it("counts only evaluated applications in the title and reports unchanged ones separately", async () => {
+  it.each([
+    {
+      changed: { confirmed: ["a1"], waitlisted: ["a3"], unchanged: ["a2"] },
+      title: "2 applications evaluated",
+      description: "1 confirmed · 1 substitute · Unchanged: 1",
+    },
+    {
+      changed: { unchanged: ["a1", "a2", "a3"] },
+      title: "Unchanged: 3",
+      description: undefined,
+    },
+  ])("reports $title after evaluation", async ({ changed, title, description }) => {
     post.mockImplementation((path: string) =>
-      json(
-        path.endsWith("preview")
-          ? sharedPreview(2, 1, 2)
-          : result({ confirmed: ["a1"], waitlisted: ["a3"], unchanged: ["a2"] }),
-      ),
+      json(path.endsWith("preview") ? sharedPreview(2, 1, 2) : result(changed)),
     )
     setup()
     const user = userEvent.setup()
@@ -287,12 +294,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     await user.click(await within(dialog).findByRole("radio", { name: "Move to waitlist" }))
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
-    await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith(
-        "2 applications evaluated",
-        "1 confirmed · 1 substitute · Unchanged: 1",
-      ),
-    )
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith(title, description))
   })
 
   it.each([

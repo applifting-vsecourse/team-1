@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { BedDouble, FilterX, Plus, Search } from "lucide-react"
@@ -58,6 +58,14 @@ import { SubstituteTaken } from "@/features/event-overview/components/Substitute
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
+const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
+function subscribeToLayout(onChange: () => void) {
+  const media = mobileLayout()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+const isMobileLayout = () => mobileLayout()?.matches ?? false
+
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
@@ -77,6 +85,7 @@ export function ApplicationsPage({
   // The page is in the URL (1-based, absent for the first), apart from the filters: changing a
   // filter builds the next search from `filters`, so it drops the page and returns to the first.
   const { page: urlPage, ...filters } = search
+  const isMobile = useSyncExternalStore(subscribeToLayout, isMobileLayout)
   useConnectionFeedback()
   const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
@@ -133,6 +142,15 @@ export function ApplicationsPage({
   // Only what the filter shows counts, so narrowing the filter never decides on a hidden row.
   const selected = bulkTerm ? (query.data ?? []).filter((row) => selectedIds.has(row.id)) : []
   const isAllSelected = (query.data?.length ?? 0) > 0 && selected.length === query.data?.length
+  const selectionBar = bulkTerm && selected.length > 0 && (
+    <BulkSelectionBar
+      count={selected.length}
+      onEvaluate={() =>
+        setDialog({ action: "EVALUATE", termId: bulkTerm.id, applications: selected })
+      }
+      onReject={() => setDialog({ action: "REJECT", termId: bulkTerm.id, applications: selected })}
+    />
+  )
   const leaveBulk = (title: string, description?: string) => {
     setDialog(null)
     setSelectedIds(new Set())
@@ -150,6 +168,10 @@ export function ApplicationsPage({
     unchanged,
   }: BulkEvaluationResult) => {
     const restCount = waitlisted.length + rejected.length
+    if (confirmed.length + restCount === 0 && unchanged.length > 0) {
+      leaveBulk(t("bulk.doneUnchanged", { count: unchanged.length }))
+      return
+    }
     const confirmedText = t("bulkEvaluation.doneConfirmed", { count: confirmed.length })
     const restText =
       rejected.length > 0
@@ -358,7 +380,7 @@ export function ApplicationsPage({
             aria-busy={query.isFetching}
             className="flex flex-col gap-4 md:rounded-lg md:border md:border-border-strong md:bg-card md:p-6"
           >
-            <div className="flex flex-wrap justify-between gap-2 md:order-first">
+            <div className="flex flex-wrap justify-between gap-2">
               <h2 className="text-lg font-semibold">
                 {t("applications.count", { count: query.data.length })}
               </h2>
@@ -376,7 +398,7 @@ export function ApplicationsPage({
               <p className="text-sm text-muted-foreground">{t("bulk.chooseTerm")}</p>
             )}
             {bulkTerm && query.data.length > 0 && (
-              <div className="flex items-center gap-3 md:order-first">
+              <div className="flex items-center gap-3">
                 <Checkbox
                   id="applications-select-all"
                   className="size-6"
@@ -397,6 +419,7 @@ export function ApplicationsPage({
                 </Label>
               </div>
             )}
+            {!isMobile && selectionBar}
             {query.data.length === 0 && isOnlyIndividual && !isQueue ? (
               // US-38: nobody asked for individual accommodation yet.
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
@@ -609,17 +632,7 @@ export function ApplicationsPage({
                   total={query.data.length}
                   onPageChange={setPage}
                 />
-                {bulkTerm && selected.length > 0 && (
-                  <BulkSelectionBar
-                    count={selected.length}
-                    onEvaluate={() =>
-                      setDialog({ action: "EVALUATE", termId: bulkTerm.id, applications: selected })
-                    }
-                    onReject={() =>
-                      setDialog({ action: "REJECT", termId: bulkTerm.id, applications: selected })
-                    }
-                  />
-                )}
+                {isMobile && selectionBar}
               </>
             )}
           </section>
@@ -647,7 +660,6 @@ export function ApplicationsPage({
         <BulkDecisionDialog
           eventId={eventId}
           termId={dialog.termId}
-          decision="REJECT"
           applications={dialog.applications}
           onClose={() => setDialog(null)}
           onDone={({ changed, unchanged }) =>

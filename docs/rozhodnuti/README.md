@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**272 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**278 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -21,15 +21,6 @@ _Nic._
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/PROJEKT.md` | sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/PROJEKT.md` |  |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | `docs/SLOVNIK.md` |  |
-| [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | `docs/PROJEKT.md` |  |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | `docs/PROJEKT.md` |  |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | `docs/procesy/zpracovani-prihlasky/README.md` |  |
-| [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | `docs/PROJEKT.md` |  |
-| [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | `docs/SLOVNIK.md` |  |
-| [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | `docs/PROJEKT.md` |  |
-| [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | `docs/SLOVNIK.md` |  |
 
 ## Změny dřívějších rozhodnutí
 
@@ -71,15 +62,17 @@ _Nic._
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | 2026-11-28 | mění [D-099](#d-099) |
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | nahrazuje [D-179](#d-179)mění [D-115](#d-115), mění [D-139](#d-139) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | mění [D-038](#d-038), mění [D-042](#d-042), mění [D-147](#d-147) |
-| [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | mění [D-142](#d-142), mění [D-157](#d-157), mění [D-168](#d-168) |
+| [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | mění [D-142](#d-142), mění [D-145](#d-145), mění [D-157](#d-157), mění [D-168](#d-168) |
 | [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | mění [D-149](#d-149) |
 | [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | mění [D-197](#d-197) |
-| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | 2026-12-01 | mění [D-051](#d-051), mění [D-113](#d-113), mění [D-119](#d-119), mění [D-234](#d-234) |
-| [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | 2026-12-01 | mění [D-093](#d-093) |
+| [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | 2026-12-01 | mění [D-051](#d-051), mění [D-113](#d-113), mění [D-119](#d-119), mění [D-234](#d-234), mění [D-088](#d-088) |
+| [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | 2026-12-01 | mění [D-093](#d-093), mění [D-272](#d-272) |
 | [D-272](#d-272) | Karta Veřejné údaje trvale ukazuje, proč akce není v katalogu | 2026-12-01 | mění [D-224](#d-224) |
-| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | 2026-12-01 | mění [D-067](#d-067) |
+| [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | 2026-12-01 | mění [D-067](#d-067), mění [D-152](#d-152) |
 | [D-277](#d-277) | Správa nákladových kategorií: vstup, pořadí a názvy | 2026-12-01 | mění [D-213](#d-213) |
 | [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | 2026-12-01 | mění [D-250](#d-250) |
+| [D-279](#d-279) | Plánované spuštění: stávající akce a nesplněné požadavky | 2026-12-01 | mění [D-274](#d-274) |
+| [D-280](#d-280) | Kategorie po akcích: stávající akce a přidávání | 2026-12-01 | mění [D-278](#d-278) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -106,6 +99,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-280](#d-280) | Kategorie po akcích: stávající akce a přidávání | 2026-12-01 | `pm` | produkt |
 | [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | 2026-12-01 | `pm` | produkt |
 | [D-277](#d-277) | Správa nákladových kategorií: vstup, pořadí a názvy | 2026-12-01 | `pm` | produkt |
 | [D-269](#d-269) | Bez samostatného uzavření výsledku akce | 2026-12-01 | `pm` | produkt |
@@ -190,6 +184,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-283](#d-283) | Plánované spuštění, když už začaly všechny termíny | 2026-12-01 | `pm` | produkt |
+| [D-279](#d-279) | Plánované spuštění: stávající akce a nesplněné požadavky | 2026-12-01 | `pm` | produkt |
 | [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | 2026-12-01 | `pm` | produkt |
 | [D-272](#d-272) | Karta Veřejné údaje trvale ukazuje, proč akce není v katalogu | 2026-12-01 | `pm` | produkt |
 | [D-244](#d-244) | Duplikace a série termínů, hromadná změna ceny | 2026-11-28 | `pm` | produkt |
@@ -277,6 +273,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-284](#d-284) | Důvod mimo katalog: započaté termíny mají přednost | 2026-12-01 | `pm` | produkt |
+| [D-281](#d-281) | Telefon náhradníka jako odkaz v seznamu i panelu a jeho účel | 2026-12-01 | `pm` | produkt |
 | [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | 2026-12-01 | `pm` | produkt |
 | [D-261](#d-261) | Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky | 2026-12-01 | `pm` | produkt |
 | [D-257](#d-257) | Organizátor smí výměnou zrušit i skončený nezaplacený termín | 2026-11-29 | `pm` | produkt |
@@ -372,6 +370,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-282](#d-282) | Individuální pokoj při mixu režimů pokojů | 2026-12-01 | `pm` | produkt |
 | [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | 2026-12-01 | `pm` | produkt |
 | [D-263](#d-263) | Ubytování „Po nocích“ nenabízí skončené termíny | 2026-12-01 | `pm` | produkt |
 | [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | `pm` | design |
@@ -1382,6 +1381,7 @@ _Nic._
 - **Text:** Platba na VS přihlášky v termínu bez dluhu (náhradník, zrušená, již zaplacená) se zapíše jako přeplatek té přihlášky v termínu. Nic se neodmítá. Přeplatek se nepřevádí na jinou přihlášku v termínu a vrací se vratkou. Platba zrušeného termínu nebo náhradníka zůstává u své přihlášky v termínu.
 - **Dotčené US:** [US-137](https://github.com/applifting-vsecourse/team-1/issues/174)
 - **Zdroj:** [ticket US-137 (#174), rozhodnutí PM v konverzaci 2026-11-01](https://github.com/applifting-vsecourse/team-1/issues/174)
+- **Změněno v:** [D-266](#d-266)
 - **Z otázek:** `Q-PLA-11`, `Q-PLA-17`
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (991a0edd), Přeplatek patří přihlášce v termínu
 - **Poznámka:** Upřesňuje D-051. Dluh přihlášky = součet kladných dluhů jejích termínů, přeplatek jednoho termínu se neodečítá (PM 6. 11., PR #357); seznam přihlášek sjednotí #362.
@@ -2059,6 +2059,7 @@ _Nic._
 - **Text:** Kanban přihlášek je možný, ale nesmí nahradit hromadné operace nad přihláškami (hromadné potvrzení, zařazení mezi náhradníky, zamítnutí).
 - **Dotčené US:** [US-107](https://github.com/applifting-vsecourse/team-1/issues/200)
 - **Zdroj:** [status s PO 28. 10.](../../docs/zapisy/2026-10-28-status-s-po.md)
+- **Změněno v:** [D-249](#d-249)
 - **Poznámka:** Doporučení: schválit s rozhodl: po.
 
 <a id="d-146"></a>
@@ -2137,6 +2138,7 @@ _Nic._
 - **Text:** Odkaz na přihlášku (D-067) funguje, když má akce aspoň jeden nezrušený termín s cenou a každý nezrušený termín má aspoň jeden pokoj. Zrušení termínu bez pokojů odkaz znovu otevře.
 - **Dotčené US:** [US-99](https://github.com/applifting-vsecourse/team-1/issues/192)
 - **Zdroj:** [PR #256 (US-99), Nejasnosti 2](https://github.com/applifting-vsecourse/team-1/pull/256)
+- **Změněno v:** [D-274](#d-274)
 - **Poznámka:** Doporučení: schválit jako upřesnění D-067.
 
 <a id="d-153"></a>
@@ -3186,7 +3188,7 @@ _Nic._
 - **Text:** Při výběru přihlášek k vyhodnocení v jednom termínu jsou na desktopu i mobilu jen hromadné akce Vyhodnotit a Zamítnout. Vyhodnotit otevře náhled konkrétních přihlášek, které se potvrdí v pořadí přijetí podle volných lůžek, a těch, které se nevejdou. Stavy se změní až po potvrzení náhledu.
 - **Dotčené US:** [#872](https://github.com/applifting-vsecourse/team-1/issues/872)
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4](https://github.com/applifting-vsecourse/team-1/issues/872); [odpovědi PM na otázky z #872](https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891); [upřesnění PM k obsazení lůžka během vyhodnocení](https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677)
-- **Mění:** [D-142](#d-142), [D-157](#d-157), [D-168](#d-168)
+- **Mění:** [D-142](#d-142), [D-145](#d-145), [D-157](#d-157), [D-168](#d-168)
 - **Poznámka:** PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.
 
 <a id="d-250"></a>
@@ -3308,9 +3310,9 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** moje přihláška
 - **Datum:** 2026-11-29 · **Rozhodl:** `pm`
-- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného.
+- **Text:** V „Moje přihlášky“ má upozornění na dluh po splatnosti přednost před upozorněním k bližší akci. Jinak se upozornění na platbu řadí podle nejbližší akce a při shodě data podle splatnosti. Víc dluhů po splatnosti se řadí od nejstarší splatnosti, i když patří k už skončené akci. Dluh po splatnosti u skončené akce zůstává ve své záložce, ne v „Nadcházející“. Skončené termíny s dluhem, který není po splatnosti, se řadí od naposledy skončeného. Běžící termíny jdou před budoucími; upozornění bez splatnosti se při stejném datu řadí za upozornění se splatností.
 - **Dotčené US:** [#763](https://github.com/applifting-vsecourse/team-1/issues/763)
-- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268); [doplnění PM 1. 12. 2026, PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#issuecomment-7313300925)
+- **Zdroj:** [rozhodnutí PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6104006932); [upřesnění PM 29. 11. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#pullrequestreview-6105119268); [doplnění PM 1. 12. 2026, PR #777](https://github.com/applifting-vsecourse/team-1/pull/777#issuecomment-7313300925); [potvrzení PM 1. 12. 2026, review PR #777](https://github.com/applifting-vsecourse/team-1/pull/777)
 
 <a id="d-261"></a>
 
@@ -3371,11 +3373,13 @@ _Nic._
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
 - **Text:** Organizátor ručně zapíše ponechanou částku u zrušeného termínu v detailu přihlášky, nejvýš do přeplatku; systém nic nepočítá ani nevytváří sám. V Ekonomice je to příjmová položka kategorie „Storno poplatky“, upravit a smazat ji jde jen v detailu přihlášky. Vrátit jde i ponechanou částku: položka o vratku klesne, při nule z Ekonomiky zmizí a stopa zůstane v historii přihlášky. Přeplatek = zaplaceno − vratky − ponecháno; při nule zmizí ze seznamu přeplatků.
-- **Dotčené US:** [#836](https://github.com/applifting-vsecourse/team-1/issues/836)
+- **Dotčené US:** [#836](https://github.com/applifting-vsecourse/team-1/issues/836), [#835](https://github.com/applifting-vsecourse/team-1/issues/835)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #836](https://github.com/applifting-vsecourse/team-1/issues/836#issuecomment-7313290070)
-- **Mění:** [D-051](#d-051), [D-113](#d-113), [D-119](#d-119), [D-234](#d-234)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Mění:** [D-051](#d-051), [D-113](#d-113), [D-119](#d-119), [D-234](#d-234), [D-088](#d-088)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (cd96d665)
 
 <a id="d-267"></a>
 
@@ -3417,7 +3421,7 @@ _Nic._
 - **Stav:** platné · **Typ:** produkt · **Oblast:** moje přihláška
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
 - **Text:** Jedna stránka s kotvami, termín je jeden řádek; pořadí Termíny, Platby, Logistika, Údaje účastníka, u přihlašovatele navíc „Na místě“ s Programem. Logistika organizátora odkazuje i do záložek Ubytování a Doprava. Hlavní akce: přihlašovatel platba při dluhu, jinak první nedokončený krok; organizátor „Zapsat platbu“. Stravování a zdravotní omezení se zobrazují jednou za přihlášku se stavem „Zbývá“, pokud zbývá u kteréhokoli termínu; doprava zůstává po termínech. Souhrnný variabilní symbol se přihlašovateli zobrazuje (D-132).
-- **Dotčené US:** [#633](https://github.com/applifting-vsecourse/team-1/issues/633)
+- **Dotčené US:** [#633](https://github.com/applifting-vsecourse/team-1/issues/633), [#964](https://github.com/applifting-vsecourse/team-1/issues/964)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #633](https://github.com/applifting-vsecourse/team-1/issues/633#issuecomment-7313294510)
 
 <a id="d-271"></a>
@@ -3426,11 +3430,11 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
-- **Text:** Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“
+- **Text:** Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“ Stejná věta je u takové akce i na kartě Veřejné údaje.
 - **Dotčené US:** [#916](https://github.com/applifting-vsecourse/team-1/issues/916)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #916](https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7313288320)
-- **Mění:** [D-093](#d-093)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
+- **Mění:** [D-093](#d-093), [D-272](#d-272)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
 
 <a id="d-272"></a>
 
@@ -3442,6 +3446,7 @@ _Nic._
 - **Dotčené US:** [#911](https://github.com/applifting-vsecourse/team-1/issues/911)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #911](https://github.com/applifting-vsecourse/team-1/issues/911#issuecomment-7313289089)
 - **Mění:** [D-224](#d-224)
+- **Změněno v:** [D-271](#d-271)
 
 <a id="d-273"></a>
 
@@ -3462,9 +3467,11 @@ _Nic._
 - **Text:** Přihlášky se bez zásahu nespustí: „Spustit nyní“ nebo nastavení data je další krok v checklistu přípravy. Čas jde naplánovat i před splněním požadavků; nejsou-li v daný čas splněné, přihlášky se spustí samy, jakmile je akce splní, a organizátor je o tom informován výrazně a stručně. Čas v minulosti: „Zadejte čas v budoucnosti.“ Spuštění nejde vzít zpět. Platí od nasazení #248.
 - **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7313297080)
-- **Mění:** [D-067](#d-067)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: ceka
+- **Mění:** [D-067](#d-067), [D-152](#d-152)
+- **Změněno v:** [D-279](#d-279)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 
 <a id="d-275"></a>
 
@@ -3483,10 +3490,10 @@ _Nic._
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
 - **Text:** Zamknout jde účastníka v pokoji i celý pokoj. Návrh bere jen potvrzené, přesouvá jen nezamčené, ukáže přesuny a uloží se po potvrzení; ruční přesun zamčeného chce odemknutí. Po zveřejnění rozdělení smí přesouvat, před uložením varuje. Změna požadavků zamčeného účastníka jen upozorní. Zámky mění kterýkoli organizátor (D-161).
-- **Dotčené US:** [#750](https://github.com/applifting-vsecourse/team-1/issues/750)
+- **Dotčené US:** [#750](https://github.com/applifting-vsecourse/team-1/issues/750), [#962](https://github.com/applifting-vsecourse/team-1/issues/962), [#963](https://github.com/applifting-vsecourse/team-1/issues/963)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #750](https://github.com/applifting-vsecourse/team-1/issues/750#issuecomment-7313290906)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
 
 <a id="d-277"></a>
 
@@ -3495,7 +3502,7 @@ _Nic._
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
 - **Text:** Správa kategorií je dostupná i u akce bez nákladových položek. „Ostatní“ je vždy poslední; změna pořadí kategorií je navazující rozšíření. Stejný název se porovnává bez ohledu na velikost písmen a mezery na kraji a neupravená výchozí kategorie obsazuje název v obou jazycích. Přejmenovaná výchozí se nepřekládá; uložení beze změny nebo návrat na původní název ji vrátí mezi překládané, odebranou jde vrátit jen jako vlastní. Název má nejvýš 200 znaků, u prázdného „Vyplňte název.“
-- **Dotčené US:** [#823](https://github.com/applifting-vsecourse/team-1/issues/823)
+- **Dotčené US:** [#823](https://github.com/applifting-vsecourse/team-1/issues/823), [#957](https://github.com/applifting-vsecourse/team-1/issues/957)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #823](https://github.com/applifting-vsecourse/team-1/issues/823)
 - **Mění:** [D-213](#d-213)
 
@@ -3506,8 +3513,78 @@ _Nic._
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
 - **Text:** Nově založená akce dostane vlastní kopii výchozích kategorií (systémových šest) a organizátor je u akce smí přejmenovat nebo odebrat. Úprava výchozí sady za organizaci je další rozšíření. Do nasazení navazujícího ticketu platí D-250 a #823 se dokončuje podle něj.
-- **Dotčené US:** [#823](https://github.com/applifting-vsecourse/team-1/issues/823)
+- **Dotčené US:** [#823](https://github.com/applifting-vsecourse/team-1/issues/823), [#955](https://github.com/applifting-vsecourse/team-1/issues/955), [#956](https://github.com/applifting-vsecourse/team-1/issues/956)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #823](https://github.com/applifting-vsecourse/team-1/issues/823)
 - **Mění:** [D-250](#d-250)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka
+- **Změněno v:** [D-280](#d-280)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (cd96d665)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (cd96d665)
+
+<a id="d-279"></a>
+
+### D-279 – Plánované spuštění: stávající akce a nesplněné požadavky
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Akce s funkčním odkazem v době nasazení #248 jsou spuštěné. Když spuštěná akce přestane splňovat požadavky, odkaz nefunguje a po doplnění se obnoví sám.
+- **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248)
+- **Mění:** [D-274](#d-274)
+
+<a id="d-280"></a>
+
+### D-280 – Kategorie po akcích: stávající akce a přidávání
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Při zavedení kategorií po akcích dostanou existující akce šest systémových kategorií; použité vlastní kategorie se doplní, nepoužité zmizí. Organizátor smí u akce kategorie i přidávat.
+- **Dotčené US:** [#955](https://github.com/applifting-vsecourse/team-1/issues/955)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #955](https://github.com/applifting-vsecourse/team-1/issues/955)
+- **Mění:** [D-278](#d-278)
+
+<a id="d-281"></a>
+
+### D-281 – Telefon náhradníka jako odkaz v seznamu i panelu a jeho účel
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Seznam Náhradníci i panel Vhodní náhradníci zobrazují telefon jako odkaz `tel:`. Zásady zpracování osobních údajů uvádějí, že nepovinný telefon může organizátor použít k telefonickému kontaktu ohledně přihlášky.
+- **Dotčené US:** [#245](https://github.com/applifting-vsecourse/team-1/issues/245)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #245](https://github.com/applifting-vsecourse/team-1/issues/245#issuecomment-7318829655)
+- **Dokumentace:** `docs/LEGAL.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-166.
+
+<a id="d-282"></a>
+
+### D-282 – Individuální pokoj při mixu režimů pokojů
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Pro individuální pokoj platí D-194 i v termínu s různým režimem pokojů: není to další režim, jde nastavit jen u dámského nebo pánského pokoje, u společného se nenabízí a do kapacity se počítá podle obsazení.
+- **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601), [#505](https://github.com/applifting-vsecourse/team-1/issues/505)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601#issuecomment-7318830253)
+- **Poznámka:** Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+
+<a id="d-283"></a>
+
+### D-283 – Plánované spuštění, když už začaly všechny termíny
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Když v naplánovaný čas už začaly všechny termíny, bere se to jako nesplněné požadavky: přihlášky se spustí samy po přidání termínu, který nezačal, a do té doby jde čas změnit nebo zrušit.
+- **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7318830871)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-274 a D-137.
+
+<a id="d-284"></a>
+
+### D-284 – Důvod mimo katalog: započaté termíny mají přednost
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Když začaly všechny termíny, karta Veřejné údaje i u nezveřejněné akce ukazuje „Akce není v katalogu, protože všechny její termíny už začaly.“
+- **Dotčené US:** [#916](https://github.com/applifting-vsecourse/team-1/issues/916)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #916](https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7318831514)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-271 a D-272.

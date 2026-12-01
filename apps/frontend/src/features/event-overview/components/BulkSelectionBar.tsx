@@ -15,7 +15,7 @@ export function BulkSelectionBar({
 }) {
   const { t } = useTranslation("eventOverview")
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-border-strong bg-card px-4 py-3 md:static md:order-first md:mx-0 md:flex-row md:items-center md:justify-between md:rounded-lg md:border md:border-border">
+    <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2 border-t border-border-strong bg-card px-4 py-3 md:static md:mx-0 md:flex-row md:items-center md:justify-between md:rounded-lg md:border md:border-border">
       <p
         role="status"
         aria-atomic="true"

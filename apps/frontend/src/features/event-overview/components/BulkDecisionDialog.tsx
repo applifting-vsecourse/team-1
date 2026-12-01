@@ -5,7 +5,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
-import { decideSelected, type BulkDecision } from "@/features/event-overview/api/bulkDecision"
+import { decideSelected } from "@/features/event-overview/api/bulkDecision"
 import {
   BulkActionDialog,
   BulkDetail,
@@ -16,32 +16,27 @@ import {
   RefreshAfterWrite,
 } from "@/features/event-overview/components/RefreshAfterWrite"
 
-// Figma (Design system): US-108 Přihlášky · Dialog: Potvrdit zařazení mezi náhradníky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15823-6513 (mobile 15823-6579)
 // Figma (Design system): US-108 Přihlášky · Dialog: Potvrdit zamítnutí · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15823-6743 (mobile 15823-6805)
 export function BulkDecisionDialog({
   eventId,
   termId,
-  decision,
   applications,
   onClose,
   onDone,
 }: {
   eventId: string
   termId: string
-  decision: BulkDecision
   applications: ListedApplication[]
   onClose: () => void
   onDone: (result: { changed: number; unchanged: number }) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const isReject = decision === "REJECT"
-  const prefix = isReject ? "reject" : "waitlist"
   const decide = useMutation({
     mutationFn: () =>
       decideSelected(
         eventId,
         termId,
-        decision,
+        "REJECT",
         applications.map((application) => application.id),
       ),
     onSuccess: (result) =>
@@ -51,7 +46,7 @@ export function BulkDecisionDialog({
   return (
     <BulkActionDialog
       isFullScreenOnMobile={false}
-      title={t(isUncertain ? "bulkDecision.uncertainTitle" : `bulkDecision.${prefix}Title`)}
+      title={t(isUncertain ? "bulkDecision.uncertainTitle" : "bulkDecision.rejectTitle")}
       isBusy={decide.isPending}
       onClose={onClose}
       submit={
@@ -63,12 +58,12 @@ export function BulkDecisionDialog({
         ) : (
           <PendingButton
             isPending={decide.isPending}
-            variant={isReject ? "destructive" : "default"}
+            variant="destructive"
             size="lg"
             className="h-12 md:min-w-40"
             onClick={() => decide.mutate()}
           >
-            {t(`bulkDecision.${prefix}Submit`)}
+            {t("bulkDecision.rejectSubmit")}
           </PendingButton>
         )
       }
@@ -79,7 +74,7 @@ export function BulkDecisionDialog({
           value={t("bulk.selectedApplications", { count: applications.length })}
         />
         <BulkDetail
-          label={t(`bulkDecision.${prefix}Names`)}
+          label={t("bulkDecision.rejectNames")}
           value={
             <BulkNames
               names={applications.map(
@@ -88,12 +83,12 @@ export function BulkDecisionDialog({
             />
           }
         />
-        <p className="text-sm text-muted-foreground">{t(`bulkDecision.${prefix}Scope`)}</p>
+        <p className="text-sm text-muted-foreground">{t("bulkDecision.rejectScope")}</p>
       </>
       {isUncertain && <p role="alert">{t("bulkDecision.uncertain")}</p>}
       {decide.error && !isUncertain && (
         <ErrorState
-          title={t(`bulkDecision.${prefix}Title`)}
+          title={t("bulkDecision.rejectTitle")}
           error={decide.error}
         />
       )}
