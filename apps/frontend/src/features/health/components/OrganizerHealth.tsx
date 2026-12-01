@@ -41,7 +41,7 @@ export function OrganizerHealth({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}

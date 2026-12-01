@@ -67,7 +67,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
       ) : (
         <div className="rounded-lg border border-border-strong bg-card nested:border-border">
           <Table className="min-w-160">
-            <TableHeader className="bg-wash">
+            <TableHeader>
               <TableRow>
                 <TableHead className="px-4">{t("admin.columns.title")}</TableHead>
                 <TableHead className="w-40 px-4">{t("admin.columns.terms")}</TableHead>

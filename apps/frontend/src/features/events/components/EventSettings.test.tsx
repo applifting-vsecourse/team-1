@@ -123,6 +123,10 @@ describe("EventSettings", () => {
 
     expect(await screen.findByRole("radio", { name: "Automatic" })).toBeChecked()
     expect(screen.getByRole("radio", { name: "Manual" })).not.toBeChecked()
+    // F8: the radio carries the choice; the card stays white like the new-event wizard step.
+    const card = screen.getByRole("radio", { name: "Automatic" }).closest("label")!
+    expect(card).toHaveClass("bg-card", "border-input")
+    expect(card).not.toHaveClass("bg-accent")
   })
 
   it("preselects nothing and keeps saving off until a mode is chosen while it is pending (US-560)", async () => {

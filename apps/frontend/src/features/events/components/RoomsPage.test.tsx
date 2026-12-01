@@ -234,6 +234,10 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms")
     expect(screen.getByText("Women's rooms")).toBeInTheDocument()
     expect(screen.getByText("Capacity exhausted")).toBeInTheDocument()
+    // Below md the metric is a full-width row with the badge on the right (it overflowed a half tile).
+    const metric = screen.getByText("Capacity exhausted").parentElement!
+    expect(metric).toHaveClass("justify-between", "md:flex-col")
+    expect(metric.parentElement).toHaveClass("divide-y", "md:divide-x")
     expect(screen.getByText("Beds available")).toBeInTheDocument()
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
     expect(within(table).getByText("Women's")).toBeInTheDocument()
@@ -502,10 +506,11 @@ describe("accommodation by term", () => {
     const add = screen.getByRole("button", { name: "Add room" })
     const card = table.closest<HTMLElement>("[data-slot=card]")!
     expect(card).not.toContainElement(add)
-    expect(add.parentElement!.lastElementChild).toBe(add)
-    expect(
-      within(add.parentElement!).getByRole("button", { name: "Add multiple rooms" }),
-    ).toBeVisible()
+    const actions = add.closest<HTMLElement>(".print\\:hidden")!
+    // The primary comes after the secondary actions (F6).
+    const bulk = within(actions).getByRole("button", { name: "Add multiple rooms" })
+    expect(bulk.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(actions).getByRole("button", { name: "Add multiple rooms" })).toBeVisible()
     expect(within(card).queryByRole("button", { name: "Add multiple rooms" })).toBeNull()
   })
 
