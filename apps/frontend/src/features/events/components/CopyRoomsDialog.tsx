@@ -66,8 +66,8 @@ export function CopyRoomsDialog({
   const sourceExtraBeds = sourceRooms.reduce((sum, room) => sum + room.extraBeds, 0)
   const sourceBeds = sourceRooms.reduce((sum, room) => sum + room.capacity, 0) + sourceExtraBeds
   const targetExtraBeds = target.rooms.reduce((sum, room) => sum + room.extraBeds, 0)
-  const resultRooms = (isReplacing ? 0 : target.rooms.length) + sourceRooms.length
-  const resultBeds = (isReplacing ? 0 : target.capacity.total) + sourceBeds
+  const resultRooms = target.rooms.length + sourceRooms.length
+  const resultBeds = target.capacity.total + sourceBeds
   // The server compares names case-insensitively and refuses an ADD with a collision.
   const takenNames = new Set(target.rooms.map((room) => room.name.toLowerCase()))
   const collidingNames =
@@ -77,7 +77,7 @@ export function CopyRoomsDialog({
           .map((room) => room.name)
       : []
   const summary = (rooms: number, beds: number) => t("rooms.copy.summary", { rooms, beds })
-  const resultExtraBeds = (isReplacing ? 0 : targetExtraBeds) + sourceExtraBeds
+  const resultExtraBeds = targetExtraBeds + sourceExtraBeds
   const resultSummary = summary(resultRooms, resultBeds)
   const mutation = useMutation({
     mutationFn: () =>
@@ -209,45 +209,37 @@ export function CopyRoomsDialog({
                   disabled={mutation.isPending}
                 />
               ) : null}
-              <Alert
-                role="status"
-                variant={isReplacing ? "destructive" : "default"}
-              >
-                <AlertTitle
-                  className={
-                    isReplacing
-                      ? "font-semibold text-field-error"
-                      : hasTargetRooms
-                        ? "font-semibold"
-                        : "text-muted-foreground"
-                  }
+              {hasTargetRooms ? (
+                <Alert
+                  role="status"
+                  variant={isReplacing ? "destructive" : "default"}
                 >
-                  {t(
-                    isReplacing
-                      ? "rooms.copy.replaceHeading"
-                      : hasTargetRooms
-                        ? "rooms.copy.addHeading"
-                        : "rooms.copy.afterCopy",
-                  )}
-                </AlertTitle>
-                <AlertDescription className="text-base text-foreground">
-                  {isReplacing ? <div>{t("rooms.copy.replaceWarning")}</div> : null}
-                  <div>
-                    {hasTargetRooms ? `${t("rooms.copy.afterCopy")} · ` : ""}
-                    {resultExtraBeds > 0
-                      ? t("rooms.copy.summaryWithExtraBeds", {
-                          summary: resultSummary,
-                          extraBeds: resultExtraBeds,
-                        })
-                      : resultSummary}
-                  </div>
-                  {collidingNames.length > 0 ? (
-                    <div className="text-field-error">
-                      {t("rooms.copy.collisionBody", { names: collidingNames.join(", ") })}
-                    </div>
-                  ) : null}
-                </AlertDescription>
-              </Alert>
+                  <AlertTitle
+                    className={isReplacing ? "font-semibold text-field-error" : "font-semibold"}
+                  >
+                    {t(isReplacing ? "rooms.copy.replaceHeading" : "rooms.copy.addHeading")}
+                  </AlertTitle>
+                  <AlertDescription className="text-base text-foreground">
+                    {isReplacing ? <div>{t("rooms.copy.replaceWarning")}</div> : null}
+                    {!isReplacing ? (
+                      <div>
+                        {t("rooms.copy.afterCopy")} ·{" "}
+                        {resultExtraBeds > 0
+                          ? t("rooms.copy.summaryWithExtraBeds", {
+                              summary: resultSummary,
+                              extraBeds: resultExtraBeds,
+                            })
+                          : resultSummary}
+                      </div>
+                    ) : null}
+                    {collidingNames.length > 0 ? (
+                      <div className="text-field-error">
+                        {t("rooms.copy.collisionBody", { names: collidingNames.join(", ") })}
+                      </div>
+                    ) : null}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
             </>
           ) : null}
         </div>

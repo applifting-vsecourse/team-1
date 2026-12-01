@@ -71,6 +71,7 @@ export function CopyProgramDialog({
   })
   const count = plan?.copies.length ?? 0
   const resultCount = count + (isReplacing ? 0 : target.blocks.length)
+  const showsResultCount = Boolean(source && source.blocks.length !== resultCount)
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" })
   return (
     <Dialog
@@ -158,59 +159,63 @@ export function CopyProgramDialog({
                   disabled={mutation.isPending}
                 />
               ) : null}
-              <Alert
-                role="status"
-                variant={isReplacing ? "destructive" : "default"}
-              >
-                <AlertTitle
-                  className={
-                    isReplacing
-                      ? "font-semibold text-field-error"
-                      : hasTargetBlocks
-                        ? "font-semibold"
-                        : "text-muted-foreground"
-                  }
+              {hasTargetBlocks || showsResultCount || plan.overlaps.length > 0 ? (
+                <Alert
+                  role="status"
+                  variant={isReplacing ? "destructive" : "default"}
                 >
-                  {t(
-                    isReplacing
-                      ? "copy.replaceHeading"
-                      : hasTargetBlocks
-                        ? "copy.addHeading"
-                        : "copy.afterCopy",
-                  )}
-                </AlertTitle>
-                <AlertDescription className="text-base text-foreground">
-                  {isReplacing ? <div>{t("copy.replaceWarning")}</div> : null}
-                  <div>
-                    {hasTargetBlocks ? `${t("copy.afterCopy")} · ` : ""}
-                    {t("copy.blocks", { count: resultCount })}
-                  </div>
-                  {plan.skipped > 0 ? (
-                    <div>
-                      {t("copy.skippedBlocks", { count: plan.skipped })}
-                      {plan.skippedDays.length > 0
-                        ? ` (${t("copy.skippedDetail", {
-                            count: plan.skippedDays.length,
-                            days: list.format(
-                              plan.skippedDays.map((day) => t("copy.dayNumber", { day })),
-                            ),
-                          })})`
-                        : null}
-                    </div>
-                  ) : null}
-                  {plan.overlaps.length > 0 ? (
-                    <div>
-                      {t("copy.timeOverlaps", { count: plan.overlaps.length })}
-                      {" ("}
-                      {plan.overlaps
-                        .map(({ first, second }) => t("copy.overlapPair", { first, second }))
-                        .join(", ")}
-                      {")"}
-                    </div>
-                  ) : null}
-                  {count === 0 ? <div>{t("copy.nothingToCopy")}</div> : null}
-                </AlertDescription>
-              </Alert>
+                  <AlertTitle
+                    className={
+                      isReplacing
+                        ? "font-semibold text-field-error"
+                        : hasTargetBlocks
+                          ? "font-semibold"
+                          : "text-muted-foreground"
+                    }
+                  >
+                    {t(
+                      isReplacing
+                        ? "copy.replaceHeading"
+                        : hasTargetBlocks
+                          ? "copy.addHeading"
+                          : "copy.afterCopy",
+                    )}
+                  </AlertTitle>
+                  <AlertDescription className="text-base text-foreground">
+                    {isReplacing ? <div>{t("copy.replaceWarning")}</div> : null}
+                    {showsResultCount ? (
+                      <div>
+                        {hasTargetBlocks ? `${t("copy.afterCopy")} · ` : ""}
+                        {t("copy.blocks", { count: resultCount })}
+                      </div>
+                    ) : null}
+                    {plan.skipped > 0 ? (
+                      <div>
+                        {t("copy.skippedBlocks", { count: plan.skipped })}
+                        {plan.skippedDays.length > 0
+                          ? ` (${t("copy.skippedDetail", {
+                              count: plan.skippedDays.length,
+                              days: list.format(
+                                plan.skippedDays.map((day) => t("copy.dayNumber", { day })),
+                              ),
+                            })})`
+                          : null}
+                      </div>
+                    ) : null}
+                    {plan.overlaps.length > 0 ? (
+                      <div>
+                        {t("copy.timeOverlaps", { count: plan.overlaps.length })}
+                        {" ("}
+                        {plan.overlaps
+                          .map(({ first, second }) => t("copy.overlapPair", { first, second }))
+                          .join(", ")}
+                        {")"}
+                      </div>
+                    ) : null}
+                    {count === 0 ? <div>{t("copy.nothingToCopy")}</div> : null}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
             </>
           ) : null}
         </div>

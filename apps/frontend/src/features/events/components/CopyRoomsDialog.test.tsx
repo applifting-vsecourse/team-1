@@ -131,7 +131,7 @@ describe("copying rooms into a term", () => {
     const { user, onCopied, onClose } = renderDialog(termRooms("t1", []))
     expect(screen.getByRole("button", { name: "Copy rooms" })).toBeDisabled()
     await pickSource(user)
-    expect(screen.getAllByText("Rooms: 2 · Beds: 10")).toHaveLength(2)
+    expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Copy rooms" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
@@ -203,7 +203,6 @@ describe("copying rooms into a term", () => {
       await pickSource(user)
       expect(screen.getByText("Rooms: 2 · Beds: 12")).toBeInTheDocument()
       expect(screen.getByText("Of which extra beds: 2")).toBeInTheDocument()
-      expect(screen.getByText("Rooms: 2 · Beds: 12 (extra beds: 2)")).toBeInTheDocument()
       expect(screen.queryByText(/without/)).not.toBeInTheDocument()
     })
 
@@ -211,7 +210,7 @@ describe("copying rooms into a term", () => {
       const { user } = renderDialog(termRooms("t1", []))
       await pickSource(user)
       expect(screen.queryByText(/Of which extra beds/)).not.toBeInTheDocument()
-      expect(screen.getAllByText("Rooms: 2 · Beds: 10")).toHaveLength(2)
+      expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
     })
 
     it("adds: target beds with its extra beds plus the beds of the source with theirs", async () => {
@@ -255,7 +254,7 @@ describe("copying rooms into a term", () => {
       await user.click(screen.getByRole("combobox", { name: "Source term" }))
       await user.click(screen.getByRole("option", { name: /Week 3 · shared rooms/ }))
       await user.click(screen.getByRole("button", { name: "Copy rooms" }))
-      expect(await screen.findByText("Rooms: 2 · Beds: 12 (extra beds: 2)")).toBeInTheDocument()
+      expect(await screen.findByText("Rooms: 2 · Beds: 12")).toBeInTheDocument()
       expect(screen.queryByText(/gender/)).not.toBeInTheDocument()
     })
 

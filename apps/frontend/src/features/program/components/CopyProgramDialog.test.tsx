@@ -106,6 +106,13 @@ describe("CopyProgramDialog", () => {
     })
   })
 
+  it("shows a single count when an empty target receives every block", async () => {
+    open(target([]), [{ ...source, blocks: [source.blocks[0]!] }])
+    await pickSource()
+    expect(screen.getByText("Blocks: 1")).toBeInTheDocument()
+    expect(screen.queryByText("After copying")).not.toBeInTheDocument()
+  })
+
   it("says there is no suitable source when no other term has a program", () => {
     open(target([]), [{ ...source, blocks: [] }])
     expect(screen.getByText("No suitable source term")).toBeInTheDocument()
