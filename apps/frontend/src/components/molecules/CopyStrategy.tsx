@@ -30,9 +30,18 @@ export function CopyStrategy({
       disabled={isDisabled}
     >
       {(["ADD", "REPLACE"] as const).map((option) => (
-        <div key={option} className="flex items-center gap-3">
-          <RadioGroupItem id={`${id}-${option}`} value={option} />
-          <Label htmlFor={`${id}-${option}`} className="min-h-11 flex-1 text-base font-normal">
+        <div
+          key={option}
+          className="flex items-center gap-3"
+        >
+          <RadioGroupItem
+            id={`${id}-${option}`}
+            value={option}
+          />
+          <Label
+            htmlFor={`${id}-${option}`}
+            className="min-h-11 flex-1 text-base font-normal"
+          >
             {option === "ADD" ? add : replace}
           </Label>
         </div>

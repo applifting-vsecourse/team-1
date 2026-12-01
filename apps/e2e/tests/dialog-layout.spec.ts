@@ -244,7 +244,11 @@ for (const [index, width] of [360, 1280].entries()) {
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
     const back = dialog.getByRole("button", { name: "Back", exact: true })
     await expectDialogToFit(dialog, width, 480)
-    await expectActionOrder(back, dialog.getByRole("button", { name: "Copy rooms", exact: true }), direction)
+    await expectActionOrder(
+      back,
+      dialog.getByRole("button", { name: "Copy rooms", exact: true }),
+      direction,
+    )
     await back.click()
     await expect(dialog).toBeHidden()
     await launch()

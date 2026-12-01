@@ -145,9 +145,7 @@ describe("copying rooms into a term", () => {
     const { user, onCopied } = renderDialog(termRooms("t1", ownRoom))
     await pickSource(user)
     expect(screen.getByText("Add the copied rooms?")).toBeInTheDocument()
-    expect(
-      screen.getByText(/After copying · Rooms: 3 · Beds: 13/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/After copying · Rooms: 3 · Beds: 13/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add 2 rooms" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
       json: { sourceTermId: "t2", strategy: "ADD" },
@@ -205,7 +203,7 @@ describe("copying rooms into a term", () => {
       await pickSource(user)
       expect(screen.getByText("Rooms: 2 · Beds: 12")).toBeInTheDocument()
       expect(screen.getByText("Of which extra beds: 2")).toBeInTheDocument()
-        expect(screen.getByText("Rooms: 2 · Beds: 12 (extra beds: 2)")).toBeInTheDocument()
+      expect(screen.getByText("Rooms: 2 · Beds: 12 (extra beds: 2)")).toBeInTheDocument()
       expect(screen.queryByText(/without/)).not.toBeInTheDocument()
     })
 
@@ -223,9 +221,7 @@ describe("copying rooms into a term", () => {
       expect(screen.getAllByText("Of which extra beds: 2")).toHaveLength(2)
       // 5 (target with extra beds) + 12 (source with extra beds) = 17; extra beds 2 + 2 = 4.
       expect(
-        screen.getByText(
-          "After copying · Rooms: 3 · Beds: 17 (extra beds: 4)",
-        ),
+        screen.getByText("After copying · Rooms: 3 · Beds: 17 (extra beds: 4)"),
       ).toBeInTheDocument()
     })
 
@@ -233,20 +229,14 @@ describe("copying rooms into a term", () => {
       const { user } = renderDialog(termRooms("t1", ownRoom), withExtras)
       await pickSource(user)
       expect(
-        screen.getByText(
-          "After copying · Rooms: 3 · Beds: 15 (extra beds: 2)",
-        ),
+        screen.getByText("After copying · Rooms: 3 · Beds: 15 (extra beds: 2)"),
       ).toBeInTheDocument()
     })
 
     it("adds without a sentence about extra beds when neither side has any", async () => {
       const { user } = renderDialog(termRooms("t1", ownRoom))
       await pickSource(user)
-      expect(
-        screen.getByText(
-          "After copying · Rooms: 3 · Beds: 13",
-        ),
-      ).toBeInTheDocument()
+      expect(screen.getByText("After copying · Rooms: 3 · Beds: 13")).toBeInTheDocument()
     })
 
     it("replaces: the beds of the source with extra beds and a warning that the extra beds and assignments of the target go", async () => {

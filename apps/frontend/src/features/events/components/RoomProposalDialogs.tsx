@@ -75,7 +75,12 @@ export function EditProposalDialog({
                 aria-labelledby={`${id}-group-${index}`}
                 className="flex flex-col gap-3"
               >
-                <p id={`${id}-group-${index}`} className="font-semibold">{group.title}</p>
+                <p
+                  id={`${id}-group-${index}`}
+                  className="font-semibold"
+                >
+                  {group.title}
+                </p>
                 {group.beds.map((bed) => (
                   <div
                     key={key(bed)}
@@ -85,7 +90,10 @@ export function EditProposalDialog({
                       id={`${id}-bed-${key(bed)}`}
                       value={key(bed)}
                     />
-                    <Label htmlFor={`${id}-bed-${key(bed)}`} className="min-h-11 flex-1 text-base font-normal">
+                    <Label
+                      htmlFor={`${id}-bed-${key(bed)}`}
+                      className="min-h-11 flex-1 text-base font-normal"
+                    >
                       {t("roomProposal.bed", { room: bed.room.name, number: bed.number })}
                     </Label>
                   </div>
@@ -150,7 +158,9 @@ export function ConfirmProposalDialog({
         {...(summary ? { "aria-describedby": undefined } : {})}
       >
         <DialogHeader>
-          <DialogTitle>{t(summary ? "roomProposal.saveTitle" : "roomProposal.discardTitle")}</DialogTitle>
+          <DialogTitle>
+            {t(summary ? "roomProposal.saveTitle" : "roomProposal.discardTitle")}
+          </DialogTitle>
         </DialogHeader>
         {summary ? (
           <div className="flex flex-col gap-4">

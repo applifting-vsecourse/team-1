@@ -155,7 +155,10 @@ export function CopyRoomsDialog({
             </Alert>
           )}
           {sourceId && source.isPending ? (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
               {t("common:state.loading")}
             </p>
           ) : null}
@@ -172,13 +175,21 @@ export function CopyRoomsDialog({
               <DialogSummary>
                 <DialogSummaryItem
                   label={t("rooms.copy.sourceHeading")}
-                  note={sourceExtraBeds > 0 ? t("rooms.copy.extraBedsNote", { count: sourceExtraBeds }) : undefined}
+                  note={
+                    sourceExtraBeds > 0
+                      ? t("rooms.copy.extraBedsNote", { count: sourceExtraBeds })
+                      : undefined
+                  }
                 >
                   {summary(sourceRooms.length, sourceBeds)}
                 </DialogSummaryItem>
                 <DialogSummaryItem
                   label={t("rooms.copy.targetHeading")}
-                  note={targetExtraBeds > 0 ? t("rooms.copy.extraBedsNote", { count: targetExtraBeds }) : undefined}
+                  note={
+                    targetExtraBeds > 0
+                      ? t("rooms.copy.extraBedsNote", { count: targetExtraBeds })
+                      : undefined
+                  }
                 >
                   {hasTargetRooms
                     ? summary(target.rooms.length, target.capacity.total)
@@ -202,15 +213,32 @@ export function CopyRoomsDialog({
                 role="status"
                 variant={isReplacing ? "destructive" : "default"}
               >
-                <AlertTitle className={isReplacing ? "font-semibold text-field-error" : hasTargetRooms ? "font-semibold" : "text-muted-foreground"}>
-                  {t(isReplacing ? "rooms.copy.replaceHeading" : hasTargetRooms ? "rooms.copy.addHeading" : "rooms.copy.afterCopy")}
+                <AlertTitle
+                  className={
+                    isReplacing
+                      ? "font-semibold text-field-error"
+                      : hasTargetRooms
+                        ? "font-semibold"
+                        : "text-muted-foreground"
+                  }
+                >
+                  {t(
+                    isReplacing
+                      ? "rooms.copy.replaceHeading"
+                      : hasTargetRooms
+                        ? "rooms.copy.addHeading"
+                        : "rooms.copy.afterCopy",
+                  )}
                 </AlertTitle>
                 <AlertDescription className="text-base text-foreground">
                   {isReplacing ? <div>{t("rooms.copy.replaceWarning")}</div> : null}
                   <div>
                     {hasTargetRooms ? `${t("rooms.copy.afterCopy")} · ` : ""}
                     {resultExtraBeds > 0
-                      ? t("rooms.copy.summaryWithExtraBeds", { summary: resultSummary, extraBeds: resultExtraBeds })
+                      ? t("rooms.copy.summaryWithExtraBeds", {
+                          summary: resultSummary,
+                          extraBeds: resultExtraBeds,
+                        })
                       : resultSummary}
                   </div>
                   {collidingNames.length > 0 ? (

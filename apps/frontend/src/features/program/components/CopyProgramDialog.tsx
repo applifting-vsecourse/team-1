@@ -139,7 +139,8 @@ export function CopyProgramDialog({
                   {t("copy.blocks", { count: source.blocks.length })}
                 </DialogSummaryItem>
                 <DialogSummaryItem label={t("copy.targetHeading")}>
-                  {termDates(target)} · {hasTargetBlocks
+                  {termDates(target)} ·{" "}
+                  {hasTargetBlocks
                     ? t("copy.blocks", { count: target.blocks.length })
                     : t("copy.targetEmpty")}
                 </DialogSummaryItem>
@@ -161,8 +162,22 @@ export function CopyProgramDialog({
                 role="status"
                 variant={isReplacing ? "destructive" : "default"}
               >
-                <AlertTitle className={isReplacing ? "font-semibold text-field-error" : hasTargetBlocks ? "font-semibold" : "text-muted-foreground"}>
-                  {t(isReplacing ? "copy.replaceHeading" : hasTargetBlocks ? "copy.addHeading" : "copy.afterCopy")}
+                <AlertTitle
+                  className={
+                    isReplacing
+                      ? "font-semibold text-field-error"
+                      : hasTargetBlocks
+                        ? "font-semibold"
+                        : "text-muted-foreground"
+                  }
+                >
+                  {t(
+                    isReplacing
+                      ? "copy.replaceHeading"
+                      : hasTargetBlocks
+                        ? "copy.addHeading"
+                        : "copy.afterCopy",
+                  )}
                 </AlertTitle>
                 <AlertDescription className="text-base text-foreground">
                   {isReplacing ? <div>{t("copy.replaceWarning")}</div> : null}
@@ -176,7 +191,9 @@ export function CopyProgramDialog({
                       {plan.skippedDays.length > 0
                         ? ` (${t("copy.skippedDetail", {
                             count: plan.skippedDays.length,
-                            days: list.format(plan.skippedDays.map((day) => t("copy.dayNumber", { day }))),
+                            days: list.format(
+                              plan.skippedDays.map((day) => t("copy.dayNumber", { day })),
+                            ),
                           })})`
                         : null}
                     </div>
