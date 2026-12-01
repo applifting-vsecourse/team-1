@@ -73,6 +73,15 @@
   "saved": "Transport saved",
   "searchParticipant": "Search participants",
   "showParticipants": "Show participants",
+  "stay": {
+    "arrival": "Arrival",
+    "dateAndTime": "Date and time",
+    "departure": "Departure",
+    "empty": "Nobody is arriving late or leaving early in this term.",
+    "error": "Could not load arrivals and departures.",
+    "kind": "Type",
+    "name": "Name"
+  },
   "termLabel": "Term",
   "termParticipants_few": "{{count}} participants · {{term}}",
   "termParticipants_many": "{{count}} participants · {{term}}",
@@ -85,6 +94,11 @@
   "typeOwnHint": "Participants get to the event on their own.",
   "typeRide": "Organized transport",
   "typeRideHint": "Transport you organize, e.g. a bus or a shared ride.",
+  "views": {
+    "connections": "Transport options",
+    "label": "Transport view",
+    "stay": "Arrivals and departures"
+  },
   "whenHint": "Type the date and time or choose from the calendar. E.g. 12/07/2027 08:00.",
   "whenInvalid": "Enter a valid date and time.",
   "whenLabel": "Departure date and time *"

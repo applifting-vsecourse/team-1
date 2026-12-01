@@ -27,7 +27,8 @@ export class SaveHealthRequestDto {
 export class SaveOrganizerHealthRequestDto {
   @ApiProperty({
     maxLength: HEALTH_NOTE_MAX_LENGTH,
-    description: "Health restriction of the participant. Required unless noRestriction is set.",
+    description:
+      "Health restriction of the participant. Empty with noRestriction false withdraws a confirmation.",
   })
   @IsString()
   @MaxLength(HEALTH_NOTE_MAX_LENGTH)
@@ -43,7 +44,7 @@ export class SaveOrganizerHealthRequestDto {
 
   @ApiProperty({
     description:
-      "The organizer confirms having the explicit consent of the applicant. Without true nothing is saved.",
+      "The organizer confirms having the explicit consent of the applicant for a first note or confirmation.",
   })
   @IsBoolean()
   consentConfirmed!: boolean

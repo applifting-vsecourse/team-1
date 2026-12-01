@@ -9,6 +9,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
+import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
@@ -19,15 +20,18 @@ import {
   type TransportSummary,
 } from "@/features/transport/api/transport"
 import { DeleteTransportDialog } from "@/features/transport/components/DeleteTransportDialog"
+import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
+// Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({ eventId }: { eventId: string }) {
   const { t } = useTranslation("transport")
   const query = useQuery(eventTransportQueryOptions(eventId))
+  const [view, setView] = useState("connections")
   const [termId, setTermId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
@@ -76,72 +80,92 @@ export function TransportList({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        {hasTransports ? (
-          <SectionActions
-            className="lg:order-1"
-            primary={
-              <Button
-                size="lg"
-                onClick={addTransport}
-              >
-                {t("add")}
-              </Button>
-            }
-          />
-        ) : null}
-        <Select
-          value={term.termId}
-          onValueChange={setTermId}
-        >
-          <ToolbarSelectTrigger label={t("termLabel")} />
-          <SelectContent>
-            {terms.map((item) => (
-              <SelectItem
-                key={item.termId}
-                value={item.termId}
-              >
-                {termDatesLine({ ...item, name: item.termName })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <ViewToggleGroup
+            aria-label={t("views.label")}
+            value={view}
+            onValueChange={(value) => {
+              if (value) setView(value)
+            }}
+          >
+            <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
+          </ViewToggleGroup>
+          {view === "connections" && hasTransports ? (
+            <SectionActions
+              primary={
+                <Button
+                  size="lg"
+                  onClick={addTransport}
+                >
+                  {t("add")}
+                </Button>
+              }
+            />
+          ) : null}
+        </div>
+        <div className="flex">
+          <Select
+            value={term.termId}
+            onValueChange={setTermId}
+          >
+            <ToolbarSelectTrigger label={t("termLabel")} />
+            <SelectContent>
+              {terms.map((item) => (
+                <SelectItem
+                  key={item.termId}
+                  value={item.termId}
+                >
+                  {termDatesLine({ ...item, name: item.termName })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      <section aria-label={t("listTitle")}>
-        {hasTransports ? (
-          <ul className="flex flex-col gap-4">
-            {term.transports.map((item) => (
-              <li key={item.id}>
-                <TransportCard
-                  eventId={eventId}
-                  transport={item}
-                  onEdit={() => {
-                    setEditor({ kind: item.kind, transport: item })
-                  }}
-                  onDelete={() => {
-                    setDeleting(item)
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState
-            className="mx-auto max-w-90 px-4 py-16"
-            title={t("empty")}
-            message={t("add")}
-            action={
-              <Button
-                size="lg"
-                className="w-full max-w-58 sm:max-w-none"
-                onClick={addTransport}
-              >
-                {t("add")}
-              </Button>
-            }
-          />
-        )}
-      </section>
+      {view === "stay" ? (
+        <StayChanges
+          eventId={eventId}
+          termId={term.termId}
+        />
+      ) : (
+        <section aria-label={t("listTitle")}>
+          {hasTransports ? (
+            <ul className="flex flex-col gap-4">
+              {term.transports.map((item) => (
+                <li key={item.id}>
+                  <TransportCard
+                    eventId={eventId}
+                    transport={item}
+                    onEdit={() => {
+                      setEditor({ kind: item.kind, transport: item })
+                    }}
+                    onDelete={() => {
+                      setDeleting(item)
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              className="mx-auto max-w-90 px-4 py-16"
+              title={t("empty")}
+              message={t("add")}
+              action={
+                <Button
+                  size="lg"
+                  className="w-full max-w-58 sm:max-w-none"
+                  onClick={addTransport}
+                >
+                  {t("add")}
+                </Button>
+              }
+            />
+          )}
+        </section>
+      )}
       {editor ? (
         <TransportDialog
           key={editor.transport?.id ?? `new-${editor.kind}`}

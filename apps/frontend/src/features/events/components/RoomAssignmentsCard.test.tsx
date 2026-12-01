@@ -1,3 +1,4 @@
+import { useState } from "react"
 import * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
@@ -132,16 +133,31 @@ let data = base()
 let client = new QueryClient()
 const term = { eventId: "e1", termId: "t1", startsOn: "2027-07-12", endsOn: "2027-07-18" }
 
+function TestCard() {
+  const [openRoomIds, setOpenRoomIds] = useState(new Set<string>())
+  return (
+    <RoomAssignmentsCard
+      term={term}
+      openRoomIds={openRoomIds}
+      onToggleRoom={(roomId) =>
+        setOpenRoomIds((previous) => {
+          const next = new Set(previous)
+          if (!next.delete(roomId)) next.add(roomId)
+          return next
+        })
+      }
+      onAddRoom={vi.fn()}
+      roomActions={(roomId) => <button type="button">{`Actions ${roomId}`}</button>}
+    />
+  )
+}
+
 function renderCard() {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <RoomAssignmentsCard
-        term={term}
-        onAddRoom={vi.fn()}
-        roomActions={(roomId) => <button type="button">{`Actions ${roomId}`}</button>}
-      />
+      <TestCard />
     </QueryClientProvider>,
   )
   return userEvent.setup()
