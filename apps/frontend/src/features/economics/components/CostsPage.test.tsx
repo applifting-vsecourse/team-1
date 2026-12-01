@@ -349,23 +349,17 @@ describe("CostsPage · changing an item", () => {
     expect(footerButtonNames()).toEqual(["Delete item", "Cancel", "Save"])
   })
 
-  it("opens the edit dialog from the opened card on a 360 px phone", async () => {
+  it("opens the edit dialog from the menu of the card on a 360 px phone", async () => {
     window.innerWidth = 360
     renderPage({ overview: answering(filled) })
     const user = userEvent.setup()
     const cards = within(await screen.findByRole("group", { name: "Costs" }))
-    expect(cards.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
 
-    const card = cards.getByRole("button", { name: /^Bus/ })
-    await user.click(card)
-    expect(card).toHaveAttribute("aria-expanded", "true")
-    await user.click(cards.getByRole("button", { name: "Edit" }))
+    await user.click(cards.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
     expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
-    await user.click(dialog.getByRole("button", { name: "Cancel" }))
-    // As drawn, the card is closed again.
-    expect(card).toHaveAttribute("aria-expanded", "false")
   })
 
   it("checks the changed item like a new one and sends nothing", async () => {

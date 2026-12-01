@@ -38,6 +38,8 @@ const rowButton =
   "size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
 
 type Actions = ExpenseActions & {
+  onRecord: (item: ListedCostItem) => void
+  onEdit: (item: ListedCostItem) => void
   onDelete: (item: ListedCostItem) => void
 }
 
@@ -137,6 +139,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                           <ItemMenu
                             item={item}
                             actions={actions}
+                            className={rowButton}
                           />
                           <Button
                             variant="ghost"
@@ -222,7 +225,18 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
   )
 }
 
-function ItemMenu({ item, actions }: { item: ListedCostItem; actions: Actions }) {
+function ItemMenu({
+  item,
+  actions,
+  className,
+  hasRecord = false,
+}: {
+  item: ListedCostItem
+  actions: Actions
+  className?: string
+  /** On a phone the row has no „+“, so recording is in the menu. */
+  hasRecord?: boolean
+}) {
   const { t } = useTranslation("economics")
 
   return (
@@ -232,13 +246,24 @@ function ItemMenu({ item, actions }: { item: ListedCostItem; actions: Actions })
           data-cost-item={item.id}
           variant="ghost"
           size="icon"
-          className={rowButton}
+          className={className}
           aria-label={t("actions.menu", { name: item.name })}
         >
           <Ellipsis aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {hasRecord ? (
+          <DropdownMenuItem
+            data-cost-record={item.id}
+            className="px-3 py-2"
+            onSelect={() => {
+              actions.onRecord(item)
+            }}
+          >
+            {t("expense.record")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           className="px-3 py-2"
           onSelect={() => {
@@ -262,7 +287,7 @@ function ItemMenu({ item, actions }: { item: ListedCostItem; actions: Actions })
   )
 }
 
-/** One item on a phone; opening the card shows its expenses and what can be done with it. */
+/** One item on a phone; opening the card shows its expenses. */
 function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: ListedCostItem }) {
   const { t } = useTranslation("economics")
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
@@ -275,37 +300,42 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
           onOpenChange(item.id, isOpen)
         }}
       >
-        <CollapsibleTrigger
-          data-cost-item={item.id}
-          className="group flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-        >
-          <span className="flex w-full items-center gap-2">
-            <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
-              {item.name}
+        <div className="relative">
+          <CollapsibleTrigger className="group flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+            <span className="flex w-full items-center gap-1">
+              <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+                {item.name}
+              </span>
+              <span className="font-medium tabular-nums">{formatCzk(item.forecast)}</span>
+              {/* The room of the menu button, which stands over it. */}
+              <span
+                aria-hidden
+                className="w-11 shrink-0"
+              />
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+              />
             </span>
-            <span className="font-medium tabular-nums">{formatCzk(item.forecast)}</span>
-            <ChevronDown
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+            <span className="text-muted-foreground">
+              {item.calculation === "FIXED"
+                ? amounts
+                : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+            </span>
+          </CollapsibleTrigger>
+          <div className="absolute top-0.5 right-9">
+            <ItemMenu
+              item={item}
+              actions={actions}
+              hasRecord
+              className="size-11 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
             />
-          </span>
-          <span className="text-muted-foreground">
-            {item.calculation === "FIXED"
-              ? amounts
-              : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
-          </span>
-        </CollapsibleTrigger>
+          </div>
+        </div>
         <CollapsibleContent>
           <ExpenseCardRows
             item={item}
-            actions={{
-              ...actions,
-              onEdit: (edited) => {
-                // The frames of #815 draw the card closed behind the dialog and after saving.
-                onOpenChange(item.id, false)
-                actions.onEdit(edited)
-              },
-            }}
+            actions={actions}
           />
         </CollapsibleContent>
       </Collapsible>

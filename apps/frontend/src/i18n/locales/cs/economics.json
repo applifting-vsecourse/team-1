@@ -76,6 +76,8 @@
     "descriptionPlaceholder": "Např. Záloha",
     "editNamed": "Upravit výdaj: {{name}}",
     "editTitle": "Upravit výdaj",
+    "none": "Bez výdajů",
+    "noneYet": "Zatím bez výdajů",
     "record": "Zapsat výdaj",
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",

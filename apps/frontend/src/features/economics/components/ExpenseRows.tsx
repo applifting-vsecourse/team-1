@@ -6,14 +6,11 @@ import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
-import { cn } from "@/lib/utils"
 
 import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
 import { expenseName } from "@/features/economics/lib/expense"
 
 export type ExpenseActions = {
-  onRecord: (item: ListedCostItem) => void
-  onEdit: (item: ListedCostItem) => void
   onEditExpense: (item: ListedCostItem, expense: Expense) => void
   onDeleteExpense: (item: ListedCostItem, expense: Expense) => void
 }
@@ -24,25 +21,39 @@ type Props = {
 }
 
 const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
-const action = "h-9 rounded-md px-3 font-semibold"
+/** The line at the left of the expenses of an item: they belong to it. */
+const line = "border-l-2 border-border"
 
-/** The expenses of an opened item as rows of the table, followed by what can be done with it. */
-// Figma (Design system v2): #818 Náklady · po zapsání výdaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-34760; #819 Náklady · po smazání výdaje 27774-35834
+/** The expenses of an opened item as rows of the table, under a line that belongs to the item. */
+// Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748; po zapsání 27774-34760; po smazání 27774-35834
 export function ExpenseTableRows({ item, actions }: Props) {
   const { t } = useTranslation("economics")
+
+  if (!item.expenses.length) {
+    return (
+      <TableRow className="hover:bg-card">
+        <TableCell
+          colSpan={6}
+          className="py-3 pl-10 text-muted-foreground"
+        >
+          {t("expense.noneYet")}
+        </TableCell>
+      </TableRow>
+    )
+  }
 
   return (
     <>
       {item.expenses.map((expense) => (
         <TableRow
           key={expense.id}
-          className="bg-wash hover:bg-accent"
+          className="border-b-0 hover:bg-accent"
         >
           <TableCell
             colSpan={3}
-            className="py-1.5 pr-2 pl-10 whitespace-normal"
+            className="p-0 whitespace-normal"
           >
-            <div className="flex items-center gap-4">
+            <div className={`${line} ml-6 flex items-center gap-4 py-1.5 pr-2 pl-10`}>
               <DateTile date={expense.date} />
               <span className="sr-only">{formatDate(expense.date)}</span>
               <span className="min-w-0 wrap-anywhere">{expense.description}</span>
@@ -61,91 +72,55 @@ export function ExpenseTableRows({ item, actions }: Props) {
           </TableCell>
         </TableRow>
       ))}
-      <TableRow className="bg-wash hover:bg-wash">
+      {/* The 8 px under the last expense, before the line of the group. */}
+      <TableRow className="h-2 hover:bg-card">
         <TableCell
           colSpan={6}
-          className="py-2 pr-4 pl-10"
-        >
-          <div className="flex flex-wrap gap-2">
-            <Button
-              data-cost-record={item.id}
-              variant="outline"
-              className={action}
-              onClick={() => {
-                actions.onRecord(item)
-              }}
-            >
-              {t("expense.record")}
-            </Button>
-            <Button
-              variant="ghost"
-              className={action}
-              onClick={() => {
-                actions.onEdit(item)
-              }}
-            >
-              {t("actions.edit")}
-            </Button>
-          </div>
-        </TableCell>
+          className="p-0"
+        />
       </TableRow>
     </>
   )
 }
 
 /** The same inside an opened card on a phone. */
-// Figma (Design system v2): #818 Náklady · po zapsání výdaje (360 px) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-35446; rozbalená položka 27774-34402; #819 po smazání 27774-36496
+// Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji (360 px) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-34402; po zapsání 27774-35446; po smazání 27774-36496
 export function ExpenseCardRows({ item, actions }: Props) {
   const { t } = useTranslation("economics")
 
+  if (!item.expenses.length) {
+    return (
+      <p className="border-t border-border pt-2 pr-4 pb-3 pl-8 text-muted-foreground">
+        {t("expense.none")}
+      </p>
+    )
+  }
+
   return (
-    <>
-      {item.expenses.length ? (
-        <ul>
-          {item.expenses.map((expense) => (
-            <li
-              key={expense.id}
-              className="flex min-h-13 items-center gap-2 border-t border-border bg-wash py-1.5 pr-2 pl-4 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
-            >
-              <DateTile date={expense.date} />
-              <span className="sr-only">{formatDate(expense.date)}</span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                {expense.description ? (
-                  <span className="wrap-anywhere">{expense.description}</span>
-                ) : null}
-                <span className="font-medium tabular-nums">{formatCzk(expense.amount)}</span>
-              </span>
-              <ExpenseButtons
-                item={item}
-                expense={expense}
-                actions={actions}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex flex-col items-start gap-2 border-t border-border bg-wash px-4 py-2">
-        <Button
-          data-cost-record={item.id}
-          variant="outline"
-          className={cn(action, "w-full")}
-          onClick={() => {
-            actions.onRecord(item)
-          }}
-        >
-          {t("expense.record")}
-        </Button>
-        <Button
-          variant="ghost"
-          className={action}
-          onClick={() => {
-            actions.onEdit(item)
-          }}
-        >
-          {t("actions.edit")}
-        </Button>
-      </div>
-    </>
+    <div className="border-t border-border pb-2 pl-4">
+      <ul className={line}>
+        {item.expenses.map((expense) => (
+          <li
+            key={expense.id}
+            className="flex min-h-13 items-center gap-2 py-1.5 pr-2 pl-4 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
+          >
+            <DateTile date={expense.date} />
+            <span className="sr-only">{formatDate(expense.date)}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {expense.description ? (
+                <span className="wrap-anywhere">{expense.description}</span>
+              ) : null}
+              <span className="font-medium tabular-nums">{formatCzk(expense.amount)}</span>
+            </span>
+            <ExpenseButtons
+              item={item}
+              expense={expense}
+              actions={actions}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

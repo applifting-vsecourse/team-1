@@ -116,7 +116,8 @@ describe("CostsPage · expenses of an item", () => {
       "Venue rentalFixed amountCZK 180,000CZK 96,000CZK 180,000",
       expect.stringContaining(`${formatDate("2026-11-20")}DepositCZK 90,000`),
       expect.stringContaining(`${formatDate("2026-11-28")}CZK 6,000`),
-      "Record expenseEdit",
+      // The room under the last expense.
+      "",
       "TotalCZK 180,000CZK 96,000CZK 180,000",
     ])
     // An expense without a description is called by its day.
@@ -228,7 +229,7 @@ describe("CostsPage · expenses of an item", () => {
       const added = within(screen.getByRole("table"))
         .getByRole("button", { name: `Edit expense: ${formatDate("2026-11-28")}` })
         .closest("tr")
-      expect(added).toHaveClass("bg-wash", "hover:bg-accent")
+      expect(added).toHaveClass("hover:bg-accent")
       expect(added).not.toHaveClass("bg-accent")
     },
   )
@@ -316,9 +317,17 @@ describe("CostsPage · expenses of an item", () => {
     expect(success).toHaveBeenCalledWith("Expense deleted")
     expect(rows().slice(2)).toEqual([
       "Venue rentalFixed amountCZK 180,000CZK 0CZK 180,000",
-      "Record expenseEdit",
+      "No expenses yet",
       "TotalCZK 180,000CZK 0CZK 180,000",
     ])
+  })
+
+  it("says an opened item has no expenses, on the table and on the card", async () => {
+    renderPage(overview())
+    const { table } = await expand()
+    expect(table.getByText("No expenses yet")).toBeInTheDocument()
+    // The card of a phone says it shorter, as drawn.
+    expect(screen.getByText("No expenses")).toBeInTheDocument()
   })
 
   const openItemDelete = async () => {
@@ -355,20 +364,26 @@ describe("CostsPage · expenses of an item", () => {
     expect(footerButtonNames()).toEqual(["Close"])
   })
 
-  it("lists, records and deletes from the card on a 360 px phone", async () => {
+  it("lists the expenses on the card of a 360 px phone and records from its menu", async () => {
     window.innerWidth = 360
     renderPage(overview(deposit))
     const user = userEvent.setup()
     const cards = within(await screen.findByRole("group", { name: "Costs" }))
-    expect(cards.queryByRole("button", { name: "Record expense" })).not.toBeInTheDocument()
 
     await user.click(cards.getByRole("button", { name: /^Venue rental/ }))
     expect(cards.getByText("Deposit")).toBeInTheDocument()
     expect(cards.getByRole("button", { name: "Edit expense: Deposit" })).toBeEnabled()
     expect(cards.getByRole("button", { name: "Delete expense: Deposit" })).toBeEnabled()
-    expect(cards.getByRole("button", { name: "Record expense" })).toHaveClass("w-full")
+    // The actions of an opened item are in its menu, as the frames draw it.
+    expect(cards.queryByRole("button", { name: "Record expense" })).not.toBeInTheDocument()
 
-    await user.click(cards.getByRole("button", { name: "Record expense" }))
+    await user.click(cards.getByRole("button", { name: "More actions: Venue rental" }))
+    expect(texts(await screen.findAllByRole("menuitem"))).toEqual([
+      "Record expense",
+      "Edit",
+      "Delete",
+    ])
+    await user.click(screen.getByRole("menuitem", { name: "Record expense" }))
     const dialog = await screen.findByRole("dialog", { name: "Record expense" })
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
     // The card stays open behind and after the dialog.
@@ -383,7 +398,7 @@ describe("CostsPage · expenses of an item", () => {
     expect(table.getByRole("columnheader", { name: "Zaplaceno" })).toBeInTheDocument()
     await user.click(table.getByRole("button", { name: "Rozbalit výdaje: Venue rental" }))
 
-    await user.click(table.getByRole("button", { name: "Zapsat výdaj" }))
+    await user.click(table.getByRole("button", { name: "Zapsat výdaj: Venue rental" }))
     const record = within(await screen.findByRole("dialog", { name: "Zapsat výdaj" }))
     expect(record.getByPlaceholderText("Např. Záloha")).toBe(record.getByLabelText("Popis"))
     expect(footerButtonNames()).toEqual(["Zrušit", "Zapsat výdaj"])

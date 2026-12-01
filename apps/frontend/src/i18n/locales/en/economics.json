@@ -76,6 +76,8 @@
     "descriptionPlaceholder": "E.g. Deposit",
     "editNamed": "Edit expense: {{name}}",
     "editTitle": "Edit expense",
+    "none": "No expenses",
+    "noneYet": "No expenses yet",
     "record": "Record expense",
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",
