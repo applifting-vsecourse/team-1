@@ -145,7 +145,14 @@ export class RoomsController {
     @Param("termId") termId: string,
     @Body() body: RoomCopyRequestDto,
   ): Promise<void> {
-    await this.rooms.copy(user, eventId, termId, body.sourceTermId, body.strategy)
+    await this.rooms.copy(
+      user,
+      eventId,
+      termId,
+      body.sourceTermId,
+      body.strategy,
+      body.includeExtraBeds,
+    )
   }
 
   @Put("rooms/:id")

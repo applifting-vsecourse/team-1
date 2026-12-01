@@ -102,7 +102,13 @@ export class RoomsService {
     termId: string,
     sourceTermId: string,
     strategy: RoomCopyStrategy,
+    includeExtraBeds = false,
   ): Promise<void> {
-    await this.repository.copy(await this.scope(user, eventId, termId), sourceTermId, strategy)
+    await this.repository.copy(
+      await this.scope(user, eventId, termId),
+      sourceTermId,
+      strategy,
+      includeExtraBeds,
+    )
   }
 }

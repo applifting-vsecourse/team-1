@@ -241,10 +241,15 @@ export class RoomsRepository {
   }
 
   /**
-   * One-off copy of name, capacity, extra beds and gender from another term of the same event; the copies are
-   * independent rows. Terms with different room modes cannot be copied: a gendered room needs a gender.
+   * One-off copy from another term of the same event, with extra beds on request.
+   * Terms with different room modes cannot be copied: a gendered room needs a gender.
    */
-  async copy(scope: TermScope, sourceTermId: string, strategy: RoomCopyStrategy): Promise<void> {
+  async copy(
+    scope: TermScope,
+    sourceTermId: string,
+    strategy: RoomCopyStrategy,
+    includeExtraBeds: boolean,
+  ): Promise<void> {
     const { eventId, termId, organizationId } = scope
     await this.write(scope, async (tx, mode) => {
       const source = await tx.term.findFirst({
@@ -276,7 +281,7 @@ export class RoomsRepository {
         data: source.rooms.map(({ name, capacity, extraBeds, gender, individual }) => ({
           name,
           capacity,
-          extraBeds,
+          extraBeds: includeExtraBeds ? extraBeds : 0,
           gender,
           individual,
           termId,

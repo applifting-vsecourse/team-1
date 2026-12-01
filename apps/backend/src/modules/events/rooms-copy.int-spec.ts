@@ -69,7 +69,7 @@ describe("copying rooms between terms (integration)", () => {
     shared = await makeTerm("Shared", 15, "SHARED")
     await prisma.room.createMany({
       data: [
-        { organizationId, termId: source, name: "A", capacity: 4, gender: "FEMALE" },
+        { organizationId, termId: source, name: "A", capacity: 4, extraBeds: 2, gender: "FEMALE" },
         { organizationId, termId: source, name: "B", capacity: 6, gender: "MALE" },
       ],
     })
@@ -97,18 +97,36 @@ describe("copying rooms between terms (integration)", () => {
       (await call(target, "/rooms/copy", "POST", { sourceTermId: source, strategy: "MERGE" }))
         .status,
     ).toBe(400)
+    for (const includeExtraBeds of ["true", 1, null]) {
+      expect(
+        (
+          await call(target, "/rooms/copy", "POST", {
+            sourceTermId: source,
+            strategy: "ADD",
+            includeExtraBeds,
+          })
+        ).status,
+      ).toBe(400)
+    }
     expect((await copy(source, source, "ADD")).status).toBe(400)
     expect((await copy(source, target, "ADD")).status).toBe(400)
     expect((await copy(shared, source, "ADD")).status).toBe(400)
     expect((await copy(target, shared, "ADD")).status).toBe(400)
   })
 
-  it("copies name, capacity and gender into an empty term and recalculates its capacity", async () => {
+  it("copies name, capacity and gender into an empty term without extra beds by default", async () => {
     expect((await copy(target, source, "ADD")).status).toBe(204)
     const copied = await rooms(target)
-    expect(copied.rooms.map(({ name, capacity, gender }) => ({ name, capacity, gender }))).toEqual([
-      { name: "A", capacity: 4, gender: "FEMALE" },
-      { name: "B", capacity: 6, gender: "MALE" },
+    expect(
+      copied.rooms.map(({ name, capacity, extraBeds, gender }) => ({
+        name,
+        capacity,
+        extraBeds,
+        gender,
+      })),
+    ).toEqual([
+      { name: "A", capacity: 4, extraBeds: 0, gender: "FEMALE" },
+      { name: "B", capacity: 6, extraBeds: 0, gender: "MALE" },
     ])
     expect(copied.capacity).toEqual({ FEMALE: 4, MALE: 6, total: 10, individualBeds: 0 })
   })
@@ -126,7 +144,7 @@ describe("copying rooms between terms (integration)", () => {
     ).toBe(204)
     const original = await rooms(source)
     expect(original.rooms.map((room) => room.name)).toEqual(["A", "B"])
-    expect(original.capacity).toEqual({ FEMALE: 4, MALE: 6, total: 10, individualBeds: 0 })
+    expect(original.capacity).toEqual({ FEMALE: 6, MALE: 6, total: 12, individualBeds: 0 })
     expect(first.id).not.toBe(original.rooms[0].id)
   })
 
@@ -164,7 +182,7 @@ describe("copying rooms between terms (integration)", () => {
     expect(replaced.capacity).toEqual({ FEMALE: 4, MALE: 6, total: 10, individualBeds: 0 })
   })
 
-  it("copies shared rooms between shared terms", async () => {
+  it("copies shared rooms with their extra beds on request", async () => {
     const other = await prisma.term.create({
       data: {
         organizationId,
@@ -177,16 +195,26 @@ describe("copying rooms between terms (integration)", () => {
         priceCzk: 1000,
       },
     })
-    await prisma.room.create({ data: { organizationId, termId: shared, name: "S", capacity: 3 } })
-    expect((await copy(other.id, shared, "ADD")).status).toBe(204)
+    await prisma.room.create({
+      data: { organizationId, termId: shared, name: "S", capacity: 3, extraBeds: 2 },
+    })
+    expect(
+      (
+        await call(other.id, "/rooms/copy", "POST", {
+          sourceTermId: shared,
+          strategy: "ADD",
+          includeExtraBeds: true,
+        })
+      ).status,
+    ).toBe(204)
     const copied = await rooms(other.id)
-    expect(copied.rooms.map(({ name, gender }) => ({ name, gender }))).toEqual([
-      { name: "S", gender: null },
-    ])
-    expect(copied.capacity.total).toBe(3)
+    expect(
+      copied.rooms.map(({ name, gender, extraBeds }) => ({ name, gender, extraBeds })),
+    ).toEqual([{ name: "S", gender: null, extraBeds: 2 }])
+    expect(copied.capacity.total).toBe(5)
   })
 
-  it("copies the extra beds of each room: the beds the dialog announces match the term after an add and a replace (#623)", async () => {
+  it("adds and replaces with the selected extra beds, preserving the source", async () => {
     const makeTerm = async (name: string, startsOn: string) =>
       (
         await prisma.term.create({
@@ -225,22 +253,12 @@ describe("copying rooms between terms (integration)", () => {
         { organizationId, termId: own, name: "Own", capacity: 3, extraBeds: 2, gender: "MALE" },
       ],
     })
-    // What the dialog computes from the API data: Σ capacity + extra beds of the source, `capacity.total` of the target.
-    const src = await rooms(withExtras)
-    const dialogSourceBeds = src.rooms.reduce(
-      (sum, room) => sum + room.capacity + room.extraBeds,
-      0,
-    )
-    expect(dialogSourceBeds).toBe(13)
-    expect(src.capacity.total).toBe(dialogSourceBeds)
-    const before = await rooms(own)
-    expect(before.capacity.total).toBe(5)
-    const dialogAdd = before.capacity.total + dialogSourceBeds
+    const copyWithExtras = (strategy: "ADD" | "REPLACE", includeExtraBeds: boolean) =>
+      call(own, "/rooms/copy", "POST", { sourceTermId: withExtras, strategy, includeExtraBeds })
 
-    expect((await copy(own, withExtras, "ADD")).status).toBe(204)
+    expect((await copyWithExtras("ADD", true)).status).toBe(204)
     const added = await rooms(own)
     expect(added.rooms.map((room) => room.name).sort()).toEqual(["Own", "X1", "X2"])
-    expect(added.capacity.total).toBe(dialogAdd)
     expect(added.capacity.total).toBe(18)
     // The copies carry the extra beds of their source rooms, the existing room keeps its own.
     expect(Object.fromEntries(added.rooms.map((room) => [room.name, room.extraBeds]))).toEqual({
@@ -249,16 +267,15 @@ describe("copying rooms between terms (integration)", () => {
       X2: 1,
     })
 
-    expect((await copy(own, withExtras, "REPLACE")).status).toBe(204)
+    expect((await copyWithExtras("REPLACE", true)).status).toBe(204)
     const replaced = await rooms(own)
     expect(replaced.rooms.map((room) => room.name)).toEqual(["X1", "X2"])
     expect(replaced.rooms.map((room) => room.extraBeds)).toEqual([2, 1])
-    expect(replaced.capacity.total).toBe(dialogSourceBeds)
-    // The copies are independent: the source keeps its extra beds, and changing a copy leaves the source alone.
-    const [copied] = replaced.rooms
-    expect(
-      (await call(own, `/rooms/${copied.id}/extra-beds`, "PATCH", { extraBeds: 0 })).status,
-    ).toBe(204)
+    expect(replaced.capacity.total).toBe(13)
+    expect((await copyWithExtras("REPLACE", false)).status).toBe(204)
+    const withoutExtras = await rooms(own)
+    expect(withoutExtras.rooms.map((room) => room.extraBeds)).toEqual([0, 0])
+    expect(withoutExtras.capacity.total).toBe(10)
     expect((await rooms(withExtras)).capacity.total).toBe(13)
   })
 })

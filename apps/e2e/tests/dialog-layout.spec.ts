@@ -225,11 +225,21 @@ for (const [index, width] of [360, 1280].entries()) {
   })
 
   test(`room copy preview fits, scrolls and replaces rooms at ${width} px`, async ({ page }) => {
-    // Use separate target terms and leave the common source term untouched.
+    // Use separate targets and set the source to the same capacity before each copy.
     await openEventSection(page, "Accommodation", width, 480, {
       account: MOUNTAIN_ORGANIZER,
       name: /Zimní kurz 2027/,
     })
+    await selectTerm(page, /Třetí týden/)
+    const extraBedAction = page.getByRole("button", {
+      name: /^(Add an extra bed|Edit extra beds \(2\)) – A$/,
+    })
+    await extraBedAction.click()
+    const extraBedsDialog = page.getByRole("dialog", { name: "Extra beds in the room" })
+    await extraBedsDialog.getByRole("spinbutton", { name: "Number of extra beds" }).fill("2")
+    await extraBedsDialog.getByRole("button", { name: "Save extra beds" }).click()
+    await expect(extraBedsDialog).toBeHidden()
+
     await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
     // Below lg the section's secondary actions are in the toolbar's „⋯“ menu (F6).
     const launch = async () => {
@@ -258,10 +268,25 @@ for (const [index, width] of [360, 1280].entries()) {
     await expectActionOrder(back, dialog.getByRole("button", { name: "Add 2 rooms" }), direction)
     await back.click()
     await preview.click()
+    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
+    await expect(extraBeds).not.toBeChecked()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 16")
+    await extraBeds.check()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 18 (extra beds: 2)")
     await dialog.getByRole("radio", { name: "Replace the existing rooms" }).click()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 10 (extra beds: 2)")
+    if (width === 360) {
+      await extraBeds.uncheck()
+      await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 8.")
+    }
     await dialog.getByRole("button", { name: "Replace rooms" }).click()
     await expect(dialog).toBeHidden()
     await expect(page.getByText("2 rooms copied", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("button", {
+        name: width === 360 ? "Add an extra bed – A" : "Edit extra beds (2) – A",
+      }),
+    ).toBeVisible()
   })
 
   test(`room proposal dialogs can edit, discard and save at ${width} px`, async ({ page }) => {

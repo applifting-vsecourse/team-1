@@ -108,6 +108,15 @@ export class RoomCopyRequestDto {
   })
   @IsIn(["ADD", "REPLACE"])
   strategy!: RoomCopyStrategy
+
+  @ApiProperty({
+    required: false,
+    default: false,
+    description: "Copy the source rooms' extra beds as well",
+  })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsBoolean()
+  includeExtraBeds?: boolean
 }
 
 export class RoomsBulkRequestDto {
