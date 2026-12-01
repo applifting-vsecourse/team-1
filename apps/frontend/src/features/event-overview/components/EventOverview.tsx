@@ -55,6 +55,7 @@ export function EventOverview({
   )
 }
 
+// Figma: Přehled s kartou Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-18612
 function AttentionCards({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const { data, isPending, error, refetch } = useQuery(attentionQueryOptions(eventId))

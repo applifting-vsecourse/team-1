@@ -45,7 +45,8 @@ function messageKey({ template, applicationChangeKind }: EmailDeliveryIssue) {
   return "applicationChange"
 }
 
-// Figma v2 #857: 28040:19384, 28040:19908, 28040:20125, 28040:20597.
+// Figma: Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-19384
+// Figma: Prázdný stav · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-20125
 export function EmailDeliveryIssuesPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const { data, isPending, error, refetch } = useQuery(emailDeliveryIssuesQueryOptions(eventId))
