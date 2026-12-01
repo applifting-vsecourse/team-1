@@ -78,7 +78,7 @@ export function NightlyOccupancyPanel({
           <div className="overflow-hidden rounded-lg border border-border-strong bg-card print:overflow-visible">
             <div
               aria-hidden
-              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] gap-4 bg-accent px-4 py-2 text-sm text-muted-foreground md:grid print:hidden"
+              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] gap-4 border-b border-border px-4 py-2 text-sm text-muted-foreground md:grid print:hidden"
             >
               <span>{t("nightlyOccupancy.night")}</span>
               <span>{t("nightlyOccupancy.occupied")}</span>

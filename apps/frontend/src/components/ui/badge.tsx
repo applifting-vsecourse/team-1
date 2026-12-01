@@ -22,6 +22,12 @@ const badgeVariants = cva(
         // A confirmed / done state is Tone=Positive.
         success: "bg-status-success-bg [&>svg]:text-status-success",
         warning: "bg-status-warning-bg [&>svg]:text-status-warning",
+        // Critical states that need action now (unpaid, overdue): a full red fill, not a tint.
+        critical:
+          "bg-status-critical text-status-critical-foreground [&>svg]:text-status-critical-foreground",
+        // Partly done and still owed (partly paid): a full amber fill with ink text.
+        attention:
+          "bg-status-attention text-status-attention-foreground [&>svg]:text-status-attention-foreground",
         info: "bg-status-info-bg [&>svg]:text-status-info",
         waitlist: "bg-status-waitlist-bg [&>svg]:text-status-waitlist",
         // A cancelled / closed state: the disabled surface, ink text.
