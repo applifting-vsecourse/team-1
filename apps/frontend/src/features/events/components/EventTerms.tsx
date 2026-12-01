@@ -11,6 +11,7 @@ import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,7 @@ type CancelResult = { term: EventTerm; cancelledApplications: number }
 // Figma v2: #735 Duplikace · menu ⋯ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-5539 (mobile 27828-5860).
 // Figma v2: #735 Hromadná cena · výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7211 (mobile 27828-7577).
 // Figma v2: #735 Hromadná cena · uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-8669 (mobile 27828-8991).
+// The approved 360 px frames keep both add actions visible in the toolbar.
 export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const event = useQuery(eventQueryOptions(eventId))
@@ -112,23 +114,28 @@ export function EventTerms({ eventId }: { eventId: string }) {
           {t("terms.batch.total", { count: terms.data.length })}
         </p>
         {!isSelecting ? (
-          <div className="grid grid-cols-2 gap-3 md:flex">
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => setDialog({ kind: "series" })}
-            >
-              <Plus aria-hidden />
-              {t("terms.batch.addSeries")}
-            </Button>
-            <Button
-              size="lg"
-              onClick={() => setDialog({ kind: "add" })}
-            >
-              <Plus aria-hidden />
-              {t("terms.add")}
-            </Button>
-          </div>
+          <SectionActions
+            className="gap-3 md:w-auto"
+            secondary={
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => setDialog({ kind: "series" })}
+              >
+                <Plus aria-hidden />
+                {t("terms.batch.addSeries")}
+              </Button>
+            }
+            primary={
+              <Button
+                size="lg"
+                onClick={() => setDialog({ kind: "add" })}
+              >
+                <Plus aria-hidden />
+                {t("terms.add")}
+              </Button>
+            }
+          />
         ) : null}
       </div>
       {isSelecting ? (

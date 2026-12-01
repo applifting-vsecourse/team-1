@@ -346,7 +346,6 @@ export function BatchTermDialog({
           ) : null}
           {hasPreview ? (
             <div className="flex flex-col gap-2 rounded-lg bg-muted p-3">
-              <p className="font-semibold">{t("terms.batch.total", { count })}</p>
               <ul className="flex flex-col gap-1 text-sm">
                 {Array.from({ length: Math.min(count, SERIES_PREVIEW_SIZE) }, (_, index) => {
                   const dates = shiftPeriod(period, index * DAYS_PER_WEEK)
