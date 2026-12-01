@@ -48,6 +48,7 @@ import {
 import { skippedSubstitutes } from "@/modules/applications/domain/substitute-skips"
 import { FreedBed } from "@/modules/applications/domain/substitutes"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import {
   ExpiredWaitlistEntry,
   StatusChangeCommand,
@@ -62,6 +63,7 @@ import {
   waitlistKey,
   waitlistPositions,
 } from "@/modules/applications/domain/waitlist"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
@@ -154,7 +156,7 @@ export class TermStatusRepository {
   private async changeOptions(
     where: Prisma.ApplicationWhereInput,
     /** An organizer may put the application back into a term it was cancelled in (US-33). */
-    includeCancelled: boolean,
+    isOrganizer: boolean,
   ): Promise<ParticipantChangeOptions | null> {
     const application = await this.prisma.application.findFirst({
       where,
@@ -203,9 +205,11 @@ export class TermStatusRepository {
       application.terms.filter((row) => row.status === "CANCELLED").map((row) => row.termId),
     )
     const currentByTerm = new Map(application.terms.map((row) => [row.termId, row]))
+    const now = new Date()
+    const today = todayInPrague(now)
     const canChangeImmediately = participantChangeAllowed(
       application.event.cancellationStartsOn,
-      new Date(),
+      now,
     )
     const termsToEvaluate = application.event.terms.map((term) => ({
       termId: term.id,
@@ -217,7 +221,7 @@ export class TermStatusRepository {
     }))
     const policy = termChangeApprovalPolicy(
       application.event.evaluationMode,
-      includeCancelled || !canChangeImmediately,
+      isOrganizer || !canChangeImmediately,
       application.gender,
       termsToEvaluate,
     )
@@ -232,8 +236,9 @@ export class TermStatusRepository {
       terms: application.event.terms
         .filter(
           (term) =>
-            (includeCancelled || !cancelled.has(term.id)) &&
-            (active.has(term.id) || term._count.rooms > 0),
+            (isOrganizer || !cancelled.has(term.id)) &&
+            (active.has(term.id) ||
+              (term._count.rooms > 0 && termAcceptsSelection(term, today, isOrganizer))),
         )
         .map((term) => ({
           id: term.id,
@@ -247,6 +252,7 @@ export class TermStatusRepository {
             currentByTerm.get(term.id) ?? { status: "CANCELLED", priceCzk: 0 },
           ),
           selected: active.has(term.id),
+          canReplace: termAcceptsSelection(term, today, isOrganizer),
         })),
     }
   }
@@ -301,12 +307,18 @@ export class TermStatusRepository {
       },
       select: {
         id: true,
+        startsOn: true,
+        endsOn: true,
         priceCzk: true,
         rooms: { select: ROOM_CAPACITY_SELECT },
       },
     })
     if (offered.length !== addedIds.length || offered.some((term) => term.rooms.length === 0)) {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    }
+    const today = todayInPrague(new Date())
+    if (offered.some((term) => !termAcceptsSelection(term, today, true))) {
+      throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
     }
     const confirmed = await this.prisma.applicationTerm.findMany({
       where: { organizationId, termId: { in: addedIds }, status: "CONFIRMED" },
@@ -469,7 +481,10 @@ export class TermStatusRepository {
 
       const current = await tx.applicationTerm.findMany({
         where: { applicationId, organizationId: application.organizationId },
-        include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
+        include: {
+          term: { select: { startsOn: true, endsOn: true } },
+          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        },
       })
       const active = current.filter((row) => row.status !== "CANCELLED")
       const activeIds = new Set(active.map((row) => row.termId))
@@ -534,6 +549,22 @@ export class TermStatusRepository {
         (!organizer && addedIds.some((id) => current.some((row) => row.termId === id)))
       ) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+
+      const today = todayInPrague(new Date())
+      const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
+      const replacesStartedTerm =
+        !usesOrganizerDeadline &&
+        addedIds.length > 0 &&
+        removed.some(({ term }) => !termAcceptsSelection(term, today, false))
+      if (
+        replacesStartedTerm ||
+        offered.some((term) => !termAcceptsSelection(term, today, usesOrganizerDeadline))
+      ) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          usesOrganizerDeadline ? "TERM_ENDED" : "TERM_STARTED",
+        )
       }
 
       let hasNewConfirmation = false
