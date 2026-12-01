@@ -29,12 +29,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatDate, formatTime } from "@/lib/date"
-import { termLine } from "@/lib/term-label"
+import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
 
+import { KitchenDailyMeals } from "./KitchenDailyMeals"
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
 
 /** Keep all the kitchen's notes for the same application together, also for namesakes. */
@@ -47,18 +47,13 @@ function participantNotes(term: KitchenTerm) {
       lastName: string
       allergies?: string
       specialRequest?: string
-      lateArrival?: string | null
-      earlyDeparture?: string | null
     }
   >()
-  for (const entry of [...term.allergies, ...term.specialRequests, ...term.stays]) {
+  for (const entry of [...term.allergies, ...term.specialRequests]) {
     people.set(entry.applicationId, { ...people.get(entry.applicationId), ...entry })
   }
   return Array.from(people.values())
 }
-
-/** `13. 7. 2027 10:30` — the wall time as the participant entered it. */
-const when = (wall: string) => `${formatDate(wall)} ${formatTime(wall)}`
 
 /** A small table inside a section: the header row names the columns, the cells wrap on a phone. */
 function KitchenTable({
@@ -166,12 +161,6 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
                 <TableCell className="space-y-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {person.allergies && <p>{person.allergies}</p>}
                   {person.specialRequest && <p>{person.specialRequest}</p>}
-                  {person.lateArrival && (
-                    <p>{t("kitchen.arrival", { when: when(person.lateArrival) })}</p>
-                  )}
-                  {person.earlyDeparture && (
-                    <p>{t("kitchen.departure", { when: when(person.earlyDeparture) })}</p>
-                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -182,7 +171,7 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   )
 }
 
-export function KitchenSummary({ eventId }: { eventId: string }) {
+export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
   const { t } = useTranslation("meals")
   const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
@@ -262,6 +251,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
             term && view === "summary" ? (
               <Button
                 size="lg"
+                variant="outline"
                 onClick={() => window.print()}
               >
                 {t("kitchen.print")}
@@ -272,7 +262,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
       </div>
       {term ? (
         <>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
             <Select
               value={term.termId}
               onValueChange={setTermId}
@@ -284,33 +274,39 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
                     key={entry.termId}
                     value={entry.termId}
                   >
-                    {termLine(entry)}
+                    {termDatesLine(entry)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {view === "summary" ? (
-              <Select
-                value={grouping}
-                onValueChange={(next) => {
-                  if (next === "participant" || next === "category") setGrouping(next)
-                }}
-              >
-                <ToolbarSelectTrigger
-                  label={t("kitchen.groupBy")}
-                  className="print:hidden"
-                />
-                <SelectContent>
-                  <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
-                  <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
-                </SelectContent>
-              </Select>
-            ) : null}
           </div>
-          {/* F9: the count heads the cards like the count in Přihlášky, not a card of its own. */}
-          <h2 className="text-lg font-semibold tabular-nums">
-            {t("kitchen.confirmed", { count: term.total })}
-          </h2>
+          <KitchenDailyMeals
+            term={term}
+            eventName={eventName}
+            className={view === "edit" ? "hidden print:block" : undefined}
+          />
+          {view === "edit" && (
+            <h2 className="text-lg font-semibold tabular-nums print:hidden">
+              {t("kitchen.confirmed", { count: term.total })}
+            </h2>
+          )}
+          {view === "summary" ? (
+            <Select
+              value={grouping}
+              onValueChange={(next) => {
+                if (next === "participant" || next === "category") setGrouping(next)
+              }}
+            >
+              <ToolbarSelectTrigger
+                label={t("kitchen.groupBy")}
+                className="print:hidden"
+              />
+              <SelectContent>
+                <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
+                <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : null}
           <CardGrid
             className={cn(
               "items-stretch print:flex print:flex-col",
@@ -388,35 +384,6 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.specialRequest}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </KitchenTable>
-                  </KitchenSection>
-                ) : null}
-                {term.stays.length > 0 ? (
-                  // Figma (Design system v2): US-143 Organizátor · Souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256)
-                  <KitchenSection
-                    title={t("kitchen.staysTitle")}
-                    count={term.stays.length}
-                  >
-                    <KitchenTable
-                      head={[
-                        t("kitchen.nameColumn"),
-                        t("kitchen.arrivalColumn"),
-                        t("kitchen.departureColumn"),
-                      ]}
-                    >
-                      {term.stays.map((entry) => (
-                        <TableRow key={entry.applicationId}>
-                          <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.firstName} {entry.lastName}
-                          </TableCell>
-                          <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.lateArrival ? when(entry.lateArrival) : "–"}
-                          </TableCell>
-                          <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.earlyDeparture ? when(entry.earlyDeparture) : "–"}
                           </TableCell>
                         </TableRow>
                       ))}

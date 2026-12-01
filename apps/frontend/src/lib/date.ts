@@ -83,6 +83,14 @@ export function formatWeekdayDate(date: DateInput, language: Language = currentL
   return label.charAt(0).toLocaleUpperCase(INTL_LOCALES[language]) + label.slice(1)
 }
 
+/** The weekday beside a date tile, cs: `So`, en: `Sat`. */
+export function formatWeekday(date: DateInput, language: Language = currentLanguage()) {
+  const label = new Intl.DateTimeFormat(INTL_LOCALES[language], { weekday: "short" }).format(
+    toDate(date),
+  )
+  return label.charAt(0).toLocaleUpperCase(INTL_LOCALES[language]) + label.slice(1)
+}
+
 /** The short month of a date tile — cs: `čvc`, en: `Jul`. */
 export function formatMonthShort(date: DateInput, language: Language = currentLanguage()) {
   return monthName(asDate(date), "short", language)

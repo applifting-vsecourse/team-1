@@ -142,7 +142,7 @@ describe("kitchenSummary", () => {
     expect(summary).toMatchObject({ total: 4, regular: 3 })
   })
 
-  it("lists participants with a later arrival or earlier departure by name, without counting them", () => {
+  it("lists participants with a later arrival or earlier departure by name without changing the term headcount", () => {
     const [summary] = kitchenSummary(
       [
         term([
@@ -169,8 +169,47 @@ describe("kitchenSummary", () => {
     ])
   })
 
+  it("counts every meal between inclusive Prague wall-time boundaries", () => {
+    const [summary] = kitchenSummary(
+      [
+        {
+          ...term([
+            person({}),
+            person({ lateArrival: "2027-10-30T12:01", earlyDeparture: "2027-10-31T12:00" }),
+            person({ lateArrival: "2027-10-31T08:00", earlyDeparture: "2027-10-31T17:59" }),
+            person({ lateArrival: "2027-10-31T18:00" }),
+            person({ earlyDeparture: "2027-10-30T18:00" }),
+          ]),
+          startsOn: new Date("2027-10-30"),
+          endsOn: new Date("2027-11-01"),
+        },
+      ],
+      [],
+    )
+    expect(summary!.dailyMeals).toEqual([
+      { date: "2027-10-30", breakfast: 0, lunch: 2, dinner: 3 },
+      { date: "2027-10-31", breakfast: 3, lunch: 3, dinner: 2 },
+      { date: "2027-11-01", breakfast: 2, lunch: 2, dinner: 0 },
+    ])
+  })
+
+  it("counts only lunch for a single day with no explicit stay boundaries", () => {
+    const [summary] = kitchenSummary(
+      [{ ...term([person({})]), endsOn: new Date("2027-07-12") }],
+      [],
+    )
+    expect(summary!.dailyMeals).toEqual([{ date: "2027-07-12", breakfast: 0, lunch: 1, dinner: 0 }])
+  })
+
   it("is empty for a term without confirmed participants", () => {
     const [summary] = kitchenSummary([term([])], [veg])
+    expect(summary!.dailyMeals).toHaveLength(8)
+    expect(summary!.dailyMeals[7]).toEqual({
+      date: "2027-07-19",
+      breakfast: 0,
+      lunch: 0,
+      dinner: 0,
+    })
     expect(summary).toMatchObject({
       total: 0,
       regular: 0,

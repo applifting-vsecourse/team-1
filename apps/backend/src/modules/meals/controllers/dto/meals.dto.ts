@@ -126,11 +126,19 @@ class KitchenStayDto {
   earlyDeparture!: string | null
 }
 
+class KitchenDailyMealsDto {
+  @ApiProperty({ example: "2027-07-13" }) date!: string
+  @ApiProperty() breakfast!: number
+  @ApiProperty() lunch!: number
+  @ApiProperty() dinner!: number
+}
+
 export class KitchenTermSummaryDto {
   @ApiProperty() termId!: string
   @ApiProperty({ type: String, nullable: true }) name!: string | null
   @ApiProperty() startsOn!: string
   @ApiProperty() endsOn!: string
+  @ApiProperty({ type: [KitchenDailyMealsDto] }) dailyMeals!: KitchenDailyMealsDto[]
   @ApiProperty() total!: number
   @ApiProperty({
     description:
