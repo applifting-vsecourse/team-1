@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { BedSingle, ChevronsDownUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
+import { BedSingle, ChevronsDownUp, ChevronsUpDown, Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -66,6 +66,18 @@ const VIEW_LABELS = {
   requests: "roomOverview.viewRequests",
   nightly: "roomOverview.viewNightly",
 } as const
+const MOBILE_TOOLBAR_QUERY = "(width < 64rem)"
+const assignmentMenuItemClassName = cn(sectionMenuItemClassName, "text-sm")
+
+function subscribeToMobileToolbar(onChange: () => void) {
+  const media = window.matchMedia?.(MOBILE_TOOLBAR_QUERY)
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+
+function isMobileToolbar() {
+  return window.matchMedia?.(MOBILE_TOOLBAR_QUERY).matches ?? false
+}
 
 /** What the page needs to know about every active term; the route reads it from the occupancy. */
 export type AccommodationTerm = {
@@ -87,7 +99,8 @@ export type AccommodationTerm = {
 // Figma (Design system): #530 Ikona přistýlky · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113154 (mobile 26064-114034)
 // Figma (Design system): #530 Ikona přistýlky · tooltip a fokus · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113550
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
-// Approved patterns (no frames): „Rozbalit / sbalit vše“ https://github.com/applifting-vsecourse/team-1/issues/698#issuecomment-7219622253 · paging https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
+// Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
+// Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
 export function RoomsPage({
   eventId,
@@ -111,6 +124,7 @@ export function RoomsPage({
 }) {
   const { t } = useTranslation("events")
   const client = useQueryClient()
+  const hasMobileToolbar = useSyncExternalStore(subscribeToMobileToolbar, isMobileToolbar)
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
@@ -198,16 +212,31 @@ export function RoomsPage({
       </SelectContent>
     </Select>
   )
-  // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
-  // A new view only has to be added to the tabs; it gets the print button without more work.
+  // The view switcher and its actions sit above the term selector.
   const canPrint = view !== "requests"
-  // F6: the room actions of Rozřazování belong in the section toolbar, not in the card header.
   const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
   const canCopyRooms = canEditRooms && terms.length > 1
   const isPrintDisabled = view !== "nightly" && roomIds.length === 0
+  const toggleBedsAction = canToggleBeds ? (
+    <Button
+      variant="outline"
+      size="lg"
+      aria-expanded={isAnyBedListOpen}
+      onClick={toggleAllBeds}
+    >
+      {view === "overview" &&
+        (isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />)}
+      {toggleAllBedsLabel}
+    </Button>
+  ) : undefined
   const viewBar = (
     <div className="flex flex-col gap-3 print:hidden">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div
+        className={cn(
+          "flex flex-col gap-3 lg:flex-row lg:items-center",
+          canEditRooms && "lg:flex-wrap",
+        )}
+      >
         <ViewToggleGroup
           isGrid
           aria-label={t("roomOverview.views")}
@@ -236,69 +265,62 @@ export function RoomsPage({
         {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
         {canPrint ? (
           <SectionActions
+            hasDesktopMenu={canEditRooms}
             primary={
               canEditRooms ? (
                 <Button
                   size="lg"
                   onClick={() => setEditor("new")}
                 >
+                  <Plus
+                    aria-hidden
+                    className="max-lg:hidden"
+                  />
                   {t("rooms.add")}
                 </Button>
               ) : undefined
             }
             menu={
-              <>
-                {canToggleBeds ? (
+              canEditRooms ? (
+                <>
+                  {canToggleBeds && hasMobileToolbar ? (
+                    <DropdownMenuItem
+                      className={assignmentMenuItemClassName}
+                      onSelect={toggleAllBeds}
+                    >
+                      {toggleAllBedsLabel}
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem
-                    className={sectionMenuItemClassName}
-                    onSelect={toggleAllBeds}
-                  >
-                    {toggleAllBedsLabel}
-                  </DropdownMenuItem>
-                ) : null}
-                {canPrint ? (
-                  <DropdownMenuItem
-                    className={sectionMenuItemClassName}
+                    className={assignmentMenuItemClassName}
                     disabled={isPrintDisabled}
                     onSelect={() => window.print()}
                   >
                     {t("roomOverview.print")}
                   </DropdownMenuItem>
-                ) : null}
-                {canCopyRooms ? (
+                  {canCopyRooms ? (
+                    <DropdownMenuItem
+                      className={assignmentMenuItemClassName}
+                      onSelect={() => setIsCopying(true)}
+                    >
+                      {t("rooms.copy.open")}
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem
-                    className={sectionMenuItemClassName}
-                    onSelect={() => setIsCopying(true)}
+                    className={assignmentMenuItemClassName}
+                    onSelect={() => setIsBulk(true)}
                   >
-                    {t("rooms.copy.open")}
+                    {t("rooms.bulk.open")}
                   </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  className={sectionMenuItemClassName}
-                  onSelect={() => setIsBulk(true)}
-                >
-                  {t("rooms.bulk.open")}
-                </DropdownMenuItem>
-              </>
+                </>
+              ) : undefined
             }
             secondary={
-              <>
-                {canToggleBeds ? (
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    aria-expanded={isAnyBedListOpen}
-                    onClick={toggleAllBeds}
-                  >
-                    {isAnyBedListOpen ? (
-                      <ChevronsDownUp aria-hidden />
-                    ) : (
-                      <ChevronsUpDown aria-hidden />
-                    )}
-                    {toggleAllBedsLabel}
-                  </Button>
-                ) : null}
-                {canPrint ? (
+              canEditRooms ? (
+                toggleBedsAction
+              ) : (
+                <>
+                  {toggleBedsAction}
                   <Button
                     variant="outline"
                     size="lg"
@@ -307,26 +329,8 @@ export function RoomsPage({
                   >
                     {t("roomOverview.print")}
                   </Button>
-                ) : null}
-                {canCopyRooms ? (
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setIsCopying(true)}
-                  >
-                    {t("rooms.copy.open")}
-                  </Button>
-                ) : null}
-                {canEditRooms ? (
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setIsBulk(true)}
-                  >
-                    {t("rooms.bulk.open")}
-                  </Button>
-                ) : null}
-              </>
+                </>
+              )
             }
           />
         ) : null}
