@@ -11,7 +11,7 @@ export function CopyStrategy({
   replace,
   value,
   onChange,
-  disabled,
+  disabled: isDisabled,
 }: {
   label: string
   add: string
@@ -27,7 +27,7 @@ export function CopyStrategy({
       className="gap-1"
       value={value}
       onValueChange={(next) => onChange(next === "REPLACE" ? "REPLACE" : "ADD")}
-      disabled={disabled}
+      disabled={isDisabled}
     >
       {(["ADD", "REPLACE"] as const).map((option) => (
         <div key={option} className="flex items-center gap-3">
