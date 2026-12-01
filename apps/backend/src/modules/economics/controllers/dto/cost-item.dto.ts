@@ -5,6 +5,7 @@ import {
   CostCalculation,
   CostOverview,
   MAX_COST_AMOUNT_CZK,
+  MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
@@ -43,6 +44,7 @@ export class CostItemRequestDto {
     type: Number,
     example: 8,
     minimum: 0,
+    maximum: MAX_COST_QUANTITY,
     description: "Whole number, required for PER_COUNT; ignored otherwise",
   })
   @Allow()

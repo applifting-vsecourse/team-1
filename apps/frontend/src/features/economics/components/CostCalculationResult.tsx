@@ -6,7 +6,7 @@ import { currentLanguage } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostCalculation } from "@/features/economics/api/costs"
-import { MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
+import { MAX_AMOUNT_CZK, MAX_QUANTITY, parseAmount } from "@/features/economics/lib/amount"
 
 const box = "block rounded-control bg-wash px-4 py-3 text-sm font-medium"
 
@@ -37,10 +37,11 @@ export function CostCalculationResult({
   const participantCount = useQuery(costOverviewQueryOptions(eventId, language)).data
     ?.participantCount
   const price = parseAmount(amount, language)
-  const count =
-    calculation === "PER_COUNT" ? parseAmount(quantity, language) : (participantCount ?? null)
+  const typed = parseAmount(quantity, language)
+  const quantityCount = typed !== null && typed <= MAX_QUANTITY ? typed : null
+  const count = calculation === "PER_COUNT" ? quantityCount : (participantCount ?? null)
   const total = price === null || price > MAX_AMOUNT_CZK || count === null ? null : price * count
-  const isShown = calculation !== "FIXED" && total !== null && Number.isSafeInteger(total)
+  const isShown = calculation !== "FIXED" && total !== null
 
   return (
     <>
@@ -48,7 +49,7 @@ export function CostCalculationResult({
         <output className={box}>
           {calculation === "PER_COUNT"
             ? `= ${formatCzk(total)}`
-            : t("dialog.participantsResult", { count: count!, amount: formatCzk(total) })}
+            : t("dialog.participantsResult", { participants: count, amount: formatCzk(total) })}
         </output>
       ) : null}
       {calculation === "PER_PARTICIPANT" ? (

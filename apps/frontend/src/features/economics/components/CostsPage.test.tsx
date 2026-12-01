@@ -669,7 +669,9 @@ describe("CostsPage · calculated items", () => {
     await user.click(await screen.findByRole("option", { name: "Transport" }))
     await user.type(dialog.getByLabelText("Price per participant (CZK) *"), "2090")
 
-    expect(plain(dialog.getByRole("status"))).toBe("× 96 confirmed participations = CZK 200,640")
+    expect(plain(dialog.getByRole("status"))).toBe(
+      "Confirmed participations: 96 · Plan: CZK 200,640",
+    )
     await user.click(dialog.getByRole("button", { name: "Add item" }))
 
     await waitFor(() =>
@@ -711,6 +713,15 @@ describe("CostsPage · calculated items", () => {
     }
     expect(dialog.getByText("Enter the amount in whole crowns, 0 or more.")).toBeInTheDocument()
     expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    expect(sent).toBeUndefined()
+
+    await user.clear(price)
+    await user.type(price, "0")
+    await user.clear(quantity)
+    await user.type(quantity, "1000001")
+    expect(dialog.queryByRole("status")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+    expect(await dialog.findByText("Enter a quantity of at most 1,000,000.")).toBeInTheDocument()
     expect(sent).toBeUndefined()
 
     await user.clear(price)
@@ -773,7 +784,7 @@ describe("CostsPage · calculated items", () => {
     await user.click(dialog.getByRole("radio", { name: "Cena × účastníci" }))
     await user.type(dialog.getByLabelText("Cena za účastníka (Kč) *"), "2090")
 
-    expect(plain(dialog.getByRole("status"))).toBe("× 96 potvrzených účastí = 200 640 Kč")
+    expect(plain(dialog.getByRole("status"))).toBe("Potvrzené účasti: 96 · Plán: 200 640 Kč")
     expect(
       dialog.getByText("Počítá potvrzené a archivované přihlášky v termínu ve všech termínech."),
     ).toBeInTheDocument()

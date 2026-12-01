@@ -19,6 +19,7 @@
   "COST_ITEM_CATEGORY_REQUIRED": "Vyberte kategorii.",
   "COST_ITEM_NAME_REQUIRED": "Vyplňte název.",
   "COST_ITEM_QUANTITY_INVALID": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
+  "COST_ITEM_QUANTITY_TOO_HIGH": "Zadejte počet nejvýše 1 000 000.",
   "EMAIL_DELIVERY_FAILED": "Ověřovací e-mail se nepodařilo odeslat. Zkuste to prosím později.",
   "EMAIL_TAKEN": "Tento e-mail už je obsazený.",
   "EMAIL_VERIFICATION_BYPASS_DISABLED": "Přeskočení ověření e-mailu tady není dostupné.",

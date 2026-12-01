@@ -48,7 +48,12 @@ import {
   type ListedCostItem,
 } from "@/features/economics/api/costs"
 import { CostCalculationResult } from "@/features/economics/components/CostCalculationResult"
-import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
+import {
+  groupAmount,
+  MAX_AMOUNT_CZK,
+  MAX_QUANTITY,
+  parseAmount,
+} from "@/features/economics/lib/amount"
 
 type Values = {
   name: string
@@ -102,7 +107,13 @@ export function CostItemDialog({
         t("dialog.amountTooHigh"),
       ),
       // A quantity left in a hidden field is not checked.
-      quantity: calculation === "PER_COUNT" ? wholeNumber(t("dialog.quantityInvalid")) : z.string(),
+      quantity:
+        calculation === "PER_COUNT"
+          ? wholeNumber(t("dialog.quantityInvalid")).refine(
+              (text) => (parseAmount(text, language) ?? 0) <= MAX_QUANTITY,
+              t("dialog.quantityTooHigh"),
+            )
+          : z.string(),
     })
   const form = useForm<Values>({
     resolver: (values, context, options) =>
@@ -184,7 +195,7 @@ export function CostItemDialog({
                         autoComplete="off"
                         maxLength={200}
                         placeholder={t("dialog.namePlaceholder")}
-                        className="h-12"
+                        className="h-11 py-0"
                       />
                     </FormControl>
                     <FormMessage />
@@ -206,7 +217,7 @@ export function CostItemDialog({
                         <SelectTrigger
                           ref={field.ref}
                           aria-required
-                          className="h-12 w-full"
+                          className="h-11 w-full py-0"
                         >
                           <SelectValue placeholder={t("dialog.categoryPlaceholder")} />
                         </SelectTrigger>
@@ -285,7 +296,7 @@ export function CostItemDialog({
                           autoComplete="off"
                           inputMode="numeric"
                           placeholder="0"
-                          className="h-12"
+                          className="h-11 py-0"
                         />
                       </FormControl>
                       <FormMessage />
@@ -309,7 +320,7 @@ export function CostItemDialog({
                             aria-required
                             autoComplete="off"
                             inputMode="numeric"
-                            className="h-12"
+                            className="h-11 py-0"
                           />
                         </FormControl>
                         <FormMessage />
@@ -329,15 +340,15 @@ export function CostItemDialog({
                 <AlertTitle>{mutation.error.message}</AlertTitle>
               </Alert>
             ) : null}
-            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
+            <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none">
               {/* First in the DOM: left on desktop, last on a phone. */}
               {onDelete ? (
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xl"
+                  size="lg"
                   // The frame's „danger“ red, the one of the „Smazat“ button.
-                  className="px-5 text-field-error sm:mr-auto"
+                  className="text-base font-semibold text-field-error sm:mr-auto"
                   disabled={isPending}
                   onClick={onDelete}
                 >
@@ -348,8 +359,8 @@ export function CostItemDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xl"
-                  className="px-5"
+                  size="lg"
+                  className="text-base font-semibold"
                   disabled={isPending}
                 >
                   {t("dialog.cancel")}
@@ -357,10 +368,10 @@ export function CostItemDialog({
               </DialogClose>
               <PendingButton
                 type="submit"
-                size="xl"
+                size="lg"
                 // The loading mark stands before „Přidávám…“; „Uložit“ keeps its label.
                 className={cn(
-                  "px-5",
+                  "text-base font-semibold",
                   isPending && !item && "flex-row-reverse text-sm font-medium sm:min-w-55",
                 )}
                 isPending={isPending}

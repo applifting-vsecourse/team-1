@@ -1,10 +1,23 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import {
   CostItem,
   CostItemInput,
   COUNTED_PARTICIPATION_STATUSES,
 } from "@/modules/economics/domain/cost-item"
 import { Injectable } from "@nestjs/common"
+
+const select = {
+  id: true,
+  categoryId: true,
+  name: true,
+  calculation: true,
+  amount: true,
+  quantity: true,
+} satisfies Prisma.CostItemSelect
+
+/** Says whether the event may have a new or changed item next to these other ones. */
+type Allows = (others: CostItem[]) => boolean
 
 @Injectable()
 export class CostItemsRepository {
@@ -13,14 +26,7 @@ export class CostItemsRepository {
   findByEvent(eventId: string, organizationId: string): Promise<CostItem[]> {
     return this.prisma.costItem.findMany({
       where: { eventId, organizationId },
-      select: {
-        id: true,
-        categoryId: true,
-        name: true,
-        calculation: true,
-        amount: true,
-        quantity: true,
-      },
+      select,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     })
   }
@@ -36,25 +42,52 @@ export class CostItemsRepository {
     })
   }
 
-  create(eventId: string, organizationId: string, item: CostItemInput): Promise<{ id: string }> {
-    return this.prisma.costItem.create({
-      data: { ...item, eventId, organizationId },
-      select: { id: true },
+  /** @returns null when the other items of the event do not allow it. */
+  create(
+    eventId: string,
+    organizationId: string,
+    item: CostItemInput,
+    allows: Allows,
+  ): Promise<{ id: string } | null> {
+    return this.locked(eventId, async (tx) => {
+      const others = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
+      if (!allows(others)) return null
+      return tx.costItem.create({
+        data: { ...item, eventId, organizationId },
+        select: { id: true },
+      })
     })
   }
 
-  /** @returns false when the event has no such item. */
-  async update(
+  /** @returns "MISSING" when the event has no such item, "REFUSED" when the others do not allow it. */
+  update(
     id: string,
     eventId: string,
     organizationId: string,
     item: CostItemInput,
-  ): Promise<boolean> {
-    const { count } = await this.prisma.costItem.updateMany({
-      where: { id, eventId, organizationId },
-      data: item,
+    allows: Allows,
+  ): Promise<"UPDATED" | "MISSING" | "REFUSED"> {
+    return this.locked(eventId, async (tx) => {
+      const items = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
+      if (!items.some((row) => row.id === id)) return "MISSING"
+      if (!allows(items.filter((row) => row.id !== id))) return "REFUSED"
+      const { count } = await tx.costItem.updateMany({
+        where: { id, eventId, organizationId },
+        data: item,
+      })
+      return count > 0 ? "UPDATED" : "MISSING"
     })
-    return count > 0
+  }
+
+  /** One write at a time per event, so two of them cannot pass the same check. */
+  private locked<T>(
+    eventId: string,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      return write(tx)
+    })
   }
 
   /** @returns false when the event has no such item. */

@@ -10,8 +10,11 @@ export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
 export const MAX_COST_NAME_LENGTH = 200
-// Technical only (the column is a 32-bit integer); a business limit is an open question (#817).
-const MAX_STORABLE_QUANTITY = 2_147_483_647
+// Technical limits that keep every amount an exact number, until the product manager sets the
+// business one (open question in #817): one item plans at most 10^14.
+export const MAX_COST_QUANTITY = 1_000_000
+/** The most participations the totals of an event must stay exact with. */
+const MAX_EXACT_PARTICIPATIONS = 1_000_000
 
 export type CostItem = {
   id: string
@@ -85,6 +88,17 @@ export const costOverview = (
   }
 }
 
+/**
+ * Whether the totals of an event with these items can be added up exactly, however many
+ * participations it gets (up to the technical maximum).
+ */
+export const hasExactTotals = (
+  items: Pick<CostItem, "calculation" | "amount" | "quantity">[],
+): boolean =>
+  Number.isSafeInteger(
+    items.reduce((total, item) => total + plannedAmount(item, MAX_EXACT_PARTICIPATIONS), 0),
+  )
+
 const isWholeNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0
 
@@ -110,9 +124,7 @@ export const checkCostItem = (input: {
   if (calculation === "PER_COUNT") {
     if (!isWholeNumber(input.quantity)) return { error: "COST_ITEM_QUANTITY_INVALID" }
     quantity = input.quantity
-    // Technical only: what cannot be stored or counted exactly.
-    if (quantity > MAX_STORABLE_QUANTITY || !Number.isSafeInteger(amount * quantity))
-      return { error: "VALIDATION_FAILED" }
+    if (quantity > MAX_COST_QUANTITY) return { error: "COST_ITEM_QUANTITY_TOO_HIGH" }
   }
   return { item: { name, categoryId, calculation, amount, quantity } }
 }

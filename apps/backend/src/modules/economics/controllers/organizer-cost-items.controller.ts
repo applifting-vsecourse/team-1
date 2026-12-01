@@ -25,7 +25,8 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 const INVALID_ITEM =
   "COST_ITEM_NAME_REQUIRED, COST_ITEM_CATEGORY_REQUIRED, COST_ITEM_AMOUNT_INVALID, " +
-  "COST_ITEM_AMOUNT_TOO_HIGH, COST_ITEM_QUANTITY_INVALID or VALIDATION_FAILED"
+  "COST_ITEM_AMOUNT_TOO_HIGH, COST_ITEM_QUANTITY_INVALID, " +
+  "COST_ITEM_QUANTITY_TOO_HIGH or VALIDATION_FAILED"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-items")

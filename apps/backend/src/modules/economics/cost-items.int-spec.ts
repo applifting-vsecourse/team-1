@@ -509,7 +509,7 @@ describe("planned cost items (integration)", () => {
       [{ calculation: "PER_COUNT", amount: 1 }, "COST_ITEM_QUANTITY_INVALID"],
       [{ calculation: "PER_COUNT", amount: 1, quantity: -1 }, "COST_ITEM_QUANTITY_INVALID"],
       [{ calculation: "PER_COUNT", amount: 1, quantity: 1.5 }, "COST_ITEM_QUANTITY_INVALID"],
-      [{ calculation: "PER_COUNT", amount: 1, quantity: 3_000_000_000 }, "VALIDATION_FAILED"],
+      [{ calculation: "PER_COUNT", amount: 1, quantity: 1_000_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
       [{ calculation: "PER_NIGHT", amount: 1 }, "VALIDATION_FAILED"],
       [{ amount: 1 }, "VALIDATION_FAILED"],
     ])("rejects a new and a changed item %j", async (invalid, code) => {
@@ -524,6 +524,34 @@ describe("planned cost items (integration)", () => {
         expect(await response.json()).toMatchObject({ code })
       }
       expect(await prisma.costItem.findMany()).toMatchObject([{ id, amount: 100 }])
+    })
+
+    it("refuses an item that would make the totals inexact and keeps the list readable", async () => {
+      const largest = {
+        calculation: "PER_COUNT",
+        amount: 100_000_000,
+        quantity: 1_000_000,
+      } as const
+      await prisma.costItem.createMany({
+        data: Array.from({ length: 90 }, () => ({
+          ...largest,
+          name: "Maximum",
+          categoryId: category.FOOD,
+          eventId: participationEventId,
+          organizationId,
+        })),
+      })
+      const small = await create({ calculation: "FIXED", amount: 1 })
+      const body = { name: "Strava", categoryId: category.FOOD, ...largest }
+
+      for (const response of [
+        await request(items(participationEventId), olga, body),
+        await change("PUT", `${items(participationEventId)}/${small}`, olga, body),
+      ]) {
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ code: "VALIDATION_FAILED" })
+      }
+      expect((await listed()).total.plan).toBe(9_000_000_000_000_001)
     })
   })
 
