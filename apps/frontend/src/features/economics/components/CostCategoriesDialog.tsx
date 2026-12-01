@@ -221,7 +221,8 @@ export function CostCategoriesDialog({
         )}
         {organizationName ? (
           <p className="text-xs font-medium text-muted-foreground">
-            {t("categories.scope", { organization: organizationName })}
+            {/* A name such as „z. s.“ brings the full stop of the sentence with it. */}
+            {t("categories.scope", { organization: organizationName.replace(/\.$/, "") })}
           </p>
         ) : null}
         <DialogFooter className="sm:*:flex-none">

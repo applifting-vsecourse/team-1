@@ -55,9 +55,11 @@ const done = () => Promise.resolve(new Response(null, { status: 204 }))
 
 /** The API of one event: `list` answers the categories, `change` every write. */
 function renderPage({
+  organizationName = "Alpine Collective",
   list = () => Promise.resolve(json([venue, food, other, insurance])),
   change = done,
 }: {
+  organizationName?: string
   list?: () => Promise<Response>
   change?: (request: Request) => Promise<Response>
 } = {}) {
@@ -79,7 +81,7 @@ function renderPage({
     >
       <CostsPage
         eventId="e1"
-        organizationName="Alpine Collective"
+        organizationName={organizationName}
       />
     </QueryClientProvider>,
   )
@@ -117,6 +119,15 @@ describe("cost categories dialog (US-823)", () => {
       dialog.getByText("Applies to all events of the organization Alpine Collective."),
     ).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Close"])
+  })
+
+  it("ends the sentence with one full stop after a name that has its own", async () => {
+    renderPage({ organizationName: "Summer Camp z. s." })
+    const { dialog } = await openCategories()
+
+    expect(
+      dialog.getByText("Applies to all events of the organization Summer Camp z. s."),
+    ).toBeInTheDocument()
   })
 
   it("opens from the „⋯“ menu of a phone and returns the focus there", async () => {
