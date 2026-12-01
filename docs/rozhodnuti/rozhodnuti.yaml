@@ -5759,3 +5759,86 @@ rozhodnuti:
   dokumentace: []
   meni:
   - D-278
+- id: D-281
+  nazev: Telefon náhradníka jako odkaz v seznamu i panelu a jeho účel
+  text: Seznam Náhradníci i panel Vhodní náhradníci zobrazují telefon jako odkaz `tel:`. Zásady zpracování osobních údajů uvádějí, že nepovinný telefon může organizátor použít k telefonickému kontaktu ohledně přihlášky.
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #245'
+    url: https://github.com/applifting-vsecourse/team-1/issues/245#issuecomment-7318829655
+  us:
+  - label: '#245'
+    url: https://github.com/applifting-vsecourse/team-1/issues/245
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/LEGAL.md
+    stav: hotovo
+    commit: d810bc29
+  poznamka: Doplňuje D-166.
+- id: D-282
+  nazev: Individuální pokoj při mixu režimů pokojů
+  text: 'Pro individuální pokoj platí D-194 i v termínu s různým režimem pokojů: není to další režim, jde nastavit jen u dámského nebo pánského pokoje, u společného se nenabízí a do kapacity se počítá podle obsazení.'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #601'
+    url: https://github.com/applifting-vsecourse/team-1/issues/601#issuecomment-7318830253
+  us:
+  - label: '#601'
+    url: https://github.com/applifting-vsecourse/team-1/issues/601
+  - label: '#505'
+    url: https://github.com/applifting-vsecourse/team-1/issues/505
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+- id: D-283
+  nazev: Plánované spuštění, když už začaly všechny termíny
+  text: 'Když v naplánovaný čas už začaly všechny termíny, bere se to jako nesplněné požadavky: přihlášky se spustí samy po přidání termínu, který nezačal, a do té doby jde čas změnit nebo zrušit.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #248'
+    url: https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7318830871
+  us:
+  - label: '#248'
+    url: https://github.com/applifting-vsecourse/team-1/issues/248
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    stav: hotovo
+    commit: d810bc29
+  poznamka: Doplňuje D-274 a D-137.
+- id: D-284
+  nazev: 'Důvod mimo katalog: započaté termíny mají přednost'
+  text: Když začaly všechny termíny, karta Veřejné údaje i u nezveřejněné akce ukazuje „Akce není v katalogu, protože všechny její termíny už začaly.“
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #916'
+    url: https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7318831514
+  us:
+  - label: '#916'
+    url: https://github.com/applifting-vsecourse/team-1/issues/916
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    stav: hotovo
+    commit: d810bc29
+  poznamka: Doplňuje D-271 a D-272.
