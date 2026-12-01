@@ -77,7 +77,9 @@
     "applicantRole": "Applicant",
     "applications": "Applications",
     "catalog": "Event catalog",
+    "closeEventSections": "Close event sections",
     "eventSections": "Event sections",
+    "eventSectionsTitle": "Event sections",
     "events": "Events",
     "main": "Main navigation",
     "myApplications": "My applications",
@@ -135,6 +137,9 @@
     "organizers": "For organizers",
     "signIn": "Sign in"
   },
+  "sectionActions": {
+    "more": "More actions"
+  },
   "state": {
     "connectionRestored": "Your device is back online.",
     "loading": "Loading…",
@@ -181,5 +186,8 @@
     "light": "Light",
     "system": "System",
     "toggle": "Toggle theme"
+  },
+  "toolbarSelect": {
+    "all": "All"
   }
 }

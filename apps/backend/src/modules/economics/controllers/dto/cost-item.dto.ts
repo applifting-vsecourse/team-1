@@ -9,10 +9,10 @@ import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsOptional, IsString } from "class-validator"
 
 /**
- * The shape only; the rules are in `checkNewCostItem`, so every broken one answers
+ * The shape only; the rules are in `checkCostItem`, so every broken one answers
  * with its own error code.
  */
-export class CreateCostItemRequestDto {
+export class CostItemRequestDto {
   @ApiProperty({ example: "Pronájem areálu", description: "Required; trimmed" })
   @IsOptional()
   @IsString()
@@ -33,7 +33,7 @@ export class CreateCostItemRequestDto {
   amount?: number
 }
 
-export class CreatedCostItemResponseDto {
+export class CostItemIdResponseDto {
   @ApiProperty()
   id!: string
 }

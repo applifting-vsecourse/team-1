@@ -1,6 +1,5 @@
-import { createFileRoute, Outlet, useMatchRoute } from "@tanstack/react-router"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
 
-import { ROUTES } from "@/app/routes"
 import { ErrorPage } from "@/components/pages/ErrorPage"
 import { HTTPError } from "@/lib/api-client"
 import { ForbiddenError } from "@/lib/errors"
@@ -33,13 +32,12 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId")({
 function EventLayout() {
   const { eventId } = Route.useParams()
 
-  const matchRoute = useMatchRoute()
-  const hasMealHeader = matchRoute({ to: ROUTES.organizer.eventMealOptions, params: { eventId } })
-
   return (
-    <>
-      {hasMealHeader ? null : <EventHeader eventId={eventId} />}
+    // `contents` keeps the shell's spacing; the group lets the header hide its back link when the
+    // sub-page has its own (one way back per screen).
+    <div className="group/event contents">
+      <EventHeader eventId={eventId} />
       <Outlet />
-    </>
+    </div>
   )
 }

@@ -90,6 +90,12 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         path: `${e}/cost-items`,
         body: { name: "X", categoryId: "unknown", amount: 1 },
       },
+      {
+        method: "PUT",
+        path: `${e}/cost-items/unknown`,
+        body: { name: "X", categoryId: "unknown", amount: 1 },
+      },
+      { method: "DELETE", path: `${e}/cost-items/unknown` },
       // transport
       { method: "GET", path: `${e}/transport` },
       {
