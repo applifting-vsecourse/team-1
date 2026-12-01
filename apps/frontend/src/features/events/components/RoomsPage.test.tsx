@@ -597,7 +597,7 @@ describe("accommodation by term", () => {
     await user.click(await within(dialog).findByRole("button", { name: "Add 1 room" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
-      json: { sourceTermId: "t3", strategy: "ADD" },
+      json: { sourceTermId: "t3", strategy: "ADD", includeExtraBeds: false },
     })
     expect(success).toHaveBeenCalledWith("1 room copied")
     byTerm.t1 = original
