@@ -169,6 +169,18 @@ describe("cost categories (integration)", () => {
       expect((await names("en"))[0]).toBe("Venue")
     })
 
+    it("does not restore a default name whose other language another category took", async () => {
+      const venue = await idOf("Prostory")
+      expect((await rename(venue, "Chata")).status).toBe(200)
+      expect((await add("Venue")).status).toBe(201)
+
+      const restored = await rename(venue, "Prostory")
+
+      expect((await refusal(restored, 409)).code).toBe("COST_CATEGORY_NAME_TAKEN")
+      expect((await names("en")).filter((name) => name === "Venue")).toHaveLength(1)
+      expect((await names())[0]).toBe("Chata")
+    })
+
     it("refuses an empty, a too long and a taken name", async () => {
       for (const name of ["", "   ", undefined])
         expect((await refusal(await add(name), 400)).code).toBe("COST_CATEGORY_NAME_REQUIRED")

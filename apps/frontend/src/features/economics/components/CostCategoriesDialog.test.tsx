@@ -135,7 +135,8 @@ describe("cost categories dialog (US-823)", () => {
     const user = userEvent.setup()
 
     const more = await screen.findByRole("button", { name: "More actions" })
-    expect(more).toHaveClass("md:hidden")
+    expect(more).toHaveClass("lg:hidden")
+    expect(screen.getByRole("button", { name: "Manage categories" })).toHaveClass("max-lg:hidden")
     await user.click(more)
     await user.click(await screen.findByRole("menuitem", { name: "Manage categories" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))

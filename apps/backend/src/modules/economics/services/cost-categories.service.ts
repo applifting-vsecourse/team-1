@@ -33,7 +33,7 @@ export class CostCategoriesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const name = this.requiredName(input)
     return this.repository.create(organizationId, name, (categories) => {
-      this.assertNameFree(name, categories)
+      this.assertNameFree({ name, defaultKey: null }, categories)
     })
   }
 
@@ -48,13 +48,16 @@ export class CostCategoriesService {
     await this.repository.rename(id, organizationId, (categories) => {
       const category = this.changeable(id, categories)
       const name = this.requiredName(input)
-      // The name it already has is no clash, even one another category got before this rule.
-      if (name !== costCategoryName(category, locale))
+      const stored = renamedCostCategory(category, name, locale)
+      // An unchanged name is no clash, even one another category got before this rule.
+      if (stored !== category.name) {
+        // What gets stored decides the names: a restored default one brings back both of them.
         this.assertNameFree(
-          name,
+          { ...category, name: stored },
           categories.filter((other) => other.id !== id),
         )
-      return renamedCostCategory(category, name, locale)
+      }
+      return stored
     })
     return { id }
   }
@@ -90,8 +93,11 @@ export class CostCategoriesService {
     return name
   }
 
-  private assertNameFree(name: string, categories: CostCategory[]): void {
-    if (isCostCategoryNameTaken(name, categories))
+  private assertNameFree(
+    category: Pick<CostCategory, "name" | "defaultKey">,
+    others: CostCategory[],
+  ): void {
+    if (isCostCategoryNameTaken(category, others))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_NAME_TAKEN")
   }
 }

@@ -46,14 +46,18 @@ export const isFixedCostCategory = ({ defaultKey }: Pick<CostCategory, "defaultK
 
 const comparable = (name: string): string => name.trim().normalize("NFC").toLocaleLowerCase("cs")
 
-/**
- * Whether one of the categories is shown under this name. A default one is shown differently in
- * each language, so both count: no reader may see the same name twice.
- */
-export const isCostCategoryNameTaken = (name: string, categories: CostCategory[]): boolean =>
-  categories.some((category) =>
-    LOCALES.some((locale) => comparable(costCategoryName(category, locale)) === comparable(name)),
-  )
+/** Every name a category is shown under: a default one differs by language. */
+const shownNames = (category: Pick<CostCategory, "name" | "defaultKey">): string[] =>
+  LOCALES.map((locale) => comparable(costCategoryName(category, locale)))
+
+/** Whether the category would share a shown name with another one, in either language. */
+export const isCostCategoryNameTaken = (
+  category: Pick<CostCategory, "name" | "defaultKey">,
+  others: CostCategory[],
+): boolean => {
+  const names = shownNames(category)
+  return others.some((other) => shownNames(other).some((name) => names.includes(name)))
+}
 
 /**
  * The name to store after a rename by somebody reading `locale`. A name left as it was changes

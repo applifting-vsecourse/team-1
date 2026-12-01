@@ -105,7 +105,7 @@ export function CostsPage({
                     data-cost-categories
                     variant="outline"
                     size="icon-lg"
-                    className="md:hidden"
+                    className="lg:hidden"
                     aria-label={t("sectionActions.more", { ns: "common" })}
                   >
                     <Ellipsis aria-hidden />
@@ -177,7 +177,7 @@ export function CostsPage({
             <Button
               data-cost-categories
               variant="ghost"
-              className="h-9 px-3 font-semibold max-md:hidden"
+              className="h-9 px-3 font-semibold max-lg:hidden"
               onClick={manageCategories}
             >
               {t("categories.manage")}

@@ -48,13 +48,21 @@ describe("rules of the organization's categories (US-823)", () => {
   })
 
   it("take a name regardless of case, spaces around it and the language of a default one", () => {
+    const own = (name: string) => ({ name, defaultKey: null })
     for (const name of ["pojištění", " POJIŠTĚNÍ ", "Pojištění".normalize("NFD")])
-      expect(isCostCategoryNameTaken(name, [insurance])).toBe(true)
-    expect(isCostCategoryNameTaken("Prostory", [venue])).toBe(true)
-    expect(isCostCategoryNameTaken("venue", [venue])).toBe(true)
-    expect(isCostCategoryNameTaken("Pojistění", [venue, insurance])).toBe(false)
+      expect(isCostCategoryNameTaken(own(name), [insurance])).toBe(true)
+    expect(isCostCategoryNameTaken(own("Prostory"), [venue])).toBe(true)
+    expect(isCostCategoryNameTaken(own("venue"), [venue])).toBe(true)
+    expect(isCostCategoryNameTaken(own("Pojistění"), [venue, insurance])).toBe(false)
     // A renamed default one frees the names it started with.
-    expect(isCostCategoryNameTaken("Prostory", [{ ...venue, name: "Chata" }])).toBe(false)
+    expect(isCostCategoryNameTaken(own("Prostory"), [{ ...venue, name: "Chata" }])).toBe(false)
+  })
+
+  it("count both names of a default category that follows the language again", () => {
+    const venueInEnglish: CostCategory = { ...insurance, name: "Venue" }
+
+    expect(isCostCategoryNameTaken(venue, [venueInEnglish])).toBe(true)
+    expect(isCostCategoryNameTaken(venue, [insurance])).toBe(false)
   })
 
   it("store a name of its own, and follow the language again for the default one", () => {
