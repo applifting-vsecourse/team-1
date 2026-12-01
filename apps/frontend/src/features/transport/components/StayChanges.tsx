@@ -71,7 +71,7 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
     >
       <div className="hidden lg:block">
         <Table className="table-fixed">
-          <TableHeader className="bg-wash [&_th]:text-muted-foreground">
+          <TableHeader>
             <TableRow>
               <TableHead className="w-[19%] ps-4">{t("stay.dateAndTime")}</TableHead>
               <TableHead className="w-[25%]">{t("stay.name")}</TableHead>
