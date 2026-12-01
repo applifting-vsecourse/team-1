@@ -231,7 +231,7 @@ export function ProgramBlockDialog({
                           hasSuggestions={!defaultTimes}
                           onChange={(time) => {
                             field.onChange(time)
-                            if (form.getValues("endTime") <= time) {
+                            if (TIME.test(time) && form.getValues("endTime") <= time) {
                               form.setValue("endTime", hourAfter(time))
                             }
                           }}

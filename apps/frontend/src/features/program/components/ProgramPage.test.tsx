@@ -168,8 +168,14 @@ describe("ProgramPage", () => {
     fireEvent.pointerUp(grid, mouse(176))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
-    expect(dialog.getByLabelText(/^From/)).toHaveValue("09:00")
-    expect(dialog.getByLabelText(/^To/)).toHaveValue("10:30")
+    const start = dialog.getByRole("textbox", { name: /^From/ })
+    const end = dialog.getByRole("textbox", { name: /^To/ })
+    expect(start).toHaveValue("09:00")
+    expect(end).toHaveValue("10:30")
+    fireEvent.change(start, { target: { value: "23:" } })
+    expect(end).toHaveValue("10:30")
+    fireEvent.change(start, { target: { value: "11:00" } })
+    expect(end).toHaveValue("12:00")
   })
 
   it("ignores clicks and cancels the drag on Escape or release outside the calendar", async () => {

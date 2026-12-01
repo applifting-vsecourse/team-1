@@ -22,14 +22,15 @@ export function TimeSelect({
   "onChange" | "value"
 >) {
   const { t } = useTranslation("common")
+  // The range dialog displays editable 24-hour times regardless of the native time input locale.
   const field = (
     <Input
       {...props}
-      type="time"
-      step={60}
+      type={hasSuggestions ? "time" : "text"}
+      step={hasSuggestions ? 60 : undefined}
       className={cn(
-        "tabular-nums [&::-webkit-calendar-picker-indicator]:hidden",
-        hasSuggestions && "pr-12",
+        "tabular-nums",
+        hasSuggestions && "pr-12 [&::-webkit-calendar-picker-indicator]:hidden",
       )}
       value={value}
       onChange={(event) => onChange(event.target.value)}
