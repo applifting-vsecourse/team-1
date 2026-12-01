@@ -58,7 +58,7 @@ describe("switching between the two sign-ins", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Organizer sign-in" }),
     ).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Create an organizer account" })).toHaveAttribute(
       "href",
       "/organizer/register",
     )
