@@ -53,6 +53,8 @@ export class BulkDecisionService {
           actorId: user.id,
           isOverCapacityConfirmed: false,
           isEmailQueued: true,
+          // Somebody may have decided the application meanwhile: that decision stays.
+          expectedFrom: "TO_EVALUATE",
         })
         result.changed.push(applicationId)
       } catch (error) {

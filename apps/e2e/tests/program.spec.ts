@@ -82,6 +82,13 @@ test("organizer moves a short block into an overlap and the participant can read
 
   await page.setViewportSize({ width: 1280, height: 800 })
   const move = page.getByRole("button", { name: `Move block ${brief}` })
+  await expect(move).toBeVisible()
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  const calendarOverflow = await calendar.evaluate(
+    (element) => element.scrollWidth - element.clientWidth,
+  )
+  expect(calendarOverflow).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
   await move.press("Space")
   await move.press("ArrowDown")
   await expect(page.getByText("09:40–09:45", { exact: true })).toBeVisible()
