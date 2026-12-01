@@ -56,10 +56,12 @@ const done = () => Promise.resolve(new Response(null, { status: 204 }))
 /** The API of one event: `list` answers the categories, `change` every write. */
 function renderPage({
   organizationName = "Alpine Collective",
+  costs = overview,
   list = () => Promise.resolve(json([venue, food, other, insurance])),
   change = done,
 }: {
   organizationName?: string
+  costs?: unknown
   list?: () => Promise<Response>
   change?: (request: Request) => Promise<Response>
 } = {}) {
@@ -73,7 +75,7 @@ function renderPage({
       return change(request)
     }
     reads.push(path)
-    return path === "cost-categories" ? list() : json(overview)
+    return path === "cost-categories" ? list() : json(costs)
   })
   render(
     <QueryClientProvider
@@ -128,6 +130,24 @@ describe("cost categories dialog (US-823)", () => {
     expect(
       dialog.getByText("Applies to all events of the organization Summer Camp z. s."),
     ).toBeInTheDocument()
+  })
+
+  it("is offered also above an empty list, and returns the focus there", async () => {
+    renderPage({
+      costs: { ...overview, itemCount: 0, categories: [], total: { plan: 0, forecast: 0 } },
+    })
+    await screen.findByRole("heading", { name: "No costs yet" })
+
+    expect(screen.getByRole("button", { name: "More actions" })).toHaveClass("lg:hidden")
+    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
+    const manage = screen.getByRole("button", { name: "Manage categories" })
+    expect(manage.parentElement).toHaveClass("max-lg:hidden")
+
+    const { user, dialog } = await openCategories()
+    await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 
   it("opens from the „⋯“ menu of a phone and returns the focus there", async () => {

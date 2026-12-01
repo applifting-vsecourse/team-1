@@ -73,6 +73,18 @@ export function CostsPage({
     }
   }
 
+  // Above the list, also an empty one; below `lg` it is in the „⋯“ menu.
+  const categoriesButton = (
+    <Button
+      data-cost-categories
+      variant="ghost"
+      className="ml-auto h-9 px-3 font-semibold max-lg:hidden"
+      onClick={manageCategories}
+    >
+      {t("categories.manage")}
+    </Button>
+  )
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
@@ -87,16 +99,19 @@ export function CostsPage({
         >
           <ViewToggleGroupItem value="costs">{t("views.costs")}</ViewToggleGroupItem>
         </ViewToggleGroup>
-        {isEmpty || hasFailed ? null : (
-          <div className="flex gap-2">
-            <Button
-              data-cost-add
-              size="lg"
-              className="text-base font-semibold max-md:flex-1"
-              onClick={open}
-            >
-              {t("add")}
-            </Button>
+        {hasFailed ? null : (
+          <div className="flex justify-end gap-2">
+            {/* The empty state has the add button of its own. */}
+            {isEmpty ? null : (
+              <Button
+                data-cost-add
+                size="lg"
+                className="text-base font-semibold max-md:flex-1"
+                onClick={open}
+              >
+                {t("add")}
+              </Button>
+            )}
             {/* Not modal: the dialog it opens would be left without pointer events. */}
             {overview ? (
               <DropdownMenu modal={false}>
@@ -152,36 +167,32 @@ export function CostsPage({
       {hasFailed ? null : !overview ? (
         <ListSkeleton label={t("loading")} />
       ) : isEmpty ? (
-        <EmptyState
-          title={t("empty.title")}
-          message={t("empty.message")}
-          action={
-            <Button
-              data-cost-add
-              size="lg"
-              className="h-12 w-full"
-              onClick={open}
-            >
-              {t("add")}
-            </Button>
-          }
-          // The section and the component each have their inset (24 px; vertically 64 / 32 + 24).
-          className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
-        />
+        <>
+          <div className="flex max-lg:hidden">{categoriesButton}</div>
+          <EmptyState
+            title={t("empty.title")}
+            message={t("empty.message")}
+            action={
+              <Button
+                data-cost-add
+                size="lg"
+                className="h-12 w-full"
+                onClick={open}
+              >
+                {t("add")}
+              </Button>
+            }
+            // The section and the component each have their inset (24 px; vertically 64 / 32 + 24).
+            className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
+          />
+        </>
       ) : (
         <>
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {t("itemCount", { total: overview.itemCount })}
             </p>
-            <Button
-              data-cost-categories
-              variant="ghost"
-              className="h-9 px-3 font-semibold max-lg:hidden"
-              onClick={manageCategories}
-            >
-              {t("categories.manage")}
-            </Button>
+            {categoriesButton}
           </div>
           <CostList
             overview={overview}

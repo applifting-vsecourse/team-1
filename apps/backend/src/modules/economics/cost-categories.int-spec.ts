@@ -64,20 +64,6 @@ describe("cost categories (integration)", () => {
     expect(await categoriesOf(second.id, olga)).toEqual(categories)
   })
 
-  it("lists categories of the organization's own after the defaults, as written", async () => {
-    const [event] = await eventsOf("organizator@example.com")
-    const { organizationId } = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
-    await prisma.costCategory.createMany({
-      data: [
-        { organizationId, name: "Pojištění", position: 6 },
-        { organizationId, name: "Dárky", position: 7 },
-      ],
-    })
-
-    const categories = await categoriesOf(event.id, olga, "en")
-    expect(categories.map((category) => category.name)).toEqual([...ENGLISH, "Pojištění", "Dárky"])
-  })
-
   it("does not show them to another organization", async () => {
     const [olgas] = await eventsOf("organizator@example.com")
     const [ondrejs] = await eventsOf("organizator2@example.com")
@@ -145,7 +131,7 @@ describe("cost categories (integration)", () => {
       expect((await rename(await idOf("Prostory"), "Chata")).status).toBe(200)
       expect((await remove(await idOf("Doprava"))).status).toBe(204)
 
-      const expected = ["Chata", "Strava", "Lidé", "Materiál a program", "Ostatní", "Pojištění"]
+      const expected = ["Chata", "Strava", "Lidé", "Materiál a program", "Pojištění", "Ostatní"]
       expect(await names()).toEqual(expected)
       expect(await names("cs", events[1].id)).toEqual(expected)
       // A name of its own is not translated, an unedited default one is.
@@ -154,9 +140,25 @@ describe("cost categories (integration)", () => {
         "Food",
         "Staff",
         "Program & Entertainment",
-        "Other",
         "Pojištění",
+        "Other",
       ])
+    })
+
+    it("puts every new one before „Ostatní“, which stays last", async () => {
+      await add("Pojištění")
+      await add("Dárky")
+
+      const categories = await categoriesOf(eventId, olga)
+      expect(categories.map((category) => category.name)).toEqual([
+        ...CZECH.slice(0, -1),
+        "Pojištění",
+        "Dárky",
+        "Ostatní",
+      ])
+      const positions = categories.map((category) => category.position)
+      expect(new Set(positions).size).toBe(positions.length)
+      expect(positions).toEqual([...positions].sort((a, b) => a - b))
     })
 
     it("lets a default one follow the language again, or stay so when saved unchanged", async () => {

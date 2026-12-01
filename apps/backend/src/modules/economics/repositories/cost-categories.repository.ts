@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client"
 import {
   CostCategory,
   CostCategoryUse,
+  isFixedCostCategory,
   ListedCostCategory,
 } from "@/modules/economics/domain/cost-category"
 import { Injectable } from "@nestjs/common"
@@ -48,15 +49,25 @@ export class CostCategoriesRepository {
     return categories.map(({ items, ...category }) => ({ ...category, usedBy: toUse(items) }))
   }
 
-  /** Adds a category after the others. `check` throws when they do not allow it. */
+  /**
+   * Adds a category after the others, before „Ostatní“, which stays last. `check` throws when the
+   * others do not allow it.
+   */
   create(
     organizationId: string,
     name: string,
     check: (categories: CostCategory[]) => void,
   ): Promise<{ id: string }> {
-    return this.locked(organizationId, (tx, categories) => {
+    return this.locked(organizationId, async (tx, categories) => {
       check(categories)
       const position = Math.max(-1, ...categories.map((category) => category.position)) + 1
+      const last = categories.find(isFixedCostCategory)
+      if (last) {
+        await tx.costCategory.update({
+          where: { id: last.id, organizationId },
+          data: { position: position + 1 },
+        })
+      }
       return tx.costCategory.create({
         data: { organizationId, name, position },
         select: { id: true },
