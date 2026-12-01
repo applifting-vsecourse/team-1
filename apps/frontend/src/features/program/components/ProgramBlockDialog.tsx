@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { parseTimeInput } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { termDates } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -94,11 +95,15 @@ export function ProgramBlockDialog({
   const days = daysOfTerm(term)
   // A block that kept a day the term no longer has stays selectable, so the error can be shown.
   const options = block && !days.includes(block.date) ? [block.date, ...days] : days
+  const timeField = z
+    .string()
+    .transform((value) => parseTimeInput(value) ?? value)
+    .pipe(z.string().regex(TIME, t("timeInvalid")))
   const schema = z
     .object({
       date: z.string(),
-      startTime: z.string().regex(TIME, t("timeInvalid")),
-      endTime: z.string().regex(TIME, t("timeInvalid")),
+      startTime: timeField,
+      endTime: timeField,
       name: z.string().trim().min(1, t("nameRequired")).max(100, t("tooLong")),
       place: z.string().trim().max(200, t("tooLong")),
       description: z.string().trim().max(2000, t("tooLong")),
@@ -151,7 +156,12 @@ export function ProgramBlockDialog({
     name: ["date", "startTime", "endTime"],
   })
   // A warning, not an error: parallel activities are allowed, but a clash is usually a slip.
-  const clashes = overlapping(term.blocks, { date, startTime, endTime }, block?.id)
+  const start = parseTimeInput(startTime)
+  const end = parseTimeInput(endTime)
+  const clashes =
+    start && end && start < end
+      ? overlapping(term.blocks, { date, startTime: start, endTime: end }, block?.id)
+      : []
   const isPending = mutation.isPending || form.formState.isSubmitting
   return (
     <Dialog

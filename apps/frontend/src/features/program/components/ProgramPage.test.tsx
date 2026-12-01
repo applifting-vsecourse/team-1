@@ -156,14 +156,15 @@ describe("ProgramPage", () => {
     expect(
       fetchMock.mock.calls.every(([req]) => !(req instanceof Request) || req.method === "GET"),
     ).toBe(true)
-    await userEvent.click(dialog.getByRole("button", { name: "Add block" }))
+    fireEvent.change(dialog.getByLabelText(/^To/), { target: { value: "1830" } })
+    fireEvent.submit(dialog.getByRole("button", { name: "Add block" }).closest("form")!)
     await waitFor(() =>
       expect(onPost).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           name: "Workshop",
           date: "2027-07-13",
           startTime: "11:15",
-          endTime: "12:30",
+          endTime: "18:30",
         }),
       ),
     )
@@ -204,6 +205,10 @@ describe("ProgramPage", () => {
     expect(end).toHaveValue("10:30")
     fireEvent.change(start, { target: { value: "23:" } })
     expect(end).toHaveValue("10:30")
+    expect(dialog.queryByRole("alert")).toBeNull()
+    fireEvent.change(start, { target: { value: "8:00" } })
+    fireEvent.blur(start)
+    expect(start).toHaveValue("08:00")
     fireEvent.change(start, { target: { value: "11:00" } })
     expect(end).toHaveValue("12:00")
   })

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { parseTimeInput } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
@@ -33,6 +34,11 @@ export function TimeSelect({
         hasSuggestions && "pr-12 [&::-webkit-calendar-picker-indicator]:hidden",
       )}
       value={value}
+      onBlur={(event) => {
+        const normalized = parseTimeInput(event.currentTarget.value)
+        if (!hasSuggestions && normalized && normalized !== value) onChange(normalized)
+        props.onBlur?.(event)
+      }}
       onChange={(event) => onChange(event.target.value)}
     />
   )
