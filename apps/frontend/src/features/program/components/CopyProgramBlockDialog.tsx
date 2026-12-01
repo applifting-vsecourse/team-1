@@ -90,7 +90,7 @@ export function CopyProgramBlockDialog({
         <DialogHeader>
           <DialogTitle>{t("blockCopy.title")}</DialogTitle>
         </DialogHeader>
-        <dl className="space-y-1 rounded-lg bg-accent p-4">
+        <dl className="space-y-1 rounded-lg bg-wash p-4">
           <dt className="text-xs text-muted-foreground">{t("blockCopy.block")}</dt>
           <dd>{[block.name, timeRange(block), block.place].filter(Boolean).join(" · ")}</dd>
         </dl>
