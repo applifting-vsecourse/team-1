@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { cn } from "@/lib/utils"
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
   const hours = String(Math.floor(index / 2)).padStart(2, "0")
@@ -14,23 +15,31 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 export function TimeSelect({
   value,
   onChange,
+  hasSuggestions = true,
   ...props
-}: { value: string; onChange: (value: string) => void } & Omit<
+}: { value: string; onChange: (value: string) => void; hasSuggestions?: boolean } & Omit<
   React.ComponentProps<typeof Input>,
   "onChange" | "value"
 >) {
   const { t } = useTranslation("common")
+  const field = (
+    <Input
+      {...props}
+      type="time"
+      step={60}
+      className={cn(
+        "tabular-nums [&::-webkit-calendar-picker-indicator]:hidden",
+        hasSuggestions && "pr-12",
+      )}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
+  if (!hasSuggestions) return field
 
   return (
     <div className="relative">
-      <Input
-        {...props}
-        type="time"
-        step={60}
-        className="w-full min-w-0 pr-12 tabular-nums [&::-webkit-calendar-picker-indicator]:hidden"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      {field}
       <Select
         value={value}
         onValueChange={onChange}

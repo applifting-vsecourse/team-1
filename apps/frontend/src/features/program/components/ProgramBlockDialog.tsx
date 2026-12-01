@@ -8,7 +8,7 @@ import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -37,6 +37,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
 import { termDates } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import {
   programKeys,
@@ -69,6 +70,7 @@ function hourAfter(time: string): string {
 // Design: Figma (Design system) US-66 · X25 Přidat blok / X25a Upravit blok / X25b Chyby u polí /
 // X25c Den mimo termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23264-91877
 // Figma: #660 · Prefilled form · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-45136
+// Figma: #660 · Overlap warning · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-45776
 export function ProgramBlockDialog({
   eventId,
   term,
@@ -179,7 +181,7 @@ export function ProgramBlockDialog({
           >
             <fieldset
               disabled={isPending}
-              className="flex min-w-0 flex-col gap-3 px-1 py-1"
+              className={cn("flex min-w-0 flex-col", defaultTimes ? "gap-4" : "gap-3 px-1 py-1")}
             >
               <FormField
                 control={form.control}
@@ -202,7 +204,7 @@ export function ProgramBlockDialog({
                             key={day}
                             value={day}
                           >
-                            {formatDay(day)}
+                            {formatDay(day, defaultTimes ? "short" : "long")}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -211,7 +213,12 @@ export function ProgramBlockDialog({
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+              <div
+                className={cn(
+                  "grid items-start sm:grid-cols-2",
+                  defaultTimes ? "grid-cols-2 gap-3" : "grid-cols-1 gap-4",
+                )}
+              >
                 <FormField
                   control={form.control}
                   name="startTime"
@@ -221,6 +228,7 @@ export function ProgramBlockDialog({
                       <FormControl>
                         <TimeSelect
                           value={field.value}
+                          hasSuggestions={!defaultTimes}
                           onChange={(time) => {
                             field.onChange(time)
                             if (form.getValues("endTime") <= time) {
@@ -242,6 +250,7 @@ export function ProgramBlockDialog({
                       <FormControl>
                         <TimeSelect
                           value={field.value}
+                          hasSuggestions={!defaultTimes}
                           onChange={field.onChange}
                         />
                       </FormControl>
@@ -280,6 +289,7 @@ export function ProgramBlockDialog({
                       <Input
                         {...field}
                         maxLength={200}
+                        placeholder={defaultTimes ? t("placePlaceholder") : undefined}
                       />
                     </FormControl>
                     <FormMessage />
@@ -297,34 +307,50 @@ export function ProgramBlockDialog({
                         {...field}
                         rows={4}
                         maxLength={2000}
+                        placeholder={defaultTimes ? t("descriptionPlaceholder") : undefined}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              {clashes.length > 0 && (
+                <Alert
+                  variant="warning"
+                  className="max-h-32 shrink-0 overflow-y-auto"
+                >
+                  <TriangleAlert />
+                  <AlertTitle className="text-base font-semibold">
+                    {t(clashes.length === 1 ? "overlapWarningSingle" : "overlapWarningMultiple", {
+                      blocks: clashes
+                        .map((item) =>
+                          t("overlapBlock", {
+                            name: item.name,
+                            time: timeRange(item),
+                          }),
+                        )
+                        .join(", "),
+                    })}
+                  </AlertTitle>
+                  <AlertDescription className="text-foreground">
+                    {t("overlapWarningHint")}
+                  </AlertDescription>
+                </Alert>
+              )}
               <p className="text-xs text-muted-foreground">* {t("required")}</p>
             </fieldset>
-            {clashes.length ? (
-              <Alert
-                variant="warning"
-                className="max-h-32 shrink-0 overflow-y-auto"
-              >
-                <TriangleAlert />
-                <AlertDescription>
-                  {t("overlapWarning", {
-                    blocks: clashes.map((item) => `${item.name} (${timeRange(item)})`).join(", "),
-                  })}
-                </AlertDescription>
-              </Alert>
-            ) : null}
             {mutation.isError ? (
               <ErrorState
                 title={t("saveFailed")}
                 error={mutation.error}
               />
             ) : null}
-            <DialogFooter className="gap-2 border-t bg-card pt-3 sm:items-center">
+            <DialogFooter
+              className={cn(
+                "bg-card sm:items-center",
+                defaultTimes ? "gap-3 sm:*:flex-none" : "gap-2 border-t pt-3",
+              )}
+            >
               <DialogClose asChild>
                 <Button
                   type="button"
@@ -332,7 +358,7 @@ export function ProgramBlockDialog({
                   size="lg"
                   disabled={isPending}
                 >
-                  {t("cancel")}
+                  {t(defaultTimes ? "cancelCreation" : "cancel")}
                 </Button>
               </DialogClose>
               <PendingButton

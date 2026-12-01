@@ -131,10 +131,14 @@ describe("ProgramPage", () => {
     fireEvent.pointerUp(grid, mouse(284))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
-    expect(dialog.getByRole("combobox", { name: /^Day/ })).toHaveTextContent("Tuesday")
+    expect(dialog.getByRole("combobox", { name: /^Day/ })).toHaveTextContent(/^Tue,?\s/)
     expect(dialog.getByLabelText(/^From/)).toHaveValue("11:15")
     expect(dialog.getByLabelText(/^To/)).toHaveValue("12:30")
-    expect(dialog.getByRole("alert")).toHaveTextContent("Dílny")
+    const warning = dialog.getByRole("alert")
+    expect(
+      within(warning).getByText("Overlaps with the block “Dílny” (10:00–12:00)."),
+    ).toBeVisible()
+    expect(within(warning).getByText("You can still save this block.")).toBeVisible()
     const name = dialog.getByLabelText(/^Block name/)
     expect(name).toHaveFocus()
     await userEvent.type(name, "Workshop")
@@ -173,7 +177,7 @@ describe("ProgramPage", () => {
     const { calendar, grid, tuesday, elementFromPoint, mouse } = await mockCalendarLayout()
     const start = mouse(176)
     const end = mouse(224)
-    const preview = () => within(calendar).queryByText("09:00–10:00")
+    const preview = () => calendar.querySelector("[data-program-range]")
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerUp(grid, start)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -184,6 +188,7 @@ describe("ProgramPage", () => {
     fireEvent.keyDown(window, { key: "Escape" })
     fireEvent.pointerUp(grid, end)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(preview()).toBeEmptyDOMElement()
     await waitFor(() => expect(preview()).not.toBeInTheDocument())
 
     fireEvent.pointerDown(tuesday, start)
@@ -300,7 +305,7 @@ describe("ProgramPage", () => {
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument()
     fireEvent.change(within(dialog).getByLabelText(/^From/), { target: { value: "10:00" } })
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Dílny \(10:00–12:00\)/)
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/“Dílny” \(10:00–12:00\)/)
   })
 
   it("explains an event without terms", async () => {
