@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**273 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**277 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -183,6 +183,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-283](#d-283) | Plánované spuštění, když už začaly všechny termíny | 2026-12-01 | `pm` | produkt |
 | [D-279](#d-279) | Plánované spuštění: stávající akce a nesplněné požadavky | 2026-12-01 | `pm` | produkt |
 | [D-274](#d-274) | Spuštění přihlášek je ruční nebo naplánované | 2026-12-01 | `pm` | produkt |
 | [D-272](#d-272) | Karta Veřejné údaje trvale ukazuje, proč akce není v katalogu | 2026-12-01 | `pm` | produkt |
@@ -271,6 +272,8 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-284](#d-284) | Důvod mimo katalog: započaté termíny mají přednost | 2026-12-01 | `pm` | produkt |
+| [D-281](#d-281) | Telefon náhradníka jako odkaz v seznamu i panelu a jeho účel | 2026-12-01 | `pm` | produkt |
 | [D-271](#d-271) | Započaté termíny: přihlašování uzavřeno a skrytí z katalogu | 2026-12-01 | `pm` | produkt |
 | [D-261](#d-261) | Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky | 2026-12-01 | `pm` | produkt |
 | [D-257](#d-257) | Organizátor smí výměnou zrušit i skončený nezaplacený termín | 2026-11-29 | `pm` | produkt |
@@ -365,6 +368,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-282](#d-282) | Individuální pokoj při mixu režimů pokojů | 2026-12-01 | `pm` | produkt |
 | [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | 2026-12-01 | `pm` | produkt |
 | [D-263](#d-263) | Ubytování „Po nocích“ nenabízí skončené termíny | 2026-12-01 | `pm` | produkt |
 | [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | `pm` | design |
@@ -3520,3 +3524,50 @@ _Nic._
 - **Dotčené US:** [#955](https://github.com/applifting-vsecourse/team-1/issues/955)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #955](https://github.com/applifting-vsecourse/team-1/issues/955)
 - **Mění:** [D-278](#d-278)
+
+<a id="d-281"></a>
+
+### D-281 – Telefon náhradníka jako odkaz v seznamu i panelu a jeho účel
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Seznam Náhradníci i panel Vhodní náhradníci zobrazují telefon jako odkaz `tel:`. Zásady zpracování osobních údajů uvádějí, že nepovinný telefon může organizátor použít k telefonickému kontaktu ohledně přihlášky.
+- **Dotčené US:** [#245](https://github.com/applifting-vsecourse/team-1/issues/245)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #245](https://github.com/applifting-vsecourse/team-1/issues/245#issuecomment-7318829655)
+- **Dokumentace:** `docs/LEGAL.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-166.
+
+<a id="d-282"></a>
+
+### D-282 – Individuální pokoj při mixu režimů pokojů
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Pro individuální pokoj platí D-194 i v termínu s různým režimem pokojů: není to další režim, jde nastavit jen u dámského nebo pánského pokoje, u společného se nenabízí a do kapacity se počítá podle obsazení.
+- **Dotčené US:** [#601](https://github.com/applifting-vsecourse/team-1/issues/601), [#505](https://github.com/applifting-vsecourse/team-1/issues/505)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #601](https://github.com/applifting-vsecourse/team-1/issues/601#issuecomment-7318830253)
+- **Poznámka:** Doplňuje D-194. Samotný mix režimů v termínu čeká na odpověď PO (#601).
+
+<a id="d-283"></a>
+
+### D-283 – Plánované spuštění, když už začaly všechny termíny
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Když v naplánovaný čas už začaly všechny termíny, bere se to jako nesplněné požadavky: přihlášky se spustí samy po přidání termínu, který nezačal, a do té doby jde čas změnit nebo zrušit.
+- **Dotčené US:** [#248](https://github.com/applifting-vsecourse/team-1/issues/248)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #248](https://github.com/applifting-vsecourse/team-1/issues/248#issuecomment-7318830871)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-274 a D-137.
+
+<a id="d-284"></a>
+
+### D-284 – Důvod mimo katalog: započaté termíny mají přednost
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Když začaly všechny termíny, karta Veřejné údaje i u nezveřejněné akce ukazuje „Akce není v katalogu, protože všechny její termíny už začaly.“
+- **Dotčené US:** [#916](https://github.com/applifting-vsecourse/team-1/issues/916)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #916](https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7318831514)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d810bc29)
+- **Poznámka:** Doplňuje D-271 a D-272.
