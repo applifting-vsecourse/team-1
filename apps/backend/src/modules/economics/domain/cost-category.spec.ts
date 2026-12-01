@@ -1,4 +1,14 @@
-import { costCategoryName, defaultCostCategories } from "./cost-category"
+import {
+  CostCategory,
+  costCategoryName,
+  defaultCostCategories,
+  isCostCategoryNameTaken,
+  isFixedCostCategory,
+  renamedCostCategory,
+} from "./cost-category"
+
+const venue: CostCategory = { id: "venue", defaultKey: "VENUE", name: null, position: 0 }
+const insurance: CostCategory = { id: "own", defaultKey: null, name: "Pojištění", position: 6 }
 
 describe("default cost categories", () => {
   it("come in the order of D-213, in both languages", () => {
@@ -26,5 +36,35 @@ describe("default cost categories", () => {
   it("keep a name of their own untranslated", () => {
     expect(costCategoryName({ defaultKey: "VENUE", name: "Chata" }, "en")).toBe("Chata")
     expect(costCategoryName({ defaultKey: null, name: "Pojištění" }, "en")).toBe("Pojištění")
+  })
+})
+
+describe("rules of the organization's categories (US-823)", () => {
+  it("keep only „Ostatní“ from being renamed or removed (D-230)", () => {
+    const fixed = defaultCostCategories().filter(isFixedCostCategory)
+
+    expect(fixed.map((category) => category.defaultKey)).toEqual(["OTHER"])
+    expect(isFixedCostCategory(insurance)).toBe(false)
+  })
+
+  it("take a name regardless of case, spaces around it and the language of a default one", () => {
+    for (const name of ["pojištění", " POJIŠTĚNÍ ", "Pojištění".normalize("NFD")])
+      expect(isCostCategoryNameTaken(name, [insurance])).toBe(true)
+    expect(isCostCategoryNameTaken("Prostory", [venue])).toBe(true)
+    expect(isCostCategoryNameTaken("venue", [venue])).toBe(true)
+    expect(isCostCategoryNameTaken("Pojistění", [venue, insurance])).toBe(false)
+    // A renamed default one frees the names it started with.
+    expect(isCostCategoryNameTaken("Prostory", [{ ...venue, name: "Chata" }])).toBe(false)
+  })
+
+  it("store a name of its own, and follow the language again for the default one", () => {
+    expect(renamedCostCategory(venue, "Chata", "cs")).toBe("Chata")
+    expect(renamedCostCategory(venue, "Prostory", "cs")).toBeNull()
+    expect(renamedCostCategory({ ...venue, name: "Chata" }, "Prostory", "cs")).toBeNull()
+    // A Czech reader asking for „Venue“ means that word, in every language.
+    expect(renamedCostCategory(venue, "Venue", "cs")).toBe("Venue")
+    // Saved unchanged: the stored name stays as it is.
+    expect(renamedCostCategory({ ...venue, name: "Venue" }, "Venue", "en")).toBe("Venue")
+    expect(renamedCostCategory(insurance, "Pojištění", "cs")).toBe("Pojištění")
   })
 })

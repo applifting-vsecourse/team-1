@@ -35,8 +35,8 @@ const filled = {
   total: { plan: 57_000, forecast: 57_000 },
 }
 const categories = [
-  { id: "venue", name: "Venue" },
-  { id: "transport", name: "Transport" },
+  { id: "venue", name: "Venue", defaultKey: "VENUE", usedBy: null },
+  { id: "transport", name: "Transport", defaultKey: "TRANSPORT", usedBy: null },
 ]
 
 const json = (body: unknown, status = 200) =>
@@ -135,7 +135,7 @@ describe("CostsPage", () => {
       "BusCZK 12,000Fixed amount · Plan: CZK 12,000",
     ])
     expect(cards.getByText("Plan: CZK 57,000")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:w-full")
+    expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:flex-1")
   })
 
   it("speaks Czech with the copy of the design", async () => {

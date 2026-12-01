@@ -1,9 +1,22 @@
-import { CostCategory } from "@/modules/economics/domain/cost-category"
+import { Locale } from "@/core/email/locale"
+import {
+  CostCategory,
+  costCategoryName,
+  isCostCategoryNameTaken,
+  isFixedCostCategory,
+  ListedCostCategory,
+  renamedCostCategory,
+} from "@/modules/economics/domain/cost-category"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
-import { Injectable } from "@nestjs/common"
+import { HttpStatus, Injectable } from "@nestjs/common"
 
+/**
+ * Categories belong to the organization, so all its events share them and a change made from one
+ * event applies to all of them (D-250).
+ */
 @Injectable()
 export class CostCategoriesService {
   constructor(
@@ -11,9 +24,74 @@ export class CostCategoriesService {
     private readonly access: OrganizationAccessService,
   ) {}
 
-  /** Categories belong to the organization, so all its events share them. */
-  async listForEvent(user: Identity, eventId: string): Promise<CostCategory[]> {
+  async listForEvent(user: Identity, eventId: string): Promise<ListedCostCategory[]> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    return this.repository.findByOrganization(organizationId)
+    return this.repository.findWithUse(organizationId)
+  }
+
+  async create(user: Identity, eventId: string, input?: string): Promise<{ id: string }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const name = this.requiredName(input)
+    return this.repository.create(organizationId, name, (categories) => {
+      this.assertNameFree(name, categories)
+    })
+  }
+
+  async rename(
+    user: Identity,
+    eventId: string,
+    id: string,
+    input: string | undefined,
+    locale: Locale,
+  ): Promise<{ id: string }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    await this.repository.rename(id, organizationId, (categories) => {
+      const category = this.changeable(id, categories)
+      const name = this.requiredName(input)
+      // The name it already has is no clash, even one another category got before this rule.
+      if (name !== costCategoryName(category, locale))
+        this.assertNameFree(
+          name,
+          categories.filter((other) => other.id !== id),
+        )
+      return renamedCostCategory(category, name, locale)
+    })
+    return { id }
+  }
+
+  async delete(user: Identity, eventId: string, id: string, locale: Locale): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    let category = ""
+    const use = await this.repository.delete(id, organizationId, (categories) => {
+      category = costCategoryName(this.changeable(id, categories), locale)
+    })
+    if (use)
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        "COST_CATEGORY_IN_USE",
+        "A cost item uses the category",
+        { category, ...use },
+      )
+  }
+
+  /** A category the organizer may rename or remove. */
+  private changeable(id: string, categories: CostCategory[]): CostCategory {
+    const category = categories.find((candidate) => candidate.id === id)
+    // A category of another organization answers like a missing one: 403, no content.
+    if (!category) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+    if (isFixedCostCategory(category))
+      throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_FIXED")
+    return category
+  }
+
+  private requiredName(input: string | undefined): string {
+    const name = input?.trim()
+    if (!name) throw new AppException(HttpStatus.BAD_REQUEST, "COST_CATEGORY_NAME_REQUIRED")
+    return name
+  }
+
+  private assertNameFree(name: string, categories: CostCategory[]): void {
+    if (isCostCategoryNameTaken(name, categories))
+      throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_NAME_TAKEN")
   }
 }

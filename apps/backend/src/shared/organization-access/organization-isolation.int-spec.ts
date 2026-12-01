@@ -84,6 +84,9 @@ describe("organization isolation of organizer endpoints (integration)", () => {
       { method: "POST", path: `${t}/cancel`, body: { reason: "Foreign" } },
       // economics
       { method: "GET", path: `${e}/cost-categories` },
+      { method: "POST", path: `${e}/cost-categories`, body: { name: "X" } },
+      { method: "PUT", path: `${e}/cost-categories/unknown`, body: { name: "X" } },
+      { method: "DELETE", path: `${e}/cost-categories/unknown` },
       { method: "GET", path: `${e}/cost-items` },
       {
         method: "POST",

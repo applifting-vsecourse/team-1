@@ -6,7 +6,13 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 const CZECH = ["Prostory", "Doprava", "Strava", "Lidé", "Materiál a program", "Ostatní"]
 const ENGLISH = ["Venue", "Transport", "Food", "Staff", "Program & Entertainment", "Other"]
 
-type Category = { id: string; defaultKey: string | null; name: string; position: number }
+type Category = {
+  id: string
+  defaultKey: string | null
+  name: string
+  position: number
+  usedBy: { item: string; event: string } | null
+}
 
 const list = (eventId: string, cookie?: string, language = "cs"): Promise<Response> =>
   fetch(api(`/organizer/events/${eventId}/cost-categories`), {
@@ -58,7 +64,6 @@ describe("cost categories (integration)", () => {
     expect(await categoriesOf(second.id, olga)).toEqual(categories)
   })
 
-  // N11 will add these; the model takes any number of them next to the defaults.
   it("lists categories of the organization's own after the defaults, as written", async () => {
     const [event] = await eventsOf("organizator@example.com")
     const { organizationId } = await prisma.event.findUniqueOrThrow({ where: { id: event.id } })
@@ -90,6 +95,158 @@ describe("cost categories (integration)", () => {
     expect((await list(olgas.id)).status).toBe(401)
     const participant = await signIn("ucastnik@example.com", "password4")
     expect((await list(olgas.id, participant)).status).toBe(403)
+  })
+
+  describe("managing them (US-823)", () => {
+    let events: { id: string }[]
+    let eventId: string
+
+    const send = (
+      method: "POST" | "PUT" | "DELETE",
+      path: string,
+      cookie?: string,
+      body?: unknown,
+    ): Promise<Response> =>
+      fetch(api(`/organizer/events/${path}`), {
+        method,
+        headers: {
+          "Accept-Language": "cs",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    const add = (name: unknown, id = eventId, cookie = olga): Promise<Response> =>
+      send("POST", `${id}/cost-categories`, cookie, { name })
+    const rename = (categoryId: string, name: string, cookie = olga): Promise<Response> =>
+      send("PUT", `${eventId}/cost-categories/${categoryId}`, cookie, { name })
+    const remove = (categoryId: string, cookie = olga): Promise<Response> =>
+      send("DELETE", `${eventId}/cost-categories/${categoryId}`, cookie)
+    type Refusal = { code: string; params?: Record<string, string> }
+    const refusal = async (response: Response, status: number): Promise<Refusal> => {
+      expect(response.status).toBe(status)
+      return (await response.json()) as Refusal
+    }
+    const idOf = async (name: string): Promise<string> =>
+      (await categoriesOf(eventId, olga)).find((category) => category.name === name)!.id
+    const names = async (language = "cs", id = eventId): Promise<string[]> =>
+      (await categoriesOf(id, olga, language)).map((category) => category.name)
+
+    beforeEach(async () => {
+      await resetAndSeed(prisma)
+      olga = await signIn("organizator@example.com", "password1")
+      ondrej = await signIn("organizator2@example.com", "password2")
+      events = await eventsOf("organizator@example.com")
+      eventId = events[0].id
+    })
+
+    it("adds, renames and removes them for all events of the organization", async () => {
+      expect((await add("  Pojištění ")).status).toBe(201)
+      expect((await rename(await idOf("Prostory"), "Chata")).status).toBe(200)
+      expect((await remove(await idOf("Doprava"))).status).toBe(204)
+
+      const expected = ["Chata", "Strava", "Lidé", "Materiál a program", "Ostatní", "Pojištění"]
+      expect(await names()).toEqual(expected)
+      expect(await names("cs", events[1].id)).toEqual(expected)
+      // A name of its own is not translated, an unedited default one is.
+      expect(await names("en")).toEqual([
+        "Chata",
+        "Food",
+        "Staff",
+        "Program & Entertainment",
+        "Other",
+        "Pojištění",
+      ])
+    })
+
+    it("lets a default one follow the language again, or stay so when saved unchanged", async () => {
+      const venue = await idOf("Prostory")
+
+      expect((await rename(venue, "Prostory")).status).toBe(200)
+      expect((await names("en"))[0]).toBe("Venue")
+      await rename(venue, "Chata")
+      await rename(venue, "Prostory")
+      expect((await names("en"))[0]).toBe("Venue")
+    })
+
+    it("refuses an empty, a too long and a taken name", async () => {
+      for (const name of ["", "   ", undefined])
+        expect((await refusal(await add(name), 400)).code).toBe("COST_CATEGORY_NAME_REQUIRED")
+      expect((await add("x".repeat(201))).status).toBe(400)
+      expect((await add("x".repeat(200))).status).toBe(201)
+      for (const name of ["doprava", "Transport"]) {
+        expect((await refusal(await add(name), 409)).code).toBe("COST_CATEGORY_NAME_TAKEN")
+        const renamed = await rename(await idOf("Strava"), name)
+        expect((await refusal(renamed, 409)).code).toBe("COST_CATEGORY_NAME_TAKEN")
+      }
+      expect(await names()).toHaveLength(7)
+      // Another organization may use the same name.
+      const [ondrejs] = await eventsOf("organizator2@example.com")
+      expect((await add("x".repeat(200), ondrejs.id, ondrej)).status).toBe(201)
+    })
+
+    it("keeps one of two equal names added at once", async () => {
+      const responses = await Promise.all([add("Dárky"), add("Dárky", events[1].id)])
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409])
+      expect((await names()).filter((name) => name === "Dárky")).toHaveLength(1)
+    })
+
+    it("never renames or removes „Ostatní“", async () => {
+      const other = await idOf("Ostatní")
+
+      for (const response of [await rename(other, "Různé"), await remove(other)])
+        expect((await refusal(response, 409)).code).toBe("COST_CATEGORY_FIXED")
+      expect(await names()).toEqual(CZECH)
+    })
+
+    it("keeps a category an item of any event uses, and says which", async () => {
+      const venue = await idOf("Prostory")
+      const item = await send("POST", `${events[1].id}/cost-items`, olga, {
+        name: "Pronájem areálu",
+        categoryId: venue,
+        calculation: "FIXED",
+        amount: 1000,
+      })
+      expect(item.status).toBe(201)
+      const { name: event } = await prisma.event.findUniqueOrThrow({ where: { id: events[1].id } })
+
+      const usage = (await categoriesOf(eventId, olga)).map((category) => category.usedBy)
+      expect(usage).toEqual([{ item: "Pronájem areálu", event }, null, null, null, null, null])
+      const body = await refusal(await remove(venue), 409)
+      expect(body.code).toBe("COST_CATEGORY_IN_USE")
+      expect(body.params).toEqual({ category: "Prostory", item: "Pronájem areálu", event })
+      expect(await names()).toEqual(CZECH)
+      // Renaming a used one is fine.
+      expect((await rename(venue, "Chata")).status).toBe(200)
+    })
+
+    it("lets nobody else change them", async () => {
+      const venue = await idOf("Prostory")
+      const participant = await signIn("ucastnik@example.com", "password4")
+      const [ondrejs] = await eventsOf("organizator2@example.com")
+      const change = (cookie: string | undefined, id: string): Promise<Response>[] => [
+        send("PUT", `${id}/cost-categories/${venue}`, cookie, { name: "Cizí" }),
+        send("DELETE", `${id}/cost-categories/${venue}`, cookie),
+      ]
+      const attempts = (cookie: string | undefined, id: string): Promise<Response>[] => [
+        send("POST", `${id}/cost-categories`, cookie, { name: "Cizí" }),
+        ...change(cookie, id),
+      ]
+
+      for (const response of await Promise.all(attempts(undefined, eventId)))
+        expect(response.status).toBe(401)
+      for (const response of await Promise.all([
+        ...attempts(participant, eventId),
+        ...attempts(ondrej, eventId),
+        // Their own event with a category of Olga's organization.
+        ...change(ondrej, ondrejs.id),
+      ])) {
+        expect(response.status).toBe(403)
+        expect(await response.text()).not.toContain("Prostory")
+      }
+      expect(await names()).toEqual(CZECH)
+    })
   })
 
   it("backfills organizations that existed before the migration", async () => {

@@ -10,6 +10,22 @@
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
   },
+  "categories": {
+    "add": "Přidat",
+    "edit": "Upravit kategorii: {{name}}",
+    "editLabel": "Název kategorie: {{name}}",
+    "loadFailed": "Kategorie se nepodařilo načíst.",
+    "manage": "Spravovat kategorie",
+    "newLabel": "Nová kategorie",
+    "newPlaceholder": "Např. Pojištění",
+    "remove": "Odebrat kategorii: {{name}}",
+    "removeConfirm": "Odebrat",
+    "removeDescription": "Kategorie {{name}} bude odebrána.",
+    "removeTitle": "Odebrat kategorii?",
+    "save": "Uložit",
+    "scope": "Platí pro všechny akce organizace {{organization}}.",
+    "title": "Kategorie nákladů"
+  },
   "columns": {
     "calculation": "Výpočet",
     "forecast": "Do výsledku",

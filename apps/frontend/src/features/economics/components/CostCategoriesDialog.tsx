@@ -1,0 +1,241 @@
+import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { CircleX, Pencil, Trash2 } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { ListSkeleton } from "@/components/molecules/ListSkeleton"
+import { Alert, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { currentLanguage } from "@/i18n"
+
+import {
+  createCostCategory,
+  refreshCostCategories,
+  renameCostCategory,
+} from "@/features/economics/api/categories"
+import { costCategoriesQueryOptions, type CostCategory } from "@/features/economics/api/costs"
+import { CategoryNameForm } from "@/features/economics/components/CategoryNameForm"
+import { DeleteCostCategoryDialog } from "@/features/economics/components/DeleteCostCategoryDialog"
+
+const rowAction = "size-9 text-muted-foreground"
+// One function for every render, so each runs only when its element appears.
+const takeFocus = (control: HTMLButtonElement | null) => {
+  control?.focus()
+}
+// The dialog may be scrolled down to the row that was refused.
+const showInView = (element: HTMLDivElement | null) => {
+  element?.scrollIntoView?.({ block: "nearest" })
+}
+
+/**
+ * The cost categories of the event's organization: add, rename and remove. „Other“ stays as it is
+ * (D-230). A category with a cost item is not removed; the dialog says which item uses it.
+ */
+// Figma (Design system v2): #823 Dialog · Kategorie nákladů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-150803 (360 px: node-id=27782-154417)
+// Figma (Design system v2): #823 Úprava a duplicitní název · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151077 (360 px: node-id=27782-154600)
+// Figma (Design system v2): #823 Kategorii nejde odebrat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151357 (360 px: node-id=27782-154789) — loading and a failed load are not drawn
+export function CostCategoriesDialog({
+  eventId,
+  organizationName,
+  onClose,
+  onCloseAutoFocus,
+}: {
+  eventId: string
+  organizationName?: string
+  onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
+}) {
+  const { t } = useTranslation(["economics", "common", "errors"])
+  const client = useQueryClient()
+  const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
+  const [editingId, setEditingId] = useState<string>()
+  const [removing, setRemoving] = useState<CostCategory>()
+  const [refusal, setRefusal] = useState<string>()
+  // The control that gets the focus when its row or this dialog comes back.
+  const [focus, setFocus] = useState<{ id: string; action: "edit" | "remove" }>()
+
+  const save = async (change: Promise<void>) => {
+    setRefusal(undefined)
+    try {
+      await change
+    } finally {
+      // Also after a refused change: the list may be out of date.
+      await refreshCostCategories(client)
+    }
+  }
+  const stopEditing = (id: string) => {
+    setFocus({ id, action: "edit" })
+    setEditingId(undefined)
+  }
+  const remove = (category: CostCategory) => {
+    setEditingId(undefined)
+    setFocus({ id: category.id, action: "remove" })
+    if (category.usedBy) {
+      setRefusal(t("errors:COST_CATEGORY_IN_USE", { category: category.name, ...category.usedBy }))
+      return
+    }
+    setRefusal(undefined)
+    setRemoving(category)
+  }
+
+  if (removing) {
+    return (
+      <DeleteCostCategoryDialog
+        eventId={eventId}
+        category={removing}
+        onClose={(reason) => {
+          setRefusal(reason)
+          setRemoving(undefined)
+        }}
+      />
+    )
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose()
+      }}
+    >
+      <DialogContent
+        aria-describedby={undefined}
+        className="gap-4 sm:max-w-120"
+        onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={(event) => {
+          // Escape leaves the renamed row first.
+          if (!editingId) return
+          event.preventDefault()
+          stopEditing(editingId)
+        }}
+      >
+        <DialogTitle className="text-xl/7">{t("categories.title")}</DialogTitle>
+        {refusal ? (
+          <Alert
+            key={refusal}
+            ref={showInView}
+            variant="destructive"
+          >
+            <CircleX aria-hidden />
+            <AlertTitle className="font-normal">{refusal}</AlertTitle>
+          </Alert>
+        ) : null}
+        {query.isError ? (
+          <div className="flex flex-col items-start gap-3">
+            <Alert variant="destructive">
+              <CircleX aria-hidden />
+              <AlertTitle>{t("categories.loadFailed")}</AlertTitle>
+            </Alert>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                void query.refetch()
+              }}
+            >
+              {t("common:state.retry")}
+            </Button>
+          </div>
+        ) : null}
+        {query.data ? (
+          <>
+            <ul className="flex flex-col gap-1">
+              {query.data.map((category) => (
+                <li key={category.id}>
+                  {category.id === editingId ? (
+                    <CategoryNameForm
+                      isInRow
+                      label={t("categories.editLabel", { name: category.name })}
+                      submitLabel={t("categories.save")}
+                      initialName={category.name}
+                      onSubmit={async (name) => {
+                        if (name !== category.name) {
+                          await save(renameCostCategory(eventId, category.id, name))
+                        }
+                        stopEditing(category.id)
+                      }}
+                    />
+                  ) : (
+                    <div className="flex min-h-9 items-center gap-2">
+                      <span className="min-w-0 flex-1 text-sm wrap-anywhere">{category.name}</span>
+                      {category.defaultKey === "OTHER" ? null : (
+                        <div className="flex">
+                          <Button
+                            ref={
+                              focus?.id === category.id && focus.action === "edit"
+                                ? takeFocus
+                                : undefined
+                            }
+                            variant="ghost"
+                            size="icon"
+                            className={rowAction}
+                            aria-label={t("categories.edit", { name: category.name })}
+                            title={t("categories.edit", { name: category.name })}
+                            onClick={() => {
+                              setRefusal(undefined)
+                              setEditingId(category.id)
+                            }}
+                          >
+                            <Pencil aria-hidden />
+                          </Button>
+                          <Button
+                            ref={
+                              focus?.id === category.id && focus.action === "remove"
+                                ? takeFocus
+                                : undefined
+                            }
+                            variant="ghost"
+                            size="icon"
+                            className={rowAction}
+                            aria-label={t("categories.remove", { name: category.name })}
+                            title={t("categories.remove", { name: category.name })}
+                            onClick={() => {
+                              remove(category)
+                            }}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <CategoryNameForm
+              label={t("categories.newLabel")}
+              placeholder={t("categories.newPlaceholder")}
+              submitLabel={t("categories.add")}
+              onSubmit={(name) => save(createCostCategory(eventId, name))}
+            />
+          </>
+        ) : query.isError ? null : (
+          <ListSkeleton label={t("loading")} />
+        )}
+        {organizationName ? (
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("categories.scope", { organization: organizationName })}
+          </p>
+        ) : null}
+        <DialogFooter className="sm:*:flex-none">
+          <DialogClose asChild>
+            <Button
+              variant="outline"
+              size="lg"
+              className="text-base font-semibold"
+            >
+              {t("common:close")}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -10,6 +10,22 @@
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
   },
+  "categories": {
+    "add": "Add",
+    "edit": "Edit category: {{name}}",
+    "editLabel": "Category name: {{name}}",
+    "loadFailed": "The categories could not be loaded.",
+    "manage": "Manage categories",
+    "newLabel": "New category",
+    "newPlaceholder": "E.g. Insurance",
+    "remove": "Remove category: {{name}}",
+    "removeConfirm": "Remove",
+    "removeDescription": "The category {{name}} will be removed.",
+    "removeTitle": "Remove category?",
+    "save": "Save",
+    "scope": "Applies to all events of the organization {{organization}}.",
+    "title": "Cost categories"
+  },
   "columns": {
     "calculation": "Calculation",
     "forecast": "In the result",
