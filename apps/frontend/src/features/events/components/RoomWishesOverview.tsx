@@ -43,17 +43,14 @@ function WishStatus({
   return (
     <Badge
       variant={
-        status === "fulfilled"
-          ? "success"
-          : status === "unfulfilled"
-            ? "warning"
-            : isStandalone
-              ? "default"
-              : "neutral"
+        status === "fulfilled" ? "success" : status === "unfulfilled" ? "warning" : "neutral"
       }
       className={cn(
         "[&>svg]:size-4",
-        status === "impossible" && !isStandalone && "border-border bg-card text-muted-foreground",
+        status === "impossible" &&
+          (isStandalone
+            ? "border-transparent bg-wash"
+            : "border-border bg-card text-muted-foreground"),
       )}
     >
       {isStandalone ? null : <Icon aria-hidden />}
