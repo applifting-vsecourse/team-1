@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from "react"
 import type * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
@@ -113,12 +114,30 @@ let data = base()
 const onShowAssignment = vi.fn()
 const onEditExtraBeds = vi.fn()
 
+/** Stands in for the rooms page, which owns the open bed lists. */
+function Overview(props: ComponentProps<typeof RoomsOverview>) {
+  const [openIds, setOpenIds] = useState(new Set<string>())
+  return (
+    <RoomsOverview
+      {...props}
+      openRoomIds={openIds}
+      onToggleRoom={(id) =>
+        setOpenIds((current) => {
+          const next = new Set(current)
+          if (!next.delete(id)) next.add(id)
+          return next
+        })
+      }
+    />
+  )
+}
+
 function renderOverview(isPrintOnly = false) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <RoomsOverview
+      <Overview
         term={term}
         isPrintOnly={isPrintOnly}
         onShowAssignment={onShowAssignment}
@@ -177,6 +196,9 @@ describe("RoomsOverview (US-36)", () => {
     const a = within(await roomCard("Room A"))
     expect(a.getByText("2 / 4")).toBeInTheDocument()
     expect(a.getByText("2 free beds")).toBeInTheDocument()
+    expect(a.getByRole("button", { name: "Beds · Room A · Eva Horká +1" })).toHaveTextContent(
+      "Eva Horká +1",
+    )
     expect(a.getByText("Eva Horká")).toBeInTheDocument()
     expect(a.getByText("b. 2010")).toBeInTheDocument()
     expect(a.getByText("Jana Nováková")).toBeInTheDocument()
@@ -240,7 +262,11 @@ describe("RoomsOverview (US-36)", () => {
   it("shows every bed free when nobody is assigned", async () => {
     data.rooms = [room("r1", "Room A", 3), room("r2", "Room B", 2)]
     renderOverview()
-    expect(within(await roomCard("Room A")).getAllByText("Free bed")).toHaveLength(3)
+    const a = within(await roomCard("Room A"))
+    expect(a.getByRole("button", { name: "Beds · Room A · Free beds: 3" })).toHaveTextContent(
+      "Free beds: 3",
+    )
+    expect(a.getAllByText("Free bed")).toHaveLength(3)
     expect(screen.getAllByText("Free bed")).toHaveLength(5)
   })
 
@@ -318,7 +344,7 @@ describe("RoomsOverview (US-36)", () => {
     it("moves a person from the menu with the same dialog as the assignment", async () => {
       const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      await user.click(card.getByRole("button", { name: "Beds · Room A" }))
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
       await user.click(card.getByRole("button", { name: "Actions for Jana Nováková" }))
       await user.click(await screen.findByRole("menuitem", { name: "Move to another room…" }))
       expect(
@@ -330,7 +356,7 @@ describe("RoomsOverview (US-36)", () => {
       del.mockReturnValue(Promise.resolve({}))
       const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      await user.click(card.getByRole("button", { name: "Beds · Room A" }))
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
       await user.click(card.getByRole("button", { name: "Actions for Jana Nováková" }))
       await user.click(await screen.findByRole("menuitem", { name: "Remove from room" }))
       await vi.waitFor(() => expect(del).toHaveBeenCalledOnce())

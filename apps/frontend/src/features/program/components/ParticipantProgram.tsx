@@ -52,7 +52,7 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("own.pageTitle")} />
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.participant.application}
           params={{ applicationId }}

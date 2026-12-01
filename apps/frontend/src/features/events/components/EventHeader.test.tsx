@@ -49,6 +49,7 @@ function renderHeader(path: string) {
     "/organizer/events",
     "/organizer/events/$eventId",
     "/organizer/events/$eventId/capacity",
+    "/organizer/events/$eventId/settings",
   ]
   const routes = paths.map((routePath) =>
     createRoute({ getParentRoute: () => root, path: routePath }),
@@ -68,48 +69,90 @@ function renderHeader(path: string) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("EventHeader sections", () => {
-  it("labels the icon on focus and returns to the event list with Enter", async () => {
+  it("below lg returns to the event list with a quiet text link, not the round back control", async () => {
     const user = userEvent.setup()
     const router = renderHeader("/organizer/events/e1/capacity")
     const back = await screen.findByRole("link", { name: "All events" })
 
+    // From lg the sidebar's „All events“ is the way back, so the header's link is phone-only.
+    expect(back).toHaveClass("lg:hidden", "min-h-11", "text-muted-foreground")
+    expect(back).not.toHaveClass("rounded-full")
+    // One way back per screen: a sub-page's own back link (data-slot="back-link") hides this one.
+    expect(back).toHaveAttribute("data-slot", "event-back-link")
+    expect(back).toHaveClass("group-has-[[data-slot=back-link]]/event:hidden")
     await user.tab()
     expect(back).toHaveFocus()
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("All events")
     await user.keyboard("{Enter}")
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/organizer/events"))
   })
 
-  it("shows only the current section on a phone", async () => {
+  it("shows only the current section below lg", async () => {
     renderHeader("/organizer/events/e1/capacity")
 
     const trigger = await screen.findByRole("button", { name: /Capacity/ })
     expect(trigger).toHaveTextContent(/^Capacity$/)
   })
 
-  it("opens a menu with every section and marks the current one", async () => {
+  // Navigation A (Figma 18359:20490): a bottom sheet with the sections in their groups, not a dropdown.
+  it("opens a bottom sheet with every section in its group and marks the current one", async () => {
     renderHeader("/organizer/events/e1")
     await userEvent.click(await screen.findByRole("button", { name: /Overview/ }))
 
-    const menu = await screen.findByRole("menu")
-    const items = within(menu).getAllByRole("menuitem")
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Overview",
-      "Applications",
-      "Payments",
-      "Capacity",
-      "Meals",
-      "Accommodation",
-      "Terms",
-      "Transport",
-      "Program",
-      "Settings",
+    const sheet = await screen.findByRole("dialog", { name: "Event sections" })
+    const groups = within(sheet).getAllByRole("list")
+    expect(
+      groups.map((group) =>
+        within(group)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ),
+    ).toEqual([
+      ["Overview", "Applications", "Payments", "Economics"],
+      ["Capacity", "Meals", "Accommodation", "Terms", "Transport"],
+      ["Program", "Board"],
+      ["Settings"],
     ])
-    expect(items[0]).toHaveAttribute("aria-current", "page")
-    expect(items[3]).toHaveAttribute("href", "/organizer/events/e1/capacity")
+    const overview = within(sheet).getByRole("link", { name: "Overview" })
+    expect(overview).toHaveAttribute("aria-current", "page")
+    expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-11")
+    expect(within(sheet).getByRole("link", { name: "Economics" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/economics/costs",
+    )
+    const capacity = within(sheet).getByRole("link", { name: "Capacity" })
+    expect(capacity).toHaveAttribute("href", "/organizer/events/e1/capacity")
 
-    await userEvent.click(items[3]!)
+    await userEvent.click(capacity)
     expect(await screen.findByRole("button", { name: "Capacity" })).toBeVisible()
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Event sections" })).not.toBeInTheDocument(),
+    )
   })
+
+  // The row of tabs is gone (D-038, #613): from lg the sections are in the contextual sidebar.
+  it("has no row of section tabs above the content", async () => {
+    renderHeader("/organizer/events/e1/capacity")
+    await screen.findByRole("button", { name: /Capacity/ })
+
+    expect(screen.queryByRole("link", { name: "Capacity" })).not.toBeInTheDocument()
+    expect(screen.getByRole("navigation", { name: "Event sections" })).toHaveClass("lg:hidden")
+  })
+})
+
+// Figma F5: every section has the same header — no band or illustration, the BrandDivider under it.
+describe("EventHeader head", () => {
+  it.each(["/organizer/events/e1", "/organizer/events/e1/settings"])(
+    "is the same on %s: name, status, „organization · dates“ and the divider",
+    async (path) => {
+      renderHeader(path)
+
+      const title = await screen.findByRole("heading", { level: 1, name: "Letní kemp Lipno 2027" })
+      const header = title.closest("header")!
+      expect(within(header).getByText("Applications open")).toBeInTheDocument()
+      expect(within(header).getByText("Kemp Lipno · No term yet")).toBeInTheDocument()
+      expect(header.querySelector("svg[focusable=false]")).toBeNull()
+      expect(header.lastElementChild).toHaveAttribute("aria-hidden", "true")
+      expect(header.lastElementChild?.querySelector(".bg-brand-warm")).not.toBeNull()
+    },
+  )
 })

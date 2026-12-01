@@ -9,7 +9,9 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import {
   Accordion,
   AccordionContent,
@@ -18,14 +20,7 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
 
 import {
@@ -68,7 +63,10 @@ export function TransportList({ eventId }: { eventId: string }) {
     return (
       <div className="flex flex-col gap-6">
         <Seo title={t("title")} />
-        <SectionHeader title={t("title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("title")}
+        />
         <EmptyState message={t("noTerms")} />
       </div>
     )
@@ -109,19 +107,16 @@ export function TransportList({ eventId }: { eventId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
-      <SectionHeader title={t("title")} />
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <Label htmlFor="transport-term">{t("termLabel")}</Label>
+      <SectionHeader
+        isTitleHidden
+        title={t("title")}
+      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Select
           value={term.termId}
           onValueChange={setTermId}
         >
-          <SelectTrigger
-            id="transport-term"
-            className="w-full bg-card sm:w-60"
-          >
-            <SelectValue />
-          </SelectTrigger>
+          <ToolbarSelectTrigger label={t("termLabel")} />
           <SelectContent>
             {terms.map((item) => (
               <SelectItem
@@ -133,6 +128,19 @@ export function TransportList({ eventId }: { eventId: string }) {
             ))}
           </SelectContent>
         </Select>
+        <SectionActions
+          primary={
+            <Button
+              size="lg"
+              onClick={() => {
+                setEditor({ kind: "SCHEDULED" })
+              }}
+            >
+              <Plus aria-hidden />
+              {t("add")}
+            </Button>
+          }
+        />
       </div>
       <section
         aria-label={t("listTitle")}
@@ -194,16 +202,6 @@ export function TransportList({ eventId }: { eventId: string }) {
         ) : (
           <EmptyState message={t("empty")} />
         )}
-        <Button
-          size="lg"
-          className="self-start max-sm:w-full"
-          onClick={() => {
-            setEditor({ kind: "SCHEDULED" })
-          }}
-        >
-          <Plus aria-hidden />
-          {t("add")}
-        </Button>
       </section>
       {editor ? (
         <TransportDialog

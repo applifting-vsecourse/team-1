@@ -53,7 +53,7 @@ const chipClass =
 /** The chip that follows the pointer while dragging. */
 export function ParticipantGhost({ name }: { name: string }) {
   return (
-    <span className={cn(chipClass, "cursor-grabbing bg-card shadow-md")}>
+    <span className={cn(chipClass, "cursor-grabbing border-border-strong bg-card")}>
       <GripVertical
         className="size-3 text-muted-foreground"
         aria-hidden
@@ -368,16 +368,28 @@ function AssignedParticipants({
   onRemoveParticipant,
 }: ComponentProps<typeof Chips>) {
   const { t } = useTranslation("events")
-  if (!room.participants.length) return null
+  const first = room.participants[0]
+  if (!first) return null
 
+  const name = participantName(first)
+  const remaining = room.participants.length - 1
+  const summary = remaining
+    ? t("roomAssignments.listPreview", { first: name, count: remaining })
+    : name
   return (
     <Accordion
       type="single"
       collapsible
     >
       <AccordionItem value={room.id}>
-        <AccordionTrigger className="min-h-11 items-center gap-2 py-2">
-          {t("roomAssignments.participantsColumn")}
+        <AccordionTrigger
+          className="min-h-11 items-center gap-2 py-2"
+          aria-label={t("roomAssignments.listLabel", {
+            list: t("roomAssignments.participantsColumn"),
+            summary,
+          })}
+        >
+          <span className="min-w-0 wrap-anywhere">{summary}</span>
         </AccordionTrigger>
         <AccordionContent className="pb-2">
           <Chips
@@ -654,7 +666,7 @@ export function RoomCard({
     <li
       ref={setNodeRef}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-border bg-card",
+        "flex flex-col overflow-hidden rounded-lg border border-border-strong bg-card nested:border-border",
         isDropping
           ? "bg-accent outline-2 -outline-offset-2 outline-ring"
           : isEligible && isDragActive

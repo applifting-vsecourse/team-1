@@ -2,7 +2,6 @@ import { useRef, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -128,7 +127,7 @@ export function CopyRoomsDialog({
       }}
     >
       <DialogContent
-        className="bg-card shadow-md sm:max-w-160"
+        className="bg-card sm:max-w-160"
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -297,12 +296,6 @@ export function CopyRoomsDialog({
                     </div>
                   </dl>
                   {copiedBox}
-                  <p>
-                    {t("rooms.copy.emptyBody", {
-                      rooms: rooms(sourceRooms.length),
-                      beds: beds(sourceBeds),
-                    })}
-                  </p>
                 </>
               )}
             </div>
@@ -316,7 +309,9 @@ export function CopyRoomsDialog({
         ) : null}
         <DialogFooter className="gap-4">
           {isPreview ? (
-            <BackButton
+            <Button
+              variant="outline"
+              size="lg"
               ref={cancelRef}
               disabled={mutation.isPending}
               onClick={() => {
@@ -325,7 +320,7 @@ export function CopyRoomsDialog({
               }}
             >
               {t("rooms.copy.back")}
-            </BackButton>
+            </Button>
           ) : (
             <Button
               ref={cancelRef}

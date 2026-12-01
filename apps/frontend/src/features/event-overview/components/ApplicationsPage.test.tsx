@@ -189,6 +189,24 @@ describe("ApplicationsPage", () => {
       expect(screen.getByText(/The women’s beds are full/)).toBeVisible()
     })
 
+    // The selected tab names the section, so the h2 is only for screen readers and the one primary
+    // action ends the segment row (DESIGN.md, event header).
+    it("names the section only for screen readers and ends the segment row with Add application", async () => {
+      setup([application])
+      const views = await screen.findByRole("radiogroup", { name: "Application views" })
+      const add = screen.getByRole("link", { name: "Add application" })
+      // The segment sits in its sideways scroll strip, which shares the toolbar row with the actions (F6).
+      // Below lg the four views don't fit a phone: a two-column grid instead of the strip.
+      const strip = views.parentElement!
+      expect(strip).toHaveClass("overflow-x-auto")
+      expect(views).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
+      const actions = add.parentElement!.parentElement!
+      expect(actions).toHaveClass("lg:justify-end", "lg:ml-auto")
+      expect(strip.parentElement).toBe(actions.parentElement)
+      expect(strip.parentElement).toHaveClass("lg:flex-row")
+      expect(screen.getByRole("heading", { level: 2, name: "Applications" })).toHaveClass("sr-only")
+    })
+
     it("leaves a manual event’s order and heading in place", async () => {
       setup([application], false, undefined, { terms: [shared] }, { term: "t1" })
       await screen.findAllByText("Jana Test")
@@ -245,7 +263,7 @@ describe("ApplicationsPage", () => {
   it("applies a mobile selection immediately and keeps it after closing the panel", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Filters · 4" }))
+    await user.click(await screen.findByRole("button", { name: "Filters (4)" }))
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     await user.click(within(dialog).getByRole("combobox", { name: "Status" }))
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
@@ -277,7 +295,7 @@ describe("ApplicationsPage", () => {
   it("counts active filters and removes individual criteria while preserving the search", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    expect(await screen.findByRole("button", { name: "Filters · 4" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Filters (4)" })).toBeInTheDocument()
     const chips = screen.getByRole("group", { name: "Active filters" })
     await user.click(within(chips).getByRole("button", { name: "Remove filter: Confirmed" }))
     expect(change).toHaveBeenLastCalledWith({
@@ -286,7 +304,7 @@ describe("ApplicationsPage", () => {
       gender: "FEMALE",
       q: "Jana",
     })
-    expect(screen.getByRole("button", { name: "Filters · 3" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Filters (3)" })).toBeInTheDocument()
     await user.click(within(chips).getByRole("button", { name: "Remove filter: woman" }))
     expect(change).toHaveBeenLastCalledWith({ term: "t1", payment: "UNPAID", q: "Jana" })
     expect(screen.getByRole("searchbox")).toHaveValue("Jana")
@@ -296,7 +314,7 @@ describe("ApplicationsPage", () => {
   it("opens the mobile panel, clears all criteria immediately and restores trigger focus on close", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
-    const trigger = await screen.findByRole("button", { name: "Filters · 4" })
+    const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
     // Status, payment and term, and since US-38 the accommodation.
@@ -308,7 +326,12 @@ describe("ApplicationsPage", () => {
     )
     await user.click(within(dialog).getByRole("button", { name: "Show applications" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(trigger).toHaveTextContent(/^Filters$/)
+    // The icon button next to the search (F6) loses its count pill.
+    expect(trigger).toHaveAccessibleName("Filters")
+    expect(trigger).toHaveTextContent("")
+    // ApplicationFilters is `contents`, so the button lays out in the search's row.
+    expect(trigger.parentElement).toHaveClass("contents")
+    expect(trigger.parentElement!.parentElement).toContainElement(screen.getByRole("searchbox"))
     expect(trigger).toHaveFocus()
     expect(screen.queryByRole("group", { name: "Active filters" })).not.toBeInTheDocument()
     expect(screen.getByRole("searchbox")).toHaveValue("")
@@ -361,9 +384,9 @@ describe("ApplicationsPage", () => {
     setup(Array.from({ length: 21 }, (_, index) => ({ ...application, id: `a${index}` })))
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Next page" }))
-    expect(screen.getByText("21–21 of 21 results")).toBeInTheDocument()
+    expect(screen.getByText("21–21 / 21")).toBeInTheDocument()
     await user.type(screen.getByRole("searchbox"), "jana")
-    expect(await screen.findByText("1–20 of 21 results")).toBeInTheDocument()
+    expect(await screen.findByText("1–20 / 21")).toBeInTheDocument()
   })
   describe("page in the URL (#734)", () => {
     const rows = Array.from({ length: 41 }, (_, index) => ({ ...application, id: `a${index}` }))
@@ -380,7 +403,7 @@ describe("ApplicationsPage", () => {
 
     it("shows the page the URL holds, as after a reload or a shared link", async () => {
       setup(rows, false, undefined, null, { page: 3 })
-      expect(await screen.findByText("41–41 of 41 results")).toBeInTheDocument()
+      expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
     })
 
     it("returns to the first page when a filter or the search changes", async () => {
@@ -392,7 +415,7 @@ describe("ApplicationsPage", () => {
 
     it("falls back to the last existing page when the page is past the end", async () => {
       const change = setup(rows, false, undefined, null, { page: 9 })
-      expect(await screen.findByText("41–41 of 41 results")).toBeInTheDocument()
+      expect(await screen.findByText("41–41 / 41")).toBeInTheDocument()
       await waitFor(() => expect(change).toHaveBeenCalledWith({ page: 3 }, { isPush: false }))
     })
   })
@@ -627,7 +650,7 @@ describe("ApplicationsPage", () => {
       expect(within(row).getByRole("button", { name: "Jana Test" })).toBeVisible()
       expect(within(row).getByText("Awaiting evaluation")).toBeInTheDocument()
       expect(screen.getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
-      expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toBeVisible()
+      expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toHaveClass("sr-only")
       const calls = get.mock.calls as [string, { searchParams: URLSearchParams }][]
       const search = calls.find(([path]) => path.endsWith("applications"))![1].searchParams
       expect(search.get("status")).toBe("TO_EVALUATE")
@@ -650,7 +673,7 @@ describe("ApplicationsPage", () => {
     it("clears mobile filters while keeping the evaluation view", async () => {
       const change = setup([waiting], false, undefined, null, { status: "TO_EVALUATE", term: "t1" })
       const user = userEvent.setup()
-      await user.click(await screen.findByRole("button", { name: "Filters · 1" }))
+      await user.click(await screen.findByRole("button", { name: "Filters (1)" }))
       const sheet = within(screen.getByRole("dialog", { name: "Filters" }))
       expect(sheet.getByText(/The status is set by the chosen view/)).toBeVisible()
 

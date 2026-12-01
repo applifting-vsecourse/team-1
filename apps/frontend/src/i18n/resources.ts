@@ -1,7 +1,9 @@
 import csApplicationForm from "@/i18n/locales/cs/applicationForm.json"
 import csAuth from "@/i18n/locales/cs/auth.json"
+import csBoard from "@/i18n/locales/cs/board.json"
 import csCatalog from "@/i18n/locales/cs/catalog.json"
 import csCommon from "@/i18n/locales/cs/common.json"
+import csEconomics from "@/i18n/locales/cs/economics.json"
 import csErrors from "@/i18n/locales/cs/errors.json"
 import csEventOverview from "@/i18n/locales/cs/eventOverview.json"
 import csEvents from "@/i18n/locales/cs/events.json"
@@ -14,8 +16,10 @@ import csProgram from "@/i18n/locales/cs/program.json"
 import csTransport from "@/i18n/locales/cs/transport.json"
 import enApplicationForm from "@/i18n/locales/en/applicationForm.json"
 import enAuth from "@/i18n/locales/en/auth.json"
+import enBoard from "@/i18n/locales/en/board.json"
 import enCatalog from "@/i18n/locales/en/catalog.json"
 import enCommon from "@/i18n/locales/en/common.json"
+import enEconomics from "@/i18n/locales/en/economics.json"
 import enErrors from "@/i18n/locales/en/errors.json"
 import enEventOverview from "@/i18n/locales/en/eventOverview.json"
 import enEvents from "@/i18n/locales/en/events.json"
@@ -32,6 +36,7 @@ import enTransport from "@/i18n/locales/en/transport.json"
 export const resources = {
   en: {
     common: enCommon,
+    board: enBoard,
     catalog: enCatalog,
     errors: enErrors,
     auth: enAuth,
@@ -45,9 +50,11 @@ export const resources = {
     health: enHealth,
     program: enProgram,
     transport: enTransport,
+    economics: enEconomics,
   },
   cs: {
     common: csCommon,
+    board: csBoard,
     catalog: csCatalog,
     errors: csErrors,
     auth: csAuth,
@@ -61,6 +68,7 @@ export const resources = {
     health: csHealth,
     program: csProgram,
     transport: csTransport,
+    economics: csEconomics,
   },
 } as const
 

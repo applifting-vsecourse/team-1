@@ -2,6 +2,8 @@ import { ConfigModule } from "@applifting-io/nestjs-decorated-config"
 import { Module } from "@nestjs/common"
 import { AccountModule } from "./modules/account/account.module"
 import { ApplicationsModule } from "./modules/applications/applications.module"
+import { BoardModule } from "./modules/board/board.module"
+import { EconomicsModule } from "./modules/economics/economics.module"
 import { EventsModule } from "./modules/events/events.module"
 import { HealthModule } from "./modules/health/health.module"
 import { MealsModule } from "./modules/meals/meals.module"
@@ -28,8 +30,10 @@ const imports = [
   HealthModule,
   NotificationsModule,
   OverviewModule,
+  BoardModule,
   ProgramModule,
   TransportModule,
+  EconomicsModule,
 ]
 
 @Module({

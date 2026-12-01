@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Ban, MoreHorizontal, Pencil } from "lucide-react"
+import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,6 +9,7 @@ import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -83,14 +84,28 @@ export function EventTerms({ eventId }: { eventId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionHeader title={t("terms.title")} />
+      <SectionHeader
+        isTitleHidden
+        title={t("terms.title")}
+      />
+      <SectionActions
+        primary={
+          <Button
+            size="lg"
+            onClick={() => setDialog({ kind: "add" })}
+          >
+            <Plus aria-hidden />
+            {t("terms.add")}
+          </Button>
+        }
+      />
       {cancelResult ? (
         <CancelledResult
           eventId={eventId}
           result={cancelResult}
         />
       ) : null}
-      <Card className="grid grid-cols-1 items-center gap-4 rounded-xl p-4 md:grid-cols-[minmax(0,1fr)_auto] md:p-6">
+      <Card className="grid grid-cols-1 items-center gap-4 p-4 md:p-6">
         <h3 className="text-lg font-semibold tracking-tight">{t("terms.listTitle")}</h3>
         <p className="col-span-full text-sm text-muted-foreground">{t("terms.listHelper")}</p>
         {active.length === 0 ? (
@@ -114,17 +129,9 @@ export function EventTerms({ eventId }: { eventId: string }) {
             ))}
           </ul>
         )}
-        <Button
-          size="lg"
-          variant="ghost"
-          className="w-full md:col-start-2 md:row-start-1 md:w-auto md:min-w-[119px]"
-          onClick={() => setDialog({ kind: "add" })}
-        >
-          {t("terms.add")}
-        </Button>
       </Card>
       {cancelled.length > 0 ? (
-        <section className="flex flex-col gap-3 rounded-lg border bg-muted p-6">
+        <section className="flex flex-col gap-3 rounded-lg border border-border-strong bg-muted p-6 nested:border-border">
           <h3 className="text-lg font-semibold tracking-tight">
             {t("terms.cancelledTitle", { count: cancelled.length })}
           </h3>
@@ -273,7 +280,7 @@ function CancelledResult({ eventId, result }: { eventId: string; result: CancelR
   return (
     <section
       role="status"
-      className="flex flex-col items-start gap-3 rounded-lg border bg-card p-4"
+      className="flex flex-col items-start gap-3 rounded-lg border border-border-strong bg-card p-4 nested:border-border"
     >
       <h3 className="text-2xl font-bold tracking-tight">{t("terms.cancelledResult.title")}</h3>
       <p className="text-lg font-semibold tracking-tight">{termLine(result.term)}</p>

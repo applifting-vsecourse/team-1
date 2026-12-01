@@ -116,8 +116,8 @@ describe("EventTerms", () => {
     ).toBeInTheDocument()
     expect(screen.getByText("12–18 Jul 2027")).toBeInTheDocument()
     expect(screen.getByText("Letní turnus 1", { exact: true })).toBeInTheDocument()
-    expect(screen.getByText("Occupied 0/60")).toBeInTheDocument()
-    expect(screen.getByRole("progressbar", { name: "Occupied 18/60" })).toBeInTheDocument()
+    expect(screen.getByText("Beds: 0 / 60")).toBeInTheDocument()
+    expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).toBeInTheDocument()
     expect(screen.getByText("Cancelled term")).toBeInTheDocument()
     expect(screen.getByText("Zrušený · 12–18 Jul 2027 · Cancelled")).toBeInTheDocument()
   })
@@ -125,13 +125,13 @@ describe("EventTerms", () => {
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
 
-    const over = await screen.findByText("Occupied 63/60")
+    const over = await screen.findByText("Beds: 63 / 60")
     expect(over).toHaveClass("text-destructive")
-    expect(screen.getByRole("progressbar", { name: "Occupied 63/60" })).toHaveClass(
+    expect(screen.getByRole("progressbar", { name: "Beds: 63 / 60" })).toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )
-    expect(screen.getByText("Occupied 18/60")).not.toHaveClass("text-destructive")
-    expect(screen.getByRole("progressbar", { name: "Occupied 18/60" })).not.toHaveClass(
+    expect(screen.getByText("Beds: 18 / 60")).not.toHaveClass("text-destructive")
+    expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).not.toHaveClass(
       "[&_[data-slot=progress-indicator]]:bg-destructive",
     )
   })
@@ -204,7 +204,7 @@ describe("EventTerms", () => {
     const dialog = await screen.findByRole("dialog")
 
     const dates = within(dialog).getByLabelText("Start date *")
-    const name = within(dialog).getByLabelText("Term name (optional)")
+    const name = within(dialog).getByLabelText("Term name")
     const price = within(dialog).getByLabelText("Term price (CZK) *")
     expect(name).toHaveAttribute("placeholder", "e.g. 1st turn, class 5, ages 8–10")
     expect(name).not.toBeRequired()
@@ -226,7 +226,7 @@ describe("EventTerms", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
     const dialog = await screen.findByRole("dialog")
 
-    await userEvent.type(within(dialog).getByLabelText("Term name (optional)"), "Letní turnus 3")
+    await userEvent.type(within(dialog).getByLabelText("Term name"), "Letní turnus 3")
     await userEvent.type(within(dialog).getByLabelText("Start date *"), "09/08/2027")
     await userEvent.type(within(dialog).getByLabelText("End date *"), "08/08/2027")
     await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "7600")
@@ -242,7 +242,7 @@ describe("EventTerms", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
     const dialog = await screen.findByRole("dialog")
 
-    await userEvent.type(within(dialog).getByLabelText("Term name (optional)"), "Letní turnus 3")
+    await userEvent.type(within(dialog).getByLabelText("Term name"), "Letní turnus 3")
     await userEvent.type(within(dialog).getByLabelText("Start date *"), "31/02/2027")
     await userEvent.type(within(dialog).getByLabelText("End date *"), "15/08/2027")
     await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "7600")
@@ -259,7 +259,7 @@ describe("EventTerms", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
     const dialog = await screen.findByRole("dialog")
 
-    await userEvent.type(within(dialog).getByLabelText("Term name (optional)"), "Letní turnus 3")
+    await userEvent.type(within(dialog).getByLabelText("Term name"), "Letní turnus 3")
     await userEvent.type(within(dialog).getByLabelText("Start date *"), "09/08/2027")
     await userEvent.type(within(dialog).getByLabelText("End date *"), "15/08/2027")
     await userEvent.click(within(dialog).getByRole("button", { name: "Add term" }))
@@ -280,7 +280,7 @@ describe("EventTerms", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
     const dialog = await screen.findByRole("dialog")
 
-    await userEvent.type(within(dialog).getByLabelText("Term name (optional)"), "Letní turnus 1")
+    await userEvent.type(within(dialog).getByLabelText("Term name"), "Letní turnus 1")
     await userEvent.type(within(dialog).getByLabelText("Start date *"), "12/07/2027")
     await userEvent.type(within(dialog).getByLabelText("End date *"), "18/07/2027")
     await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "6900")
@@ -302,7 +302,7 @@ describe("EventTerms", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
     const dialog = await screen.findByRole("dialog")
 
-    await userEvent.type(within(dialog).getByLabelText("Term name (optional)"), "Zdarma")
+    await userEvent.type(within(dialog).getByLabelText("Term name"), "Zdarma")
     await userEvent.type(within(dialog).getByLabelText("Start date *"), "12/07/2027")
     await userEvent.type(within(dialog).getByLabelText("End date *"), "18/07/2027")
     await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "0")

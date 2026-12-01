@@ -38,7 +38,7 @@ const blankToNull = (value: string | null | undefined): string | null => {
   return trimmed ? trimmed : null
 }
 
-const isRealDay = (value: string): boolean => {
+export const isRealDay = (value: string): boolean => {
   if (!DAY.test(value)) return false
   const date = new Date(`${value}T00:00:00.000Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
@@ -127,6 +127,19 @@ export function planProgramCopy(
     }
     blocks.push({ ...block, date: shiftDay(target.startsOn, index) })
   }
+  return { blocks, skipped, overlaps: copyOverlaps(blocks, kept) }
+}
+
+export function planProgramDayCopy(
+  source: ProgramInput[],
+  targetDate: string,
+  kept: ProgramInput[],
+): ProgramCopyPlan {
+  const blocks = source.map((block) => ({ ...block, date: targetDate }))
+  return { blocks, skipped: 0, overlaps: copyOverlaps(blocks, kept) }
+}
+
+function copyOverlaps(blocks: ProgramInput[], kept: ProgramInput[]): ProgramOverlap[] {
   const found: ProgramOverlap[] = []
   blocks.forEach((copy, i) => {
     for (const other of [...kept, ...blocks.slice(i + 1)]) {
@@ -140,5 +153,5 @@ export function planProgramCopy(
         })
     }
   })
-  return { blocks, skipped, overlaps: found }
+  return found
 }

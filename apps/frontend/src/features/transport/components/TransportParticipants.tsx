@@ -65,7 +65,7 @@ export function TransportParticipants({
   return (
     <div className="flex flex-col gap-6">
       <Seo title={title} />
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.eventTransport}
           params={{ eventId }}
@@ -160,7 +160,7 @@ function ParticipantTable({
             type="multiple"
             value={expandedIds}
             onValueChange={setExpandedIds}
-            className="rounded-lg border bg-card"
+            className="rounded-lg border border-border-strong bg-card nested:border-border"
           >
             {pageItems.map((participant) => (
               <AccordionItem

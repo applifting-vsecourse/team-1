@@ -1,6 +1,5 @@
 {
   "applications": {
-    "description": "Všechny přihlášky vašeho účtu, včetně přihlášek dalších účastníků.",
     "title": "Moje přihlášky"
   },
   "change": {
@@ -29,8 +28,8 @@
       "newTerm": "Za nový termín zaplatíte {{owed}}.",
       "newTermFree": "Za nový termín nic neplatíte.",
       "paid": "Zaplatili jste {{paid}}.",
-      "partialCancel": "Zaplatili jste {{paid}} z {{total}}. Zbytek už doplácet nemusíte.",
-      "partialChange": "Zaplatili jste {{paid}} z {{total}}.",
+      "partialCancel": "Zaplatili jste {{paid}}. Cena celkem: {{total}}. Zbytek už doplácet nemusíte.",
+      "partialChange": "Zaplatili jste {{paid}}. Cena celkem: {{total}}.",
       "toEvaluate": "Zatím nemáte lůžko ani platbu.",
       "unpaidCancel": "Zatím jste nic nezaplatili, nemusíte nic řešit.",
       "unpaidChange": "Zatím jste nic nezaplatili.",
@@ -57,9 +56,7 @@
     }
   },
   "contact": {
-    "email": "Napsat e-mail",
     "none": "Organizace zatím nezveřejnila kontakt.",
-    "phone": "Zavolat",
     "title": "Kontakt organizace"
   },
   "detail": {
@@ -67,6 +64,12 @@
     "archivedText": "Termín skončil, už není co vyřizovat.",
     "archivedTitle": "Archivovaná přihláška",
     "back": "Zpět na Moje přihlášky",
+    "before": {
+      "chosen": "Vybráno",
+      "filled": "Vyplněno",
+      "notFilled": "Nevyplněno",
+      "title": "Před akcí"
+    },
     "birthGender": "Datum narození a pohlaví",
     "errorTitle": "Přihlášku se nepodařilo načíst",
     "female": "žena",
@@ -77,10 +80,7 @@
     "program": "Program",
     "roomBeds": "Lůžka",
     "roomNotAssigned": "Zatím nemáte přiřazený pokoj.",
-    "roomOccupancy_few": "{{occupied}} z {{count}} lůžek obsazeno",
-    "roomOccupancy_many": "{{occupied}} z {{count}} lůžek obsazeno",
-    "roomOccupancy_one": "{{occupied}} z {{count}} lůžka obsazeno",
-    "roomOccupancy_other": "{{occupied}} z {{count}} lůžek obsazeno",
+    "roomOccupancy": "Obsazená lůžka: {{occupied}} / {{beds}}",
     "roomSelf": "(vy)",
     "roomVacant": "Volné",
     "sections": {
@@ -88,26 +88,20 @@
       "terms": "Termíny"
     },
     "steps": {
-      "done": "Hotovo",
-      "health": "Zdravotní omezení",
-      "healthFill": "Doplnit údaje",
-      "healthView": "Zobrazit údaje",
-      "meals": "Stravování",
-      "mealsFill": "Doplnit stravování",
-      "mealsView": "Zobrazit stravování",
-      "noWishes": "Bez přání",
-      "payment": "Zaplacení",
-      "paymentPay": "Zaplatit {{amount}}",
-      "paymentView": "Zobrazit platební údaje",
-      "title": "Kroky před akcí",
-      "todo": "Zbývá",
       "transport": "Doprava",
-      "transportChoose": "Vybrat dopravu",
-      "transportView": "Zobrazit dopravu",
-      "wishesAdd": "Zadat spolubydlící",
-      "wishesChange": "Změnit",
       "wishesDecline": "Nemám přání",
       "wishesSaveFailed": "Odpověď se nepodařilo uložit."
+    },
+    "subtitle": "{{event}} · přihláška {{code}}",
+    "tasks": {
+      "hideQr": "Skrýt QR kód",
+      "pay": "Zaplatit {{amount}}",
+      "showQr": "Zobrazit QR kód",
+      "title": "Co zbývá zařídit",
+      "transport": "Vybrat dopravu"
+    },
+    "terms": {
+      "waitlistNote": "Když se lůžko neuvolní do začátku termínu, přihláška v tomto termínu se zruší."
     },
     "title": "Detail přihlášky",
     "toEvaluate": {
@@ -119,7 +113,7 @@
   "edit": {
     "accommodationHeading": "Individuální řešení ubytování",
     "accommodationIndividual": "Individuální řešení",
-    "accommodationRequest": "Poznámka pro organizátora (nepovinné)",
+    "accommodationRequest": "Poznámka pro organizátora",
     "accommodationRequestHint": "Napište, co by vám vyhovovalo. Důvody uvádět nemusíte.",
     "accommodationRequestTooLong": "Poznámka může mít nejvýše 2 000 znaků.",
     "accommodationSummary": "Ubytování · {{request}}",
@@ -152,6 +146,7 @@
     "participant": "Údaje účastníka",
     "phone": "Telefon",
     "phoneInvalid": "Zadejte platné telefonní číslo, například +420 777 123 456.",
+    "pronouns": "Zájmena",
     "retry": "Zkusit znovu",
     "save": "Uložit změny",
     "saveError": "Zkuste změny uložit znovu",
@@ -164,13 +159,20 @@
     "valuesPreserved": "Vyplněné údaje zůstaly zachované."
   },
   "list": {
-    "empty": "Zatím tu nemáte žádnou přihlášku. Až se přihlásíte na akci, objeví se tady.",
+    "dueOn": "splatnost {{date}}",
+    "emptyDescription": "Až se přihlásíte na akci, objeví se tady.",
+    "emptyTitle": "Zatím nemáte žádnou přihlášku",
     "errorTitle": "Přihlášky se nepodařilo načíst",
-    "female": "žena",
-    "male": "muž",
-    "paymentNote": "Platí jen pro potvrzený termín; za náhradnický termín zatím neplaťte.",
-    "remaining": "Zbývá zaplatit",
-    "termPrice": "Cena termínů"
+    "findEvent": "Najít akci",
+    "hideCancelled": "Skrýt zrušené přihlášky",
+    "past": "Proběhlé",
+    "pastEmpty": "Zatím nemáte žádnou proběhlou akci.",
+    "paymentDetails": "Platební údaje",
+    "remainingAmount": "Zbývá zaplatit {{amount}}",
+    "retry": "Zkusit znovu",
+    "showCancelled": "Zobrazit zrušené přihlášky ({{count}})",
+    "upcoming": "Nadcházející",
+    "upcomingEmpty": "Žádná nadcházející přihláška. Proběhlé najdete v záložce Proběhlé."
   },
   "notifications": {
     "empty": "Zatím nemáte žádná upozornění.",
@@ -185,28 +187,27 @@
     },
     "title": "Upozornění"
   },
+  "organizerArrangements": {
+    "back": "Zpět na přihlášku",
+    "declined": "Potvrzeno: účastník nemá přání spolubydlení.",
+    "empty": "Pro tento termín zatím není zadané žádné přání.",
+    "errorTitle": "Údaje účastníka se nepodařilo načíst",
+    "nothing": "U této přihlášky se přání spolubydlení ani pobyt nezadávají: žádný termín není potvrzený ani otevřený.",
+    "title": "Přání spolubydlení a pobyt"
+  },
   "payment": {
     "account": "Bankovní účet",
-    "amount": "Částka",
-    "copyAmount": "Kopírovat částku",
-    "heading": "Platby",
     "overpaymentNotTransferred": "Přeplatek se mezi termíny nepřevádí.",
     "overpaymentRefund": "Na vrácení přeplatku se domluvte s organizátorem.",
-    "qrAlt": "QR kód pro souhrnnou platbu",
-    "saveQr": "Stáhnout QR kód",
     "simulation": {
       "failed": "Simulaci se nepodařilo zapsat.",
-      "heading": "Zkušební prostředí · simulace platby",
       "logDescription": "Zkušební platby vytvořené tlačítkem „Zaplatil jsem“. Nejde o skutečné bankovní převody.",
       "logLine": "+{{amount}} · {{term}} · zdroj: simulace",
       "logTitle": "Historie simulovaných plateb",
       "paid": "Zaplatil jsem",
       "termAmount": "Simulovat doplatek tohoto termínu: {{amount}}"
     },
-    "summaryBreakdown": "Rozpis",
-    "summaryQrExplanation": "Platí pro všechny potvrzené termíny. Souhrnný VS se liší od VS jednotlivých termínů.",
-    "summaryVariableSymbol": "Souhrnný variabilní symbol",
-    "totalOwed": "Zbývá zaplatit celkem"
+    "variableSymbol": "Variabilní symbol"
   },
   "paymentStatus": {
     "OVERPAID": "Přeplatek",
@@ -219,6 +220,7 @@
     "changeTitle": "Požadovaná změna termínu",
     "createdDate": "Podáno {{date}}",
     "current": "Původní termín",
+    "currentAttendance": "Aktuální účast",
     "loadError": "Žádosti se nepodařilo načíst",
     "message": {
       "APPROVED": {
@@ -231,12 +233,13 @@
       }
     },
     "onlyTerms": "Pouze {{terms}}",
-    "pendingDescription": "Odesláno {{date}}. Do schválení se termíny, lůžko ani platby nemění.",
-    "pendingDescriptionWithoutBed": "Odesláno {{date}}. Do schválení se termíny ani platby nemění.",
-    "pendingTitle": "Žádost čeká na rozhodnutí organizátora",
-    "reason": "Důvod: {{reason}}",
+    "pendingAttendance": "Vaše původní účast zatím zůstává platná.",
+    "pendingCancelTitle": "Odhlášení z termínu",
+    "pendingChangeTitle": "Změna termínu",
+    "reason": "Důvod",
     "request": "Žádost",
     "requested": "Nový termín",
+    "requestedTerm": "Požadovaný termín",
     "reviewedDate": "Vyřízeno {{date}}",
     "status": {
       "APPROVED": "Schváleno",
@@ -300,5 +303,6 @@
       "deleted": "Údaje o příjezdu a odjezdu byly smazány.",
       "saved": "Příjezd a odjezd byly uloženy."
     }
-  }
+  },
+  "termClosed": "Termín skončil, údaje už nelze změnit."
 }

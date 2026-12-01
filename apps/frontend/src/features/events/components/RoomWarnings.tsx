@@ -38,8 +38,8 @@ function useWarningText() {
       return [counts, ...exclusions].join(" ")
     }
     return t("roomWarnings.overcrowded", {
-      people: t("roomWarnings.people", { count: room.participants.length }),
-      beds: t("roomWarnings.beds", { count: room.beds }),
+      people: room.participants.length,
+      beds: room.beds,
     })
   }
 }
@@ -175,7 +175,7 @@ export function RoomWarningsSummary({
     <div
       role="status"
       aria-label={t("roomWarnings.summaryTitle")}
-      className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-lg border border-status-warning/30 bg-status-warning-bg px-4 py-2.5 text-center text-sm"
+      className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-lg bg-status-warning-bg px-4 py-2.5 text-center text-sm"
     >
       <span className="flex items-center gap-2 font-medium">
         <AlertTriangle

@@ -48,7 +48,9 @@ for (const viewport of [
       const term = page.getByRole("heading", { name: firstTermDates })
       await expectFitsViewport(page, eventTitle, occupancy, term)
       await expectCompactHeading(eventTitle)
-      await expect(page.getByText("Applications open", { exact: true })).toBeVisible()
+      await expect(
+        page.getByRole("main").getByText("Applications open", { exact: true }),
+      ).toBeVisible()
       await expect(page.getByRole("progressbar", { name: "Occupied" }).first()).toBeVisible()
 
       await page.goto(`${eventPath}/applications?q=${encodeURIComponent(participant)}`)
@@ -75,7 +77,9 @@ for (const viewport of [
       await expectCompactHeading(title)
       await expect(page.getByRole("heading", { name: /1\. týden · Confirmed/ })).toBeVisible()
       await expect(page.getByRole("heading", { name: firstTermDates }).first()).toBeVisible()
-      expect(eventHeight).toBeLessThanOrEqual(touch ? 180 : 100)
+      // On a phone the occupancy count sits above its fixed-width bar (user decision 2026-11-28), one
+      // 10 px line more than the count and bar side by side.
+      expect(eventHeight).toBeLessThanOrEqual(touch ? 190 : 100)
     })
 
     test("keeps occupancy and room actions available when participants are collapsed", async ({
@@ -109,9 +113,19 @@ for (const viewport of [
       await page.goto(`${eventPath}/rooms`)
       const edit = page.getByRole("button", { name: `Edit room ${room.name}`, exact: true })
       const row = page.getByRole(touch ? "listitem" : "row").filter({ has: edit })
-      const trigger = row.getByRole("button", { name: "Participants", exact: true })
+      const trigger = row.getByRole("button", { name: /^Participants · / })
       const actions = row.getByRole("button", { name: `Actions for ${participant}` })
       await expectFitsViewport(page, row, edit, trigger)
+      if (touch) {
+        const mode = page.getByRole("combobox", { name: "Room mode" })
+        const add = page.getByRole("button", { name: "Add room", exact: true })
+        const modeBounds = (await mode.boundingBox())!
+        const addBounds = (await add.boundingBox())!
+        // F6: Přidat pokoj is the section's primary in the toolbar, above the room settings.
+        expect(addBounds.y).toBeLessThan(modeBounds.y)
+        expect(modeBounds.y).toBeLessThan((await edit.boundingBox())!.y)
+      }
+      if (count > 1) await expect(trigger).toContainText(`+${count - 1}`)
       await expect(row.getByText(`${count} / ${room.beds}`, { exact: true })).toBeVisible()
       await expect(actions).toBeHidden()
       await disclose(trigger, touch)
@@ -128,12 +142,16 @@ for (const viewport of [
       const card = page.getByRole("listitem").filter({
         has: page.getByRole("heading", { name: room.name, exact: true, level: 3 }),
       })
-      const beds = card.getByRole("button", { name: `Beds · ${room.name}`, exact: true })
-      const person = card.getByText(participant, { exact: true })
+      const beds = card.getByRole("button", { name: `Beds · ${room.name} ·` })
+      const person = card.locator("ul").getByText(participant, { exact: true })
       await expectFitsViewport(page, beds)
+      if (count > 1) await expect(beds).toContainText(`+${count - 1}`)
+      else await expect(beds).toHaveText(participant)
       await expect(person).toBeHidden()
       await expect(card.getByText(`${count} / ${room.beds}`, { exact: true })).toBeVisible()
       await disclose(beds, touch)
+      if (count < room.beds)
+        await expect(card.locator("ul").getByText("Free bed").first()).toBeVisible()
       await expectFitsViewport(
         page,
         person,
@@ -189,7 +207,10 @@ for (const viewport of [
         const guestPage = await guest.newPage()
         await signIn(guestPage, "participant", PARTICIPANT)
         await expect(guestPage).toHaveURL(/\/participant$/)
-        const applicationLink = guestPage.getByRole("link", { name: /Letní kemp 2027(?! – demo)/ })
+        const applicationLink = guestPage
+          .getByRole("region", { name: /Letní kemp 2027(?! – demo)/ })
+          .getByRole("link")
+          .first()
         const applicationPath = await applicationLink.getAttribute("href")
         const applicationId = applicationPath!.split("/").at(-1)!
         await expect(

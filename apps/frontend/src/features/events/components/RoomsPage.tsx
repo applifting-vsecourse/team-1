@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { BedSingle, Pencil, Trash2 } from "lucide-react"
+import { BedSingle, ChevronsDownUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,12 +9,15 @@ import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -39,6 +42,9 @@ import {
 import { BulkRoomsDialog } from "@/features/events/components/BulkRoomsDialog"
 import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
+import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
+import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccupancyPanel"
+import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
 import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog"
@@ -47,9 +53,18 @@ import { RoomProposal } from "@/features/events/components/RoomProposal"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
-/** The two views of the accommodation: Rozřazování, from the people (US-35), and Pokoje, from the rooms (US-36, #542). */
-export type RoomsView = "assignment" | "overview"
+/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), Individuální požadavky (#514), and Po nocích (#658). */
+export type RoomsView = "assignment" | "overview" | "requests" | "nightly"
+
+const VIEWS = ["assignment", "overview", "requests", "nightly"] as const
+const VIEW_LABELS = {
+  assignment: "roomOverview.viewAssignment",
+  overview: "roomOverview.viewOverview",
+  requests: "roomOverview.viewRequests",
+  nightly: "roomOverview.viewNightly",
+} as const
 
 /** What the page needs to know about every active term; the route reads it from the occupancy. */
 export type AccommodationTerm = {
@@ -70,6 +85,8 @@ export type AccommodationTerm = {
 // Figma (Design system): #530 Ikona přistýlky · podle pohlaví · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26056-112911 (mobile 26064-113690)
 // Figma (Design system): #530 Ikona přistýlky · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113154 (mobile 26064-114034)
 // Figma (Design system): #530 Ikona přistýlky · tooltip a fokus · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113550
+// Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
+// Approved patterns (no frames): „Rozbalit / sbalit vše“ https://github.com/applifting-vsecourse/team-1/issues/698#issuecomment-7219622253 · paging https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
 export function RoomsPage({
   eventId,
@@ -78,6 +95,8 @@ export function RoomsPage({
   terms,
   onSelectTerm,
   onSelectView = () => undefined,
+  page,
+  onPageChange,
 }: {
   eventId: string
   termId?: string
@@ -85,13 +104,16 @@ export function RoomsPage({
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
   onSelectView?: (view: RoomsView) => void
+  /** Page of the rooms (0-based, #728); without `onPageChange` each list keeps its own. */
+  page?: number
+  onPageChange?: RoomPaging["onPageChange"]
 }) {
   const { t } = useTranslation("events")
   const client = useQueryClient()
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined,
+    enabled: selected !== undefined && view !== "nightly",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
@@ -99,6 +121,23 @@ export function RoomsPage({
   const [pendingMode, setPendingMode] = useState<RoomMode | null>(null)
   const [isCopying, setIsCopying] = useState(false)
   const [isBulk, setIsBulk] = useState(false)
+  const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
+  // #698: whose beds are listed in the view Rooms. Kept here for the button above the view and
+  // across its pages; another term or view starts collapsed.
+  const bedsKey = `${view}:${selected?.id}`
+  const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
+  if (beds.key !== bedsKey) setBeds({ key: bedsKey, openIds: new Set() })
+  const roomIds = query.data?.rooms.map((room) => room.id) ?? []
+  const isAnyBedListOpen = roomIds.some((id) => beds.openIds.has(id))
+  const canToggleBeds =
+    view === "overview" && roomIds.length > 0 && proposal?.termId !== selected?.id
+  const toggleBeds = (roomId: string) =>
+    setBeds(({ key, openIds }) => {
+      const next = new Set(openIds)
+      if (!next.delete(roomId)) next.add(roomId)
+      return { key, openIds: next }
+    })
+  const paging = onPageChange && { page: page ?? 0, onPageChange }
   const refresh = async () => {
     if (selected) client.removeQueries({ queryKey: roomCapacityIncreaseKey(eventId, selected.id) })
     await Promise.all([
@@ -111,8 +150,202 @@ export function RoomsPage({
     return (
       <div className="flex flex-col gap-6">
         <Seo title={t("rooms.title")} />
-        <SectionHeader title={t("rooms.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
         <p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>
+      </div>
+    )
+  }
+  const termSelect = (
+    <Select
+      value={selected.id}
+      onValueChange={(next) => {
+        setProposal(null)
+        onSelectTerm(next)
+      }}
+    >
+      <ToolbarSelectTrigger
+        label={t("rooms.termLabel")}
+        className="print:hidden"
+      />
+      <SelectContent>
+        {terms.map((item) => (
+          <SelectItem
+            key={item.id}
+            value={item.id}
+          >
+            {termDatesLine(item)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+  // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
+  // A new view only has to be added to the tabs; it gets the print button without more work.
+  const canPrint = view !== "requests"
+  // F6: the room actions of Rozřazování belong in the section toolbar, not in the card header.
+  const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
+  const canCopyRooms = canEditRooms && terms.length > 1
+  const isPrintDisabled = view !== "nightly" && roomIds.length === 0
+  const viewBar = (
+    <div className="flex flex-col gap-3 print:hidden">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <ViewToggleGroup
+          isGrid
+          aria-label={t("roomOverview.views")}
+          value={view}
+          onValueChange={(next) => {
+            // Pressing the active view again must not leave the group empty.
+            if (
+              next === "assignment" ||
+              next === "overview" ||
+              next === "requests" ||
+              next === "nightly"
+            ) {
+              onSelectView(next)
+            }
+          }}
+        >
+          {VIEWS.map((item) => (
+            <ViewToggleGroupItem
+              key={item}
+              value={item}
+            >
+              {t(VIEW_LABELS[item])}
+            </ViewToggleGroupItem>
+          ))}
+        </ViewToggleGroup>
+        {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
+        {canToggleBeds || canPrint ? (
+          <SectionActions
+            primary={
+              canEditRooms ? (
+                <Button
+                  size="lg"
+                  onClick={() => setEditor("new")}
+                >
+                  {t("rooms.add")}
+                </Button>
+              ) : undefined
+            }
+            menu={
+              <>
+                {canPrint ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    disabled={isPrintDisabled}
+                    onSelect={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </DropdownMenuItem>
+                ) : null}
+                {canCopyRooms ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setIsBulk(true)}
+                >
+                  {t("rooms.bulk.open")}
+                </DropdownMenuItem>
+              </>
+            }
+            secondary={
+              <>
+                {canToggleBeds ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    aria-expanded={isAnyBedListOpen}
+                    onClick={() =>
+                      setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : roomIds) })
+                    }
+                  >
+                    {isAnyBedListOpen ? (
+                      <ChevronsDownUp aria-hidden />
+                    ) : (
+                      <ChevronsUpDown aria-hidden />
+                    )}
+                    {t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")}
+                  </Button>
+                ) : null}
+                {canPrint ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={isPrintDisabled}
+                    onClick={() => window.print()}
+                  >
+                    {t("roomOverview.print")}
+                  </Button>
+                ) : null}
+                {canCopyRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsCopying(true)}
+                  >
+                    {t("rooms.copy.open")}
+                  </Button>
+                ) : null}
+                {canEditRooms ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setIsBulk(true)}
+                  >
+                    {t("rooms.bulk.open")}
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
+        ) : null}
+      </div>
+      {termSelect}
+    </div>
+  )
+  if (view === "nightly") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("nightlyOccupancy.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
+        {viewBar}
+        <NightlyOccupancyPanel
+          eventId={eventId}
+          termId={selected.id}
+          termLabel={termDatesLine(selected)}
+          hasNights={selected.startsOn < selected.endsOn}
+          onShowAssignment={() => onSelectView("assignment")}
+        />
+      </div>
+    )
+  }
+  if (view === "requests") {
+    // The requests do not depend on the rooms: a failed rooms query must not hide them or the term switcher.
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("rooms.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
+        {viewBar}
+        <IndividualRequestsCard
+          key={selected.id}
+          eventId={eventId}
+          termId={selected.id}
+        />
       </div>
     )
   }
@@ -146,15 +379,11 @@ export function RoomsPage({
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
-            size="sm"
-            className="max-w-full"
+            size="icon-lg"
             aria-label={label}
             onClick={() => setExtraBedsRoom(room)}
           >
             <BedSingle aria-hidden />
-            {room.extraBeds
-              ? t("rooms.editExtraBedsShort", { count: room.extraBeds })
-              : t("rooms.addExtraBedShort")}
           </Button>
         </TooltipTrigger>
         <HelpTooltipContent>{label}</HelpTooltipContent>
@@ -201,73 +430,21 @@ export function RoomsPage({
             helper: t("rooms.sharedRooms"),
           },
         ]
-  const termSelect = (
-    <div className="flex flex-col gap-2 sm:w-72 print:hidden">
-      <Label htmlFor="accommodation-term">{t("rooms.termLabel")}</Label>
-      <Select
-        value={selected.id}
-        onValueChange={onSelectTerm}
-      >
-        <SelectTrigger
-          id="accommodation-term"
-          className="w-full bg-card"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {terms.map((item) => (
-            <SelectItem
-              key={item.id}
-              value={item.id}
-            >
-              {termDatesLine(item)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-  // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
-  // A new view only has to be added to the tabs; it gets the print button without more work.
-  const viewBar = (
-    <div className="flex flex-col gap-6 print:hidden">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end print:hidden">
-        <ViewToggleGroup
-          aria-label={t("roomOverview.views")}
-          value={view}
-          onValueChange={(next) => {
-            // Pressing the active view again must not leave the group empty.
-            if (next === "assignment" || next === "overview") onSelectView(next)
-          }}
-        >
-          {(["assignment", "overview"] as const).map((item) => (
-            <ViewToggleGroupItem
-              key={item}
-              value={item}
-            >
-              {t(
-                item === "assignment" ? "roomOverview.viewAssignment" : "roomOverview.viewOverview",
-              )}
-            </ViewToggleGroupItem>
-          ))}
-        </ViewToggleGroup>
-        <Button
-          variant="outline"
-          size="lg"
-          className="max-sm:w-full sm:ml-auto"
-          disabled={term.rooms.length === 0}
-          onClick={() => window.print()}
-        >
-          {t("roomOverview.print")}
-        </Button>
-      </div>
-      {termSelect}
-    </div>
+  const printView = (
+    <RoomsOverview
+      term={term}
+      isPrintOnly
+      onShowAssignment={() => onSelectView("assignment")}
+      onEditExtraBeds={openExtraBeds}
+    />
   )
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("rooms.title")} />
-      <SectionHeader title={t("rooms.title")} />
+      <SectionHeader
+        isTitleHidden
+        title={t("rooms.title")}
+      />
       {query.isError ? (
         <ErrorState
           title={t("rooms.loadFailed")}
@@ -278,91 +455,112 @@ export function RoomsPage({
         />
       ) : null}
       {viewBar}
-      {view === "overview" ? (
-        <RoomsOverview
-          term={term}
-          onShowAssignment={() => onSelectView("assignment")}
-          onEditExtraBeds={openExtraBeds}
-        />
-      ) : (
-        <>
-          {/* The sheet the print button prints from this view: the same overview of the term. */}
-          <RoomsOverview
-            term={term}
-            isPrintOnly
-            onShowAssignment={() => onSelectView("assignment")}
-            onEditExtraBeds={openExtraBeds}
-          />
-          {/* Room mode, then the publication switch: each on its own row, below the term. */}
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-6 sm:max-w-md">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="room-mode">{t("rooms.mode")}</Label>
-                <Select
-                  value={term.roomMode}
-                  onValueChange={(value) => {
-                    const targetMode = roomModeSchema.parse(value)
-                    if (targetMode !== term.roomMode) setPendingMode(targetMode)
-                  }}
-                >
-                  <SelectTrigger
-                    id="room-mode"
-                    className="w-full bg-card"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="GENDERED">{t("rooms.genderedMode")}</SelectItem>
-                    <SelectItem value="SHARED">{t("rooms.sharedMode")}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">{t("rooms.modeHint")}</p>
-              </div>
-              {term.rooms.length === 0 && terms.length > 1 ? (
-                <Alert>
-                  <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
-                  <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
-                </Alert>
-              ) : null}
-            </div>
-            <div className="sm:max-w-md">
-              <RoomsPublicationCard
+      {view === "assignment" ? printView : null}
+      <RoomProposal
+        key={term.termId}
+        term={term}
+        draft={proposal?.termId === term.termId ? proposal.draft : null}
+        onDraftChange={(draft) => setProposal(draft ? { termId: term.termId, draft } : null)}
+      >
+        {({ action, notices, draftView }) => (
+          <>
+            <RoomWishesOverview
+              eventId={term.eventId}
+              termId={term.termId}
+            >
+              {(wishesAction) => (
+                <Card className="gap-3 p-4 print:hidden">
+                  <h2 className="text-2xl font-semibold">{t("roomsPublication.title")}</h2>
+                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
+                    {action}
+                    {wishesAction}
+                  </div>
+                  <RoomsPublicationCard
+                    term={term}
+                    onChanged={refresh}
+                  />
+                  {notices}
+                </Card>
+              )}
+            </RoomWishesOverview>
+            {view === "overview" ? (
+              <RoomsOverview
                 term={term}
-                onChanged={refresh}
+                draftView={draftView}
+                openRoomIds={beds.openIds}
+                onToggleRoom={toggleBeds}
+                paging={paging}
+                onShowAssignment={() => onSelectView("assignment")}
+                onEditExtraBeds={openExtraBeds}
               />
-            </div>
-          </div>
-          <div className={cn("grid grid-cols-2 gap-2 md:gap-4", isGendered && "md:grid-cols-3")}>
-            {metrics.map((metric) => (
-              <Card
-                key={metric.label}
-                className="gap-1 py-2 md:py-4"
-              >
-                <CardContent className="flex flex-col gap-1 px-3 md:px-4">
-                  <h3 className="text-sm text-muted-foreground">{metric.label}</h3>
-                  <p className="text-2xl font-semibold tracking-tight">{metric.value}</p>
-                  {metric.helper ? (
-                    <p className="text-sm text-muted-foreground">{metric.helper}</p>
-                  ) : null}
-                  {metric.free !== undefined ? (
-                    <Badge
-                      variant={metric.free <= 0 ? "secondary" : "success"}
-                      className="self-start"
+            ) : (
+              <>
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-6 sm:max-w-md">
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="room-mode">{t("rooms.mode")}</Label>
+                      <Select
+                        value={term.roomMode}
+                        onValueChange={(value) => {
+                          const targetMode = roomModeSchema.parse(value)
+                          if (targetMode !== term.roomMode) setPendingMode(targetMode)
+                        }}
+                      >
+                        <SelectTrigger
+                          id="room-mode"
+                          className="w-full bg-card"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="GENDERED">{t("rooms.genderedMode")}</SelectItem>
+                          <SelectItem value="SHARED">{t("rooms.sharedMode")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">{t("rooms.modeHint")}</p>
+                    </div>
+                    {term.rooms.length === 0 && terms.length > 1 ? (
+                      <Alert>
+                        <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
+                        <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
+                      </Alert>
+                    ) : null}
+                  </div>
+                </div>
+                {/* Metrics as in Platby (F7): one card with grey hairline cells. Below md each metric is a
+                    row with the badge on the right, so „Capacity exhausted“ never overflows a narrow tile. */}
+                <div
+                  className={cn(
+                    "grid divide-y divide-border rounded-lg border border-border-strong bg-card md:grid-cols-2 md:divide-x md:divide-y-0 nested:border-border",
+                    isGendered && "md:grid-cols-3",
+                  )}
+                >
+                  {metrics.map((metric) => (
+                    <div
+                      key={metric.label}
+                      className="flex items-center justify-between gap-3 px-4 py-3 md:flex-col md:items-start md:justify-start md:gap-1 md:p-5"
                     >
-                      {t(metric.free <= 0 ? "rooms.exhausted" : "rooms.available")}
-                    </Badge>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          <RoomProposal
-            key={term.termId}
-            term={term}
-          >
-            {({ action, notices }) => (
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <h3 className="text-sm text-muted-foreground">{metric.label}</h3>
+                        <p className="text-2xl font-semibold tracking-tight">{metric.value}</p>
+                        {metric.helper ? (
+                          <p className="text-sm text-muted-foreground">{metric.helper}</p>
+                        ) : null}
+                      </div>
+                      {metric.free !== undefined ? (
+                        <Badge variant={metric.free <= 0 ? "secondary" : "success"}>
+                          {t(metric.free <= 0 ? "rooms.exhausted" : "rooms.available")}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {view === "assignment" ? draftView : null}
+            {view === "assignment" && !draftView ? (
               <Card>
-                <CardHeader className="flex flex-col gap-3 max-md:order-last max-sm:items-stretch sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <CardHeader className="flex flex-col gap-3 max-sm:items-stretch sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <CardTitle>
                     <h3>{t("roomAssignments.cardTitle")}</h3>
                   </CardTitle>
@@ -380,39 +578,13 @@ export function RoomsPage({
                         {t("rooms.showTerms")}
                       </Link>
                     </Button>
-                    {terms.length > 1 ? (
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="max-sm:w-full"
-                        onClick={() => setIsCopying(true)}
-                      >
-                        {t("rooms.copy.open")}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      className="max-sm:w-full"
-                      onClick={() => setIsBulk(true)}
-                    >
-                      {t("rooms.bulk.open")}
-                    </Button>
-                    {action}
-                    <Button
-                      size="lg"
-                      className="max-sm:w-full"
-                      onClick={() => setEditor("new")}
-                    >
-                      {t("rooms.add")}
-                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent className="px-4 md:px-6">
-                  {notices}
                   <TooltipProvider>
                     <RoomAssignmentsCard
                       term={term}
+                      paging={paging}
                       onAddRoom={() => setEditor("new")}
                       roomActions={(roomId) => {
                         const room = term.rooms.find((item) => item.id === roomId)
@@ -453,15 +625,10 @@ export function RoomsPage({
                   </TooltipProvider>
                 </CardContent>
               </Card>
-            )}
-          </RoomProposal>
-          <RoomWishesOverview
-            key={term.termId}
-            eventId={term.eventId}
-            termId={term.termId}
-          />
-        </>
-      )}
+            ) : null}
+          </>
+        )}
+      </RoomProposal>
       {pendingMode ? (
         <RoomModeDialog
           term={term}
