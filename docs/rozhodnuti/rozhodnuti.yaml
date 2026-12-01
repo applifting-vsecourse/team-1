@@ -5295,3 +5295,61 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: Pořadí skončených termínů s dluhem, který není po splatnosti, rozhodnuté není.
+- id: D-261
+  nazev: 'Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky'
+  text: 'Od začátku posledního termínu zveřejněná akce zmizí z veřejného katalogu a její veřejná stránka i fotka vrátí 404, i když akce ještě probíhá.'
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, PR #898'
+    url: https://github.com/applifting-vsecourse/team-1/pull/898#issuecomment-7307109238
+  us:
+  - label: '#486'
+    url: https://github.com/applifting-vsecourse/team-1/issues/486
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-137 a D-205.'
+- id: D-262
+  nazev: 'Počítané nákladové položky: limit ceny a počtu, přepnutí výpočtu'
+  text: 'Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #817'
+    url: https://github.com/applifting-vsecourse/team-1/issues/817#issuecomment-7307109836
+  us:
+  - label: '#816'
+    url: https://github.com/applifting-vsecourse/team-1/issues/816
+  - label: '#817'
+    url: https://github.com/applifting-vsecourse/team-1/issues/817
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  navazne_tickety:
+  - popis: 'Náklady: dialog si pamatuje cenu a počet pro každý výpočet zvlášť'
+    url: https://github.com/applifting-vsecourse/team-1/issues/938
+  poznamka: 'Doplňuje D-217 a D-251.'
+- id: D-263
+  nazev: 'Ubytování „Po nocích“ nenabízí skončené termíny'
+  text: 'Skončený termín se ve výběru pohledu „Po nocích“ nenabízí, takže se jeho počty nezobrazí ani nevytisknou.'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM 1. 12. 2026, #915'
+    url: https://github.com/applifting-vsecourse/team-1/issues/915
+  us:
+  - label: '#915'
+    url: https://github.com/applifting-vsecourse/team-1/issues/915
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
