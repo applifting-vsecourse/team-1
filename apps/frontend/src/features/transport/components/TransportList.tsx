@@ -115,48 +115,52 @@ export function TransportList({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <ViewToggleGroup
-          aria-label={t("views.label")}
-          value={view}
-          onValueChange={(value) => {
-            if (value) setView(value)
-          }}
-        >
-          <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
-          <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
-        </ViewToggleGroup>
-        <Select
-          value={term.termId}
-          onValueChange={setTermId}
-        >
-          <ToolbarSelectTrigger label={t("termLabel")} />
-          <SelectContent>
-            {terms.map((item) => (
-              <SelectItem
-                key={item.termId}
-                value={item.termId}
-              >
-                {termDatesLine({ ...item, name: item.termName })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {view === "connections" ? (
-          <SectionActions
-            primary={
-              <Button
-                size="lg"
-                onClick={() => {
-                  setEditor({ kind: "SCHEDULED" })
-                }}
-              >
-                <Plus aria-hidden />
-                {t("add")}
-              </Button>
-            }
-          />
-        ) : null}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <ViewToggleGroup
+            aria-label={t("views.label")}
+            value={view}
+            onValueChange={(value) => {
+              if (value) setView(value)
+            }}
+          >
+            <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
+          </ViewToggleGroup>
+          {view === "connections" ? (
+            <SectionActions
+              primary={
+                <Button
+                  size="lg"
+                  onClick={() => {
+                    setEditor({ kind: "SCHEDULED" })
+                  }}
+                >
+                  <Plus aria-hidden />
+                  {t("add")}
+                </Button>
+              }
+            />
+          ) : null}
+        </div>
+        <div className="flex">
+          <Select
+            value={term.termId}
+            onValueChange={setTermId}
+          >
+            <ToolbarSelectTrigger label={t("termLabel")} />
+            <SelectContent>
+              {terms.map((item) => (
+                <SelectItem
+                  key={item.termId}
+                  value={item.termId}
+                >
+                  {termDatesLine({ ...item, name: item.termName })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       {view === "stay" ? (
         <StayChanges
