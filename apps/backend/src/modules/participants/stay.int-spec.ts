@@ -17,7 +17,7 @@ describe("later arrival and earlier departure (integration)", () => {
   const makeApplication = async (
     status: "CONFIRMED" | "WAITLISTED" | "TO_EVALUATE" | "CANCELLED" | "ARCHIVED",
     names = { firstName: "Test", lastName: "Příjezd" },
-  ): Promise<{ applicationId: string; applicationTermId: string }> => {
+  ): Promise<{ applicationId: string; applicationTermId: string; email: string }> => {
     counter += 1
     const user = await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
     const application = await prisma.application.create({

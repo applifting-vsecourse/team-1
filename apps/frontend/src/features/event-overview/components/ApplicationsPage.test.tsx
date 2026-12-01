@@ -812,25 +812,27 @@ it("exports every filtered application across pages with the allowed fields", as
     allergies: "private allergy",
   }))
   setup(apps, false, undefined, null, { term: "t1", status: "CONFIRMED", page: 2 })
-  await userEvent.click(await screen.findByRole("button", { name: "Export", exact: true }))
+  await userEvent.click(await screen.findByRole("button", { name: "Export" }))
 
   await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Applications.xlsx"))
   const data = writeXlsxFile.mock.calls[0]?.[0]?.[0]?.data
   expect(data).toHaveLength(43)
-  expect(data?.[0]).toEqual([
-    "Name",
-    "Date of birth",
-    "Term",
-    "Application status",
-    "Payment status",
-    "Amount due",
-    "Debt",
-    "Received",
-    "Variable symbol",
-    "E-mail",
-    "Phone",
-  ])
-  expect(data[1]).toEqual([
+  expect(data?.[0]).toEqual(
+    [
+      "Name",
+      "Date of birth",
+      "Term",
+      "Application status",
+      "Payment status",
+      "Amount due",
+      "Debt",
+      "Received",
+      "Variable symbol",
+      "E-mail",
+      "Phone",
+    ].map((value) => ({ value, fontWeight: "bold" })),
+  )
+  expect(data?.[1]).toEqual([
     "Applicant 0 Test",
     expect.any(String),
     expect.objectContaining({ wrap: true }),

@@ -29,6 +29,8 @@ const row = (id: string, firstName: string, gender: "MALE" | "FEMALE", minute: n
   gender,
   individualAccommodation: false,
   email: `${id}@example.com`,
+  phone: null,
+  variableSymbol: "1000",
   submittedAt: `2027-03-10T09:${String(minute).padStart(2, "0")}:00Z`,
   amountDueCzk: 0,
   amountPaidCzk: 0,
