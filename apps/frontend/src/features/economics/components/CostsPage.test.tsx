@@ -718,10 +718,10 @@ describe("CostsPage · calculated items", () => {
     await user.clear(price)
     await user.type(price, "0")
     await user.clear(quantity)
-    await user.type(quantity, "1000001")
+    await user.type(quantity, "100001")
     expect(dialog.queryByRole("status")).not.toBeInTheDocument()
     await user.click(dialog.getByRole("button", { name: "Add item" }))
-    expect(await dialog.findByText("Enter a quantity of at most 1,000,000.")).toBeInTheDocument()
+    expect(await dialog.findByText("Enter a quantity of at most 100,000.")).toBeInTheDocument()
     expect(sent).toBeUndefined()
 
     await user.clear(price)

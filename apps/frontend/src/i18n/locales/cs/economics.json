@@ -39,7 +39,7 @@
     "participantsResult": "Potvrzené účasti: {{participants}} · Plán: {{amount}}",
     "quantityInvalid": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
     "quantityLabel": "Počet *",
-    "quantityTooHigh": "Zadejte počet nejvýše 1 000 000.",
+    "quantityTooHigh": "Zadejte počet nejvýše 100 000.",
     "requiredNote": "* Povinné údaje.",
     "submitting": "Přidávám…",
     "title": "Přidat položku",

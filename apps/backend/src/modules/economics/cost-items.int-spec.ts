@@ -499,7 +499,9 @@ describe("planned cost items (integration)", () => {
           ...body,
         })
         expect(response.status).toBe(200)
-        expect((await listed()).items[0]).toMatchObject({ quantity, plan })
+        const result = await listed()
+        expect(result.items[0]).toMatchObject({ quantity, plan })
+        expect(result.total).toEqual({ plan, forecast: plan })
       }
     })
 
@@ -509,7 +511,7 @@ describe("planned cost items (integration)", () => {
       [{ calculation: "PER_COUNT", amount: 1 }, "COST_ITEM_QUANTITY_INVALID"],
       [{ calculation: "PER_COUNT", amount: 1, quantity: -1 }, "COST_ITEM_QUANTITY_INVALID"],
       [{ calculation: "PER_COUNT", amount: 1, quantity: 1.5 }, "COST_ITEM_QUANTITY_INVALID"],
-      [{ calculation: "PER_COUNT", amount: 1, quantity: 1_000_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
+      [{ calculation: "PER_COUNT", amount: 1, quantity: 100_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
       [{ calculation: "PER_NIGHT", amount: 1 }, "VALIDATION_FAILED"],
       [{ amount: 1 }, "VALIDATION_FAILED"],
     ])("rejects a new and a changed item %j", async (invalid, code) => {
@@ -530,10 +532,10 @@ describe("planned cost items (integration)", () => {
       const largest = {
         calculation: "PER_COUNT",
         amount: 100_000_000,
-        quantity: 1_000_000,
+        quantity: 100_000,
       } as const
       await prisma.costItem.createMany({
-        data: Array.from({ length: 90 }, () => ({
+        data: Array.from({ length: 900 }, () => ({
           ...largest,
           name: "Maximum",
           categoryId: category.FOOD,

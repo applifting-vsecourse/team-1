@@ -161,7 +161,7 @@ describe("the input of a cost item", () => {
     [{ calculation: "PER_COUNT" as const, quantity: -1 }, "COST_ITEM_QUANTITY_INVALID"],
     [{ calculation: "PER_COUNT" as const, quantity: 1.5 }, "COST_ITEM_QUANTITY_INVALID"],
     [{ calculation: "PER_COUNT" as const, quantity: "8" }, "COST_ITEM_QUANTITY_INVALID"],
-    [{ calculation: "PER_COUNT" as const, quantity: 1_000_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
+    [{ calculation: "PER_COUNT" as const, quantity: 100_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
     [
       { calculation: "PER_COUNT" as const, amount: 0, quantity: 2_147_483_648 },
       "COST_ITEM_QUANTITY_TOO_HIGH",
@@ -171,7 +171,7 @@ describe("the input of a cost item", () => {
   })
 
   it("takes a whole quantity of zero or more for price × quantity", () => {
-    for (const quantity of [0, 8, 1_000_000]) {
+    for (const quantity of [0, 8, 100_000]) {
       expect(checkCostItem({ ...valid, calculation: "PER_COUNT", quantity })).toMatchObject({
         item: { calculation: "PER_COUNT", quantity },
       })
@@ -186,16 +186,14 @@ describe("the input of a cost item", () => {
 })
 
 describe("exact totals of an event", () => {
-  const largest = [
-    perCount("count", "people", MAX_COST_AMOUNT_CZK, 1_000_000),
-    perParticipant("each", "food", MAX_COST_AMOUNT_CZK),
-  ]
-
-  it("allows 90 items at their technical maximum and not one more", () => {
-    const items = Array.from({ length: 90 }, (_, index) => largest[index % 2])
+  it.each([
+    [900, perCount("count", "people", MAX_COST_AMOUNT_CZK, 100_000)],
+    // Counted with the technical maximum of a million participations.
+    [90, perParticipant("each", "food", MAX_COST_AMOUNT_CZK)],
+  ])("allows %i of the largest items and not one more", (count, largest) => {
+    const items = Array.from({ length: count }, () => largest)
 
     expect(hasExactTotals(items)).toBe(true)
-    expect(hasExactTotals([...items, largest[0]])).toBe(false)
-    expect(hasExactTotals([...items, largest[1]])).toBe(false)
+    expect(hasExactTotals([...items, largest])).toBe(false)
   })
 })

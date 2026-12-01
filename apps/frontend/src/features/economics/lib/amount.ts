@@ -2,8 +2,8 @@ import { INTL_LOCALES, type Language } from "@/i18n"
 
 /** Same limit as the API (issue #814). */
 export const MAX_AMOUNT_CZK = 100_000_000
-/** Same technical limit of „price × quantity“ as the API. */
-export const MAX_QUANTITY = 1_000_000
+/** Same limit of „price × quantity“ as the API (D-262). */
+export const MAX_QUANTITY = 100_000
 
 /** Whole crowns from what was typed (`180 000`, in English also `180,000`), or null. */
 export function parseAmount(text: string, language: Language): number | null {

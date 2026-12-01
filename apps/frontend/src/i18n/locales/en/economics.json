@@ -39,7 +39,7 @@
     "participantsResult": "Confirmed participations: {{participants}} · Plan: {{amount}}",
     "quantityInvalid": "Enter the quantity as a whole number, 0 or more.",
     "quantityLabel": "Quantity *",
-    "quantityTooHigh": "Enter a quantity of at most 1,000,000.",
+    "quantityTooHigh": "Enter a quantity of at most 100,000.",
     "requiredNote": "* Required fields.",
     "submitting": "Adding…",
     "title": "Add item",

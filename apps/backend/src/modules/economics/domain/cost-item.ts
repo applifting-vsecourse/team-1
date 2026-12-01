@@ -10,10 +10,9 @@ export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
 export const MAX_COST_NAME_LENGTH = 200
-// Technical limits that keep every amount an exact number, until the product manager sets the
-// business one (open question in #817): one item plans at most 10^14.
-export const MAX_COST_QUANTITY = 1_000_000
-/** The most participations the totals of an event must stay exact with. */
+/** D-262. */
+export const MAX_COST_QUANTITY = 100_000
+/** Technical: the most participations the totals of an event must stay exact with. */
 const MAX_EXACT_PARTICIPATIONS = 1_000_000
 
 export type CostItem = {
