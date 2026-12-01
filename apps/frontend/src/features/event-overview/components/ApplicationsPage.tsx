@@ -446,7 +446,7 @@ export function ApplicationsPage({
               <>
                 <div className="hidden md:-mx-6 md:block">
                   <Table>
-                    <TableHeader className="bg-action-subtle [&_th]:h-10 [&_th]:px-4">
+                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
                       <TableRow>
                         {bulkTerm && (
                           <TableHead className="w-10">
@@ -826,12 +826,16 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
   return (
     <Badge
       variant={
+        // Unpaid and partly paid are critical: a full red / amber fill (user decision 2026-11-29).
         application.paymentStatus === "PAID"
           ? "success"
-          : application.paymentStatus === "PARTIALLY_PAID" ||
-              application.paymentStatus === "OVERPAID"
-            ? "warning"
-            : "secondary"
+          : application.paymentStatus === "UNPAID"
+            ? "critical"
+            : application.paymentStatus === "PARTIALLY_PAID"
+              ? "attention"
+              : application.paymentStatus === "OVERPAID"
+                ? "warning"
+                : "secondary"
       }
     >
       {t(`applications.${labels[application.paymentStatus]}`)}

@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
-import { BackButton } from "@/components/atoms/BackLink"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { PasswordInput } from "@/components/molecules/PasswordInput"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -162,7 +161,15 @@ export function ChangePasswordForm({
             onClose ? "flex flex-col gap-3 md:flex-row" : "flex flex-col-reverse gap-3 md:flex-row"
           }
         >
-          {onClose ? null : <BackButton onClick={goBack}>{t("changePassword.back")}</BackButton>}
+          {onClose ? null : (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={goBack}
+            >
+              {t("changePassword.back")}
+            </Button>
+          )}
           <PendingButton
             type="submit"
             size="lg"

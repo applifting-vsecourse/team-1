@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -101,12 +101,14 @@ export function PaymentCancellation({
           </p>
         ) : null}
         <DialogFooter>
-          <BackButton
+          <Button
+            variant="outline"
+            size="lg"
             disabled={mutation.isPending}
             onClick={onClose}
           >
             {t(payment.amountCzk < 0 ? "payment.keepRefund" : "payment.keep")}
-          </BackButton>
+          </Button>
           <PendingButton
             isPending={mutation.isPending}
             variant="destructive"

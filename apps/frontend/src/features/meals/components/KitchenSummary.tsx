@@ -125,7 +125,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-2xl font-bold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -187,9 +187,12 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
   const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
 
+  // Two views: what the kitchen gets and editing the participants' meals. How the summary is grouped
+  // is a choice inside it, not a view (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126801).
+  const [view, setView] = useState<"summary" | "edit">("summary")
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
-  const [view, setView] = useState("participant")
-  const isByParticipant = view === "participant"
+  const [grouping, setGrouping] = useState<"participant" | "category">("participant")
+  const isByParticipant = grouping === "participant"
 
   if (isPending) return <LoadingState />
   if (error) {
@@ -220,14 +223,11 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
             value={view}
             onValueChange={(next) => {
               // Pressing the active view again must not leave the group empty.
-              if (next) setView(next)
+              if (next === "summary" || next === "edit") setView(next)
             }}
           >
+            <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
             <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
-            <ViewToggleGroupItem value="category">{t("kitchen.bySection")}</ViewToggleGroupItem>
-            <ViewToggleGroupItem value="participant">
-              {t("kitchen.byParticipant")}
-            </ViewToggleGroupItem>
           </ViewToggleGroup>
         ) : null}
         <SectionActions
@@ -259,7 +259,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
             </DropdownMenuItem>
           }
           primary={
-            term ? (
+            term && view === "summary" ? (
               <Button
                 size="lg"
                 onClick={() => window.print()}
@@ -272,27 +272,45 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
       </div>
       {term ? (
         <>
-          <Select
-            value={term.termId}
-            onValueChange={setTermId}
-          >
-            <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
-            <SelectContent>
-              {data.map((entry) => (
-                <SelectItem
-                  key={entry.termId}
-                  value={entry.termId}
-                >
-                  {termLine(entry)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Card className="gap-3 p-4">
-            <h2 className="text-2xl font-bold tabular-nums">
-              {t("kitchen.confirmed", { count: term.total })}
-            </h2>
-          </Card>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <Select
+              value={term.termId}
+              onValueChange={setTermId}
+            >
+              <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
+              <SelectContent>
+                {data.map((entry) => (
+                  <SelectItem
+                    key={entry.termId}
+                    value={entry.termId}
+                  >
+                    {termLine(entry)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {view === "summary" ? (
+              <Select
+                value={grouping}
+                onValueChange={(next) => {
+                  if (next === "participant" || next === "category") setGrouping(next)
+                }}
+              >
+                <ToolbarSelectTrigger
+                  label={t("kitchen.groupBy")}
+                  className="print:hidden"
+                />
+                <SelectContent>
+                  <SelectItem value="participant">{t("kitchen.byParticipant")}</SelectItem>
+                  <SelectItem value="category">{t("kitchen.bySection")}</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+          </div>
+          {/* F9: the count heads the cards like the count in Přihlášky, not a card of its own. */}
+          <h2 className="text-lg font-semibold tabular-nums">
+            {t("kitchen.confirmed", { count: term.total })}
+          </h2>
           <CardGrid
             className={cn(
               "items-stretch print:flex print:flex-col",

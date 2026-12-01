@@ -774,13 +774,13 @@ describe("PaymentDetail refund of an overpayment (#399)", () => {
   })
 })
 
-it("renders the return to applications as a round, keyboard-accessible link", async () => {
+it("renders the return to applications as a text link above the name, keyboard-accessible", async () => {
   respondWith(() => application([first]))
   setup()
   const link = await screen.findByRole("link", { name: "Back to applications" })
   expect(link).toHaveAttribute("href", "/organizer/events/e1/applications")
-  expect(link).toHaveAttribute("data-size", "icon-lg")
-  expect(link).toHaveClass("rounded-full", "focus-visible:outline-2")
+  expect(link).toHaveTextContent("Back to applications")
+  expect(link).toHaveAttribute("data-slot", "back-link")
   await userEvent.tab()
   expect(link).toHaveFocus()
 })

@@ -99,7 +99,7 @@ export function PaymentDetail({
   return (
     <div className="flex flex-col gap-4">
       <Seo title={t("payment.title")} />
-      <div className="flex items-start gap-4 md:gap-6">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.eventApplications}
           params={{ eventId: data.eventId }}
