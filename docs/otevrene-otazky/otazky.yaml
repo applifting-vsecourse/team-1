@@ -1230,7 +1230,8 @@ otazky:
   us:
   - label: A1 Rezervy a ad hoc situace
     url: https://github.com/applifting-vsecourse/team-1/issues/808
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-267
   priorita: P2
   priorita_duvod: Ovlivňuje způsob zápisu a výpočet výsledku při čerpání rozpočtové rezervy.
   ceka_na: pm
@@ -1296,7 +1297,8 @@ otazky:
   us:
   - label: A1 Rezervy a ad hoc situace
     url: https://github.com/applifting-vsecourse/team-1/issues/808
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-268
   priorita: P2
   priorita_duvod: Ovlivňuje, jak se vrácená částka promítne do skutečných nákladů akce.
   ceka_na: pm
@@ -1316,7 +1318,8 @@ otazky:
   us:
   - label: A1 Rezervy a ad hoc situace
     url: https://github.com/applifting-vsecourse/team-1/issues/808
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-269
   priorita: P2
   priorita_duvod: Ovlivňuje postup po akci nad rámec existujícího výpočtu jejího výsledku.
   ceka_na: pm
