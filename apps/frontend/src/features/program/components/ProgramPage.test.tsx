@@ -102,6 +102,25 @@ describe("ProgramPage", () => {
     expect(screen.queryByText("10:00–12:00")).not.toBeInTheDocument()
   })
 
+  it("keeps twenty overlapping blocks readable in aligned, scrollable day columns", async () => {
+    const blocks = Array.from({ length: 20 }, (_, i) => ({
+      ...term.blocks[0],
+      id: String(i),
+      name: `Workshop ${String(i)}`,
+    }))
+    renderPage(program([{ ...term, blocks }]))
+
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    const timeline = calendar.firstElementChild
+    const columns = "var(--time-column) minmax(150px, 1fr) minmax(3000px, 1fr) minmax(150px, 1fr)"
+    expect(timeline).toHaveStyle({ minWidth: "calc(var(--time-column) + 3300px)" })
+    expect(timeline?.firstElementChild).toHaveStyle({ gridTemplateColumns: columns })
+    expect(timeline?.lastElementChild).toHaveStyle({ gridTemplateColumns: columns })
+    expect(
+      within(calendar).getAllByRole("button", { name: /Show details of Workshop/ }),
+    ).toHaveLength(20)
+  })
+
   it("previews a keyboard move, warns about overlaps and only writes on confirmation", async () => {
     const onPut = vi.fn()
     const fetchMock = renderPage(
@@ -235,6 +254,56 @@ describe("ProgramPage", () => {
     expect(
       fetchMock.mock.calls.some(
         ([input, init]) => (input instanceof Request ? input.method : init?.method) === "POST",
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    ["Copy block", "Copy block"],
+    ["Edit block", "Edit block"],
+    ["Delete block", "Delete block?"],
+  ])("returns keyboard focus to the block menu after closing %s", async (action, title) => {
+    renderPage(program([term]))
+    const trigger = await screen.findByRole("button", { name: "Actions for Dílny" })
+    trigger.focus()
+    await userEvent.keyboard("{Enter}")
+    await userEvent.click(screen.getByRole("menuitem", { name: action }))
+    expect(await screen.findByRole("dialog", { name: title })).toBeVisible()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it("copies a block into a different term and day using its original details", async () => {
+    const onPost = vi.fn()
+    const requests = renderPage(
+      program([term, { ...term, termId: "t2", termName: "Autumn", blocks: [] }]),
+      { onPost },
+    )
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByRole("alert")).toHaveTextContent("Dílny")
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getAllByRole("option").at(-1)!)
+    expect(dialog.queryByRole("alert")).toBeNull()
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const { id: _id, ...original } = term.blocks[0]!
+    await waitFor(() =>
+      expect(onPost).toHaveBeenCalledExactlyOnceWith({ ...original, date: "2027-07-14" }),
+    )
+    expect(
+      requests.mock.calls.some(
+        ([request]) =>
+          request instanceof Request &&
+          request.method === "POST" &&
+          request.url.endsWith("/terms/t2/blocks"),
+      ),
+    ).toBe(true)
+    expect(
+      requests.mock.calls.some(
+        ([request]) => request instanceof Request && request.method === "PUT",
       ),
     ).toBe(false)
   })

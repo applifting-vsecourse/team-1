@@ -128,9 +128,7 @@ export function ProgramBlockDialog({
   const mutation = useMutation({
     mutationFn: (values: Values) =>
       saveProgramBlock(eventId, values, block ? { id: block.id } : { termId: term.termId }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: programKeys.event(eventId) })
-    },
+    onSuccess: () => client.invalidateQueries({ queryKey: programKeys.event(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
     try {

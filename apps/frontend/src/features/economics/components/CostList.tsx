@@ -19,10 +19,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { currentLanguage } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { CostOverview, ListedCostItem } from "@/features/economics/api/costs"
+import { calculationText } from "@/features/economics/lib/calculation"
 
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
 const amountCell = "px-4 text-right tabular-nums"
@@ -34,6 +36,7 @@ const amountCell = "px-4 text-right tabular-nums"
  */
 // Figma (Design system v2): #814 Náklady · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257 (360 px: node-id=27769-124291); Po přidání 27774-30834 / 27774-31501
 // Figma (Design system v2): #815 Náklady · po uložení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-31854 (360 px: node-id=27774-32479); nabídka ⋯ podle #821 27774-38572, rozbalená karta podle #818 27774-34638
+// Figma (Design system v2): #816 Náklady · Strava bez potvrzených · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-32810 (360 px: node-id=27774-33426); výpočet na mobilní kartě podle #814 27769-124291
 export function CostList({
   overview,
   onEdit,
@@ -90,7 +93,7 @@ export function CostList({
                     {item.name}
                   </TableCell>
                   <TableCell className="px-4 text-muted-foreground">
-                    {t(`calculation.${item.calculation}`)}
+                    {calculationText(item, t, currentLanguage())}
                   </TableCell>
                   <TableCell className={amountCell}>{formatCzk(item.plan)}</TableCell>
                   <TableCell className={cn(amountCell, "font-medium")}>
@@ -228,7 +231,8 @@ function CostCard({
             />
           </span>
           <span className="text-muted-foreground">
-            {t(`calculation.${item.calculation}`)} · {t("planOf", { amount: formatCzk(item.plan) })}
+            {calculationText(item, t, currentLanguage())} ·{" "}
+            {t("planOf", { amount: formatCzk(item.plan) })}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent className="border-t border-border bg-wash px-4 py-2">

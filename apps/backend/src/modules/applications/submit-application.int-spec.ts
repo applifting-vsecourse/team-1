@@ -1,5 +1,6 @@
 // US-27: submitting an application evaluates every term by free beds, also under concurrency.
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
 import { api, connectTestPrisma, nextTermNumber, resetAndSeed } from "@/test/integration/test-api"
 
@@ -79,6 +80,36 @@ describe("submit application (integration)", () => {
 
   afterAll(async () => {
     await prisma.$disconnect()
+  })
+
+  it("omits a term from its first Prague day and rejects a mixed submission without creating an account", async () => {
+    const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+    const today = todayInPrague(new Date())
+    const term = await prisma.term.create({
+      data: {
+        organizationId: event.organizationId,
+        eventId,
+        number: await nextTermNumber(prisma, eventId),
+        name: "Starts today",
+        startsOn: today,
+        endsOn: today,
+        priceCzk: 1000,
+        rooms: { create: [{ organizationId: event.organizationId, name: "Room", capacity: 4 }] },
+      },
+    })
+    const response = await fetch(api(`/public/events/${publicToken}`))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ terms: termIds.map((id) => ({ id })) })
+
+    const email = "started-term@example.com"
+    const result = await submit(
+      [participant("FEMALE", [termIds[0]]), participant("MALE", [term.id, termIds[1]])],
+      email,
+    )
+    expect(result.status).toBe(409)
+    expect(await result.json()).toMatchObject({ code: "TERM_STARTED" })
+    expect(await prisma.user.count({ where: { email } })).toBe(0)
+    expect(await prisma.application.count({ where: { email } })).toBe(0)
   })
 
   it("confirms while beds are free, saves the rest as waitlisted and freezes the price", async () => {

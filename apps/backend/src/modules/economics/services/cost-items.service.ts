@@ -3,6 +3,7 @@ import {
   CostItemInput,
   CostOverview,
   costOverview,
+  hasExactTotals,
 } from "@/modules/economics/domain/cost-item"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
@@ -21,11 +22,12 @@ export class CostItemsService {
 
   async overview(user: Identity, eventId: string): Promise<CostOverview> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items] = await Promise.all([
+    const [categories, items, participantCount] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
+      this.items.countParticipations(eventId, organizationId),
     ])
-    return costOverview(categories, items)
+    return costOverview(categories, items, participantCount)
   }
 
   async create(
@@ -35,7 +37,11 @@ export class CostItemsService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const item = await this.checked(organizationId, input)
-    return this.items.create(eventId, organizationId, item)
+    const created = await this.items.create(eventId, organizationId, item, (others) =>
+      hasExactTotals([...others, item]),
+    )
+    if (!created) throw this.totalsTooHigh()
+    return created
   }
 
   async update(
@@ -46,7 +52,11 @@ export class CostItemsService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const item = await this.checked(organizationId, input)
-    if (!(await this.items.update(id, eventId, organizationId, item))) throw this.forbidden()
+    const result = await this.items.update(id, eventId, organizationId, item, (others) =>
+      hasExactTotals([...others, item]),
+    )
+    if (result === "MISSING") throw this.forbidden()
+    if (result === "REFUSED") throw this.totalsTooHigh()
     return { id }
   }
 
@@ -67,6 +77,11 @@ export class CostItemsService {
     if (!categories.some((category) => category.id === checked.item.categoryId))
       throw this.forbidden()
     return checked.item
+  }
+
+  // Only reachable with dozens of items at their technical maximum, so no message of its own.
+  private totalsTooHigh(): AppException {
+    return new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
   }
 
   /** A record the organizer may not touch and an unknown one answer alike: 403, no content. */

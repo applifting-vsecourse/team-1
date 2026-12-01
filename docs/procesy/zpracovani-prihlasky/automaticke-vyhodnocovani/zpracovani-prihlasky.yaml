@@ -113,7 +113,7 @@ nodes:
   - {
       id: n_zrusena,
       type: note,
-      label: "Zaplacené peníze zůstávají u termínu jako přeplatek, vrací organizátor vratkou (D-051, D-088, D-103).",
+      label: "Zaplacené peníze zůstávají u termínu jako přeplatek, vrací organizátor vratkou nebo část zapíše jako ponechanou (D-051, D-088, D-103, D-266).",
     }
   - {
       id: n_zadost,

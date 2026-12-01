@@ -82,6 +82,13 @@ test("organizer moves a short block into an overlap and the participant can read
 
   await page.setViewportSize({ width: 1280, height: 800 })
   const move = page.getByRole("button", { name: `Move block ${brief}` })
+  await expect(move).toBeVisible()
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  const calendarOverflow = await calendar.evaluate(
+    (element) => element.scrollWidth - element.clientWidth,
+  )
+  expect(calendarOverflow).toBeGreaterThan(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
   await move.press("Space")
   await move.press("ArrowDown")
   await expect(page.getByText("09:40–09:45", { exact: true })).toBeVisible()
@@ -143,90 +150,4 @@ test("organizer copies a day and the participant sees its blocks on the destinat
     await chooseDay(page, day, date)
     await expect(block).toBeVisible()
   }
-})
-
-test("organizer copies a block to another term and day without changing the source", async ({
-  page,
-}) => {
-  const name = `Workshop ${Date.now()}`
-  const actions = page.getByRole("button", { name: `Actions for ${name}`, exact: true })
-  await signIn(page, "organizer", ORGANIZER)
-  await openEventList(page)
-  await page.getByRole("link", { name: camp }).click()
-  await page
-    .getByRole("navigation", { name: "Event sections" })
-    .getByRole("link", { name: "Program", exact: true })
-    .click()
-  await page.getByRole("button", { name: "Add block" }).click()
-  const create = page.getByRole("dialog", { name: "Add block" })
-  await create.getByLabel(/^Block name/).fill(name)
-  await create.getByLabel(/^From/).fill("10:00")
-  await create.getByLabel(/^To/).fill("11:00")
-  await create.getByLabel("Place").fill("Hall")
-  await create.getByLabel("Description").fill("Bring a notebook")
-  await create.getByRole("button", { name: "Add block" }).click()
-  await expect(create).toBeHidden()
-  for (const [item, title] of [
-    ["Edit block", "Edit block"],
-    ["Copy block", "Copy block"],
-    ["Delete block", "Delete block?"],
-  ]) {
-    await actions.press("Enter")
-    await page.getByRole("menuitem", { name: item }).press("Enter")
-    const dialog = page.getByRole("dialog", { name: title })
-    await expect(dialog).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(dialog).toBeHidden()
-    await expect(actions).toBeFocused()
-  }
-
-  await actions.click()
-  await page.getByRole("menuitem", { name: "Copy block" }).click()
-  const copy = page.getByRole("dialog", { name: "Copy block" })
-  await expect(copy.getByRole("alert")).toContainText(name)
-  const submit = copy.getByRole("button", { name: "Copy", exact: true })
-  await submit.click()
-  await expect(copy).toBeHidden()
-  await expect(actions).toHaveCount(2)
-  const copies = page.getByRole("article").filter({ has: actions })
-  const highlighted = copies.and(page.locator('[data-highlighted="true"]'))
-  await expect(highlighted).toHaveCount(1)
-  const originalColor = await copies
-    .and(page.locator('[data-highlighted="false"]'))
-    .evaluate((block) => getComputedStyle(block).backgroundColor)
-  await expect(highlighted).not.toHaveCSS("background-color", originalColor)
-  await actions.first().click()
-  await page.getByRole("menuitem", { name: "Copy block" }).click()
-  await copy.getByRole("combobox", { name: "Target term" }).click()
-  await page.getByRole("option").last().click()
-  await copy.getByRole("combobox", { name: "Target day" }).click()
-  await page.getByRole("option").last().click()
-  const targetDay = await copy.getByRole("combobox", { name: "Target day" }).innerText()
-  const date = targetDay.split(", ").at(-1)!
-  await submit.click()
-  await expect(copy).toBeHidden()
-  await expect(page.getByRole("combobox", { name: "Term", exact: true })).toBeFocused()
-
-  await page.setViewportSize({ width: 360, height: 800 })
-  await expect(page.getByRole("combobox", { name: "Day", exact: true })).toContainText(date)
-  const copyRow = page.getByRole("listitem").filter({ has: actions })
-  await expect(copyRow).toHaveAttribute("data-highlighted", "true")
-  await actions.click()
-  await page.getByRole("menuitem", { name: "Edit block" }).click()
-  const edit = page.getByRole("dialog", { name: "Edit block" })
-  await expect(edit).toBeVisible()
-  await page.keyboard.press("Escape")
-  await expect(edit).toBeHidden()
-  await expect(actions).toBeFocused()
-  await page.getByRole("button", { name: `Show details of ${name} · 10:00–11:00 · Hall` }).click()
-  const detail = page.getByRole("dialog", { name })
-  await expect(detail.getByText("Bring a notebook")).toBeVisible()
-  await detail.getByRole("button", { name: "Edit" }).click()
-  await edit.getByLabel(/^Block name/).fill(`${name} updated`)
-  await edit.getByRole("button", { name: "Save changes" }).click()
-  await expect(edit).toBeHidden()
-  await page.getByRole("combobox", { name: "Term", exact: true }).click()
-  await page.getByRole("option").first().click()
-  await expect(actions).toHaveCount(2)
-  await expect(page.getByRole("button", { name: `Actions for ${name} updated` })).toHaveCount(0)
 })
