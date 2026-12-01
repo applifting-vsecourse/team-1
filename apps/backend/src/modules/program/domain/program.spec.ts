@@ -3,6 +3,7 @@ import {
   isEndAfterStart,
   normalizeInput,
   planProgramCopy,
+  planProgramDayCopy,
 } from "@/modules/program/domain/program"
 
 const valid = { date: "2027-07-13", startTime: "10:00", endTime: "12:00", name: "Dílny" }
@@ -86,5 +87,26 @@ describe("planProgramCopy", () => {
     expect(plan.overlaps).toEqual([
       { date: "2027-07-12", first: "První", second: "Hry", startTime: "10:30", endTime: "11:00" },
     ])
+  })
+})
+
+describe("planProgramDayCopy", () => {
+  it("retains all block details, changes the day and reports overlaps in the destination", () => {
+    const destination = "2027-07-18"
+    const source = { ...valid, place: "Louka", description: null }
+    const kept = { ...source, name: "Hry", date: destination, startTime: "11:30" }
+    const plan = planProgramDayCopy([source], destination, [kept])
+    expect(plan.blocks).toEqual([{ ...source, date: destination }])
+    expect(plan.skipped).toBe(0)
+    expect(plan.overlaps).toEqual([
+      {
+        date: destination,
+        first: valid.name,
+        second: kept.name,
+        startTime: "11:30",
+        endTime: "12:00",
+      },
+    ])
+    expect(source.date).toBe(valid.date)
   })
 })

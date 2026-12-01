@@ -34,6 +34,7 @@ export function ApplicationViews({
   const proposalCount = useQuery(substituteProposalsQueryOptions(eventId)).data?.length ?? 0
   return (
     <ViewToggleGroup
+      isGrid
       aria-label={t("queue.views")}
       // The queue and the waitlist are views of their own; any other status is still "All".
       value={

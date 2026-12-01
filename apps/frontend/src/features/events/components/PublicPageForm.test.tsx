@@ -230,7 +230,7 @@ describe("PublicPageForm", () => {
   })
 
   it("saves the edited content, closes the section and confirms with a toast", async () => {
-    const saved = { ...event, location: "Praha", publishedInCatalog: true }
+    const saved = { ...event, location: "Praha", publishedInCatalog: true, applicationsOpen: true }
     const sent = renderForm(event, () => new Response(JSON.stringify(saved)))
     const user = userEvent.setup()
     await open(user)
@@ -260,6 +260,35 @@ describe("PublicPageForm", () => {
     expect(screen.getByRole("button", { name: "Public details" })).toHaveAttribute(
       "aria-expanded",
       "false",
+    )
+  })
+
+  it.each([
+    { publishedInCatalog: true, applicationsOpen: true, badge: "Listed in the catalog" },
+    { publishedInCatalog: true, applicationsOpen: false, badge: "Not listed" },
+    { publishedInCatalog: false, applicationsOpen: true, badge: "Not listed" },
+  ])(
+    "shows $badge when published is $publishedInCatalog and registration works is $applicationsOpen",
+    ({ badge, ...state }) => {
+      renderForm({ ...event, ...state })
+
+      expect(screen.getByText(badge)).toBeInTheDocument()
+    },
+  )
+
+  it("says a published event will appear in the catalog once registration works", async () => {
+    const published = { ...event, publishedInCatalog: true }
+    renderForm(published)
+    const user = userEvent.setup()
+    await open(user)
+
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+
+    await vi.waitFor(() =>
+      expect(notify.success).toHaveBeenCalledWith(
+        "Public details are saved.",
+        "The event will appear in the catalog once registration is working.",
+      ),
     )
   })
 

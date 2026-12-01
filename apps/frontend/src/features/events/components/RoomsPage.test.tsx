@@ -234,13 +234,17 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms")
     expect(screen.getByText("Women's rooms")).toBeInTheDocument()
     expect(screen.getByText("Capacity exhausted")).toBeInTheDocument()
+    // Below md the metric is a full-width row with the badge on the right (it overflowed a half tile).
+    const metric = screen.getByText("Capacity exhausted").parentElement!
+    expect(metric).toHaveClass("justify-between", "md:flex-col")
+    expect(metric.parentElement).toHaveClass("divide-y", "md:divide-x")
     expect(screen.getByText("Beds available")).toBeInTheDocument()
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
     expect(within(table).getByText("Women's")).toBeInTheDocument()
     expect(within(table).getByText("Extra bed +2")).toBeInTheDocument()
   })
 
-  it("focuses the term before the view switcher and switches views with the keyboard", async () => {
+  it("switches between Assignment and Rooms with a switcher above the term (#542, F6)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -248,8 +252,7 @@ describe("accommodation by term", () => {
     const rooms = within(views).getByRole("radio", { name: "Rooms" })
     expect(assignment).toBeChecked()
     const term = screen.getByRole("combobox", { name: "Term" })
-    await user.tab()
-    expect(term).toHaveFocus()
+    expect(views.compareDocumentPosition(term) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await user.tab()
     expect(assignment).toHaveFocus()
     await user.keyboard("{ArrowRight}")
@@ -258,7 +261,7 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("overview")
   })
 
-  it("offers Individual requests as the third view next to Assignment and Rooms (#514)", async () => {
+  it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -266,9 +269,11 @@ describe("accommodation by term", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Individual requests"])
+    ).toEqual(["Assignment", "Rooms", "Individual requests", "By night"])
     await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
+    await user.click(within(views).getByRole("radio", { name: "By night" }))
+    expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
   it("lists who asked for individual accommodation in the term with the full request and a link to the application (#514)", async () => {
@@ -342,9 +347,10 @@ describe("accommodation by term", () => {
       const { user } = renderRooms("t1", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
       const button = await screen.findByRole("button", { name: "Print overview" })
-      // The button sits in the bar with the switcher, hidden from the paper.
-      expect(button.parentElement).toContainElement(screen.getByRole("radiogroup"))
-      expect(button.parentElement).toHaveClass("print:hidden")
+      // The button ends the toolbar row with the switcher (F6), hidden from the paper.
+      const row = button.closest(".lg\\:flex-row")
+      expect(row).toContainElement(screen.getByRole("radiogroup"))
+      expect(button.closest(".print\\:hidden")).not.toBeNull()
       // Both views carry the one print sheet of the term.
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
       await user.click(button)
@@ -360,12 +366,16 @@ describe("accommodation by term", () => {
     delete byTerm.t3
   })
 
-  it("stacks the bar on a phone: the print button takes the whole width (360 px)", async () => {
+  it("stacks the bar on a phone: the print button stays right-aligned in sight (360 px)", async () => {
     renderRooms("t1", "overview")
-    expect(await screen.findByRole("button", { name: "Print overview" })).toHaveClass(
-      "max-sm:w-full",
-    )
-    expect(screen.getByRole("radiogroup")).toHaveClass("w-fit")
+    const print = await screen.findByRole("button", { name: "Print overview" })
+    // No primary action here, so the secondary is not hidden in a „⋯“ menu.
+    expect(print).not.toHaveClass("w-full")
+    expect(print.parentElement).not.toHaveClass("max-lg:hidden")
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
+    // The view segment is one row that scrolls sideways instead of wrapping.
+    expect(screen.getByRole("radiogroup")).toHaveClass("w-max", "flex-nowrap")
+    expect(screen.getByRole("radiogroup").parentElement).toHaveClass("overflow-x-auto")
   })
 
   it("shows the extra beds in the title only when a room has some, without a +0", async () => {
@@ -487,6 +497,21 @@ describe("accommodation by term", () => {
     await user.tab()
     expect(remove).toHaveFocus()
     expect(await screen.findByRole("tooltip", { name: "Delete room" })).toBeVisible()
+  })
+
+  // F6: the room actions sit in the section toolbar, Přidat pokoj as its one primary, not in the card header.
+  it("puts the room actions of Rozřazování in the section toolbar", async () => {
+    renderRooms("t1")
+    const table = await screen.findByRole("table")
+    const add = screen.getByRole("button", { name: "Add room" })
+    const card = table.closest<HTMLElement>("[data-slot=card]")!
+    expect(card).not.toContainElement(add)
+    const actions = add.closest<HTMLElement>(".print\\:hidden")!
+    // The primary comes after the secondary actions (F6).
+    const bulk = within(actions).getByRole("button", { name: "Add multiple rooms" })
+    expect(bulk.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(actions).getByRole("button", { name: "Add multiple rooms" })).toBeVisible()
+    expect(within(card).queryByRole("button", { name: "Add multiple rooms" })).toBeNull()
   })
 
   it("keeps editing and deleting available and opens the room of the term", async () => {

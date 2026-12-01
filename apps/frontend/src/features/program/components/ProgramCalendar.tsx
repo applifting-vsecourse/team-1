@@ -11,13 +11,15 @@ import { GripVertical, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ActiveCorners } from "@/components/atoms/ActiveCorners"
+import { DateTile } from "@/components/atoms/DateTile"
 import { Button } from "@/components/ui/button"
 
 import type { ProgramBlock } from "@/features/program/api/program"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
-import { calendarDays, formatDayHeader, timeRange } from "@/features/program/lib/days"
+import { calendarDays, formatDay, formatDayHeader, timeRange } from "@/features/program/lib/days"
 
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
+import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
 
 const DAY_MIN_WIDTH = 150
@@ -36,19 +38,22 @@ type CalendarProps = {
   onSelect: (block: ProgramBlock) => void
   onMove?: (block: ProgramBlock) => void
   isSaving?: boolean
+  onCopyDay?: CopyDayAction
 }
 
 export function ProgramCalendar({
   onDayChange,
+  shownDay,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void }) {
+}: CalendarProps & { onDayChange?: (day: string) => void; shownDay?: string }) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
   return isCompact ? (
     <ProgramDayAgenda
       term={props.term}
       onSelect={props.onSelect}
-      selectedDay={selectedDay}
+      selectedDay={shownDay ?? selectedDay}
+      onCopyDay={props.onCopyDay}
       onDayChange={(day) => {
         setSelectedDay(day)
         onDayChange?.(day)
@@ -64,7 +69,7 @@ export function ProgramCalendar({
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
  * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
  */
-function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarProps) {
+function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
   const { from, to } = hourRange(term.blocks)
@@ -107,13 +112,37 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false }: CalendarP
           {days.map((day) => {
             const header = formatDayHeader(day)
             return (
-              <h2
+              <div
                 key={day}
-                className="flex min-h-12 items-center gap-2 border-l px-3 text-sm"
+                className="flex min-h-12 items-center gap-2 border-l px-2 text-sm"
               >
-                <span className="font-medium">{header.weekday}</span>
-                <span className="text-muted-foreground">{header.date}</span>
-              </h2>
+                {onCopyDay && (
+                  <DateTile
+                    date={day}
+                    className="my-1 w-10"
+                  />
+                )}
+                <h2 className="flex items-center gap-2">
+                  <span
+                    className="font-medium"
+                    aria-hidden={onCopyDay ? true : undefined}
+                  >
+                    {header.weekday}
+                  </span>
+                  {onCopyDay ? (
+                    <span className="sr-only">{formatDay(day)}</span>
+                  ) : (
+                    <span className="text-muted-foreground">{header.date}</span>
+                  )}
+                </h2>
+                {onCopyDay && day >= term.startsOn && day <= term.endsOn && (
+                  <ProgramDayMenu
+                    day={day}
+                    canCopy={term.blocks.some((block) => block.date === day)}
+                    onCopy={onCopyDay}
+                  />
+                )}
+              </div>
             )
           })}
         </div>

@@ -9,6 +9,7 @@ import { HTTPError } from "@/lib/api-client"
 
 import { publicEventQueryOptions } from "@/features/application-form/api/publicEvent"
 import { ApplicationFormContainer } from "@/features/application-form/components/ApplicationFormContainer"
+import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 
 export const Route = createFileRoute("/apply/$token")({
   // An unknown link — or an event that has no term or room yet — is a 404.
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/apply/$token")({
 // US-23. The price of the application and the saving come with US-40 / US-27.
 // Figma (Design system): V07 .../?node-id=12666-2538 (desktop), M02 .../?node-id=12666-18727 (360 px).
 function ApplicationFormPage() {
+  const publicHeader = usePublicHeader()
   const { token } = Route.useParams()
   const { t } = useTranslation("applicationForm")
   const { data: event } = useSuspenseQuery(publicEventQueryOptions(token))
@@ -36,6 +38,7 @@ function ApplicationFormPage() {
       <Seo title={t("form.heading", { event: event.name })} />
       <PublicLayout
         isFullWidth
+        {...publicHeader}
         headerContentClassName="max-w-288"
       >
         <div className="mx-auto w-full max-w-[1248px] px-4 py-4 md:p-12">

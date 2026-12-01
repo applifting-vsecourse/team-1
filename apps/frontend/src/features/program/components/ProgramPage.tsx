@@ -9,18 +9,14 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
 import { termDatesLine } from "@/lib/term-label"
 
@@ -31,6 +27,7 @@ import {
   type ProgramBlock,
   type ProgramCopyResult,
 } from "@/features/program/api/program"
+import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog"
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
@@ -45,6 +42,7 @@ type Editor = { block?: ProgramBlock; date: string }
 // in a dialog, delete after a confirmation. Each term has its own program.
 // Figma v2: US-66 O35 Program termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23263-91745 (360 px: M14 23266-93029)
 // Figma v2: O35a Prázdný program · node-id=23263-92161 (360 px: M14a 23266-93325); O35b Akce bez termínů · node-id=23263-92538 (M14b 23266-93636)
+// Figma v2: Program dne zkopírován · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27773-126276 (360 px: 27775-9321)
 // Figma v2: Program zkopírován / nahrazen · node-id=24910-18756 / 24910-18343
 export function ProgramPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("program")
@@ -54,6 +52,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<ProgramBlock | null>(null)
+  const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
+    null,
+  )
   const [isCopying, setIsCopying] = useState(false)
   // The copy result is a snapshot; `blockIds` are the blocks the copy created, so the overlaps are
   // recomputed from the current blocks after every change. `null` when the program could not be
@@ -135,6 +136,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         ? trackedOverlaps(term.blocks, copied.blockIds)
         : copied.result.overlaps
 
+  const openCopy = () => {
+    dismissCopied()
+    setIsCopying(true)
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
@@ -142,64 +148,64 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="program-term">{t("termLabel")}</Label>
-          <Select
-            value={term.termId}
-            onValueChange={(value) => {
-              dismissCopied()
-              setTermId(value)
-              setAgendaDay(null)
-            }}
-          >
-            <SelectTrigger
-              id="program-term"
-              className="w-full bg-card sm:w-80"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {terms.map((item) => (
-                <SelectItem
-                  key={item.termId}
-                  value={item.termId}
-                >
-                  {termDatesLine({ ...item, name: item.termName })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <Button
-            size="lg"
-            className="max-sm:w-full"
-            onClick={() => {
-              dismissCopied()
-              // The day the agenda shows; a day outside the term (kept only for its blocks) can't take a new block.
-              const shown = resolveDay(term, agendaDay)
-              const date = shown >= term.startsOn && shown <= term.endsOn ? shown : term.startsOn
-              setEditor({ date })
-            }}
-          >
-            {t("add")}
-          </Button>
-          {terms.length > 1 ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="max-sm:w-full sm:order-first"
-              onClick={() => {
-                dismissCopied()
-                setIsCopying(true)
-              }}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <Select
+          value={term.termId}
+          onValueChange={(value) => {
+            dismissCopied()
+            setTermId(value)
+            setAgendaDay(null)
+          }}
+        >
+          <ToolbarSelectTrigger label={t("termLabel")} />
+          <SelectContent>
+            {terms.map((item) => (
+              <SelectItem
+                key={item.termId}
+                value={item.termId}
+              >
+                {termDatesLine({ ...item, name: item.termName })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <SectionActions
+          secondary={
+            terms.length > 1 ? (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={openCopy}
+              >
+                <Copy aria-hidden />
+                {t("copy.open")}
+              </Button>
+            ) : undefined
+          }
+          menu={
+            <DropdownMenuItem
+              className={sectionMenuItemClassName}
+              onSelect={openCopy}
             >
               <Copy aria-hidden />
               {t("copy.open")}
+            </DropdownMenuItem>
+          }
+          primary={
+            <Button
+              size="lg"
+              onClick={() => {
+                dismissCopied()
+                // The day the agenda shows; a day outside the term (kept only for its blocks) can't take a new block.
+                const shown = resolveDay(term, agendaDay)
+                const date = shown >= term.startsOn && shown <= term.endsOn ? shown : term.startsOn
+                setEditor({ date })
+              }}
+            >
+              {t("add")}
             </Button>
-          ) : null}
-        </div>
+          }
+        />
       </div>
       {copied?.termId === term.termId ? (
         <Card className="min-w-0 gap-3 p-4">
@@ -265,6 +271,15 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       <ProgramCalendar
         key={term.termId}
         onDayChange={setAgendaDay}
+        shownDay={resolveDay(term, agendaDay)}
+        onCopyDay={
+          terms.length > 1 || term.startsOn !== term.endsOn
+            ? (date, trigger) => {
+                dismissCopied()
+                setSourceDay({ date, trigger })
+              }
+            : undefined
+        }
         onMove={(block) => {
           const handle = document.activeElement
           const shouldRestoreFocus =
@@ -286,6 +301,23 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           setViewing(block)
         }}
       />
+      {sourceDay && (
+        <CopyProgramDayDialog
+          eventId={eventId}
+          source={term}
+          sourceDate={sourceDay.date}
+          terms={terms}
+          returnFocus={sourceDay.trigger}
+          onClose={() => setSourceDay(null)}
+          onCopied={(targetId, day) => {
+            setSourceDay(null)
+            setTermId(targetId)
+            setAgendaDay(day)
+            void queryClient.invalidateQueries({ queryKey: programKeys.event(eventId) })
+            notify.success(t("copyDay.done"))
+          }}
+        />
+      )}
       {isCopying ? (
         <CopyProgramDialog
           eventId={eventId}

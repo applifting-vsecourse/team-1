@@ -151,7 +151,7 @@ export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPag
                       {org.name}
                     </Link>
                   </h2>
-                  <Badge className="bg-muted-foreground text-background tabular-nums">
+                  <Badge className="bg-wash tabular-nums">
                     {t("list.eventCount", { count: totals.get(org.id) ?? 0 })}
                   </Badge>
                 </div>
