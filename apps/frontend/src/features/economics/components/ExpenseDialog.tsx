@@ -137,7 +137,7 @@ export function ExpenseDialog({
           </DialogDescription>
         ) : (
           <DialogDescription asChild>
-            <div className="flex flex-col rounded-control bg-wash px-4 py-3">
+            <div className="flex flex-col gap-1 rounded-control bg-wash px-4 py-3">
               <span className="font-semibold">{item.name}</span>
               <span className="text-sm text-muted-foreground">
                 {t("expense.context", {
