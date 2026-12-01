@@ -231,14 +231,9 @@ for (const [index, width] of [360, 1280].entries()) {
       name: /Zimní kurz 2027/,
     })
     await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
-    // Below lg the section's secondary actions are in the toolbar's „⋯“ menu (F6).
     const launch = async () => {
-      if (width < 1024) {
-        await page.getByRole("button", { name: "More actions" }).click()
-        await page.getByRole("menuitem", { name: "Copy rooms from term…" }).click()
-      } else {
-        await page.getByRole("button", { name: "Copy rooms from term…" }).click()
-      }
+      await page.getByRole("button", { name: "More actions" }).click()
+      await page.getByRole("menuitem", { name: "Copy rooms from term…" }).click()
     }
     await launch()
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
