@@ -306,7 +306,11 @@ describe("room assignment", () => {
         name: /same room in the term .*Room C/,
       })
       expect(checkbox).toBeChecked()
-      expect(within(dialog).getByText(/will be in Room C in both terms/)).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
+      // Without a sentence the mobile box is empty, so it must not show (#912).
+      expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
+        "max-sm:hidden",
+      )
       await user.click(within(dialog).getByRole("button", { name: "Assign" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
@@ -314,13 +318,11 @@ describe("room assignment", () => {
       })
     })
 
-    it("assigns only this term after the tick is removed, and the summary follows", async () => {
+    it("assigns only this term after the tick is removed", async () => {
       const { user, dialog } = await openBarbora(/Room C/)
       await user.click(
         await within(dialog).findByRole("checkbox", { name: /same room in the term/ }),
       )
-      expect(within(dialog).queryByText(/in both terms/)).not.toBeInTheDocument()
-      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       await user.click(within(dialog).getByRole("button", { name: "Assign" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
@@ -413,9 +415,7 @@ describe("room assignment", () => {
       const { user, dialog } = await dropOnRoomB()
       expect(within(dialog).getAllByText("Extra bed +1")).toHaveLength(2)
       expect(within(dialog).getAllByText("Beds after assigning: 1 + 1 extra bed")).toHaveLength(2)
-      expect(
-        within(dialog).getByText(/in both terms, with an extra bed in both/),
-      ).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       const boxes = within(dialog).getAllByRole("checkbox")
       expect(boxes[0]!).toBeDisabled()
       expect(boxes[1]!).toBeChecked()
@@ -444,7 +444,7 @@ describe("room assignment", () => {
       })
     })
 
-    it("names the terms with an extra bed when only some of three placed terms get one", async () => {
+    it("adds the extra bed only in the full terms of three", async () => {
       const third = {
         ...otherTerm,
         termId: "t3",
@@ -473,8 +473,9 @@ describe("room assignment", () => {
       await screen.findByText("Barbora Šimková")
       drop(dragFrom("p3", "Barbora Šimková", null), "r2")
       const dialog = await screen.findByRole("dialog", { name: "Room B: add an extra bed" })
-      expect(within(dialog).getByText(/with an extra bed in the terms .* and /)).toBeInTheDocument()
-      expect(within(dialog).queryByText(/extra bed in both/)).not.toBeInTheDocument()
+      expect(within(dialog).getAllByText("Extra bed +1")).toHaveLength(2)
+      expect(within(dialog).getByText("Free bed")).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       await user.click(within(dialog).getByRole("button", { name: "Assign as an extra bed" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
@@ -490,7 +491,7 @@ describe("room assignment", () => {
       expect(
         within(dialog).getByText("Assignment only, the room has a free bed"),
       ).toBeInTheDocument()
-      expect(within(dialog).getByText(/with an extra bed only in the term/)).toBeInTheDocument()
+      expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
       await user.click(within(dialog).getByRole("button", { name: "Assign as an extra bed" }))
       await waitFor(() => expect(put).toHaveBeenCalled())
       expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p3", {
@@ -548,6 +549,11 @@ describe("room assignment", () => {
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByRole("radio", { name: /Room A.*Current room/ })).toBeDisabled()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
+    expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
+    // Without a sentence the mobile box is empty, so it must not show (#912).
+    expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
+      "max-sm:hidden",
+    )
     await user.click(within(dialog).getByRole("button", { name: "Move" }))
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {

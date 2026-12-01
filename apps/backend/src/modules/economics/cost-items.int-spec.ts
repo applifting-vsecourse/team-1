@@ -1,12 +1,24 @@
+import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { ApplicationTermStatus } from "@/generated/prisma/client"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Overview = {
   itemCount: number
+  participantCount: number
   categories: {
     name: string
     forecast: number
-    items: { id: string; name: string; calculation: string; plan: number; forecast: number }[]
+    items: {
+      id: string
+      name: string
+      calculation: string
+      amount: number
+      quantity: number | null
+      participantCount: number | null
+      plan: number
+      forecast: number
+    }[]
   }[]
   total: { plan: number; forecast: number }
 }
@@ -33,7 +45,12 @@ describe("planned cost items (integration)", () => {
 
   const items = (id = eventId): string => `/organizer/events/${id}/cost-items`
 
-  const change = (method: "PUT" | "DELETE", path: string, cookie?: string, body?: unknown) =>
+  const change = (
+    method: "PUT" | "PATCH" | "DELETE",
+    path: string,
+    cookie?: string,
+    body?: unknown,
+  ) =>
     fetch(api(path), {
       method,
       headers: {
@@ -44,7 +61,12 @@ describe("planned cost items (integration)", () => {
     })
 
   const add = async (name: string, categoryId: string, amount: number): Promise<string> => {
-    const response = await request(items(), olga, { name, categoryId, amount })
+    const response = await request(items(), olga, {
+      name,
+      categoryId,
+      calculation: "FIXED",
+      amount,
+    })
     expect(response.status).toBe(201)
     return ((await response.json()) as { id: string }).id
   }
@@ -91,9 +113,14 @@ describe("planned cost items (integration)", () => {
 
   it("lists items by category in the order of categories, with totals", async () => {
     for (const body of [
-      { name: "Autobus", categoryId: category.TRANSPORT, amount: 12_000 },
-      { name: "  Pronájem areálu  ", categoryId: category.VENUE, amount: 45_000 },
-      { name: "Vlak", categoryId: category.TRANSPORT, amount: 0 },
+      { name: "Autobus", categoryId: category.TRANSPORT, calculation: "FIXED", amount: 12_000 },
+      {
+        name: "  Pronájem areálu  ",
+        categoryId: category.VENUE,
+        calculation: "FIXED",
+        amount: 45_000,
+      },
+      { name: "Vlak", categoryId: category.TRANSPORT, calculation: "FIXED", amount: 0 },
     ]) {
       const response = await request(items(), olga, body)
       expect(response.status).toBe(201)
@@ -113,6 +140,8 @@ describe("planned cost items (integration)", () => {
         name: "Pronájem areálu",
         calculation: "FIXED",
         amount: 45_000,
+        quantity: null,
+        participantCount: null,
         plan: 45_000,
         forecast: 45_000,
       },
@@ -122,11 +151,17 @@ describe("planned cost items (integration)", () => {
   })
 
   it("keeps items to their event", async () => {
-    await request(items(), olga, { name: "Autobus", categoryId: category.TRANSPORT, amount: 1 })
+    await request(items(), olga, {
+      name: "Autobus",
+      categoryId: category.TRANSPORT,
+      calculation: "FIXED",
+      amount: 1,
+    })
     const [, second] = await eventsOf("organizator@example.com")
 
     expect(await overview(second.id)).toEqual({
       itemCount: 0,
+      participantCount: expect.any(Number),
       categories: [],
       total: { plan: 0, forecast: 0 },
     })
@@ -146,6 +181,7 @@ describe("planned cost items (integration)", () => {
     const response = await request(items(), olga, {
       name: "Autobus",
       categoryId: category.TRANSPORT,
+      calculation: "FIXED",
       amount: 100,
       ...change,
     })
@@ -157,14 +193,24 @@ describe("planned cost items (integration)", () => {
 
   it("refuses a category of another organization or an unknown one", async () => {
     for (const categoryId of [foreignCategory, "unknown-category"]) {
-      const response = await request(items(), olga, { name: "Autobus", categoryId, amount: 1 })
+      const response = await request(items(), olga, {
+        name: "Autobus",
+        categoryId,
+        calculation: "FIXED",
+        amount: 1,
+      })
       expect(response.status).toBe(403)
     }
     expect(await prisma.costItem.count()).toBe(0)
   })
 
   it("is closed to other organizations, participants and visitors", async () => {
-    const body = { name: "Autobus", categoryId: category.TRANSPORT, amount: 1 }
+    const body = {
+      name: "Autobus",
+      categoryId: category.TRANSPORT,
+      calculation: "FIXED",
+      amount: 1,
+    }
     const participant = await signIn("ucastnik@example.com", "password4")
 
     for (const [cookie, status] of [
@@ -186,6 +232,7 @@ describe("planned cost items (integration)", () => {
     const response = await change("PUT", `${items()}/${bus}`, olga, {
       name: "  Vlak  ",
       categoryId: category.FOOD,
+      calculation: "FIXED",
       amount: 15_000,
     })
 
@@ -216,6 +263,7 @@ describe("planned cost items (integration)", () => {
     const response = await change("PUT", `${items()}/${bus}`, olga, {
       name: "Vlak",
       categoryId: category.TRANSPORT,
+      calculation: "FIXED",
       amount: 200,
       ...invalid,
     })
@@ -232,11 +280,12 @@ describe("planned cost items (integration)", () => {
     const bus = await add("Autobus", category.TRANSPORT, 100)
 
     for (const categoryId of [foreignCategory, "unknown-category"]) {
-      const body = { name: "Autobus", categoryId, amount: 100 }
+      const body = { name: "Autobus", categoryId, calculation: "FIXED", amount: 100 }
       expect((await change("PUT", `${items()}/${bus}`, olga, body)).status).toBe(403)
     }
     expect(await prisma.costItem.findUniqueOrThrow({ where: { id: bus } })).toMatchObject({
       categoryId: category.TRANSPORT,
+      calculation: "FIXED",
     })
   })
 
@@ -257,7 +306,7 @@ describe("planned cost items (integration)", () => {
   it("answers 403 for an unknown item and for an item of another event", async () => {
     const bus = await add("Autobus", category.TRANSPORT, 100)
     const [, second] = await eventsOf("organizator@example.com")
-    const body = { name: "Vlak", categoryId: category.TRANSPORT, amount: 1 }
+    const body = { name: "Vlak", categoryId: category.TRANSPORT, calculation: "FIXED", amount: 1 }
 
     for (const path of [`${items()}/unknown-item`, `${items(second.id)}/${bus}`]) {
       for (const response of [
@@ -278,7 +327,7 @@ describe("planned cost items (integration)", () => {
   it("lets nobody else change or delete an item", async () => {
     const bus = await add("Autobus", category.TRANSPORT, 100)
     const participant = await signIn("ucastnik@example.com", "password4")
-    const body = { name: "Vlak", categoryId: category.TRANSPORT, amount: 1 }
+    const body = { name: "Vlak", categoryId: category.TRANSPORT, calculation: "FIXED", amount: 1 }
     const [foreign] = await eventsOf("organizator2@example.com")
 
     for (const [cookie, status] of [
@@ -290,10 +339,222 @@ describe("planned cost items (integration)", () => {
       expect((await change("DELETE", `${items()}/${bus}`, cookie)).status).toBe(status)
     }
     // A foreign item under the organizer's own event is refused too.
-    const own = { ...body, categoryId: foreignCategory }
+    const own = { ...body, categoryId: foreignCategory, calculation: "FIXED" }
     expect((await change("PUT", `${items(foreign.id)}/${bus}`, ondrej, own)).status).toBe(403)
     expect((await change("DELETE", `${items(foreign.id)}/${bus}`, ondrej)).status).toBe(403)
     expect(await prisma.costItem.findMany()).toMatchObject([{ id: bus, name: "Autobus" }])
+  })
+
+  describe("price × participants and price × quantity (US-816, US-817)", () => {
+    let participationEventId: string
+    let organizationId: string
+    let termIds: string[]
+
+    const apply = async (
+      terms: { termId: string; status: ApplicationTermStatus }[],
+      event = participationEventId,
+    ): Promise<string> => {
+      const { id } = await prisma.application.create({
+        data: {
+          organizationId,
+          eventId: event,
+          accessToken: randomUUID(),
+          firstName: "Test",
+          lastName: "Účastník",
+          birthDate: new Date("2010-01-01"),
+          gender: "FEMALE",
+          email: `cost-${randomUUID()}@example.com`,
+          consentAt: new Date(),
+          terms: {
+            create: terms.map((term) => ({ ...term, organizationId, priceCzk: 1000 })),
+          },
+        },
+      })
+      return id
+    }
+
+    const makeEvent = async (name: string, terms: number): Promise<[string, string[]]> => {
+      const event = await prisma.event.create({
+        data: { organizationId, name, publicToken: randomUUID() },
+      })
+      const ids: string[] = []
+      for (let number = 1; number <= terms; number += 1) {
+        const term = await prisma.term.create({
+          data: {
+            organizationId,
+            eventId: event.id,
+            number,
+            startsOn: new Date("2027-07-01"),
+            endsOn: new Date("2027-07-08"),
+            priceCzk: 1000,
+          },
+        })
+        ids.push(term.id)
+      }
+      return [event.id, ids]
+    }
+
+    const create = async (body: object): Promise<string> => {
+      const response = await request(items(participationEventId), olga, {
+        name: "Strava",
+        categoryId: category.FOOD,
+        ...body,
+      })
+      expect(response.status).toBe(201)
+      return ((await response.json()) as { id: string }).id
+    }
+
+    const listed = async () => {
+      const result = await overview(participationEventId)
+      return { ...result, items: result.categories.flatMap((group) => group.items) }
+    }
+
+    const setStatus = async (applicationId: string, termId: string, status: string) => {
+      const response = await change(
+        "PATCH",
+        `/organizer/applications/${applicationId}/terms/${termId}/status`,
+        olga,
+        { status, confirmOverCapacity: true },
+      )
+      expect(response.status).toBe(204)
+    }
+
+    beforeEach(async () => {
+      organizationId = (await eventsOf("organizator@example.com"))[0].organizationId
+      ;[participationEventId, termIds] = await makeEvent("Účasti", 2)
+    })
+
+    it("counts confirmed and archived applications in all terms of the event (D-215)", async () => {
+      const [first, second] = termIds
+      // Two terms of one participant are two participations.
+      await apply([
+        { termId: first, status: "CONFIRMED" },
+        { termId: second, status: "ARCHIVED" },
+      ])
+      await apply([{ termId: second, status: "CONFIRMED" }])
+      for (const status of ["TO_EVALUATE", "WAITLISTED", "CANCELLED"] as const) {
+        await apply([{ termId: first, status }])
+      }
+      const [otherEvent, [otherTerm]] = await makeEvent("Jiná akce", 1)
+      await apply([{ termId: otherTerm, status: "CONFIRMED" }], otherEvent)
+
+      const foodId = await create({ calculation: "PER_PARTICIPANT", amount: 2_090 })
+
+      const result = await listed()
+      expect(result.participantCount).toBe(3)
+      expect(result.items).toEqual([
+        {
+          id: foodId,
+          name: "Strava",
+          calculation: "PER_PARTICIPANT",
+          amount: 2_090,
+          quantity: null,
+          participantCount: 3,
+          plan: 6_270,
+          forecast: 6_270,
+        },
+      ])
+      expect(result.total).toEqual({ plan: 6_270, forecast: 6_270 })
+    })
+
+    it("recounts the plan after a confirmation and a cancellation", async () => {
+      const application = await apply([{ termId: termIds[0], status: "TO_EVALUATE" }])
+      await create({ calculation: "PER_PARTICIPANT", amount: 500 })
+      expect((await listed()).total.plan).toBe(0)
+
+      await setStatus(application, termIds[0], "CONFIRMED")
+      expect((await listed()).total.plan).toBe(500)
+
+      await setStatus(application, termIds[0], "CANCELLED")
+      expect((await listed()).total.plan).toBe(0)
+    })
+
+    it("plans price × quantity whatever the applications", async () => {
+      await create({ calculation: "PER_COUNT", amount: 6_000, quantity: 8 })
+      await apply([{ termId: termIds[0], status: "CONFIRMED" }])
+
+      expect((await listed()).items[0]).toMatchObject({
+        calculation: "PER_COUNT",
+        amount: 6_000,
+        quantity: 8,
+        participantCount: null,
+        plan: 48_000,
+        forecast: 48_000,
+      })
+    })
+
+    it("changes the calculation and keeps a quantity only for price × quantity", async () => {
+      await apply([{ termId: termIds[0], status: "CONFIRMED" }])
+      const id = await create({ calculation: "FIXED", amount: 100 })
+
+      for (const [body, quantity, plan] of [
+        [{ calculation: "PER_COUNT", amount: 100, quantity: 0 }, 0, 0],
+        [{ calculation: "PER_COUNT", amount: 100, quantity: 3 }, 3, 300],
+        [{ calculation: "PER_PARTICIPANT", amount: 70, quantity: 3 }, null, 70],
+        [{ calculation: "FIXED", amount: 90 }, null, 90],
+      ] as const) {
+        const response = await change("PUT", `${items(participationEventId)}/${id}`, olga, {
+          name: "Strava",
+          categoryId: category.FOOD,
+          ...body,
+        })
+        expect(response.status).toBe(200)
+        const result = await listed()
+        expect(result.items[0]).toMatchObject({ quantity, plan })
+        expect(result.total).toEqual({ plan, forecast: plan })
+      }
+    })
+
+    it.each([
+      [{ calculation: "PER_PARTICIPANT", amount: -1 }, "COST_ITEM_AMOUNT_INVALID"],
+      [{ calculation: "PER_COUNT", amount: -1, quantity: 1 }, "COST_ITEM_AMOUNT_INVALID"],
+      [{ calculation: "PER_COUNT", amount: 1 }, "COST_ITEM_QUANTITY_INVALID"],
+      [{ calculation: "PER_COUNT", amount: 1, quantity: -1 }, "COST_ITEM_QUANTITY_INVALID"],
+      [{ calculation: "PER_COUNT", amount: 1, quantity: 1.5 }, "COST_ITEM_QUANTITY_INVALID"],
+      [{ calculation: "PER_COUNT", amount: 1, quantity: 100_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
+      [{ calculation: "PER_NIGHT", amount: 1 }, "VALIDATION_FAILED"],
+      [{ amount: 1 }, "VALIDATION_FAILED"],
+    ])("rejects a new and a changed item %j", async (invalid, code) => {
+      const id = await create({ calculation: "FIXED", amount: 100 })
+      const body = { name: "Strava", categoryId: category.FOOD, ...invalid }
+
+      for (const response of [
+        await request(items(participationEventId), olga, body),
+        await change("PUT", `${items(participationEventId)}/${id}`, olga, body),
+      ]) {
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ code })
+      }
+      expect(await prisma.costItem.findMany()).toMatchObject([{ id, amount: 100 }])
+    })
+
+    it("refuses an item that would make the totals inexact and keeps the list readable", async () => {
+      const largest = {
+        calculation: "PER_COUNT",
+        amount: 100_000_000,
+        quantity: 100_000,
+      } as const
+      await prisma.costItem.createMany({
+        data: Array.from({ length: 900 }, () => ({
+          ...largest,
+          name: "Maximum",
+          categoryId: category.FOOD,
+          eventId: participationEventId,
+          organizationId,
+        })),
+      })
+      const small = await create({ calculation: "FIXED", amount: 1 })
+      const body = { name: "Strava", categoryId: category.FOOD, ...largest }
+
+      for (const response of [
+        await request(items(participationEventId), olga, body),
+        await change("PUT", `${items(participationEventId)}/${small}`, olga, body),
+      ]) {
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ code: "VALIDATION_FAILED" })
+      }
+      expect((await listed()).total.plan).toBe(9_000_000_000_000_001)
+    })
   })
 
   it("deletes the items with their event", async () => {
@@ -304,6 +565,7 @@ describe("planned cost items (integration)", () => {
     await request(items(empty.id), olga, {
       name: "Autobus",
       categoryId: category.TRANSPORT,
+      calculation: "FIXED",
       amount: 1,
     })
     expect(await prisma.costItem.count()).toBe(1)
