@@ -191,12 +191,20 @@ for (const viewport of [
       const showParticipants = row.getByRole("link", {
         name: `Show participants of transport ${name}`,
       })
-      const edit = row.getByRole("button", { name: `Edit transport ${name}` })
-      await expectFitsViewport(page, row, trigger, edit)
+      const actions = row.getByRole("button", { name: `Actions for transport ${name}` })
+      await expectFitsViewport(page, row, trigger, actions)
       await expect(trigger).toContainText(/08:00/)
       await expect(row.getByText(departurePlace)).toBeHidden()
       await disclose(trigger, touch)
-      await expectFitsViewport(page, row.getByText(departurePlace), showParticipants, edit)
+      await expectFitsViewport(page, row.getByText(departurePlace), showParticipants, actions)
+      await disclose(actions, touch)
+      const menu = page.getByRole("menu")
+      await expectFitsViewport(
+        page,
+        menu.getByRole("menuitem", { name: "Edit" }),
+        menu.getByRole("menuitem", { name: "Print list" }),
+      )
+      await page.keyboard.press("Escape")
 
       const href = await showParticipants.getAttribute("href")
       expect(href).toMatch(/\/transport\/[^/]+\/participants$/)
