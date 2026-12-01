@@ -329,7 +329,7 @@ function PaymentReminders({ applications }: { applications: MyApplication[] }) {
             <Button
               variant="outline"
               size="lg"
-              className="self-start"
+              className="self-start px-4"
             >
               {isExpanded
                 ? t("list.hidePaymentReminders")
