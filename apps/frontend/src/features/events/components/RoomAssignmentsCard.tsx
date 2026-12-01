@@ -48,6 +48,7 @@ function useScrolledOut(element: HTMLElement | null): boolean {
 // Figma (Design system): Přetažení · tažení / cíl / upuštění a toast · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23441-97663 · 23441-98374 · 23441-99087 (mobile 23445-99874)
 // Figma (Design system): Přiřazený účastník · nabídka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-99101 (mobile 23445-100202)
 // Figma (Design system): Termín bez pokojů · bez potvrzených · všichni přiřazení · nerozděluje se · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-100486
+// Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-147299 (360 px: 27782-147612)
 // Approved pattern (#728, no frame): paged rooms · https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Approved improvements over the frames (US-35 review): structured summary, separate name and
 // gender columns, louder count, paged unassigned list, drag on touch, restructured dialog.
@@ -58,7 +59,7 @@ export function RoomAssignmentsCard({
   paging,
 }: {
   term: Term
-  /** Edit / delete / extra-bed buttons of one room, owned by the rooms page. */
+  /** Edit / delete / extra-bed actions of one room, owned by the rooms page. */
   roomActions: (roomId: string) => ReactNode
   onAddRoom: () => void
   /** The page of the rooms (#728). */
@@ -225,6 +226,7 @@ export function RoomAssignmentsCard({
                       <TableRow>
                         <TableHead className="pl-4">{t("roomAssignments.roomColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.participantsColumn")}</TableHead>
+                        <TableHead>{t("rooms.capacityColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.occupancyColumn")}</TableHead>
                         <TableHead className="w-px pr-4">
                           <span className="sr-only">{t("rooms.actionsColumn")}</span>

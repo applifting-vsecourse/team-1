@@ -1,11 +1,10 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { BedSingle, ChevronsDownUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react"
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
@@ -26,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { notify } from "@/lib/notify"
 import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-capacity-increase"
 import { termDatesLine } from "@/lib/term-label"
@@ -50,6 +48,7 @@ import { RoomDialog } from "@/features/events/components/RoomDialog"
 import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog"
 import { RoomModeDialog } from "@/features/events/components/RoomModeDialog"
 import { RoomProposal } from "@/features/events/components/RoomProposal"
+import { RoomRowMenu } from "@/features/events/components/RoomRowMenu"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
@@ -77,14 +76,9 @@ export type AccommodationTerm = {
   byGender: { FEMALE: { free: number }; MALE: { free: number } } | null
 }
 
-// Rooms of one term of an event under the event header: the term, its room mode, capacity metrics
-// and the room table with edit / delete icon buttons in each row.
-// Each room also shows its extra beds (přistýlky) and an icon button with a count badge that opens their dialog (US-80, #530).
+// Rooms of one term of an event under the event header: the term, its room mode and capacity metrics.
 // The list of rooms is the room assignment of US-35 (RoomAssignmentsCard); the room actions stay here.
 // Figma v2: US-14 Ubytování · Pokoje podle pohlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15577-2448 (mobile 15577-2548); společné pokoje 15434-1143 (mobile 15434-1235)
-// Figma (Design system): #530 Ikona přistýlky · podle pohlaví · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26056-112911 (mobile 26064-113690)
-// Figma (Design system): #530 Ikona přistýlky · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113154 (mobile 26064-114034)
-// Figma (Design system): #530 Ikona přistýlky · tooltip a fokus · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113550
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
 // Approved patterns (no frames): „Rozbalit / sbalit vše“ https://github.com/applifting-vsecourse/team-1/issues/698#issuecomment-7219622253 · paging https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
@@ -110,6 +104,7 @@ export function RoomsPage({
 }) {
   const { t } = useTranslation("events")
   const client = useQueryClient()
+  const roomMenuTrigger = useRef<HTMLButtonElement>(null)
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
@@ -128,6 +123,10 @@ export function RoomsPage({
   const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
   if (beds.key !== bedsKey) setBeds({ key: bedsKey, openIds: new Set() })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
+  const openNewRoom = () => {
+    roomMenuTrigger.current = null
+    setEditor("new")
+  }
   const isAnyBedListOpen = roomIds.some((id) => beds.openIds.has(id))
   const canToggleBeds =
     view === "overview" && roomIds.length > 0 && proposal?.termId !== selected?.id
@@ -224,7 +223,7 @@ export function RoomsPage({
               canEditRooms ? (
                 <Button
                   size="lg"
-                  onClick={() => setEditor("new")}
+                  onClick={openNewRoom}
                 >
                   {t("rooms.add")}
                 </Button>
@@ -366,29 +365,26 @@ export function RoomsPage({
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
   const isGendered = term.roomMode === "GENDERED"
-  const openExtraBeds = (roomId: string) => {
+  const roomActions = (roomId: string) => {
     const room = term.rooms.find((item) => item.id === roomId)
-    if (room) setExtraBedsRoom(room)
-  }
-  const extraBedsButton = (room: Room) => {
-    const label = room.extraBeds
-      ? t("rooms.extraBedsEditRoom", { count: room.extraBeds, name: room.name })
-      : t("rooms.extraBedsAddRoom", { name: room.name })
+    if (!room) return null
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label={label}
-            onClick={() => setExtraBedsRoom(room)}
-          >
-            <BedSingle aria-hidden />
-          </Button>
-        </TooltipTrigger>
-        <HelpTooltipContent>{label}</HelpTooltipContent>
-      </Tooltip>
+      <RoomRowMenu
+        name={room.name}
+        onAction={(action, trigger) => {
+          roomMenuTrigger.current = trigger
+          if (action === "edit") setEditor(room)
+          if (action === "extraBeds") setExtraBedsRoom(room)
+          if (action === "delete") setDeleting(room)
+        }}
+      />
     )
+  }
+  const restoreRoomMenuFocus = (event: Event) => {
+    const trigger = roomMenuTrigger.current
+    if (!trigger?.isConnected) return
+    event.preventDefault()
+    if (!document.activeElement?.closest('[role="dialog"][data-state="open"]')) trigger.focus()
   }
   const metrics: { label: string; value: string | number; helper: string | null; free?: number }[] =
     isGendered
@@ -435,7 +431,6 @@ export function RoomsPage({
       term={term}
       isPrintOnly
       onShowAssignment={() => onSelectView("assignment")}
-      onEditExtraBeds={openExtraBeds}
     />
   )
   return (
@@ -491,7 +486,7 @@ export function RoomsPage({
                 onToggleRoom={toggleBeds}
                 paging={paging}
                 onShowAssignment={() => onSelectView("assignment")}
-                onEditExtraBeds={openExtraBeds}
+                roomActions={roomActions}
               />
             ) : (
               <>
@@ -581,48 +576,12 @@ export function RoomsPage({
                   </div>
                 </CardHeader>
                 <CardContent className="px-4 md:px-6">
-                  <TooltipProvider>
-                    <RoomAssignmentsCard
-                      term={term}
-                      paging={paging}
-                      onAddRoom={() => setEditor("new")}
-                      roomActions={(roomId) => {
-                        const room = term.rooms.find((item) => item.id === roomId)
-                        if (!room) return null
-                        return (
-                          <>
-                            {extraBedsButton(room)}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-lg"
-                                  aria-label={t("rooms.editRoom", { name: room.name })}
-                                  onClick={() => setEditor(room)}
-                                >
-                                  <Pencil />
-                                </Button>
-                              </TooltipTrigger>
-                              <HelpTooltipContent>{t("rooms.edit")}</HelpTooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-lg"
-                                  aria-label={t("rooms.deleteRoom", { name: room.name })}
-                                  onClick={() => setDeleting(room)}
-                                >
-                                  <Trash2 />
-                                </Button>
-                              </TooltipTrigger>
-                              <HelpTooltipContent>{t("rooms.delete")}</HelpTooltipContent>
-                            </Tooltip>
-                          </>
-                        )
-                      }}
-                    />
-                  </TooltipProvider>
+                  <RoomAssignmentsCard
+                    term={term}
+                    paging={paging}
+                    onAddRoom={openNewRoom}
+                    roomActions={roomActions}
+                  />
                 </CardContent>
               </Card>
             ) : null}
@@ -669,6 +628,7 @@ export function RoomsPage({
           term={term}
           room={editor === "new" ? undefined : editor}
           onClose={() => setEditor(null)}
+          onCloseAutoFocus={restoreRoomMenuFocus}
           onSaved={async (addedName) => {
             await refresh()
             const current = refreshedTerm()
@@ -698,6 +658,7 @@ export function RoomsPage({
           term={term}
           room={extraBedsRoom}
           onClose={() => setExtraBedsRoom(null)}
+          onCloseAutoFocus={restoreRoomMenuFocus}
           onSaved={refresh}
         />
       ) : null}
@@ -706,6 +667,7 @@ export function RoomsPage({
           term={term}
           room={deleting}
           onClose={() => setDeleting(null)}
+          onCloseAutoFocus={restoreRoomMenuFocus}
           onSaved={refresh}
         />
       ) : null}

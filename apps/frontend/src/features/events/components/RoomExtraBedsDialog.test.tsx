@@ -59,6 +59,7 @@ describe("RoomExtraBedsDialog – extra beds field", () => {
 
   it("does not accept a minus sign or exponent characters when typing", async () => {
     const { field } = renderDialog()
+    await userEvent.clear(field)
     await userEvent.type(field, "-5")
     expect(field).toHaveValue(5)
     await userEvent.clear(field)
@@ -68,7 +69,7 @@ describe("RoomExtraBedsDialog – extra beds field", () => {
 
   it("does not paste a negative or non-numeric value", async () => {
     const { field } = renderDialog()
-    await userEvent.click(field)
+    await userEvent.clear(field)
     await userEvent.paste("-3")
     expect(field).toHaveValue(null)
     await userEvent.paste("abc")
@@ -84,6 +85,7 @@ describe("RoomExtraBedsDialog – extra beds field", () => {
     ["2147483648", "2147483648"],
   ])("still shows the validation error for %j", async (_name, typed) => {
     const { field } = renderDialog()
+    await userEvent.clear(field)
     if (typed) await userEvent.type(field, typed)
     await userEvent.click(screen.getByRole("button", { name: /save/i }))
     expect(await screen.findByText("Enter a whole number, at least 1.")).toBeInTheDocument()

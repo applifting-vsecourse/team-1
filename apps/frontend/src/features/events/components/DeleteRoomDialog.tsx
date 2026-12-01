@@ -26,11 +26,13 @@ export function DeleteRoomDialog({
   term,
   room,
   onClose,
+  onCloseAutoFocus,
   onSaved,
 }: {
   term: TermRooms
   room: Room
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onSaved: () => Promise<void>
 }) {
   const { t } = useTranslation(["events", "errors"])
@@ -64,6 +66,7 @@ export function DeleteRoomDialog({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className={
           isOccupied
             ? "max-h-[95dvh] overflow-y-auto bg-card p-4 sm:max-w-160 sm:p-6"

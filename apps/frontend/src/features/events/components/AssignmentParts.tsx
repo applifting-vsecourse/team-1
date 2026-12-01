@@ -404,18 +404,6 @@ function AssignedParticipants({
   )
 }
 
-export function ExtraBeds({ room }: { room: AssignmentRoom }) {
-  const { t } = useTranslation("events")
-  return room.extraBeds > 0 ? (
-    <Badge
-      variant="info"
-      className="print:hidden"
-    >
-      {t("roomAssignments.extraBeds", { count: room.extraBeds })}
-    </Badge>
-  ) : null
-}
-
 /** The kinds of the warnings nobody has confirmed yet, which the room is marked with. */
 const openKinds = (warnings: RoomWarning[]): RoomWarning["kind"][] =>
   warnings.filter((warning) => !warning.acknowledged).map((warning) => warning.kind)
@@ -458,7 +446,6 @@ function Occupancy({
           {isDropping ? t("roomAssignments.dropHere") : freeBedsLabel(room)}
         </span>
       )}
-      <ExtraBeds room={room} />
     </div>
   )
 }
@@ -565,7 +552,7 @@ export function RoomTableRow({
   onRemoveParticipant,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
+  const { roomGenderLabel, roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `row:${room.id}`,
     data: { roomId: room.id },
@@ -593,7 +580,9 @@ export function RoomTableRow({
           )}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-6 text-right font-bold tabular-nums">{room.name}</span>
+            <span className="min-w-6 text-right font-bold wrap-anywhere tabular-nums">
+              {room.name}
+            </span>
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
             <WarningLabels warnings={warnings} />
@@ -607,6 +596,7 @@ export function RoomTableRow({
             onRemoveParticipant={onRemoveParticipant}
           />
         </TableCell>
+        <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
         <TableCell className="w-32">
           <Occupancy
             placementSequence={placementSequence}
@@ -622,7 +612,7 @@ export function RoomTableRow({
       {openKinds(warnings).length > 0 ? (
         <TableRow className="hover:bg-transparent">
           <TableCell
-            colSpan={4}
+            colSpan={5}
             className={cn(
               "p-0",
               isWarned && "shadow-[inset_4px_0_0_0_var(--color-status-warning)]",
@@ -653,7 +643,7 @@ export function RoomCard({
   onRemoveParticipant,
 }: RoomProps) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel } = useAssignmentLabels()
+  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const { setNodeRef, isOver } = useDroppable({
     id: `card:${room.id}`,
     data: { roomId: room.id },
@@ -675,16 +665,23 @@ export function RoomCard({
       )}
     >
       <div className="flex flex-col gap-2 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold break-words">{room.name}</span>
-          {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
-          {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
-          <WarningLabels warnings={warnings} />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="font-semibold wrap-anywhere">{room.name}</span>
+            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+            {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            <WarningLabels warnings={warnings} />
+          </div>
+          {actions}
         </div>
+        <span className="text-sm">{roomCapacityLabel(room)}</span>
         <div className="flex items-center gap-3">
-          <span className="relative px-2 py-1 text-sm font-semibold whitespace-nowrap tabular-nums">
+          <span className="relative text-sm font-semibold whitespace-nowrap tabular-nums">
             <PlacementMark sequence={placementSequence} />
-            {room.participants.length} / {room.beds}
+            <span className="font-normal">{t("roomAssignments.occupancyColumn")}: </span>
+            <span>
+              {room.participants.length} / {room.beds}
+            </span>
           </span>
           <div
             role="presentation"
@@ -699,7 +696,6 @@ export function RoomCard({
             <Badge variant={isFull ? "secondary" : "success"}>{freeBedsLabel(room)}</Badge>
           )}
         </div>
-        <ExtraBeds room={room} />
       </div>
       {room.participants.length ? (
         <div className="border-t border-border px-3">
@@ -716,9 +712,6 @@ export function RoomCard({
         warnings={warnings}
         onAcknowledge={onAcknowledge}
       />
-      <div className="flex items-center justify-end gap-1 border-t border-border px-3 py-1">
-        {actions}
-      </div>
     </li>
   )
 }

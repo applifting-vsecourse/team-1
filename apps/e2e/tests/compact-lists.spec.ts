@@ -31,7 +31,14 @@ async function disclose(button: Locator, touch: boolean) {
 }
 
 type RoomParticipant = { applicationTermId: string; firstName: string; lastName: string }
-type Room = { id: string; name: string; beds: number; participants: RoomParticipant[] }
+type Room = {
+  id: string
+  name: string
+  capacity: number
+  extraBeds: number
+  beds: number
+  participants: RoomParticipant[]
+}
 
 for (const viewport of [
   { width: 1280, height: 800 },
@@ -111,11 +118,11 @@ for (const viewport of [
       }
 
       await page.goto(`${eventPath}/rooms`)
-      const edit = page.getByRole("button", { name: `Edit room ${room.name}`, exact: true })
-      const row = page.getByRole(touch ? "listitem" : "row").filter({ has: edit })
+      const menu = page.getByRole("button", { name: `Room actions – ${room.name}`, exact: true })
+      const row = page.getByRole(touch ? "listitem" : "row").filter({ has: menu })
       const trigger = row.getByRole("button", { name: /^Participants · / })
       const actions = row.getByRole("button", { name: `Actions for ${participant}` })
-      await expectFitsViewport(page, row, edit, trigger)
+      await expectFitsViewport(page, row, menu, trigger)
       if (touch) {
         const mode = page.getByRole("combobox", { name: "Room mode" })
         const add = page.getByRole("button", { name: "Add room", exact: true })
@@ -123,13 +130,22 @@ for (const viewport of [
         const addBounds = (await add.boundingBox())!
         // F6: Přidat pokoj is the section's primary in the toolbar, above the room settings.
         expect(addBounds.y).toBeLessThan(modeBounds.y)
-        expect(modeBounds.y).toBeLessThan((await edit.boundingBox())!.y)
+        expect(modeBounds.y).toBeLessThan((await menu.boundingBox())!.y)
       }
       if (count > 1) await expect(trigger).toContainText(`+${count - 1}`)
       await expect(row.getByText(`${count} / ${room.beds}`, { exact: true })).toBeVisible()
       await expect(actions).toBeHidden()
+      if (touch) await menu.tap()
+      else await menu.press("Enter")
+      await expect(page.getByRole("menuitem", { name: "Edit room" })).toBeVisible()
+      await expect(page.getByRole("menuitem", { name: "Delete room" })).toBeVisible()
+      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      const assignmentDialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
+      await expectFitsViewport(page, assignmentDialog)
+      await assignmentDialog.getByRole("button", { name: "Cancel" }).click()
+      await expect(menu).toBeFocused()
       await disclose(trigger, touch)
-      await expectFitsViewport(page, actions, edit)
+      await expectFitsViewport(page, actions, menu)
       await actions.click()
       const roomActions = touch ? page.getByRole("dialog", { name: participant }) : page
       const actionRole = touch ? "button" : "menuitem"
@@ -159,9 +175,34 @@ for (const viewport of [
       )
       await beds.click()
       await expect(person).toBeHidden()
+      const roomMenu = card.getByRole("button", { name: `Room actions – ${room.name}` })
+      if (touch) await roomMenu.tap()
+      else await roomMenu.press("Enter")
+      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      const dialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
+      const extraCount = room.extraBeds + 2
+      await dialog
+        .getByRole("spinbutton", { name: "Number of extra beds" })
+        .fill(String(extraCount))
+      await dialog.getByRole("button", { name: "Save", exact: true }).click()
+      await expect(dialog).toBeHidden()
+      await expect(roomMenu).toBeFocused()
+      await expect(
+        card.getByText(`${room.capacity} beds + ${extraCount} extra beds`, { exact: true }),
+      ).toBeVisible()
+      await expect(
+        card.getByText(`${count} / ${room.capacity + extraCount}`, { exact: true }),
+      ).toBeVisible()
       await page.emulateMedia({ media: "print" })
+      await expect(roomMenu).toBeHidden()
       await expect(person).toBeVisible()
       await expect(beds).toBeHidden()
+      await expect(
+        await page.request.patch(
+          `${backend}/organizer/events/${eventId}/terms/${terms[0]!.id}/rooms/${room.id}/extra-beds`,
+          { data: { extraBeds: room.extraBeds } },
+        ),
+      ).toBeOK()
     })
 
     test("opens transport details and participant contact on demand", async ({ page, browser }) => {

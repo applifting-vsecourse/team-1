@@ -47,12 +47,14 @@ export function RoomDialog({
   term,
   room,
   onClose,
+  onCloseAutoFocus,
   onSaved,
   onDelete,
 }: {
   term: TermRooms
   room?: Room
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onSaved: (addedName?: string) => Promise<void>
   onDelete: (room: Room) => void
 }) {
@@ -111,7 +113,10 @@ export function RoomDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] max-w-full overflow-y-auto bg-card sm:max-w-160">
+      <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-h-[90dvh] max-w-full overflow-y-auto bg-card sm:max-w-160"
+      >
         <p className="text-xs font-medium text-muted-foreground uppercase">
           {term.eventName} · {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
         </p>
