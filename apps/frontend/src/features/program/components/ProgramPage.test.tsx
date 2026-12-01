@@ -340,7 +340,7 @@ describe("ProgramPage", () => {
     const copyDialog = await screen.findByRole("dialog")
     await userEvent.click(within(copyDialog).getByRole("combobox", { name: "Source term" }))
     await userEvent.click(await screen.findByRole("option", { name: /Zdroj/ }))
-    await userEvent.click(within(copyDialog).getByRole("button", { name: "Copy 1 block" }))
+    await userEvent.click(within(copyDialog).getByRole("button", { name: "Copy program" }))
     expect(await screen.findByText(/Dílny and Hry on .* overlap\./)).toBeInTheDocument()
   }
 
