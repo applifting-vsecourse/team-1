@@ -6,7 +6,7 @@ import { NotFoundPage } from "@/components/pages/NotFoundPage"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 import { HTTPError } from "@/lib/api-client"
 
-import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
+import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { catalogEventQueryOptions } from "@/features/catalog/api/catalog"
 import { EventPage } from "@/features/catalog/components/EventPage"
 
@@ -25,6 +25,7 @@ export const Route = createFileRoute("/events/$publicToken")({
 })
 
 function CatalogEventRoute() {
+  const publicHeader = usePublicHeader()
   const { publicToken } = Route.useParams()
   const { data: event } = useSuspenseQuery(catalogEventQueryOptions(publicToken))
 
@@ -33,7 +34,7 @@ function CatalogEventRoute() {
       <Seo title={event.name} />
       <PublicLayout
         isFullWidth
-        headerAction={<PublicAccountAction />}
+        {...publicHeader}
         hasFullFooter
         headerContentClassName="max-w-275"
         hasBottomBar

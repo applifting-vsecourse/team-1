@@ -43,7 +43,9 @@ describe("MealOptionsEditor", () => {
 
   it("lists the offered restrictions", async () => {
     setup()
-    expect(await screen.findByRole("heading", { name: "Meal options" })).toBeVisible()
+    // The page title and „Zpět“ live in the route under the event header; the editor starts with its cards.
+    expect(await screen.findByRole("heading", { name: "Available options" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: "Meal options" })).toBeNull()
     expect(
       screen
         .getAllByRole("textbox", { name: /^Option \d+$/ })

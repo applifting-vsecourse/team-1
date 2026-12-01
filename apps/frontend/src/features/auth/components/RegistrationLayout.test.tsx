@@ -43,6 +43,7 @@ describe("RegistrationLayout", () => {
     const header = screen.getByRole("banner")
 
     expect(within(header).queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument()
+    expect(within(header).queryByRole("link", { name: "For organizers" })).not.toBeInTheDocument()
     await userEvent.click(within(header).getByRole("button", { name: "Sign out" }))
 
     await waitFor(() =>
@@ -63,5 +64,8 @@ describe("RegistrationLayout", () => {
 
     expect(screen.queryByRole("img", { name: /Step/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "For organizers" }),
+    ).toBeInTheDocument()
   })
 })

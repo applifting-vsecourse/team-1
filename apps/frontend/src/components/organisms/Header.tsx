@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 type HeaderProps = {
   /** „Přihlásit se“ on the right. Off on the sign-in and system pages. */
   hasSignIn?: boolean
+  /** „Pro organizátory“ in the nav; off for a signed-in organizer, who already is one. */
+  hasOrganizersLink?: boolean
   /** Another action in its place, e.g. „Odhlásit se“ in the registration wizard (a slot: `components/` never imports from `features/`). */
   action?: ReactNode
   /** Width of the page's content column the header lines up with; 1200 px by default. */
@@ -27,6 +29,7 @@ type HeaderProps = {
 // Figma (Design system v2): Togena / Navigation / Public header · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27609-4438 (desktop 27609-4370, mobile 27609-4424)
 export function Header({
   hasSignIn = true,
+  hasOrganizersLink = true,
   action,
   contentClassName = "max-w-300",
   onLogoClick,
@@ -52,17 +55,19 @@ export function Header({
           >
             <Link to={ROUTES.catalog}>{t("publicHeader.catalog")}</Link>
           </Button>
-          <Button
-            asChild
-            variant="ghost"
-          >
-            <Link
-              to={ROUTES.home}
-              hash="organizers"
+          {hasOrganizersLink ? (
+            <Button
+              asChild
+              variant="ghost"
             >
-              {t("publicHeader.organizers")}
-            </Link>
-          </Button>
+              <Link
+                to={ROUTES.home}
+                hash="organizers"
+              >
+                {t("publicHeader.organizers")}
+              </Link>
+            </Button>
+          ) : null}
         </nav>
         <div className="ml-auto flex items-center gap-4">
           <div className="hidden items-center gap-4 md:flex">

@@ -193,6 +193,7 @@ export function RoomsPage({
     <div className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
+          isGrid
           aria-label={t("roomOverview.views")}
           value={view}
           onValueChange={(next) => {
@@ -526,30 +527,32 @@ export function RoomsPage({
                     ) : null}
                   </div>
                 </div>
+                {/* Metrics as in Platby (F7): one card with grey hairline cells. Below md each metric is a
+                    row with the badge on the right, so „Capacity exhausted“ never overflows a narrow tile. */}
                 <div
-                  className={cn("grid grid-cols-2 gap-2 md:gap-4", isGendered && "md:grid-cols-3")}
+                  className={cn(
+                    "grid divide-y divide-border rounded-lg border border-border-strong bg-card md:grid-cols-2 md:divide-x md:divide-y-0 nested:border-border",
+                    isGendered && "md:grid-cols-3",
+                  )}
                 >
                   {metrics.map((metric) => (
-                    <Card
+                    <div
                       key={metric.label}
-                      className="gap-1 py-2 md:py-4"
+                      className="flex items-center justify-between gap-3 px-4 py-3 md:flex-col md:items-start md:justify-start md:gap-1 md:p-5"
                     >
-                      <CardContent className="flex flex-col gap-1 px-3 md:px-4">
+                      <div className="flex min-w-0 flex-col gap-1">
                         <h3 className="text-sm text-muted-foreground">{metric.label}</h3>
                         <p className="text-2xl font-semibold tracking-tight">{metric.value}</p>
                         {metric.helper ? (
                           <p className="text-sm text-muted-foreground">{metric.helper}</p>
                         ) : null}
-                        {metric.free !== undefined ? (
-                          <Badge
-                            variant={metric.free <= 0 ? "secondary" : "success"}
-                            className="self-start"
-                          >
-                            {t(metric.free <= 0 ? "rooms.exhausted" : "rooms.available")}
-                          </Badge>
-                        ) : null}
-                      </CardContent>
-                    </Card>
+                      </div>
+                      {metric.free !== undefined ? (
+                        <Badge variant={metric.free <= 0 ? "secondary" : "success"}>
+                          {t(metric.free <= 0 ? "rooms.exhausted" : "rooms.available")}
+                        </Badge>
+                      ) : null}
+                    </div>
                   ))}
                 </div>
               </>

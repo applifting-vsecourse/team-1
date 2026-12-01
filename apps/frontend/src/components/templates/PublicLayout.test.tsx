@@ -29,6 +29,7 @@ describe("PublicLayout", () => {
     const banner = await screen.findByRole("banner")
     expect(within(banner).getByRole("link", { name: "Sign in" })).toBeInTheDocument()
     expect(screen.getByText("Content")).toBeInTheDocument()
+    expect(within(banner).getByRole("link", { name: "For organizers" })).toBeInTheDocument()
   })
 
   it("puts the header action in the place of Sign in", async () => {
@@ -42,5 +43,13 @@ describe("PublicLayout", () => {
       "/organizer",
     )
     expect(within(banner).queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument()
+  })
+
+  it("keeps For organizers by default and drops it for a signed-in organizer", async () => {
+    renderInRouter(<PublicLayout hasOrganizersLink={false}>Content</PublicLayout>)
+
+    const banner = await screen.findByRole("banner")
+    expect(within(banner).queryByRole("link", { name: "For organizers" })).not.toBeInTheDocument()
+    expect(within(banner).getByRole("link", { name: "Event catalog" })).toBeInTheDocument()
   })
 })

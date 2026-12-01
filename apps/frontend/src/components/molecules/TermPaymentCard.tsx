@@ -50,10 +50,10 @@ type TermPaymentCardProps = {
 
 const badgeVariant = {
   NOTHING_DUE: "secondary",
-  UNPAID: "neutral",
-  PARTIALLY_PAID: "warning",
+  UNPAID: "critical",
+  PARTIALLY_PAID: "attention",
   PAID: "success",
-  OVERPAID: "info",
+  OVERPAID: "warning",
 } as const
 
 /**

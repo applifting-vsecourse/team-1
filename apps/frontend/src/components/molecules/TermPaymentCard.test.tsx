@@ -22,7 +22,8 @@ describe("TermPaymentCard", () => {
       />,
     )
 
-    expect(screen.getByText("Partly paid")).toBeInTheDocument()
+    // A critical state: a full amber fill, not a pale tint (unpaid is a full red).
+    expect(screen.getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(screen.getByText("Amount due").nextSibling).toHaveTextContent("4,900")
     expect(screen.getByText("Paid").nextSibling).toHaveTextContent("4,400")
     // The remaining amount is also the row to copy in the payment details.
@@ -91,6 +92,8 @@ describe("TermPaymentCard", () => {
     )
 
     expect(screen.getByText("Overpayment")).toBeInTheDocument()
+    // Same badge as Přihlášky (DESIGN.md, „Tables and metrics“).
+    expect(screen.getByText("Overpaid")).toHaveClass("bg-status-warning-bg")
     expect(screen.queryByText("Variable symbol")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Overpaid/ })).not.toBeInTheDocument()
   })

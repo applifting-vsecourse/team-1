@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { BackButton } from "@/components/atoms/BackLink"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Button } from "@/components/ui/button"
@@ -150,12 +149,14 @@ export function ConfirmProposalDialog({
           />
         ) : null}
         <DialogFooter className="gap-4">
-          <BackButton
+          <Button
+            variant="outline"
+            size="lg"
             disabled={isPending}
             onClick={onClose}
           >
             {t("roomProposal.back")}
-          </BackButton>
+          </Button>
           <PendingButton
             isPending={isPending}
             type="button"

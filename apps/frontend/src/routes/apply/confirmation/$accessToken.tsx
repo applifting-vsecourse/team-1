@@ -8,7 +8,7 @@ import { HTTPError } from "@/lib/api-client"
 
 import { submissionStatusQueryOptions } from "@/features/application-form/api/submissionStatus"
 import { SubmissionStatus } from "@/features/application-form/components/SubmissionStatus"
-import { PublicAccountAction } from "@/features/auth/components/PublicAccountAction"
+import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { useSession } from "@/features/auth/hooks/useSession"
 
 export const Route = createFileRoute("/apply/confirmation/$accessToken")({
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/apply/confirmation/$accessToken")({
 
 // US-25
 function ApplicationConfirmationPage() {
+  const publicHeader = usePublicHeader()
   const { accessToken } = Route.useParams()
   const { t } = useTranslation("applicationForm")
   const { user, isPending } = useSession()
@@ -36,7 +37,7 @@ function ApplicationConfirmationPage() {
       <Seo title={t("confirmation.title")} />
       <PublicLayout
         isFullWidth
-        headerAction={<PublicAccountAction />}
+        {...publicHeader}
       >
         <SubmissionStatus
           accessToken={accessToken}
