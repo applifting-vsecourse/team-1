@@ -1,8 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
-  ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsInt, IsNotEmpty,
-  IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from "class-validator"
 
 class TermPriceDto {
@@ -32,7 +45,6 @@ export class TermDto extends TermPriceDto {
   @ApiProperty({ example: "2027-07-18", description: "ISO date, not before `startsOn`." })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   endsOn!: string
-
 }
 
 export class CancelTermDto {

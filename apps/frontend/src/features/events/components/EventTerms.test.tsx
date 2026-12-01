@@ -137,7 +137,9 @@ describe("EventTerms", () => {
 
     await waitFor(() => expect(success).toHaveBeenCalledWith("Price changed · Terms: 2"))
     expect(sentBodies).toEqual([{ termIds: ["t1", "t2"], priceCzk: 5500 }])
-    expect(within(table).getByRole("checkbox", { name: "Select all on this page" })).not.toBeChecked()
+    expect(
+      within(table).getByRole("checkbox", { name: "Select all on this page" }),
+    ).not.toBeChecked()
   })
 
   it("prefills a duplicate one week later and only includes extra beds when selected", async () => {
@@ -153,10 +155,15 @@ describe("EventTerms", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(sentBodies).toEqual([{
-      name: "Letní turnus 1", startsOn: "2027-07-19", endsOn: "2027-07-25",
-      priceCzk: 6900, copyExtraBeds: true,
-    }])
+    expect(sentBodies).toEqual([
+      {
+        name: "Letní turnus 1",
+        startsOn: "2027-07-19",
+        endsOn: "2027-07-25",
+        priceCzk: 6900,
+        copyExtraBeds: true,
+      },
+    ])
   })
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {

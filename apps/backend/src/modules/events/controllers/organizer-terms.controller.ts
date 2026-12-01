@@ -1,4 +1,10 @@
-import { BulkTermPriceDto, CancelTermDto, DuplicateTermDto, TermDto, TermSeriesDto } from "@/modules/events/controllers/dto/term.dto"
+import {
+  BulkTermPriceDto,
+  CancelTermDto,
+  DuplicateTermDto,
+  TermDto,
+  TermSeriesDto,
+} from "@/modules/events/controllers/dto/term.dto"
 import {
   CancelTermResponseDto,
   TermResponseDto,
@@ -7,7 +13,18 @@ import { TermsService } from "@/modules/events/services/terms.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UsePipes, ValidationPipe } from "@nestjs/common"
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("events")

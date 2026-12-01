@@ -69,7 +69,9 @@ export async function duplicateTerm(
   input: TermInput & { copyExtraBeds: boolean },
 ): Promise<EventTerm> {
   return termSchema.parse(
-    await api.post(`${termsPath(eventId)}/${encodeURIComponent(termId)}/duplicate`, { json: input }).json(),
+    await api
+      .post(`${termsPath(eventId)}/${encodeURIComponent(termId)}/duplicate`, { json: input })
+      .json(),
   )
 }
 

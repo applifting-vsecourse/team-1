@@ -36,7 +36,11 @@ export class TermsService {
 
   async createSeries(user: Identity, eventId: string, inputs: TermInput[]): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    await this.repository.createSeries(organizationId, eventId, inputs.map((input) => this.validated(input)))
+    await this.repository.createSeries(
+      organizationId,
+      eventId,
+      inputs.map((input) => this.validated(input)),
+    )
   }
 
   async duplicate(
@@ -47,7 +51,13 @@ export class TermsService {
     copyExtraBeds: boolean,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.repository.duplicate(organizationId, eventId, termId, this.validated(input), copyExtraBeds)
+    return this.repository.duplicate(
+      organizationId,
+      eventId,
+      termId,
+      this.validated(input),
+      copyExtraBeds,
+    )
   }
 
   async updatePrices(

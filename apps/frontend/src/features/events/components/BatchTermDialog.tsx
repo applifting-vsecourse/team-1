@@ -18,7 +18,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { isoToLocalDate, localDateToIso } from "@/lib/date-input"
 import { formatTermPrice } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
@@ -28,9 +34,7 @@ import { TermRangeCalendar } from "@/features/events/components/TermRangeCalenda
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 
 export type BatchTermAction =
-  | { kind: "series" }
-  | { kind: "duplicate"; term: EventTerm }
-  | { kind: "price"; termIds: string[] }
+  { kind: "series" } | { kind: "duplicate"; term: EventTerm } | { kind: "price"; termIds: string[] }
 
 const MAX_SERIES_COUNT = 100
 const DAYS_PER_WEEK = 7
@@ -111,7 +115,11 @@ export function BatchTermDialog({
         break
       case "duplicate":
         mutation.mutate(
-          { kind: "duplicate", termId: action.term.id, input: { ...input, copyExtraBeds: shouldCopyExtraBeds } },
+          {
+            kind: "duplicate",
+            termId: action.term.id,
+            input: { ...input, copyExtraBeds: shouldCopyExtraBeds },
+          },
           { onSuccess: (ids) => onSaved(ids, 1) },
         )
         break
@@ -132,16 +140,32 @@ export function BatchTermDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen && !isPending) onClose() }}>
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isPending) onClose()
+      }}
+    >
       <DialogContent
         aria-describedby={isPriceChange ? `${id}-description` : undefined}
         className="sm:max-w-130"
         closeButtonDisabled={isPending}
         onInteractOutside={(event) => event.preventDefault()}
-        onEscapeKeyDown={(event) => { if (isPending) event.preventDefault() }}
+        onEscapeKeyDown={(event) => {
+          if (isPending) event.preventDefault()
+        }}
       >
-        <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
-        <form noValidate className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); submit() }}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
           {isPriceChange ? (
             <DialogDescription id={`${id}-description`}>
               {t("terms.batch.selectedTerms", { count: action.termIds.length })}
@@ -149,10 +173,16 @@ export function BatchTermDialog({
           ) : (
             <>
               <div className="flex flex-col gap-2">
-                <Label id={`${id}-period-label`} htmlFor={`${id}-period`}>
+                <Label
+                  id={`${id}-period-label`}
+                  htmlFor={`${id}-period`}
+                >
                   {t(isSeries ? "terms.batch.firstPeriod" : "terms.form.rangeLabel")}
                 </Label>
-                <Popover open={isCalendarOpen} onOpenChange={setCalendarOpen}>
+                <Popover
+                  open={isCalendarOpen}
+                  onOpenChange={setCalendarOpen}
+                >
                   <PopoverTrigger asChild>
                     <Button
                       id={`${id}-period`}
@@ -170,10 +200,16 @@ export function BatchTermDialog({
                           ? termDates({ ...period, endsOn: period.endsOn || period.startsOn })
                           : t("terms.batch.selectPeriod")}
                       </span>
-                      <CalendarDays aria-hidden className="text-muted-foreground" />
+                      <CalendarDays
+                        aria-hidden
+                        className="text-muted-foreground"
+                      />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-3" align="start">
+                  <PopoverContent
+                    className="w-auto max-w-[calc(100vw-2rem)] p-3"
+                    align="start"
+                  >
                     <TermRangeCalendar
                       {...period}
                       onChange={(startsOn, endsOn) => {
@@ -183,17 +219,27 @@ export function BatchTermDialog({
                     />
                   </PopoverContent>
                 </Popover>
-                {hasPeriodError ? <FieldError id={`${id}-period-error`}>{t("terms.form.fieldRequired")}</FieldError> : null}
+                {hasPeriodError ? (
+                  <FieldError id={`${id}-period-error`}>{t("terms.form.fieldRequired")}</FieldError>
+                ) : null}
               </div>
               {isSeries ? (
                 <>
                   <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-repeat`}>{t("terms.batch.repeat")}</Label>
-                    <Select value="weekly" disabled={isPending}>
-                      <SelectTrigger id={`${id}-repeat`} className="w-full">
+                    <Select
+                      value="weekly"
+                      disabled={isPending}
+                    >
+                      <SelectTrigger
+                        id={`${id}-repeat`}
+                        className="w-full"
+                      >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent><SelectItem value="weekly">{t("terms.batch.weekly")}</SelectItem></SelectContent>
+                      <SelectContent>
+                        <SelectItem value="weekly">{t("terms.batch.weekly")}</SelectItem>
+                      </SelectContent>
                     </Select>
                   </div>
                   <div className="flex flex-col gap-2">
@@ -212,20 +258,39 @@ export function BatchTermDialog({
                         className="pr-24"
                       />
                       <div className="absolute inset-y-0 right-1 flex items-center gap-1">
-                        <Button type="button" variant="ghost" size="icon-sm" disabled={isPending || !isValidCount || count === 1}
-                          aria-label={t("terms.batch.decreaseCount")} onClick={() => setCountText(String(count - 1))}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={isPending || !isValidCount || count === 1}
+                          aria-label={t("terms.batch.decreaseCount")}
+                          onClick={() => setCountText(String(count - 1))}
+                        >
                           <Minus aria-hidden />
                         </Button>
-                        <Button type="button" variant="ghost" size="icon-sm" disabled={isPending || !isValidCount || count === MAX_SERIES_COUNT}
-                          aria-label={t("terms.batch.increaseCount")} onClick={() => setCountText(String(count + 1))}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={isPending || !isValidCount || count === MAX_SERIES_COUNT}
+                          aria-label={t("terms.batch.increaseCount")}
+                          onClick={() => setCountText(String(count + 1))}
+                        >
                           <Plus aria-hidden />
                         </Button>
                       </div>
                     </div>
                     {hasCountError ? (
-                      <FieldError id={`${id}-count-hint`}>{t("terms.batch.invalidCount")}</FieldError>
+                      <FieldError id={`${id}-count-hint`}>
+                        {t("terms.batch.invalidCount")}
+                      </FieldError>
                     ) : (
-                      <p id={`${id}-count-hint`} className="text-sm text-muted-foreground">{t("terms.batch.countHelp")}</p>
+                      <p
+                        id={`${id}-count-hint`}
+                        className="text-sm text-muted-foreground"
+                      >
+                        {t("terms.batch.countHelp")}
+                      </p>
                     )}
                   </div>
                 </>
@@ -259,9 +324,16 @@ export function BatchTermDialog({
                 aria-describedby={hasPriceError ? `${id}-price-error` : undefined}
                 className="pr-16"
               />
-              <span aria-hidden className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground">CZK</span>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground"
+              >
+                CZK
+              </span>
             </div>
-            {hasPriceError ? <FieldError id={`${id}-price-error`}>{t("terms.form.priceRequired")}</FieldError> : null}
+            {hasPriceError ? (
+              <FieldError id={`${id}-price-error`}>{t("terms.form.priceRequired")}</FieldError>
+            ) : null}
           </div>
           {source ? (
             <CheckboxRow
@@ -279,15 +351,22 @@ export function BatchTermDialog({
                 {Array.from({ length: Math.min(count, SERIES_PREVIEW_SIZE) }, (_, index) => {
                   const dates = shiftPeriod(period, index * DAYS_PER_WEEK)
                   return (
-                    <li key={dates.startsOn} className="flex justify-between gap-2">
+                    <li
+                      key={dates.startsOn}
+                      className="flex justify-between gap-2"
+                    >
                       <span>{termDates(dates)}</span>
-                      <span className="shrink-0 text-muted-foreground">{formatTermPrice(priceCzk)}</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        {formatTermPrice(priceCzk)}
+                      </span>
                     </li>
                   )
                 })}
               </ul>
               {count > SERIES_PREVIEW_SIZE ? (
-                <p className="text-sm text-muted-foreground">{t("terms.batch.more", { count: count - SERIES_PREVIEW_SIZE })}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t("terms.batch.more", { count: count - SERIES_PREVIEW_SIZE })}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -298,10 +377,20 @@ export function BatchTermDialog({
             </Alert>
           ) : null}
           <DialogFooter>
-            <Button type="button" size="lg" variant="outline" disabled={isPending} onClick={onClose}>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={isPending}
+              onClick={onClose}
+            >
               {t("terms.form.close")}
             </Button>
-            <PendingButton type="submit" size="lg" isPending={isPending}>
+            <PendingButton
+              type="submit"
+              size="lg"
+              isPending={isPending}
+            >
               {isPending ? t("terms.form.saving") : submitLabel}
             </PendingButton>
           </DialogFooter>
@@ -312,5 +401,13 @@ export function BatchTermDialog({
 }
 
 function FieldError({ id, children }: { id: string; children: string }) {
-  return <p id={id} role="alert" className="text-sm text-destructive">{children}</p>
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="text-sm text-destructive"
+    >
+      {children}
+    </p>
+  )
 }

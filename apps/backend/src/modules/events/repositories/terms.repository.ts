@@ -68,7 +68,10 @@ export class TermsRepository {
       const firstNumber = await this.nextNumber(tx, eventId, inputs.length)
       await tx.term.createMany({
         data: inputs.map((input, index) => ({
-          organizationId, eventId, number: firstNumber + index, ...this.toData(input),
+          organizationId,
+          eventId,
+          number: firstNumber + index,
+          ...this.toData(input),
         })),
       })
     })
@@ -88,7 +91,9 @@ export class TermsRepository {
         select: {
           cancelledAt: true,
           roomMode: true,
-          rooms: { select: { name: true, capacity: true, gender: true, individual: true, extraBeds: true } },
+          rooms: {
+            select: { name: true, capacity: true, gender: true, individual: true, extraBeds: true },
+          },
         },
       })
       if (!source) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
@@ -97,11 +102,17 @@ export class TermsRepository {
       const number = await this.nextNumber(tx, eventId, 1)
       return tx.term.create({
         data: {
-          organizationId, eventId, number, ...this.toData(input), roomMode: source.roomMode,
+          organizationId,
+          eventId,
+          number,
+          ...this.toData(input),
+          roomMode: source.roomMode,
           rooms: {
             createMany: {
               data: source.rooms.map((room) => ({
-                ...room, organizationId, extraBeds: copyExtraBeds ? room.extraBeds : 0,
+                ...room,
+                organizationId,
+                extraBeds: copyExtraBeds ? room.extraBeds : 0,
               })),
             },
           },
@@ -141,7 +152,9 @@ export class TermsRepository {
   }
 
   private async lockEvent(tx: Prisma.TransactionClient, organizationId: string, eventId: string) {
-    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM event WHERE id = ${eventId} AND "organizationId" = ${organizationId} FOR UPDATE`
+    const rows = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM event WHERE id = ${eventId} AND "organizationId" = ${organizationId} FOR UPDATE`
     if (rows.length === 0) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 

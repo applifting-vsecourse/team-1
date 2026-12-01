@@ -5,13 +5,13 @@ import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { DateTile } from "@/components/atoms/DateTile"
 import { CapacityProgress } from "@/components/atoms/CapacityProgress"
+import { DateTile } from "@/components/atoms/DateTile"
+import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -22,7 +22,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { formatTermPrice } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { termDates, termLine, termName, termTitle } from "@/lib/term-label"
@@ -106,11 +113,18 @@ export function EventTerms({ eventId }: { eventId: string }) {
         </p>
         {!isSelecting ? (
           <div className="grid grid-cols-2 gap-3 md:flex">
-            <Button size="lg" variant="outline" onClick={() => setDialog({ kind: "series" })}>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setDialog({ kind: "series" })}
+            >
               <Plus aria-hidden />
               {t("terms.batch.addSeries")}
             </Button>
-            <Button size="lg" onClick={() => setDialog({ kind: "add" })}>
+            <Button
+              size="lg"
+              onClick={() => setDialog({ kind: "add" })}
+            >
               <Plus aria-hidden />
               {t("terms.add")}
             </Button>
@@ -127,23 +141,43 @@ export function EventTerms({ eventId }: { eventId: string }) {
               onCheckedChange={selectAll}
             />
           </div>
-          <p role="status" className="mr-auto text-sm text-muted-foreground">
+          <p
+            role="status"
+            className="mr-auto text-sm text-muted-foreground"
+          >
             {t("terms.batch.selected", { count: selected.length })}
           </p>
-          <Button className="hidden md:inline-flex" variant="ghost" onClick={() => setSelectedIds([])}>
+          <Button
+            className="hidden md:inline-flex"
+            variant="ghost"
+            onClick={() => setSelectedIds([])}
+          >
             {t("terms.batch.clearSelection")}
           </Button>
-          <Button size="lg" onClick={() => setDialog({ kind: "price", termIds: selected })}>
+          <Button
+            size="lg"
+            onClick={() => setDialog({ kind: "price", termIds: selected })}
+          >
             {t("terms.batch.changePrice")}
           </Button>
         </div>
       ) : null}
-      {cancelResult ? <CancelledResult eventId={eventId} result={cancelResult} /> : null}
+      {cancelResult ? (
+        <CancelledResult
+          eventId={eventId}
+          result={cancelResult}
+        />
+      ) : null}
       <Card className="block overflow-hidden p-0">
         {terms.data.length === 0 ? (
-          <div className="p-6"><EmptyState message={t("terms.empty")} /></div>
+          <div className="p-6">
+            <EmptyState message={t("terms.empty")} />
+          </div>
         ) : (
-          <Table aria-label={t("terms.title")} className="table-fixed">
+          <Table
+            aria-label={t("terms.title")}
+            className="table-fixed"
+          >
             <TableHeader>
               <TableRow className="hover:bg-card">
                 <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
@@ -154,8 +188,18 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     onCheckedChange={selectAll}
                   />
                 </TableHead>
-                <TableHead scope="col" className="px-1 md:px-2">{t("terms.batch.termColumn")}</TableHead>
-                <TableHead scope="col" className="w-25 px-1 text-right md:w-28 md:px-2">{t("terms.batch.priceColumn")}</TableHead>
+                <TableHead
+                  scope="col"
+                  className="px-1 md:px-2"
+                >
+                  {t("terms.batch.termColumn")}
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="w-25 px-1 text-right md:w-28 md:px-2"
+                >
+                  {t("terms.batch.priceColumn")}
+                </TableHead>
                 <TableHead className="w-10 md:w-14" />
               </TableRow>
             </TableHeader>
@@ -165,7 +209,10 @@ export function EventTerms({ eventId }: { eventId: string }) {
                 const isHighlighted = !isSelecting && changedIds.includes(term.id)
                 const name = termName(term)
                 return (
-                  <TableRow key={term.id} data-state={isSelected || isHighlighted ? "selected" : undefined}>
+                  <TableRow
+                    key={term.id}
+                    data-state={isSelected || isHighlighted ? "selected" : undefined}
+                  >
                     <TableCell className="pl-3 md:pl-4">
                       <Checkbox
                         aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
@@ -173,23 +220,36 @@ export function EventTerms({ eventId }: { eventId: string }) {
                         disabled={Boolean(term.cancelledAt)}
                         onCheckedChange={(checked) => {
                           setChangedIds([])
-                          setSelectedIds(checked === true ? [...selected, term.id] : selected.filter((id) => id !== term.id))
+                          setSelectedIds(
+                            checked === true
+                              ? [...selected, term.id]
+                              : selected.filter((id) => id !== term.id),
+                          )
                         }}
                       />
                     </TableCell>
                     <TableCell className="px-1 whitespace-normal md:px-2">
                       <div className="flex items-start gap-2 md:items-center md:gap-4">
-                        <DateTile date={term.startsOn} className="max-sm:w-9" />
+                        <DateTile
+                          date={term.startsOn}
+                          className="max-sm:w-9"
+                        />
                         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 wrap-anywhere md:flex-row md:items-center md:gap-3">
                           <div className="flex min-w-0 flex-col">
                             <span>{termDates(term)}</span>
                             {name ? <span className="font-medium">{name}</span> : null}
                           </div>
-                          {term.cancelledAt ? <Badge variant="inactive">{t("terms.batch.cancelled")}</Badge> : <TermOccupancy term={term} />}
+                          {term.cancelledAt ? (
+                            <Badge variant="inactive">{t("terms.batch.cancelled")}</Badge>
+                          ) : (
+                            <TermOccupancy term={term} />
+                          )}
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="px-1 text-right tabular-nums md:px-2">{formatTermPrice(term.priceCzk)}</TableCell>
+                    <TableCell className="px-1 text-right tabular-nums md:px-2">
+                      {formatTermPrice(term.priceCzk)}
+                    </TableCell>
                     <TableCell className="px-0 text-center">
                       <TermActions
                         term={term}
@@ -280,7 +340,10 @@ function TermActions({
           {t("terms.edit")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onDuplicate}>{t("terms.batch.duplicate")}</DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={onCancel}>
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={onCancel}
+        >
           <Ban aria-hidden />
           {t("terms.cancel")}
         </DropdownMenuItem>
