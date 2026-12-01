@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
 import { resources } from "@/i18n/resources"
-import { api, apiErrorCode, HTTPError } from "@/lib/api-client"
+import { api, apiErrorCode, HTTPError, translatedErrorMessage } from "@/lib/api-client"
 
 const requestError = async (body: unknown, status = 409): Promise<unknown> => {
   const client = api.extend({
@@ -69,6 +69,17 @@ describe("API error messages", () => {
       400,
     )
     expect((error as Error).message).toBe("First problem, Second problem")
+  })
+
+  it("offers a message to show the user only for a known code", async () => {
+    const known = (await requestError({ code: "ROOM_NAME_TAKEN" })) as Error
+    expect(translatedErrorMessage(known)).toBe(resources.en.errors.ROOM_NAME_TAKEN)
+
+    const unknown = await requestError({ code: "NEW_CODE", message: "Something" })
+    expect(translatedErrorMessage(unknown as Error)).toBeUndefined()
+    const proxy = await requestError("<h1>502 Bad Gateway</h1>", 502)
+    expect(translatedErrorMessage(proxy as Error)).toBeUndefined()
+    expect(translatedErrorMessage(new TypeError("Failed to fetch"))).toBeUndefined()
   })
 
   it("keeps the default HTTP error when the payload is not an error object", async () => {

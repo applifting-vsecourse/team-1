@@ -1,4 +1,3 @@
-import { useRef } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -6,6 +5,8 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useLeftForm } from "@/hooks/useLeftForm"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
 import { ownMealsQueryOptions, saveOwnMeals, type OwnMeals } from "@/features/meals/api/meals"
@@ -55,7 +56,7 @@ function MealsForm({
   const { t } = useTranslation("meals")
   const client = useQueryClient()
   const draft = useMealDraft(meals)
-  const formRef = useRef<HTMLFormElement>(null)
+  const { formRef, hasLeft } = useLeftForm()
   const mutation = useMutation({
     mutationKey: ownMealsQueryOptions(applicationId).queryKey,
     mutationFn: () => saveOwnMeals(applicationId, draft.values),
@@ -65,12 +66,12 @@ function MealsForm({
       void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
       void client.invalidateQueries({ queryKey: ["organizer", "events"] })
       notify.success(t("own.saved"))
-      // Browser Back during the save removed the form: don't pull the applicant off their screen.
-      if (formRef.current) await onClose()
+      // Browser Back during the save: don't pull the applicant off the screen they went to.
+      if (!hasLeft()) await onClose()
     },
     onError: (error) => {
-      // Without the form its alert cannot show the error.
-      if (!formRef.current) notify.error(t("own.saveFailed"), error.message)
+      // The alert of a form that was left cannot show the error.
+      if (hasLeft()) notify.error(t("own.saveFailed"), translatedErrorMessage(error))
     },
   })
 

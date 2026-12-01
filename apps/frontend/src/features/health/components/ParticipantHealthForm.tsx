@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useLeftForm } from "@/hooks/useLeftForm"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
 import {
@@ -76,7 +78,7 @@ function HealthFields({
   const [note, setNote] = useState(health.note ?? "")
   const [hasConsent, setHasConsent] = useState(health.consentAt !== null)
   const [hasNone, setHasNone] = useState(health.noRestriction && !isStored)
-  const formRef = useRef<HTMLFormElement>(null)
+  const { formRef, hasLeft } = useLeftForm()
 
   const mutation = useMutation({
     mutationKey: ownHealthQueryOptions(applicationId).queryKey,
@@ -104,12 +106,12 @@ function HealthFields({
         queryKey: ["organizer", "applications", applicationId, "health"],
       })
       notify.success(t(isStored ? "requestSent" : "saved"))
-      // Browser Back during the save removed the form: don't pull the applicant off their screen.
-      if (formRef.current) await onClose()
+      // Browser Back during the save: don't pull the applicant off the screen they went to.
+      if (!hasLeft()) await onClose()
     },
     onError: (error) => {
-      // Without the form its alert cannot show the error.
-      if (!formRef.current) notify.error(t("organizerSaveFailed"), error.message)
+      // The alert of a form that was left cannot show the error.
+      if (hasLeft()) notify.error(t("organizerSaveFailed"), translatedErrorMessage(error))
     },
   })
 

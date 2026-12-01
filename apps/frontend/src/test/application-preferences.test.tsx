@@ -18,9 +18,12 @@ import { Route as MealsRoute } from "@/routes/participant/_app/applications.$app
 const { get, put, detail } = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
-  detail: { mealsEditable: true },
+  detail: { mealsEditable: true, navigation: Promise.resolve() },
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, put } }))
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api-client")>()),
+  api: { get, put },
+}))
 vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }))
 // Only the „Before the event“ links of the detail matter here: they open the dialogs.
 vi.mock("@/features/participant/components/ApplicationDetail", async () => {
@@ -84,6 +87,8 @@ async function openDialog(editor: Editor) {
     createRoute({
       getParentRoute: () => root,
       path: ROUTES.participant.application,
+      // Lets a test hold a navigation to the detail while the dialog is still on screen.
+      beforeLoad: () => detail.navigation,
       component: () => <ApplicationDetail applicationId="a1" />,
     }),
     createRoute({
@@ -131,6 +136,7 @@ async function startSaving(user: ReturnType<typeof userEvent.setup>, editor: Edi
 beforeEach(() => {
   vi.clearAllMocks()
   detail.mealsEditable = true
+  detail.navigation = Promise.resolve()
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
   get.mockImplementation((path: string) => ({
     json: () => Promise.resolve(editors[path.endsWith("meals") ? "meals" : "health"].data),
@@ -199,11 +205,41 @@ describe.each(["meals", "health"] as const)("the %s dialog over the application"
       expect(router.state.location.pathname).toBe("/participant/applications/a1/edit")
       expect(screen.getByRole("heading", { name: "Edit application" })).toBeInTheDocument()
       if (result === "fails") {
-        expect(notify.error).toHaveBeenCalledWith(failure, "Server said no")
+        // An error without a known code has no text fit for the user.
+        expect(notify.error).toHaveBeenCalledWith(failure, undefined)
       } else {
         expect(notify.success).toHaveBeenCalledOnce()
         expect(notify.error).not.toHaveBeenCalled()
       }
+    },
+  )
+
+  it.each(["succeeds", "fails"])(
+    "treats the dialog as left when a save %s before browser Back removes it",
+    async (result) => {
+      const { user, router, client } = await openDialog(editor)
+      const request = await startSaving(user, editor)
+      const navigation = Promise.withResolvers<void>()
+      detail.navigation = navigation.promise
+      const navigate = vi.spyOn(router, "navigate")
+      act(() => router.history.back())
+
+      act(() => {
+        if (result === "fails") request.reject(new Error("Request failed with status code 502"))
+        else request.resolve({ ...data, noRestrictions: true, noRestriction: true })
+      })
+      await waitFor(() => expect(client.isMutating()).toBe(0))
+
+      expect(screen.getByRole("dialog")).toBeInTheDocument()
+      expect(navigate).not.toHaveBeenCalled()
+      if (result === "fails") {
+        expect(notify.error).toHaveBeenCalledWith(failure, undefined)
+      } else {
+        expect(notify.error).not.toHaveBeenCalled()
+      }
+
+      act(() => navigation.resolve())
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     },
   )
 })
