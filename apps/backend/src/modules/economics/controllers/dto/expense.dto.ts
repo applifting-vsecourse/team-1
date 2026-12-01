@@ -1,0 +1,44 @@
+import { ApiProperty } from "@nestjs/swagger"
+import { Allow, IsOptional, IsString } from "class-validator"
+
+/**
+ * The shape only; the rules are in `checkExpense`, so every broken one answers
+ * with its own error code.
+ */
+export class ExpenseRequestDto {
+  @ApiProperty({ example: 90000, minimum: 1, description: "Whole CZK, more than 0" })
+  @Allow()
+  amount?: number
+
+  @ApiProperty({
+    required: false,
+    format: "date",
+    example: "2026-11-20",
+    description: "The day of the expense. A new one without it gets today's (Europe/Prague).",
+  })
+  @IsOptional()
+  @IsString()
+  date?: string
+
+  @ApiProperty({ required: false, nullable: true, type: String, example: "Záloha na areál" })
+  @IsOptional()
+  @IsString()
+  description?: string | null
+}
+
+export class ExpenseIdResponseDto {
+  @ApiProperty()
+  id!: string
+}
+
+export class CreatedExpenseResponseDto extends ExpenseIdResponseDto {
+  @ApiProperty({ description: "How much the expense added to the costs of the event (D-211)" })
+  forecastChange!: number
+}
+
+export class ExpenseDto {
+  @ApiProperty() id!: string
+  @ApiProperty() amount!: number
+  @ApiProperty({ format: "date" }) date!: string
+  @ApiProperty({ nullable: true, type: String }) description!: string | null
+}

@@ -1,8 +1,11 @@
 {
   "actions": {
+    "collapse": "Sbalit výdaje: {{name}}",
     "delete": "Smazat",
     "edit": "Upravit",
-    "menu": "Další akce: {{name}}"
+    "expand": "Rozbalit výdaje: {{name}}",
+    "menu": "Další akce: {{name}}",
+    "record": "Zapsat výdaj: {{name}}"
   },
   "add": "Přidat položku",
   "calculation": {
@@ -14,9 +17,11 @@
     "calculation": "Výpočet",
     "forecast": "Do výsledku",
     "item": "Položka",
+    "paid": "Zaplaceno",
     "plan": "Plán"
   },
   "delete": {
+    "close": "Zavřít",
     "confirm": "Smazat",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
@@ -55,10 +60,31 @@
     "message": "Zapište plánované náklady akce, třeba pronájem nebo dopravu.",
     "title": "Zatím žádné náklady"
   },
+  "expense": {
+    "amountInvalid": "Zadejte částku v celých korunách vyšší než 0.",
+    "amountLabel": "Částka (Kč) *",
+    "context": "Plán {{plan}} · Zaplaceno {{paid}}",
+    "dateInvalid": "Zadejte platné datum.",
+    "dateLabel": "Datum *",
+    "delete": "Smazat výdaj",
+    "deleteDescription": "Výdaj {{name}} ({{amount}}) bude trvale smazán.",
+    "deleteDescriptionUnnamed": "Výdaj ({{amount}}) bude trvale smazán.",
+    "deleteNamed": "Smazat výdaj: {{name}}",
+    "deleteTitle": "Smazat výdaj?",
+    "deleted": "Výdaj smazán",
+    "descriptionLabel": "Popis",
+    "descriptionPlaceholder": "Např. Záloha",
+    "editNamed": "Upravit výdaj: {{name}}",
+    "editTitle": "Upravit výdaj",
+    "record": "Zapsat výdaj",
+    "recorded": "Výdaj zapsán · Náklady akce beze změny",
+    "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
+    "saved": "Výdaj uložen"
+  },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
-  "planOf": "Plán: {{amount}}",
+  "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
   "title": "Náklady",
   "total": "Celkem",
   "views": {
