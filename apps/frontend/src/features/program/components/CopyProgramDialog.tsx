@@ -71,7 +71,7 @@ export function CopyProgramDialog({
   })
   const count = plan?.copies.length ?? 0
   const resultCount = count + (isReplacing ? 0 : target.blocks.length)
-  const showsResultCount = Boolean(source && source.blocks.length !== resultCount)
+  const hasDistinctResultCount = Boolean(source && source.blocks.length !== resultCount)
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" })
   return (
     <Dialog
@@ -159,7 +159,7 @@ export function CopyProgramDialog({
                   disabled={mutation.isPending}
                 />
               ) : null}
-              {hasTargetBlocks || showsResultCount || plan.overlaps.length > 0 ? (
+              {hasTargetBlocks || hasDistinctResultCount || plan.overlaps.length > 0 ? (
                 <Alert
                   role="status"
                   variant={isReplacing ? "destructive" : "default"}
@@ -183,7 +183,7 @@ export function CopyProgramDialog({
                   </AlertTitle>
                   <AlertDescription className="text-base text-foreground">
                     {isReplacing ? <div>{t("copy.replaceWarning")}</div> : null}
-                    {showsResultCount ? (
+                    {hasDistinctResultCount ? (
                       <div>
                         {hasTargetBlocks ? `${t("copy.afterCopy")} · ` : ""}
                         {t("copy.blocks", { count: resultCount })}
