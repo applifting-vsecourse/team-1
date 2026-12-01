@@ -19,11 +19,11 @@ async function openEventSection(
   await page.setViewportSize({ width, height })
 }
 
-async function closeBlockSavedToast(page: Page) {
+async function closeSavedToast(page: Page, title: string) {
   const toast = page
     .getByRole("region", { name: /^Notifications/ })
     .getByRole("listitem")
-    .filter({ hasText: "Block saved" })
+    .filter({ hasText: title })
   await toast.getByRole("button", { name: "Close", exact: true }).click()
   await expect(toast).toBeHidden()
 }
@@ -36,7 +36,7 @@ async function addBlock(page: Page, description = "") {
   await dialog.getByLabel("Description").fill(description)
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
-  await closeBlockSavedToast(page)
+  await closeSavedToast(page, "Block saved")
   return name
 }
 
@@ -218,7 +218,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await save.click()
     await expect(dialog).toBeHidden()
     await expect(page.getByRole("button", { name: `Show details of ${name} edited` })).toBeVisible()
-    await closeBlockSavedToast(page)
+    await closeSavedToast(page, "Block saved")
     await openBlock(page, `${name} edited`, "Edit")
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
@@ -346,13 +346,16 @@ for (const [index, width] of [360, 1280].entries()) {
   }) => {
     await openEventSection(page, "Transport", width, 800)
     await selectTerm(page, new RegExp(`${index + 1}\\. týden`))
-    await page.getByRole("button", { name: "Add transport", exact: true }).click()
-    const editor = page.getByRole("dialog", { name: "Add transport" })
-    await editor.getByRole("radio", { name: "Own transport" }).click()
-    await editor.getByRole("button", { name: "Add transport" }).click()
-    await expect(editor).toBeHidden()
-
     const open = page.getByRole("button", { name: "Actions for transport Own transport" })
+    if (!(await open.isVisible())) {
+      await page.getByRole("button", { name: "Add transport", exact: true }).click()
+      const editor = page.getByRole("dialog", { name: "Add transport" })
+      await editor.getByRole("radio", { name: "Own transport" }).click()
+      await editor.getByRole("button", { name: "Add transport" }).click()
+      await expect(editor).toBeHidden()
+      await closeSavedToast(page, "Transport details saved.")
+    }
+
     const deleteAction = page.getByRole("menuitem", { name: "Delete", exact: true })
     await open.click()
     await deleteAction.click()
