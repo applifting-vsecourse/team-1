@@ -50,16 +50,11 @@ export function CostsPage({ eventId }: { eventId: string }) {
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
-  const [highlightedId, setHighlightedId] = useState<string>()
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
-  const show = (next: OpenDialog) => {
-    setHighlightedId(undefined)
-    setDialog(next)
-  }
   const open = () => {
-    show({ kind: "add" })
+    setDialog({ kind: "add" })
   }
   const setItemOpen = (itemId: string, isOpen: boolean) => {
     setOpenIds((ids) => {
@@ -152,23 +147,22 @@ export function CostsPage({ eventId }: { eventId: string }) {
           <CostList
             overview={overview}
             openIds={openIds}
-            highlightedId={highlightedId}
             onOpenChange={setItemOpen}
             actions={{
               onRecord: (item) => {
-                show({ kind: "record", item })
+                setDialog({ kind: "record", item })
               },
               onEdit: (item) => {
-                show({ kind: "edit", item })
+                setDialog({ kind: "edit", item })
               },
               onDelete: (item) => {
-                show({ kind: "delete", item })
+                setDialog({ kind: "delete", item })
               },
               onEditExpense: (item, expense) => {
-                show({ kind: "editExpense", item, expense })
+                setDialog({ kind: "editExpense", item, expense })
               },
               onDeleteExpense: (item, expense) => {
-                show({ kind: "deleteExpense", item, expense })
+                setDialog({ kind: "deleteExpense", item, expense })
               },
             }}
           />
@@ -186,9 +180,8 @@ export function CostsPage({ eventId }: { eventId: string }) {
           eventId={eventId}
           item={dialog.item}
           expense={dialog.kind === "editExpense" ? dialog.expense : undefined}
-          onRecorded={(expenseId) => {
+          onRecorded={() => {
             setItemOpen(dialog.item.id, true)
-            setHighlightedId(expenseId)
           }}
           onDelete={
             dialog.kind === "editExpense"

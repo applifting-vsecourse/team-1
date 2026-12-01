@@ -44,8 +44,6 @@ type Actions = ExpenseActions & {
 type ListProps = {
   /** Ids of the opened items. */
   openIds: ReadonlySet<string>
-  /** The expense recorded just now. */
-  highlightedId?: string
   onOpenChange: (itemId: string, isOpen: boolean) => void
   actions: Actions
 }
@@ -61,7 +59,7 @@ type ListProps = {
 // Figma (Design system v2): #818 Náklady · rozbalená položka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748 (360 px: node-id=27774-34402)
 export function CostList({ overview, ...props }: ListProps & { overview: CostOverview }) {
   const { t } = useTranslation("economics")
-  const { openIds, highlightedId, onOpenChange, actions } = props
+  const { openIds, onOpenChange, actions } = props
   const { categories, total } = overview
 
   return (
@@ -109,7 +107,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                 return (
                   <Fragment key={item.id}>
                     {/* Mint while pointed at or while its menu is open, not just for being opened. */}
-                    <TableRow className="h-15 hover:bg-accent has-aria-expanded:bg-card has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
+                    <TableRow className="h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
                         {item.name}
                       </TableCell>
@@ -163,7 +161,6 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                     {isOpen ? (
                       <ExpenseTableRows
                         item={item}
-                        highlightedId={highlightedId}
                         actions={actions}
                       />
                     ) : null}
@@ -266,13 +263,7 @@ function ItemMenu({ item, actions }: { item: ListedCostItem; actions: Actions })
 }
 
 /** One item on a phone; opening the card shows its expenses and what can be done with it. */
-function CostCard({
-  item,
-  openIds,
-  highlightedId,
-  onOpenChange,
-  actions,
-}: ListProps & { item: ListedCostItem }) {
+function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: ListedCostItem }) {
   const { t } = useTranslation("economics")
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
 
@@ -307,7 +298,6 @@ function CostCard({
         <CollapsibleContent>
           <ExpenseCardRows
             item={item}
-            highlightedId={highlightedId}
             actions={{
               ...actions,
               onEdit: (edited) => {

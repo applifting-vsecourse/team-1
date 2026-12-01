@@ -20,8 +20,6 @@ export type ExpenseActions = {
 
 type Props = {
   item: ListedCostItem
-  /** The expense recorded just now. */
-  highlightedId?: string
   actions: ExpenseActions
 }
 
@@ -30,46 +28,39 @@ const action = "h-9 rounded-md px-3 font-semibold"
 
 /** The expenses of an opened item as rows of the table, followed by what can be done with it. */
 // Figma (Design system v2): #818 Náklady · po zapsání výdaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-34760; #819 Náklady · po smazání výdaje 27774-35834
-export function ExpenseTableRows({ item, highlightedId, actions }: Props) {
+export function ExpenseTableRows({ item, actions }: Props) {
   const { t } = useTranslation("economics")
 
   return (
     <>
-      {item.expenses.map((expense) => {
-        const background = expense.id === highlightedId ? "bg-accent" : "bg-wash"
-        return (
-          <TableRow
-            key={expense.id}
-            data-highlighted={expense.id === highlightedId || undefined}
-            className={cn(
-              background,
-              expense.id === highlightedId ? "hover:bg-accent" : "hover:bg-wash",
-            )}
+      {item.expenses.map((expense) => (
+        <TableRow
+          key={expense.id}
+          className="bg-wash hover:bg-accent"
+        >
+          <TableCell
+            colSpan={3}
+            className="py-1.5 pr-2 pl-10 whitespace-normal"
           >
-            <TableCell
-              colSpan={3}
-              className="py-1.5 pr-2 pl-10 whitespace-normal"
-            >
-              <div className="flex items-center gap-4">
-                <DateTile date={expense.date} />
-                <span className="sr-only">{formatDate(expense.date)}</span>
-                <span className="min-w-0 wrap-anywhere">{expense.description}</span>
-              </div>
-            </TableCell>
-            <TableCell className="px-2 text-right tabular-nums">
-              {formatCzk(expense.amount)}
-            </TableCell>
-            <TableCell />
-            <TableCell className="pr-4 pl-2">
-              <ExpenseButtons
-                item={item}
-                expense={expense}
-                actions={actions}
-              />
-            </TableCell>
-          </TableRow>
-        )
-      })}
+            <div className="flex items-center gap-4">
+              <DateTile date={expense.date} />
+              <span className="sr-only">{formatDate(expense.date)}</span>
+              <span className="min-w-0 wrap-anywhere">{expense.description}</span>
+            </div>
+          </TableCell>
+          <TableCell className="px-2 text-right tabular-nums">
+            {formatCzk(expense.amount)}
+          </TableCell>
+          <TableCell />
+          <TableCell className="pr-4 pl-2">
+            <ExpenseButtons
+              item={item}
+              expense={expense}
+              actions={actions}
+            />
+          </TableCell>
+        </TableRow>
+      ))}
       <TableRow className="bg-wash hover:bg-wash">
         <TableCell
           colSpan={6}
@@ -104,7 +95,7 @@ export function ExpenseTableRows({ item, highlightedId, actions }: Props) {
 
 /** The same inside an opened card on a phone. */
 // Figma (Design system v2): #818 Náklady · po zapsání výdaje (360 px) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-35446; rozbalená položka 27774-34402; #819 po smazání 27774-36496
-export function ExpenseCardRows({ item, highlightedId, actions }: Props) {
+export function ExpenseCardRows({ item, actions }: Props) {
   const { t } = useTranslation("economics")
 
   return (
@@ -114,11 +105,7 @@ export function ExpenseCardRows({ item, highlightedId, actions }: Props) {
           {item.expenses.map((expense) => (
             <li
               key={expense.id}
-              data-highlighted={expense.id === highlightedId || undefined}
-              className={cn(
-                "flex min-h-13 items-center gap-2 border-t border-border py-1.5 pr-2 pl-4",
-                expense.id === highlightedId ? "bg-accent" : "bg-wash",
-              )}
+              className="flex min-h-13 items-center gap-2 border-t border-border bg-wash py-1.5 pr-2 pl-4 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
             >
               <DateTile date={expense.date} />
               <span className="sr-only">{formatDate(expense.date)}</span>

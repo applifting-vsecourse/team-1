@@ -125,6 +125,9 @@ describe("CostsPage · expenses of an item", () => {
     ).toBeEnabled()
     expect(table.getByRole("button", { name: "Delete expense: Deposit" })).toBeEnabled()
 
+    // The opened row still turns mint under the pointer.
+    expect(chevron.closest("tr")).toHaveClass("has-aria-expanded:hover:bg-accent")
+
     await user.click(chevron)
     expect(rows()).toHaveLength(4)
   })
@@ -141,6 +144,16 @@ describe("CostsPage · expenses of an item", () => {
     expect(dialog.getByLabelText("Description")).toHaveValue("")
     expect(dialog.getByText("* Required fields.")).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Cancel", "Record expense"])
+  })
+
+  it("picks the day in a small calendar without the text under it", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+
+    expect(await screen.findByRole("grid")).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="date-calendar"]')).toHaveClass("w-72")
+    expect(screen.queryByText(/corners mark/)).not.toBeInTheDocument()
   })
 
   it.each(["", "0", "-5", "10.5"])("refuses the amount %j and sends nothing", async (amount) => {
@@ -211,9 +224,12 @@ describe("CostsPage · expenses of an item", () => {
       expect(success).toHaveBeenCalledWith(expect.any(String))
       expect(success.mock.calls[0]![0].replaceAll("\u00a0", " ")).toBe(toast)
       expect(rows().at(-1)).toBe("TotalCZK 180,000CZK 96,000CZK 180,000")
-      const highlighted = screen.getByRole("table").querySelectorAll("[data-highlighted]")
-      expect(highlighted).toHaveLength(1)
-      expect(highlighted[0]).toHaveTextContent(formatDate("2026-11-28"))
+      // The item opens; the new expense stands out only when pointed at.
+      const added = within(screen.getByRole("table"))
+        .getByRole("button", { name: `Edit expense: ${formatDate("2026-11-28")}` })
+        .closest("tr")
+      expect(added).toHaveClass("bg-wash", "hover:bg-accent")
+      expect(added).not.toHaveClass("bg-accent")
     },
   )
 

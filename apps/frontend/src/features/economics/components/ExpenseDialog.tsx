@@ -57,8 +57,8 @@ export function ExpenseDialog({
   eventId: string
   item: ListedCostItem
   expense?: Expense
-  /** Called with the id of a newly recorded expense. */
-  onRecorded?: (expenseId: string) => void
+  /** Called after a new expense is recorded. */
+  onRecorded?: () => void
   onDelete?: () => void
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
@@ -111,7 +111,7 @@ export function ExpenseDialog({
           ? t("expense.recordedChanged", { change: `+${formatCzk(forecastChange)}` })
           : t("expense.recorded"),
       )
-      onRecorded?.(recorded.id)
+      onRecorded?.()
     }
     onClose()
   })
@@ -195,6 +195,7 @@ export function ExpenseDialog({
                       <DateField
                         {...field}
                         aria-required
+                        isCompact
                         className="h-12 py-0 pr-12"
                       />
                     </FormControl>
