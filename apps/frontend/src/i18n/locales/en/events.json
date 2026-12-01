@@ -637,7 +637,6 @@
     "individualHint": "You can assign confirmed participants to this room regardless of gender.",
     "individualLabel": "Individual (mixed) room",
     "keep": "Keep room",
-    "listTitle": "Rooms of the term",
     "loadFailed": "Could not load rooms",
     "male": "Men's",
     "maleRooms": "Men's rooms",
@@ -692,6 +691,37 @@
   "terms": {
     "actions": "Actions for {{name}}",
     "add": "Add term",
+    "batch": {
+      "addSeries": "Add series",
+      "cancelled": "Cancelled",
+      "changePrice": "Change price",
+      "clearSelection": "Clear selection",
+      "copyExtraBeds": "Copy extra beds as well",
+      "countHelp": "Up to 100 terms.",
+      "decreaseCount": "Decrease the term count",
+      "duplicate": "Duplicate",
+      "duplicateCreated": "Term duplicated.",
+      "duplicateNamePlaceholder": "e.g. Summer camp",
+      "duplicateTitle": "Duplicate term",
+      "firstPeriod": "First term *",
+      "increaseCount": "Increase the term count",
+      "invalidCount": "Enter a number from 1 to 100.",
+      "more": "More terms: {{count}}",
+      "priceChanged": "Price changed · Terms: {{count}}",
+      "priceColumn": "Price",
+      "repeat": "Repeat",
+      "selectAll": "Select all on this page",
+      "selectPeriod": "Select a period",
+      "selectTerm": "Select term {{name}}",
+      "selected": "Selected: {{count}}",
+      "selectedTerms": "Selected terms: {{count}}",
+      "seriesCount": "Number of terms *",
+      "seriesCreated": "Series created · Terms: {{count}}",
+      "seriesSubmit": "Create series",
+      "termColumn": "Term",
+      "total": "Terms: {{count}}",
+      "weekly": "Every week"
+    },
     "cancel": "Cancel term",
     "cancelDialog": {
       "back": "Back",
@@ -731,7 +761,6 @@
       "warningText": "This term and the participation in it will be cancelled.",
       "warningTitle": "This cannot be undone"
     },
-    "cancelledHelper": "The term is no longer offered in the application. Other terms stay available; application history is kept.",
     "cancelledResult": {
       "applications_few": "{{count}} applications in this term were cancelled.",
       "applications_many": "{{count}} applications in this term were cancelled.",
@@ -743,11 +772,6 @@
       "title": "Term cancelled",
       "unchanged": "Other terms stay unchanged. You can find the cancellation in the application history."
     },
-    "cancelledRow": "{{term}} · Cancelled",
-    "cancelledTitle_few": "Cancelled terms",
-    "cancelledTitle_many": "Cancelled terms",
-    "cancelledTitle_one": "Cancelled term",
-    "cancelledTitle_other": "Cancelled terms",
     "edit": "Edit",
     "empty": "The event has no term yet.",
     "errorTitle": "Couldn't load the terms",
@@ -775,8 +799,6 @@
       "startsOn": "Start date *",
       "submitAdd": "Add term"
     },
-    "listHelper": "Sorted by start date. Each term is evaluated separately.",
-    "listTitle": "Terms, prices and occupancy",
     "notice": {
       "added": "The term {{name}} was added.",
       "edited": "Changes to the term {{name}} were saved."

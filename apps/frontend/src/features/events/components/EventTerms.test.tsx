@@ -77,7 +77,10 @@ function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
-    if (request.method === "POST") sentBodies.push(await request.clone().json())
+    if (request.method !== "GET") sentBodies.push(await request.clone().json())
+    if (request.url.endsWith("/bulk-price") || request.url.endsWith("/series")) {
+      return new Response(null, { status: 204 })
+    }
     const isTerms = request.url.endsWith("/terms")
     const body = request.method === "POST" ? created : isTerms ? list : event
     return Promise.resolve(
@@ -108,18 +111,52 @@ const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
 afterEach(() => vi.restoreAllMocks())
 
 describe("EventTerms", () => {
-  it("lists active terms with period, price and occupancy, and the cancelled ones apart", async () => {
+  it("shows period, price, occupancy and a disabled selection for cancelled terms", async () => {
     renderTerms()
-
-    expect(
-      await screen.findByRole("heading", { name: "Terms, prices and occupancy" }),
-    ).toBeInTheDocument()
-    expect(screen.getByText("12–18 Jul 2027")).toBeInTheDocument()
-    expect(screen.getByText("Letní turnus 1", { exact: true })).toBeInTheDocument()
-    expect(screen.getByText("Beds: 0 / 60")).toBeInTheDocument()
+    const table = await screen.findByRole("table", { name: "Terms" })
+    const active = within(table).getByRole("row", { name: /Letní turnus 1/ })
+    expect(within(active).getByText("12–18 Jul 2027")).toBeInTheDocument()
+    expect(within(active).getByText("Letní turnus 1", { exact: true })).toBeInTheDocument()
+    expect(within(active).getByText("Beds: 0 / 60")).toBeInTheDocument()
     expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).toBeInTheDocument()
-    expect(screen.getByText("Cancelled term")).toBeInTheDocument()
-    expect(screen.getByText("Zrušený · 12–18 Jul 2027 · Cancelled")).toBeInTheDocument()
+    const cancelled = within(table).getByRole("row", { name: /Zrušený/ })
+    expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
+    expect(within(cancelled).getByRole("checkbox")).toBeDisabled()
+  })
+
+  it("changes the price of selected active terms and clears selection after save", async () => {
+    const success = vi.spyOn(notify, "success")
+    renderTerms()
+    const table = await screen.findByRole("table", { name: "Terms" })
+    await userEvent.click(within(table).getByRole("checkbox", { name: "Select all on this page" }))
+    expect(screen.getByText("Selected: 2")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Change price" }))
+    const dialog = screen.getByRole("dialog", { name: "Change price" })
+    await userEvent.type(within(dialog).getByLabelText("Price", { exact: true }), "5500")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Change price" }))
+
+    await waitFor(() => expect(success).toHaveBeenCalledWith("Price changed · Terms: 2"))
+    expect(sentBodies).toEqual([{ termIds: ["t1", "t2"], priceCzk: 5500 }])
+    expect(within(table).getByRole("checkbox", { name: "Select all on this page" })).not.toBeChecked()
+  })
+
+  it("prefills a duplicate one week later and only includes extra beds when selected", async () => {
+    renderTerms()
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    const dialog = screen.getByRole("dialog", { name: "Duplicate term" })
+    expect(within(dialog).getByRole("button", { name: /19–25 Jul 2027/ })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("Term name")).toHaveValue("Letní turnus 1")
+    const extraBeds = within(dialog).getByRole("checkbox", { name: "Copy extra beds as well" })
+    expect(extraBeds).not.toBeChecked()
+    await userEvent.click(extraBeds)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(sentBodies).toEqual([{
+      name: "Letní turnus 1", startsOn: "2027-07-19", endsOn: "2027-07-25",
+      priceCzk: 6900, copyExtraBeds: true,
+    }])
   })
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
@@ -140,7 +177,7 @@ describe("EventTerms", () => {
     renderTerms([term({ name: null }), terms[1]])
 
     expect(await screen.findByText("12–18 Jul 2027")).toBeInTheDocument()
-    const row = screen.getByText("12–18 Jul 2027").closest("li") as HTMLElement
+    const row = screen.getByText("12–18 Jul 2027").closest("tr") as HTMLElement
     expect(within(row).getByText("CZK 6,900")).toBeInTheDocument()
     expect(within(row).queryByText(/null| · /)).not.toBeInTheDocument()
     expect(
@@ -218,7 +255,8 @@ describe("EventTerms", () => {
       term({ id: "t3", name: null, cancelledAt: "2027-02-01T10:00:00.000Z", cancelReason: "x" }),
     ])
 
-    expect(await screen.findByText("12–18 Jul 2027 · Cancelled")).toBeInTheDocument()
+    const cancelled = (await screen.findByText("Cancelled")).closest("tr") as HTMLElement
+    expect(within(cancelled).getByText("12–18 Jul 2027")).toBeInTheDocument()
   })
 
   it("shows the error and sends nothing when the end is before the start", async () => {
@@ -314,7 +352,7 @@ describe("EventTerms", () => {
 
   const openCancelDialog = async () => {
     const row = (await screen.findByText("Srpnový turnus", { exact: true })).closest(
-      "li",
+      "tr",
     ) as HTMLElement
     await userEvent.click(within(row).getByRole("button", { name: "Actions for Srpnový turnus" }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel term" }))

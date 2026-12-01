@@ -637,7 +637,6 @@
     "individualHint": "Do pokoje můžete přiřadit potvrzené účastníky bez ohledu na pohlaví.",
     "individualLabel": "Individuální (smíšený) pokoj",
     "keep": "Ponechat pokoj",
-    "listTitle": "Pokoje termínu",
     "loadFailed": "Pokoje se nepodařilo načíst",
     "male": "Pánský",
     "maleRooms": "Pánské pokoje",
@@ -692,6 +691,37 @@
   "terms": {
     "actions": "Akce termínu {{name}}",
     "add": "Přidat termín",
+    "batch": {
+      "addSeries": "Přidat sérii",
+      "cancelled": "Zrušeno",
+      "changePrice": "Změnit cenu",
+      "clearSelection": "Zrušit výběr",
+      "copyExtraBeds": "Zkopírovat i přistýlky",
+      "countHelp": "Nejvýš 100 termínů.",
+      "decreaseCount": "Snížit počet termínů",
+      "duplicate": "Duplikovat",
+      "duplicateCreated": "Termín byl zduplikován.",
+      "duplicateNamePlaceholder": "Např. Letní kemp",
+      "duplicateTitle": "Duplikovat termín",
+      "firstPeriod": "První termín *",
+      "increaseCount": "Zvýšit počet termínů",
+      "invalidCount": "Zadejte počet od 1 do 100.",
+      "more": "Další termíny: {{count}}",
+      "priceChanged": "Cena změněna · Termíny: {{count}}",
+      "priceColumn": "Cena",
+      "repeat": "Opakovat",
+      "selectAll": "Vybrat všechny na stránce",
+      "selectPeriod": "Vyberte období",
+      "selectTerm": "Vybrat termín {{name}}",
+      "selected": "Vybráno: {{count}}",
+      "selectedTerms": "Vybrané termíny: {{count}}",
+      "seriesCount": "Počet termínů *",
+      "seriesCreated": "Série vytvořena · Termíny: {{count}}",
+      "seriesSubmit": "Vytvořit sérii",
+      "termColumn": "Termín",
+      "total": "Termíny: {{count}}",
+      "weekly": "Každý týden"
+    },
     "cancel": "Zrušit termín",
     "cancelDialog": {
       "back": "Zpět",
@@ -731,7 +761,6 @@
       "warningText": "Zruší se tento termín a účast v něm.",
       "warningTitle": "Zrušení nelze vrátit"
     },
-    "cancelledHelper": "Termín se už nenabízí v přihlášce. Ostatní termíny zůstávají dostupné; historie přihlášek je zachována.",
     "cancelledResult": {
       "applications_few": "{{count}} přihlášky v tomto termínu byly zrušeny.",
       "applications_many": "{{count}} přihlášek v tomto termínu bylo zrušeno.",
@@ -743,11 +772,6 @@
       "title": "Termín byl zrušen",
       "unchanged": "Ostatní termíny zůstávají beze změny. Zrušení najdete v historii přihlášek."
     },
-    "cancelledRow": "{{term}} · Zrušeno",
-    "cancelledTitle_few": "Zrušené termíny",
-    "cancelledTitle_many": "Zrušené termíny",
-    "cancelledTitle_one": "Zrušený termín",
-    "cancelledTitle_other": "Zrušené termíny",
     "edit": "Upravit",
     "empty": "Akce zatím nemá žádný termín.",
     "errorTitle": "Termíny se nepodařilo načíst",
@@ -775,8 +799,6 @@
       "startsOn": "Datum začátku *",
       "submitAdd": "Přidat termín"
     },
-    "listHelper": "Seřazeno podle data začátku. Každý termín se vyhodnocuje samostatně.",
-    "listTitle": "Termíny, ceny a obsazenost",
     "notice": {
       "added": "Termín {{name}} byl přidán.",
       "edited": "Změny termínu {{name}} byly uloženy."

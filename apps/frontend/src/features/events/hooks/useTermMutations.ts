@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { eventKeys } from "@/features/events/api/events"
-import { cancelTerm, createTerm, updateTerm, type TermInput } from "@/features/events/api/terms"
+import { cancelTerm, createTerm, createTermSeries, duplicateTerm, updateTerm, updateTermPrices, type TermInput } from "@/features/events/api/terms"
 
 /** Terms change the event too (term count, dates, readiness of the link), so both refetch. */
 function useRefreshEvent(eventId: string) {
@@ -33,6 +33,32 @@ export function useCancelTerm(eventId: string, termId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
     mutationFn: (reason?: string) => cancelTerm(eventId, termId, reason),
+    onSuccess: refresh,
+  })
+}
+
+type BatchTermInput =
+  | { kind: "series"; terms: TermInput[] }
+  | { kind: "duplicate"; termId: string; input: TermInput & { copyExtraBeds: boolean } }
+  | { kind: "price"; termIds: string[]; priceCzk: number }
+
+export function useBatchTermMutation(eventId: string) {
+  const refresh = useRefreshEvent(eventId)
+  return useMutation({
+    mutationFn: async (request: BatchTermInput) => {
+      switch (request.kind) {
+        case "series":
+          await createTermSeries(eventId, request.terms)
+          return []
+        case "duplicate": {
+          const term = await duplicateTerm(eventId, request.termId, request.input)
+          return [term.id]
+        }
+        case "price":
+          await updateTermPrices(eventId, request.termIds, request.priceCzk)
+          return request.termIds
+      }
+    },
     onSuccess: refresh,
   })
 }

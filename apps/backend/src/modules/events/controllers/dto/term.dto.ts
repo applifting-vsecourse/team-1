@@ -1,7 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator"
+import { Type } from "class-transformer"
+import {
+  ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsInt, IsNotEmpty,
+  IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested,
+} from "class-validator"
 
-export class TermDto {
+class TermPriceDto {
+  @ApiProperty({ example: 6900, description: "Whole CZK per person for the whole term." })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  priceCzk!: number
+}
+
+export class TermDto extends TermPriceDto {
   @ApiProperty({
     example: "Letní turnus 1",
     required: false,
@@ -21,11 +33,6 @@ export class TermDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   endsOn!: string
 
-  @ApiProperty({ example: 6900, description: "Whole CZK per person for the whole term." })
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000)
-  priceCzk!: number
 }
 
 export class CancelTermDto {
@@ -34,4 +41,33 @@ export class CancelTermDto {
   @IsString()
   @MaxLength(2000)
   reason?: string
+}
+
+export class DuplicateTermDto extends TermDto {
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  copyExtraBeds?: boolean
+}
+
+export class TermSeriesDto {
+  @ApiProperty({ type: [TermDto], minItems: 1, maxItems: 100 })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(100)
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => TermDto)
+  terms!: TermDto[]
+}
+
+export class BulkTermPriceDto extends TermPriceDto {
+  @ApiProperty({ type: [String], minItems: 1, maxItems: 999, uniqueItems: true })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(999)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  termIds!: string[]
 }

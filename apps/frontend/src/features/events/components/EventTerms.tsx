@@ -1,54 +1,61 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+import { DateTile } from "@/components/atoms/DateTile"
 import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { CheckboxRow } from "@/components/molecules/CheckboxRow"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { formatDateRange } from "@/lib/date"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatTermPrice } from "@/lib/money"
 import { notify } from "@/lib/notify"
-import { termLine, termName, termTitle } from "@/lib/term-label"
+import { termDates, termLine, termName, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import { BatchTermDialog, type BatchTermAction } from "@/features/events/components/BatchTermDialog"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
 import { TermFormDialog } from "@/features/events/components/TermFormDialog"
 
 type Dialog =
-  { kind: "add" } | { kind: "edit"; term: EventTerm } | { kind: "cancel"; term: EventTerm }
+  | { kind: "add" }
+  | { kind: "edit"; term: EventTerm }
+  | { kind: "cancel"; term: EventTerm }
+  | BatchTermAction
 
 type Change = { kind: "added" | "edited"; term: EventTerm }
 
 /** What the cancellation of a term just did (US-131). */
 type CancelResult = { term: EventTerm; cancelledApplications: number }
 
-/**
- * O24 / O24a / O24b / O24c: the terms of an event sorted by date, with add, and edit or
- * cancel in each row's menu; a toast confirms what just happened.
- */
-// Figma v2: US-13 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15409-10508 (mobile 15409-10575).
+// Figma v2: #735 Duplikace · menu ⋯ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-5539 (mobile 27828-5860).
+// Figma v2: #735 Hromadná cena · výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7211 (mobile 27828-7577).
+// Figma v2: #735 Hromadná cena · uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-8669 (mobile 27828-8991).
 export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const event = useQuery(eventQueryOptions(eventId))
   const terms = useQuery(termsQueryOptions(eventId))
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [changedId, setChangedId] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [changedIds, setChangedIds] = useState<string[]>([])
+  const selectAllId = useId()
   const [cancelResult, setCancelResult] = useState<CancelResult | null>(null)
 
   const error = event.error ?? terms.error
@@ -67,17 +74,22 @@ export function EventTerms({ eventId }: { eventId: string }) {
   if (!event.data || !terms.data) return <LoadingState />
 
   const active = terms.data.filter((term) => !term.cancelledAt)
-  const cancelled = terms.data.filter((term) => term.cancelledAt)
+  const selected = active.filter((term) => selectedIds.includes(term.id)).map((term) => term.id)
+  const isSelecting = selected.length > 0
+  const isAllSelected = isSelecting && selected.length === active.length
+  const selectionState = isAllSelected || (isSelecting ? "indeterminate" : false)
+  const selectAll = (checked: boolean | "indeterminate") =>
+    setSelectedIds(checked === true ? active.map((term) => term.id) : [])
   const eventName = event.data.name
   const close = () => setDialog(null)
   const finish = ({ kind, term }: Change) => {
     notify.success(t(`terms.notice.${kind}`, { name: termTitle(term) }))
-    setChangedId(term.id)
+    setChangedIds([term.id])
     setCancelResult(null)
     close()
   }
   const finishCancel = (result: CancelResult) => {
-    setChangedId(null)
+    setChangedIds([])
     setCancelResult(result)
     close()
   }
@@ -88,66 +100,131 @@ export function EventTerms({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("terms.title")}
       />
-      <SectionActions
-        primary={
-          <Button
-            size="lg"
-            onClick={() => setDialog({ kind: "add" })}
-          >
-            <Plus aria-hidden />
-            {t("terms.add")}
-          </Button>
-        }
-      />
-      {cancelResult ? (
-        <CancelledResult
-          eventId={eventId}
-          result={cancelResult}
-        />
-      ) : null}
-      <Card className="grid grid-cols-1 items-center gap-4 p-4 md:p-6">
-        <h3 className="text-lg font-semibold tracking-tight">{t("terms.listTitle")}</h3>
-        <p className="col-span-full text-sm text-muted-foreground">{t("terms.listHelper")}</p>
-        {active.length === 0 ? (
-          <div className="col-span-full">
-            <EmptyState message={t("terms.empty")} />
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-sm text-muted-foreground">
+          {t("terms.batch.total", { count: terms.data.length })}
+        </p>
+        {!isSelecting ? (
+          <div className="grid grid-cols-2 gap-3 md:flex">
+            <Button size="lg" variant="outline" onClick={() => setDialog({ kind: "series" })}>
+              <Plus aria-hidden />
+              {t("terms.batch.addSeries")}
+            </Button>
+            <Button size="lg" onClick={() => setDialog({ kind: "add" })}>
+              <Plus aria-hidden />
+              {t("terms.add")}
+            </Button>
           </div>
+        ) : null}
+      </div>
+      {isSelecting ? (
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4 md:rounded-lg md:border md:bg-card md:p-4">
+          <div className="md:hidden">
+            <CheckboxRow
+              id={selectAllId}
+              label={t("terms.batch.selectAll")}
+              checked={selectionState}
+              onCheckedChange={selectAll}
+            />
+          </div>
+          <p role="status" className="mr-auto text-sm text-muted-foreground">
+            {t("terms.batch.selected", { count: selected.length })}
+          </p>
+          <Button className="hidden md:inline-flex" variant="ghost" onClick={() => setSelectedIds([])}>
+            {t("terms.batch.clearSelection")}
+          </Button>
+          <Button size="lg" onClick={() => setDialog({ kind: "price", termIds: selected })}>
+            {t("terms.batch.changePrice")}
+          </Button>
+        </div>
+      ) : null}
+      {cancelResult ? <CancelledResult eventId={eventId} result={cancelResult} /> : null}
+      <Card className="block overflow-hidden p-0">
+        {terms.data.length === 0 ? (
+          <div className="p-6"><EmptyState message={t("terms.empty")} /></div>
         ) : (
-          <ul className="col-span-full">
-            {active.map((term) => (
-              // The term just added or edited keeps the selected surface, as in O24a / O24b.
-              <li
-                key={term.id}
-                className={cn("border-t px-2 py-3", term.id === changedId && "bg-accent/60")}
-              >
-                <TermRow
-                  term={term}
-                  onEdit={() => setDialog({ kind: "edit", term })}
-                  onCancel={() => setDialog({ kind: "cancel", term })}
-                />
-              </li>
-            ))}
-          </ul>
+          <Table aria-label={t("terms.title")} className="table-fixed">
+            <TableHeader>
+              <TableRow className="hover:bg-card">
+                <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
+                  <Checkbox
+                    aria-label={t("terms.batch.selectAll")}
+                    checked={selectionState}
+                    disabled={active.length === 0}
+                    onCheckedChange={selectAll}
+                  />
+                </TableHead>
+                <TableHead scope="col" className="px-1 md:px-2">{t("terms.batch.termColumn")}</TableHead>
+                <TableHead scope="col" className="w-25 px-1 text-right md:w-28 md:px-2">{t("terms.batch.priceColumn")}</TableHead>
+                <TableHead className="w-10 md:w-14" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {terms.data.map((term) => {
+                const isSelected = selected.includes(term.id)
+                const isHighlighted = !isSelecting && changedIds.includes(term.id)
+                const name = termName(term)
+                return (
+                  <TableRow key={term.id} data-state={isSelected || isHighlighted ? "selected" : undefined}>
+                    <TableCell className="pl-3 md:pl-4">
+                      <Checkbox
+                        aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
+                        checked={isSelected}
+                        disabled={Boolean(term.cancelledAt)}
+                        onCheckedChange={(checked) => {
+                          setChangedIds([])
+                          setSelectedIds(checked === true ? [...selected, term.id] : selected.filter((id) => id !== term.id))
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell className="px-1 whitespace-normal md:px-2">
+                      <div className="flex items-start gap-2 md:items-center md:gap-4">
+                        <DateTile date={term.startsOn} className="max-sm:w-9" />
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 wrap-anywhere md:flex-row md:items-center md:gap-3">
+                          <div className="flex min-w-0 flex-col">
+                            <span>{termDates(term)}</span>
+                            {name ? <span className="font-medium">{name}</span> : null}
+                          </div>
+                          {term.cancelledAt ? <Badge variant="inactive">{t("terms.batch.cancelled")}</Badge> : <TermOccupancy term={term} />}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-1 text-right tabular-nums md:px-2">{formatTermPrice(term.priceCzk)}</TableCell>
+                    <TableCell className="px-0 text-center">
+                      <TermActions
+                        term={term}
+                        onEdit={() => setDialog({ kind: "edit", term })}
+                        onDuplicate={() => setDialog({ kind: "duplicate", term })}
+                        onCancel={() => setDialog({ kind: "cancel", term })}
+                      />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
         )}
       </Card>
-      {cancelled.length > 0 ? (
-        <section className="flex flex-col gap-3 rounded-lg border border-border-strong bg-muted p-6 nested:border-border">
-          <h3 className="text-lg font-semibold tracking-tight">
-            {t("terms.cancelledTitle", { count: cancelled.length })}
-          </h3>
-          <ul className="flex flex-col gap-1 text-base">
-            {cancelled.map((term) => (
-              <li key={term.id}>
-                {t("terms.cancelledRow", {
-                  term: termLine(term),
-                })}
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-muted-foreground">{t("terms.cancelledHelper")}</p>
-        </section>
-      ) : null}
 
+      {dialog?.kind === "series" || dialog?.kind === "duplicate" || dialog?.kind === "price" ? (
+        <BatchTermDialog
+          action={dialog}
+          eventId={eventId}
+          onClose={close}
+          onSaved={(ids, count) => {
+            const message = {
+              series: t("terms.batch.seriesCreated", { count }),
+              duplicate: t("terms.batch.duplicateCreated"),
+              price: t("terms.batch.priceChanged", { count }),
+            }
+            notify.success(message[dialog.kind])
+            setSelectedIds([])
+            setChangedIds(ids)
+            setCancelResult(null)
+            close()
+          }}
+        />
+      ) : null}
       {dialog?.kind === "add" || dialog?.kind === "edit" ? (
         <TermFormDialog
           eventId={eventId}
@@ -173,73 +250,42 @@ export function EventTerms({ eventId }: { eventId: string }) {
   )
 }
 
-function TermRow({
+function TermActions({
   term,
   onEdit,
+  onDuplicate,
   onCancel,
 }: {
   term: EventTerm
   onEdit: () => void
+  onDuplicate: () => void
   onCancel: () => void
 }) {
   const { t } = useTranslation("events")
-
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-      <div className="flex min-w-0 flex-col gap-2">
-        <span className="text-sm/5 text-muted-foreground tabular-nums">
-          {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-        </span>
-        <span className="sr-only"> · </span>
-        <span className="text-base/6">
-          {termName(term) ? (
-            <>
-              <span className="block md:inline">{termName(term)}</span>
-              <span
-                aria-hidden
-                className="hidden md:inline"
-              >
-                {" "}
-                ·{" "}
-              </span>
-            </>
-          ) : null}
-          <span className="md:hidden">{t("terms.priceLabel")} </span>
-          {formatTermPrice(term.priceCzk)}
-        </span>
-      </div>
-      <TermOccupancy term={term} />
-      <div className="col-start-2 row-start-1 flex items-center md:col-start-3">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-lg"
-          aria-label={t("terms.edit") + " · " + termTitle(term)}
-          onClick={onEdit}
+          size="icon-sm"
+          disabled={Boolean(term.cancelledAt)}
+          aria-label={t("terms.actions", { name: termTitle(term) })}
         >
-          <Pencil aria-hidden />
+          <MoreHorizontal aria-hidden />
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              aria-label={t("terms.actions", { name: termTitle(term) })}
-            >
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={onCancel}
-            >
-              <Ban />
-              {t("terms.cancel")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil aria-hidden />
+          {t("terms.edit")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onDuplicate}>{t("terms.batch.duplicate")}</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" onSelect={onCancel}>
+          <Ban aria-hidden />
+          {t("terms.cancel")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -252,10 +298,10 @@ function TermOccupancy({ term }: { term: EventTerm }) {
       : t("list.noCapacity")
 
   return (
-    <div className="col-span-2 flex w-full flex-col items-start gap-1 md:col-span-1 md:col-start-2 md:row-start-1">
+    <div className="flex w-full max-w-36 flex-col items-start gap-1 md:ml-auto">
       <span
         className={cn(
-          "shrink-0 text-sm font-medium tabular-nums",
+          "text-xs font-medium tabular-nums md:text-sm",
           term.confirmedCount > term.capacity && "text-destructive",
         )}
       >

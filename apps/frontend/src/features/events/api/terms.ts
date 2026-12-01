@@ -59,6 +59,28 @@ export async function createTerm(eventId: string, input: TermInput): Promise<Eve
   return termSchema.parse(await api.post(termsPath(eventId), { json: input }).json())
 }
 
+export async function createTermSeries(eventId: string, terms: TermInput[]): Promise<void> {
+  await api.post(`${termsPath(eventId)}/series`, { json: { terms } })
+}
+
+export async function duplicateTerm(
+  eventId: string,
+  termId: string,
+  input: TermInput & { copyExtraBeds: boolean },
+): Promise<EventTerm> {
+  return termSchema.parse(
+    await api.post(`${termsPath(eventId)}/${encodeURIComponent(termId)}/duplicate`, { json: input }).json(),
+  )
+}
+
+export async function updateTermPrices(
+  eventId: string,
+  termIds: string[],
+  priceCzk: number,
+): Promise<void> {
+  await api.patch(`${termsPath(eventId)}/bulk-price`, { json: { termIds, priceCzk } })
+}
+
 /** `PATCH /api/organizer/events/:eventId/terms/:termId`. */
 export async function updateTerm(
   eventId: string,
