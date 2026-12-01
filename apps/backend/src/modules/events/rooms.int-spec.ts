@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { TermRooms } from "@/modules/events/domain/rooms"
 import {
@@ -74,6 +75,7 @@ describe("term rooms (integration)", () => {
     const otherCookie = await signIn("organizator2@example.com", "password2")
     for (const [path, method, body] of [
       ["/rooms", "GET", undefined],
+      ["/rooms/nightly-occupancy", "GET", undefined],
       ["/rooms", "POST", { name: "Foreign", capacity: 2, gender: "FEMALE" }],
       ["/room-mode", "PATCH", { roomMode: "SHARED" }],
     ] as const)
@@ -89,6 +91,82 @@ describe("term rooms (integration)", () => {
     ).toBe(403)
     expect((await request(`/rooms/${foreignId}`, "DELETE")).status).toBe(403)
     expect(await prisma.room.findUnique({ where: { id: foreignId } })).not.toBeNull()
+  })
+
+  it("counts only room assignments and leaves them in place when stay times change", async () => {
+    const path = "/rooms/nightly-occupancy"
+    const term = await prisma.term.findUniqueOrThrow({ where: { id: otherTermId } })
+    const { organizationId } = term
+    const get = () =>
+      fetch(api(`/organizer/events/${eventId}/terms/${otherTermId}${path}`), {
+        headers: { Cookie: cookie },
+      })
+    expect((await request(path, "GET", undefined, "")).status).toBe(401)
+    expect((await request(path, "GET", undefined, participantCookie)).status).toBe(403)
+    expect(await (await get()).json()).toEqual({ beds: 0, nights: [] })
+
+    const room = await prisma.room.create({
+      data: { termId: otherTermId, organizationId, name: "Night test", capacity: 2, extraBeds: 1 },
+    })
+    const createTermApplication = async () => {
+      const application = await prisma.application.create({
+        data: {
+          eventId,
+          organizationId,
+          accessToken: randomUUID(),
+          firstName: "Night",
+          lastName: "Test",
+          birthDate: new Date("2010-01-01"),
+          gender: "FEMALE",
+          email: "night@example.com",
+          consentAt: new Date(),
+        },
+      })
+      return prisma.applicationTerm.create({
+        data: {
+          organizationId,
+          applicationId: application.id,
+          termId: otherTermId,
+          priceCzk: term.priceCzk,
+          status: "CONFIRMED",
+        },
+      })
+    }
+    const assigned = await createTermApplication()
+    const unassigned = await createTermApplication()
+    const assignment = await prisma.roomAssignment.create({
+      data: { organizationId, roomId: room.id, applicationTermId: assigned.id },
+    })
+    try {
+      const first = await get()
+      expect(first.status).toBe(200)
+      const snapshot = await first.json()
+      expect(snapshot.beds).toBe(3)
+      expect(snapshot.nights.map((night: { occupied: number }) => night.occupied)).toEqual([
+        1, 1, 1, 1, 1, 1,
+      ])
+      await prisma.applicationTerm.update({
+        where: { id: assigned.id },
+        // 06:00 and 05:59 in Prague: leave out the first night and both nights before the end.
+        data: {
+          lateArrivalAt: new Date("2027-06-09T04:00Z"),
+          earlyDepartureAt: new Date("2027-06-13T03:59Z"),
+        },
+      })
+      const updated = await (await get()).json()
+      expect(updated.beds).toBe(snapshot.beds)
+      expect(updated.nights.map((night: { occupied: number }) => night.occupied)).toEqual([
+        0, 1, 1, 1, 0, 0,
+      ])
+      expect(await prisma.roomAssignment.findUnique({ where: { id: assignment.id } })).toEqual(
+        assignment,
+      )
+    } finally {
+      await prisma.application.deleteMany({
+        where: { id: { in: [assigned.applicationId, unassigned.applicationId] } },
+      })
+      await prisma.room.delete({ where: { id: room.id } })
+    }
   })
 
   it.each([0, -1, 1.5, "5", null, 2147483648])("rejects invalid capacity %s", async (capacity) => {

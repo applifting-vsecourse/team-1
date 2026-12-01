@@ -58,6 +58,7 @@
     "applications": "Přihlášky",
     "board": "Nástěnka",
     "capacity": "Kapacita",
+    "economics": "Ekonomika",
     "meals": "Stravování",
     "overview": "Přehled",
     "payments": "Platby",
@@ -76,7 +77,9 @@
     "applicantRole": "Přihlašovatel",
     "applications": "Přihlášky",
     "catalog": "Katalog akcí",
+    "closeEventSections": "Zavřít sekce akce",
     "eventSections": "Části akce",
+    "eventSectionsTitle": "Sekce akce",
     "events": "Akce",
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
@@ -129,8 +132,13 @@
   },
   "publicHeader": {
     "catalog": "Katalog akcí",
+    "myApplications": "Moje přihlášky",
+    "myEvents": "Moje akce",
     "organizers": "Pro organizátory",
     "signIn": "Přihlásit se"
+  },
+  "sectionActions": {
+    "more": "Další akce"
   },
   "state": {
     "connectionRestored": "Připojení zařízení k síti bylo obnoveno.",
@@ -178,5 +186,8 @@
     "light": "Světlý",
     "system": "Podle systému",
     "toggle": "Přepnout vzhled"
+  },
+  "toolbarSelect": {
+    "all": "Vše"
   }
 }
