@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
 import { SectionActions } from "@/components/molecules/SectionActions"
+import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import {
   Accordion,
   AccordionContent,
@@ -35,6 +36,7 @@ import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import {
@@ -60,6 +62,7 @@ import { SubstituteTaken } from "@/features/event-overview/components/Substitute
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
+// Figma v2: #736 Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
@@ -80,7 +83,7 @@ export function ApplicationsPage({
   // filter builds the next search from `filters`, so it drops the page and returns to the first.
   const { page: urlPage, ...filters } = search
   useConnectionFeedback()
-  const { t } = useTranslation("eventOverview")
+  const { t } = useTranslation(["eventOverview", "common"])
   const searchInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   useEffect(() => {
@@ -126,6 +129,53 @@ export function ApplicationsPage({
   })
   // The general list arrives newest first, with the application number breaking ties.
   const orderedRows = automaticTerm ? query.data?.toReversed() : query.data
+  const spreadsheet = useSpreadsheetExport(
+    t("applications.title"),
+    () => [
+      {
+        sheet: t("applications.title"),
+        headers: [
+          t("spreadsheetExport.name", { ns: "common" }),
+          t("spreadsheetExport.birthDate", { ns: "common" }),
+          t("applications.term"),
+          t("spreadsheetExport.applicationStatus", { ns: "common" }),
+          t("spreadsheetExport.paymentStatus", { ns: "common" }),
+          t("spreadsheetExport.amountDue", { ns: "common" }),
+          t("applications.owed"),
+          t("applications.submitted"),
+          t("termPayment.variableSymbol", { ns: "common" }),
+          t("spreadsheetExport.email", { ns: "common" }),
+          t("spreadsheetExport.phone", { ns: "common" }),
+        ],
+        rows: (orderedRows ?? []).map((row) => {
+          const matchingTerms = row.terms.filter(
+            (term) =>
+              (!filters.term || term.id === filters.term) &&
+              (!filters.status || term.status === filters.status),
+          )
+          return [
+            `${row.firstName} ${row.lastName}`,
+            formatDate(row.birthDate),
+            { value: matchingTerms.map(termLine).join("\n"), wrap: true },
+            {
+              value: matchingTerms
+                .map((term) => t(`applications.${STATUS_LABEL[term.status]}`))
+                .join("\n"),
+              wrap: true,
+            },
+            t(`applications.${PAYMENT_LABEL[row.paymentStatus]}`),
+            row.amountDueCzk,
+            row.amountOwedCzk,
+            formatDateTime(row.submittedAt),
+            row.variableSymbol,
+            row.email,
+            row.phone,
+          ]
+        }),
+      },
+    ],
+    !orderedRows || query.isPlaceholderData || query.isError,
+  )
   const visibleRows =
     orderedRows?.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) ?? []
   // Only what the filter shows counts, so narrowing the filter never decides on a hidden row.
@@ -227,7 +277,13 @@ export function ApplicationsPage({
           onFiltersChange(next)
         }}
       />
-      {action ? <SectionActions primary={action} /> : null}
+      {action ? (
+        <SectionActions
+          primary={action}
+          secondary={spreadsheet.button}
+          menu={spreadsheet.menuItem}
+        />
+      ) : null}
     </div>
   )
   if (filters.view === "CHANGE_REQUESTS") {
@@ -814,15 +870,16 @@ function Terms({
     </div>
   )
 }
+const PAYMENT_LABEL = {
+  NOTHING_DUE: "nothingDue",
+  UNPAID: "unpaid",
+  PARTIALLY_PAID: "partial",
+  PAID: "paid",
+  OVERPAID: "overpaid",
+} as const
+
 function PaymentStatus({ application }: { application: ListedApplication }) {
   const { t } = useTranslation("eventOverview")
-  const labels = {
-    NOTHING_DUE: "nothingDue",
-    UNPAID: "unpaid",
-    PARTIALLY_PAID: "partial",
-    PAID: "paid",
-    OVERPAID: "overpaid",
-  } as const
   return (
     <Badge
       variant={
@@ -838,7 +895,7 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
                 : "secondary"
       }
     >
-      {t(`applications.${labels[application.paymentStatus]}`)}
+      {t(`applications.${PAYMENT_LABEL[application.paymentStatus]}`)}
     </Badge>
   )
 }

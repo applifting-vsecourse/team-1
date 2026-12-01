@@ -57,7 +57,16 @@ export class PaymentOverviewRepository {
       this.prisma.applicationTerm.findMany({
         where: { organizationId, status: "CONFIRMED", application: { eventId } },
         select: {
-          application: { select: { id: true, number: true, firstName: true, lastName: true } },
+          application: {
+            select: {
+              id: true,
+              number: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              phone: true,
+            },
+          },
           term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
           priceCzk: true,
           evaluatedAt: true,
@@ -82,6 +91,8 @@ export class PaymentOverviewRepository {
         termNumber: row.term.number,
         firstName: row.application.firstName,
         lastName: row.application.lastName,
+        email: row.application.email,
+        phone: row.application.phone,
         termId: row.term.id,
         termName: row.term.name,
         startsOn: row.term.startsOn,

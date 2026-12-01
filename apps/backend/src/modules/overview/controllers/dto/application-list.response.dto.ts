@@ -25,6 +25,8 @@ export class ApplicationListResponseDto {
   @ApiProperty({ enum: ["FEMALE", "MALE"] }) gender!: string
   @ApiProperty() individualAccommodation!: boolean
   @ApiProperty() email!: string
+  @ApiProperty({ nullable: true, type: String }) phone!: string | null
+  @ApiProperty() variableSymbol!: string
   @ApiProperty() submittedAt!: string
   @ApiProperty() amountDueCzk!: number
   @ApiProperty() amountPaidCzk!: number

@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import {
@@ -45,6 +46,8 @@ function participantNotes(term: KitchenTerm) {
       applicationId: string
       firstName: string
       lastName: string
+      email: string
+      phone: string | null
       allergies?: string
       specialRequest?: string
       lateArrival?: string | null
@@ -182,8 +185,9 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   )
 }
 
+// Figma v2: #736 Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
 export function KitchenSummary({ eventId }: { eventId: string }) {
-  const { t } = useTranslation("meals")
+  const { t } = useTranslation(["meals", "common"])
   const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
 
@@ -193,6 +197,53 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
   const [grouping, setGrouping] = useState<"participant" | "category">("participant")
   const isByParticipant = grouping === "participant"
+
+  const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
+  const spreadsheet = useSpreadsheetExport(
+    t("kitchen.summaryView"),
+    () => {
+      if (!term) return []
+      const termLabel = termLine(term)
+      const email = t("spreadsheetExport.email", { ns: "common" })
+      const phone = t("spreadsheetExport.phone", { ns: "common" })
+      const termHeader = t("kitchen.termLabel")
+      const name = t("kitchen.nameColumn")
+      return [
+        {
+          sheet: t("spreadsheetExport.portions", { ns: "common" }),
+          headers: [termHeader, t("kitchen.optionColumn"), t("kitchen.portions")],
+          rows: [
+            [termLabel, t("kitchen.regular"), term.regular],
+            ...term.options.map((option) => [termLabel, option.name, option.count]),
+          ],
+        },
+        {
+          sheet: t("spreadsheetExport.participants", { ns: "common" }),
+          headers: [
+            termHeader,
+            name,
+            t("kitchen.allergiesColumn"),
+            t("kitchen.requestColumn"),
+            t("kitchen.arrivalColumn"),
+            t("kitchen.departureColumn"),
+            email,
+            phone,
+          ],
+          rows: participantNotes(term).map((person) => [
+            termLabel,
+            `${person.firstName} ${person.lastName}`,
+            person.allergies,
+            person.specialRequest,
+            person.lateArrival ? when(person.lateArrival) : null,
+            person.earlyDeparture ? when(person.earlyDeparture) : null,
+            person.email,
+            person.phone,
+          ]),
+        },
+      ]
+    },
+    !term,
+  )
 
   if (isPending) return <LoadingState />
   if (error) {
@@ -204,8 +255,6 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
       />
     )
   }
-
-  const term = data.find((entry) => entry.termId === termId) ?? data[0]
 
   return (
     <section
@@ -231,6 +280,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
           </ViewToggleGroup>
         ) : null}
         <SectionActions
+          pinnedSecondary={term && view === "summary" ? spreadsheet.button : undefined}
           secondary={
             <Button
               asChild
@@ -262,6 +312,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
             term && view === "summary" ? (
               <Button
                 size="lg"
+                variant="outline"
                 onClick={() => window.print()}
               >
                 {t("kitchen.print")}

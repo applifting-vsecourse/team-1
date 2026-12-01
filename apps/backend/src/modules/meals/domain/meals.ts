@@ -86,10 +86,15 @@ export type OwnMeals = {
 
 export type OrganizerMeals = OwnMeals
 
-export type KitchenPerson = {
+type KitchenContact = {
   applicationId: string
   firstName: string
   lastName: string
+  email: string
+  phone: string | null
+}
+
+export type KitchenPerson = KitchenContact & {
   optionIds: string[]
   allergies: string | null
   specialRequest: string | null
@@ -134,21 +139,10 @@ export type KitchenTermSummary = {
   regular: number
   /** Participants may tick several options, so the counts can overlap. */
   options: (MealOption & { count: number })[]
-  allergies: { applicationId: string; firstName: string; lastName: string; allergies: string }[]
-  specialRequests: {
-    applicationId: string
-    firstName: string
-    lastName: string
-    specialRequest: string
-  }[]
+  allergies: (KitchenContact & { allergies: string })[]
+  specialRequests: (KitchenContact & { specialRequest: string })[]
   /** Participants who give a later arrival or an earlier departure; information only (US-143). */
-  stays: {
-    applicationId: string
-    firstName: string
-    lastName: string
-    lateArrival: string | null
-    earlyDeparture: string | null
-  }[]
+  stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
 
 /** Counts for the kitchen per term — the one place that computes them. */
@@ -195,8 +189,14 @@ export function kitchenSummary(
   }))
 }
 
-function identify({ applicationId, firstName, lastName }: KitchenPerson) {
-  return { applicationId, firstName, lastName }
+function identify({
+  applicationId,
+  firstName,
+  lastName,
+  email,
+  phone,
+}: KitchenPerson): KitchenContact {
+  return { applicationId, firstName, lastName, email, phone }
 }
 
 function byName(

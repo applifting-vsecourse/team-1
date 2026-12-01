@@ -140,6 +140,25 @@
   "sectionActions": {
     "more": "More actions"
   },
+  "spreadsheetExport": {
+    "action": "Export",
+    "amountDue": "Amount due",
+    "applicationNumber": "Application number",
+    "applicationStatus": "Application status",
+    "birthDate": "Date of birth",
+    "email": "E-mail",
+    "failed": "Couldn't download the export",
+    "lastReminder": "Last reminder",
+    "name": "Name",
+    "participants": "Participants",
+    "paymentStatus": "Payment status",
+    "phone": "Phone",
+    "portions": "Portions",
+    "reminders": "Reminders",
+    "stays": "Arrivals and departures",
+    "success": "Export downloaded",
+    "transport": "Transport"
+  },
   "state": {
     "connectionRestored": "Your device is back online.",
     "loading": "Loading…",

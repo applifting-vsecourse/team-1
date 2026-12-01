@@ -140,6 +140,25 @@
   "sectionActions": {
     "more": "Další akce"
   },
+  "spreadsheetExport": {
+    "action": "Exportovat",
+    "amountDue": "K úhradě",
+    "applicationNumber": "Číslo přihlášky",
+    "applicationStatus": "Stav přihlášky",
+    "birthDate": "Datum narození",
+    "email": "E-mail",
+    "failed": "Export se nepodařilo stáhnout",
+    "lastReminder": "Poslední výzva",
+    "name": "Jméno",
+    "participants": "Účastníci",
+    "paymentStatus": "Stav platby",
+    "phone": "Telefon",
+    "portions": "Porce",
+    "reminders": "Výzvy",
+    "stays": "Příjezdy a odjezdy",
+    "success": "Export stažen",
+    "transport": "Doprava"
+  },
   "state": {
     "connectionRestored": "Připojení zařízení k síti bylo obnoveno.",
     "loading": "Načítání…",

@@ -10,6 +10,8 @@ class PaymentOverviewEntryDto {
   @ApiProperty() applicationNumber!: number
   @ApiProperty() firstName!: string
   @ApiProperty() lastName!: string
+  @ApiProperty() email!: string
+  @ApiProperty({ nullable: true, type: String }) phone!: string | null
   @ApiProperty() termId!: string
   @ApiProperty({ nullable: true, type: String }) termName!: string | null
   @ApiProperty() startsOn!: string

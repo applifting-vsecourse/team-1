@@ -35,7 +35,11 @@ describe("later arrival and earlier departure (integration)", () => {
       },
       include: { terms: true },
     })
-    return { applicationId: application.id, applicationTermId: application.terms[0].id }
+    return {
+      applicationId: application.id,
+      applicationTermId: application.terms[0].id,
+      email: application.email,
+    }
   }
   const save = (applicationId: string, body: unknown, cookie = participantCookie) =>
     fetch(api(`/participant/applications/${applicationId}/terms/${termId}/stay`), {
@@ -232,6 +236,8 @@ describe("later arrival and earlier departure (integration)", () => {
     const stays = await kitchenStays()
     expect(stays).toContainEqual({
       applicationId: confirmed.applicationId,
+      email: confirmed.email,
+      phone: null,
       firstName: "Adam",
       lastName: "Dvořák",
       lateArrival: "2027-07-13T10:30",

@@ -26,6 +26,14 @@ const ownMealsSchema = z.object({
 })
 export type OwnMeals = z.infer<typeof ownMealsSchema>
 
+const kitchenContactSchema = z.object({
+  applicationId: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+})
+
 const kitchenTermSchema = z.object({
   termId: z.string(),
   name: z.string().nullable(),
@@ -37,27 +45,18 @@ const kitchenTermSchema = z.object({
   regular: z.number().int(),
   options: z.array(optionSchema.extend({ count: z.number().int() })),
   allergies: z.array(
-    z.object({
-      applicationId: z.string(),
-      firstName: z.string(),
-      lastName: z.string(),
+    kitchenContactSchema.extend({
       allergies: z.string(),
     }),
   ),
   specialRequests: z.array(
-    z.object({
-      applicationId: z.string(),
-      firstName: z.string(),
-      lastName: z.string(),
+    kitchenContactSchema.extend({
       specialRequest: z.string(),
     }),
   ),
   /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` (US-143). */
   stays: z.array(
-    z.object({
-      applicationId: z.string(),
-      firstName: z.string(),
-      lastName: z.string(),
+    kitchenContactSchema.extend({
       lateArrival: z.string().nullable(),
       earlyDeparture: z.string().nullable(),
     }),

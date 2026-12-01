@@ -13,6 +13,8 @@ const applicationSchema = z.object({
   gender: z.enum(["FEMALE", "MALE"]),
   individualAccommodation: z.boolean(),
   email: z.string(),
+  phone: z.string().nullable(),
+  variableSymbol: z.string(),
   submittedAt: z.string(),
   amountDueCzk: z.number().int(),
   amountPaidCzk: z.number().int(),

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import {
   Accordion,
@@ -25,6 +26,7 @@ import { termDatesLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
+  transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
 } from "@/features/transport/api/transport"
@@ -36,13 +38,74 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 
 // Transport of an event, term by term: the ways to get there with their participants. Pick a term,
 // a card per way, add / edit in a dialog, delete after a warning.
+// Figma v2: #736 Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma v2: US-65 Přehled dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-63432 (360 px: node-id=21206-63636)
 export function TransportList({ eventId }: { eventId: string }) {
-  const { t } = useTranslation("transport")
+  const { t } = useTranslation(["transport", "common"])
+  const client = useQueryClient()
   const query = useQuery(eventTransportQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
+
+  const term = query.data?.terms.find((item) => item.termId === termId) ?? query.data?.terms[0]
+  const nameOf = (item: TransportSummary) => (item.kind === "OWN" ? t("own") : item.name)
+  const whenOf = (item: TransportSummary) =>
+    item.departureAt ? departureText(item.departureAt, t("at")) : null
+  const spreadsheet = useSpreadsheetExport(
+    t("title"),
+    async () => {
+      if (!term) return []
+      const termLabel = termDatesLine({ ...term, name: term.termName })
+      const rides = await Promise.all(
+        term.transports.map(async (ride) => ({
+          ride,
+          participants: (
+            await client.fetchQuery(transportParticipantsQueryOptions(eventId, ride.id))
+          ).participants,
+        })),
+      )
+      return [
+        {
+          sheet: t("title"),
+          headers: [
+            t("termLabel"),
+            t("nameColumn"),
+            t("departureColumn"),
+            t("placeColumn"),
+            t("spreadsheetExport.participants", { ns: "common" }),
+          ],
+          rows: rides.map(({ ride, participants }) => [
+            termLabel,
+            nameOf(ride),
+            whenOf(ride),
+            ride.departurePlace,
+            participants.length,
+          ]),
+        },
+        {
+          sheet: t("spreadsheetExport.participants", { ns: "common" }),
+          headers: [
+            t("termLabel"),
+            t("choiceLabel"),
+            t("nameColumn"),
+            t("spreadsheetExport.email", { ns: "common" }),
+            t("spreadsheetExport.phone", { ns: "common" }),
+          ],
+          rows: rides.flatMap(({ ride, participants }) =>
+            participants.map((person) => [
+              termLabel,
+              nameOf(ride),
+              person.name,
+              person.email,
+              person.phone,
+            ]),
+          ),
+        },
+      ]
+    },
+    !term,
+  )
 
   if (!query.data) {
     return query.isError ? (
@@ -58,7 +121,6 @@ export function TransportList({ eventId }: { eventId: string }) {
     )
   }
   const { terms } = query.data
-  const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
       <div className="flex flex-col gap-6">
@@ -72,9 +134,6 @@ export function TransportList({ eventId }: { eventId: string }) {
     )
   }
   const hasOwn = term.transports.some((item) => item.kind === "OWN")
-  const nameOf = (item: TransportSummary) => (item.kind === "OWN" ? t("own") : item.name)
-  const whenOf = (item: TransportSummary) =>
-    item.departureAt ? departureText(item.departureAt, t("at")) : null
   const copyable = terms
     .filter((item) => item.termId !== term.termId)
     .flatMap((item) => item.transports.filter((transport) => transport.kind === "SCHEDULED"))
@@ -112,6 +171,22 @@ export function TransportList({ eventId }: { eventId: string }) {
         title={t("title")}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SectionActions
+          className="lg:order-last"
+          secondary={spreadsheet.button}
+          menu={spreadsheet.menuItem}
+          primary={
+            <Button
+              size="lg"
+              onClick={() => {
+                setEditor({ kind: "SCHEDULED" })
+              }}
+            >
+              <Plus aria-hidden />
+              {t("add")}
+            </Button>
+          }
+        />
         <Select
           value={term.termId}
           onValueChange={setTermId}
@@ -128,19 +203,6 @@ export function TransportList({ eventId }: { eventId: string }) {
             ))}
           </SelectContent>
         </Select>
-        <SectionActions
-          primary={
-            <Button
-              size="lg"
-              onClick={() => {
-                setEditor({ kind: "SCHEDULED" })
-              }}
-            >
-              <Plus aria-hidden />
-              {t("add")}
-            </Button>
-          }
-        />
       </div>
       <section
         aria-label={t("listTitle")}

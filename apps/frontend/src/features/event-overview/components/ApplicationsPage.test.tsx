@@ -11,6 +11,7 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { SheetData } from "write-excel-file/browser"
 
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 
@@ -19,6 +20,13 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
+const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
+  writeXlsxFile:
+    vi.fn<(sheets: { data: SheetData }[]) => { toFile: (name: string) => Promise<void> }>(),
+  saveFile: vi.fn<(name: string) => Promise<void>>(),
+}))
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
+
 // Radix Select scrolls and captures pointers using APIs absent from jsdom.
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
@@ -36,6 +44,8 @@ const application = {
   gender: "FEMALE",
   individualAccommodation: false,
   email: "jana@example.com",
+  phone: "+420 123 456 789",
+  variableSymbol: "1000",
   submittedAt: "2027-01-01T12:00:00Z",
   amountDueCzk: 1000,
   amountPaidCzk: 400,
@@ -789,4 +799,51 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
       }),
     )
   })
+})
+
+it("exports every filtered application across pages with the allowed fields", async () => {
+  writeXlsxFile.mockReturnValue({ toFile: saveFile })
+  const apps = Array.from({ length: 42 }, (_, index) => ({
+    ...application,
+    id: `a${index}`,
+    firstName: `Applicant ${index}`,
+    individualAccommodation: true,
+    healthNotes: "private health note",
+    allergies: "private allergy",
+  }))
+  setup(apps, false, undefined, null, { term: "t1", status: "CONFIRMED", page: 2 })
+  await userEvent.click(await screen.findByRole("button", { name: "Export", exact: true }))
+
+  await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Applications.xlsx"))
+  const data = writeXlsxFile.mock.calls[0]?.[0]?.[0]?.data
+  expect(data).toHaveLength(43)
+  expect(data?.[0]).toEqual([
+    "Name",
+    "Date of birth",
+    "Term",
+    "Application status",
+    "Payment status",
+    "Amount due",
+    "Debt",
+    "Received",
+    "Variable symbol",
+    "E-mail",
+    "Phone",
+  ])
+  expect(data[1]).toEqual([
+    "Applicant 0 Test",
+    expect.any(String),
+    expect.objectContaining({ wrap: true }),
+    expect.objectContaining({ value: "Confirmed" }),
+    "Partly paid",
+    1000,
+    600,
+    expect.any(String),
+    "1000",
+    "jana@example.com",
+    "+420 123 456 789",
+  ])
+  expect(data?.[1]?.[2]).toHaveProperty("value", expect.stringContaining("First"))
+  expect(data?.at(-1)?.[0]).toBe("Applicant 41 Test")
+  expect(JSON.stringify(data)).not.toMatch(/Second|private|individualAccommodation/)
 })

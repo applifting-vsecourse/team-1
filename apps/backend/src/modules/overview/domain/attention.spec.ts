@@ -5,6 +5,7 @@ import { paymentOverview, PaymentOverviewTerm } from "./payment-overview"
 const base = {
   birthDate: new Date("2000-01-01"),
   email: "x@example.com",
+  phone: null,
   submittedAt: new Date("2026-10-01"),
   evaluationMode: "MANUAL" as const,
   firstName: "A",
@@ -50,6 +51,8 @@ const paymentTerms: PaymentOverviewTerm[] = applications.flatMap((application) =
       termNumber: item.termNumber,
       firstName: "A",
       lastName: "B",
+      email: application.email,
+      phone: application.phone,
       termId: item.id,
       termName: item.name,
       startsOn: item.startsOn,

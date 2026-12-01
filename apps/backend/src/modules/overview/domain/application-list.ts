@@ -60,6 +60,7 @@ export type ListedApplication = {
   gender: Gender
   individualAccommodation: boolean
   email: string
+  phone: string | null
   submittedAt: Date
   /** How the event evaluates applications (US-101). */
   evaluationMode: EvaluationMode
@@ -89,6 +90,7 @@ export type ApplicationListEntry = Omit<
     /** 1-based place in the waitlist of the term and bed group; null unless waitlisted (US-30). */
     waitlistPosition: number | null
   })[]
+  variableSymbol: string
   amountDueCzk: number
   amountPaidCzk: number
   amountOwedCzk: number
@@ -200,6 +202,8 @@ export function applicationList(
         gender: row.gender,
         individualAccommodation: row.individualAccommodation,
         email: row.email,
+        phone: row.phone,
+        variableSymbol: variableSymbol(row.number),
         submittedAt: row.submittedAt,
         terms: row.terms.map((term) => ({
           id: term.id,

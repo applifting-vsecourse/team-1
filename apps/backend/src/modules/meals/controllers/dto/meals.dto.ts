@@ -102,24 +102,23 @@ class KitchenOptionCountDto extends MealOptionDto {
   @ApiProperty() count!: number
 }
 
-class KitchenAllergyDto {
+class KitchenContactDto {
   @ApiProperty() applicationId!: string
   @ApiProperty() firstName!: string
   @ApiProperty() lastName!: string
+  @ApiProperty() email!: string
+  @ApiProperty({ nullable: true, type: String }) phone!: string | null
+}
+
+class KitchenAllergyDto extends KitchenContactDto {
   @ApiProperty() allergies!: string
 }
 
-class KitchenSpecialRequestDto {
-  @ApiProperty() applicationId!: string
-  @ApiProperty() firstName!: string
-  @ApiProperty() lastName!: string
+class KitchenSpecialRequestDto extends KitchenContactDto {
   @ApiProperty() specialRequest!: string
 }
 
-class KitchenStayDto {
-  @ApiProperty() applicationId!: string
-  @ApiProperty() firstName!: string
-  @ApiProperty() lastName!: string
+class KitchenStayDto extends KitchenContactDto {
   @ApiProperty({ type: String, nullable: true, example: "2027-07-13T10:30" })
   lateArrival!: string | null
   @ApiProperty({ type: String, nullable: true, example: "2027-07-18T16:00" })

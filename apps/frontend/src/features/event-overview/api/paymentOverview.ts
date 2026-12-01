@@ -29,6 +29,8 @@ const paymentOverviewSchema = z.object({
       payableCzk: z.number().int().nonnegative(),
       firstName: z.string(),
       lastName: z.string(),
+      email: z.string(),
+      phone: z.string().nullable(),
       termId: z.string(),
       termName: z.string().nullable(),
       startsOn: z.string(),

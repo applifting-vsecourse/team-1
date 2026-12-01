@@ -25,11 +25,14 @@ export const sectionMenuItemClassName = "min-h-11 px-3 text-base"
 export function SectionActions({
   primary,
   secondary,
+  pinnedSecondary,
   menu,
   className,
 }: {
   primary?: ReactNode
   secondary?: ReactNode
+  /** Secondary action shown next to the primary even below lg. */
+  pinnedSecondary?: ReactNode
   menu?: ReactNode
   className?: string
 }) {
@@ -42,6 +45,9 @@ export function SectionActions({
         className,
       )}
     >
+      {pinnedSecondary ? (
+        <div className="flex max-lg:flex-1 max-lg:*:w-full">{pinnedSecondary}</div>
+      ) : null}
       {secondary ? (
         <div
           className={cn(
