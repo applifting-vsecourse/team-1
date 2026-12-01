@@ -354,6 +354,7 @@
     "viewNightly": "By night",
     "viewOverview": "Rooms",
     "viewRequests": "Individual requests",
+    "viewWishes": "Wishes",
     "views": "Accommodation view"
   },
   "roomProposal": {
@@ -464,14 +465,18 @@
   },
   "roomWishes": {
     "all": "All",
+    "emptyTitle": "Participants have no roommate wishes yet.",
     "filterCount": "{{label}} · {{count}}",
     "fulfilled": "Fulfilled",
     "impossible": "Cannot be fulfilled",
+    "loadFailed": "Could not load roommate wishes",
+    "noMatchingWishes": "No wishes match this filter.",
     "none": "No roommate wishes",
     "openApplication": "Open application: {{name}}",
     "participant": "Participant",
     "showUnfulfilled": "Unfulfilled wishes ({{count}})",
     "showUnfulfilledWithoutCount": "Unfulfilled wishes",
+    "standaloneFilterCount": "{{label}} ({{count}})",
     "status": "Status",
     "title": "Roommate wishes",
     "unfulfilled": "Not fulfilled",

@@ -13,11 +13,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import {
-  RoomsPage,
-  type AccommodationTerm,
-  type RoomsView,
-} from "@/features/events/components/RoomsPage"
+import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
+import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
 
 // CI runners take over 5 s for these accommodation renders.
 vi.setConfig({ testTimeout: 20_000 })
@@ -269,7 +266,9 @@ describe("accommodation by term", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Individual requests", "By night"])
+    ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
+    await user.click(within(views).getByRole("radio", { name: "Wishes" }))
+    expect(onSelectView).toHaveBeenCalledWith("wishes")
     await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
     await user.click(within(views).getByRole("radio", { name: "By night" }))
@@ -333,12 +332,51 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
 
-  it("opens the wishes from the Rooms view with impossible wishes counted", async () => {
-    const { user } = renderRooms("t1", "overview", { withWish: true })
-    await user.click(await screen.findByRole("button", { name: "Unfulfilled wishes (1)" }))
-    expect(screen.getByRole("button", { name: "All · 1" })).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByText("Cannot be fulfilled")).toBeVisible()
+  it("accepts wishes in a deep link with the chosen term", () => {
+    expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({
+      view: "wishes",
+      termId: "t2",
+    })
   })
+
+  it("shows filtered wishes and links to the application without loading the rooms", async () => {
+    const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
+    expect(await screen.findByText("Tereza Malá")).toBeVisible()
+    expect(get).toHaveBeenCalledExactlyOnceWith("organizer/events/e1/terms/t2/room-assignments")
+    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "All (1)" })).toBeChecked()
+    await user.click(screen.getByRole("radio", { name: "Fulfilled (0)" }))
+    expect(screen.queryByText("Tereza Malá")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Cannot be fulfilled (1)" }))
+    expect(screen.getByRole("link", { name: "Open application: Jana Nováková" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1",
+    )
+  })
+
+  it("shows the empty wishes state without the filters or the count", async () => {
+    renderRooms("t2", "wishes")
+    expect(
+      await screen.findByRole("heading", { name: "Participants have no roommate wishes yet." }),
+    ).toBeVisible()
+    expect(screen.getByRole("radio", { name: "Wishes" })).toBeChecked()
+    expect(screen.queryByRole("radiogroup", { name: "Status" })).not.toBeInTheDocument()
+  })
+
+  it.each(["assignment", "overview"] as const)(
+    "opens the original wishes block in the %s view",
+    async (view) => {
+      const { user } = renderRooms("t1", view, { withWish: true })
+      await user.click(await screen.findByRole("button", { name: "Unfulfilled wishes (1)" }))
+      expect(screen.getByRole("button", { name: "All · 1" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      )
+      expect(screen.getByText("Cannot be fulfilled")).toBeVisible()
+    },
+  )
 
   it.each(["assignment", "overview"] as const)(
     "has the print button in the shared bar of the %s view and prints the same overview",

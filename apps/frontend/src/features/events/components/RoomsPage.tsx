@@ -54,14 +54,12 @@ import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
+import { roomsViews, type RoomsView } from "@/features/events/lib/rooms-search"
 
-/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), Individuální požadavky (#514), and Po nocích (#658). */
-export type RoomsView = "assignment" | "overview" | "requests" | "nightly"
-
-const VIEWS = ["assignment", "overview", "requests", "nightly"] as const
 const VIEW_LABELS = {
   assignment: "roomOverview.viewAssignment",
   overview: "roomOverview.viewOverview",
+  wishes: "roomOverview.viewWishes",
   requests: "roomOverview.viewRequests",
   nightly: "roomOverview.viewNightly",
 } as const
@@ -113,7 +111,7 @@ export function RoomsPage({
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view !== "nightly",
+    enabled: selected !== undefined && view !== "nightly" && view !== "wishes",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
@@ -182,14 +180,13 @@ export function RoomsPage({
       </SelectContent>
     </Select>
   )
-  // The top of every view of the accommodation, in this order: the tabs with the print button, then the term.
-  // A new view only has to be added to the tabs; it gets the print button without more work.
-  const canPrint = view !== "requests"
+  // The shared toolbar shows the views and term. Only the room views get print actions.
+  const canPrint = view !== "requests" && view !== "wishes"
   // F6: the room actions of Rozřazování belong in the section toolbar, not in the card header.
   const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
   const canCopyRooms = canEditRooms && terms.length > 1
   const isPrintDisabled = view !== "nightly" && roomIds.length === 0
-  const viewBar = (
+  const renderViewBar = (wishCount = 0) => (
     <div className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <ViewToggleGroup
@@ -198,22 +195,24 @@ export function RoomsPage({
           value={view}
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
-            if (
-              next === "assignment" ||
-              next === "overview" ||
-              next === "requests" ||
-              next === "nightly"
-            ) {
-              onSelectView(next)
-            }
+            const selectedView = roomsViews.find((item) => item === next)
+            if (selectedView) onSelectView(selectedView)
           }}
         >
-          {VIEWS.map((item) => (
+          {roomsViews.map((item) => (
             <ViewToggleGroupItem
               key={item}
               value={item}
             >
               {t(VIEW_LABELS[item])}
+              {item === "wishes" && wishCount > 0 ? (
+                <Badge className="min-w-5 bg-brand-warm px-1 py-0 text-xs text-brand-warm-foreground tabular-nums">
+                  <span aria-hidden>{wishCount}</span>
+                  <span className="sr-only">
+                    {t("roomWishes.showUnfulfilled", { count: wishCount })}
+                  </span>
+                </Badge>
+              ) : null}
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
@@ -320,13 +319,30 @@ export function RoomsPage({
           isTitleHidden
           title={t("rooms.title")}
         />
-        {viewBar}
+        {renderViewBar()}
         <NightlyOccupancyPanel
           eventId={eventId}
           termId={selected.id}
           termLabel={termDatesLine(selected)}
           hasNights={selected.startsOn < selected.endsOn}
           onShowAssignment={() => onSelectView("assignment")}
+        />
+      </div>
+    )
+  }
+  if (view === "wishes") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("roomWishes.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
+        <RoomWishesOverview
+          key={selected.id}
+          eventId={eventId}
+          termId={selected.id}
+          renderToolbar={renderViewBar}
         />
       </div>
     )
@@ -340,7 +356,7 @@ export function RoomsPage({
           isTitleHidden
           title={t("rooms.title")}
         />
-        {viewBar}
+        {renderViewBar()}
         <IndividualRequestsCard
           key={selected.id}
           eventId={eventId}
@@ -454,7 +470,7 @@ export function RoomsPage({
           }}
         />
       ) : null}
-      {viewBar}
+      {renderViewBar()}
       {view === "assignment" ? printView : null}
       <RoomProposal
         key={term.termId}

@@ -5,6 +5,10 @@ import { ChevronRight, CircleCheck, TriangleAlert, UserRoundX } from "lucide-rea
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
+import { EmptyState } from "@/components/molecules/EmptyState"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { LoadingState } from "@/components/molecules/LoadingState"
+import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -22,23 +26,37 @@ const filters = ["all", "unfulfilled", "impossible", "fulfilled"] as const
 const icons = { impossible: UserRoundX, unfulfilled: TriangleAlert, fulfilled: CircleCheck }
 type WishRow = { participant: AssignmentParticipant; roomName: string | null; wish: RoomWish }
 
-const rowLayout =
+const embeddedRowLayout =
   "lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(max-content,1.25fr)_auto] lg:gap-4"
+const standaloneRowLayout =
+  "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(max-content,0.35fr)_auto] lg:gap-4"
 
-function WishStatus({ status }: { status: RoomWish["status"] }) {
+function WishStatus({
+  status,
+  isStandalone,
+}: {
+  status: RoomWish["status"]
+  isStandalone: boolean
+}) {
   const { t } = useTranslation("events")
   const Icon = icons[status]
   return (
     <Badge
       variant={
-        status === "fulfilled" ? "success" : status === "unfulfilled" ? "warning" : "neutral"
+        status === "fulfilled"
+          ? "success"
+          : status === "unfulfilled"
+            ? "warning"
+            : isStandalone
+              ? "default"
+              : "neutral"
       }
       className={cn(
         "[&>svg]:size-4",
-        status === "impossible" && "border-border bg-card text-muted-foreground",
+        status === "impossible" && !isStandalone && "border-border bg-card text-muted-foreground",
       )}
     >
-      <Icon aria-hidden />
+      {isStandalone ? null : <Icon aria-hidden />}
       {t(`roomWishes.${status}`)}
     </Badge>
   )
@@ -46,17 +64,24 @@ function WishStatus({ status }: { status: RoomWish["status"] }) {
 
 // Figma (Design system v2): #651 · Nesplněná přání https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155564 (mobile 27282-156085)
 // Figma (Design system v2): #631 Varianta C · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27223-118059 · mobile 27223-118712
+// Figma (Design system v2): #692 Přání · přehled · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-240204 (mobile 27782-240468)
+// Figma (Design system v2): #692 Přání · prázdný stav · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-240636 (mobile 27782-240812)
 export function RoomWishesOverview({
   eventId,
   termId,
   children,
+  renderToolbar,
 }: {
   eventId: string
   termId: string
-  children: (action: ReactNode) => ReactNode
-}) {
+} & (
+  | { children: (action: ReactNode) => ReactNode; renderToolbar?: never }
+  | { renderToolbar: (wishCount: number) => ReactNode; children?: never }
+)) {
   const { t } = useTranslation("events")
-  const { data, isError } = useQuery(roomAssignmentsQueryOptions(eventId, termId))
+  const { data, isError, error, refetch } = useQuery(roomAssignmentsQueryOptions(eventId, termId))
+  const isStandalone = renderToolbar !== undefined
+  const rowLayout = isStandalone ? standaloneRowLayout : embeddedRowLayout
   const [filter, setFilter] = useState<(typeof filters)[number]>("all")
   const [isOpen, setIsOpen] = useState(false)
   const panelId = useId()
@@ -78,36 +103,45 @@ export function RoomWishesOverview({
   const allRows = statuses.flatMap((status) => byStatus[status])
 
   const rows = filter === "all" ? allRows : byStatus[filter]
+  const attentionCount = byStatus.unfulfilled.length + byStatus.impossible.length
+  const filterLabel = (value: (typeof filters)[number]) =>
+    t(isStandalone ? "roomWishes.standaloneFilterCount" : "roomWishes.filterCount", {
+      label: t(`roomWishes.${value}`),
+      count: value === "all" ? allRows.length : byStatus[value].length,
+    })
   const canOpen = Boolean(data) && !isError && allRows.length > 0
 
   const panel = (
     <Card className="gap-0 overflow-hidden p-0">
-      <div className="space-y-3 p-4">
-        <h3 className="text-xl font-semibold">{t("roomWishes.title")}</h3>
-        <div className="flex flex-wrap gap-2">
-          {filters.map((value) => (
-            <Button
-              key={value}
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                "border-border",
-                filter === value && "bg-accent text-accent-foreground",
-              )}
-            >
-              {t("roomWishes.filterCount", {
-                label: t(`roomWishes.${value}`),
-                count: value === "all" ? allRows.length : byStatus[value].length,
-              })}
-            </Button>
-          ))}
+      {isStandalone ? null : (
+        <div className="space-y-3 p-4">
+          <h3 className="text-xl font-semibold">{t("roomWishes.title")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {filters.map((value) => (
+              <Button
+                key={value}
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                className={cn(
+                  "border-border",
+                  filter === value && "bg-accent text-accent-foreground",
+                )}
+              >
+                {filterLabel(value)}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <div
-        className={cn("hidden bg-muted px-4 py-3 text-sm text-muted-foreground lg:grid", rowLayout)}
+        className={cn(
+          "hidden px-4 py-3 text-sm lg:grid",
+          isStandalone ? "font-medium" : "bg-muted text-muted-foreground",
+          rowLayout,
+        )}
       >
         <span>{t("roomWishes.participant")}</span>
         <span>{t("roomWishes.wish")}</span>
@@ -118,7 +152,9 @@ export function RoomWishesOverview({
         />
       </div>
       {rows.length === 0 ? (
-        <p className="border-t p-4 text-sm text-muted-foreground">{t("roomWishes.none")}</p>
+        <p className="border-t p-4 text-sm text-muted-foreground">
+          {t(isStandalone ? "roomWishes.noMatchingWishes" : "roomWishes.none")}
+        </p>
       ) : (
         <ul>
           {rows.map(({ participant, roomName, wish }) => (
@@ -130,16 +166,28 @@ export function RoomWishesOverview({
               )}
             >
               <div className="min-w-0 break-words">
-                <p className="font-medium lg:text-sm">{participantName(participant)}</p>
+                <p className={cn("font-medium lg:text-sm", isStandalone && "text-sm")}>
+                  {participantName(participant)}
+                </p>
                 {roomName && <p className="text-sm text-muted-foreground">{roomName}</p>}
               </div>
               <div className="col-span-2 row-start-2 min-w-0 text-sm break-words lg:col-span-1 lg:col-start-2 lg:row-start-1">
-                <span className="lg:hidden">{t("roomWishes.wishName", { name: wish.name })}</span>
+                <span className="lg:hidden">
+                  {t("roomWishes.wishName", { name: wish.name })}
+                  {isStandalone && wish.roomName ? ` · ${wish.roomName}` : null}
+                </span>
                 <span className="hidden lg:inline">{wish.name}</span>
-                {wish.roomName && <p className="text-muted-foreground">{wish.roomName}</p>}
+                {wish.roomName ? (
+                  <p className={cn("text-muted-foreground", isStandalone && "hidden lg:block")}>
+                    {wish.roomName}
+                  </p>
+                ) : null}
               </div>
               <div className="col-span-2 row-start-3 pt-1 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:pt-0">
-                <WishStatus status={wish.status} />
+                <WishStatus
+                  status={wish.status}
+                  isStandalone={isStandalone}
+                />
               </div>
               <Button
                 asChild
@@ -163,6 +211,48 @@ export function RoomWishesOverview({
       )}
     </Card>
   )
+  if (renderToolbar) {
+    return (
+      <>
+        {renderToolbar(attentionCount)}
+        {isError ? (
+          <ErrorState
+            title={t("roomWishes.loadFailed")}
+            error={error}
+            onRetry={() => {
+              void refetch()
+            }}
+          />
+        ) : !data ? (
+          <LoadingState />
+        ) : allRows.length === 0 ? (
+          <EmptyState title={t("roomWishes.emptyTitle")} />
+        ) : (
+          <>
+            <ViewToggleGroup
+              isGrid
+              aria-label={t("roomWishes.status")}
+              value={filter}
+              onValueChange={(next) => {
+                const selected = filters.find((value) => value === next)
+                if (selected) setFilter(selected)
+              }}
+            >
+              {filters.map((value) => (
+                <ViewToggleGroupItem
+                  key={value}
+                  value={value}
+                >
+                  {filterLabel(value)}
+                </ViewToggleGroupItem>
+              ))}
+            </ViewToggleGroup>
+            {panel}
+          </>
+        )}
+      </>
+    )
+  }
   return (
     <>
       {children(
@@ -181,7 +271,7 @@ export function RoomWishesOverview({
         >
           {data && !isError
             ? t("roomWishes.showUnfulfilled", {
-                count: byStatus.unfulfilled.length + byStatus.impossible.length,
+                count: attentionCount,
               })
             : t("roomWishes.showUnfulfilledWithoutCount")}
         </Button>,

@@ -354,6 +354,7 @@
     "viewNightly": "Po nocích",
     "viewOverview": "Pokoje",
     "viewRequests": "Individuální požadavky",
+    "viewWishes": "Přání",
     "views": "Pohled na ubytování"
   },
   "roomProposal": {
@@ -464,14 +465,18 @@
   },
   "roomWishes": {
     "all": "Vše",
+    "emptyTitle": "Účastníci zatím nemají přání spolubydlení.",
     "filterCount": "{{label}} · {{count}}",
     "fulfilled": "Splněno",
     "impossible": "Nelze splnit",
+    "loadFailed": "Přání spolubydlení se nepodařilo načíst",
+    "noMatchingWishes": "Tomuto filtru neodpovídají žádná přání.",
     "none": "Bez přání spolubydlení",
     "openApplication": "Otevřít přihlášku: {{name}}",
     "participant": "Účastník",
     "showUnfulfilled": "Nesplněná přání ({{count}})",
     "showUnfulfilledWithoutCount": "Nesplněná přání",
+    "standaloneFilterCount": "{{label}} ({{count}})",
     "status": "Stav",
     "title": "Přání spolubydlení",
     "unfulfilled": "Nesplněno",
