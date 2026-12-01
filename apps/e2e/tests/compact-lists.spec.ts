@@ -185,22 +185,26 @@ for (const viewport of [
         }),
       ).toBeOK()
 
+      const updatedList = await page.request.get(endpoint)
+      await expect(updatedList).toBeOK()
+      const updated = (await updatedList.json()) as {
+        terms: { transports: { id: string; name: string }[] }[]
+      }
+      const transportId = updated.terms[0]!.transports.find((item) => item.name === name)!.id
       await page.goto(`${eventPath}/transport`)
-      const trigger = page.getByRole("button", { name: new RegExp(`^${name}`) })
-      const row = page.getByRole("listitem").filter({ has: trigger })
-      const showParticipants = row.getByRole("link", {
-        name: `Show participants of transport ${name}`,
+      const row = page.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name, exact: true }),
       })
-      const edit = row.getByRole("button", { name: `Edit transport ${name}` })
-      await expectFitsViewport(page, row, trigger, edit)
-      await expect(trigger).toContainText(/08:00/)
-      await expect(row.getByText(departurePlace)).toBeHidden()
+      const trigger = row.getByRole("button", { name: `Participants: 0 · ${name}` })
+      const actions = row.getByRole("button", { name: `Actions for transport ${name}` })
+      await expectFitsViewport(page, row, trigger, actions, row.getByText(departurePlace))
+      await expect(row.locator("time")).toContainText(/08:00/)
       await disclose(trigger, touch)
-      await expectFitsViewport(page, row.getByText(departurePlace), showParticipants, edit)
+      await expect(row.getByText("Nobody has chosen this transport yet.")).toBeVisible()
+      if (touch) await actions.tap()
+      else await actions.press("Enter")
+      await expectFitsViewport(page, page.getByRole("menuitem", { name: "Edit", exact: true }))
 
-      const href = await showParticipants.getAttribute("href")
-      expect(href).toMatch(/\/transport\/[^/]+\/participants$/)
-      const transportId = href!.split("/").at(-2)!
       const baseURL = new URL(page.url()).origin
       const guest = await browser.newContext({ baseURL, locale: "en-GB" })
       try {
@@ -226,8 +230,17 @@ for (const viewport of [
       }
 
       await page.reload()
-      await expect(trigger).toContainText("1 participant")
-      await disclose(trigger, touch)
+      const participantCount = row.getByRole("button", { name: `Participants: 1 · ${name}` })
+      const participantLink = row.getByRole("link", { name: participant, exact: true })
+      await expect(participantLink).toBeHidden()
+      await disclose(participantCount, touch)
+      const showParticipants = row.getByRole("link", { name: "Show participants", exact: true })
+      await expectFitsViewport(page, participantLink, showParticipants)
+      await expect(participantLink).toHaveAttribute("href", /\/applications\/[^/]+$/)
+      await expect(showParticipants).toHaveAttribute(
+        "href",
+        `${eventPath}/transport/${transportId}/participants`,
+      )
       await showParticipants.click()
       const participantTrigger = page.getByRole("button", {
         name: new RegExp(`^${participant}.*${firstTermDates.source}`),

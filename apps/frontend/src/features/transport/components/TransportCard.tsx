@@ -65,7 +65,7 @@ export function TransportCard({
             ) : (
               <span
                 aria-hidden
-                className="grid size-12 shrink-0 place-items-center rounded-md border border-dashed bg-accent text-muted-foreground"
+                className="grid size-12 shrink-0 place-items-center rounded-md border border-dashed bg-action-subtle text-muted-foreground"
               >
                 —
               </span>
