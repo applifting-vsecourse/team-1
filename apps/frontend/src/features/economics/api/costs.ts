@@ -44,6 +44,14 @@ const overviewSchema = z.object({
       items: z.array(itemSchema),
     }),
   ),
+  result: z.object({
+    collected: z.number().int(),
+    costs: z.number().int(),
+    paid: z.number().int(),
+    remaining: z.number().int(),
+    balance: z.number().int(),
+    overpayments: z.number().int(),
+  }),
   total: z.object({
     plan: z.number().int(),
     paid: z.number().int(),

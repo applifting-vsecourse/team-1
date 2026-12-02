@@ -1,0 +1,50 @@
+import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import {
+  computeRefundableAmount,
+  computeTermDue,
+  computeTermPaid,
+} from "@/modules/applications/domain/pricing"
+import { CostAmounts, paidAmount } from "./cost-item"
+import { Expense } from "./expense"
+
+export type EventResultTerm = {
+  status: ApplicationTermStatus
+  priceCzk: number
+  payments: { amountCzk: number }[]
+}
+
+export type EventResult = {
+  collected: number
+  costs: number
+  paid: number
+  remaining: number
+  balance: number
+  overpayments: number
+}
+
+/** Actual receipts are capped separately for each application in a term (D-210). */
+export function eventResult(
+  terms: EventResultTerm[],
+  total: CostAmounts,
+  expenses: Expense[],
+): EventResult {
+  let collected = 0
+  let overpayments = 0
+  for (const term of terms) {
+    const due = computeTermDue(term)
+    const paid = computeTermPaid(term.payments)
+    collected += Math.max(0, Math.min(due, paid))
+    overpayments += computeRefundableAmount(due, paid)
+  }
+
+  const unassigned = paidAmount(expenses.filter(({ costItemId }) => costItemId === null))
+  const costs = total.forecast + unassigned
+  return {
+    collected,
+    costs,
+    paid: total.paid + unassigned,
+    remaining: total.forecast - total.paid,
+    balance: collected - costs,
+    overpayments,
+  }
+}

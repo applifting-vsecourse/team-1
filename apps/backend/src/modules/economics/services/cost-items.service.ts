@@ -3,8 +3,10 @@ import {
   CostItemInput,
   CostOverview,
   costOverview,
+  COUNTED_PARTICIPATION_STATUSES,
   hasExactTotals,
 } from "@/modules/economics/domain/cost-item"
+import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
@@ -22,15 +24,19 @@ export class CostItemsService {
     private readonly access: OrganizationAccessService,
   ) {}
 
-  async overview(user: Identity, eventId: string): Promise<CostOverview> {
+  async overview(user: Identity, eventId: string): Promise<CostOverview & { result: EventResult }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, participantCount, expenses] = await Promise.all([
+    const [categories, items, terms, expenses] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
-      this.items.countParticipations(eventId, organizationId),
+      this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
     ])
-    return costOverview(categories, items, participantCount, expenses)
+    const participantCount = terms.filter(({ status }) =>
+      COUNTED_PARTICIPATION_STATUSES.some((counted) => counted === status),
+    ).length
+    const overview = costOverview(categories, items, participantCount, expenses)
+    return { ...overview, result: eventResult(terms, overview.total, expenses) }
   }
 
   async create(
