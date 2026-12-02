@@ -46,7 +46,7 @@ export function EventResultPage({
           <Button
             variant="outline"
             size="xl"
-            className="px-5 max-md:w-full"
+            className="px-5"
             onClick={() => void query.refetch()}
           >
             {t("state.retry", { ns: "common" })}
@@ -60,7 +60,7 @@ export function EventResultPage({
             <EmptyState
               title={t("result.emptyTitle")}
               message={t("result.emptyMessage")}
-              className="mx-auto w-full max-w-90 px-4 py-8 md:px-0 md:py-22"
+              className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
               action={
                 <Button
                   size="lg"
@@ -78,11 +78,11 @@ export function EventResultPage({
           role="status"
           className="gap-4 p-6"
         >
-          <Skeleton className="h-6" />
-          <Skeleton className="h-4" />
-          <Skeleton className="h-4" />
-          <Skeleton className="h-6" />
-          <Skeleton className="h-4" />
+          <Skeleton className="h-6 bg-border" />
+          <Skeleton className="h-4 bg-border" />
+          <Skeleton className="h-3.5 bg-border" />
+          <Skeleton className="h-6 bg-border" />
+          <Skeleton className="h-3.5 bg-border" />
           <p className="text-sm text-muted-foreground">{t("loading")}</p>
         </Card>
       ) : null}
