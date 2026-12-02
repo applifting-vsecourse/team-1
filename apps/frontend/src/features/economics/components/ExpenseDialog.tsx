@@ -27,7 +27,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
@@ -181,14 +187,24 @@ export function ExpenseDialog({
               {itemOptions ? (
                 <div className="grid gap-2">
                   <Label htmlFor={itemFieldId}>{t("expense.itemLabel")}</Label>
-                  <Select value={itemId} onValueChange={setItemId} required>
-                    <SelectTrigger id={itemFieldId} className="w-full">
+                  <Select
+                    value={itemId}
+                    onValueChange={setItemId}
+                    required
+                  >
+                    <SelectTrigger
+                      id={itemFieldId}
+                      className="w-full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NO_ITEM}>{t("expense.noItem")}</SelectItem>
                       {itemOptions.map((option) => (
-                        <SelectItem key={option.id} value={option.id}>
+                        <SelectItem
+                          key={option.id}
+                          value={option.id}
+                        >
                           {option.name}
                         </SelectItem>
                       ))}

@@ -54,7 +54,12 @@ export class ExpensesService {
     return { id }
   }
 
-  async delete(user: Identity, eventId: string, costItemId: string | null, id: string): Promise<void> {
+  async delete(
+    user: Identity,
+    eventId: string,
+    costItemId: string | null,
+    id: string,
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     if (!(await this.expenses.delete(key))) throw this.forbidden()

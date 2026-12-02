@@ -439,9 +439,13 @@ describe("CostsPage · expenses of an item", () => {
   })
 })
 
-
 describe("CostsPage · unassigned expenses", () => {
-  const supplies = { id: "supplies", amount: 1_250, date: "2026-11-22", description: "First aid kit" }
+  const supplies = {
+    id: "supplies",
+    amount: 1_250,
+    date: "2026-11-22",
+    description: "First aid kit",
+  }
   const unassignedOverview = (expenses: Expense[] = []) => {
     const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
     return {
@@ -472,12 +476,21 @@ describe("CostsPage · unassigned expenses", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     })
-    expect(table.getByRole("button", { name: "Hide expenses: Expenses without a cost item" }))
-      .toHaveAttribute("aria-expanded", "true")
+    expect(
+      table.getByRole("button", { name: "Hide expenses: Expenses without a cost item" }),
+    ).toHaveAttribute("aria-expanded", "true")
     expect(table.getByText("First aid kit")).toBeInTheDocument()
-    expect(writes).toEqual([["POST", "expenses", {
-      amount: 1_250, date: todayIsoInAppZone(), description: "First aid kit",
-    }]])
+    expect(writes).toEqual([
+      [
+        "POST",
+        "expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: "First aid kit",
+        },
+      ],
+    ])
     expect(rows().at(-1)).toBe("TotalCZK 0CZK 1,250CZK 1,250")
   })
 
@@ -497,11 +510,20 @@ describe("CostsPage · unassigned expenses", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     })
-    expect(writes).toEqual([["POST", "cost-items/rent/expenses", {
-      amount: 1_250, date: todayIsoInAppZone(), description: null,
-    }]])
-    expect((await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }))
-      .toHaveAttribute("aria-expanded", "true")
+    expect(writes).toEqual([
+      [
+        "POST",
+        "cost-items/rent/expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: null,
+        },
+      ],
+    ])
+    expect(
+      (await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }),
+    ).toHaveAttribute("aria-expanded", "true")
   })
 
   it("edits and deletes an unassigned expense without offering a category", async () => {
@@ -516,7 +538,9 @@ describe("CostsPage · unassigned expenses", () => {
     })
     const user = userEvent.setup()
     const table = await findTable()
-    await user.click(table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }))
+    await user.click(
+      table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }),
+    )
     await user.click(table.getByRole("button", { name: "Edit expense: First aid kit" }))
     const edit = within(await screen.findByRole("dialog", { name: "Edit expense" }))
     expect(edit.queryByRole("combobox")).not.toBeInTheDocument()

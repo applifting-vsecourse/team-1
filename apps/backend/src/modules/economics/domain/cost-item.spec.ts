@@ -123,12 +123,10 @@ describe("cost overview", () => {
     const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
     const unassigned = { ...expense, id: "supplies", costItemId: null }
     const attached = { ...expense, id: "deposit", costItemId: "rent" }
-    const overview = costOverview(
-      [...categories, other],
-      [item("rent", "venue", 5000)],
-      0,
-      [unassigned, attached],
-    )
+    const overview = costOverview([...categories, other], [item("rent", "venue", 5000)], 0, [
+      unassigned,
+      attached,
+    ])
 
     expect(overview.unassignedExpenses).toEqual({
       categoryId: other.id,
@@ -136,7 +134,11 @@ describe("cost overview", () => {
       expenses: [unassigned],
     })
     expect(overview.total).toEqual({ plan: 5000, paid: 1250, forecast: 5000 })
-    expect(totalWithUnassignedExpenses(overview)).toEqual({ plan: 5000, paid: 2500, forecast: 6250 })
+    expect(totalWithUnassignedExpenses(overview)).toEqual({
+      plan: 5000,
+      paid: 2500,
+      forecast: 6250,
+    })
   })
 
   it("is empty without items", () => {

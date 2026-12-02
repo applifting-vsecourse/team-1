@@ -140,7 +140,9 @@ describe("CostsPage", () => {
       "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass("max-lg:flex-1")
+    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
+      "max-lg:flex-1",
+    )
   })
 
   it("speaks Czech with the copy of the design", async () => {
@@ -471,7 +473,7 @@ describe("CostsPage · changing an item", () => {
       itemCount: 1,
       categories: [filled.categories[0]],
       unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
-  total: { plan: 45_000, paid: 0, forecast: 45_000 },
+      total: { plan: 45_000, paid: 0, forecast: 45_000 },
     }
     const fetch = renderPage({
       overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
@@ -613,7 +615,7 @@ const calculated = (participantCount: number) => {
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", forecast: total, items }],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
-  total: { plan: total, paid: 0, forecast: total },
+    total: { plan: total, paid: 0, forecast: total },
   }
 }
 const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ")

@@ -106,25 +106,40 @@ export function CostsPage({ eventId }: { eventId: string }) {
           <ViewToggleGroupItem value="costs">{t("views.costs")}</ViewToggleGroupItem>
         </ViewToggleGroup>
         {hasFailed ? null : (
-          <div data-expense-actions className="contents">
+          <div
+            data-expense-actions
+            className="contents"
+          >
             <SectionActions
               secondary={
                 overview ? (
-                  <Button data-expense-toolbar variant="outline" size="lg" onClick={openExpense}>
+                  <Button
+                    data-expense-toolbar
+                    variant="outline"
+                    size="lg"
+                    onClick={openExpense}
+                  >
                     {t("expense.record")}
                   </Button>
                 ) : null
               }
               primary={
                 isEmpty ? null : (
-                  <Button data-cost-add size="lg" onClick={open}>
+                  <Button
+                    data-cost-add
+                    size="lg"
+                    onClick={open}
+                  >
                     {t("add")}
                   </Button>
                 )
               }
               menu={
                 overview ? (
-                  <DropdownMenuItem className={sectionMenuItemClassName} onSelect={openExpense}>
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={openExpense}
+                  >
                     {t("expense.record")}
                   </DropdownMenuItem>
                 ) : null

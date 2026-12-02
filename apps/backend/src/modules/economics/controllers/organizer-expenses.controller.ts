@@ -20,9 +20,6 @@ import {
 } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
-const ITEM_EXPENSES = "cost-items/:itemId/expenses"
-const EVENT_EXPENSES = "expenses"
-
 const INVALID_EXPENSE =
   "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_AMOUNT_TOO_HIGH, COST_EXPENSE_DATE_INVALID or VALIDATION_FAILED"
 
@@ -35,7 +32,7 @@ const INVALID_EXPENSE =
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 
-  @Post(ITEM_EXPENSES)
+  @Post("cost-items/:itemId/expenses")
   @ApiOperation({ summary: "Record an expense of a cost item (US-818)" })
   @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -48,7 +45,7 @@ export class OrganizerExpensesController {
     return this.expenses.create(user, eventId, itemId, body)
   }
 
-  @Put(`${ITEM_EXPENSES}/:expenseId`)
+  @Put("cost-items/:itemId/expenses/:expenseId")
   @ApiOperation({ summary: "Change a recorded expense (US-819)" })
   @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -62,7 +59,7 @@ export class OrganizerExpensesController {
     return this.expenses.update(user, eventId, itemId, expenseId, body)
   }
 
-  @Delete(`${ITEM_EXPENSES}/:expenseId`)
+  @Delete("cost-items/:itemId/expenses/:expenseId")
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a recorded expense for good (US-819)" })
   @ApiResponse({ status: 204 })
@@ -75,7 +72,7 @@ export class OrganizerExpensesController {
     return this.expenses.delete(user, eventId, itemId, expenseId)
   }
 
-  @Post(EVENT_EXPENSES)
+  @Post("expenses")
   @ApiOperation({ summary: "Record an expense without a cost item (US-820)" })
   @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -87,7 +84,7 @@ export class OrganizerExpensesController {
     return this.expenses.create(user, eventId, null, body)
   }
 
-  @Put(`${EVENT_EXPENSES}/:expenseId`)
+  @Put("expenses/:expenseId")
   @ApiOperation({ summary: "Change an expense without a cost item (US-820)" })
   @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -100,7 +97,7 @@ export class OrganizerExpensesController {
     return this.expenses.update(user, eventId, null, expenseId, body)
   }
 
-  @Delete(`${EVENT_EXPENSES}/:expenseId`)
+  @Delete("expenses/:expenseId")
   @HttpCode(204)
   @ApiOperation({ summary: "Delete an expense without a cost item for good (US-820)" })
   @ApiResponse({ status: 204 })

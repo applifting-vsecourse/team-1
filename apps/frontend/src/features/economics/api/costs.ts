@@ -117,8 +117,11 @@ const expensesPath = (eventId: string, itemId: string | null) => {
   return itemId === null ? `${event}/expenses` : `${event}/cost-items/${itemId}/expenses`
 }
 
-export const createExpense = async (eventId: string, itemId: string | null, expense: ExpenseInput) =>
-  recordedSchema.parse(await api.post(expensesPath(eventId, itemId), { json: expense }).json())
+export const createExpense = async (
+  eventId: string,
+  itemId: string | null,
+  expense: ExpenseInput,
+) => recordedSchema.parse(await api.post(expensesPath(eventId, itemId), { json: expense }).json())
 
 export const updateExpense = async (
   eventId: string,

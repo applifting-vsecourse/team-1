@@ -96,7 +96,10 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             <TableBody
               key={category.id}
               // The last row of the table leaves the line to the ink one above the total.
-              className={cn((hasUnassignedExpenses || index < categories.length - 1) && "[&_tr:last-child]:border-b")}
+              className={cn(
+                (hasUnassignedExpenses || index < categories.length - 1) &&
+                  "[&_tr:last-child]:border-b",
+              )}
             >
               <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
@@ -226,13 +229,20 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                         onOpenChange(UNASSIGNED_EXPENSES, !isUnassignedOpen)
                       }}
                     >
-                      <ChevronDown aria-hidden className={cn(isUnassignedOpen && "rotate-180")} />
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(isUnassignedOpen && "rotate-180")}
+                      />
                     </Button>
                   </div>
                 </TableCell>
               </TableRow>
               {isUnassignedOpen ? (
-                <ExpenseTableRows item={null} expenses={unassignedExpenses.expenses} actions={actions} />
+                <ExpenseTableRows
+                  item={null}
+                  expenses={unassignedExpenses.expenses}
+                  actions={actions}
+                />
               ) : null}
             </TableBody>
           ) : null}
@@ -301,7 +311,11 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <ExpenseCardRows item={null} expenses={unassignedExpenses.expenses} actions={actions} />
+              <ExpenseCardRows
+                item={null}
+                expenses={unassignedExpenses.expenses}
+                actions={actions}
+              />
             </CollapsibleContent>
           </Collapsible>
         ) : null}
