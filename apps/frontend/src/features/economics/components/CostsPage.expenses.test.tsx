@@ -165,6 +165,32 @@ describe("CostsPage · expenses of an item", () => {
     expect(dialog.getByText("receipt.png")).toBeVisible()
   })
 
+  it("can save a new expense without the rejected optional receipt", async () => {
+    const writes = renderPage(overview(), () =>
+      Promise.resolve(json({ id: "x", forecastChange: 0 })),
+    )
+    const { user, dialog } = await openRecord()
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    expect(dialog.getByRole("alert")).toBeVisible()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        [
+          "POST",
+          "cost-items/rent/expenses",
+          { amount: 120, date: todayIsoInAppZone(), description: null },
+        ],
+      ]),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Record expense" })).not.toBeInTheDocument(),
+    )
+  })
+
   it("saves removal of an existing receipt with the other expense fields", async () => {
     const expense = { ...deposit, receiptFileName: "receipt.png" }
     const writes = renderPage(overview(expense))

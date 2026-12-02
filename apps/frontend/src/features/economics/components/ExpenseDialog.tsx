@@ -101,7 +101,6 @@ export function ExpenseDialog({
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
-    if (receiptError) return
     let recorded
     try {
       recorded = await mutation.mutateAsync({
@@ -114,8 +113,11 @@ export function ExpenseDialog({
       })
     } catch (error) {
       const code = apiErrorCode(error)
-      if (code === "COST_RECEIPT_TOO_LARGE") setReceiptError("tooLarge")
-      if (code === "COST_RECEIPT_INVALID_TYPE") setReceiptError("invalidType")
+      if (code === "COST_RECEIPT_TOO_LARGE" || code === "COST_RECEIPT_INVALID_TYPE") {
+        // Keep the stored receipt, if any, after the server rejects the replacement.
+        setReceipt(undefined)
+        setReceiptError(code === "COST_RECEIPT_TOO_LARGE" ? "tooLarge" : "invalidType")
+      }
       return
     }
     if (!recorded) {

@@ -1,0 +1,48 @@
+import { MAX_RECEIPT_BYTES, receiptChange } from "./expense-receipt"
+
+describe("receiptChange", () => {
+  const png = {
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    mimetype: "image/png",
+    originalname: "receipt.png",
+  }
+
+  it("keeps the existing receipt when there is no change and removes it on request", () => {
+    expect(receiptChange(undefined, undefined)).toBeUndefined()
+    expect(receiptChange(undefined, true)).toBeNull()
+  })
+
+  it("uses the detected JPG type and decodes the uploaded filename", () => {
+    const buffer = Buffer.from([0xff, 0xd8, 0xff])
+    expect(
+      receiptChange(
+        {
+          buffer,
+          mimetype: "image/jpeg",
+          originalname: Buffer.from("../účtenka.jpg").toString("latin1"),
+        },
+        undefined,
+      ),
+    ).toEqual({
+      data: Uint8Array.from(buffer),
+      contentType: "image/jpeg",
+      fileName: "účtenka.jpg",
+    })
+  })
+
+  it("rejects a simultaneous upload and removal", () => {
+    expect(() => receiptChange(png, true)).toThrow("VALIDATION_FAILED")
+  })
+
+  it("rejects a claimed MIME type that does not match the data", () => {
+    expect(() => receiptChange({ ...png, mimetype: "image/jpeg" }, undefined)).toThrow(
+      "COST_RECEIPT_INVALID_TYPE",
+    )
+  })
+
+  it("rejects a file that exceeds 5 MiB", () => {
+    const buffer = Buffer.alloc(MAX_RECEIPT_BYTES + 1)
+    png.buffer.copy(buffer)
+    expect(() => receiptChange({ ...png, buffer }, undefined)).toThrow("COST_RECEIPT_TOO_LARGE")
+  })
+})
