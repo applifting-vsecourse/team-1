@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const applicationSchema = z.object({
@@ -33,7 +34,7 @@ const applicationSchema = z.object({
 export type ListedApplication = z.infer<typeof applicationSchema>
 export const applicationsQueryOptions = (eventId: string, filters: ApplicationsSearch) =>
   queryOptions({
-    queryKey: ["eventOverview", "applications", eventId, filters],
+    queryKey: overviewKeys.applications(eventId, filters),
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       const searchParams = new URLSearchParams()

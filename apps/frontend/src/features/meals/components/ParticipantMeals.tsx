@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { notify } from "@/lib/notify"
+import { eventKeys, participantKeys } from "@/lib/queryKeys"
 
 import { ownMealsQueryOptions, saveOwnMeals, type OwnMeals } from "@/features/meals/api/meals"
 
@@ -60,8 +61,8 @@ function MealsForm({
     onSuccess: async (saved) => {
       client.setQueryData(ownMealsQueryOptions(applicationId).queryKey, saved)
       // The overview of the application shows the meals step as done (US-149).
-      void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
-      void client.invalidateQueries({ queryKey: ["organizer", "events"] })
+      void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
+      void client.invalidateQueries({ queryKey: eventKeys.all() })
       notify.success(t("own.saved"))
       await onClose()
     },

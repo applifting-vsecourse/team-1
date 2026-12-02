@@ -24,6 +24,7 @@ import {
 import { apiErrorCode } from "@/lib/api-client"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -33,6 +34,7 @@ import {
   type Payment,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
@@ -86,8 +88,8 @@ export function PaymentCorrection({
       ),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["eventOverview"] }),
-        client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
       onSaved(parsed, termChoice === WHOLE_APPLICATION ? undefined : termChoice)
       onClose()

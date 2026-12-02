@@ -24,9 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termTitle } from "@/lib/term-label"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import {
   withdrawalPreviewQueryOptions,
@@ -78,12 +80,12 @@ export function OrganizerWithdrawal({
           })),
       ),
     // The waitlist may have changed since the preview (409): show the current substitute again.
-    onError: () => client.invalidateQueries({ queryKey: ["eventOverview", "withdrawalPreview"] }),
+    onError: () => client.invalidateQueries({ queryKey: overviewKeys.withdrawalPreviews() }),
     onSuccess: async () => {
       onClose()
       notify.success(t("withdrawal.done"))
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
 

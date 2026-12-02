@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const namedSchema = z.object({ applicationId: z.string(), name: z.string() })
 const previewSchema = z.object({
   selectedCount: z.number().int(),
@@ -30,7 +32,7 @@ export const bulkConfirmationPreviewQueryOptions = (
   applicationIds: string[],
 ) =>
   queryOptions({
-    queryKey: ["eventOverview", "bulkConfirmationPreview", eventId, termId, applicationIds],
+    queryKey: overviewKeys.bulkConfirmationPreview(eventId, termId, applicationIds),
     // A preview is a snapshot of the free beds: never reuse an old one.
     gcTime: 0,
     queryFn: async ({ signal }) =>

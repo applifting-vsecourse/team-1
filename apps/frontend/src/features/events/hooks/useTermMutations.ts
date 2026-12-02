@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { eventKeys } from "@/features/events/api/events"
+import { eventKeys } from "@/lib/queryKeys"
+
 import { cancelTerm, createTerm, updateTerm, type TermInput } from "@/features/events/api/terms"
 
 /** Terms change the event too (term count, dates, readiness of the link), so both refetch. */

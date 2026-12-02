@@ -32,7 +32,7 @@ export function DeleteBoardPostDialog({
   const mutation = useMutation({
     mutationFn: () => deletePost(eventId, post.id),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: boardKeys.all })
+      await client.invalidateQueries({ queryKey: boardKeys.all() })
       notify.success(t("deleteDialog.deleted"))
       onClose()
     },

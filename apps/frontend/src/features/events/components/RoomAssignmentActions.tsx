@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   assignRoom,
@@ -47,7 +48,7 @@ export function useRoomAssignmentActions(
 
   // An assignment can change the capacity (beds of an individual room count by occupancy, US-145),
   // so the rooms, the capacity and the occupancy of the event are stale as well.
-  const refresh = () => client.invalidateQueries({ queryKey: ["events", term.eventId] })
+  const refresh = () => client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
   const assign = useMutation({
     mutationFn: (input: { applicationTermId: string; roomId: string }) =>
       assignRoom(term.eventId, term.termId, input.applicationTermId, input.roomId),

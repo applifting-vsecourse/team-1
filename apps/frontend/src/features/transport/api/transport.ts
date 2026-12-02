@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 
 /** A ride with a place and time, or own transport: the participant gets there alone. */
 const kindSchema = z.enum(["SCHEDULED", "OWN"])
@@ -85,11 +86,13 @@ const ofApplication = (applicationId: string, writer: TransportRole = "participa
   `${writer}/applications/${encodeURIComponent(applicationId)}/transport`
 
 export const transportKeys = {
-  event: (eventId: string) => ["events", eventId, "transport"] as const,
+  event: (eventId: string) => [...eventKeys.detail(eventId), "transport"] as const,
   participants: (eventId: string, id: string) =>
-    ["events", eventId, "transport", id, "participants"] as const,
+    [...transportKeys.event(eventId), id, "participants"] as const,
+  stayChanges: (eventId: string, termId: string) =>
+    [...transportKeys.event(eventId), "stay-changes", termId] as const,
   application: (applicationId: string, writer: TransportRole = "participant") =>
-    ["applications", applicationId, "transport", writer] as const,
+    [...applicationKeys.detail(applicationId), "transport", writer] as const,
 }
 
 export const eventTransportQueryOptions = (eventId: string) =>
@@ -100,7 +103,7 @@ export const eventTransportQueryOptions = (eventId: string) =>
 
 export const stayChangesQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: [...transportKeys.event(eventId), "stay-changes", termId],
+    queryKey: transportKeys.stayChanges(eventId, termId),
     queryFn: async ({ signal }) =>
       stayChangeSchema
         .array()

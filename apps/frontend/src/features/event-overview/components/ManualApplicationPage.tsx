@@ -31,6 +31,7 @@ import { focusFirstInvalidField } from "@/lib/focus-first-invalid"
 import { formatCzk } from "@/lib/money"
 import { isValidPhone, MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
+import { eventKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
 import {
@@ -38,6 +39,7 @@ import {
   type ManualApplicationInput,
 } from "@/features/event-overview/api/manualApplication"
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 
 /** Longest note about the individual accommodation (the server holds the same limit). */
@@ -132,8 +134,8 @@ export function ManualApplicationPage({
     onSuccess: (saved, input) => {
       setCreated({ id: saved.applicationId, name: `${input.firstName} ${input.lastName}` })
       setStep("CREATED")
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
-      void client.invalidateQueries({ queryKey: ["events", eventId] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
+      void client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
     },
     onError: (error) => {
       if ((error as { code?: string }).code === "CAPACITY_EXCEEDED") {

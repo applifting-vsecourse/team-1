@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+
 const entrySchema = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -36,7 +38,7 @@ export type EditApplicationInput = Pick<
 
 export const applicationEditQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", id, "edit"],
+    queryKey: participantApplicationKeys.edit(id),
     queryFn: async (): Promise<EditableApplication> =>
       editableApplicationSchema.parse(
         await api.get(`participant/applications/${encodeURIComponent(id)}/edit`).json(),

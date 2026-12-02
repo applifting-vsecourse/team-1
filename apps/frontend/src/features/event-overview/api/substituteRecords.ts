@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const personSchema = z.object({
   applicationId: z.string(),
   name: z.string(),
@@ -27,7 +29,7 @@ export type SubstituteRecord = z.infer<typeof substituteRecordSchema>
 
 export const substituteHistoryQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "substituteHistory", eventId, termId],
+    queryKey: overviewKeys.substituteHistory(eventId, termId),
     queryFn: async () =>
       z
         .array(substituteRecordSchema)

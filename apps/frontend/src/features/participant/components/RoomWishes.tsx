@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { notify } from "@/lib/notify"
+import { applicationsKeyOf } from "@/lib/queryKeys"
 import { termLine } from "@/lib/term-label"
 
 import {
@@ -96,7 +97,7 @@ function RoomWishesCard({
   const mutation = useMutation({
     mutationFn: (next: string[]) => saveRoomWishes(applicationId, term.termId, next, false, writer),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: [writer, "applications"] })
+      await client.invalidateQueries({ queryKey: applicationsKeyOf(writer) })
       setIsConfirmingDelete(false)
       onStopEditing()
     },
@@ -267,7 +268,7 @@ function DeclineWishes({
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => saveRoomWishes(applicationId, termId, [], true, writer),
-    onSuccess: () => client.invalidateQueries({ queryKey: [writer, "applications"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: applicationsKeyOf(writer) }),
     onError: () => notify.error(t("detail.steps.wishesSaveFailed")),
   })
   return (

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 export const paymentApplicationSchema = z.object({
   id: z.string(),
   eventId: z.string(),
@@ -93,7 +95,7 @@ export const correctionPreviewQueryOptions = (
   termId?: string,
 ) =>
   queryOptions({
-    queryKey: ["eventOverview", "correctionPreview", applicationId, receiptId, amountCzk, termId],
+    queryKey: overviewKeys.correctionPreview(applicationId, receiptId, amountCzk, termId),
     retry: false,
     queryFn: async ({ signal }) =>
       correctionPreviewSchema.parse(
@@ -108,7 +110,7 @@ export const correctionPreviewQueryOptions = (
 
 export const paymentQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "payments", id],
+    queryKey: overviewKeys.paymentsOf(id),
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
   })
 

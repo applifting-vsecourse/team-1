@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { accountKeys } from "@/features/auth/api/queryKeys"
+
 const statusSchema = z.object({ enabled: z.boolean() })
 
 /**
@@ -11,7 +13,7 @@ const statusSchema = z.object({ enabled: z.boolean() })
  */
 export const emailVerificationBypassQueryOptions = () =>
   queryOptions({
-    queryKey: ["auth", "email-verification-bypass"],
+    queryKey: accountKeys.emailVerificationBypass(),
     queryFn: async () => {
       const parsed = statusSchema.safeParse(
         await api.get("email-verification-bypass/status").json(),

@@ -7,10 +7,10 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   evaluationModeSchema,
-  eventKeys,
   setEvaluationMode,
   type EvaluationMode,
 } from "@/features/events/api/events"

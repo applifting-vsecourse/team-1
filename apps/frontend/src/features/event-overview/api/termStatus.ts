@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { substituteRecordSchema } from "@/features/event-overview/api/substituteRecords"
 
 const statusSchema = z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"])
@@ -50,7 +51,7 @@ const path = (applicationId: string) =>
 
 export const termStatusesQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "termStatuses", applicationId],
+    queryKey: overviewKeys.termStatuses(applicationId),
     queryFn: async () => z.array(termStatusSchema).parse(await api.get(path(applicationId)).json()),
   })
 

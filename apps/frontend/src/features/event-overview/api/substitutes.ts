@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const substituteSchema = z.object({
   applicationId: z.string(),
   number: z.number().int(),
@@ -36,7 +38,7 @@ const path = (eventId: string, termId: string) =>
 
 export const substitutesQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "substitutes", eventId, termId],
+    queryKey: overviewKeys.substitutes(eventId, termId),
     queryFn: async () => listSchema.parse(await api.get(path(eventId, termId)).json()),
   })
 
@@ -72,7 +74,7 @@ export type SubstituteProposal = z.infer<typeof proposalSchema>
  */
 export const substituteProposalsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "substituteProposals", eventId],
+    queryKey: overviewKeys.substituteProposals(eventId),
     queryFn: async () =>
       z
         .array(proposalSchema)

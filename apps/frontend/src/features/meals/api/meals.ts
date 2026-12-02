@@ -2,6 +2,18 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventKeys, participantKeys } from "@/lib/queryKeys"
+
+export const mealKeys = {
+  own: (applicationId: string) => [...participantKeys.application(applicationId), "meals"] as const,
+  event: (eventId: string) => [...eventKeys.detail(eventId), "meals"] as const,
+  options: (eventId: string) => [...mealKeys.event(eventId), "options"] as const,
+  summary: (eventId: string) => [...mealKeys.event(eventId), "summary"] as const,
+  application: (eventId: string, applicationId: string) =>
+    [...mealKeys.event(eventId), "application", applicationId] as const,
+  roster: (eventId: string, termId: string) =>
+    [...mealKeys.event(eventId), "roster", termId] as const,
+}
 
 const optionSchema = z.object({ id: z.string(), name: z.string() })
 export type MealOption = z.infer<typeof optionSchema>
@@ -74,7 +86,7 @@ const eventPath = (eventId: string) => `organizer/events/${encodeURIComponent(ev
 /** `GET /api/participant/applications/:id/meals` — offered restrictions and the ticked ones (US-64). */
 export const ownMealsQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", applicationId, "meals"],
+    queryKey: mealKeys.own(applicationId),
     queryFn: async (): Promise<OwnMeals> =>
       ownMealsSchema.parse(await api.get(ownPath(applicationId)).json()),
   })
@@ -95,7 +107,7 @@ export async function saveOwnMeals(
 /** `GET /api/organizer/events/:id/meals/options` — the restrictions the event offers. */
 export const mealOptionsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["organizer", "events", eventId, "meals", "options"],
+    queryKey: mealKeys.options(eventId),
     queryFn: async (): Promise<MealOption[]> =>
       optionsSchema.parse(await api.get(`${eventPath(eventId)}/options`).json()),
   })
@@ -113,7 +125,7 @@ export async function saveMealOptions(
 /** `GET /api/organizer/events/:id/meals/summary` — counts and allergies per active term. */
 export const kitchenSummaryQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["organizer", "events", eventId, "meals", "summary"],
+    queryKey: mealKeys.summary(eventId),
     queryFn: async (): Promise<KitchenTerm[]> =>
       kitchenSummarySchema.parse(await api.get(`${eventPath(eventId)}/summary`).json()),
   })
@@ -127,14 +139,14 @@ const applicationPath = (eventId: string, id: string) =>
 
 export const organizerMealsQueryOptions = (eventId: string, id: string) =>
   queryOptions({
-    queryKey: ["organizer", "events", eventId, "meals", "application", id],
+    queryKey: mealKeys.application(eventId, id),
     queryFn: async () =>
       organizerMealsSchema.parse(await api.get(applicationPath(eventId, id)).json()),
   })
 
 export const mealRosterQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["organizer", "events", eventId, "meals", "roster", termId],
+    queryKey: mealKeys.roster(eventId, termId),
     queryFn: async () =>
       z
         .array(organizerMealsSchema)

@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
-import { eventKeys } from "@/features/events/api/events"
 import { EventSettings } from "@/features/events/components/EventSettings"
 
 // Radix's radio group measures things jsdom doesn't have.

@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { Language } from "@/i18n"
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 
@@ -77,20 +78,24 @@ export type Expense = z.infer<typeof expenseSchema>
 export type ExpenseInput = Omit<Expense, "id">
 
 export const costKeys = {
-  items: (eventId: string) => ["events", eventId, "cost-items"] as const,
+  items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
+  overview: (eventId: string, language: Language) =>
+    [...costKeys.items(eventId), language] as const,
+  categories: (eventId: string, language: Language) =>
+    [...eventKeys.detail(eventId), "cost-categories", language] as const,
 }
 
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
 export const costOverviewQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: [...costKeys.items(eventId), language],
+    queryKey: costKeys.overview(eventId, language),
     queryFn: async () =>
       overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
   })
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: ["events", eventId, "cost-categories", language],
+    queryKey: costKeys.categories(eventId, language),
     queryFn: async () =>
       categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
   })

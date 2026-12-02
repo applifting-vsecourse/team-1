@@ -27,6 +27,7 @@ import {
   saveApplicationDetails,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 /** Longest note about the individual accommodation (the server holds the same limit). */
 const MAX_ACCOMMODATION_NOTE_LENGTH = 2000
@@ -87,7 +88,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
         accommodationRequest: hasAccommodation ? note.trim() || null : null,
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       notify.success(t("editDetails.saved"))
       onClose()
     },

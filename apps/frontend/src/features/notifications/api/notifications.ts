@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { notificationKeys } from "@/lib/queryKeys"
 
 /** What happened; the copy is composed from `kind` and `params` at display time, never stored. */
 export const NOTIFICATION_KINDS = [
@@ -61,12 +62,6 @@ const notificationSchema = z.object({
 export type AppNotification = z.infer<typeof notificationSchema>
 
 const unreadCountSchema = z.object({ count: z.number().int().nonnegative() })
-
-export const notificationKeys = {
-  all: ["notifications"] as const,
-  list: () => [...notificationKeys.all, "list"] as const,
-  unreadCount: () => [...notificationKeys.all, "unread-count"] as const,
-}
 
 /** `GET /api/notifications` — the signed-in user's notifications, newest first (US-118). */
 export const notificationsQueryOptions = () =>

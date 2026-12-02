@@ -14,6 +14,7 @@ import {
   markNotificationRead,
   participantNotificationsQueryOptions,
 } from "@/features/participant/api/notifications"
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 
 // Figma (Design system v2): US-114 Detail přihlášky · Žádost čeká / Změna schválená / Žádost zamítnutá, notification trigger · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15928-9331
 export function ChangeRequestNotifications({
@@ -27,7 +28,9 @@ export function ChangeRequestNotifications({
   const mutation = useMutation({
     mutationFn: markNotificationRead,
     onSuccess: () =>
-      void client.invalidateQueries({ queryKey: ["participant", "change-request-notifications"] }),
+      void client.invalidateQueries({
+        queryKey: participantApplicationKeys.changeRequestNotifications(),
+      }),
   })
   const unread = query.data?.filter((item) => !item.readAt).length ?? 0
   if (children) {

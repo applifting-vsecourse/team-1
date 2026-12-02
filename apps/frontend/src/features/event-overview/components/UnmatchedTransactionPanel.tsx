@@ -20,9 +20,9 @@ import { termTitle } from "@/lib/term-label"
 import {
   applicationCandidatesQueryOptions,
   matchTransaction,
-  unmatchedTransactionsKey,
   type UnmatchedTransaction,
 } from "@/features/event-overview/api/bankStatements"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { preselectedTermId } from "@/features/event-overview/lib/assignment"
 
 const SEARCH_DELAY_MS = 250
@@ -105,7 +105,7 @@ export function UnmatchedTransactionPanel({
     // The row and its preview are out of date: load them again, the panel stays open.
     onError: async (error) => {
       if ((error as { code?: string }).code === "BANK_TRANSACTION_CHANGED") {
-        await queryClient.invalidateQueries({ queryKey: ["eventOverview"] })
+        await queryClient.invalidateQueries({ queryKey: overviewKeys.all() })
       }
     },
     onSuccess: async (_result, sent) => {
@@ -114,8 +114,8 @@ export function UnmatchedTransactionPanel({
         `${sent.candidate.firstName} ${sent.candidate.lastName} · ${termTitle(sent.term)}`,
       )
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: unmatchedTransactionsKey(eventId) }),
-        queryClient.invalidateQueries({ queryKey: ["eventOverview"] }),
+        queryClient.invalidateQueries({ queryKey: overviewKeys.unmatchedTransactions(eventId) }),
+        queryClient.invalidateQueries({ queryKey: overviewKeys.all() }),
       ])
       onClose()
     },
@@ -163,7 +163,7 @@ export function UnmatchedTransactionPanel({
         <ErrorState
           title={t("bankStatement.unmatchedList.previewOutdated")}
           error={new Error(t("bankStatement.unmatchedList.previewOutdatedHint"))}
-          onRetry={() => void queryClient.invalidateQueries({ queryKey: ["eventOverview"] })}
+          onRetry={() => void queryClient.invalidateQueries({ queryKey: overviewKeys.all() })}
         />
       ) : found.length === 0 ? (
         <p className="text-muted-foreground">{t("bankStatement.unmatchedList.noResults")}</p>

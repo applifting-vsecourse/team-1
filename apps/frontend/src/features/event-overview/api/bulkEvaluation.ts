@@ -4,6 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api-client"
 
 import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const genderCountsSchema = z.object({ FEMALE: z.number().int(), MALE: z.number().int() })
 const breakdownSchema = z.object({ total: z.number().int(), byGender: genderCountsSchema })
@@ -38,7 +39,7 @@ export const bulkEvaluationPreviewQueryOptions = (
   applicationIds: string[],
 ) =>
   queryOptions({
-    queryKey: ["eventOverview", "bulkEvaluationPreview", eventId, termId, applicationIds],
+    queryKey: overviewKeys.bulkEvaluationPreview(eventId, termId, applicationIds),
     // A preview is a snapshot of the free beds: never reuse an old one.
     gcTime: 0,
     queryFn: async ({ signal }) =>

@@ -50,12 +50,12 @@ export type Event = z.infer<typeof eventSchema>
 // features/events/api/eventsQueryOptions.ts
 export const eventsQueryOptions = () =>
   queryOptions({
-    queryKey: eventKeys.lists(),
+    queryKey: eventKeys.all(), // klíč z továrny, nikdy ručně psané pole
     queryFn: async () => z.array(eventSchema).parse(await api.get("organizer/events").json()),
   })
 ```
 
-Po mutaci invaliduj dotčené query (`queryClient.invalidateQueries`). Ruční tlačítko „Obnovit“ patří jen do chybového stavu.
+Po mutaci invaliduj dotčené query (`queryClient.invalidateQueries`) klíčem z továrny. Každá feature má továrnu klíčů ve svém `api/`; kořeny, které čte nebo invaliduje víc features (`eventKeys`, `participantKeys`, `organizerKeys`, `eventOverviewKeys`, `notificationKeys`…), jsou v `src/lib/queryKeys.ts`. Všechno k jedné akci organizátora leží pod `eventKeys.detail(eventId)`. Pravidla: [`.claude/rules/frontend.md`](../../.claude/rules/frontend.md#query-keys). Ruční tlačítko „Obnovit“ patří jen do chybového stavu.
 
 ## Příkazy
 

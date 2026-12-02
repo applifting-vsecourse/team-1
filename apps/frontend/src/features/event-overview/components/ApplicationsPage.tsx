@@ -44,6 +44,7 @@ import {
 import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
 import { ApplicationViews } from "@/features/event-overview/components/ApplicationViews"
 import { BulkConfirmDialog } from "@/features/event-overview/components/BulkConfirmDialog"
@@ -135,7 +136,7 @@ export function ApplicationsPage({
     setDialog(null)
     setSelectedIds(new Set())
     notify.success(title, description)
-    void client.invalidateQueries({ queryKey: ["eventOverview"] })
+    void client.invalidateQueries({ queryKey: overviewKeys.all() })
     // Back to the list of all applications, where the new statuses show.
     const next = { ...filters }
     delete next.status

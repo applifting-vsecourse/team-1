@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 
 import { simulatePayment } from "@/features/participant/api/applications"
 
@@ -32,7 +33,7 @@ export function SimulatePaymentButton({
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => simulatePayment(applicationId, termId),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: participantKeys.applications() }),
   })
 
   return (

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 const genderSchema = z.enum(["FEMALE", "MALE"])
 const roomWishSchema = z.object({
   name: z.string(),
@@ -101,12 +103,9 @@ export type RoomAssignments = z.infer<typeof roomAssignmentsSchema>
 const base = (eventId: string, termId: string) =>
   `organizer/events/${encodeURIComponent(eventId)}/terms/${encodeURIComponent(termId)}/room-assignments`
 
-export const roomAssignmentsKey = (eventId: string, termId: string) =>
-  ["events", eventId, "room-assignments", termId] as const
-
 export const roomAssignmentsQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: roomAssignmentsKey(eventId, termId),
+    queryKey: organizerEventKeys.roomAssignments(eventId, termId),
     queryFn: async () => roomAssignmentsSchema.parse(await api.get(base(eventId, termId)).json()),
   })
 

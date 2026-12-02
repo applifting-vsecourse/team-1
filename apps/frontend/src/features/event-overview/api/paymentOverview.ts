@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const debtByReminderSchema = z.object({
   ALL: z.number().int(),
   SENT: z.number().int(),
@@ -49,7 +51,7 @@ export type PaymentOverviewEntry = z.infer<typeof paymentOverviewSchema>["entrie
 
 export const paymentOverviewQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "payments", eventId],
+    queryKey: overviewKeys.paymentsOf(eventId),
     queryFn: async ({ signal }) =>
       paymentOverviewSchema.parse(
         await api

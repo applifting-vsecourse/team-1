@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const figuresSchema = z.object({
   capacity: z.number().int(),
   confirmed: z.number().int(),
@@ -30,7 +32,7 @@ export type EventOccupancy = z.infer<typeof occupancySchema>
 
 export const occupancyQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "occupancy"],
+    queryKey: overviewKeys.occupancy(eventId),
     queryFn: async () =>
       occupancySchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}/occupancy`).json(),

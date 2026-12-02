@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { accountKeys } from "@/features/auth/api/queryKeys"
+
 const organizationSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -19,13 +21,13 @@ const myOrganizationsSchema = z.object({
 
 export const myOnboardingOrganizationsQueryOptions = () =>
   queryOptions({
-    queryKey: ["organizer", "onboarding", "organizations"],
+    queryKey: accountKeys.onboardingOrganizations(),
     queryFn: async () => myOrganizationsSchema.parse(await api.get("me").json()).organizations,
   })
 
 export const organizationProfileQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ["organizer", "onboarding", "organization", id],
+    queryKey: accountKeys.onboardingOrganization(id),
     queryFn: async (): Promise<OrganizationProfile> =>
       organizationSchema.parse(await api.get(`organizer/organizations/${id}`).json()),
   })

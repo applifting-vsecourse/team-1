@@ -2,6 +2,9 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { participantKeys } from "@/lib/queryKeys"
+
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 
 const termSchema = z.object({
   termId: z.string(),
@@ -130,7 +133,7 @@ export type PaymentStatus = MyApplication["paymentStatus"]
 /** `GET /api/participant/applications` — every application of the signed-in account (US-54). */
 export const myApplicationsQueryOptions = () =>
   queryOptions({
-    queryKey: ["participant", "applications"],
+    queryKey: participantKeys.applications(),
     queryFn: async (): Promise<MyApplication[]> =>
       z.array(myApplicationSchema).parse(await api.get("participant/applications").json()),
   })
@@ -138,7 +141,7 @@ export const myApplicationsQueryOptions = () =>
 /** `GET /api/participant/applications/:id`. */
 export const myApplicationQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", id],
+    queryKey: participantKeys.application(id),
     queryFn: async (): Promise<MyApplication> =>
       myApplicationSchema.parse(
         await api.get(`participant/applications/${encodeURIComponent(id)}`).json(),
@@ -174,7 +177,7 @@ const changeOptionsSchema = z.object({
 
 export const participantChangeOptionsQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", id, "change-options"],
+    queryKey: participantApplicationKeys.changeOptions(id),
     queryFn: async () =>
       changeOptionsSchema.parse(
         await api.get(`participant/applications/${encodeURIComponent(id)}/change-options`).json(),

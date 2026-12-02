@@ -7,6 +7,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   proposeRooms,
@@ -84,7 +85,7 @@ export function RoomProposal({
       } catch {
         return
       }
-      await client.invalidateQueries({ queryKey: ["events", term.eventId] })
+      await client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
       notify.success(
         t("roomProposal.savedTitle"),
         [

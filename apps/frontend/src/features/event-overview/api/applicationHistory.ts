@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const statusSchema = z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"])
 const base = { id: z.string(), at: z.string(), author: z.string().nullable() }
 
@@ -66,7 +68,7 @@ export type HistoryEntry = z.infer<typeof historyEntrySchema>
 
 export const applicationHistoryQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "applicationHistory", applicationId],
+    queryKey: overviewKeys.applicationHistory(applicationId),
     queryFn: async () =>
       z
         .array(historyEntrySchema)

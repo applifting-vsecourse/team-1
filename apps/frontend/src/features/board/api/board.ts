@@ -53,11 +53,11 @@ export type OrganizerPost = z.infer<typeof organizerPostSchema>
 export type PostInput = { title: string; body: string; termIds: string[] }
 
 export const boardKeys = {
-  all: ["board"] as const,
-  list: () => [...boardKeys.all, "list"] as const,
-  post: (id: string) => [...boardKeys.all, "post", id] as const,
-  summary: () => [...boardKeys.all, "summary"] as const,
-  event: (eventId: string) => [...boardKeys.all, "events", eventId] as const,
+  all: () => ["board"] as const,
+  list: () => [...boardKeys.all(), "list"] as const,
+  post: (id: string) => [...boardKeys.all(), "post", id] as const,
+  summary: () => [...boardKeys.all(), "summary"] as const,
+  event: (eventId: string) => [...boardKeys.all(), "events", eventId] as const,
   eventTerms: (eventId: string) => [...boardKeys.event(eventId), "terms"] as const,
   eventPost: (eventId: string, id: string) => [...boardKeys.event(eventId), "post", id] as const,
 }

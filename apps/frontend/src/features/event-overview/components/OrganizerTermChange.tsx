@@ -26,10 +26,12 @@ import {
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   changeTerms,
   termChangeOptionsQueryOptions,
@@ -98,8 +100,8 @@ export function OrganizerTermChange({
       close()
       setNextId("")
       notify.success(t("termChange.done.title"), t("termChange.done.description"))
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
     onError: (error) => {
       if (apiErrorCode(error) === "CAPACITY_EXCEEDED") setIsFullStep(true)

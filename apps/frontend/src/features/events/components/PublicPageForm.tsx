@@ -24,12 +24,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 import { termName } from "@/lib/term-label"
 
 import {
   deleteEventPhoto,
   EVENT_PHOTO,
-  eventKeys,
   eventPhotoQueryOptions,
   savePublicPage,
   uploadEventPhoto,
