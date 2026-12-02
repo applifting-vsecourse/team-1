@@ -63,7 +63,7 @@ export function ExpenseReceiptDialog({
             fileName={fileName}
           />
           <p className="text-sm text-muted-foreground">{fileName}</p>
-          <DialogFooter>
+          <DialogFooter className="sm:*:flex-none">
             <DialogClose asChild>
               <Button
                 variant="outline"
