@@ -253,4 +253,28 @@ describe("organizer changes the terms of an application (integration)", () => {
       await prisma.applicationTerm.count({ where: { termId: fullId, status: "CONFIRMED" } }),
     ).toBe(2)
   })
+
+  it("does not put the application back into a cancelled term that ended yesterday (D-137)", async () => {
+    const original = await prisma.term.findUniqueOrThrow({ where: { id: firstId } })
+    const yesterday = new Date(todayInPrague(new Date()).getTime() - 86_400_000)
+    try {
+      await prisma.term.update({
+        where: { id: firstId },
+        data: { startsOn: yesterday, endsOn: yesterday },
+      })
+      const response = await change([fullId, firstId])
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: "TERM_ENDED" })
+      expect(
+        await prisma.applicationTerm.findFirstOrThrow({
+          where: { applicationId, termId: firstId },
+        }),
+      ).toMatchObject({ status: "CANCELLED" })
+    } finally {
+      await prisma.term.update({
+        where: { id: firstId },
+        data: { startsOn: original.startsOn, endsOn: original.endsOn },
+      })
+    }
+  })
 })

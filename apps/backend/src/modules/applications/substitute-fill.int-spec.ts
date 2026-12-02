@@ -362,6 +362,67 @@ describe("filling a freed bed with a substitute (integration)", () => {
       expect(allEmailsTo(waiting[0].email).length).toBeLessThanOrEqual(1)
     })
 
+    it("fills the freed bed before a submission waiting for the event lock can take it (D-108)", async () => {
+      const event = await createEvent("AUTOMATIC")
+      const confirmed = await addApplication(event, "MALE", 0, "CONFIRMED")
+      const substitute = await addApplication(event, "MALE", 1, "WAITLISTED")
+      const { publicToken } = await prisma.event.findUniqueOrThrow({
+        where: { id: event.eventId },
+      })
+      const newcomerEmail = `us31-newcomer-${randomUUID()}@example.com`
+      const waitingForEventLock = async (count: number): Promise<void> => {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+            AND query LIKE '%FROM event WHERE id = %FOR UPDATE%'`
+          if (waiting >= count) return
+          await new Promise((resolve) => setTimeout(resolve, 25))
+        }
+        throw new Error(`Fewer than ${count} requests are waiting for the event lock`)
+      }
+      let cancellation: Promise<Response> | undefined
+      let submission: Promise<Response> | undefined
+
+      // Holding the event lock queues the cancellation first and a new submission right behind
+      // it; the submission gets the lock the moment the cancellation commits.
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM event WHERE id = ${event.eventId} FOR UPDATE`
+          cancellation = cancel(confirmed.id, event.termId)
+          await waitingForEventLock(1)
+          submission = fetch(api(`/public/events/${publicToken}/applications`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: newcomerEmail,
+              consent: true,
+              participants: [
+                {
+                  firstName: "New",
+                  lastName: "Comer",
+                  birthDate: "2012-04-01",
+                  gender: "MALE",
+                  termIds: [event.termId],
+                },
+              ],
+            }),
+          })
+          await waitingForEventLock(2)
+        },
+        { timeout: 20_000 },
+      )
+
+      expect((await cancellation!).status).toBe(204)
+      expect((await submission!).status).toBe(201)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+      const newcomer = await prisma.applicationTerm.findFirstOrThrow({
+        where: { termId: event.termId, application: { email: newcomerEmail } },
+      })
+      expect(newcomer.status).toBe("WAITLISTED")
+      expect(await latestEmailTo(substitute.email)).toBeDefined()
+    })
+
     it("never exceeds the capacity when the organizer confirms by hand while the system fills", async () => {
       const event = await createEvent("AUTOMATIC", [{ gender: "MALE", capacity: 2 }])
       const a = await addApplication(event, "MALE", 0, "CONFIRMED")

@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import { RoomCapacity } from "@/modules/applications/domain/capacity"
 import { WaitlistCandidate } from "@/modules/applications/domain/waitlist"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
@@ -59,17 +60,26 @@ export class SubstitutesRepository {
     return states.filter((state): state is SubstituteTermState => state !== null)
   }
 
-  /** The same for the system, which knows the term only (US-31). Null when there is none. */
-  findTermStateById(termId: string): Promise<SubstituteTermState | null> {
-    return this.readTermState({ id: termId })
+  /**
+   * The same for the system, which knows the term only (US-31). Null when there is none. `db` is
+   * the transaction that has just freed a bed, so the state includes that change (D-108).
+   */
+  findTermStateById(
+    termId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<SubstituteTermState | null> {
+    return this.readTermState({ id: termId }, db)
   }
 
-  private async readTermState(where: {
-    id: string
-    eventId?: string
-    organizationId?: string
-  }): Promise<SubstituteTermState | null> {
-    const term = await this.prisma.term.findFirst({
+  private async readTermState(
+    where: {
+      id: string
+      eventId?: string
+      organizationId?: string
+    },
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<SubstituteTermState | null> {
+    const term = await db.term.findFirst({
       where,
       select: {
         eventId: true,
@@ -86,15 +96,15 @@ export class SubstitutesRepository {
     const { organizationId, eventId } = term
     const termId = where.id
     const [rooms, confirmed, waiting] = await Promise.all([
-      this.prisma.room.findMany({
+      db.room.findMany({
         where: { termId },
         select: ROOM_CAPACITY_SELECT,
       }),
-      this.prisma.applicationTerm.findMany({
+      db.applicationTerm.findMany({
         where: { organizationId, termId, status: "CONFIRMED" },
         select: { application: { select: { gender: true } } },
       }),
-      this.prisma.applicationTerm.findMany({
+      db.applicationTerm.findMany({
         where: { organizationId, termId, status: "WAITLISTED", application: { eventId } },
         select: {
           priceCzk: true,

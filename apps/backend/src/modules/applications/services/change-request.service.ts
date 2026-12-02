@@ -76,11 +76,12 @@ export class ChangeRequestService {
       request.applicationId,
       request.requestedTermIds,
       { id: request.id, reviewerId: user.id },
+      // The approved change may give up a confirmed bed, filled in its transaction (US-31, D-108).
+      (beds, within) => this.statuses.fillFreedBeds(beds, within),
     )
     if (!changed) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
     await this.mailer.sendApplicationChange(changed)
-    // The approved change may give up a confirmed bed (US-31).
-    await this.statuses.fillFreedBeds(changed.freedBeds)
+    this.statuses.sendFilledBedEmails(changed.freedBeds)
   }
 
   async reject(user: Identity, eventId: string, requestId: string, reason: string): Promise<void> {

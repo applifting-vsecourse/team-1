@@ -5,7 +5,10 @@ import {
   ParticipantTermChangeResult,
 } from "@/modules/applications/domain/participant-term-change"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
-import { rejectStatusChange } from "@/modules/applications/domain/status-transition"
+import {
+  rejectStatusChange,
+  StatusChangeSnapshot,
+} from "@/modules/applications/domain/status-transition"
 import {
   FreedBed,
   substituteAfterWithdrawal,
@@ -23,7 +26,10 @@ import {
   SubstitutesRepository,
   SubstituteTermState,
 } from "@/modules/applications/repositories/substitutes.repository"
-import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
+import {
+  FreedBedsTransaction,
+  TermStatusRepository,
+} from "@/modules/applications/repositories/term-status.repository"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -43,6 +49,24 @@ function isBedFilledAutomatically(state: SubstituteTermState): boolean {
     state.evaluationMode === "AUTOMATIC" &&
     !isWaitlistExpired(state.startsOn, new Date())
   )
+}
+
+/** Rejects a status change the domain does not allow; runs under the event lock (US-28). */
+function decideStatusChange(
+  command: StatusChangeCommand,
+): (snapshot: StatusChangeSnapshot) => void {
+  return (snapshot: StatusChangeSnapshot): void => {
+    if (command.expectedFrom && snapshot.status !== command.expectedFrom)
+      throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+    const actor = command.actorId === null ? "SYSTEM" : "ORGANIZER"
+    const rejection = rejectStatusChange(
+      snapshot,
+      command.to,
+      command.isOverCapacityConfirmed,
+      actor,
+    )
+    if (rejection) throw new AppException(HttpStatus.CONFLICT, rejection)
+  }
 }
 
 /**
@@ -78,10 +102,16 @@ export class TermStatusService {
     applicationId: string,
     termIds: string[],
   ): Promise<ParticipantTermChangeResult> {
-    const change = await this.repository.changeParticipantTerms(user.id, applicationId, termIds)
+    const change = await this.repository.changeParticipantTerms(
+      user.id,
+      applicationId,
+      termIds,
+      undefined,
+      (beds, within) => this.fillFreedBeds(beds, within),
+    )
     if (change === undefined) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     if (change) await this.mailer.sendApplicationChange(change)
-    await this.fillFreedBeds(change?.freedBeds ?? [])
+    this.sendFilledBedEmails(change?.freedBeds ?? [])
     return { addedTerms: change?.addedTerms ?? [] }
   }
 
@@ -126,10 +156,11 @@ export class TermStatusService {
       termIds,
       user.id,
       isOverCapacityConfirmed,
+      (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     if (change) await this.mailer.sendApplicationChange(change)
-    await this.fillFreedBeds(change?.freedBeds ?? [])
+    this.sendFilledBedEmails(change?.freedBeds ?? [])
     return { changed: change !== null, changedAt: new Date(), changedByName: user.name }
   }
 
@@ -206,11 +237,12 @@ export class TermStatusService {
       termIds,
       user.id,
       assertPreviewHolds,
+      (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     // The mailer logs a failed delivery itself and never throws.
     if (change) await this.mailer.sendApplicationChange(change)
-    await this.fillFreedBeds(change?.freedBeds ?? [])
+    this.sendFilledBedEmails(change?.freedBeds ?? [])
     return { changedAt: new Date(), changedByName: user.name }
   }
 
@@ -277,28 +309,17 @@ export class TermStatusService {
 
   /** Stores the change with its log entry and tells the applicant. */
   async applyChange(command: StatusChangeCommand): Promise<StatusChangeResult> {
-    const result = await this.repository.changeStatus(command, (snapshot) => {
-      if (command.expectedFrom && snapshot.status !== command.expectedFrom)
-        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-      const actor = command.actorId === null ? "SYSTEM" : "ORGANIZER"
-      const rejection = rejectStatusChange(
-        snapshot,
-        command.to,
-        command.isOverCapacityConfirmed,
-        actor,
-      )
-      if (rejection) throw new AppException(HttpStatus.CONFLICT, rejection)
+    const result = await this.repository.changeStatus(command, decideStatusChange(command), {
+      // The one moved to the waitlist does not take the bed it has just given up (organizer's decision).
+      fillFreedBeds: (beds, within) =>
+        this.fillFreedBeds(beds, within, { except: command.applicationId }),
     })
     if (!result) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     if (command.isEmailQueued) this.emailQueue.kick()
     // The mailer logs a failed delivery itself and never throws.
     else await this.mailer.sendApplicationChange(statusChangeEmail(result, command.actorId))
-    // A confirmed participant giving up the bed (cancelled, put on the waitlist) frees it (US-31).
-    // The one moved to the waitlist does not take the bed it has just given up (organizer's decision).
     if (result.from === "CONFIRMED") {
-      await this.fillFreedBeds([{ termId: command.termId, gender: result.gender }], {
-        except: command.applicationId,
-      })
+      this.sendFilledBedEmails([{ termId: command.termId, gender: result.gender }])
     }
     return result
   }
@@ -311,53 +332,50 @@ export class TermStatusService {
    * capacity never calls this: it only makes the organizer's notice appear (US-104). In the
    * manual mode it does nothing, the organizer confirms the proposal.
    *
-   * Every confirmation is `applyChange`, which locks the event and checks the beds again, so two
-   * runs at once (or a submission for the last bed) never confirm two for one bed: the loser
-   * finds the bed taken or the application no longer waiting and reads the state again. Runs
-   * after the transaction that freed the bed; a failure is logged, it never fails that request.
+   * Runs in the transaction that freed the bed, under its event lock (`within`), so a submission
+   * waiting for the lock never takes the bed ahead of the waitlist (D-108). The e-mail is queued
+   * in that transaction; `sendFilledBedEmails` sends it after the commit.
    */
-  async fillFreedBeds(beds: FreedBed[], options: { except?: string } = {}): Promise<void> {
-    for (const bed of beds) {
-      try {
-        await this.fillBed(bed, options.except)
-      } catch (error) {
-        this.logger.error(`Filling a freed bed of term ${bed.termId} failed`, error)
-      }
-    }
-  }
-
-  private async fillBed({ termId, gender }: FreedBed, except?: string): Promise<void> {
-    let budget = 0
-    do {
-      const state = await this.substitutes.findTermStateById(termId)
-      if (!state || !isBedFilledAutomatically(state)) return
-      // A round that loses (bed or application taken meanwhile) tries the next one; the waitlist
-      // length bounds the rounds.
-      if (budget === 0) budget = state.waitlisted.length + 1
+  async fillFreedBeds(
+    beds: FreedBed[],
+    within: FreedBedsTransaction,
+    options: { except?: string } = {},
+  ): Promise<void> {
+    for (const { termId, gender } of beds) {
+      const state = await within.findTermState(termId)
+      if (!state || !isBedFilledAutomatically(state)) continue
       const next = substituteForFreedBed(
         state,
         state.waitlisted,
         bedGroup(state.roomMode, gender),
-        except,
+        options.except,
       )
-      if (!next) return
+      if (!next) continue
+      const command: StatusChangeCommand = {
+        organizationId: state.organizationId,
+        applicationId: next.applicationId,
+        termId,
+        to: "CONFIRMED",
+        actorId: null,
+        isOverCapacityConfirmed: false,
+        isEmailQueued: true,
+      }
       try {
-        await this.applyChange({
-          organizationId: state.organizationId,
-          applicationId: next.applicationId,
-          termId,
-          to: "CONFIRMED",
-          actorId: null,
-          isOverCapacityConfirmed: false,
-        })
-        return
+        await within.changeStatus(command, decideStatusChange(command))
       } catch (error) {
-        // Someone else took the bed or the application, read the state again.
-        const isLost =
+        // The decision reads the same state under the same lock, so it should agree; when it does
+        // not, it refuses before anything is written and the bed stays free for the organizer.
+        const isRefused =
           error instanceof AppException &&
           (error.code === "CAPACITY_EXCEEDED" || error.code === "INVALID_STATUS_TRANSITION")
-        if (!isLost) throw error
+        if (!isRefused) throw error
+        this.logger.warn(`A freed bed of term ${termId} was not filled: ${error.code}`)
       }
-    } while (--budget > 0)
+    }
+  }
+
+  /** After the commit of a change that freed beds: sends the e-mails `fillFreedBeds` queued. */
+  sendFilledBedEmails(beds: FreedBed[]): void {
+    if (beds.length > 0) this.emailQueue.kick()
   }
 }

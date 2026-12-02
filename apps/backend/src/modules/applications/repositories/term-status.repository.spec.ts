@@ -1,6 +1,7 @@
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
+import { SubstitutesRepository } from "./substitutes.repository"
 import { TermStatusRepository } from "./term-status.repository"
 
 type Locale = "en" | "cs"
@@ -75,6 +76,7 @@ const setup = (options: {
       prisma as unknown as PrismaService,
       { create: jest.fn().mockResolvedValue(undefined) } as unknown as NotificationsRepository,
       {} as PrismaEmailJobRepository,
+      {} as SubstitutesRepository,
     ),
     findFirstApplication,
   }
@@ -122,6 +124,7 @@ describe("TermStatusRepository.participantChangeOptions: manual evaluation", () 
       prisma as unknown as PrismaService,
       {} as NotificationsRepository,
       {} as PrismaEmailJobRepository,
+      {} as SubstitutesRepository,
     )
 
     expect(await repository.participantChangeOptions("u1", "a1")).toMatchObject({

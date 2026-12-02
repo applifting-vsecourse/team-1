@@ -4,7 +4,10 @@ import {
   SubstitutesRepository,
   SubstituteTermState,
 } from "@/modules/applications/repositories/substitutes.repository"
-import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
+import {
+  FreedBedsTransaction,
+  TermStatusRepository,
+} from "@/modules/applications/repositories/term-status.repository"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
@@ -74,6 +77,7 @@ describe("TermStatusService", () => {
         isOverCapacityConfirmed: true,
       },
       expect.any(Function),
+      { fillFreedBeds: expect.any(Function) },
     )
   })
 
@@ -188,6 +192,7 @@ describe("TermStatusService", () => {
     expect(repository.changeStatus).toHaveBeenCalledWith(
       expect.objectContaining({ actorId: null }),
       expect.any(Function),
+      expect.anything(),
     )
   })
 
@@ -263,19 +268,22 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
     waitlisted: [waiting("petr", "MALE", 1), waiting("adam", "MALE", 0)],
     ...overrides,
   })
-  let repository: { changeStatus: jest.Mock }
-  let substitutes: { findTermStateById: jest.Mock }
+  /** The transaction that freed the bed. */
+  let within: { findTermState: jest.Mock; changeStatus: jest.Mock }
   let mailer: { sendApplicationChange: jest.Mock }
-  const emailQueue = { kick: jest.fn() }
+  let emailQueue: { kick: jest.Mock }
   let service: TermStatusService
 
   beforeEach(() => {
-    repository = { changeStatus: jest.fn().mockResolvedValue(result("CONFIRMED")) }
-    substitutes = { findTermStateById: jest.fn() }
+    within = {
+      findTermState: jest.fn(),
+      changeStatus: jest.fn().mockResolvedValue(result("CONFIRMED")),
+    }
     mailer = { sendApplicationChange: jest.fn().mockResolvedValue(undefined) }
+    emailQueue = { kick: jest.fn() }
     service = new TermStatusService(
-      repository as unknown as TermStatusRepository,
-      substitutes as unknown as SubstitutesRepository,
+      {} as unknown as TermStatusRepository,
+      {} as unknown as SubstitutesRepository,
       {} as unknown as OrganizationAccessService,
       mailer as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
@@ -285,15 +293,15 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
   const male = { termId: "t1", gender: "MALE" } as const
   const female = { termId: "t1", gender: "FEMALE" } as const
   const confirmedIds = (): string[] =>
-    repository.changeStatus.mock.calls.map(([command]) => command.applicationId)
+    within.changeStatus.mock.calls.map(([command]) => command.applicationId)
 
-  it("confirms the first substitute in order of receipt as the system and e-mails them", async () => {
-    substitutes.findTermStateById.mockResolvedValueOnce(state())
+  it("confirms the first substitute in order of receipt as the system, queueing the e-mail in the same transaction", async () => {
+    within.findTermState.mockResolvedValueOnce(state())
 
-    await service.fillFreedBeds([male])
+    await service.fillFreedBeds([male], within)
 
-    expect(repository.changeStatus).toHaveBeenCalledTimes(1)
-    expect(repository.changeStatus).toHaveBeenCalledWith(
+    expect(within.changeStatus).toHaveBeenCalledTimes(1)
+    expect(within.changeStatus).toHaveBeenCalledWith(
       {
         organizationId: "org",
         applicationId: "adam",
@@ -301,38 +309,41 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
         to: "CONFIRMED",
         actorId: null,
         isOverCapacityConfirmed: false,
+        isEmailQueued: true,
       },
       expect.any(Function),
     )
-    expect(mailer.sendApplicationChange).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "CONFIRMED_FROM_WAITLIST", isAmountChanged: true }),
-    )
+    // Sent by the queue after the commit, never from inside the transaction.
+    expect(mailer.sendApplicationChange).not.toHaveBeenCalled()
+    expect(emailQueue.kick).not.toHaveBeenCalled()
+    service.sendFilledBedEmails([male])
+    expect(emailQueue.kick).toHaveBeenCalledTimes(1)
   })
 
   it("confirms one substitute per freed bed, however many beds are free", async () => {
     // Two beds are free in the term, but the action freed one: the other was free before.
-    substitutes.findTermStateById.mockResolvedValue(state({ confirmedGenders: [] }))
+    within.findTermState.mockResolvedValue(state({ confirmedGenders: [] }))
 
-    await service.fillFreedBeds([male])
+    await service.fillFreedBeds([male], within)
 
     expect(confirmedIds()).toEqual(["adam"])
   })
 
   it("confirms two substitutes for two freed beds, one round each", async () => {
-    substitutes.findTermStateById
+    within.findTermState
       .mockResolvedValueOnce(state({ confirmedGenders: [] }))
       .mockResolvedValueOnce(
         state({ confirmedGenders: ["MALE"], waitlisted: [waiting("petr", "MALE", 1)] }),
       )
 
-    await service.fillFreedBeds([male, male])
+    await service.fillFreedBeds([male, male], within)
 
     expect(confirmedIds()).toEqual(["adam", "petr"])
   })
 
   it("fills a freed bed only from its own bed group", async () => {
     // A free women's bed that was added earlier is not taken when a man leaves.
-    substitutes.findTermStateById.mockResolvedValue(
+    within.findTermState.mockResolvedValue(
       state({
         rooms: [
           { capacity: 1, extraBeds: 0, gender: "MALE" },
@@ -343,82 +354,112 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
       }),
     )
 
-    await service.fillFreedBeds([male])
+    await service.fillFreedBeds([male], within)
     expect(confirmedIds()).toEqual(["adam"])
 
-    repository.changeStatus.mockClear()
-    await service.fillFreedBeds([female])
+    within.changeStatus.mockClear()
+    await service.fillFreedBeds([female], within)
     expect(confirmedIds()).toEqual(["jana"])
   })
 
   it("does not give the bed back to the one that has just been moved to the waitlist", async () => {
-    substitutes.findTermStateById.mockResolvedValueOnce(state({ confirmedGenders: [] }))
+    within.findTermState.mockResolvedValueOnce(state({ confirmedGenders: [] }))
 
-    await service.fillFreedBeds([male], { except: "adam" })
+    await service.fillFreedBeds([male], within, { except: "adam" })
 
     expect(confirmedIds()).toEqual(["petr"])
   })
 
   it("leaves the proposal to the organizer in the manual mode", async () => {
-    substitutes.findTermStateById.mockResolvedValue(state({ evaluationMode: "MANUAL" }))
+    within.findTermState.mockResolvedValue(state({ evaluationMode: "MANUAL" }))
 
-    await service.fillFreedBeds([male])
+    await service.fillFreedBeds([male], within)
 
-    expect(repository.changeStatus).not.toHaveBeenCalled()
+    expect(within.changeStatus).not.toHaveBeenCalled()
   })
 
   it("confirms nobody once the term has started, the waitlist is cancelled then (D-064)", async () => {
-    substitutes.findTermStateById.mockResolvedValue(state({ startsOn: new Date("2020-07-01") }))
+    within.findTermState.mockResolvedValue(state({ startsOn: new Date("2020-07-01") }))
 
-    await service.fillFreedBeds([male])
+    await service.fillFreedBeds([male], within)
 
-    expect(repository.changeStatus).not.toHaveBeenCalled()
+    expect(within.changeStatus).not.toHaveBeenCalled()
   })
 
   it("confirms nobody into a cancelled term or when the bed is gone", async () => {
-    substitutes.findTermStateById.mockResolvedValueOnce(state({ isCancelled: true }))
-    await service.fillFreedBeds([male])
-    substitutes.findTermStateById.mockResolvedValueOnce(
-      state({ confirmedGenders: ["MALE", "MALE"] }),
-    )
-    await service.fillFreedBeds([male])
+    within.findTermState.mockResolvedValueOnce(state({ isCancelled: true }))
+    await service.fillFreedBeds([male], within)
+    within.findTermState.mockResolvedValueOnce(state({ confirmedGenders: ["MALE", "MALE"] }))
+    await service.fillFreedBeds([male], within)
 
-    expect(repository.changeStatus).not.toHaveBeenCalled()
+    expect(within.changeStatus).not.toHaveBeenCalled()
   })
 
-  it("tries the next substitute when the first is no longer waiting, and never fails the caller", async () => {
-    substitutes.findTermStateById.mockResolvedValue(state({ confirmedGenders: [] }))
-    repository.changeStatus
-      .mockRejectedValueOnce(new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION"))
-      .mockResolvedValueOnce(result("CONFIRMED"))
-
-    await expect(service.fillFreedBeds([male])).resolves.toBeUndefined()
-
-    expect(repository.changeStatus).toHaveBeenCalledTimes(2)
-    expect(mailer.sendApplicationChange).toHaveBeenCalledTimes(1)
-  })
-
-  it("reads the state again when the bed was taken meanwhile and confirms nobody", async () => {
-    substitutes.findTermStateById
-      .mockResolvedValueOnce(state())
-      .mockResolvedValueOnce(state({ confirmedGenders: ["MALE", "MALE"] }))
-    repository.changeStatus.mockRejectedValueOnce(
+  it("leaves the bed free when the decision refuses the confirmation, and keeps the change", async () => {
+    within.findTermState.mockResolvedValue(state())
+    within.changeStatus.mockRejectedValueOnce(
       new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED"),
     )
+    const warned = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined)
 
-    await expect(service.fillFreedBeds([male])).resolves.toBeUndefined()
+    await expect(service.fillFreedBeds([male], within)).resolves.toBeUndefined()
 
-    expect(repository.changeStatus).toHaveBeenCalledTimes(1)
-    expect(mailer.sendApplicationChange).not.toHaveBeenCalled()
+    expect(within.changeStatus).toHaveBeenCalledTimes(1)
+    expect(warned).toHaveBeenCalledTimes(1)
+    warned.mockRestore()
   })
 
-  it("logs an unexpected failure instead of throwing it", async () => {
-    substitutes.findTermStateById.mockRejectedValue(new Error("db down"))
-    const logged = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined)
+  it("fails the change that freed the bed on an unexpected failure, so both roll back together", async () => {
+    within.findTermState.mockRejectedValue(new Error("db down"))
 
-    await expect(service.fillFreedBeds([male, male])).resolves.toBeUndefined()
+    await expect(service.fillFreedBeds([male], within)).rejects.toThrow("db down")
+  })
+})
 
-    expect(logged).toHaveBeenCalledTimes(2)
-    logged.mockRestore()
+describe("TermStatusService: a freed bed is filled in the transaction that freed it (D-108)", () => {
+  let repository: { changeStatus: jest.Mock }
+  let emailQueue: { kick: jest.Mock }
+  let service: TermStatusService
+
+  beforeEach(() => {
+    repository = { changeStatus: jest.fn() }
+    emailQueue = { kick: jest.fn() }
+    service = new TermStatusService(
+      repository as unknown as TermStatusRepository,
+      {} as unknown as SubstitutesRepository,
+      {} as unknown as OrganizationAccessService,
+      { sendApplicationChange: jest.fn() } as unknown as ApplicationConfirmationMailer,
+      emailQueue as unknown as QueuedEmailDispatcher,
+    )
+  })
+
+  it("hands the filling to the repository and sends its e-mails after the commit", async () => {
+    const fill = jest.spyOn(service, "fillFreedBeds").mockResolvedValue(undefined)
+    const within = {} as FreedBedsTransaction
+    repository.changeStatus.mockImplementation(
+      async (
+        _command: unknown,
+        _decide: unknown,
+        options: { fillFreedBeds: (beds: unknown[], within: unknown) => Promise<void> },
+      ) => {
+        await options.fillFreedBeds([{ termId: "t1", gender: "FEMALE" }], within)
+        expect(emailQueue.kick).not.toHaveBeenCalled()
+        return result("CANCELLED", "CONFIRMED")
+      },
+    )
+
+    await service.applyChange({
+      organizationId: "org",
+      applicationId: "a1",
+      termId: "t1",
+      to: "CANCELLED",
+      actorId: "u1",
+      isOverCapacityConfirmed: false,
+    })
+
+    expect(fill).toHaveBeenCalledWith([{ termId: "t1", gender: "FEMALE" }], within, {
+      except: "a1",
+    })
+    expect(emailQueue.kick).toHaveBeenCalledTimes(1)
   })
 })
