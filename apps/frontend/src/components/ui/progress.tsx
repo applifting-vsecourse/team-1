@@ -7,20 +7,38 @@ import { cn } from "@/lib/utils"
 function Progress({
   className,
   value,
+  isInline = false,
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+}: React.ComponentProps<typeof ProgressPrimitive.Root> & {
+  /** Use phrasing elements so the indicator can be placed inside a button. */
+  isInline?: boolean
+}) {
+  const indicator = (
+    <ProgressPrimitive.Indicator
+      asChild={isInline}
+      data-slot="progress-indicator"
+      className={cn(
+        "h-full w-full flex-1 bg-primary motion-safe:transition-transform",
+        isInline && "block",
+      )}
+      style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+    >
+      {isInline ? <span /> : null}
+    </ProgressPrimitive.Indicator>
+  )
   return (
     <ProgressPrimitive.Root
       value={value}
       data-slot="progress"
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-accent", className)}
+      className={cn(
+        "relative h-2 w-full overflow-hidden rounded-full bg-accent",
+        isInline && "block",
+        className,
+      )}
       {...props}
+      asChild={isInline || props.asChild}
     >
-      <ProgressPrimitive.Indicator
-        data-slot="progress-indicator"
-        className="h-full w-full flex-1 bg-primary motion-safe:transition-transform"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
-      />
+      {isInline ? <span>{indicator}</span> : indicator}
     </ProgressPrimitive.Root>
   )
 }

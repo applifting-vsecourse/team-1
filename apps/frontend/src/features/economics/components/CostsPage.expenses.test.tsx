@@ -126,8 +126,10 @@ describe("CostsPage · budget consumption", () => {
       "aria-valuetext",
       `Paid from plan: ${formatCzk(paid)} / ${formatCzk(plan)}`,
     )
-    expect(meter.firstElementChild).toHaveStyle({ width: `${fill}%` })
-    expect(meter.firstElementChild).toHaveClass(isOverPlan ? "bg-field-error" : "bg-primary")
+    expect(meter.firstElementChild).toHaveStyle({ transform: `translateX(-${100 - fill}%)` })
+    expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
+      isOverPlan,
+    )
     if (isOverPlan) {
       expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
     } else {
@@ -146,9 +148,10 @@ describe("CostsPage · budget consumption", () => {
       /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
     )
     expect(within(item).getByText(/^Nad plán:/)).toBeInTheDocument()
-    expect(within(item).getByRole("meter", { hidden: true }).firstElementChild).toHaveClass(
-      "bg-field-error",
-    )
+    const meter = within(item).getByRole("meter", { hidden: true })
+    expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
+    expect(meter.tagName).toBe("SPAN")
+    expect(meter.firstElementChild?.tagName).toBe("SPAN")
   })
 })
 

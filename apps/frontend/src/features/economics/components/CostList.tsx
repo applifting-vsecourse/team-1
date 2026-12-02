@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Progress } from "@/components/ui/progress"
 import {
   Table,
   TableBody,
@@ -246,21 +247,20 @@ function CostConsumption({
 
   return (
     <span className="flex w-full flex-col gap-1">
-      <span
+      <Progress
+        value={fill}
+        isInline={Boolean(warningId)}
         role="meter"
         aria-hidden={warningId ? true : undefined}
         aria-label={t("consumption.label")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={fill}
         aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
-        className="flex h-1 w-full overflow-hidden rounded-sm bg-accent group-hover:bg-wash"
-      >
-        <span
-          className={cn("rounded-sm", overPlan > 0 ? "bg-field-error" : "bg-primary dark:bg-link")}
-          style={{ width: `${fill}%` }}
-        />
-      </span>
+        className={cn(
+          "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
+          overPlan > 0
+            ? "[&_[data-slot=progress-indicator]]:bg-field-error"
+            : "dark:[&_[data-slot=progress-indicator]]:bg-link",
+        )}
+      />
       {overPlan > 0 && (
         <span
           id={warningId}
