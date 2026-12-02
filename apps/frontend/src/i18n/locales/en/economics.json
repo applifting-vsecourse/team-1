@@ -93,7 +93,7 @@
     "emptyMessage": "Record the event costs to see how the event is doing.",
     "emptyTitle": "No costs yet",
     "loadFailed": "The result could not be loaded.",
-    "overpayments": "Overpayments of {{amount}} are excluded from the result.",
+    "overpayments": "Overpayments: {{amount}} · excluded from the result",
     "showCosts": "Go to Costs",
     "split": "Paid {{paid}} · left to pay {{remaining}}",
     "title": "Event result"

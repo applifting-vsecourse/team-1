@@ -57,7 +57,7 @@ describe("EventResultPage", () => {
       screen.getByText(`Paid ${amount(215_000)} · left to pay ${amount(244_600)}`),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(`Overpayments of ${amount(5_200)} are excluded from the result.`),
+      screen.getByText(`Overpayments: ${amount(5_200)} · excluded from the result`),
     ).toBeInTheDocument()
   })
 
