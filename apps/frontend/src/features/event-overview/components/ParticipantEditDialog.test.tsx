@@ -109,6 +109,7 @@ describe("ParticipantEditDialog", () => {
 
     expect(await screen.findByText("Enter the first name.")).toBeVisible()
     expect(screen.getByLabelText("First name *")).toBeInvalid()
+    expect(screen.getByLabelText("First name *")).toHaveFocus()
     expect(put).not.toHaveBeenCalled()
   })
 

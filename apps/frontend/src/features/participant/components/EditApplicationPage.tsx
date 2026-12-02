@@ -1,8 +1,11 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import type { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
@@ -26,9 +29,16 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { isIsoDate } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
-import { isValidPhone, MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
+import {
+  createParticipantSchema,
+  EARLIEST_BIRTH_DATE,
+  latestBirthDate,
+  MAX_ACCOMMODATION_NOTE_LENGTH,
+  MAX_NAME_LENGTH,
+  phoneSchema,
+} from "@/lib/participant-schema"
+import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 
 import {
@@ -70,7 +80,21 @@ export function EditApplicationPage({ applicationId }: { applicationId: string }
   )
 }
 
-const MAX_ACCOMMODATION_NOTE_LENGTH = 2000
+/** What the form holds: the server's values, with no value as an empty field. */
+const toFormValues = (application: EditableApplication) => ({
+  firstName: application.firstName,
+  lastName: application.lastName,
+  birthDate: application.birthDate,
+  pronouns: application.pronouns ?? "",
+  phone: application.phone ?? "",
+  individualAccommodation: application.individualAccommodation,
+  accommodationRequest: application.accommodationRequest ?? "",
+})
+
+const nullableTrimmed = (value: string | null | undefined) => {
+  const trimmed = value?.trim()
+  return trimmed?.length ? trimmed : null
+}
 
 function EditForm({
   applicationId,
@@ -83,39 +107,51 @@ function EditForm({
   const client = useQueryClient()
   const navigate = useNavigate()
   const detail = { to: ROUTES.participant.application, params: { applicationId } } as const
-  // Untouched fields follow refreshed server data; only local edits override it.
-  const [edits, setEdits] = useState<Partial<EditApplicationInput>>({})
-  const values: EditApplicationInput = {
-    firstName: initial.firstName,
-    lastName: initial.lastName,
-    birthDate: initial.birthDate,
-    pronouns: initial.pronouns ?? "",
-    phone: initial.phone ?? "",
-    individualAccommodation: initial.individualAccommodation,
-    accommodationRequest: initial.accommodationRequest ?? "",
-    ...edits,
-  }
-  const set = (key: keyof EditApplicationInput, value: string | boolean) =>
-    setEdits((current) => {
-      const next = { ...current, [key]: value }
-      if (value === (initial[key] ?? "")) delete next[key]
-      return next
-    })
+  // An empty name is stopped by the browser (`required`), so the form has no message for it.
+  const schema = useMemo(
+    () =>
+      createParticipantSchema({
+        birthDateInvalid: t("edit.birthDateInvalid"),
+        accommodationRequestTooLong: t("edit.accommodationRequestTooLong"),
+      }).safeExtend({ phone: phoneSchema(t("edit.phoneInvalid")) }),
+    [t],
+  )
+  const serverValues = useMemo(() => toFormValues(initial), [initial])
+  const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema),
+    // Untouched fields follow refreshed server data; only local edits override it.
+    values: serverValues,
+    resetOptions: { keepDirtyValues: true },
+  })
+  const { errors } = form.formState
+  const [firstName, lastName, birthDate, pronouns, phone, hasAccommodation, note] = useWatch({
+    control: form.control,
+    name: [
+      "firstName",
+      "lastName",
+      "birthDate",
+      "pronouns",
+      "phone",
+      "individualAccommodation",
+      "accommodationRequest",
+    ],
+  })
   const [failedFields, setFailedFields] = useState<Record<
     Exclude<keyof EditApplicationInput, "individualAccommodation">,
     boolean
   > | null>(null)
   const mutation = useMutation({
-    mutationFn: () => {
-      const { pronouns, ...details } = values
-      return saveApplicationEdit(applicationId, {
-        ...details,
-        ...(isPronounsChanged ? { pronouns: nullableTrimmed(pronouns) } : {}),
-        phone: normalizePhone(values.phone) === null ? null : (values.phone ?? "").trim(),
+    mutationFn: (values: z.output<typeof schema>) =>
+      saveApplicationEdit(applicationId, {
+        firstName: values.firstName,
+        lastName: values.lastName,
+        birthDate: values.birthDate,
+        ...(isPronounsChanged ? { pronouns: values.pronouns ?? null } : {}),
+        phone: normalizePhone(values.phone) === null ? null : values.phone.trim(),
+        individualAccommodation: values.individualAccommodation,
         // The note belongs to the request: without it none is sent.
         accommodationRequest: values.individualAccommodation ? values.accommodationRequest : null,
-      })
-    },
+      }),
     onSuccess: async () => {
       // The result is a toast over the application detail; there is no result page.
       notify.success(t("edit.toast.saved"), t("edit.toast.organizerNotified"))
@@ -124,29 +160,16 @@ function EditForm({
       await client.invalidateQueries({ queryKey: ["participant", "applications"] })
     },
   })
-  const nullableTrimmed = (value: string | null | undefined) => {
-    const trimmed = value?.trim()
-    return trimmed?.length ? trimmed : null
-  }
-  const isPhoneInvalid = !isValidPhone(normalizePhone(values.phone))
-  const [hasTriedSubmit, setHasTriedSubmit] = useState(false)
-  const shouldShowPhoneError = isPhoneInvalid && hasTriedSubmit
-  const isBirthDateInvalid = !isIsoDate(values.birthDate)
-  const shouldShowBirthDateError = isBirthDateInvalid && hasTriedSubmit
-  const isNoteTooLong =
-    values.individualAccommodation &&
-    (values.accommodationRequest ?? "").length > MAX_ACCOMMODATION_NOTE_LENGTH
   const isAccommodationChanged =
-    values.individualAccommodation !== initial.individualAccommodation ||
-    (values.individualAccommodation ? nullableTrimmed(values.accommodationRequest) : null) !==
-      initial.accommodationRequest
-  const isPronounsChanged = nullableTrimmed(values.pronouns) !== initial.pronouns
+    hasAccommodation !== initial.individualAccommodation ||
+    (hasAccommodation ? nullableTrimmed(note) : null) !== initial.accommodationRequest
+  const isPronounsChanged = nullableTrimmed(pronouns) !== initial.pronouns
   const isChanged =
-    values.firstName.trim() !== initial.firstName ||
-    values.lastName.trim() !== initial.lastName ||
-    values.birthDate !== initial.birthDate ||
+    firstName.trim() !== initial.firstName ||
+    lastName.trim() !== initial.lastName ||
+    birthDate !== initial.birthDate ||
     isPronounsChanged ||
-    normalizePhone(values.phone) !== normalizePhone(initial.phone) ||
+    normalizePhone(phone) !== normalizePhone(initial.phone) ||
     isAccommodationChanged
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
@@ -154,11 +177,11 @@ function EditForm({
     withResolver: true,
   })
   const changed = {
-    firstName: values.firstName.trim() !== initial.firstName,
-    lastName: values.lastName.trim() !== initial.lastName,
-    birthDate: values.birthDate !== initial.birthDate,
+    firstName: firstName.trim() !== initial.firstName,
+    lastName: lastName.trim() !== initial.lastName,
+    birthDate: birthDate !== initial.birthDate,
     pronouns: isPronounsChanged,
-    phone: normalizePhone(values.phone) !== normalizePhone(initial.phone),
+    phone: normalizePhone(phone) !== normalizePhone(initial.phone),
     accommodationRequest: isAccommodationChanged,
   }
   const visibleFields = mutation.isError && failedFields ? failedFields : changed
@@ -175,19 +198,18 @@ function EditForm({
         id="edit-phone"
         type="tel"
         maxLength={MAX_PHONE_INPUT_LENGTH}
-        value={values.phone ?? ""}
-        onChange={(event) => set("phone", event.target.value)}
-        aria-invalid={shouldShowPhoneError}
-        aria-describedby={shouldShowPhoneError ? "edit-phone-error" : undefined}
+        aria-invalid={errors.phone !== undefined}
+        aria-describedby={errors.phone ? "edit-phone-error" : undefined}
         className="h-12"
+        {...form.register("phone")}
       />
-      {shouldShowPhoneError ? (
+      {errors.phone ? (
         <p
           id="edit-phone-error"
           role="alert"
           className="text-sm text-destructive"
         >
-          {t("edit.phoneInvalid")}
+          {errors.phone.message}
         </p>
       ) : null}
     </div>
@@ -196,13 +218,12 @@ function EditForm({
   return (
     <form
       className="flex w-full flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault()
-        setHasTriedSubmit(true)
-        if (isNoteTooLong || isPhoneInvalid || isBirthDateInvalid) return
-        setFailedFields(changed)
-        mutation.mutate()
-      }}
+      onSubmit={(event) =>
+        void form.handleSubmit((values) => {
+          setFailedFields(changed)
+          mutation.mutate(values)
+        })(event)
+      }
     >
       {/* Figma v2: edit application · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20491-16159 (mobile 20491-16398). */}
       {/* Figma v2: Discard edits · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22540-121751 (mobile 22540-121810). */}
@@ -266,10 +287,9 @@ function EditForm({
                   <Input
                     id="edit-first-name"
                     required
-                    maxLength={100}
-                    value={values.firstName}
-                    onChange={(event) => set("firstName", event.target.value)}
+                    maxLength={MAX_NAME_LENGTH}
                     className="h-12"
+                    {...form.register("firstName")}
                   />
                 </div>
               ) : null}
@@ -279,10 +299,9 @@ function EditForm({
                   <Input
                     id="edit-last-name"
                     required
-                    maxLength={100}
-                    value={values.lastName}
-                    onChange={(event) => set("lastName", event.target.value)}
+                    maxLength={MAX_NAME_LENGTH}
                     className="h-12"
+                    {...form.register("lastName")}
                   />
                 </div>
               ) : null}
@@ -290,24 +309,29 @@ function EditForm({
             {!mutation.isError || visibleFields.birthDate ? (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="edit-birth-date">{t("edit.birthDate")}</Label>
-                <DateField
-                  id="edit-birth-date"
-                  required
-                  min="1900-01-01"
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={values.birthDate}
-                  onChange={(value) => set("birthDate", value)}
-                  aria-invalid={shouldShowBirthDateError}
-                  aria-describedby={shouldShowBirthDateError ? "edit-birth-date-error" : undefined}
-                  className="h-12"
+                <Controller
+                  control={form.control}
+                  name="birthDate"
+                  render={({ field }) => (
+                    <DateField
+                      id="edit-birth-date"
+                      required
+                      min={EARLIEST_BIRTH_DATE}
+                      max={latestBirthDate()}
+                      aria-invalid={errors.birthDate !== undefined}
+                      aria-describedby={errors.birthDate ? "edit-birth-date-error" : undefined}
+                      className="h-12"
+                      {...field}
+                    />
+                  )}
                 />
-                {shouldShowBirthDateError ? (
+                {errors.birthDate ? (
                   <p
                     id="edit-birth-date-error"
                     role="alert"
                     className="text-sm text-destructive"
                   >
-                    {t("edit.birthDateInvalid")}
+                    {errors.birthDate.message}
                   </p>
                 ) : null}
               </div>
@@ -318,9 +342,8 @@ function EditForm({
                 <Input
                   id="edit-pronouns"
                   maxLength={MAX_PRONOUNS_LENGTH}
-                  value={values.pronouns ?? ""}
-                  onChange={(event) => set("pronouns", event.target.value)}
                   className="h-12"
+                  {...form.register("pronouns")}
                 />
               </div>
             ) : null}
@@ -337,11 +360,19 @@ function EditForm({
           <Card className="gap-4 p-4">
             <h2 className="text-2xl font-bold tracking-tight">{t("edit.accommodationHeading")}</h2>
             <div className="flex min-h-11 items-center gap-3">
-              <Checkbox
-                id="edit-individual-accommodation"
-                className="size-5"
-                checked={values.individualAccommodation}
-                onCheckedChange={(isChecked) => set("individualAccommodation", isChecked === true)}
+              <Controller
+                control={form.control}
+                name="individualAccommodation"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-individual-accommodation"
+                    className="size-5"
+                    ref={field.ref}
+                    checked={field.value}
+                    onCheckedChange={(isChecked) => field.onChange(isChecked === true)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               <Label
                 htmlFor="edit-individual-accommodation"
@@ -350,31 +381,35 @@ function EditForm({
                 {t("edit.individualAccommodation")}
               </Label>
             </div>
-            {values.individualAccommodation ? (
+            {hasAccommodation ? (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="edit-accommodation">{t("edit.accommodationRequest")}</Label>
                 <Textarea
                   id="edit-accommodation"
-                  value={values.accommodationRequest ?? ""}
-                  onChange={(event) => set("accommodationRequest", event.target.value)}
-                  aria-invalid={isNoteTooLong}
-                  aria-describedby={isNoteTooLong ? "edit-accommodation-error" : undefined}
+                  aria-invalid={errors.accommodationRequest !== undefined}
+                  aria-describedby={
+                    errors.accommodationRequest ? "edit-accommodation-error" : undefined
+                  }
                   className="min-h-32"
+                  {...form.register("accommodationRequest", {
+                    // The limit shows while typing, not only after a save.
+                    onChange: () => void form.trigger("accommodationRequest"),
+                  })}
                 />
                 <div className="flex items-start gap-3">
                   <p className="flex-1 text-sm text-muted-foreground">
                     {t("edit.accommodationRequestHint")}
                   </p>
-                  {isNoteTooLong ? (
+                  {errors.accommodationRequest ? (
                     <p
                       id="edit-accommodation-error"
                       className="text-sm text-destructive"
                     >
-                      {t("edit.accommodationRequestTooLong")}
+                      {errors.accommodationRequest.message}
                     </p>
                   ) : null}
                   <CharacterCounter
-                    count={(values.accommodationRequest ?? "").length}
+                    count={note.length}
                     max={MAX_ACCOMMODATION_NOTE_LENGTH}
                   />
                 </div>

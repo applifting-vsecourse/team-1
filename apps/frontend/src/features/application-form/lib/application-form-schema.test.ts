@@ -46,6 +46,14 @@ describe("application form schema", () => {
     ).toEqual(["The note can have at most 2,000 characters."])
   })
 
+  it("sends no note, and checks none, while individual accommodation is not asked for", () => {
+    const result = schema.parse({
+      ...valid,
+      participants: [{ ...participant, accommodationRequest: "x".repeat(2001) }],
+    })
+    expect(result.participants[0]?.accommodationRequest).toBe("")
+  })
+
   it("accepts several participants, each with their own terms", () => {
     const result = schema.safeParse({
       ...valid,

@@ -1,7 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { format } from "date-fns"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import type { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { DateField } from "@/components/molecules/DateField"
@@ -18,23 +20,21 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { isIsoDate } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
-import { isValidPhone, MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
+import {
+  createParticipantSchema,
+  EARLIEST_BIRTH_DATE,
+  latestBirthDate,
+  MAX_NAME_LENGTH,
+  phoneSchema,
+} from "@/lib/participant-schema"
+import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 
 import {
   saveApplicationDetails,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
-
-/** Longest note about the individual accommodation (the server holds the same limit). */
-const MAX_ACCOMMODATION_NOTE_LENGTH = 2000
-const EARLIEST_BIRTH_DATE = "1900-01-01"
-
-type Errors = Partial<
-  Record<"firstName" | "lastName" | "birthDate" | "phone" | "accommodationRequest", string>
->
 
 type ParticipantEditDialogProps = {
   application: Pick<
@@ -63,28 +63,46 @@ type ParticipantEditDialogProps = {
 export function ParticipantEditDialog({ application, onClose }: ParticipantEditDialogProps) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
-  const [firstName, setFirstName] = useState(application.firstName)
-  const [lastName, setLastName] = useState(application.lastName)
-  const [pronouns, setPronouns] = useState(application.pronouns ?? "")
-  const [birthDate, setBirthDate] = useState(application.birthDate)
-  const [phone, setPhone] = useState(application.phone ?? "")
-  const [hasAccommodation, setHasAccommodation] = useState(application.individualAccommodation)
-  const [note, setNote] = useState(application.accommodationRequest ?? "")
-  const [errors, setErrors] = useState<Errors>({})
+  const schema = useMemo(
+    () =>
+      createParticipantSchema({
+        firstNameRequired: t("editDetails.firstNameRequired"),
+        lastNameRequired: t("editDetails.lastNameRequired"),
+        birthDateInvalid: t("editDetails.birthDateInvalid"),
+        accommodationRequestTooLong: t("editDetails.noteTooLong"),
+      }).safeExtend({ phone: phoneSchema(t("editDetails.phoneInvalid")) }),
+    [t],
+  )
+  const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      firstName: application.firstName,
+      lastName: application.lastName,
+      pronouns: application.pronouns ?? "",
+      birthDate: application.birthDate,
+      phone: application.phone ?? "",
+      individualAccommodation: application.individualAccommodation,
+      accommodationRequest: application.accommodationRequest ?? "",
+    },
+  })
+  const { errors } = form.formState
+  const hasAccommodation = useWatch({ control: form.control, name: "individualAccommodation" })
 
   const mutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: z.output<typeof schema>) =>
       saveApplicationDetails(application.id, {
-        ...(pronouns.trim() !== (application.pronouns ?? "")
-          ? { pronouns: pronouns.trim() || null }
+        ...((values.pronouns ?? "") !== (application.pronouns ?? "")
+          ? { pronouns: values.pronouns ?? null }
           : {}),
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        birthDate,
-        phone: normalizePhone(phone),
-        individualAccommodation: hasAccommodation,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        birthDate: values.birthDate,
+        phone: normalizePhone(values.phone),
+        individualAccommodation: values.individualAccommodation,
         // The note belongs to the request: without it none is sent.
-        accommodationRequest: hasAccommodation ? note.trim() || null : null,
+        accommodationRequest: values.individualAccommodation
+          ? values.accommodationRequest.trim() || null
+          : null,
       }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["eventOverview"] })
@@ -93,28 +111,9 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
     },
   })
 
-  /** Clears the error of the field the user is fixing. */
-  const clear = (field: keyof Errors) =>
-    setErrors((current) => ({ ...current, [field]: undefined }))
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (mutation.isPending) return
-    const normalizedPhone = normalizePhone(phone)
-    const next: Errors = {}
-    if (!firstName.trim()) next.firstName = t("editDetails.firstNameRequired")
-    if (!lastName.trim()) next.lastName = t("editDetails.lastNameRequired")
-    if (!isIsoDate(birthDate) || birthDate < EARLIEST_BIRTH_DATE || birthDate > today()) {
-      next.birthDate = t("editDetails.birthDateInvalid")
-    }
-    // The phone is optional; a filled-in one has to be a phone.
-    if (!isValidPhone(normalizedPhone)) next.phone = t("editDetails.phoneInvalid")
-    if (hasAccommodation && note.length > MAX_ACCOMMODATION_NOTE_LENGTH) {
-      next.accommodationRequest = t("editDetails.noteTooLong")
-    }
-    setErrors(next)
-    if (Object.keys(next).length === 0) mutation.mutate()
-  }
+  const submit = form.handleSubmit((values) => {
+    if (!mutation.isPending) mutation.mutate(values)
+  })
 
   return (
     <Dialog
@@ -134,7 +133,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
         </DialogHeader>
         <form
           noValidate
-          onSubmit={submit}
+          onSubmit={(event) => void submit(event)}
           className="flex flex-col gap-5"
         >
           {mutation.error ? (
@@ -147,58 +146,52 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
             <Field
               id="edit-first-name"
               label={t("editDetails.firstName")}
-              error={errors.firstName}
+              error={errors.firstName?.message}
             >
               <Input
                 id="edit-first-name"
                 autoComplete="off"
-                maxLength={100}
-                value={firstName}
+                maxLength={MAX_NAME_LENGTH}
                 aria-invalid={errors.firstName !== undefined}
                 aria-describedby={errors.firstName ? "edit-first-name-error" : undefined}
                 className="h-12"
-                onChange={(event) => {
-                  setFirstName(event.target.value)
-                  clear("firstName")
-                }}
+                {...form.register("firstName")}
               />
             </Field>
             <Field
               id="edit-last-name"
               label={t("editDetails.lastName")}
-              error={errors.lastName}
+              error={errors.lastName?.message}
             >
               <Input
                 id="edit-last-name"
                 autoComplete="off"
-                maxLength={100}
-                value={lastName}
+                maxLength={MAX_NAME_LENGTH}
                 aria-invalid={errors.lastName !== undefined}
                 aria-describedby={errors.lastName ? "edit-last-name-error" : undefined}
                 className="h-12"
-                onChange={(event) => {
-                  setLastName(event.target.value)
-                  clear("lastName")
-                }}
+                {...form.register("lastName")}
               />
             </Field>
             <Field
               id="edit-birth-date"
               label={t("editDetails.birthDate")}
-              error={errors.birthDate}
+              error={errors.birthDate?.message}
             >
-              <DateField
-                id="edit-birth-date"
-                min={EARLIEST_BIRTH_DATE}
-                max={today()}
-                value={birthDate}
-                aria-invalid={errors.birthDate !== undefined}
-                aria-describedby={errors.birthDate ? "edit-birth-date-error" : undefined}
-                className="h-12"
-                onChange={(value) => {
-                  setBirthDate(value)
-                  clear("birthDate")
-                }}
+              <Controller
+                control={form.control}
+                name="birthDate"
+                render={({ field }) => (
+                  <DateField
+                    id="edit-birth-date"
+                    min={EARLIEST_BIRTH_DATE}
+                    max={latestBirthDate()}
+                    aria-invalid={errors.birthDate !== undefined}
+                    aria-describedby={errors.birthDate ? "edit-birth-date-error" : undefined}
+                    className="h-12"
+                    {...field}
+                  />
+                )}
               />
             </Field>
             <Field
@@ -207,38 +200,41 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
             >
               <Input
                 id="edit-pronouns"
-                value={pronouns}
                 maxLength={MAX_PRONOUNS_LENGTH}
-                onChange={(event) => setPronouns(event.target.value)}
+                {...form.register("pronouns")}
               />
             </Field>
             <Field
               id="edit-phone"
               label={t("editDetails.phone")}
-              error={errors.phone}
+              error={errors.phone?.message}
             >
               <Input
                 id="edit-phone"
                 type="tel"
                 maxLength={MAX_PHONE_INPUT_LENGTH}
-                value={phone}
                 aria-invalid={errors.phone !== undefined}
                 aria-describedby={errors.phone ? "edit-phone-error" : undefined}
                 className="h-12"
-                onChange={(event) => {
-                  setPhone(event.target.value)
-                  clear("phone")
-                }}
+                {...form.register("phone")}
               />
             </Field>
           </div>
           <div className="flex flex-col gap-3 border-t pt-5">
             <div className="flex min-h-6 items-center gap-3">
-              <Checkbox
-                id="edit-individual-accommodation"
-                className="size-5"
-                checked={hasAccommodation}
-                onCheckedChange={(isChecked) => setHasAccommodation(isChecked === true)}
+              <Controller
+                control={form.control}
+                name="individualAccommodation"
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-individual-accommodation"
+                    className="size-5"
+                    ref={field.ref}
+                    checked={field.value}
+                    onCheckedChange={(isChecked) => field.onChange(isChecked === true)}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               <Label
                 htmlFor="edit-individual-accommodation"
@@ -251,20 +247,16 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
               <Field
                 id="edit-accommodation-note"
                 label={t("editDetails.note")}
-                error={errors.accommodationRequest}
+                error={errors.accommodationRequest?.message}
               >
                 <Textarea
                   id="edit-accommodation-note"
-                  value={note}
                   aria-invalid={errors.accommodationRequest !== undefined}
                   aria-describedby={
                     errors.accommodationRequest ? "edit-accommodation-note-error" : undefined
                   }
                   className="min-h-32"
-                  onChange={(event) => {
-                    setNote(event.target.value)
-                    clear("accommodationRequest")
-                  }}
+                  {...form.register("accommodationRequest")}
                 />
               </Field>
             ) : null}
@@ -307,8 +299,6 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
     </Dialog>
   )
 }
-
-const today = () => format(new Date(), "yyyy-MM-dd")
 
 /** A label, its control and the error under it (announced as an alert). */
 function Field({
