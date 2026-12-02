@@ -1,3 +1,4 @@
+import { useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -25,6 +26,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
@@ -40,25 +43,30 @@ import {
 } from "@/features/economics/api/costs"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
+const NO_ITEM = "no-item"
+
 type Values = { amount: string; date: string; description: string }
 
-// An expense of an item, new or being changed (`expense`). A new one starts with today's date.
+// A new expense starts with today's date.
 // Figma (Design system v2): #818 Dialog · Zapsat výdaj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49776 (360 px: node-id=27774-49880)
+// Figma (Design system v2): #820 Dialog · Zapsat výdaj bez položky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-50538 (360 px: node-id=27774-50645)
 // Figma (Design system v2): #819 Dialog · Upravit výdaj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-50148 (360 px: node-id=27774-50260)
 export function ExpenseDialog({
   eventId,
   item,
   expense,
+  availableItems,
   onRecorded,
   onDelete,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
-  item: ListedCostItem
+  item: ListedCostItem | null
   expense?: Expense
   /** Called after a new expense is recorded. */
-  onRecorded?: () => void
+  onRecorded?: (itemId: string | null) => void
+  availableItems?: Pick<ListedCostItem, "id" | "name">[]
   onDelete?: () => void
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
@@ -66,6 +74,10 @@ export function ExpenseDialog({
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
+  const itemFieldId = useId()
+  const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
+  const selectedItemId = itemId === NO_ITEM ? null : itemId
+  const itemOptions = expense ? undefined : availableItems
   const schema = z.object({
     amount: z
       .string()
@@ -87,8 +99,8 @@ export function ExpenseDialog({
   })
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (!expense) return createExpense(eventId, item.id, input)
-      await updateExpense(eventId, item.id, expense.id, input)
+      if (!expense) return createExpense(eventId, selectedItemId, input)
+      await updateExpense(eventId, selectedItemId, expense.id, input)
       return null
     },
     // The dialog stays pending until the list is current, also after a refused change.
@@ -115,7 +127,7 @@ export function ExpenseDialog({
           ? t("expense.recordedChanged", { change: `+${formatCzk(forecastChange)}` })
           : t("expense.recorded"),
       )
-      onRecorded?.()
+      onRecorded?.(selectedItemId)
     }
     onClose()
   })
@@ -130,16 +142,13 @@ export function ExpenseDialog({
     >
       <DialogContent
         className="gap-4 sm:max-w-120"
+        {...(itemOptions && { "aria-describedby": undefined })}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}
         </DialogTitle>
-        {expense ? (
-          <DialogDescription className="text-sm text-muted-foreground">
-            {item.name}
-          </DialogDescription>
-        ) : (
+        {itemOptions ? null : item && !expense ? (
           <DialogDescription asChild>
             <div className="flex flex-col gap-1 rounded-control bg-wash px-4 py-3">
               <span className="font-semibold">{item.name}</span>
@@ -150,6 +159,10 @@ export function ExpenseDialog({
                 })}
               </span>
             </div>
+          </DialogDescription>
+        ) : (
+          <DialogDescription className="text-sm text-muted-foreground">
+            {item?.name ?? t("expense.noItem")}
           </DialogDescription>
         )}
         <Form {...form}>
@@ -165,6 +178,24 @@ export function ExpenseDialog({
               inert={isPending}
               className="flex min-w-0 flex-col gap-4"
             >
+              {itemOptions ? (
+                <div className="grid gap-2">
+                  <Label htmlFor={itemFieldId}>{t("expense.itemLabel")}</Label>
+                  <Select value={itemId} onValueChange={setItemId} required>
+                    <SelectTrigger id={itemFieldId} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_ITEM}>{t("expense.noItem")}</SelectItem>
+                      {itemOptions.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
               <FormField
                 control={form.control}
                 name="amount"

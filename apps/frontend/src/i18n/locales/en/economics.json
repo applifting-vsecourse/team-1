@@ -61,6 +61,10 @@
     "title": "No costs yet"
   },
   "expense": {
+    "itemLabel": "Cost item *",
+    "noItem": "No cost item",
+    "paid": "Paid: {{amount}}",
+    "unassigned": "Expenses without a cost item",
     "amountInvalid": "Enter the amount in whole crowns, more than 0.",
     "amountLabel": "Amount (CZK) *",
     "context": "Plan {{plan}} · Paid {{paid}}",

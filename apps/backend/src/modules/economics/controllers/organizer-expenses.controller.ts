@@ -20,11 +20,14 @@ import {
 } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
+const ITEM_EXPENSES = "cost-items/:itemId/expenses"
+const EVENT_EXPENSES = "expenses"
+
 const INVALID_EXPENSE =
   "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_AMOUNT_TOO_HIGH, COST_EXPENSE_DATE_INVALID or VALIDATION_FAILED"
 
 @ApiTags("economics")
-@Controller("organizer/events/:eventId/cost-items/:itemId/expenses")
+@Controller("organizer/events/:eventId")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
@@ -32,7 +35,7 @@ const INVALID_EXPENSE =
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 
-  @Post()
+  @Post(ITEM_EXPENSES)
   @ApiOperation({ summary: "Record an expense of a cost item (US-818)" })
   @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -45,7 +48,7 @@ export class OrganizerExpensesController {
     return this.expenses.create(user, eventId, itemId, body)
   }
 
-  @Put(":expenseId")
+  @Put(`${ITEM_EXPENSES}/:expenseId`)
   @ApiOperation({ summary: "Change a recorded expense (US-819)" })
   @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -59,7 +62,7 @@ export class OrganizerExpensesController {
     return this.expenses.update(user, eventId, itemId, expenseId, body)
   }
 
-  @Delete(":expenseId")
+  @Delete(`${ITEM_EXPENSES}/:expenseId`)
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a recorded expense for good (US-819)" })
   @ApiResponse({ status: 204 })
@@ -70,5 +73,42 @@ export class OrganizerExpensesController {
     @Param("expenseId") expenseId: string,
   ): Promise<void> {
     return this.expenses.delete(user, eventId, itemId, expenseId)
+  }
+
+  @Post(EVENT_EXPENSES)
+  @ApiOperation({ summary: "Record an expense without a cost item (US-820)" })
+  @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_EXPENSE })
+  createUnassigned(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: ExpenseRequestDto,
+  ): Promise<CreatedExpenseResponseDto> {
+    return this.expenses.create(user, eventId, null, body)
+  }
+
+  @Put(`${EVENT_EXPENSES}/:expenseId`)
+  @ApiOperation({ summary: "Change an expense without a cost item (US-820)" })
+  @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
+  @ApiResponse({ status: 400, description: INVALID_EXPENSE })
+  updateUnassigned(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("expenseId") expenseId: string,
+    @Body() body: ExpenseRequestDto,
+  ): Promise<ExpenseIdResponseDto> {
+    return this.expenses.update(user, eventId, null, expenseId, body)
+  }
+
+  @Delete(`${EVENT_EXPENSES}/:expenseId`)
+  @HttpCode(204)
+  @ApiOperation({ summary: "Delete an expense without a cost item for good (US-820)" })
+  @ApiResponse({ status: 204 })
+  deleteUnassigned(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("expenseId") expenseId: string,
+  ): Promise<void> {
+    return this.expenses.delete(user, eventId, null, expenseId)
   }
 }

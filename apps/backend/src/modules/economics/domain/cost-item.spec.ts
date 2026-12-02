@@ -8,6 +8,7 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_NAME_LENGTH,
   plannedAmount,
+  totalWithUnassignedExpenses,
 } from "./cost-item"
 
 const category = (id: string, position: number): CostCategory => ({
@@ -117,11 +118,33 @@ describe("cost overview", () => {
     expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
   })
 
+  it("provides Other expenses separately from the planned items' totals", () => {
+    const other = { ...category("other", 3), name: "Custom name", defaultKey: "OTHER" } as const
+    const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
+    const unassigned = { ...expense, id: "supplies", costItemId: null }
+    const attached = { ...expense, id: "deposit", costItemId: "rent" }
+    const overview = costOverview(
+      [...categories, other],
+      [item("rent", "venue", 5000)],
+      0,
+      [unassigned, attached],
+    )
+
+    expect(overview.unassignedExpenses).toEqual({
+      categoryId: other.id,
+      paid: 1250,
+      expenses: [unassigned],
+    })
+    expect(overview.total).toEqual({ plan: 5000, paid: 1250, forecast: 5000 })
+    expect(totalWithUnassignedExpenses(overview)).toEqual({ plan: 5000, paid: 2500, forecast: 6250 })
+  })
+
   it("is empty without items", () => {
     expect(costOverview(categories, [], 0)).toEqual({
       participantCount: 0,
       itemCount: 0,
       categories: [],
+      unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
     })
   })

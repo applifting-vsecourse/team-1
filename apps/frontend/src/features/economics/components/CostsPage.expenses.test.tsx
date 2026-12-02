@@ -9,6 +9,7 @@ import { formatDateInput, todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
+import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
 const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit" }
@@ -40,6 +41,7 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
         ],
       },
     ],
+    unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     total: amounts,
   }
 }
@@ -50,7 +52,7 @@ const json = (body: unknown, status = 200) =>
 /** The API of one event: the list is `state.list`, `write` answers everything else. */
 function renderPage(
   list: ReturnType<typeof overview>,
-  write: (request: Request, state: { list: unknown }) => Promise<Response> = () =>
+  write: (request: Request, state: { list: unknown }) => Response | Promise<Response> = () =>
     Promise.resolve(json({ id: "x" })),
 ) {
   const state: { list: unknown } = { list }
@@ -434,5 +436,103 @@ describe("CostsPage · expenses of an item", () => {
       await screen.findByRole("dialog", { name: "Smazat výdaj?" }),
     ).toHaveAccessibleDescription(/^Výdaj Deposit \(90\s000\sKč\) bude trvale smazán\.$/)
     expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
+
+
+describe("CostsPage · unassigned expenses", () => {
+  const supplies = { id: "supplies", amount: 1_250, date: "2026-11-22", description: "First aid kit" }
+  const unassignedOverview = (expenses: Expense[] = []) => {
+    const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
+    return {
+      ...overview(),
+      itemCount: 0,
+      categories: [],
+      unassignedExpenses: { categoryId: "other", paid, expenses },
+      total: { plan: 0, paid, forecast: paid },
+    }
+  }
+
+  it("starts from an empty budget, defaults to no item and opens the saved expense", async () => {
+    const writes = renderPage(unassignedOverview(), (_request, state) => {
+      state.list = unassignedOverview([supplies])
+      return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
+    })
+    const user = userEvent.setup()
+    const trigger = await screen.findByRole("button", { name: "Record expense" })
+    await user.click(trigger)
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByRole("combobox", { name: "Cost item *" })).toHaveTextContent("No cost item")
+    expect(dialog.queryByLabelText(/category/i)).not.toBeInTheDocument()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.type(dialog.getByLabelText("Description"), supplies.description)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    const table = await findTable()
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(table.getByRole("button", { name: "Hide expenses: Expenses without a cost item" }))
+      .toHaveAttribute("aria-expanded", "true")
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+    expect(writes).toEqual([["POST", "expenses", {
+      amount: 1_250, date: todayIsoInAppZone(), description: "First aid kit",
+    }]])
+    expect(rows().at(-1)).toBe("TotalCZK 0CZK 1,250CZK 1,250")
+  })
+
+  it("can record to a chosen cost item from the same toolbar dialog", async () => {
+    const writes = renderPage(overview(), (_request, state) => {
+      state.list = overview(supplies)
+      return json({ id: supplies.id, forecastChange: 0 }, 201)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Cost item *" }))
+    await user.click(await screen.findByRole("option", { name: "Venue rental" }))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([["POST", "cost-items/rent/expenses", {
+      amount: 1_250, date: todayIsoInAppZone(), description: null,
+    }]])
+    expect((await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }))
+      .toHaveAttribute("aria-expanded", "true")
+  })
+
+  it("edits and deletes an unassigned expense without offering a category", async () => {
+    const updated = { ...supplies, description: "Bandages" }
+    const writes = renderPage(unassignedOverview([supplies]), (request, state) => {
+      if (request.method === "DELETE") {
+        state.list = unassignedOverview()
+        return new Response(null, { status: 204 })
+      }
+      state.list = unassignedOverview([updated])
+      return json({ id: updated.id })
+    })
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }))
+    await user.click(table.getByRole("button", { name: "Edit expense: First aid kit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    expect(edit.queryByRole("combobox")).not.toBeInTheDocument()
+    await user.clear(edit.getByLabelText("Description"))
+    await user.type(edit.getByLabelText("Description"), "Bandages")
+    await user.click(edit.getByRole("button", { name: "Save" }))
+
+    await user.click(await table.findByRole("button", { name: "Delete expense: Bandages" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+    await user.click(confirm.getByRole("button", { name: "Delete" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([
+      ["PUT", "expenses/supplies", { amount: 1_250, date: supplies.date, description: "Bandages" }],
+      ["DELETE", "expenses/supplies", undefined],
+    ])
   })
 })

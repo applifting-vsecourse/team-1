@@ -61,6 +61,10 @@
     "title": "Zatím žádné náklady"
   },
   "expense": {
+    "itemLabel": "Nákladová položka *",
+    "noItem": "Bez položky",
+    "paid": "Zaplaceno: {{amount}}",
+    "unassigned": "Výdaje bez položky",
     "amountInvalid": "Zadejte částku v celých korunách vyšší než 0.",
     "amountLabel": "Částka (Kč) *",
     "context": "Plán {{plan}} · Zaplaceno {{paid}}",

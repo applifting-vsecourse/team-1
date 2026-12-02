@@ -167,6 +167,7 @@ describe("planned cost items (integration)", () => {
       itemCount: 0,
       participantCount: expect.any(Number),
       categories: [],
+      unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
     })
   })

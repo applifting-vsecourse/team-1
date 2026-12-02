@@ -43,6 +43,12 @@ export type CostOverview = {
     forecast: number
     items: CountedCostItem[]
   }[]
+  unassignedExpenses: {
+    /** The default Other category is used in category summaries (D-229). */
+    categoryId: string | null
+    paid: number
+    expenses: Expense[]
+  }
   total: CostAmounts
 }
 
@@ -79,7 +85,8 @@ export const forecastChange = (plan: number, paidBefore: number, amount: number)
   forecastAmount(plan, paidBefore + amount) - forecastAmount(plan, paidBefore)
 
 /**
- * Groups the items (kept in the given order) by category; every total adds up items (D-211).
+ * Groups the items (kept in the given order) by category, with their totals.
+ * Unassigned expenses are available separately for consumers that need their own row (D-211).
  * An item keeps its expenses in the given order.
  */
 export const costOverview = (
@@ -94,6 +101,8 @@ export const costOverview = (
     const paid = paidAmount(own)
     return { ...item, plan, paid, forecast: forecastAmount(plan, paid), expenses: own }
   })
+  const unassigned = expenses.filter((expense) => expense.costItemId === null)
+  const unassignedPaid = paidAmount(unassigned)
   return {
     itemCount: counted.length,
     participantCount,
@@ -101,9 +110,24 @@ export const costOverview = (
       const own = counted.filter((item) => item.categoryId === category.id)
       return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
     }),
+    unassignedExpenses: {
+      categoryId: categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null,
+      paid: unassignedPaid,
+      expenses: unassigned,
+    },
     total: sum(counted),
   }
 }
+
+/** The Costs view includes all event expenses in its total (D-211). */
+export const totalWithUnassignedExpenses = ({
+  total,
+  unassignedExpenses: { paid },
+}: CostOverview): CostAmounts => ({
+  plan: total.plan,
+  paid: total.paid + paid,
+  forecast: total.forecast + paid,
+})
 
 /**
  * Whether the totals of an event with these items can be added up exactly, however many
