@@ -136,6 +136,45 @@ describe("expenses of cost items (integration)", () => {
     expect(await prisma.expense.count()).toBe(0)
   })
 
+  it("records exactly 100 000 000 and refuses a crown more, when recording and changing", async () => {
+    const { id } = await record({ amount: 100_000_000 })
+    const path = `${expenses()}/${id}`
+    const date = "2026-11-20"
+
+    for (const response of [
+      await send("POST", expenses(), olga, { amount: 100_000_001 }),
+      await send("PUT", path, olga, { amount: 100_000_001, date }),
+    ]) {
+      expect(response.status).toBe(400)
+      expect(await code(response)).toBe("COST_EXPENSE_AMOUNT_TOO_HIGH")
+    }
+    expect((await send("PUT", path, olga, { amount: 100_000_000, date })).status).toBe(200)
+    expect(await listed()).toMatchObject({ paid: 100_000_000, forecast: 100_000_000 })
+  })
+
+  it("counts the change of a price × participants item from the participations", async () => {
+    const participants = await prisma.applicationTerm.count({
+      where: {
+        status: { in: ["CONFIRMED", "ARCHIVED"] },
+        application: { eventId },
+      },
+    })
+    const response = await send("POST", items(), olga, {
+      name: "Strava",
+      categoryId,
+      calculation: "PER_PARTICIPANT",
+      amount: 100,
+    })
+    const food = ((await response.json()) as { id: string }).id
+    const plan = 100 * participants
+
+    expect((await listed(food)).plan).toBe(plan)
+    // 50 CZK above the plan: the costs of the event grow by exactly that.
+    const first = await record({ amount: plan + 50 }, food)
+    expect(first.forecastChange).toBe(50)
+    expect((await record({ amount: 70 }, food)).forecastChange).toBe(70)
+  })
+
   it("changes an expense under the same rules and recounts the totals", async () => {
     const { id } = await record({ amount: 186_000, date: "2026-11-20", description: "Záloha" })
     const path = `${expenses()}/${id}`

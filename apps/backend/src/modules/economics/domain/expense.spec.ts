@@ -125,9 +125,14 @@ describe("checkExpense", () => {
     expect(checkExpense({ amount: 1 })).toEqual({ error: "COST_EXPENSE_DATE_INVALID" })
   })
 
-  it("refuses what the database cannot hold", () => {
-    expect(checkExpense({ amount: 2_147_483_647 }, today)).toHaveProperty("expense")
-    expect(checkExpense({ amount: 2_147_483_648 }, today)).toEqual({ error: "VALIDATION_FAILED" })
+  it("allows an amount of exactly 100 000 000 and refuses a crown more (D-265)", () => {
+    expect(checkExpense({ amount: 100_000_000 }, today)).toHaveProperty("expense")
+    expect(checkExpense({ amount: 100_000_001 }, today)).toEqual({
+      error: "COST_EXPENSE_AMOUNT_TOO_HIGH",
+    })
+  })
+
+  it("refuses a description that is too long", () => {
     const description = "a".repeat(MAX_EXPENSE_DESCRIPTION_LENGTH + 1)
     expect(checkExpense({ amount: 1, description }, today)).toEqual({ error: "VALIDATION_FAILED" })
   })

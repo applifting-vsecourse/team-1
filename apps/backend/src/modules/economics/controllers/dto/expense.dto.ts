@@ -1,3 +1,4 @@
+import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsOptional, IsString } from "class-validator"
 
@@ -6,7 +7,12 @@ import { Allow, IsOptional, IsString } from "class-validator"
  * with its own error code.
  */
 export class ExpenseRequestDto {
-  @ApiProperty({ example: 90000, minimum: 1, description: "Whole CZK, more than 0" })
+  @ApiProperty({
+    example: 90000,
+    minimum: 1,
+    maximum: MAX_COST_AMOUNT_CZK,
+    description: "Whole CZK, more than 0",
+  })
   @Allow()
   amount?: number
 

@@ -1,7 +1,6 @@
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
 import { checkExpense, ExpenseInput } from "@/modules/economics/domain/expense"
-import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -14,7 +13,6 @@ type Input = Parameters<typeof checkExpense>[0]
 export class ExpensesService {
   constructor(
     private readonly expenses: ExpensesRepository,
-    private readonly items: CostItemsRepository,
     private readonly access: OrganizationAccessService,
   ) {}
 
@@ -29,11 +27,10 @@ export class ExpensesService {
     const expense = this.checked(input, todayInPrague(new Date()))
     const created = await this.expenses.create(itemId, eventId, organizationId, expense)
     if (!created) throw this.forbidden()
-    const participantCount = await this.items.countParticipations(eventId, organizationId)
     return {
       id: created.id,
       forecastChange: forecastChange(
-        plannedAmount(created.item, participantCount),
+        plannedAmount(created.item, created.participantCount),
         created.paidBefore,
         expense.amount,
       ),

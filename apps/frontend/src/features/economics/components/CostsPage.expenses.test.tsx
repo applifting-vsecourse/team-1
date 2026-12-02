@@ -169,6 +169,23 @@ describe("CostsPage · expenses of an item", () => {
     expect(writes).toEqual([])
   })
 
+  it("allows 100 000 000 and refuses a crown more", async () => {
+    const writes = renderPage(overview())
+    const { user, dialog } = await openRecord()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "100000001")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    expect(
+      await dialog.findByText("Enter an amount of at most 100,000,000 CZK."),
+    ).toBeInTheDocument()
+    expect(writes).toEqual([])
+
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "100000000")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+  })
+
   it.each(["", "31/02/2026"])("refuses the date %j", async (date) => {
     const writes = renderPage(overview())
     const { user, dialog } = await openRecord()
@@ -177,7 +194,9 @@ describe("CostsPage · expenses of an item", () => {
     if (date) await user.type(dialog.getByLabelText("Date *"), date)
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
 
-    expect(await dialog.findByText("Enter a valid date.")).toBeInTheDocument()
+    expect(
+      await dialog.findByText("Enter the date as DD/MM/YYYY, e.g. 04/05/2011."),
+    ).toBeInTheDocument()
     expect(writes).toEqual([])
   })
 
@@ -240,7 +259,9 @@ describe("CostsPage · expenses of an item", () => {
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "100")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
 
-    expect(await dialog.findByRole("alert")).toHaveTextContent("Enter a valid date.")
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
+    )
     expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("100")
   })
 

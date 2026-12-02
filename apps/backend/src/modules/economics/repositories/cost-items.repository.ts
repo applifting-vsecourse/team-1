@@ -27,6 +27,20 @@ export const lockedByEvent = <T>(
     return write(tx)
   })
 
+/** Applications in a term that count (D-215): one per term, over all terms of the event. */
+export const countParticipations = (
+  client: Prisma.TransactionClient,
+  eventId: string,
+  organizationId: string,
+): Promise<number> =>
+  client.applicationTerm.count({
+    where: {
+      organizationId,
+      status: { in: [...COUNTED_PARTICIPATION_STATUSES] },
+      application: { eventId },
+    },
+  })
+
 /** Says whether the event may have a new or changed item next to these other ones. */
 type Allows = (others: CostItem[]) => boolean
 
@@ -42,15 +56,8 @@ export class CostItemsRepository {
     })
   }
 
-  /** Applications in a term that count (D-215): one per term, over all terms of the event. */
   countParticipations(eventId: string, organizationId: string): Promise<number> {
-    return this.prisma.applicationTerm.count({
-      where: {
-        organizationId,
-        status: { in: [...COUNTED_PARTICIPATION_STATUSES] },
-        application: { eventId },
-      },
-    })
+    return countParticipations(this.prisma, eventId, organizationId)
   }
 
   /** @returns null when the other items of the event do not allow it. */

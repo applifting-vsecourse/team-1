@@ -2,7 +2,10 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
 import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
-import { lockedByEvent } from "@/modules/economics/repositories/cost-items.repository"
+import {
+  countParticipations,
+  lockedByEvent,
+} from "@/modules/economics/repositories/cost-items.repository"
 import { Injectable } from "@nestjs/common"
 
 const select = {
@@ -35,15 +38,23 @@ export class ExpensesRepository {
   }
 
   /**
-   * @returns the item as it was before the new expense, with the sum already paid; null when
-   * the event has no such item.
+   * Records the expense together with everything its answer needs, so that nothing can fail
+   * after it is stored and make the organizer send it twice.
+   *
+   * @returns the item as it was before the new expense, with the sum already paid and the
+   * participations its plan is counted from; null when the event has no such item.
    */
   create(
     costItemId: string,
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
-  ): Promise<{ id: string; item: CostItem; paidBefore: number } | null> {
+  ): Promise<{
+    id: string
+    item: CostItem
+    paidBefore: number
+    participantCount: number
+  } | null> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const row = await tx.costItem.findFirst({
         where: { id: costItemId, eventId, organizationId },
@@ -51,11 +62,16 @@ export class ExpensesRepository {
       })
       if (!row) return null
       const { expenses, ...item } = row
+      // Only a PER_PARTICIPANT item has a plan that depends on them.
+      const participantCount =
+        item.calculation === "PER_PARTICIPANT"
+          ? await countParticipations(tx, eventId, organizationId)
+          : 0
       const { id } = await tx.expense.create({
         data: { ...expense, costItemId, eventId, organizationId },
         select: { id: true },
       })
-      return { id, item, paidBefore: paidAmount(expenses) }
+      return { id, item, paidBefore: paidAmount(expenses), participantCount }
     })
   }
 

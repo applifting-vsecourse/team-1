@@ -64,7 +64,7 @@
     "amountInvalid": "Enter the amount in whole crowns, more than 0.",
     "amountLabel": "Amount (CZK) *",
     "context": "Plan {{plan}} · Paid {{paid}}",
-    "dateInvalid": "Enter a valid date.",
+    "dateInvalid": "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
     "dateLabel": "Date *",
     "delete": "Delete expense",
     "deleteDescription": "The expense {{name}} ({{amount}}) will be permanently deleted.",

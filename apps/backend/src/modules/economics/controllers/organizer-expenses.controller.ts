@@ -21,7 +21,7 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 const INVALID_EXPENSE =
-  "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_DATE_INVALID or VALIDATION_FAILED"
+  "COST_EXPENSE_AMOUNT_INVALID, COST_EXPENSE_AMOUNT_TOO_HIGH, COST_EXPENSE_DATE_INVALID or VALIDATION_FAILED"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-items/:itemId/expenses")

@@ -1,11 +1,9 @@
+import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { ErrorCode } from "@/shared/errors/error-code"
 import { isoDate } from "@/shared/utils/iso-date"
 
-/** The same length as the name of an item (a technical limit, asked in issue #818). */
+/** The same length as the name of an item (D-265). */
 export const MAX_EXPENSE_DESCRIPTION_LENGTH = 200
-/** Technical: the most the column holds. There is no limit of its own (asked in issue #818). */
-const MAX_STORABLE_AMOUNT = 2_147_483_647
-
 export type Expense = {
   id: string
   /** Null stands for an expense without an item. */
@@ -39,7 +37,8 @@ export const checkExpense = (
   const { amount } = input
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0)
     return { error: "COST_EXPENSE_AMOUNT_INVALID" }
-  if (amount > MAX_STORABLE_AMOUNT) return { error: "VALIDATION_FAILED" }
+  // The limit of an item (D-265).
+  if (amount > MAX_COST_AMOUNT_CZK) return { error: "COST_EXPENSE_AMOUNT_TOO_HIGH" }
   const date = input.date == null ? defaultDate : parseDay(input.date)
   if (!date) return { error: "COST_EXPENSE_DATE_INVALID" }
   const description = input.description?.trim() || null

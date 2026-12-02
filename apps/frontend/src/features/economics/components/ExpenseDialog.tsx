@@ -38,7 +38,7 @@ import {
   type ExpenseInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
-import { groupAmount, parseAmount } from "@/features/economics/lib/amount"
+import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
 type Values = { amount: string; date: string; description: string }
 
@@ -69,7 +69,11 @@ export function ExpenseDialog({
   const schema = z.object({
     amount: z
       .string()
-      .refine((text) => (parseAmount(text, language) ?? 0) > 0, t("expense.amountInvalid")),
+      .refine((text) => (parseAmount(text, language) ?? 0) > 0, t("expense.amountInvalid"))
+      .refine(
+        (text) => (parseAmount(text, language) ?? 0) <= MAX_AMOUNT_CZK,
+        t("dialog.amountTooHigh"),
+      ),
     date: z.string().refine(isIsoDate, t("expense.dateInvalid")),
     description: z.string(),
   })
