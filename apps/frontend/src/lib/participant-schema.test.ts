@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { z } from "zod"
 
 import {
@@ -73,6 +73,20 @@ describe("participant schema", () => {
   it("ends the possible days of birth where the server does, at today's UTC day", () => {
     expect(latestBirthDate(new Date("2027-06-15T23:30:00Z"))).toBe("2027-06-15")
     expect(latestBirthDate(new Date("2027-06-15T23:30:00-02:00"))).toBe("2027-06-16")
+  })
+
+  it("checks the date of birth against the day of the validation, not of the schema", () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      vi.setSystemTime(new Date("2027-06-15T23:30:00Z"))
+      const openOverMidnight = createParticipantSchema(messages)
+      const born = { ...participant, birthDate: "16. 6. 2027" }
+      expect(openOverMidnight.safeParse(born).success).toBe(false)
+      vi.setSystemTime(new Date("2027-06-16T00:30:00Z"))
+      expect(openOverMidnight.safeParse(born).success).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("accepts the first and the last possible day of birth", () => {

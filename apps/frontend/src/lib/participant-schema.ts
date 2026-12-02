@@ -35,7 +35,7 @@ export type ParticipantMessages = {
 }
 
 /** A typed date of birth (`18. 5. 2014`) → ISO; empty, before 1900 and in the future are invalid. */
-const birthDateSchema = (messages: ParticipantMessages, today: Date) =>
+const birthDateSchema = (messages: ParticipantMessages, today?: Date) =>
   z.string().transform((text, ctx) => {
     const iso = parseDateInput(text)
     if (text.trim() && !iso) {
@@ -50,10 +50,12 @@ const birthDateSchema = (messages: ParticipantMessages, today: Date) =>
   })
 
 /**
- * Name, date of birth, pronouns and the request for individual accommodation. A form adds what it
- * asks for besides (`gender`, `phone`, terms) with `.safeExtend()`, which keeps the note rule.
+ * Name, date of birth, pronouns and the request for individual accommodation. Without `today` the
+ * date of birth is checked against the day of each validation, so a form left open over midnight
+ * still agrees with the server. A form adds what it asks for besides (`gender`, `phone`, terms)
+ * with `.safeExtend()`, which keeps the note rule.
  */
-export const createParticipantSchema = (messages: ParticipantMessages, today = new Date()) =>
+export const createParticipantSchema = (messages: ParticipantMessages, today?: Date) =>
   z
     .object({
       firstName: z.string().trim().min(1, messages.firstNameRequired),

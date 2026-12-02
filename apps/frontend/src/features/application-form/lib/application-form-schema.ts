@@ -11,10 +11,7 @@ import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
  * Built per render language so messages follow the UI language; the server
  * validates the same rules again.
  */
-export const createApplicationFormSchema = (
-  t: TFunction<"applicationForm">,
-  today = new Date(),
-) => {
+export const createApplicationFormSchema = (t: TFunction<"applicationForm">, today?: Date) => {
   const participant = createParticipantSchema(
     {
       firstNameRequired: t("form.errors.firstNameRequired"),
