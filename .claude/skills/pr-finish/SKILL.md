@@ -24,16 +24,44 @@ Tell the author in a short list in your last message, before the PR is opened an
 
 When a PR changes what a user sees and a picture saves the reviewer a click — a new or changed screen, a drawn state, a layout or visual fix — put screenshots in the PR body under „Screenshoty“: desktop and 360 px, before and after for a visual fix. Take them in the same states and widths as the frames linked under „Design“, and caption each with the frame name, so the two can be compared one to one. Skip them for backend-only, refactoring or test-only changes and for copy tweaks that the diff already shows; a screen that seed data can't reach gets a one-line note instead.
 
-- **Take them headless with Playwright in `apps/e2e`.** Write a throwaway spec (`apps/e2e/tests/zz-screenshots.spec.ts`, never committed) that signs in with `signIn` from `tests/support/auth.ts`, opens the screen, waits until it has loaded (an `expect` on a heading or the URL, then `waitForLoadState("networkidle")`) and calls `page.screenshot({ path: "test-results/screenshots/<name>.png", fullPage: true })`; for 360 px use `test.use({ viewport: { width: 360, height: 800 } })`. Run it with `pnpm e2e test tests/zz-screenshots.spec.ts --project=desktop` — it builds and seeds its own app, so it doesn't touch the running dev servers — then delete the spec. This is the one case where an agent opens the app on its own: screenshots illustrate the change, the tests are still the evidence.
+- **Take them headless with Playwright in `apps/e2e`.** Write a throwaway spec (`apps/e2e/tests/zz-screenshots.spec.ts`, never committed) that signs in with `signIn` from `tests/support/auth.ts`, opens the screen, waits until it has loaded (an `expect` on a heading or the URL, then `waitForLoadState("networkidle")`) and saves the page with `saveWebp(page, "<name>")` below; for 360 px use `test.use({ viewport: { width: 360, height: 800 } })`. Run it with `pnpm e2e test tests/zz-screenshots.spec.ts --project=desktop` — it builds and seeds its own app, so it doesn't touch the running dev servers — then delete the spec. This is the one case where an agent opens the app on its own: screenshots illustrate the change, the tests are still the evidence.
+- **Save them as WebP**, not PNG: the same picture is about half the size, and every image stays in the history of `pr-screenshots`, which each `git clone` downloads. Playwright writes only PNG and JPEG, so the spec encodes WebP in the browser itself (no extra tool):
+  ```ts
+  import fs from "node:fs"
+  import type { Page } from "@playwright/test"
+
+  async function saveWebp(page: Page, name: string) {
+    const png = await page.screenshot({ fullPage: true })
+    const encoder = await page.context().newPage()
+    const dataUrl = await encoder.evaluate(async (base64) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement("canvas")
+      canvas.width = image.width
+      canvas.height = image.height
+      canvas.getContext("2d")?.drawImage(image, 0, 0)
+      return canvas.toDataURL("image/webp", 0.85)
+    }, png.toString("base64"))
+    await encoder.close()
+    // WebP stops at 16 383 px: a taller page comes back empty, so screenshot the part that matters.
+    if (!dataUrl.startsWith("data:image/webp")) throw new Error(`${name}: too tall for WebP`)
+    fs.mkdirSync("test-results/screenshots", { recursive: true })
+    fs.writeFileSync(
+      `test-results/screenshots/${name}.webp`,
+      Buffer.from(dataUrl.split(",")[1], "base64"),
+    )
+  }
+  ```
 - **Seed data only.** The repo is public; no real names, e-mails or other personal data in a picture.
 - **Upload to the `pr-screenshots` branch, never to the PR branch** (a squash merge would put the images on `main`). One folder per PR, a new file name instead of overwriting:
   ```sh
-  base64 -i <name>.png -o <name>.b64        # Linux: base64 -w0 <name>.png > <name>.b64
-  gh api -X PUT repos/applifting-vsecourse/team-1/contents/<pr>/<name>.png \
+  base64 -i <name>.webp -o <name>.b64        # Linux: base64 -w0 <name>.webp > <name>.b64
+  gh api -X PUT repos/applifting-vsecourse/team-1/contents/<pr>/<name>.webp \
     -f message="Screenshots for #<pr>" -f branch=pr-screenshots -F content=@<name>.b64
   ```
-  Then embed `![<what it shows>](https://raw.githubusercontent.com/applifting-vsecourse/team-1/pr-screenshots/<pr>/<name>.png)` with a caption saying which screen, state and width it is.
-- **Write the body in one pass and check it afterwards.** Upload the images first (the PR number is known once the draft is open), then build the body with the final `![…](…)` lines already in it — no placeholder to replace later. After every `gh pr create` / `gh pr edit`, read the body back (`gh pr view <n> --json body -q .body`) and check that it contains one `pr-screenshots/<pr>/…png` line per picture you took (including the 360 px one) and no leftover placeholder; `gh pr edit` can fail quietly, so never trust its output. Do not tell the author the screenshots are in until you have seen them in the read-back body.
+  Then embed `![<what it shows>](https://raw.githubusercontent.com/applifting-vsecourse/team-1/pr-screenshots/<pr>/<name>.webp)` with a caption saying which screen, state and width it is.
+- **Write the body in one pass and check it afterwards.** Upload the images first (the PR number is known once the draft is open), then build the body with the final `![…](…)` lines already in it — no placeholder to replace later. After every `gh pr create` / `gh pr edit`, read the body back (`gh pr view <n> --json body -q .body`) and check that it contains one `pr-screenshots/<pr>/…webp` line per picture you took (including the 360 px one) and no leftover placeholder; `gh pr edit` can fail quietly, so never trust its output. Do not tell the author the screenshots are in until you have seen them in the read-back body.
 - If taking or uploading them is blocked or fails, say so in one line under „Screenshoty“ and go on; screenshots never hold a PR back.
 
 ## 4. Review loop
