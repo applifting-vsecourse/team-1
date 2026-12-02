@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react"
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react"
 import { Calendar as CalendarIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -22,6 +22,10 @@ import {
 } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
 
+/** Space between the field and the calendar, and between the calendar and the screen edge. */
+const CALENDAR_GAP = 4
+const SCREEN_EDGE = 8
+
 /** Years offered by the calendar when the field has no `min` / `max`. */
 const DEFAULT_YEAR_SPAN = 20
 
@@ -42,6 +46,11 @@ type DateFieldProps = Omit<
   hasTime?: boolean
   /** The day the calendar opens on while nothing is picked, `yyyy-MM-dd` (e.g. the start of a term). */
   openOn?: string
+  /**
+   * For little room, such as a dialog: a smaller calendar that always opens under the field. Where
+   * it does not fit there, it moves up over the field just enough to be seen whole.
+   */
+  isCompact?: boolean
 }
 
 /** The time a day gets when it is picked in the calendar before any time was given. */
@@ -67,6 +76,7 @@ export function DateField({
   max,
   hasTime = false,
   openOn,
+  isCompact = false,
   onBlur,
   className,
   ...inputProps
@@ -113,6 +123,29 @@ export function DateField({
         : preferredMonth
 
   const [month, setMonth] = useState(opensOn)
+  const anchor = useRef<HTMLDivElement>(null)
+  const [calendar, setCalendar] = useState<HTMLDivElement | null>(null)
+  const [lift, setLift] = useState(0)
+
+  // The height of the calendar changes with the number of weeks in the month.
+  useLayoutEffect(() => {
+    if (!isCompact || !calendar) return
+    const place = () => {
+      if (!anchor.current) return
+      const top = anchor.current.getBoundingClientRect().bottom + CALENDAR_GAP
+      const overflow = top + calendar.offsetHeight + SCREEN_EDGE - window.innerHeight
+      // Never so far up that its top leaves the screen.
+      setLift(Math.max(0, Math.min(Math.ceil(overflow), top - SCREEN_EDGE)))
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(calendar)
+    window.addEventListener("resize", place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", place)
+    }
+  }, [isCompact, calendar])
 
   const handleTyped = (typed: string) => {
     setText(typed)
@@ -131,7 +164,10 @@ export function DateField({
       }}
     >
       <PopoverAnchor asChild>
-        <div className="relative">
+        <div
+          ref={anchor}
+          className="relative"
+        >
           <Input
             type="text"
             inputMode="numeric"
@@ -162,11 +198,14 @@ export function DateField({
         </div>
       </PopoverAnchor>
       <PopoverContent
+        ref={setCalendar}
         align="start"
-        collisionPadding={8}
+        sideOffset={CALENDAR_GAP - lift}
+        collisionPadding={SCREEN_EDGE}
         className="w-auto max-w-[calc(100vw-1rem)] rounded-2xl border-0 p-0"
       >
         <DateCalendar
+          isCompact={isCompact}
           mode="single"
           required
           selected={selected}
