@@ -33,4 +33,4 @@ Closes #
 - [ ] Žádné texty napevno — nové klíče v `en` i `cs` (i18n), chyby API mají `code`
 - [ ] Nejvýš jedna migrace, rebasnutá na aktuální `main`
 - [ ] Mění se sdílené soubory (`schema.prisma`, `app.module.ts`, `routes.ts`, `components/**`)? Pak je to napsané tady:
-- [ ] Schválení od člena týmu (povinné, u schématu, auth a doménové logiky zvlášť pečlivě)
+- [ ] Review vyžádané od členů týmu; mění-li PR schéma nebo migrace, auth, platby, CI nebo závislosti (Ask), merge až po schválení
