@@ -123,7 +123,21 @@ describe("buildSubmissionStatus", () => {
     const [result] = buildSubmissionStatus({ ...base, applications: [application] }).applications
 
     expect(result.payment?.summary.payableCzk).toBe(700)
-    // The application summary is still due − paid = 1700 − 1500.
+    expect(result.paymentStatus).toBe("PARTIALLY_PAID")
+  })
+
+  it("does not report an overpayment while another term is in debt (D-088)", () => {
+    const base = record()
+    const application = {
+      ...base.applications[0],
+      terms: [
+        { ...term("t1", "CONFIRMED", "2027-07-04", 1000), payments: [{ amountCzk: 3000 }] },
+        term("t2", "CONFIRMED", "2027-08-01", 700),
+      ],
+    }
+    const [result] = buildSubmissionStatus({ ...base, applications: [application] }).applications
+
+    expect(result.payment?.summary.payableCzk).toBe(700)
     expect(result.paymentStatus).toBe("PARTIALLY_PAID")
   })
 })

@@ -146,34 +146,58 @@ describe("buildMyApplication", () => {
     })
   })
 
+  // Payments per term: [2. týden (4 900), 1. týden (4 500)].
   it.each([
-    ["nothing paid", [], 0, 9400, "UNPAID"],
-    ["partly paid", [{ amountCzk: 2000 }], 2000, 7400, "PARTIALLY_PAID"],
-    ["fully paid", [{ amountCzk: 9400 }], 9400, 0, "PAID"],
-    ["paid in two parts", [{ amountCzk: 4000 }, { amountCzk: 5400 }], 9400, 0, "PAID"],
-    ["overpaid", [{ amountCzk: 10000 }], 10000, -600, "OVERPAID"],
-  ])("%s", (_name, payments, paid, owed, status) => {
+    ["nothing paid", [[], []], 0, 9400, "UNPAID"],
+    ["partly paid", [[2000], []], 2000, 7400, "PARTIALLY_PAID"],
+    ["fully paid", [[4900], [4500]], 9400, 0, "PAID"],
+    ["paid in two parts", [[4000, 900], [4500]], 9400, 0, "PAID"],
+    ["overpaid", [[5500], [4500]], 10000, 0, "OVERPAID"],
+    [
+      "overpaid on one term, in debt on the other (D-088)",
+      [[10000], []],
+      10000,
+      4500,
+      "PARTIALLY_PAID",
+    ],
+  ])("%s", (_name, [laterTerm, earlierTerm], paid, owed, status) => {
     const base = record()
     const result = buildMyApplication(
       record({
-        terms: base.terms.map((term, i) =>
-          i === 0
-            ? {
-                ...term,
-                payments: payments.map((payment) => ({
-                  ...payment,
-                  source: "MANUAL" as const,
-                  createdAt: day("2027-05-02"),
-                })),
-              }
-            : term,
-        ),
+        terms: base.terms.map((term, i) => ({
+          ...term,
+          payments: (i === 0 ? laterTerm : earlierTerm).map((amountCzk) => ({
+            amountCzk,
+            source: "MANUAL" as const,
+            createdAt: day("2027-05-02"),
+          })),
+        })),
       }),
     )
 
     expect(result.amountPaidCzk).toBe(paid)
     expect(result.amountOwedCzk).toBe(owed)
     expect(result.paymentStatus).toBe(status)
+  })
+
+  it("does not set the overpayment of a cancelled term off against the debt of another (D-088)", () => {
+    const base = record()
+    const result = buildMyApplication(
+      record({
+        terms: [
+          {
+            ...base.terms[0],
+            status: "CANCELLED",
+            payments: [{ amountCzk: 6000, source: "MANUAL", createdAt: day("2027-05-02") }],
+          },
+          base.terms[1],
+        ],
+      }),
+    )
+
+    expect(result.amountOwedCzk).toBe(4500)
+    expect(result.paymentStatus).not.toBe("OVERPAID")
+    expect(result.paymentDetails?.summary.payableCzk).toBe(4500)
   })
 
   it("charges only the confirmed term and never reveals a place in line", () => {

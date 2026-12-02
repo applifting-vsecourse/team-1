@@ -200,7 +200,11 @@ export class MyApplicationResponseDto {
   @ApiProperty({ example: 2000 })
   amountPaidCzk!: number
 
-  @ApiProperty({ example: 7400, description: "Due − paid; negative means an overpayment." })
+  @ApiProperty({
+    example: 7400,
+    description:
+      "Debts of the confirmed terms, never negative: an overpaid term is not set off against another (D-088).",
+  })
   amountOwedCzk!: number
 
   @ApiProperty({
