@@ -118,11 +118,12 @@ export class CostOverviewResponseDto {
           plan: item.plan,
           paid: item.paid,
           forecast: item.forecast,
-          expenses: item.expenses.map(({ id, amount, date, description }) => ({
+          expenses: item.expenses.map(({ id, amount, date, description, receiptFileName }) => ({
             id,
             amount,
             date: isoDate(date),
             description,
+            receiptFileName,
           })),
         })),
       })),

@@ -278,6 +278,7 @@ model Expense {
   amount         Int
   date           DateTime     @db.Date
   description    String?
+  receipt        ExpenseReceipt?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 
@@ -287,6 +288,16 @@ model Expense {
 }
 
 // Organizer ↔ organization (M:N): one account may act for several organizations.
+model ExpenseReceipt {
+  expenseId   String  @id
+  expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  fileName    String
+  contentType String
+  data        Bytes
+
+  @@map("expense_receipt")
+}
+
 model OrganizationMember {
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

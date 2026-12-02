@@ -95,6 +95,85 @@ describe("expenses of cost items (integration)", () => {
     await prisma.$disconnect()
   })
 
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8kAAAAASUVORK5CYII=",
+    "base64",
+  )
+
+  const attach = (
+    method: "PUT" | "POST",
+    path: string,
+    data: Uint8Array<ArrayBuffer>,
+    name: string,
+    type = "image/png",
+    cookie = olga,
+  ) => {
+    const body = new FormData()
+    body.set("payload", JSON.stringify({ amount: 120, date: "2026-11-20" }))
+    body.set("receipt", new Blob([data], { type }), name)
+    return fetch(api(path), { method, headers: { Cookie: cookie }, body })
+  }
+
+  it("stores, replaces, reads and removes one private receipt with the expense", async () => {
+    const create = await attach("POST", expenses(), Uint8Array.from(png), "účtenka.png")
+    expect(create.status).toBe(201)
+    const { id } = (await create.json()) as { id: string }
+    const photo = `/organizer/events/${eventId}/expenses/${id}/receipt`
+    const edit = `${expenses()}/${id}`
+    expect((await listed()).expenses).toEqual([
+      { id, amount: 120, date: "2026-11-20", description: null, receiptFileName: "účtenka.png" },
+    ])
+    const received = await send("GET", photo, olga)
+    expect(received.status).toBe(200)
+    expect(received.headers.get("content-type")).toContain("image/png")
+    expect(received.headers.get("cache-control")).toBe("private, no-store")
+    expect(Buffer.from(await received.arrayBuffer())).toEqual(png)
+    expect((await send("GET", photo)).status).toBe(401)
+    expect((await send("GET", photo, ondrej)).status).toBe(403)
+    expect(
+      (await send("GET", `/organizer/events/${foreignEventId}/expenses/${id}/receipt`, ondrej))
+        .status,
+    ).toBe(403)
+    expect(
+      (await attach("PUT", edit, Uint8Array.from(png), "foreign.png", "image/png", ondrej)).status,
+    ).toBe(403)
+    expect((await send("PUT", edit, olga, { amount: 121, date: "2026-11-20" })).status).toBe(200)
+    expect((await send("GET", photo, olga)).status).toBe(200)
+
+    expect((await attach("PUT", edit, Uint8Array.from(png), "replacement.png")).status).toBe(200)
+    expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(1)
+    expect((await listed()).expenses[0]).toMatchObject({ receiptFileName: "replacement.png" })
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(
+        (await send("PUT", edit, olga, { amount: 120, date: "2026-11-20", removeReceipt: true }))
+          .status,
+      ).toBe(200)
+    }
+    expect((await send("GET", photo, olga)).status).toBe(404)
+    expect((await listed()).expenses[0]).not.toHaveProperty("receiptFileName")
+
+    expect((await attach("PUT", edit, Uint8Array.from(png), "again.png")).status).toBe(200)
+    expect((await send("DELETE", edit, olga)).status).toBe(204)
+    expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(0)
+    expect((await send("GET", photo, olga)).status).toBe(403)
+  })
+
+  it("rejects oversized and wrongly typed receipt bytes without saving the expense", async () => {
+    const atLimit = new Uint8Array(5 * 1024 * 1024)
+    atLimit.set(png)
+    expect((await attach("POST", expenses(), atLimit, "valid.png")).status).toBe(201)
+    const tooBig = new Uint8Array(atLimit.length + 1)
+    tooBig.set(png)
+    const oversized = await attach("POST", expenses(), tooBig, "large.png")
+    expect(oversized.status).toBe(400)
+    expect(await code(oversized)).toBe("COST_RECEIPT_TOO_LARGE")
+    const disguised = await attach("POST", expenses(), new Uint8Array([0x41]), "text.png")
+    expect(disguised.status).toBe(400)
+    expect(await code(disguised)).toBe("COST_RECEIPT_INVALID_TYPE")
+    expect((await listed()).expenses).toHaveLength(1)
+  })
+
   it("records expenses and recounts the item, the category and the totals", async () => {
     const first = await record({ amount: 96_000 })
     expect(first.forecastChange).toBe(0)

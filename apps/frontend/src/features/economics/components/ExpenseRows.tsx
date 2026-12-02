@@ -10,7 +10,10 @@ import { formatCzk } from "@/lib/money"
 import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
 import { expenseName } from "@/features/economics/lib/expense"
 
+import { ExpenseReceiptDialog } from "./ExpenseReceiptDialog"
+
 export type ExpenseActions = {
+  eventId: string
   onEditExpense: (item: ListedCostItem, expense: Expense) => void
   onDeleteExpense: (item: ListedCostItem, expense: Expense) => void
 }
@@ -124,6 +127,7 @@ export function ExpenseCardRows({ item, actions }: Props) {
   )
 }
 
+// Figma (Design system v2): #824 Výdaj s fotkou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152277 (360 px: 27782-155356)
 function ExpenseButtons({
   item,
   expense,
@@ -138,6 +142,15 @@ function ExpenseButtons({
 
   return (
     <div className="flex shrink-0 justify-end">
+      {expense.receiptFileName ? (
+        <ExpenseReceiptDialog
+          className={iconButton}
+          eventId={actions.eventId}
+          expenseId={expense.id}
+          name={name}
+          fileName={expense.receiptFileName}
+        />
+      ) : null}
       <Button
         data-cost-expense={expense.id}
         variant="ghost"

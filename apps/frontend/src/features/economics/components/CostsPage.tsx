@@ -149,6 +149,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
             openIds={openIds}
             onOpenChange={setItemOpen}
             actions={{
+              eventId,
               onRecord: (item) => {
                 setDialog({ kind: "record", item })
               },

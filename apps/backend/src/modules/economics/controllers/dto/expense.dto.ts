@@ -1,6 +1,6 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsOptional, IsString } from "class-validator"
+import { Allow, IsBoolean, IsOptional, IsString } from "class-validator"
 
 /**
  * The shape only; the rules are in `checkExpense`, so every broken one answers
@@ -30,6 +30,11 @@ export class ExpenseRequestDto {
   @IsOptional()
   @IsString()
   description?: string | null
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  removeReceipt?: boolean
 }
 
 export class ExpenseIdResponseDto {
@@ -47,4 +52,5 @@ export class ExpenseDto {
   @ApiProperty() amount!: number
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
+  @ApiProperty({ required: false }) receiptFileName?: string
 }

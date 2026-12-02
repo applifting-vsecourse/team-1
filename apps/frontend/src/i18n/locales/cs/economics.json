@@ -87,6 +87,20 @@
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
+  "receipt": {
+    "camera": "Vyfotit",
+    "choose": "Vybrat soubor",
+    "gallery": "Vybrat z galerie",
+    "hint": "JPG nebo PNG, maximálně 5 MB",
+    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "label": "Účtenka",
+    "loadFailed": "Účtenku se nepodařilo načíst.",
+    "remove": "Odebrat",
+    "replace": "Nahradit",
+    "retry": "Zkusit znovu",
+    "title": "Účtenka · {{name}}",
+    "tooLarge": "Fotka je příliš velká. Vyberte fotku do 5 MB."
+  },
   "title": "Náklady",
   "total": "Celkem",
   "views": {

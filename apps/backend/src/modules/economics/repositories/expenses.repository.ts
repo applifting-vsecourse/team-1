@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
 import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { ExpenseReceipt } from "@/modules/economics/domain/expense-receipt"
 import {
   countParticipations,
   lockedByEvent,
@@ -14,6 +15,7 @@ const select = {
   amount: true,
   date: true,
   description: true,
+  receipt: { select: { fileName: true } },
 } satisfies Prisma.ExpenseSelect
 
 /** The ids an expense is looked up by: all of them have to fit. */
@@ -29,12 +31,16 @@ export class ExpensesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Oldest day first; expenses of one day in the order they were recorded. */
-  findByEvent(eventId: string, organizationId: string): Promise<Expense[]> {
-    return this.prisma.expense.findMany({
+  async findByEvent(eventId: string, organizationId: string): Promise<Expense[]> {
+    const rows = await this.prisma.expense.findMany({
       where: { eventId, organizationId },
       select,
       orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     })
+    return rows.map(({ receipt, ...expense }) => ({
+      ...expense,
+      receiptFileName: receipt?.fileName,
+    }))
   }
 
   /**
@@ -49,6 +55,7 @@ export class ExpensesRepository {
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
+    receipt?: ExpenseReceipt | null,
   ): Promise<{
     id: string
     item: CostItem
@@ -68,7 +75,13 @@ export class ExpensesRepository {
           ? await countParticipations(tx, eventId, organizationId)
           : 0
       const { id } = await tx.expense.create({
-        data: { ...expense, costItemId, eventId, organizationId },
+        data: {
+          ...expense,
+          costItemId,
+          eventId,
+          organizationId,
+          ...(receipt && { receipt: { create: receipt } }),
+        },
         select: { id: true },
       })
       return { id, item, paidBefore: paidAmount(expenses), participantCount }
@@ -76,9 +89,33 @@ export class ExpensesRepository {
   }
 
   /** @returns false when the item of the event has no such expense. */
-  async update(key: ExpenseKey, expense: ExpenseInput): Promise<boolean> {
-    const { count } = await this.prisma.expense.updateMany({ where: key, data: expense })
-    return count > 0
+  update(
+    key: ExpenseKey,
+    expense: ExpenseInput,
+    receipt?: ExpenseReceipt | null,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.expense.updateMany({ where: key, data: expense })
+      if (!count) return false
+      const where = { expenseId: key.id }
+      if (receipt) {
+        await tx.expenseReceipt.upsert({
+          where,
+          create: { ...where, ...receipt },
+          update: receipt,
+        })
+      } else if (receipt === null) {
+        await tx.expenseReceipt.deleteMany({ where })
+      }
+      return true
+    })
+  }
+
+  findReceipt({ id, ...scope }: Omit<ExpenseKey, "costItemId">) {
+    return this.prisma.expense.findFirst({
+      where: { id, ...scope },
+      select: { receipt: { select: { data: true, contentType: true } } },
+    })
   }
 
   /** @returns false when the item of the event has no such expense. */

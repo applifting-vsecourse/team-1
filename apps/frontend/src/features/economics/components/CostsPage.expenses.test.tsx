@@ -147,6 +147,51 @@ describe("CostsPage · expenses of an item", () => {
     expect(footerButtonNames()).toEqual(["Cancel", "Record expense"])
   })
 
+  it("shows a receipt validation error and accepts a valid photo", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    const input = dialog.getByLabelText("Receipt", { selector: "input" })
+    expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(input, oversized)
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "The photo is too large. Choose a photo up to 5 MB.",
+    )
+    const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
+    await user.upload(input, receipt)
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+  })
+
+  it("saves removal of an existing receipt with the other expense fields", async () => {
+    const expense = { ...deposit, receiptFileName: "receipt.png" }
+    const writes = renderPage(overview(expense))
+    const { user, table } = await expand()
+    expect(table.getByRole("button", { name: "Receipt · Deposit" })).toBeVisible()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Remove" }))
+    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        [
+          "PUT",
+          "cost-items/rent/expenses/deposit",
+          {
+            amount: 90_000,
+            date: "2026-11-20",
+            description: "Deposit",
+            removeReceipt: true,
+          },
+        ],
+      ]),
+    )
+  })
+
   it("picks the day in a small calendar without the text under it", async () => {
     renderPage(overview())
     const { user, dialog } = await openRecord()
@@ -275,7 +320,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
 
-    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Venue rental")
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/Venue rental.*Plan.*Paid/)
     expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("90,000")
     expect(dialog.getByLabelText("Date *")).toHaveValue("20/11/2026")
     expect(dialog.getByLabelText("Description")).toHaveValue("Deposit")
