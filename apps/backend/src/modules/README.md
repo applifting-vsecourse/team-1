@@ -28,8 +28,8 @@ modules/<modul>/
 ## Pravidla
 
 - **Controller** nic nepočítá. Ověří vstup (DTO), zavolá service a výsledek převede na response DTO.
-- **Service** nezná Prismu. Pracuje s repository a doménovými typy.
-- **Repository** převádí Prisma modely na doménové typy, aby se Prisma typy nedostaly ven z modulu.
+- **Service** nezná Prismu. Pracuje s repository a doménovými typy. Rozhodnutí, které musí běžet pod zámkem akce, orchestruje v `UnitOfWork.forEvent(eventId, async (tx) => …)` z `core/prisma/unit-of-work.ts`: načte (repository), rozhodne (čistá funkce v `domain/`) a uloží (repository), vše v jedné transakci. `tx` je pro service neprůhledný typ `Transaction`, dotazy přes něj neudělá.
+- **Repository** převádí Prisma modely na doménové typy, aby se Prisma typy nedostaly ven z modulu. Jen čte a zapisuje: **nevyhazuje `AppException`** a nerozhoduje, co se smí, co se zapíše ani komu jde upozornění. Metody uvnitř unit of work berou `tx` jako první argument (`prismaTransaction(tx)` z něj udělá Prisma klienta). Vzor: `TermStatusService.cancelTerm` → `findTermCancellationState` / `decideTermCancellation` / `saveTermCancellation`. Starší repositories ještě rozhodují ve vlastní `$transaction`: nová rozhodnutí do nich nepřidávej; převod starého je samostatný úkol, ne součást nesouvisející story.
 - **Doménové výpočty** (kapacita, vyhodnocení, cena, dluh) jsou čisté funkce v `domain/` — testují se bez databáze a počítají se jen na jednom místě.
 - **Autor / vlastník záznamu se bere ze session** (`@User() user: Identity`), nikdy z body požadavku.
 - **Ochrana endpointu:** `@Auth('ORGANIZER')` na controlleru (bez session 401, jiný typ účtu 403). `@Auth()` pustí kohokoliv přihlášeného. Veřejné endpointy (přihláška) dekorátor nemají.

@@ -1,6 +1,7 @@
-import { NewEmailJob } from "@/core/email/queue/email-job.repository"
+import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   computeAvailablePlaces,
@@ -47,6 +48,10 @@ import {
 } from "@/modules/applications/domain/status-transition"
 import { skippedSubstitutes } from "@/modules/applications/domain/substitute-skips"
 import { FreedBed } from "@/modules/applications/domain/substitutes"
+import {
+  TermCancellation,
+  TermCancellationState,
+} from "@/modules/applications/domain/term-cancellation"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import {
@@ -69,10 +74,7 @@ import { buildNotification, isoDay } from "@/modules/notifications/domain/notifi
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
-import {
-  ApplicationChange,
-  TermCancelledNotice,
-} from "@/modules/participants/domain/submission-confirmation"
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 import { Gender } from "@/shared/domain/gender"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
@@ -1141,114 +1143,101 @@ export class TermStatusRepository {
   }
 
   /**
-   * US-131: cancels the term and, in the same transaction, the application in it in every status
-   * except archived (already cancelled ones stay as they are). Each one is a status change in the
-   * log of US-28 by the organizer and queues e-mail no. 15. The event is locked like
-   * in every other change, so no application lands in the term after the cancellation.
+   * US-131: what cancelling a term decides on (`decideTermCancellation`), read inside the caller's
+   * unit of work, which holds the event lock. Null when the term is not in the event.
    */
-  async cancelTerm(
-    organizationId: string,
-    eventId: string,
-    termId: string,
-    reason: string | null,
-    actorId: string,
-  ): Promise<{ cancelledCount: number } | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const term = await tx.term.findFirst({
-        where: { id: termId, eventId, organizationId },
-        select: { eventId: true },
-      })
-      if (!term) return null
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${term.eventId} FOR UPDATE`
-      const locked = await tx.term.findUniqueOrThrow({
-        where: { id: termId },
-        include: { event: { include: { organization: { select: { name: true } } } } },
-      })
-      if (locked.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
-
-      const affected = await tx.applicationTerm.findMany({
-        where: { termId, organizationId, status: { notIn: ["CANCELLED", "ARCHIVED"] } },
-        include: { application: true },
-        orderBy: { application: { number: "asc" } },
-      })
-      // Nobody sleeps in the rooms of a cancelled term.
-      await releaseAssignments(tx, { termId })
-      await tx.term.update({
-        where: { id: termId },
-        data: { cancelledAt: new Date(), cancelReason: reason },
-      })
-      await tx.applicationTerm.updateMany({
-        where: { id: { in: affected.map((row) => row.id) } },
-        // US-146: room wishes lapse together with the confirmation.
-        data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
-      })
-      await tx.applicationTermStatusChange.createMany({
-        data: affected.map((row) => ({
-          organizationId,
-          applicationTermId: row.id,
-          fromStatus: row.status,
-          toStatus: "CANCELLED" as const,
-          changedById: actorId,
-        })),
-      })
-
-      const jobs: NewEmailJob[] = []
-      for (const { application, status } of affected) {
-        // D-078: the user's preferred language, else the language of their first application.
-        const [user, first] = application.userId
-          ? await Promise.all([
-              tx.user.findUnique({ where: { id: application.userId }, select: { locale: true } }),
-              tx.application.findFirst({
-                where: { userId: application.userId },
-                orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
-                select: { locale: true },
-              }),
-            ])
-          : [null, null]
-        const locale = resolveChangeEmailLocale({
-          userLocale: user?.locale ?? null,
-          firstApplicationLocale: first?.locale ?? application.locale,
-        })
-        // The bell of the applicant: the same event as e-mail no. 15, in this transaction.
-        await this.notifications.create(
-          tx,
-          buildNotification({
-            userId: application.userId,
-            applicationId: application.id,
-            kind: "TERM_CANCELLED",
-            params: {
-              eventName: locked.event.name,
-              participantName: `${application.firstName} ${application.lastName}`,
-              termStartsOn: isoDay(locked.startsOn),
-              termEndsOn: isoDay(locked.endsOn),
-              fromStatus: status,
-              toStatus: "CANCELLED",
-            },
-          }),
-        )
-        const notice: TermCancelledNotice = {
-          email: application.email,
-          locale,
-          eventName: locked.event.name,
-          organizationName: locked.event.organization.name,
-          termName: termLabel(locked, locale),
-          gender: application.gender,
-          firstName: application.firstName,
-          lastName: application.lastName,
-          accessToken: application.accessToken,
-        }
-        // A term is cancelled once, so one key per term and application.
-        jobs.push(
-          queuedEmailJob(
-            { organizationId, eventId, applicationId: application.id },
-            `term-cancelled:${termId}:${application.id}`,
-            { template: "TERM_CANCELLED", data: notice },
-          ),
-        )
-      }
-      await this.emailJobs.enqueue(tx, jobs)
-      return { cancelledCount: affected.length }
+  async findTermCancellationState(
+    transaction: Transaction,
+    scope: { organizationId: string; eventId: string; termId: string },
+  ): Promise<TermCancellationState | null> {
+    const tx = prismaTransaction(transaction)
+    const { organizationId, eventId, termId } = scope
+    const term = await tx.term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      include: { event: { include: { organization: { select: { name: true } } } } },
     })
+    if (!term) return null
+    const rows = await tx.applicationTerm.findMany({
+      where: { termId, organizationId },
+      include: { application: true },
+      orderBy: { application: { number: "asc" } },
+    })
+    // D-078 reads the account's language and the language of its oldest application.
+    const userIds = [
+      ...new Set(
+        rows.flatMap(({ application }) => (application.userId ? [application.userId] : [])),
+      ),
+    ]
+    const [users, applicationsOfUsers] = await Promise.all([
+      tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, locale: true } }),
+      tx.application.findMany({
+        where: { userId: { in: userIds } },
+        orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+        select: { userId: true, locale: true },
+      }),
+    ])
+    const userLocale = new Map(users.map((user) => [user.id, user.locale]))
+    const firstApplicationLocale = new Map<string, Locale>()
+    for (const { userId, locale } of applicationsOfUsers) {
+      if (userId && !firstApplicationLocale.has(userId)) firstApplicationLocale.set(userId, locale)
+    }
+    return {
+      organizationId,
+      eventId,
+      eventName: term.event.name,
+      organizationName: term.event.organization.name,
+      term: {
+        id: term.id,
+        name: term.name,
+        startsOn: term.startsOn,
+        endsOn: term.endsOn,
+        cancelledAt: term.cancelledAt,
+      },
+      applications: rows.map(({ id, status, application }) => ({
+        applicationTermId: id,
+        status,
+        applicationId: application.id,
+        userId: application.userId,
+        email: application.email,
+        firstName: application.firstName,
+        lastName: application.lastName,
+        gender: application.gender,
+        accessToken: application.accessToken,
+        locale: application.locale,
+        userLocale: application.userId ? (userLocale.get(application.userId) ?? null) : null,
+        firstApplicationLocale: application.userId
+          ? (firstApplicationLocale.get(application.userId) ?? null)
+          : null,
+      })),
+    }
+  }
+
+  /** US-131: writes a cancellation decided by `decideTermCancellation`, in the caller's transaction. */
+  async saveTermCancellation(
+    transaction: Transaction,
+    organizationId: string,
+    cancellation: TermCancellation,
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    const { termId, statusChanges } = cancellation
+    // Nobody sleeps in the rooms of a cancelled term.
+    await releaseAssignments(tx, { termId })
+    await tx.term.update({
+      where: { id: termId },
+      data: { cancelledAt: cancellation.cancelledAt, cancelReason: cancellation.reason },
+    })
+    await tx.applicationTerm.updateMany({
+      where: { id: { in: statusChanges.map((change) => change.applicationTermId) } },
+      // US-146: room wishes lapse together with the confirmation.
+      data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
+    })
+    await tx.applicationTermStatusChange.createMany({
+      data: statusChanges.map((change) => ({ organizationId, ...change })),
+    })
+    for (const notification of cancellation.notifications) {
+      await this.notifications.create(tx, notification)
+    }
+    await this.emailJobs.enqueue(tx, cancellation.emails)
   }
 
   /** Ids of the application terms skipped by confirming `applicationId` from the waitlist. */

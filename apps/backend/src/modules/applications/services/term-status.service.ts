@@ -1,3 +1,4 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-change"
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
@@ -11,6 +12,7 @@ import {
   substituteAfterWithdrawal,
   substituteForFreedBed,
 } from "@/modules/applications/domain/substitutes"
+import { decideTermCancellation } from "@/modules/applications/domain/term-cancellation"
 import {
   StatusChangeCommand,
   StatusChangeResult,
@@ -61,6 +63,7 @@ export class TermStatusService {
     private readonly access: OrganizationAccessService,
     private readonly mailer: ApplicationConfirmationMailer,
     private readonly emailQueue: QueuedEmailDispatcher,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async participantChangeOptions(
@@ -227,16 +230,21 @@ export class TermStatusService {
     reason: string | null,
   ): Promise<number> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.repository.cancelTerm(
-      organizationId,
-      eventId,
-      termId,
-      reason,
-      user.id,
-    )
-    if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    // Under the event lock like every other change, so no application lands in the term meanwhile.
+    const cancelledCount = await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const state = await this.repository.findTermCancellationState(tx, {
+        organizationId,
+        eventId,
+        termId,
+      })
+      if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const decision = decideTermCancellation(state, { reason, actorId: user.id, now: new Date() })
+      if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
+      await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
+      return decision.cancellation.statusChanges.length
+    })
     this.emailQueue.kick()
-    return result.cancelledCount
+    return cancelledCount
   }
 
   async getTerms(user: Identity, applicationId: string): Promise<TermStatusDetail[]> {
