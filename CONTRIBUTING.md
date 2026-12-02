@@ -23,7 +23,7 @@ S agentem stačí `/story <číslo issue>` na začátku a `/story <číslo issue
    - vyplň šablonu PR,
    - issue přesuň na boardu do **Code review**.
 7. **Review** — vyžádej si review od členů týmu (`gh pr edit <n> --add-reviewer …`). Jestli musíš na schválení čekat, určuje druh změny (Ship / Show / Ask, viz [Pravidla `main`](#pravidla-main)):
-   - **Ask — schválení před mergem povinné:** změna `schema.prisma` nebo migrace, přihlašování a oprávnění (auth), platby a peníze, CI a GitHub workflow, závislosti. Bez schválení se nemerguje.
+   - **Ask — schválení před mergem povinné:** změna `schema.prisma` nebo migrace, přihlašování a oprávnění (auth), platby a peníze (cena, dluh, přeplatek), CI a GitHub workflow, závislosti. Bez schválení se nemerguje.
    - **Show — ostatní kód:** po zeleném CI, odpovědích na AI review a testu od testera můžeš mergnout i bez schválení (obejitím pravidla). Žádost o review zůstává a kolega PR projde i po mergi; nálezy řešíš navazujícím PR.
    - **Ship — jen `docs/` a konfigurace agentů** (`.claude/`, `CLAUDE.md`, `AGENTS.md`): merge po zeleném CI.
 8. **Test** — když je CI zelené, přesuň issue do **In Test**. Tester ([PJjiry](https://github.com/PJjiry)) story otestuje podle akceptačních kritérií ještě před mergem. Když něco nesedí, napíše to do PR a issue vrátí do **In progress**.
