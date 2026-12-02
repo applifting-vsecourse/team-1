@@ -41,7 +41,7 @@ export function TimeSelect({
           aria-label={t("dateField.chooseTime")}
           className="group pointer-events-none absolute inset-0 flex w-full items-center justify-end pr-1 outline-none"
         >
-          <span className="pointer-events-auto grid size-11 place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
+          <span className="pointer-events-auto grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
             <Clock
               aria-hidden="true"
               className="size-5"

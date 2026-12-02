@@ -87,7 +87,7 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
           {rows.map((row, index) => (
             <div
               key={row.key}
-              className="grid max-w-[540px] gap-2"
+              className="grid max-w-135 gap-2"
             >
               <Label htmlFor={`meal-name-${row.key}`}>
                 {t("options.nameLabel", { number: index + 1 })}
@@ -146,7 +146,7 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
             .map((row) => (
               <label
                 key={row.key}
-                className="flex min-h-11 items-center gap-3 break-words"
+                className="flex min-h-control items-center gap-3 break-words"
               >
                 <Checkbox
                   disabled

@@ -195,7 +195,7 @@ export function CostItemDialog({
                         autoComplete="off"
                         maxLength={200}
                         placeholder={t("dialog.namePlaceholder")}
-                        className="h-11 py-0"
+                        className="h-control py-0"
                       />
                     </FormControl>
                     <FormMessage />
@@ -217,7 +217,7 @@ export function CostItemDialog({
                         <SelectTrigger
                           ref={field.ref}
                           aria-required
-                          className="h-11 w-full py-0"
+                          className="h-control w-full py-0"
                         >
                           <SelectValue placeholder={t("dialog.categoryPlaceholder")} />
                         </SelectTrigger>
@@ -296,7 +296,7 @@ export function CostItemDialog({
                           autoComplete="off"
                           inputMode="numeric"
                           placeholder="0"
-                          className="h-11 py-0"
+                          className="h-control py-0"
                         />
                       </FormControl>
                       <FormMessage />
@@ -320,7 +320,7 @@ export function CostItemDialog({
                             aria-required
                             autoComplete="off"
                             inputMode="numeric"
-                            className="h-11 py-0"
+                            className="h-control py-0"
                           />
                         </FormControl>
                         <FormMessage />

@@ -40,7 +40,7 @@ describe("SectionActions", () => {
     const item = within(await screen.findByRole("menu")).getByRole("menuitem", {
       name: "Copy program",
     })
-    expect(item).toHaveClass("min-h-11")
+    expect(item).toHaveClass("min-h-control")
     await userEvent.click(item)
     expect(copy).toHaveBeenCalledOnce()
   })

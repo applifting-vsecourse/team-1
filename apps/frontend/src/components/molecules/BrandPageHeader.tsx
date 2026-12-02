@@ -42,7 +42,7 @@ export function BrandPageHeader({
           <div
             className={cn("flex min-w-0 flex-col gap-1", !isIllustrationBesideTitle && "flex-1")}
           >
-            <h1 className="text-2xl font-bold break-words md:text-[32px]/10">{title}</h1>
+            <h1 className="text-2xl font-bold break-words md:text-3xl/10">{title}</h1>
             {description ? (
               <p className="text-sm text-muted-foreground md:text-base">{description}</p>
             ) : null}

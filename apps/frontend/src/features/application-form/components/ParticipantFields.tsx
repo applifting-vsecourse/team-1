@@ -79,7 +79,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
   const name = [firstName, lastName].filter(Boolean).join(" ").trim()
 
   return (
-    <Card className="gap-4 p-[15px]">
+    <Card className="gap-4 p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-2xl font-semibold">
           {name
@@ -148,7 +148,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
                   {...field}
                 />
               </FormControl>
-              <FormMessage className="text-xs leading-[18px] font-medium" />
+              <FormMessage className="text-xs leading-4.5 font-medium" />
             </FormItem>
           )}
         />
@@ -185,7 +185,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
                 </SelectContent>
               </Select>
               <div className="flex flex-col">
-                <FormMessage className="text-xs leading-[18px] font-medium" />
+                <FormMessage className="text-xs leading-4.5 font-medium" />
               </div>
             </FormItem>
           )}
@@ -318,7 +318,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
             <FormItem className="gap-1">
               <div
                 id={individualAnchor(index)}
-                className="flex min-h-11 items-center gap-3"
+                className="flex min-h-control items-center gap-3"
               >
                 <FormControl>
                   <Checkbox

@@ -101,7 +101,7 @@ export function UnassignedPanel({
                 type="search"
                 aria-label={t("roomAssignments.searchPeopleLabel")}
                 placeholder={t("roomAssignments.searchPeoplePlaceholder")}
-                className="h-9 pl-9 sm:max-w-80"
+                className="h-9 pl-8 sm:max-w-80"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />

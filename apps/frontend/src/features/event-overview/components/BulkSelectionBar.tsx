@@ -36,7 +36,7 @@ export function BulkSelectionBar({
       <div className="grid grid-cols-2 gap-2 md:flex md:gap-3">
         <Button
           size="lg"
-          className="h-auto min-h-11 whitespace-normal"
+          className="h-auto min-h-control whitespace-normal"
           onClick={onEvaluate}
         >
           {t("bulkEvaluation.action")}
@@ -44,7 +44,7 @@ export function BulkSelectionBar({
         <Button
           size="lg"
           variant="secondary"
-          className="h-auto min-h-11 border border-border whitespace-normal"
+          className="h-auto min-h-control border border-border whitespace-normal"
           onClick={onConfirm}
         >
           {t("bulk.confirm")}
@@ -52,7 +52,7 @@ export function BulkSelectionBar({
         <Button
           size="lg"
           variant="secondary"
-          className="h-auto min-h-11 border border-border whitespace-normal"
+          className="h-auto min-h-control border border-border whitespace-normal"
           onClick={() => onDecide("WAITLIST")}
         >
           {t("bulkDecision.waitlist")}
@@ -60,7 +60,7 @@ export function BulkSelectionBar({
         <Button
           size="lg"
           variant="destructive"
-          className="h-auto min-h-11 whitespace-normal"
+          className="h-auto min-h-control whitespace-normal"
           onClick={() => onDecide("REJECT")}
         >
           {t("bulkDecision.reject")}

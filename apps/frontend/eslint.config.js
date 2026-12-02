@@ -100,6 +100,15 @@ const commonRules = {
         "UnaryExpression[operator='!'][argument.type='UnaryExpression'][argument.operator='!']",
       message: "Don't use double negation (!!). Use Boolean() instead.",
     },
+    {
+      selector: "Literal[value=/-\\[\\d+(px|rem)\\]/]",
+      message: "Arbitrary size — use a token from global.css (DESIGN.md).",
+    },
+    {
+      // Only a class (at the start or after a variant): scroll-mt-24 is a scroll offset, not spacing.
+      selector: "Literal[value=/(?<=^|[\\s:])-?(p|m|gap)[xytblrse]?-(7|9|11|14|20|24)\\b/]",
+      message: "Off-scale spacing (DESIGN.md).",
+    },
   ],
   curly: ["error", "multi-line"],
   "no-restricted-imports": restrictedImports({ allowSonner: false }),

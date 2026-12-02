@@ -32,7 +32,7 @@ export function ThemeSwitcher({ isLabeled = false }: { isLabeled?: boolean }) {
         >
           {isLabeled ? (
             <>
-              <span className="grid size-11 shrink-0 place-items-center">
+              <span className="grid size-control shrink-0 place-items-center">
                 <ModeIcon className="size-5" />
               </span>
               <span className="truncate text-left">{t(`theme.${mode}`)}</span>

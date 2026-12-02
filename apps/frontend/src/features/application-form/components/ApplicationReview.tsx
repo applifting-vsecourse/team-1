@@ -38,7 +38,7 @@ function EditAction({
       aria-label={label}
       disabled={isDisabled}
       onClick={onClick}
-      className="px-2 text-link md:size-11"
+      className="px-2 text-link md:size-control"
     >
       <Edit
         aria-hidden="true"

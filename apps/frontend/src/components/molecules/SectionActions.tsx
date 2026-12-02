@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils"
 
 /** A `DropdownMenuItem` in the „⋯“ menu: 44 px like the rest of the toolbar. */
-export const sectionMenuItemClassName = "min-h-11 px-3 text-base"
+export const sectionMenuItemClassName = "min-h-control px-3 text-base"
 
 // Figma (Design system v2): F6 · Panel sekce akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126549 (menu ⋯ na mobilu 27926-126864)
 // Phone row (2026-11-29): https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27923-126659

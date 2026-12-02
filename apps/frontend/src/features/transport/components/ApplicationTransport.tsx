@@ -129,7 +129,7 @@ export function ApplicationTransport({
         <Seo
           title={query.data ? t("applicationTitle", { name: query.data.participantName }) : title}
         />
-        <DialogTitle className="pr-8 text-[22px]/8 font-semibold">{title}</DialogTitle>
+        <DialogTitle className="pr-8 text-xl/8 font-semibold">{title}</DialogTitle>
         {query.isPending ? <LoadingState /> : null}
         {query.isError ? (
           <ErrorState

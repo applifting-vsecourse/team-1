@@ -16,7 +16,7 @@ export function PageHeader({ title, description, actions, hasBand, motif }: Page
   const content = (
     <div className="flex flex-col gap-x-6 gap-y-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <h1 className="text-2xl font-bold break-words md:text-[32px]/10">{title}</h1>
+        <h1 className="text-2xl font-bold break-words md:text-3xl/10">{title}</h1>
         {description ? <p className="text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? (

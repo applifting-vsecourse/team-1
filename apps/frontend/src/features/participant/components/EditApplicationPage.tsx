@@ -248,7 +248,7 @@ function EditForm({
           </p>
         )}
       </HeadingBand>
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-180 flex-col gap-6">
         {mutation.isError ? (
           <Alert variant="destructive">
             <TriangleAlert aria-hidden="true" />

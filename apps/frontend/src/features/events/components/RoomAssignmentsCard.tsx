@@ -205,7 +205,7 @@ export function RoomAssignmentsCard({
                     type="search"
                     aria-label={t("roomAssignments.searchLabel")}
                     placeholder={t("roomAssignments.searchPlaceholder")}
-                    className="h-12.5 px-11 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-12.5 px-control [&::-webkit-search-cancel-button]:hidden"
                     value={search}
                     onChange={(event) => changeSearch(event.target.value)}
                   />
@@ -214,7 +214,7 @@ export function RoomAssignmentsCard({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="absolute top-1/2 right-0 size-11 -translate-y-1/2"
+                      className="absolute top-1/2 right-0 size-control -translate-y-1/2"
                       aria-label={t("roomAssignments.clearSearch")}
                       onClick={() => changeSearch("")}
                     >

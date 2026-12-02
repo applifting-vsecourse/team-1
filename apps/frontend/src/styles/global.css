@@ -112,6 +112,24 @@
   --radius-xl: 20px;
 }
 
+/* Sizes that repeat across screens or follow an asset (DESIGN.md, Layout, Spacing and Forms). */
+@theme {
+  /* max-w-form: the column of forms and settings. */
+  --container-form: 784px;
+  /* max-w-reading: the application form in PublicLayout and the reading width of AreaLayout. */
+  --container-reading: 800px;
+  /* @min-pagination: seven 40 px pagination buttons with 8 px gaps fit, so every page number shows. */
+  --container-pagination: 328px;
+  /* h-control, min-h-control, size-control: a control and its touch target (Input, Select, Button lg). */
+  --spacing-control: 44px;
+  /* h-band(-mobile): the height of assets/headers/band.svg and band-mobile.svg;
+     pb-band-clearance(-mobile): the space that keeps the heading above the band. */
+  --spacing-band: 70px;
+  --spacing-band-mobile: 30px;
+  --spacing-band-clearance: 80px;
+  --spacing-band-clearance-mobile: 44px;
+}
+
 /*
  * Values come from the Figma design system (DS / Semantic Light and Dark,
  * DS / Metrics, effect styles shadows/*); each comment names the source.

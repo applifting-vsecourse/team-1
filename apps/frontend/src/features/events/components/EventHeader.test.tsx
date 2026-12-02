@@ -75,7 +75,7 @@ describe("EventHeader sections", () => {
     const back = await screen.findByRole("link", { name: "All events" })
 
     // From lg the sidebar's „All events“ is the way back, so the header's link is phone-only.
-    expect(back).toHaveClass("lg:hidden", "min-h-11", "text-muted-foreground")
+    expect(back).toHaveClass("lg:hidden", "min-h-control", "text-muted-foreground")
     expect(back).not.toHaveClass("rounded-full")
     // One way back per screen: a sub-page's own back link (data-slot="back-link") hides this one.
     expect(back).toHaveAttribute("data-slot", "event-back-link")
@@ -114,7 +114,7 @@ describe("EventHeader sections", () => {
     ])
     const overview = within(sheet).getByRole("link", { name: "Overview" })
     expect(overview).toHaveAttribute("aria-current", "page")
-    expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-11")
+    expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-control")
     expect(within(sheet).getByRole("link", { name: "Economics" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/economics/costs",

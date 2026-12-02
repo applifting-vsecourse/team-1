@@ -74,7 +74,7 @@ export function AreaLayout({
           <div
             className={cn(
               "mx-auto flex w-full flex-col",
-              width === "reading" ? "max-w-200 gap-8" : "max-w-300 gap-4 md:gap-6",
+              width === "reading" ? "max-w-reading gap-8" : "max-w-300 gap-4 md:gap-6",
             )}
           >
             <EmbeddedPageContext.Provider value>{children}</EmbeddedPageContext.Provider>

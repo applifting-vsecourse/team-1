@@ -136,8 +136,8 @@ export function CostsPage({ eventId }: { eventId: string }) {
               {t("add")}
             </Button>
           }
-          // The section and the component each have their inset (24 px; vertically 64 / 32 + 24).
-          className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
+          // The section and the component each have their inset (24 px; vertically 64 + 24 on desktop).
+          className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"
         />
       ) : (
         <>

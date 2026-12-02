@@ -101,12 +101,12 @@ export function SubmissionStatus({
 
   return (
     <div className="px-4 pt-6 pb-16 md:px-6 md:pt-12">
-      <div className="mx-auto flex w-full max-w-200 flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-reading flex-col gap-6">
         {/* Centred like the empty, error and system pages: the illustration above the heading. */}
         <div className="flex flex-col items-center gap-4 text-center sm:gap-6">
           <Celebration hasConfirmedTerm={hasConfirmedTerm} />
           <div className="flex w-full max-w-140 flex-col gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-balance md:text-[32px]/10">
+            <h1 className="text-2xl font-bold tracking-tight text-balance md:text-3xl/10">
               {t("confirmation.title")}
             </h1>
             <p className="text-muted-foreground">

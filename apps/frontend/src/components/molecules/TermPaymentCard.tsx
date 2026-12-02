@@ -90,7 +90,7 @@ export function TermPaymentCard({
   if (status === "WAITLISTED" || status === "TO_EVALUATE" || status === "CANCELLED") {
     return (
       <Card className="gap-3 p-4 shadow-none">
-        <h3 className="flex min-h-11 items-center text-xl/7 font-bold">
+        <h3 className="flex min-h-control items-center text-xl/7 font-bold">
           {title}
           {isStatusSeparate ? null : <> · {t(`termPayment.status.${status}`)}</>}
         </h3>
@@ -110,7 +110,7 @@ export function TermPaymentCard({
     <Badge variant={badgeVariant[status]}>{t(`termPayment.status.${status}`)}</Badge>
   )
   const heading = (
-    <span className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
+    <span className="flex min-h-control flex-wrap items-center gap-x-3 gap-y-1">
       <span className="text-xl/7 font-bold">
         {title}
         {/* The accessible name reads "12.–18. 7. 2027, Paid". */}
@@ -203,7 +203,7 @@ export function TermPaymentCard({
             value="detail"
             className="border-b-0"
           >
-            <AccordionTrigger className="min-h-11 items-center gap-3 rounded-md px-2 py-0 hover:bg-action-subtle hover:no-underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&>svg]:size-5 [&>svg]:translate-y-0">
+            <AccordionTrigger className="min-h-control items-center gap-3 rounded-md px-2 py-0 hover:bg-action-subtle hover:no-underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&>svg]:size-5 [&>svg]:translate-y-0">
               {heading}
             </AccordionTrigger>
             <AccordionContent className="flex flex-col gap-4 pt-4 pb-0">

@@ -184,7 +184,7 @@ export function TransportList({ eventId }: { eventId: string }) {
                         className="min-w-0 flex-1"
                       >
                         <AccordionItem value={item.id}>
-                          <AccordionTrigger className="min-h-11 items-center gap-2 py-2">
+                          <AccordionTrigger className="min-h-control items-center gap-2 py-2">
                             <span className="grid min-w-0 gap-1">
                               <span className="text-base font-semibold wrap-anywhere">
                                 {nameOf(item)}
@@ -206,7 +206,7 @@ export function TransportList({ eventId }: { eventId: string }) {
                               asChild
                               variant="outline"
                               size="lg"
-                              className="h-auto min-h-11 max-w-full whitespace-normal"
+                              className="h-auto min-h-control max-w-full whitespace-normal"
                             >
                               <Link
                                 to={ROUTES.organizer.eventTransportParticipants}

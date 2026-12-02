@@ -57,7 +57,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
             labelClassName="max-md:sr-only"
           />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-[32px]/10">
+        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl/10">
           {event.name}
         </h1>
         <Collapsible
@@ -80,7 +80,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
               </p>
             ) : null}
             {hasContact ? (
-              <CollapsibleTrigger className="flex min-h-11 items-center gap-1 text-link underline underline-offset-4 md:min-h-0">
+              <CollapsibleTrigger className="flex min-h-control items-center gap-1 text-link underline underline-offset-4 md:min-h-0">
                 {t(isContactOpen ? "event.contactHide" : "event.contactShow")}
                 <ChevronDown
                   aria-hidden

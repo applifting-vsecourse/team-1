@@ -309,7 +309,7 @@ export function ApplicationsPage({
             </Label>
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               ref={searchInput}
@@ -319,7 +319,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="h-11 w-full py-0 pl-11 lg:w-56"
+              className="h-control w-full py-0 pl-control lg:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
@@ -431,7 +431,7 @@ export function ApplicationsPage({
                   <Button
                     variant="secondary"
                     size="lg"
-                    className="h-auto min-h-11 cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
+                    className="h-auto min-h-control cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
                     onClick={clearEmptySearch}
                   >
                     <FilterX
@@ -551,7 +551,7 @@ export function ApplicationsPage({
                     >
                       <div className="flex items-start gap-3">
                         {bulkTerm && (
-                          <div className="flex min-h-11 items-center">
+                          <div className="flex min-h-control items-center">
                             <SelectRow
                               row={row}
                               selectedIds={selectedIds}
@@ -574,7 +574,7 @@ export function ApplicationsPage({
                           asChild
                           variant="outline"
                           size="sm"
-                          className="ms-auto h-auto min-h-11 max-w-full whitespace-normal"
+                          className="ms-auto h-auto min-h-control max-w-full whitespace-normal"
                         >
                           <Link
                             to={ROUTES.organizer.application}
@@ -671,7 +671,7 @@ function ApplicationIdentity({ application }: { application: ListedApplication }
       className="min-w-0 flex-1"
     >
       <AccordionItem value={application.id}>
-        <AccordionTrigger className="min-h-11 items-center gap-2 py-2 text-base font-semibold">
+        <AccordionTrigger className="min-h-control items-center gap-2 py-2 text-base font-semibold">
           <span className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
             <span>
               {application.firstName} {application.lastName}
@@ -800,7 +800,7 @@ function Terms({
           <Button
             type="button"
             variant="link"
-            className="h-auto min-h-11 p-0 whitespace-normal"
+            className="h-auto min-h-control p-0 whitespace-normal"
             aria-expanded={isExpanded}
             aria-controls={listId}
             onClick={() => setIsExpanded(!isExpanded)}

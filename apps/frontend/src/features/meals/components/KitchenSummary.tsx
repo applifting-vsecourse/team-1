@@ -125,7 +125,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-control items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -328,7 +328,7 @@ export function KitchenSummary({ eventId }: { eventId: string }) {
                 ].map((option) => (
                   <TableRow
                     key={option.id}
-                    className="md:h-[84px]"
+                    className="md:h-21"
                   >
                     <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
                       {option.name}

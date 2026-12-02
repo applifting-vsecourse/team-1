@@ -68,7 +68,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
     <div className="@container">
       <div className={cn(box, "hidden @3xl:block")}>
         <Table>
-          <TableHeader className="text-[13px] [&_tr]:border-b-2">
+          <TableHeader className="text-xs [&_tr]:border-b-2">
             <TableRow className="hover:bg-card">
               <TableHead className="pr-2 pl-4 font-semibold">{t("columns.item")}</TableHead>
               <TableHead className="w-36 px-2 font-semibold @4xl:w-41.5">
@@ -328,7 +328,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               item={item}
               actions={actions}
               hasRecord
-              className="size-11 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
+              className="size-control text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
             />
           </div>
         </div>

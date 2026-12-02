@@ -86,13 +86,13 @@ export function TransportParticipants({
           <div className="relative md:max-w-84">
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               type="search"
               aria-label={t("searchParticipant")}
               placeholder={t("searchParticipant")}
-              className="pl-11"
+              className="pl-control"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -168,7 +168,7 @@ function ParticipantTable({
                 value={participant.applicationId}
                 className="px-3"
               >
-                <AccordionTrigger className="min-h-11 items-center gap-2 py-2">
+                <AccordionTrigger className="min-h-control items-center gap-2 py-2">
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 wrap-anywhere">
                     <span className="text-base font-semibold">{participant.name}</span>
                     <span className="text-muted-foreground">{term}</span>

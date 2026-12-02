@@ -289,7 +289,7 @@ export function ApplicationForm({
           <h1
             ref={heading}
             tabIndex={-1}
-            className="text-2xl font-bold tracking-tight outline-none md:text-[32px]/10"
+            className="text-2xl font-bold tracking-tight outline-none md:text-3xl/10"
           >
             {review ? t("review.title") : t("form.heading", { event: event.name })}
           </h1>
@@ -395,7 +395,7 @@ export function ApplicationForm({
                   </Button>
                 </div>
               )}
-              <Card className="gap-4 p-[15px]">
+              <Card className="gap-4 p-4">
                 <h2 className="text-2xl font-semibold">{t("form.contactHeading")}</h2>
                 <FormField
                   control={form.control}
@@ -420,7 +420,7 @@ export function ApplicationForm({
                   name="consent"
                   render={({ field }) => (
                     <FormItem>
-                      <div className="flex min-h-11 items-center gap-4">
+                      <div className="flex min-h-control items-center gap-4">
                         <FormControl>
                           <Checkbox
                             className="size-5"

@@ -40,7 +40,7 @@ export function PublicLayout({
         {isFullWidth ? (
           children
         ) : (
-          <div className="mx-auto w-full max-w-200 px-4 py-8">{children}</div>
+          <div className="mx-auto w-full max-w-reading px-4 py-8">{children}</div>
         )}
       </main>
       <PublicFooter

@@ -479,7 +479,7 @@ function StayFields({
             min={term.startsOn}
             max={term.endsOn}
             openOn={term.startsOn}
-            className="pr-9 pl-2 sm:pr-12 sm:pl-3"
+            className="pr-10 pl-2 sm:pr-12 sm:pl-3"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
           />
@@ -493,7 +493,7 @@ function StayFields({
               inputMode="numeric"
               autoComplete="off"
               placeholder={t("stay.timePlaceholder")}
-              className="pr-9 pl-2 sm:pr-12 sm:pl-3"
+              className="pr-10 pl-2 sm:pr-12 sm:pl-3"
               value={time}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${id}-error` : undefined}
@@ -530,7 +530,7 @@ function StayFields({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-[13px] font-medium text-destructive"
+          className="text-xs font-medium text-destructive"
         >
           {error}
         </p>

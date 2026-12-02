@@ -427,7 +427,7 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
             <Button
               variant="ghost"
               size="lg"
-              className="mx-3 mb-1 h-auto min-h-11 justify-between py-2 print:hidden"
+              className="mx-3 mb-1 h-auto min-h-control justify-between py-2 print:hidden"
               aria-label={t("roomAssignments.listLabel", {
                 list: `${t("roomOverview.beds")} · ${room.name}`,
                 summary,

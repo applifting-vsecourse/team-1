@@ -49,7 +49,7 @@ export function EventList({ createdEventId }: { createdEventId?: string }) {
     <div className="flex flex-col gap-4 md:gap-6">
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="min-w-0 text-[32px]/10 font-bold break-words">{t("list.title")}</h1>
+          <h1 className="min-w-0 text-3xl/10 font-bold break-words">{t("list.title")}</h1>
           {isFirstRun ? null : <CreateEventButton />}
         </div>
         <BrandDivider />
@@ -144,7 +144,7 @@ function FilteredEvents({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("list.searchPlaceholder")}
               aria-label={t("list.search")}
-              className="w-full ps-11"
+              className="w-full ps-control"
             />
           </div>
           {hasOrganizationFilter ? (
@@ -221,7 +221,7 @@ function FilteredEvents({
             <Button
               variant="outline"
               size="lg"
-              className="h-auto min-h-11 max-w-full"
+              className="h-auto min-h-control max-w-full"
               aria-label={t("list.removeFilter", { filter: organizations.get(organizationId) })}
               onClick={() => setOrganizationId("all")}
             >

@@ -75,7 +75,7 @@ export function BulkActionDialog({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 shrink-0"
+            className="size-control shrink-0"
             aria-label={t("bulk.close")}
             disabled={isBusy}
             onClick={onClose}

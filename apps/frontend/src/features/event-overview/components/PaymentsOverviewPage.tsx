@@ -359,7 +359,7 @@ export function PaymentsOverviewPage({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto min-h-11 p-0"
+                className="h-auto min-h-control p-0"
                 aria-label={`${t("paymentsOverview.showInTable")}: ${tile.title}`}
                 onClick={tile.onSelect}
               >
@@ -374,13 +374,13 @@ export function PaymentsOverviewPage({
         <div className="relative min-w-0 flex-1 lg:flex-none">
           <Search
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             type="search"
             aria-label={t("paymentsOverview.search")}
             placeholder={t("paymentsOverview.search")}
-            className="h-11 w-full py-0 pl-11 lg:w-72"
+            className="h-control w-full py-0 pl-control lg:w-72"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -442,7 +442,7 @@ export function PaymentsOverviewPage({
                 key={chip.key}
                 variant="outline"
                 size="lg"
-                className="h-auto min-h-11 max-w-full"
+                className="h-auto min-h-control max-w-full"
                 aria-label={t("applications.removeFilter", { filter: chip.name })}
                 onClick={chip.clear}
               >
@@ -468,7 +468,7 @@ export function PaymentsOverviewPage({
             {isFiltered ? (
               <Button
                 variant="link"
-                className="h-auto min-h-11 p-0"
+                className="h-auto min-h-control p-0"
                 onClick={clearFilters}
               >
                 {t("paymentsOverview.clearFilters")}

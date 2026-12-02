@@ -34,7 +34,7 @@ export function AppToaster() {
         closeButtonAriaLabel: t("close"),
         classNames: {
           toast:
-            "flex min-h-[58px] w-full items-center gap-3 rounded-lg border border-border-strong bg-popover p-4 text-sm leading-5 text-popover-foreground shadow-sticker",
+            "flex min-h-14 w-full items-center gap-3 rounded-lg border border-border-strong bg-popover p-4 text-sm leading-5 text-popover-foreground shadow-sticker",
           icon: "size-5 shrink-0",
           content: "flex min-w-0 flex-1 flex-col gap-1 break-words",
           title: "font-bold",

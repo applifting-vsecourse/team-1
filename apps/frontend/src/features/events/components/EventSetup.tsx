@@ -146,7 +146,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
   } as const satisfies Record<Step, unknown>
 
   return (
-    <TaskCard className={`${CARD_GRID_WIDE} gap-4 p-4 pt-5 md:p-6 md:pt-7`}>
+    <TaskCard className={`${CARD_GRID_WIDE} gap-4 p-4 pt-5 md:p-6 md:pt-8`}>
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-xl font-bold tracking-tight">{t("overview.setup.title")}</h2>
         <span className="text-sm font-medium text-muted-foreground">

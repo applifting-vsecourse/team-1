@@ -209,7 +209,7 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
                   data-program-preview
                   data-status="active"
                   style={drag.previewStyle()}
-                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-11 flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
+                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
                 >
                   <span className="truncate font-medium">{drag.preview.name}</span>
                   <span className="text-xs">{timeRange(drag.preview)}</span>
@@ -292,7 +292,7 @@ function CalendarBlock({
     <article
       ref={setNodeRef}
       data-moving={isSource}
-      className="relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
+      className="relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
       style={{
         gridRow,
         marginLeft: `calc(${String((column * 100) / columns)}% + 2px)`,

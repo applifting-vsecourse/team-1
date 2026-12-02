@@ -45,7 +45,7 @@ export function AccountMenu({ items }: { items: AccountMenuItem[] }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex size-control items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Avatar aria-hidden>
             <AvatarFallback>{initials(user.name)}</AvatarFallback>

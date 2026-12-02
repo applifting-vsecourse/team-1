@@ -174,7 +174,7 @@ export function CopyProgramDialog({
                     {(["ADD", "REPLACE"] as const).map((option) => (
                       <div
                         key={option}
-                        className="flex min-h-11 items-center gap-3"
+                        className="flex min-h-control items-center gap-3"
                       >
                         <RadioGroupItem
                           id={`copy-program-${option}`}

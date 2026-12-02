@@ -35,7 +35,7 @@ describe.each([OrganizerBackLink, PublicBackLink])("BackLink", (BackLink) => {
     // A quiet text link with its label visible, not a round icon control (one way back per screen).
     expect(link).toHaveTextContent("Back home")
     expect(link).toHaveAttribute("data-slot", "back-link")
-    expect(link).toHaveClass("min-h-11", "text-muted-foreground", "focus-visible:outline-2")
+    expect(link).toHaveClass("min-h-control", "text-muted-foreground", "focus-visible:outline-2")
     expect(link).not.toHaveClass("rounded-full")
     if (input === "keyboard") {
       await user.tab()

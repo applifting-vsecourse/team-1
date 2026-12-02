@@ -169,7 +169,7 @@ export function DateCalendar({
         title={label}
         disabled={direction < 0 ? !canBack : !canForward}
         onClick={() => navigate(addMonths(month, direction * step))}
-        className={isCompact ? "size-9" : "size-11"}
+        className={isCompact ? "size-9" : "size-control"}
       >
         <img
           src={chevron}
@@ -208,7 +208,7 @@ export function DateCalendar({
             onClick={() => setView(view === "days" ? "months" : "years")}
             className={cn(
               "min-w-0 flex-1 gap-1 p-0 text-base font-normal",
-              isCompact ? "h-9" : "h-11",
+              isCompact ? "h-9" : "h-control",
             )}
           >
             <span className="flex-1">{title}</span>
@@ -314,7 +314,7 @@ export function DateCalendar({
                   disabled={isDisabled}
                   className={cn(
                     "calendar-period relative min-w-0 px-0 font-normal",
-                    isCompact ? "h-9" : "h-11",
+                    isCompact ? "h-9" : "h-control",
                     isSelected && "bg-accent text-primary",
                   )}
                   onClick={() => {

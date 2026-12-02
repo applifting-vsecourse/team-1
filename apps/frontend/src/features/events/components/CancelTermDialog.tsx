@@ -162,7 +162,7 @@ export function CancelTermDialog({
                 {t("terms.cancelDialog.reasonHelper")}
               </p>
             </div>
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="flex min-h-control items-center gap-3">
               <Checkbox
                 id="cancel-consent"
                 className="size-5"
