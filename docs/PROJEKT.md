@@ -261,6 +261,7 @@ apps/backend/src/
 - Guardy: `AuthenticatedUserGuard` (401), `AccountTypeGuard` s dekorátorem `@AccountTypes(...)` (403), `OrganizationAccessService.assertCanAccessEvent(user, eventId)` (403 bez obsahu).
 - **Souběh (US-27, US-14):** odeslání přihlášky běží v jedné transakci; nejdřív zamkne akci a potom řádky vybraných termínů (`SELECT … FOR UPDATE`, seřazené podle id kvůli deadlockům), pak spočítá volná místa a zapíše stavy. Změny pokojů a režimu zamykají stejnou akci, aby neměnily kapacitu během vyhodnocení. Čas přijetí určuje server.
 - Testy: `*.spec.ts` = unit (bez DB), `*.int-spec.ts` = integrační proti Postgresu (souběh, izolace, API).
+- **Architektonická rozhodnutí** se zavrhnutými alternativami a cenou (zámek akce, `organizationId`, fronta e-mailů, `UnitOfWork`): [docs/adr](adr/README.md).
 
 ### Frontend (React)
 
