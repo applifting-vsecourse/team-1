@@ -1,6 +1,6 @@
 // #293: every API response carries the security headers from helmet and
 // doesn't say it runs on Express.
-import { api } from "@/test/integration/test-api"
+import { api, signIn } from "@/test/integration/test-api"
 
 describe("security headers (integration)", () => {
   it("are on an API response, also an error one", async () => {
@@ -22,7 +22,9 @@ describe("security headers (integration)", () => {
   })
 
   it("keep Swagger loading: its scripts are files, which the CSP allows", async () => {
-    const page = await fetch(api("/docs"))
+    // Swagger is for signed-in users only (#295).
+    const cookie = await signIn("organizator@example.com", "password1")
+    const page = await fetch(api("/docs"), { headers: { Cookie: cookie } })
     const html = await page.text()
 
     expect(page.status).toBe(200)
