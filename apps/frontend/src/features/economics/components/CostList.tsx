@@ -59,10 +59,15 @@ type ListProps = {
 // Figma (Design system v2): #815 Náklady · po uložení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-31854 (360 px: node-id=27774-32479); nabídka ⋯ podle #821 27774-38572
 // Figma (Design system v2): #816 Náklady · Strava bez potvrzených · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-32810 (360 px: node-id=27774-33426); výpočet na mobilní kartě podle #814 27769-124291
 // Figma (Design system v2): #818 Náklady · rozbalená položka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748 (360 px: node-id=27774-34402)
-export function CostList({ overview, ...props }: ListProps & { overview: CostOverview }) {
+export function CostList({
+  categories,
+  total,
+  isFiltered,
+  ...props
+}: ListProps & Pick<CostOverview, "categories" | "total"> & { isFiltered: boolean }) {
   const { t } = useTranslation("economics")
   const { openIds, onOpenChange, actions } = props
-  const { categories, total } = overview
+  const totalLabel = t(isFiltered ? "categoryFilter.total" : "total")
 
   return (
     <div className="@container">
@@ -178,7 +183,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                 colSpan={2}
                 className="pr-2 pl-4 text-base font-semibold"
               >
-                {t("total")}
+                {totalLabel}
               </TableCell>
               <TableCell className={amountCell}>{formatCzk(total.plan)}</TableCell>
               <TableCell className={amountCell}>{formatCzk(total.paid)}</TableCell>
@@ -213,7 +218,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
         ))}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="flex-1 text-base font-semibold">{t("total")}</span>
+            <span className="flex-1 text-base font-semibold">{totalLabel}</span>
             <span className="font-medium tabular-nums">{formatCzk(total.forecast)}</span>
           </div>
           <p className="text-muted-foreground">

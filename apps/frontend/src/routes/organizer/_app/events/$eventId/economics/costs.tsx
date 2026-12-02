@@ -8,5 +8,10 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/
 
 function EventCostsPage() {
   const { eventId } = Route.useParams()
-  return <CostsPage eventId={eventId} />
+  return (
+    <CostsPage
+      key={eventId}
+      eventId={eventId}
+    />
+  )
 }

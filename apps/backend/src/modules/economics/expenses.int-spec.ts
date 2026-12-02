@@ -246,6 +246,16 @@ describe("expenses of cost items (integration)", () => {
     expect(await listed()).toMatchObject({ paid: 100 })
   })
 
+  it("only exposes the cost overview with expenses to the event's organization", async () => {
+    const { id } = await record({ amount: 100 })
+    const participant = await signIn("ucastnik@example.com", "password4")
+
+    expect(await listed()).toMatchObject({ expenses: [{ id, amount: 100 }] })
+    expect((await send("GET", items(), ondrej)).status).toBe(403)
+    expect((await send("GET", items(), participant)).status).toBe(403)
+    expect((await send("GET", items())).status).toBe(401)
+  })
+
   it("deletes the expenses together with their event", async () => {
     await record({ amount: 1 })
     const { organizationId } = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })

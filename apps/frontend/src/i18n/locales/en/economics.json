@@ -13,6 +13,11 @@
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
   },
+  "categoryFilter": {
+    "clear": "Clear filter",
+    "label": "Category",
+    "total": "Total in selection"
+  },
   "columns": {
     "calculation": "Calculation",
     "forecast": "In the result",

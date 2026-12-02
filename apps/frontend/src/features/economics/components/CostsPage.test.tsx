@@ -124,6 +124,79 @@ describe("CostsPage", () => {
     expect(screen.getByRole("button", { name: "Add item" })).toBeEnabled()
   })
 
+  it("filters items and their expenses and totals in the table and cards", async () => {
+    const rent = {
+      ...item("rent", "Rent", 45_000),
+      paid: 50_000,
+      forecast: 50_000,
+      expenses: [
+        { id: "rent-expense", amount: 50_000, date: "2026-11-20", description: "Rental bill" },
+      ],
+    }
+    const bus = {
+      ...item("bus", "Bus", 12_000),
+      paid: 6_000,
+      expenses: [{ id: "bus-expense", amount: 6_000, date: "2026-11-20", description: "Bus bill" }],
+    }
+    const overview = {
+      ...filled,
+      itemCount: 3,
+      categories: [
+        {
+          id: "venue",
+          name: "Venue",
+          forecast: 55_000,
+          items: [rent, item("hall", "Hall", 5_000)],
+        },
+        { id: "transport", name: "Transport", forecast: 12_000, items: [bus] },
+      ],
+      total: { plan: 62_000, paid: 56_000, forecast: 67_000 },
+    }
+    renderPage({ overview: answering(overview) })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    const cards = within(screen.getByRole("group", { name: "Costs" }))
+    const filter = screen.getByRole("combobox", { name: "Category" })
+    const choose = async (name: string) => {
+      await user.click(filter)
+      await user.click(await screen.findByRole("option", { name }))
+    }
+
+    await user.click(table.getByRole("button", { name: "Show expenses: Rent" }))
+    await user.click(table.getByRole("button", { name: "Show expenses: Bus" }))
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+
+    await choose("Venue")
+    expect(filter).toHaveTextContent("Venue")
+    expect(table.getByText("Rental bill")).toBeInTheDocument()
+    expect(table.getByText("Hall")).toBeInTheDocument()
+    expect(table.queryByText("Bus")).not.toBeInTheDocument()
+    expect(table.queryByText("Bus bill")).not.toBeInTheDocument()
+    expect(texts([table.getByText("Total in selection").closest("tr")!])).toEqual([
+      "Total in selectionCZK 50,000CZK 50,000CZK 55,000",
+    ])
+    expect(cards.getByText("Total in selection")).toBeInTheDocument()
+    expect(cards.getByText("Plan: CZK 50,000 · Paid: CZK 50,000")).toBeInTheDocument()
+    expect(cards.queryByText("Bus")).not.toBeInTheDocument()
+
+    await choose("Transport")
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.queryByText("Rental bill")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Clear filter" }))
+    expect(filter).toHaveFocus()
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.getByText("Rental bill")).toBeInTheDocument()
+    expect(texts([table.getByText("Total").closest("tr")!])).toEqual([
+      "TotalCZK 62,000CZK 56,000CZK 67,000",
+    ])
+    expect(screen.queryByRole("button", { name: "Clear filter" })).not.toBeInTheDocument()
+
+    await choose("Venue")
+    await choose("All")
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.getByText("Total")).toBeInTheDocument()
+  })
+
   it("lists the same on a 360 px phone as cards with the plan and the total", async () => {
     window.innerWidth = 360
     renderPage({ overview: answering(filled) })
@@ -159,12 +232,14 @@ describe("CostsPage", () => {
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByText(/Items:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
   it("shows the skeleton with the add button while loading", async () => {
     renderPage({ overview: () => new Promise<Response>(() => undefined) })
 
     expect(await screen.findByRole("status")).toHaveTextContent("Loading…")
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add item" })).toBeEnabled()
   })
 
@@ -175,6 +250,7 @@ describe("CostsPage", () => {
     })
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The costs could not be loaded.")
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Add item" })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Try again" }))
 

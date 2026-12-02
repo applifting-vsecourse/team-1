@@ -13,6 +13,11 @@
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
   },
+  "categoryFilter": {
+    "clear": "Vymazat filtr",
+    "label": "Kategorie",
+    "total": "Celkem ve výběru"
+  },
   "columns": {
     "calculation": "Výpočet",
     "forecast": "Do výsledku",
