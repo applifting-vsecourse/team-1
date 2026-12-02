@@ -19,10 +19,10 @@ export const NOTIFICATION_KINDS = [
   "PAYMENT_RECORDED",
   "PAYMENT_CANCELLED",
   "PAYMENT_REFUNDED",
-  // REQUEST — prepared for US-114, nothing raises it yet
+  // REQUEST — prepared, nothing raises it yet
   "REQUEST_APPROVED",
   "APPLICATION_EDITED",
-  // BOARD — a post on the event board (US-91)
+  // BOARD — a post on the event board
   "BOARD_POST_PUBLISHED",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
@@ -68,7 +68,7 @@ export const notificationKeys = {
   unreadCount: () => [...notificationKeys.all, "unread-count"] as const,
 }
 
-/** `GET /api/notifications` — the signed-in user's notifications, newest first (US-118). */
+/** `GET /api/notifications` — the signed-in user's notifications, newest first. */
 export const notificationsQueryOptions = () =>
   queryOptions({
     queryKey: notificationKeys.list(),

@@ -37,15 +37,6 @@ export type CopyTerm = { id: string; name: string | null; startsOn: string; ends
 
 // One step: pick the source term and the preview of what the copy does appears right below it. With rooms already in the
 // target the organizer chooses to add to them or replace them (Návrh A / Návrh B).
-// Figma (Design system): US-100 / Ubytování · Dialog: Vybrat zdrojový termín
-// https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15728-4299
-// Náhled kopie do prázdného termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15728-4416
-// Návrh A · přidat k existujícím · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15728-4640
-// Návrh B · nahradit existující · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15728-4765
-// #533 · přistýlky (Figma ještě ukazuje „bez přistýlek“ a „Nezkopíruje se“; #623 je kopíruje, viz PR „Odchylky od Figmy“):
-// Prázdný cíl · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26009-112219 (mobil 26009-112748)
-// Přidat ke stávajícím · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26009-112385 (mobil 26009-112847)
-// Nahradit · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26009-112566 (mobil 26009-112961)
 export function CopyRoomsDialog({
   target,
   sourceTerms,
@@ -70,7 +61,7 @@ export function CopyRoomsDialog({
   const sourceRooms = source.data?.rooms ?? []
   const hasTargetRooms = target.rooms.length > 0
   const isReplacing = hasTargetRooms && strategy === "REPLACE"
-  // Extra beds (přistýlky) are copied with their room (#623), so the source counts its beds with them (Σ capacity + extraBeds).
+  // Extra beds (přistýlky) are copied with their room, so the source counts its beds with them (Σ capacity + extraBeds).
   // The target keeps its own extra beds on an add and loses them on a replace.
   const sourceExtraBeds = sourceRooms.reduce((sum, room) => sum + room.extraBeds, 0)
   const sourceBeds = sourceRooms.reduce((sum, room) => sum + room.capacity, 0) + sourceExtraBeds

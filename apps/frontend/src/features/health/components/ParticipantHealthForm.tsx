@@ -97,7 +97,7 @@ function HealthFields({
         await client.invalidateQueries({ queryKey: ownHealthQueryOptions(applicationId).queryKey })
         setIsEditing(false)
       }
-      // The overview of the application shows the health step as done (US-149).
+      // The overview of the application shows the health step as done.
       void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
       void client.invalidateQueries({
         queryKey: ["organizer", "applications", applicationId, "health"],
@@ -159,7 +159,7 @@ function HealthFields({
           </Link>
         )}
       </Button>
-      {/* US-150: confirms the step without any restriction; not drawn in Figma. */}
+      {/* Confirms the step without any restriction; not drawn in Figma. */}
       {isStored ? null : (
         <CheckboxRow
           id="health-none"

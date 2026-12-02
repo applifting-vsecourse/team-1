@@ -12,7 +12,7 @@ export const Route = createFileRoute(
   component: OrganizerHealthPage,
 })
 
-// US-68: the health restriction of a participant, for organizers only.
+// The health restriction of a participant, for organizers only.
 function OrganizerHealthPage() {
   const { t } = useTranslation("health")
   const { eventId, applicationId } = Route.useParams()

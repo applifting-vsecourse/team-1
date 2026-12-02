@@ -9,7 +9,7 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/meals")({
   component: EventMealsPage,
 })
 
-// US-64: meal counts and allergies per term for the kitchen.
+// Meal counts and allergies per term for the kitchen.
 function EventMealsPage() {
   const { t } = useTranslation("meals")
   const { eventId } = Route.useParams()

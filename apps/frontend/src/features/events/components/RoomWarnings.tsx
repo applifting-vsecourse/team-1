@@ -22,7 +22,7 @@ function useWarningText() {
   const { t } = useTranslation("events")
   return (warning: RoomWarning, room: AssignmentRoom): string => {
     if (warning.kind === "MIXED_GENDER") {
-      // Who asked for individual accommodation is not counted, as in the rule itself (US-38).
+      // Who asked for individual accommodation is not counted, as in the rule itself.
       const counted = room.participants.filter((person) => !person.individualAccommodation)
       const women = counted.filter((person) => person.gender === "FEMALE").length
       const men = counted.length - women
@@ -88,8 +88,7 @@ export function RoomWarningMark({ warning }: { warning: RoomWarning }) {
 }
 
 // Under the row of a room, one line per warning: what is wrong and a clear way to confirm it
-// knowingly (AC4). Warnings are information only, they block nothing.
-// Figma (Design system): Upozornění u pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23410-95117 (improved after review: icon tile, filled confirm button)
+// knowingly. Warnings are information only, they block nothing.
 export function RoomWarningStrip({
   room,
   warning,
@@ -130,10 +129,6 @@ export function RoomWarningStrip({
 
 // Above the rooms: a small summary of the room rules: a quiet green line while none is broken, the
 // warning bar with the count once one is. Before anyone is assigned there is nothing to check, so it says so.
-// Figma (Design system): Souhrn a upozornění v rozdělení do pokojů · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23410-94640 (mobile 23410-95377; improved after review: compact, no jump buttons)
-// Figma (Design system): Bez porušení pravidel · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23412-95922 (mobile 23412-96515)
-// Figma (Design system): Termín bez rozdělení · žádná upozornění · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23412-96655 (mobile 23412-97243)
-// Figma (Design system): Společné pokoje · smíšené pohlaví se nehlídá · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23412-97375 (mobile 23412-97961)
 export function RoomWarningsSummary({
   data,
   isSharedMode,

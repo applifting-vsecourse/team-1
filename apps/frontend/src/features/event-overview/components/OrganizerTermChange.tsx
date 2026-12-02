@@ -39,15 +39,12 @@ import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
 
 /**
- * US-33: an organizer swaps one term of an application for another, from the "Status in terms"
+ * An organizer swaps one term of an application for another, from the "Status in terms"
  * block. The impact is shown before saving; a term without a free bed needs a conscious
- * confirmation (as in US-28). Room lines of the frames are left out: beds come with US-35.
+ * confirmation. Room lines of the frames are left out.
  * The layout of the dialog follows the product owner's review of the first version, not the
  * frame (see the PR).
  */
-// Figma (Design system): #33 Změnit termíny · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35702 (mobile: 19786-35866)
-// Figma (Design system): #33 Nový termín je plně obsazený · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35958 (mobile: 19786-36117)
-// Figma (Design system): #33 Termín byl změněn · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36200 (mobile: 19786-36336)
 export function OrganizerTermChange({
   applicationId,
   application,

@@ -12,7 +12,6 @@ import type { Payment, PaymentApplication } from "@/features/event-overview/api/
 
 export type SavedPaymentCorrection = { original: Payment; amountCzk: number; termId?: string }
 
-// Figma: US-112 · Výsledek opravy · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15883-7820 (360 px: 15883-7897; moved: 15883-8027; refund: 15883-8157)
 export function PaymentCorrectionResult({
   application,
   correction,

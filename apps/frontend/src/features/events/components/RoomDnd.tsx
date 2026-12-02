@@ -18,7 +18,7 @@ import { freeBedCount } from "@/features/events/components/room-assignment-label
 import type { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 
 /**
- * #542: dragging a person onto a room (or out of one onto the unassigned) is the same in both
+ * Dragging a person onto a room (or out of one onto the unassigned) is the same in both
  * views of the accommodation: mouse, or a long press on touch. A full room asks for an extra bed.
  */
 export function useRoomDnd(

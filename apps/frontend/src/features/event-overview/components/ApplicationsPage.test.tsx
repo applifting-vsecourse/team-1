@@ -317,7 +317,7 @@ describe("ApplicationsPage", () => {
     const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
-    // Status, payment and term, and since US-38 the accommodation.
+    // Status, payment, term and accommodation.
     expect(within(dialog).getAllByRole("combobox")).toHaveLength(4)
     await user.click(within(dialog).getByRole("button", { name: "Clear filters" }))
     expect(change).toHaveBeenLastCalledWith({})

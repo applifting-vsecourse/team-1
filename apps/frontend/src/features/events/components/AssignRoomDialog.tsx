@@ -49,19 +49,10 @@ export type AssignTarget = {
 
 // Choose a room of the term for one participant (assign) or another room for a participant who has
 // one (move); with an application in more terms the same room is assigned there in one step (D-111).
-// Only the room list scrolls (#536): header, participant and the bar with the summary and the
+// Only the room list scrolls: header, participant and the bar with the summary and the
 // buttons stay put. A term where the room is full is offered unchecked and, when checked, hands
-// over to the extra bed dialog (#539, #540, D-112).
+// over to the extra bed dialog (D-112).
 // Layout is an approved improvement over the frames: participant card on top, rooms as cards.
-// Figma (Design system): Přiřadit účastníka do pokoje · dialog · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-97753 (mobile 23445-100086)
-// Figma (Design system): Účastník ve dvou termínech · stejné lůžko · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-98424 (mobile 23445-100141)
-// Figma (Design system): Přesunout účastníka · dialog · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-99815 (mobile 23445-100210)
-// Figma (Design system): #536 dlouhý seznam, před výběrem · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-114774 (mobile 29404-115112)
-// Figma (Design system): #536 dlouhý seznam, po výběru, shrnutí v liště · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-115185 (mobile 29404-115551)
-// Figma (Design system): #539 dva termíny, předvybráno v obou · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-115640 (mobile 29404-117056)
-// Figma (Design system): #539 dva termíny, odškrtnuto · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-115994 (mobile 29404-117144)
-// Figma (Design system): #539 tři termíny, pokoj chybí a plný pokoj · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-116345 (mobile 29404-117229)
-// Figma (Design system): #539 tři termíny, plný pokoj zaškrtnutý, Pokračovat · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29404-116699 (mobile 29404-117317)
 export function AssignRoomDialog({
   eventId,
   term,
@@ -78,7 +69,7 @@ export function AssignRoomDialog({
   onClose: () => void
   onDone: (result: { room: AssignmentRoom; isMoved: boolean }) => void
   /**
-   * The picked room is full here or in a checked term: the extra bed dialog takes over (US-37).
+   * The picked room is full here or in a checked term: the extra bed dialog takes over.
    * `checkedTermIds` are the other terms the organizer ticked; without it all of them are offered.
    */
   onNeedsExtraBed: (room: AssignmentRoom, checkedTermIds?: string[]) => void
@@ -93,7 +84,7 @@ export function AssignRoomDialog({
   const selected = rooms.find((room) => room.id === roomId)
   const current = rooms.find((room) => room.id === target.currentRoomId)
   const isSelectedFull = selected !== undefined && freeBedCount(selected) === 0
-  // Other terms and what the room of the same name is there (#539); a move never touches them.
+  // Other terms and what the room of the same name is there; a move never touches them.
   const offers =
     selected && !isSelectedFull && !isMove ? otherTermOffers(target.alsoInTerms, selected.name) : []
   // Default: ticked where the room has a free bed; a full one stays unticked until the organizer

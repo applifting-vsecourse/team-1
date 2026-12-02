@@ -19,9 +19,6 @@ import { TermStatusChange } from "@/features/event-overview/components/TermStatu
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
 const NEGATIVE = "transition-colors hover:bg-destructive/75"
-// Figma (Design system): #244 Stav v termínech · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-67758 (mobile: 19799-67905)
-// Figma (Design system): #364 Detail přihlášky · pořadí u termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=22642-89925 (360 px: 22642-90090)
-// Empty: 19799-67980 / 19799-68116. Existing withdrawal, term change and audit history remain available.
 export function TermStatuses({
   applicationId,
   query: { data, isPending, error, refetch },
@@ -33,7 +30,7 @@ export function TermStatuses({
 }) {
   const { t } = useTranslation("eventOverview")
   const [change, setChange] = useState<TermStatusDetail | null>(null)
-  // US-32: the term the withdrawal dialog opens on; `null` there means the whole application.
+  // The term the withdrawal dialog opens on; `null` there means the whole application.
   const [withdrawal, setWithdrawal] = useState<{ termId: string | null } | null>(null)
   if (isPending) return <LoadingState />
   if (error) {

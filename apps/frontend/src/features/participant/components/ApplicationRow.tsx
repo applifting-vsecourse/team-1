@@ -11,7 +11,7 @@ import { TermStatusBadge } from "@/features/participant/components/TermSummary"
 
 type ApplicationRowProps = {
   application: MyApplication
-  /** The number of new posts of the board (US-91); a route composes it, as features do not import each other. */
+  /** The number of new posts of the board; a route composes it, as features do not import each other. */
   boardBadge?: ReactNode
 }
 

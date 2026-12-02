@@ -29,7 +29,7 @@ type ParticipantDetailsProps = {
 /**
  * The participant's date of birth, gender as "label · value" rows (the name is the
  * page heading), and the applicant's e-mail and phone, with a button that opens the edit dialog while the
- * application can still be edited (#515). Stacked on a phone, two columns from md up.
+ * application can still be edited. Stacked on a phone, two columns from md up.
  */
 // Figma v2: US-53 Detail účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 // Figma (Design system v2): #516 Zájmena v údajích účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-154886 (360 px: node-id=27282-155010)

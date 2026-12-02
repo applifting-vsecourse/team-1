@@ -37,13 +37,11 @@ import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
 const ALL = "all"
 
 /**
- * US-32: an organizer withdraws a participant from one term or from the whole application. The
+ * An organizer withdraws a participant from one term or from the whole application. The
  * financial impact per term is shown before confirming (read from the server, nothing is
  * written); no reason is asked, the change is logged by the system with the organizer.
- * Beds are not shown: assigning them comes with US-35.
+ * Beds are not shown.
  */
-// Figma (Design system): #32 Odhlásit účastníka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35031 (mobile: 19786-35192)
-// Figma (Design system): #32 Odhlásit celou přihlášku · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35279 (mobile: 19786-35421)
 export function OrganizerWithdrawal({
   applicationId,
   application,
@@ -203,7 +201,7 @@ export function OrganizerWithdrawal({
               })}
             </section>
           ) : null}
-          {/* US-546: the freed bed is filled by the system, so say who gets it before confirming.
+          {/* The freed bed is filled by the system, so say who gets it before confirming.
               Figma: no frame yet (issue #546 is `design: needed`), built from the kit's Alert. */}
           {substituteRows.map(({ row, term }) => (
             <Alert key={row.termId}>

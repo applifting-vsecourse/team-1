@@ -34,7 +34,7 @@ export function BulkDetail({ label, value }: { label: string; value: ReactNode }
 }
 
 /**
- * The frame the three bulk dialogs share (confirm, waitlist, reject; US-107, US-108): title with a
+ * The frame the three bulk dialogs share (confirm, waitlist, reject): title with a
  * close button, labelled details, and a footer with Cancel beside the action (stacked on mobile,
  * the action first).
  */
@@ -50,7 +50,7 @@ export function BulkActionDialog({
   isBusy: boolean
   submit: ReactNode
   onClose: () => void
-  /** On a phone the dialog fills the screen; false keeps it a centered modal (US-140). */
+  /** On a phone the dialog fills the screen; false keeps it a centered modal. */
   isFullScreenOnMobile?: boolean
   children: ReactNode
 }) {

@@ -18,7 +18,6 @@ import { deleteProgramBlock, programKeys, type ProgramBlock } from "@/features/p
 import { formatDay, timeRange } from "@/features/program/lib/days"
 
 // Deleting a block of the program: one confirmation, the participants stop seeing it at once.
-// Design: Figma (Design system) US-66 · X25d Smazat blok · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23264-92814
 export function DeleteProgramBlockDialog({
   eventId,
   block,

@@ -19,7 +19,7 @@ const ownMealsSchema = z.object({
   /** `null` while nothing is written. */
   allergies: z.string().nullable(),
   specialRequest: z.string().nullable(),
-  /** The participant confirmed having no meal restriction (US-150). */
+  /** The participant confirmed having no meal restriction. */
   noRestrictions: z.boolean(),
   /** Until the last term that is not cancelled is over (D-192); the same for both roles. */
   editable: z.boolean(),
@@ -52,7 +52,7 @@ const kitchenTermSchema = z.object({
       specialRequest: z.string(),
     }),
   ),
-  /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` (US-143). */
+  /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm`. */
   stays: z.array(
     z.object({
       applicationId: z.string(),
@@ -71,7 +71,7 @@ const ownPath = (applicationId: string) =>
   `participant/applications/${encodeURIComponent(applicationId)}/meals`
 const eventPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/meals`
 
-/** `GET /api/participant/applications/:id/meals` — offered restrictions and the ticked ones (US-64). */
+/** `GET /api/participant/applications/:id/meals` — offered restrictions and the ticked ones. */
 export const ownMealsQueryOptions = (applicationId: string) =>
   queryOptions({
     queryKey: ["participant", "applications", applicationId, "meals"],

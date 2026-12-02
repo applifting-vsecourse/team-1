@@ -40,10 +40,6 @@ type NotificationPanelProps = {
  * notification marks it as read (there is no separate action per row).
  */
 // Figma (Design system v2): Překryv · panel Upozornění · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27651-34927 (360 px: 22342-22939)
-// Figma (Design system): US-118 / Moje přihlášky · Panel: Upozornění · 3 nepřečtená upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-1567
-// Figma (Design system): US-118 / … · Chyba upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-2135
-// Figma (Design system): US-118 / … · Žádná upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-1949
-// Figma (Design system): US-118 / … · Načítání upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-2032
 export function NotificationPanel({
   state,
   items,

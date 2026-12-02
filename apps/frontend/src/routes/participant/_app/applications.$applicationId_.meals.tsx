@@ -12,7 +12,7 @@ export const Route = createFileRoute("/participant/_app/applications/$applicatio
   component: ParticipantMealsPage,
 })
 
-// US-64: the participant's meal restrictions and allergies.
+// The participant's meal restrictions and allergies.
 function ParticipantMealsPage() {
   const { t } = useTranslation("meals")
   const { applicationId } = Route.useParams()

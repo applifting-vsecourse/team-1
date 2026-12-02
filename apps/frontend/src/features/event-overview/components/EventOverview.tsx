@@ -31,10 +31,10 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 type Translate = ReturnType<typeof useTranslation<"eventOverview">>["t"]
 
 /**
- * What needs the organizer's attention in an event (US-51): a card per kind of
+ * What needs the organizer's attention in an event: a card per kind of
  * work that links to the applications list filtered the same way the count was made, and the
- * occupancy of the terms (the list of US-29). "Náhradníci k vyřešení" counts waitlisted applicants
- * the organizer can approve now: a free bed for them, in both evaluation modes (PO, 2026-11-07; US-31).
+ * occupancy of the terms. "Náhradníci k vyřešení" counts waitlisted applicants
+ * the organizer can approve now: a free bed for them, in both evaluation modes (PO, 2026-11-07).
  */
 // Figma v2: US-51 Co vyžaduje pozornost · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20580-44169 (mobile 20580-44426).
 export function EventOverview({
@@ -42,7 +42,7 @@ export function EventOverview({
   setup,
 }: {
   eventId: string
-  /** Setup steps the event still needs before its link can be shared; shown above the cards (#314). */
+  /** Setup steps the event still needs before its link can be shared; shown above the cards. */
   setup?: ReactNode
 }) {
   return (
@@ -120,7 +120,7 @@ function attentionCards(data: Attention, t: Translate) {
       count: data.substituteCount,
       title: t("attention.substitutes.title", { count: data.substituteCount }),
       body: t("attention.substitutes.body"),
-      // The waitlist view (tab, order, freed-bed filling; US-104) with the free-bed filter, so the
+      // The waitlist view (tab, order, freed-bed filling) with the free-bed filter, so the
       // list has as many rows as the card counts.
       search: { status: "WAITLISTED", waitlist: "FREE_BED" },
     },

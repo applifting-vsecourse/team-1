@@ -16,10 +16,10 @@ const participantSchema = z.object({
   applicationId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
-  /** Year only (US-36); the overview tells namesakes apart with it. */
+  /** Year only; the overview tells namesakes apart with it. */
   birthYear: z.number().int(),
   gender: genderSchema,
-  /** Asked to settle the accommodation individually (US-38). */
+  /** Asked to settle the accommodation individually. */
   individualAccommodation: z.boolean(),
   /** The applicant's note to that request; shown in a tooltip of the badge. */
   accommodationRequest: z.string().nullable(),
@@ -56,7 +56,7 @@ const assignmentRoomSchema = z.object({
   /** Capacity plus extra beds, computed by the API. */
   beds: z.number().int(),
   gender: genderSchema.nullable(),
-  /** Individual (mixed, family) room (US-145). */
+  /** Individual (mixed, family) room. */
   individual: z.boolean().optional(),
   participants: z.array(participantSchema),
 })
@@ -127,7 +127,7 @@ export async function assignRoom(
   })
 }
 
-/** Knowingly confirms a warning with a note only organizers of the event see (US-37). */
+/** Knowingly confirms a warning with a note only organizers of the event see. */
 export async function acknowledgeRoomWarning(
   eventId: string,
   termId: string,
@@ -159,7 +159,7 @@ export async function unassignRoom(
 const proposalSchema = z.object({
   /** Proposed rooms for confirmed participants without one; nothing is saved by the API. */
   placements: z.array(z.object({ applicationTermId: z.string(), roomId: z.string() })),
-  /** Confirmed participants without a room who got none (US-147). */
+  /** Confirmed participants without a room who got none. */
   unplaced: z.array(
     z.object({
       applicationTermId: z.string(),
@@ -180,12 +180,12 @@ const proposalSchema = z.object({
 export type RoomProposal = z.infer<typeof proposalSchema>
 export type RoomProposalWish = RoomProposal["wishes"][number]
 
-/** Asks for a proposal of rooms for the unassigned confirmed participants; saves nothing (US-147). */
+/** Asks for a proposal of rooms for the unassigned confirmed participants; saves nothing. */
 export async function proposeRooms(eventId: string, termId: string): Promise<RoomProposal> {
   return proposalSchema.parse(await api.post(`${base(eventId, termId)}/proposal`).json())
 }
 
-/** Saves a confirmed proposal: every assignment in one transaction, or none (US-147). */
+/** Saves a confirmed proposal: every assignment in one transaction, or none. */
 export async function saveRoomProposal(
   eventId: string,
   termId: string,

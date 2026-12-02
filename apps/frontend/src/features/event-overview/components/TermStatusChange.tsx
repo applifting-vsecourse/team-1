@@ -32,8 +32,6 @@ import {
   type TermStatusDetail,
 } from "@/features/event-overview/api/termStatus"
 
-// Figma (Design system): #244 Náhradník · povolené změny · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-68652 (mobile: 19799-68796)
-// Figma: error/saving 19799-68404 / 19799-68180; capacity warning 19298-26443 (mobile: 19298-26591).
 export function TermStatusChange({
   applicationId,
   term,

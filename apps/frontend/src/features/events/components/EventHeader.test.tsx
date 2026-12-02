@@ -129,7 +129,7 @@ describe("EventHeader sections", () => {
     )
   })
 
-  // The row of tabs is gone (D-038, #613): from lg the sections are in the contextual sidebar.
+  // The row of tabs is gone (D-038): from lg the sections are in the contextual sidebar.
   it("has no row of section tabs above the content", async () => {
     renderHeader("/organizer/events/e1/capacity")
     await screen.findByRole("button", { name: /Capacity/ })

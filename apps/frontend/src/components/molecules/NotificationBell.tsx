@@ -11,10 +11,9 @@ type NotificationBellProps = {
 
 /**
  * The header entry to the notifications: a bell and the number of unread ones. Shared by the
- * areas; the organizer's bell (US-86) reuses it. The count is system B „this is yours“: orange
+ * areas; the organizer's bell reuses it. The count is system B „this is yours“: orange
  * with the number in ink, no edge, over the top right of the bell at every width (Figma F4).
  */
-// Figma (Design system): US-118 / Moje přihlášky · Panel: Upozornění · 3 nepřečtená upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-1567
 export function NotificationBell({ unreadCount, onClick }: NotificationBellProps) {
   const { t } = useTranslation("notifications")
   const label = unreadCount > 0 ? t("bell.labelUnread", { count: unreadCount }) : t("bell.label")

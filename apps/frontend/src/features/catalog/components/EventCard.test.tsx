@@ -54,7 +54,7 @@ async function renderCard(event: CatalogEvent) {
   await screen.findByRole("heading", { name: "Summer camp" })
 }
 
-// The card sums its terms up in one line (#795), so a long list can't grow it (#732).
+// The card sums its terms up in one line, so a long list can't grow it.
 const datesLines = () => screen.getAllByText(/\d+ terms? · /)
 
 describe("EventCard terms (#732)", () => {

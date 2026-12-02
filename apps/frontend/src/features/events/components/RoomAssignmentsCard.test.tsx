@@ -259,7 +259,7 @@ describe("room assignment", () => {
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(assign).toBeEnabled()
     const picked = within(dialog).getByText("Room C · 3 free beds")
-    // The line is desktop only, so on mobile the box without a sentence must not show (#862).
+    // The line is desktop only, so on mobile the box without a sentence must not show.
     expect(picked.parentElement).toHaveClass("max-sm:hidden")
     expect(put).not.toHaveBeenCalled()
   })
@@ -323,7 +323,7 @@ describe("room assignment", () => {
       })
       expect(checkbox).toBeChecked()
       expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
-      // Without a sentence the mobile box is empty, so it must not show (#912).
+      // Without a sentence the mobile box is empty, so it must not show.
       expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
         "max-sm:hidden",
       )
@@ -566,7 +566,7 @@ describe("room assignment", () => {
     expect(within(dialog).getByRole("radio", { name: /Room A.*Current room/ })).toBeDisabled()
     await user.click(within(dialog).getByRole("radio", { name: /Room C/ }))
     expect(within(dialog).queryByText(/After saving/)).not.toBeInTheDocument()
-    // Without a sentence the mobile box is empty, so it must not show (#912).
+    // Without a sentence the mobile box is empty, so it must not show.
     expect(within(dialog).getByText("Room C · 3 free beds").parentElement).toHaveClass(
       "max-sm:hidden",
     )
@@ -866,7 +866,7 @@ describe("room assignment", () => {
       ).toBeInTheDocument()
     })
 
-    // US-145: a gendered term with only individual rooms (no gender) is not a shared-rooms term.
+    // A gendered term with only individual rooms (no gender) is not a shared-rooms term.
     it("does not call a term with only individual rooms shared", async () => {
       overcrowded()
       data = {
@@ -881,7 +881,7 @@ describe("room assignment", () => {
     })
   })
 
-  // US-145: an assignment can change the capacity, so the other pages of the event refetch.
+  // An assignment can change the capacity, so the other pages of the event refetch.
   it("marks the rooms, capacity and occupancy of the event stale after an assignment", async () => {
     renderCard()
     await screen.findByText("Barbora Šimková")

@@ -46,9 +46,6 @@ const emptyValues: FormValues = { currentPassword: "", newPassword: "" }
  * their password — the current one and a new one of at least 8 characters.
  * BetterAuth does the change (black box).
  */
-// Figma (Design system): US-124 / Nastavení účtu · Změnit heslo · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2424 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2527 (mobil)
-// Figma (Design system): US-124 / Nastavení účtu · Krátké nové heslo · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2738 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2825 (mobil)
-// Figma (Design system): US-124 / Nastavení účtu · Nesprávné současné heslo · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2585 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2680 (mobil)
 export function ChangePasswordForm({
   onClose,
 }: {

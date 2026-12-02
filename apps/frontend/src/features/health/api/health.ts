@@ -12,7 +12,7 @@ export const healthSchema = z.object({
   note: z.string().nullable(),
   /** The first entry is possible: a term is not over or cancelled. */
   editable: z.boolean(),
-  /** The participant confirmed having no health restriction (US-150); never with a note. */
+  /** The participant confirmed having no health restriction; never with a note. */
   noRestriction: z.boolean(),
   /** When the explicit consent was given (ISO datetime); `null` together with the note. */
   consentAt: z.string().datetime().nullable(),
@@ -24,7 +24,7 @@ export type Health = z.infer<typeof healthSchema>
 const ownPath = (applicationId: string) =>
   `participant/applications/${encodeURIComponent(applicationId)}/health`
 
-/** `GET /api/participant/applications/:id/health` — the participant's own restriction (US-68). */
+/** `GET /api/participant/applications/:id/health` — the participant's own restriction. */
 export const ownHealthQueryOptions = (applicationId: string) =>
   queryOptions({
     queryKey: ["participant", "applications", applicationId, "health"],

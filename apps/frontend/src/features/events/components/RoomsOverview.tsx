@@ -53,11 +53,10 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 
 // Pokoje (dříve Přehled ubytování): who sleeps where in one term, printable on A4: the rooms as cards
 // like in the room assignment (name, gender, occupancy bar, extra beds) with their beds (people with
-// the year of birth, free beds), and the confirmed people still without a room. #542: the view is
+// the year of birth, free beds), and the confirmed people still without a room. The view is
 // controlled too: extra beds, move / remove from a room, assigning a person without a room and the
 // room warnings use the same dialogs and mutations as the assignment (useRoomAssignmentActions).
-// Individual accommodation (US-38) is deliberately not read here (D-161). All controls are print:hidden.
-// Figma (Design system): #36 / Přehled ubytování · výchozí · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25846-112117 (mobile 25846-112551, print A4 25847-112218 · 25847-112433)
+// Individual accommodation is deliberately not read here (D-161). All controls are print:hidden.
 // Figma (Design system v2): #542 / Pokoje · výchozí s ovládáním · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-3956 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-4515)
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
 export function RoomsOverview({
@@ -78,10 +77,10 @@ export function RoomsOverview({
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
   isPrintOnly?: boolean
   draftView?: ReactNode
-  /** Rooms with their beds listed on screen (#698). */
+  /** Rooms with their beds listed on screen. */
   openRoomIds?: ReadonlySet<string>
   onToggleRoom?: (roomId: string) => void
-  /** The page on screen (#728); the paper always has every room. */
+  /** The page on screen; the paper always has every room. */
   paging?: RoomPaging
 }) {
   const { t } = useTranslation("events")

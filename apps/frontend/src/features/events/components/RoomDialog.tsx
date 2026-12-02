@@ -40,8 +40,6 @@ import { saveRoom, type Room, type TermRooms } from "@/features/events/api/rooms
 import { RoomBedCountField } from "@/features/events/components/RoomBedCountField"
 
 // Room of one term; the form is the one of the earlier iteration, only the term is new.
-// Figma (Design system): X19 / X20 / X22 / X23, X19a / X22a · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12370-121
-// Shared-room variant · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12370-767
 // Figma (Design system v2): US-145 / Přidat individuální pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-3908 (mobile 24910-4362), Změnit příznak po vyhodnocení · 24910-4737
 export function RoomDialog({
   term,
@@ -82,7 +80,7 @@ export function RoomDialog({
         {
           name: values.name,
           capacity: Number(values.capacity),
-          // An individual room (US-145) has no gender.
+          // An individual room has no gender.
           gender: term.roomMode === "GENDERED" && !values.isIndividual ? values.gender : null,
           individual: term.roomMode === "GENDERED" && values.isIndividual,
         },

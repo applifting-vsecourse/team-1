@@ -14,16 +14,15 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/")({
   component: EventOverviewPage,
 })
 
-// US-12 renders the link and what is missing; US-51 adds what needs attention and
-// the occupancy. While the event still needs setup before its link can be shared, the setup steps
-// come first (#314, Adam in PR #392); otherwise they stay below the overview.
+// While the event still needs setup before its link can be shared, the setup steps come first
+// (product manager's decision); otherwise they stay below the overview.
 function EventOverviewPage() {
   const { eventId } = Route.useParams()
   const { t } = useTranslation("eventOverview")
   const { data: event } = useQuery(eventQueryOptions(eventId))
   const isSetupPending = event !== undefined && !event.applicationsOpen
 
-  // Opening the overview makes this the event login lands on next time (US-51).
+  // Opening the overview makes this the event login lands on next time.
   useEffect(() => {
     rememberLastOpenedEvent(eventId).catch(() => undefined)
   }, [eventId])

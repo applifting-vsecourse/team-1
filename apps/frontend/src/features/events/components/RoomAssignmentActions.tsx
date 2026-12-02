@@ -26,7 +26,7 @@ import {
 type Term = { eventId: string; termId: string; startsOn: string; endsOn: string }
 
 /**
- * #542: everything that changes who sleeps where, shared by the two views of the accommodation
+ * Everything that changes who sleeps where, shared by the two views of the accommodation
  * (Rozřazování and Pokoje): the dialogs for assigning, moving, an extra bed and confirming a
  * warning, the mutations and the invalidation that refreshes both views at once.
  */
@@ -45,7 +45,7 @@ export function useRoomAssignmentActions(
     room: AssignmentRoom
   } | null>(null)
 
-  // An assignment can change the capacity (beds of an individual room count by occupancy, US-145),
+  // An assignment can change the capacity (beds of an individual room count by occupancy),
   // so the rooms, the capacity and the occupancy of the event are stale as well.
   const refresh = () => client.invalidateQueries({ queryKey: ["events", term.eventId] })
   const assign = useMutation({

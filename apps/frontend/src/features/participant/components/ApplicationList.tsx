@@ -29,7 +29,7 @@ import { ApplicationRow } from "@/features/participant/components/ApplicationRow
 import { sortedPaymentReminders } from "@/features/participant/lib/payment-task"
 
 type ApplicationListProps = {
-  /** The badge with new posts of an application (US-91); a route composes it, as features do not import each other. */
+  /** The badge with new posts of an application; a route composes it, as features do not import each other. */
   renderBoardBadge?: (applicationId: string) => ReactNode
 }
 

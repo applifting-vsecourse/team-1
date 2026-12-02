@@ -9,7 +9,7 @@ export type RoomPaging = {
 }
 
 /**
- * #728: one page of the rooms. Without `paging` the page is local state which a change of `resetKey`
+ * One page of the rooms. Without `paging` the page is local state which a change of `resetKey`
  * sends back to the first one.
  */
 export function useRoomPaging<T>({

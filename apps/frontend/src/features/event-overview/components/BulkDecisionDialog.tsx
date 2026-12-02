@@ -16,8 +16,6 @@ import {
   RefreshAfterWrite,
 } from "@/features/event-overview/components/RefreshAfterWrite"
 
-// Figma (Design system): US-108 Přihlášky · Dialog: Potvrdit zařazení mezi náhradníky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15823-6513 (mobile 15823-6579)
-// Figma (Design system): US-108 Přihlášky · Dialog: Potvrdit zamítnutí · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15823-6743 (mobile 15823-6805)
 export function BulkDecisionDialog({
   eventId,
   termId,

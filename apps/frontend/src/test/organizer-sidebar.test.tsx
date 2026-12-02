@@ -17,7 +17,7 @@ vi.mock("@/lib/api-client", () => ({
   api: { get: () => ({ json: () => Promise.resolve({ count: 0 }) }) },
 }))
 
-// The real organizer layout over a tree with the same paths as the app (#394).
+// The real organizer layout over a tree with the same paths as the app.
 function renderAt(entry: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const root = createRootRouteWithContext<{ queryClient: QueryClient }>()()

@@ -8,7 +8,7 @@ const searchSchema = z.object({
   error: z.string().optional(),
 })
 
-// US-125: the link from the verification e-mail. Public — whoever clicks it may be signed out.
+// The link from the verification e-mail. Public — whoever clicks it may be signed out.
 export const Route = createFileRoute("/email-change")({
   validateSearch: searchSchema,
   beforeLoad: ({ context, search }) => leaveEmailChangeLanding(context.queryClient, search.error),

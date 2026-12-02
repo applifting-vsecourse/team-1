@@ -32,9 +32,9 @@ import { PublicPageForm } from "@/features/events/components/PublicPageForm"
 const MODES = ["AUTOMATIC", "MANUAL"] as const
 
 /**
- * Settings of an event under the event header (US-101): the evaluation mode,
+ * Settings of an event under the event header: the evaluation mode,
  * editable until the first application arrives and shown locked with the reason afterwards,
- * and the public page content (US-122).
+ * and the public page content.
  */
 // Figma v2: US-101 evaluation settings before opening, desktop and mobile · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15741-4669 (mobile 15741-4746)
 // Locked mode · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15741-4923 (mobile 15741-5004); after opening 19335-29698
@@ -158,7 +158,7 @@ function LockedMode({ mode }: { mode: EvaluationMode }) {
   )
 }
 
-// `saved` is null while the organizer has not chosen the mode yet: nothing is preselected (US-560).
+// `saved` is null while the organizer has not chosen the mode yet: nothing is preselected.
 function ChooseMode({ eventId, saved }: { eventId: string; saved: EvaluationMode | null }) {
   const { t } = useTranslation("events")
   const queryClient = useQueryClient()

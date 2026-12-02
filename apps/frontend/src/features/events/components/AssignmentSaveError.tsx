@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 /**
  * The assignment was not saved. With several terms it is one transaction, so the message says that
- * no term was changed (#540); the reason is the translated message of the error code.
+ * no term was changed; the reason is the translated message of the error code.
  */
 export function AssignmentSaveError({
   error,

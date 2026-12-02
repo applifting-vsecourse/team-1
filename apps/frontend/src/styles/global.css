@@ -354,14 +354,14 @@
   }
 }
 
-/* A page with a block marked `data-print-area` (the kitchen summary, US-64, the accommodation
-   overview, US-36) prints only that block, on A4 with 15 mm margins. */
+/* A page with a block marked `data-print-area` (the kitchen summary, the accommodation
+   overview) prints only that block, on A4 with 15 mm margins. */
 @media print {
   @page {
     size: A4;
     margin: 15mm;
   }
-  /* White paper even with "print backgrounds" on (#861). `.dark` sits on <html>, so these win in
+  /* White paper even with "print backgrounds" on. `.dark` sits on <html>, so these win in
      the dark theme too, where the text has to turn dark with the surfaces. */
   html:has([data-print-area]) {
     color-scheme: light !important; /* next-themes sets it inline; dark paints the page margins */

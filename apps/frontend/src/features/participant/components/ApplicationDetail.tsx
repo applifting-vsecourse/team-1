@@ -38,7 +38,7 @@ import { TermStaySection } from "@/features/participant/components/TermStay"
 
 type ApplicationDetailProps = {
   applicationId: string
-  /** The card leading to the board (US-91); a route composes it, as features do not import each other. */
+  /** The card leading to the board; a route composes it, as features do not import each other. */
   boardEntry?: ReactNode
 }
 
@@ -73,7 +73,7 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
     )
   }
 
-  // Every term archived: nothing is left to arrange, so no to-do, no „Před akcí“ and no edit button (US-584).
+  // Every term archived: nothing is left to arrange, so no to-do, no „Před akcí“ and no edit button.
   const isArchived = isFullyArchived(data)
   const { simulatedPayments } = data
 

@@ -63,7 +63,6 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
-// Figma (Design system): US-38 badge in the row, empty filter · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109569 (mobile: 25587-109801); empty 25587-110253 (mobile: 25587-110406)
 export function ApplicationsPage({
   eventId,
   isAutomatic = false,
@@ -93,10 +92,9 @@ export function ApplicationsPage({
   const page = (urlPage ?? 1) - 1
   const setPage = (index: number) =>
     onFiltersChange({ ...filters, page: index > 0 ? index + 1 : undefined }, { isPush: true })
-  // Deciding in bulk (US-107, US-108) works on one term: the free beds belong to a term. With a
+  // Deciding in bulk works on one term: the free beds belong to a term. With a
   // single term there is no choice to make, so the filter "all terms" is that term.
   const terms = occupancy.data?.terms ?? []
-  // US-27 / 19088:23988, 19088:24305, 19088:24704, 19088:25013.
   const automaticTerm =
     isAutomatic && !filters.status && !filters.view
       ? terms.find((term) => term.id === filters.term)
@@ -110,7 +108,7 @@ export function ApplicationsPage({
     : undefined
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
   const [dialog, setDialog] = useState<"CONFIRM" | "EVALUATE" | BulkDecision | null>(null)
-  // Filling a freed bed (US-104) works on one term of the waitlist, like deciding in bulk.
+  // Filling a freed bed works on one term of the waitlist, like deciding in bulk.
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
   const pageCount = Math.max(1, Math.ceil((query.data?.length ?? 0) / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
@@ -164,7 +162,7 @@ export function ApplicationsPage({
     )
   }
   const hasFilters = Object.values(filters).some(Boolean)
-  // Only the filter of individual accommodation is set: nobody has asked for it (US-38).
+  // Only the filter of individual accommodation is set: nobody has asked for it.
   const isOnlyIndividual =
     filters.accommodation === "INDIVIDUAL" &&
     Object.entries(filters).every(([key, value]) => !value || key === "accommodation")
@@ -392,7 +390,7 @@ export function ApplicationsPage({
               </div>
             )}
             {query.data.length === 0 && isOnlyIndividual && !isQueue ? (
-              // US-38: nobody asked for individual accommodation yet.
+              // Nobody asked for individual accommodation yet.
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
                 <span className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
                   <BedDouble
@@ -738,7 +736,7 @@ const STATUS_LABEL = {
   ARCHIVED: "archived",
 } as const
 
-/** More terms than this collapse to a summary, so a row does not grow with the number of terms (#727). */
+/** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
 const VISIBLE_TERMS = 3
 
 function Terms({

@@ -31,7 +31,7 @@ export const organizerEventSchema = z.object({
   location: z.string().nullable(),
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
-  /** Listed in the public catalog (US-122); off until the organizer turns it on. */
+  /** Listed in the public catalog; off until the organizer turns it on. */
   publishedInCatalog: z.boolean(),
   /** File name of the page photo; `null` without one. */
   photoFileName: z.string().nullable(),
@@ -45,11 +45,11 @@ export const organizerEventSchema = z.object({
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
   evaluationMode: evaluationModeSchema,
-  /** The organizer has not chosen the mode yet; `evaluationMode` is then only the stored default (US-560). */
+  /** The organizer has not chosen the mode yet; `evaluationMode` is then only the stored default. */
   evaluationModePending: z.boolean(),
   /** ISO day; null means participant changes do not wait for approval. */
   cancellationStartsOn: z.string().nullable(),
-  /** Free text shown to applicants (US-47); null until the organizer writes it. */
+  /** Free text shown to applicants; null until the organizer writes it. */
   cancellationTerms: z.string().nullable(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
@@ -129,7 +129,7 @@ export async function setCancellationStart(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/cancellation-terms` — the text applicants see (US-47). */
+/** `PUT /api/organizer/events/:eventId/cancellation-terms` — the text applicants see. */
 export async function setCancellationTerms(
   eventId: string,
   cancellationTerms: string,

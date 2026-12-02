@@ -5,7 +5,6 @@ import { ChevronRight } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-// Figma: Capacity metric · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12233-748
 // Brand look A (specimen, Karta klikací · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27536-3708):
 // the whole card lifts onto the hard ink shadow on hover and settles back when pressed.
 export function CardLink({

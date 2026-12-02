@@ -24,12 +24,10 @@ import {
 import { composeNotification } from "@/features/notifications/lib/compose"
 
 /**
- * The bell with the number of unread notifications and the panel it opens (US-118).
+ * The bell with the number of unread notifications and the panel it opens.
  * The count is fetched when the page loads, the list when the panel opens; marking as read
  * refetches both.
  */
-// Figma (Design system): US-118 / Moje přihlášky · Panel: Upozornění · 3 nepřečtená upozornění / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-1567
-// Figma (Design system): US-118 / Moje přihlášky · Panel: Upozornění · 3 nepřečtená upozornění / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16047-1650
 export function NotificationCenter({
   additionalFeed,
   area = "participant",

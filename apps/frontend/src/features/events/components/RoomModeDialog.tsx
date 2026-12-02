@@ -29,10 +29,6 @@ type Gender = RoomGender["gender"]
 
 // Confirmation of a room mode change in one term. Switching to gendered rooms asks for a gender of
 // every existing room, because a gendered room cannot be without one.
-// Figma (Design system): X24a–c / Změna režimu pokojů
-// https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13912-322
-// https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13912-528
-// https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13912-560
 export function RoomModeDialog({
   term,
   targetMode,

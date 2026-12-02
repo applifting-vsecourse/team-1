@@ -4,10 +4,9 @@ import { api } from "@/lib/api-client"
 
 import type { ApplicationFormValues } from "@/features/application-form/lib/application-form-schema"
 
-// The saving itself is US-27 (concurrency, evaluation); this is the contract
-// the form sends to: `POST /api/public/events/:publicToken/applications`.
+// The contract the form sends to (the backend handles concurrency and evaluation): `POST /api/public/events/:publicToken/applications`.
 export const submittedApplicationSchema = z.object({
-  /** Secret of the confirmation page `/apply/confirmation/:accessToken` (US-25). */
+  /** Secret of the confirmation page `/apply/confirmation/:accessToken`. */
   accessToken: z.string(),
 })
 export type SubmittedApplication = z.infer<typeof submittedApplicationSchema>

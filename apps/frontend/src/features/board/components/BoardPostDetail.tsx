@@ -24,8 +24,6 @@ const isPassing = (error: Error) =>
  * One post with its whole text. Opening it is what makes it no longer new: the account's read
  * mark and the notification of the post are written, then the list, the card and the bell refetch.
  */
-// Figma (Návrh #91 – Nástěnka): C1 seznam a detail · Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29544-1216
-// Figma (Návrh #91 – Nástěnka): C3 detail · Mobil 360 px · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29545-32592
 export function BoardPostDetail({ postId }: { postId: string }) {
   const { t } = useTranslation("board")
   const client = useQueryClient()

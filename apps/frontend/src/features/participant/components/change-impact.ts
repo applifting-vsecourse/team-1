@@ -1,5 +1,5 @@
 /**
- * #551: what the dialogs "Odhlásit přihlášku", "Požádat o odhlášení" and "Změnit termín" tell the
+ * What the dialogs "Odhlásit přihlášku", "Požádat o odhlášení" and "Změnit termín" tell the
  * applicant about the payment. One sentence per term (`termImpact`) and one block of warnings for
  * the whole action (`impactWarning`). Pure functions so every state has a unit test; the dialog only
  * renders the result.

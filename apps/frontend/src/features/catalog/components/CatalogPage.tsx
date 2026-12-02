@@ -38,8 +38,8 @@ type CatalogPageProps = {
 
 // Figma (Design system v2): Katalog · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22640-12072 (mobile 22640-12173)
 // Organization 19404-4476 / 19404-4536, loading 19404-4933, empty 27422-16549, error 27422-16611.
-// US-123. Organization and event are a step-by-step choice on one page: the select narrows the cards
-// (Figma draws a search field instead; the select stays until #366).
+// Organization and event are a step-by-step choice on one page: the select narrows the cards
+// (Figma draws a search field instead; the select stays until search is built).
 export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPageProps) {
   const { t } = useTranslation("catalog")
   const selectId = useId()

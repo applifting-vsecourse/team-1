@@ -43,9 +43,9 @@ type Props = {
   application: PaymentApplication
   onClose: () => void
   onRecorded?: (type: RecordType, termId?: string) => void
-  /** Term preselected in the dialog (US-110); without it the summary of the application. */
+  /** Term preselected in the dialog; without it the summary of the application. */
   term?: PaymentTerm
-  /** Opens the dialog on the refund of the overpayment (#399) instead of on a payment. */
+  /** Opens the dialog on the refund of the overpayment instead of on a payment. */
   initialType?: RecordType
 }
 
@@ -53,31 +53,12 @@ export type RecordType = "payment" | "refund"
 const WHOLE_APPLICATION = "all"
 
 /**
- * Record a payment or a refund (US-111): a Payment / Refund switch, the term, the amount, the
+ * Record a payment or a refund: a Payment / Refund switch, the term, the amount, the
  * result after saving and Back / Record on the right. A refund is offered only for terms the
  * backend reports an overpayment for (`refundableTermId`, `refundableCzk`) and is limited by it.
  */
 // Figma v2: US-111 Zapsat platbu k termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-72082 (360 px: node-id=21524-72479)
 // Figma v2: US-111 Vratka není dostupná · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-77365 (360 px: node-id=21524-77723)
-// Figma (Design system): #399 Dialog · vratka předvoleného termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=22642-92343 (360 px: node-id=22642-92611)
-// Figma (Design system): O34q Zápis platby na souhrn · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16050-235 (360 px: M13q 16487-7776)
-// Figma (Design system): O34r Zápis platby na termín · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16050-467
-// Figma (Design system): O34t Zápis vratky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16050-676 (360 px: M13r 16487-7929)
-// Figma (Design system): O34z Vratka zakázaná, žádný přeplatek · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16661-2818 (360 px: M13v 16661-3150)
-// Figma (Design system): O34ab Neplatná částka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16851-3347 (360 px: M13x 16851-3840)
-// Figma (Design system): O34v Chyba vratky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16487-5497
-// Figma (Design system): O34w Odesílání vratky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16487-5799
-// Figma (Design system): O34x Chyba serveru u vratky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16487-6244
-// The refund follows the #399 frame (the O34t / M13r frames are older). The payment variants still follow the O34* set.
-// Older frames below are not linked in issue #204 and were not re-checked in Figma:
-// Figma (Design system): O34d Doplatit celou částku · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12796-19811
-// Figma (Design system): O34e Jiná částka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12796-20038
-// Figma (Design system): O34d1 Neplatná částka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12796-20339
-// Figma (Design system): O34g Doplatit zbytek · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12796-20843
-// Figma (Design system): O34h Dílčí platba · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12796-21146
-// Figma (Design system): O34j Další platba po úhradě · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13968-8761
-// Figma (Design system): O34l Varování před přeplatkem · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13980-10529
-// Figma (Design system): O34n Vrácení přeplatku · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13982-8860
 export function PaymentEditor({
   application,
   onClose,
@@ -88,7 +69,7 @@ export function PaymentEditor({
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
   const [requestId] = useState(() => crypto.randomUUID())
-  // Opened on a refund: the preselected term, else the one the backend names (#262), is chosen.
+  // Opened on a refund: the preselected term, else the one the backend names, is chosen.
   const initialRefundTerm =
     initialType === "refund"
       ? (initialTerm ??

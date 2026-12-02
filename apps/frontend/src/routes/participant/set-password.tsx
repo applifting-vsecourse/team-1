@@ -13,7 +13,7 @@ export const Route = createFileRoute("/participant/set-password")({
   component: SetPasswordPage,
 })
 
-// US-04 (S09). Mandatory after the first sign-in via magic link.
+// S09. Mandatory after the first sign-in via magic link.
 // Figma (Design system v2): US-04 / První nastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15316-10038 (mobil 15316-10075)
 function SetPasswordPage() {
   const { t } = useTranslation("auth")

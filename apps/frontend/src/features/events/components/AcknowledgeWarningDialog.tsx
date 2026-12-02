@@ -27,7 +27,6 @@ export const WARNING_NOTE_MAX_LENGTH = 500
 
 // Confirms a warning knowingly, with a note; it is kept with who and when, shown muted and no
 // longer counted. The note is seen by the organizers of the event only.
-// Figma (Design system): Potvrzení upozornění s poznámkou · dialog · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23410-96422 (mobile 23410-97186)
 export function AcknowledgeWarningDialog({
   eventId,
   termId,

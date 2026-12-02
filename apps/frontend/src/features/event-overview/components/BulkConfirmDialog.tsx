@@ -19,7 +19,6 @@ import {
   BulkNames,
 } from "@/features/event-overview/components/BulkActionDialog"
 
-// Figma (Design system): US-107 Přihlášky · Dialog: Kontrola kapacity · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15803-16201 (mobile 15803-16280)
 export function BulkConfirmDialog({
   eventId,
   termId,

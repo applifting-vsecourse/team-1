@@ -200,7 +200,7 @@ const BADGES = {
 /**
  * One participant's application (Cal.com What / When): the terms with their states and, once a
  * term is confirmed, the summary variable symbol of the application with the account and the QR.
- * Applications are paid separately (issue #153), so every participant has their own block.
+ * Applications are paid separately, so every participant has their own block.
  */
 function ApplicationSummary({
   application,
@@ -331,7 +331,7 @@ function AccountBlock({
   const kind = data.isNewAccount ? "newAccount" : "existingAccount"
   const isSessionLoading = signedInParticipant === "loading"
   // A signed-in participant whose account owns the submission (same e-mail) is already in:
-  // the link opens the application. Everyone else keeps the sign-in link (#318).
+  // the link opens the application. Everyone else keeps the sign-in link.
   const isOwner =
     !isSessionLoading && signedInParticipant?.email.toLowerCase() === data.email.toLowerCase()
   // Without a password the participant has to set one first, which always ends on the list of

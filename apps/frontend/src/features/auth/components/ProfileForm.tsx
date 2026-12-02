@@ -41,8 +41,6 @@ type FormValues = z.infer<ReturnType<typeof schema>>
  * The „Profil“ tab of the account settings: the name. The language moved to `AppearanceCard`,
  * next to the theme, and saves on its own.
  */
-// Figma (Design system): US-124 / Nastavení účtu · Profil a jazyk · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2145 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2228 (mobil)
-// Figma (Design system): US-124 / Nastavení účtu · Uložený jazyk English · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2279 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16199-2366 (mobil)
 export function ProfileForm({
   user,
   onClose,

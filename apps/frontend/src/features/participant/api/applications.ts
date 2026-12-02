@@ -12,7 +12,7 @@ const termSchema = z.object({
   status: z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"]),
   priceCzk: z.number().int(),
   archivedOverpaymentCzk: z.number().int().nonnegative().optional(),
-  /** The organizer offers transport to this term (US-65). */
+  /** The organizer offers transport to this term. */
   transportOffered: z.boolean(),
   /** The participant chose a transport or their own transport for this term. */
   transportDecided: z.boolean(),
@@ -20,7 +20,7 @@ const termSchema = z.object({
   termEditable: z.boolean(),
   /**
    * Only for a confirmed term whose room assignment is published; `name` is `null` while the
-   * participant has no room yet (US-144).
+   * participant has no room yet.
    */
   room: z
     .object({
@@ -36,13 +36,13 @@ const termSchema = z.object({
     })
     .optional(),
   /**
-   * Names the participant wishes to room with; only for a confirmed term (US-146). Absent for any
+   * Names the participant wishes to room with; only for a confirmed term. Absent for any
    * other term, so there is nothing to show or write.
    */
   roomWishes: z.array(z.string()).optional(),
   noRoomWishes: z.boolean().optional(),
   /**
-   * Later arrival and earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` or `null` (US-143).
+   * Later arrival and earlier departure, Prague wall time `yyyy-MM-ddTHH:mm` or `null`.
    * Absent for a cancelled or archived term, so there is nothing to show or write.
    */
   stay: z
@@ -51,7 +51,7 @@ const termSchema = z.object({
 })
 export type MyApplicationTerm = z.infer<typeof termSchema>
 
-/** One confirmed term with its own variable symbol (US-137). */
+/** One confirmed term with its own variable symbol. */
 const termPaymentSchema = z.object({
   termId: z.string(),
   termNumber: z.number().int(),
@@ -116,7 +116,7 @@ export const myApplicationSchema = z.object({
       terms: z.array(termPaymentSchema),
     })
     .nullable(),
-  /** `true` only on staging and demo (US-115). */
+  /** `true` only on staging and demo. */
   canSimulatePayment: z.boolean(),
   /** Payments the participant simulated, newest first. */
   simulatedPayments: z.array(
@@ -127,7 +127,7 @@ export const myApplicationSchema = z.object({
 export type MyApplication = z.infer<typeof myApplicationSchema>
 export type PaymentStatus = MyApplication["paymentStatus"]
 
-/** `GET /api/participant/applications` — every application of the signed-in account (US-54). */
+/** `GET /api/participant/applications` — every application of the signed-in account. */
 export const myApplicationsQueryOptions = () =>
   queryOptions({
     queryKey: ["participant", "applications"],
@@ -145,7 +145,7 @@ export const myApplicationQueryOptions = (id: string) =>
       ),
   })
 
-/** `POST /api/participant/applications/:id/payments/simulation` — staging and demo only (US-115). */
+/** `POST /api/participant/applications/:id/payments/simulation` — staging and demo only. */
 export async function simulatePayment(id: string, termId: string) {
   await api.post(`participant/applications/${encodeURIComponent(id)}/payments/simulation`, {
     json: { termId },
@@ -198,7 +198,7 @@ export async function changeParticipantTerms(id: string, termIds: string[]) {
 /** The organizer writes what the participant can write, with the same rules (D-191). */
 export type WriterRole = "participant" | "organizer"
 
-/** `PUT …/terms/:termId/room-wishes` — writes the wishes of a confirmed term; no names delete them (US-146). */
+/** `PUT …/terms/:termId/room-wishes` — writes the wishes of a confirmed term; no names delete them. */
 export async function saveRoomWishes(
   applicationId: string,
   termId: string,
@@ -213,7 +213,7 @@ export async function saveRoomWishes(
 
 export type Stay = NonNullable<MyApplicationTerm["stay"]>
 
-/** `PUT …/terms/:termId/stay` — sets, changes or (both `null`) deletes arrival and departure (US-143). */
+/** `PUT …/terms/:termId/stay` — sets, changes or (both `null`) deletes arrival and departure. */
 export async function saveStay(
   applicationId: string,
   termId: string,

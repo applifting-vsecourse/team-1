@@ -10,7 +10,7 @@ const personSchema = z.object({
   status: z.enum(["CONFIRMED", "WAITLISTED", "CANCELLED", "TO_EVALUATE", "ARCHIVED"]),
 })
 
-/** System record of one confirmation from the waitlist (US-105). Read-only. */
+/** System record of one confirmation from the waitlist. Read-only. */
 export const substituteRecordSchema = z.object({
   id: z.string(),
   termId: z.string(),

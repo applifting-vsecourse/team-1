@@ -25,7 +25,6 @@ export const Route = createFileRoute("/apply/confirmation/$accessToken")({
   component: ApplicationConfirmationPage,
 })
 
-// US-25
 function ApplicationConfirmationPage() {
   const publicHeader = usePublicHeader()
   const { accessToken } = Route.useParams()

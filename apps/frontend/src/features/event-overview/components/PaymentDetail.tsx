@@ -50,7 +50,6 @@ const isShown = (term: PaymentTerm): boolean =>
 // Figma v2: US-111 Detail plateb · dva přeplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-71534 (360 px: node-id=21524-71833)
 // Figma v2: US-111 Detail plateb · dluh po termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-70991 (360 px: node-id=21524-71302)
 // Figma v2: US-112 Historie plateb · akce Upravit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21569-72401 (360 px: node-id=21569-72747)
-// Figma (Design system): US-38 card "Individuální ubytování" · with request desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-110703 (mobile: 25587-110821); without 25587-110890 (mobile: 25587-111008)
 export function PaymentDetail({
   applicationId,
   query: { data, isPending, error, refetch },
@@ -92,7 +91,7 @@ export function PaymentDetail({
     )
   }
   const terms = data.terms.filter(isShown).sort((a, b) => cardRank(a) - cardRank(b))
-  // A term the backend reports an overpayment for is refunded, not paid (#399).
+  // A term the backend reports an overpayment for is refunded, not paid.
   const hasOverpayment = data.refundableTermId !== null
   const hasConfirmedTerm = data.terms.some((term) => term.status === "CONFIRMED")
 
@@ -124,7 +123,7 @@ export function PaymentDetail({
         terms={termStatuses}
       />
       <ParticipantDetails application={data} />
-      {/* US-38: who asked to settle the accommodation individually, with the note; only for organizers. Hidden when nobody asked (#544). */}
+      {/* Who asked to settle the accommodation individually, with the note; only for organizers. Hidden when nobody asked. */}
       {data.individualAccommodation ? (
         <Card
           role="group"
@@ -140,7 +139,7 @@ export function PaymentDetail({
           </DetailItem>
         </Card>
       ) : null}
-      {/* Nothing to pay without a confirmed term (US-25): record a payment once a place is confirmed. */}
+      {/* Nothing to pay without a confirmed term: record a payment once a place is confirmed. */}
       {hasConfirmedTerm ? null : (
         <Alert className="border-status-info bg-status-info-bg">
           <AlertTitle className="line-clamp-none">{t("payment.nothingDueTitle")}</AlertTitle>

@@ -62,7 +62,7 @@ const toFields = (stay: Stay): Fields => {
 const formatWall = (label: string, wall: string, at: string) =>
   `${label} ${formatDate(wall)} ${at} ${formatTime(wall)}`
 
-/** The arrival and departure of every term that can still take them (US-143). */
+/** The arrival and departure of every term that can still take them. */
 export function TermStaySection({
   applicationId,
   terms,

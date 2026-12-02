@@ -70,7 +70,7 @@ export async function updateTerm(
   )
 }
 
-/** `POST /api/organizer/events/:eventId/terms/:termId/cancel` — also cancels the applications (US-131). */
+/** `POST /api/organizer/events/:eventId/terms/:termId/cancel` — also cancels the applications. */
 export async function cancelTerm(
   eventId: string,
   termId: string,

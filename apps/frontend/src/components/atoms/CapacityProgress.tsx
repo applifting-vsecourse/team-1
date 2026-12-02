@@ -1,7 +1,6 @@
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 
-// Figma: DS / Progress · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13147-21063
 export function CapacityProgress({
   confirmed,
   capacity,

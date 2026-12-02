@@ -65,8 +65,8 @@ const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
 
 /**
- * What the public page of an event shows, the one source of the event web and the catalog
- * (US-122). A section of the event settings, closed until opened. The photo is sent as soon as it
+ * What the public page of an event shows, the one source of the event web and the catalog.
+ * A section of the event settings, closed until opened. The photo is sent as soon as it
  * is chosen; the rest is saved with the button, which closes the section again.
  */
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
@@ -81,7 +81,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { data: terms } = useQuery(termsQueryOptions(event.id))
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
-  // The catalog lists a published event only while its registration works (#803).
+  // The catalog lists a published event only while its registration works.
   const isListed = event.publishedInCatalog && event.applicationsOpen
 
   // Errors show after the first try to save and then follow the fields as they are fixed.

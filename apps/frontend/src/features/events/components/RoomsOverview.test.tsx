@@ -169,7 +169,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
-  // US-145: the organizer sees where everybody sleeps, the individual room is marked.
+  // The organizer sees where everybody sleeps, the individual room is marked.
   it("shows an individual room with its people and a label instead of a gender", async () => {
     data.rooms.push(
       room(
@@ -209,7 +209,7 @@ describe("RoomsOverview (US-36)", () => {
 
     const b = within(await roomCard("Room B"))
     expect(b.getByText("1 / 3")).toBeInTheDocument()
-    // A quiet chip in the title row, not a row of its own (#542).
+    // A quiet chip in the title row, not a row of its own.
     expect(b.getByText("Extra bed +1").parentElement).toContainElement(
       b.getByRole("heading", { name: "Room B" }),
     )

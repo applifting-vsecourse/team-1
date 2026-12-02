@@ -7,8 +7,7 @@ import { notify } from "@/lib/notify"
 
 import { setRoomsPublished, type TermRooms } from "@/features/events/api/rooms"
 
-/** One switch per term: confirmed participants see their room and roommates only after it is on (US-144). */
-// Figma (Design system): US-144 Organizátor · výchozí vypnuté zveřejnění · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=24910-2958 (mobile 24910-3073)
+/** One switch per term: confirmed participants see their room and roommates only after it is on. */
 export function RoomsPublicationCard({
   term,
   onChanged,

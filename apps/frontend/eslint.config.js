@@ -187,10 +187,19 @@ export default [
       ...pluginReactHooks.configs.recommended.rules,
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
+      // Signs, not gates (.claude/rules/frontend.md, "Component size and structure"): warnings
+      // show in the editor and in `lint:check` without failing CI, until the big files are split.
+      "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
+      "react/no-multi-comp": "warn",
       ...typescriptRules,
       ...commonRules,
       ...importRules,
     },
+  },
+  {
+    // A test's describe block and its small render helpers are not components to split.
+    files: ["**/*.test.{ts,tsx}", "src/test/**"],
+    rules: { "max-lines-per-function": "off", "react/no-multi-comp": "off" },
   },
   {
     files: ["src/lib/notify.ts", "src/lib/notify.test.ts"],

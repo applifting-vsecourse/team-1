@@ -17,7 +17,7 @@ type Mode = {
 }
 
 /**
- * The participant sign-in card (US-02): the password, or — after „Nemáte heslo?“ — a sign-in link
+ * The participant sign-in card: the password, or — after „Nemáte heslo?“ — a sign-in link
  * in the same card (Cal.com), then the sent state. The e-mail carries over between the modes.
  * Each switch replaces what the visitor was on, so focus follows: the e-mail field of the link
  * request, the heading of the sent state (`LinkSent`) and of the password sign-in.

@@ -21,7 +21,6 @@ import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignme
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
-// Figma (Design system): X21 / X21b · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12370-662
 export function DeleteRoomDialog({
   term,
   room,
@@ -124,7 +123,7 @@ export function DeleteRoomDialog({
                     )}
               </AlertTitle>
               {room.individual && occupied > 0 ? (
-                // Its beds count into the capacity only while occupied (US-145).
+                // Its beds count into the capacity only while occupied.
                 <AlertDescription>
                   {t("rooms.deleteIndividualHint", { count: occupied })}
                 </AlertDescription>

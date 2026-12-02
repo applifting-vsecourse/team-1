@@ -44,7 +44,7 @@ export function nextRoomNumber(rooms: { name: string }[]): number {
 }
 
 // Several identical rooms at once: how many (per gender in a gendered term), beds per room and the first number; the preview is counted here before saving.
-// No Figma frame exists for this story; built from DESIGN.md and the room dialogs of US-14.
+// No Figma frame exists for this dialog; built from DESIGN.md and the other room dialogs.
 export function BulkRoomsDialog({
   term,
   onClose,

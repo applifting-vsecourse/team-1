@@ -31,7 +31,7 @@ export type WishesTerm = Pick<
 const MAX_WISHES = 3
 const MAX_NAME_LENGTH = 100
 
-/** The roommate wishes of every confirmed term — the only terms the API sends them for (US-146). */
+/** The roommate wishes of every confirmed term — the only terms the API sends them for. */
 export function RoomWishesSection({
   applicationId,
   terms,
@@ -253,7 +253,7 @@ function RoomWishesCard({
   )
 }
 
-/** „No wishes“ next to the add button: only before the rooms are published and without names (US-146). */
+/** „No wishes“ next to the add button: only before the rooms are published and without names. */
 function DeclineWishes({
   applicationId,
   termId,

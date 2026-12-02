@@ -15,7 +15,7 @@ const attentionSchema = z.object({
 })
 export type Attention = z.infer<typeof attentionSchema>
 
-/** `GET /api/organizer/events/:eventId/attention` — counts of the overview cards (US-51). */
+/** `GET /api/organizer/events/:eventId/attention` — counts of the overview cards. */
 export const attentionQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: ["eventOverview", "attention", eventId],

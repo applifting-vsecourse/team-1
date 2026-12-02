@@ -13,7 +13,7 @@ const roomSchema = z.object({
   /** Capacity plus extra beds, computed by the API. */
   beds: z.number().int().min(1),
   gender: z.enum(["FEMALE", "MALE"]).nullable(),
-  /** Individual (mixed, family) room (US-145): no gender, counted into the capacity by occupancy. */
+  /** Individual (mixed, family) room: no gender, counted into the capacity by occupancy. */
   individual: z.boolean().optional(),
   /** Confirmed people in an individual room by gender: what it adds to the capacity. */
   occupiedBy: z.object({ FEMALE: z.number().int(), MALE: z.number().int() }).optional(),
@@ -28,14 +28,14 @@ const termRoomsSchema = z.object({
   startsOn: z.string(),
   endsOn: z.string(),
   roomMode: roomModeSchema,
-  /** Confirmed participants see their room (US-144). */
+  /** Confirmed participants see their room. */
   roomsPublished: z.boolean(),
   rooms: z.array(roomSchema),
   capacity: z.object({
     FEMALE: z.number().int(),
     MALE: z.number().int(),
     total: z.number().int(),
-    /** All beds in individual rooms (US-145); only the occupied ones are in the capacity above. */
+    /** All beds in individual rooms; only the occupied ones are in the capacity above. */
     individualBeds: z.number().int().optional(),
   }),
 })
@@ -100,7 +100,7 @@ export async function setExtraBeds(
 export async function deleteRoom(eventId: string, termId: string, id: string): Promise<void> {
   await api.delete(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`)
 }
-/** Publishes the room assignment of the term to the confirmed participants, or takes it back (US-144). */
+/** Publishes the room assignment of the term to the confirmed participants, or takes it back. */
 export async function setRoomsPublished(
   eventId: string,
   termId: string,

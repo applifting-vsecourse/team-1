@@ -35,7 +35,7 @@ type Dialog =
 
 type Change = { kind: "added" | "edited"; term: EventTerm }
 
-/** What the cancellation of a term just did (US-131). */
+/** What the cancellation of a term just did. */
 type CancelResult = { term: EventTerm; cancelledApplications: number }
 
 /**
@@ -273,7 +273,7 @@ function TermOccupancy({ term }: { term: EventTerm }) {
   )
 }
 
-/** US-131: what the cancellation did, and the way to the payments the organizer refunds by hand. */
+/** What the cancellation did, and the way to the payments the organizer refunds by hand. */
 // Figma (Design system v2): US-131 Termín byl zrušen · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22437-88251 (mobile 22437-88328)
 function CancelledResult({ eventId, result }: { eventId: string; result: CancelResult }) {
   const { t } = useTranslation("events")

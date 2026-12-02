@@ -28,7 +28,6 @@ const BLOCKED_KEYS = ["-", "+", "e", "E"]
 
 // Extra beds (přistýlky) of one room in one term, in a dialog over the list of rooms (approved
 // improvement of the separate screen drawn in Figma: it saves and closes in place).
-// Figma (Design system): Přistýlky v pokoji · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36832 (mobile 19786-36991)
 export function RoomExtraBedsDialog({
   term,
   room,

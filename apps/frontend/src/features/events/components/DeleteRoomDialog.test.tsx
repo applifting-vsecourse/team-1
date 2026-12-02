@@ -107,7 +107,7 @@ describe("DeleteRoomDialog capacity impact", () => {
     expect(screen.queryByText(/Pokoj zmizí/)).not.toBeInTheDocument()
   })
 
-  // US-145: the beds of an individual room are in the capacity only while occupied.
+  // The beds of an individual room are in the capacity only while occupied.
   it("tells how the capacity of each gender drops when an occupied individual room goes", () => {
     renderDialog("GENDERED", null, 10, 4, true, { FEMALE: 2, MALE: 1 })
     expect(screen.getByText("Women: 10 → 8 · Men: 10 → 9")).toBeInTheDocument()

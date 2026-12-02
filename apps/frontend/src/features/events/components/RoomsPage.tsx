@@ -56,7 +56,7 @@ import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicat
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 
-/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), Individuální požadavky (#514), and Po nocích (#658). */
+/** The views of the accommodation: Rozřazování, from the people, Pokoje, from the rooms, Individuální požadavky, and Po nocích. */
 export type RoomsView = "assignment" | "overview" | "requests" | "nightly"
 
 const VIEWS = ["assignment", "overview", "requests", "nightly"] as const
@@ -92,12 +92,9 @@ export type AccommodationTerm = {
 
 // Rooms of one term of an event under the event header: the term, its room mode, capacity metrics
 // and the room table with edit / delete icon buttons in each row.
-// Each room also shows its extra beds (přistýlky) and an icon button with a count badge that opens their dialog (US-80, #530).
-// The list of rooms is the room assignment of US-35 (RoomAssignmentsCard); the room actions stay here.
+// Each room also shows its extra beds (přistýlky) and an icon button with a count badge that opens their dialog.
+// The list of rooms is the room assignment (RoomAssignmentsCard); the room actions stay here.
 // Figma v2: US-14 Ubytování · Pokoje podle pohlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15577-2448 (mobile 15577-2548); společné pokoje 15434-1143 (mobile 15434-1235)
-// Figma (Design system): #530 Ikona přistýlky · podle pohlaví · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26056-112911 (mobile 26064-113690)
-// Figma (Design system): #530 Ikona přistýlky · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113154 (mobile 26064-114034)
-// Figma (Design system): #530 Ikona přistýlky · tooltip a fokus · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26060-113550
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
 // Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
@@ -118,7 +115,7 @@ export function RoomsPage({
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
   onSelectView?: (view: RoomsView) => void
-  /** Page of the rooms (0-based, #728); without `onPageChange` each list keeps its own. */
+  /** Page of the rooms (0-based); without `onPageChange` each list keeps its own. */
   page?: number
   onPageChange?: RoomPaging["onPageChange"]
 }) {
@@ -262,7 +259,7 @@ export function RoomsPage({
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
-        {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
+        {/* Printing is for the room views; a printed list of requests is out of scope. */}
         {canPrint ? (
           <SectionActions
             hasDesktopMenu={canEditRooms}

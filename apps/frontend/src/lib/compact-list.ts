@@ -1,5 +1,5 @@
 /**
- * How many items a long list shows before it folds the rest away (#732). One place decides the
+ * How many items a long list shows before it folds the rest away. One place decides the
  * counts for the application form and the event page; the components only ask.
  */
 export const COMPACT_LIMITS = {

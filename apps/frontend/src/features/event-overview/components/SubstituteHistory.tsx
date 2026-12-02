@@ -13,7 +13,6 @@ import {
   substituteHistoryQueryOptions,
 } from "@/features/event-overview/api/substituteRecords"
 
-// Figma (Design system): US-105 Přihlášky · Náhradníci · historie · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15781-6016 (mobile 15781-6089)
 // History of filled beds of one term under the waitlist: who was confirmed (when, by whom) and,
 // only where someone was passed over, who. Figma draws no empty state, so without a record
 // nothing is shown.

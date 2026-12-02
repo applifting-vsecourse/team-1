@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 import type { MyApplicationTerm } from "@/features/participant/api/applications"
 
-/** The participant's room in every confirmed term whose organizer published the assignment (US-144). */
+/** The participant's room in every confirmed term whose organizer published the assignment. */
 // Figma (Design system v2): #504 / Potvrzená účast · zveřejněný pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-2294 (360 px: node-id=24910-2435)
 // Figma (Design system v2): #504 / Potvrzená účast · zatím bez pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-2528 (360 px: node-id=24910-2663)
 // Figma (Design system v2): #580 Varianta C · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27183-171984 (sám: 27183-172099)

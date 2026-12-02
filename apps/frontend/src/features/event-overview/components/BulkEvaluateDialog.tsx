@@ -26,7 +26,7 @@ import { BulkActionDialog } from "@/features/event-overview/components/BulkActio
 // Figma (Design system v2): US-140 Volba pro zbylé · Zamítnout vybráno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27137-115342 (mobile 27137-115627)
 // Figma (Design system v2): US-140 Vše se vejde · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27137-116216 (mobile 27137-116491)
 /**
- * Evaluates the selected applications in one step (US-140): shows how many are confirmed and, when
+ * Evaluates the selected applications in one step: shows how many are confirmed and, when
  * some do not fit, asks what happens to the rest (waitlist or reject, no default). When the
  * capacity changed meanwhile the server changes nothing, and the dialog shows the new result to be
  * confirmed again.

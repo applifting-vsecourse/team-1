@@ -98,7 +98,7 @@ describe("room proposal (US-147)", () => {
     for (const mock of [get, post, success]) mock.mockReset()
   })
 
-  // US-145: an individual room has no gender, but it does not make the rooms shared.
+  // An individual room has no gender, but it does not make the rooms shared.
   it("names the gender of the missing beds next to an individual room", async () => {
     data = {
       ...base(),
@@ -121,7 +121,7 @@ describe("room proposal (US-147)", () => {
     }
   })
 
-  // US-145: the proposal never fills individual rooms, so with only those there is nothing to propose.
+  // The proposal never fills individual rooms, so with only those there is nothing to propose.
   it("offers no proposal when the term has only individual rooms", async () => {
     data = {
       ...base(),

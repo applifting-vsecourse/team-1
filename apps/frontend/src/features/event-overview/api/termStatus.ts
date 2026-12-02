@@ -40,7 +40,7 @@ const termStatusSchema = z.object({
       changedAt: z.string(),
     }),
   ),
-  /** Confirmations from the waitlist that confirmed or skipped this application (US-105). */
+  /** Confirmations from the waitlist that confirmed or skipped this application. */
   substituteRecords: z.array(substituteRecordSchema),
 })
 export type TermStatusDetail = z.infer<typeof termStatusSchema>

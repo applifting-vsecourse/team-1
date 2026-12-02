@@ -187,7 +187,7 @@ describe("EventSetup", () => {
     expect(screen.getByText("The link is on the clipboard.")).toBeVisible()
   })
 
-  // #863: the open overview says nothing about the evaluation mode; it is changed in the settings.
+  // The open overview says nothing about the evaluation mode; it is changed in the settings.
   it("does not show the evaluation mode once applications are open", async () => {
     renderSetup({ ...base, applicationsOpen: true, evaluationModePending: false, missing: [] })
 

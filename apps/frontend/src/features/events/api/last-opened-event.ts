@@ -6,8 +6,8 @@ import { api } from "@/lib/api-client"
 const lastOpenedEventSchema = z.object({ eventId: z.string().nullable() })
 
 /**
- * `GET /api/organizer/last-opened-event` — the event the organizer opened last, on any device
- * (US-51); `null` without one or when it is no longer theirs. Never cached: where login lands
+ * `GET /api/organizer/last-opened-event` — the event the organizer opened last, on any device;
+ * `null` without one or when it is no longer theirs. Never cached: where login lands
  * must follow the latest opening.
  */
 export const lastOpenedEventQueryOptions = () =>

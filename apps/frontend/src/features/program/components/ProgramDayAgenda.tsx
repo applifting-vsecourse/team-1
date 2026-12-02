@@ -17,7 +17,7 @@ import { calendarDays, formatDay, resolveDay, timeRange } from "@/features/progr
 
 import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 
-// Figma v2: M14 (23266-93029) and M16 (23270-27504), adapted to a single-day agenda for #663.
+// Figma v2: M14 (23266-93029) and M16 (23270-27504), adapted to a single-day agenda.
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23266-93029
 export function ProgramDayAgenda({
   term,

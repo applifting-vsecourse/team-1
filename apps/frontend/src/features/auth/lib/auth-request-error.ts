@@ -9,7 +9,7 @@ export class AuthRequestError extends Error {
   }
 }
 
-/** BetterAuth refused the call because of its rate limit (429, #294). */
+/** BetterAuth refused the call because of its rate limit (429). */
 export function isRateLimited(error: unknown): boolean {
   return error instanceof AuthRequestError && error.status === 429
 }

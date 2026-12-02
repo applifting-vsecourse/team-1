@@ -47,9 +47,6 @@ type ChangeEmailSectionProps = {
  * a dialog, which then tells that the link is on its way. The old e-mail keeps working
  * until the link is clicked. Sits in the two-column grid of the page.
  */
-// Figma (Design system): US-125 / Nastavení účtu · Profil · změna e-mailu · Zadat nový e-mail · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-2632 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-2699 (mobil)
-// Figma (Design system): US-125 / Nastavení účtu · Profil · změna e-mailu · Čeká na ověření · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-2736 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-2799 (mobil)
-// Figma (Design system): US-125 / Nastavení účtu · Profil · změna e-mailu · Neplatná nová adresa · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-2930 (desktop), https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16244-3000 (mobil)
 export function ChangeEmailSection({ user }: ChangeEmailSectionProps) {
   const { t } = useTranslation(["auth", "common"])
   const { t: tErrors } = useTranslation("errors")
@@ -74,7 +71,7 @@ export function ChangeEmailSection({ user }: ChangeEmailSectionProps) {
       setPendingEmail(newEmail)
     } catch (error) {
       const code = apiErrorCode(error)
-      // The address is the current one or already belongs to an account (PO, #218).
+      // The address is the current one or already belongs to an account (PO).
       if (code === "EMAIL_TAKEN") form.setError("newEmail", { message: tErrors("EMAIL_TAKEN") })
       else if (code === "VALIDATION_FAILED") {
         form.setError("newEmail", { message: t("changeEmail.errors.invalid") })

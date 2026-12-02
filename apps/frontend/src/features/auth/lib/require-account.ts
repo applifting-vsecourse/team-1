@@ -21,9 +21,9 @@ type RequireAccountOptions = {
 /**
  * `beforeLoad` guard for the signed-in areas. Runs before any child loader.
  * - signed out → login page (and back afterwards),
- * - participant who has not chosen a password yet → set-password page (US-04),
+ * - participant who has not chosen a password yet → set-password page,
  * - wrong account type → `ForbiddenError`; the layout's `errorComponent`
- *   renders the 403 page and no data of the area is requested (US-02).
+ *   renders the 403 page and no data of the area is requested.
  */
 export async function requireAccount({
   queryClient,

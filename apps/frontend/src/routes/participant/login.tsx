@@ -23,7 +23,7 @@ export const Route = createFileRoute("/participant/login")({
   component: ParticipantLoginPage,
 })
 
-// US-02 (S10). Participant accounts come from a submitted application (US-01).
+// S10. Participant accounts come from a submitted application.
 // Figma (Design system v2): US-02 / Přihlášení přihlašovatele · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15315-2 (mobil 15315-52, chybné údaje 18571-1482)
 function ParticipantLoginPage() {
   const { from } = Route.useSearch()

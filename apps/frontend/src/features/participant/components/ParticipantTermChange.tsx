@@ -86,7 +86,7 @@ export function ParticipantTermActions({
 }
 
 /**
- * US-84 / #408: the participant changes a term or cancels from a dialog over the application
+ * The participant changes a term or cancels from a dialog over the application
  * detail. The result is a toast; there is no result page.
  */
 // Figma (Design system v2): #408 Dialog · změna termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22640-37880 (mobile: 22640-38042)
