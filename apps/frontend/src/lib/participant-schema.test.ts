@@ -5,6 +5,7 @@ import {
   contactEmailSchema,
   createParticipantSchema,
   genderSchema,
+  latestBirthDate,
   phoneSchema,
   type ParticipantMessages,
 } from "@/lib/participant-schema"
@@ -67,6 +68,11 @@ describe("participant schema", () => {
     ["16. 6. 2027", "birth date"],
   ])("rejects the date of birth %j", (birthDate, message) => {
     expect(messagesFor(schema, { ...participant, birthDate })).toEqual([message])
+  })
+
+  it("ends the possible days of birth where the server does, at today's UTC day", () => {
+    expect(latestBirthDate(new Date("2027-06-15T23:30:00Z"))).toBe("2027-06-15")
+    expect(latestBirthDate(new Date("2027-06-15T23:30:00-02:00"))).toBe("2027-06-16")
   })
 
   it("accepts the first and the last possible day of birth", () => {

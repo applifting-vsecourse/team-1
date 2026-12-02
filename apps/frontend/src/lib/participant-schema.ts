@@ -1,4 +1,3 @@
-import { format } from "date-fns"
 import { z } from "zod"
 
 import { parseDateInput } from "@/lib/date-input"
@@ -18,8 +17,8 @@ export const MAX_NAME_LENGTH = 100
 export const MAX_ACCOMMODATION_NOTE_LENGTH = 2000
 export const EARLIEST_BIRTH_DATE = "1900-01-01"
 
-/** The latest date of birth: today, as the user's calendar shows it. */
-export const latestBirthDate = (today = new Date()) => format(today, "yyyy-MM-dd")
+/** The latest date of birth: today as the server counts it (`isValidBirthDate`, a UTC day). */
+export const latestBirthDate = (today = new Date()) => today.toISOString().slice(0, 10)
 
 /**
  * Each form shows its own copy, so the messages come from the form. A message is optional only
