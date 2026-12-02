@@ -25,4 +25,16 @@ describe("eventResult", () => {
       overpayments: 300,
     })
   })
+  it("subtracts a valid refund on a counted term when its original receipt was cancelled", () => {
+    const { collected, overpayments } = eventResult(
+      [
+        { status: "CONFIRMED", priceCzk: 500, payments: [{ amountCzk: -100 }] },
+        { status: "CANCELLED", priceCzk: 500, payments: [{ amountCzk: -100 }] },
+      ],
+      { plan: 0, paid: 0, forecast: 0 },
+      [],
+    )
+    expect(collected).toBe(-100)
+    expect(overpayments).toBe(0)
+  })
 })

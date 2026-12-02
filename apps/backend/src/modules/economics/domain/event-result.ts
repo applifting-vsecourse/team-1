@@ -4,7 +4,7 @@ import {
   computeTermDue,
   computeTermPaid,
 } from "@/modules/applications/domain/pricing"
-import { CostAmounts, paidAmount } from "./cost-item"
+import { CostAmounts, countsParticipation, paidAmount } from "./cost-item"
 import { Expense } from "./expense"
 
 export type EventResultTerm = {
@@ -33,7 +33,7 @@ export function eventResult(
   for (const term of terms) {
     const due = computeTermDue(term)
     const paid = computeTermPaid(term.payments)
-    collected += Math.max(0, Math.min(due, paid))
+    if (countsParticipation(term.status)) collected += Math.min(due, paid)
     overpayments += computeRefundableAmount(due, paid)
   }
 

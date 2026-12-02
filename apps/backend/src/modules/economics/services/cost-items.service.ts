@@ -3,7 +3,7 @@ import {
   CostItemInput,
   CostOverview,
   costOverview,
-  COUNTED_PARTICIPATION_STATUSES,
+  countsParticipation,
   hasExactTotals,
 } from "@/modules/economics/domain/cost-item"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
@@ -32,9 +32,7 @@ export class CostItemsService {
       this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
     ])
-    const participantCount = terms.filter(({ status }) =>
-      COUNTED_PARTICIPATION_STATUSES.some((counted) => counted === status),
-    ).length
+    const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses)
     return { ...overview, result: eventResult(terms, overview.total, expenses) }
   }
