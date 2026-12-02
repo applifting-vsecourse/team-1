@@ -1,12 +1,18 @@
 /* Pure parts of the magic link — kept apart from the plugin so unit tests don't load the e-mail templates. */
 
+import { createHash } from "node:crypto"
 import { Locale, toLocale } from "@/core/email/locale"
 
 /** Magic links are valid for 7 days (docs/PROJEKT.md, section 9). */
 export const MAGIC_LINK_TTL_SECONDS = 7 * 24 * 60 * 60
 
-/** `verification.identifier` of a magic-link token (better-auth ≥ 1.7.7 prefixes the plain token). */
-export const magicLinkIdentifier = (token: string): string => `magic-link:${token}`
+/**
+ * `verification.identifier` of a magic-link token. The plugin stores the token hashed
+ * (`storeToken: "hashed"`), so a leaked table holds no working link: better-auth (≥ 1.7.7) writes
+ * `magic-link:` + the SHA-256 of the token in base64url without padding.
+ */
+export const magicLinkIdentifier = (token: string): string =>
+  `magic-link:${createHash("sha256").update(token).digest("base64url")}`
 
 /**
  * Hands the link to whoever asked for it instead of e-mailing it: the

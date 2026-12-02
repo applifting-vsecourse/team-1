@@ -20,6 +20,8 @@ export const createMagicLinkPlugin = (
 ): BetterAuthPlugin =>
   magicLink({
     expiresIn: MAGIC_LINK_TTL_SECONDS,
+    // Only a hash of the token is stored; the link in the e-mail carries the token itself.
+    storeToken: "hashed",
     // A link never creates an account — accounts come from a submitted application.
     disableSignUp: true,
     sendMagicLink: async ({ email, token, metadata }, ctx) => {

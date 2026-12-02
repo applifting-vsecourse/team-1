@@ -1,24 +1,46 @@
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import type { Page } from "@playwright/test"
 import pg from "pg"
-import { e2eDatabaseUrl } from "../../scripts/database-url.mjs"
+import { e2eDatabaseUrl, mailLogPath } from "../../scripts/database-url.mjs"
 
 /**
- * The newest unspent magic-link token. E-mails go to the backend console, so the
- * test reads the token BetterAuth stored (`verification.identifier` = `magic-link:`
- * + the token, see magicLinkIdentifier in the backend) instead of the e-mail.
+ * The newest sign-in token e-mailed to `to` that can still be used. The backend stores only a
+ * hash of it (`magic-link:` + SHA-256 in base64url, magicLinkIdentifier in the backend), so the
+ * token comes from the link in the e-mail log (tests/support/mail.ts) and the database tells which
+ * link is unspent. Waits briefly: the server prints the e-mail after it has answered.
  */
-export async function latestMagicLinkToken(): Promise<string> {
+export async function latestMagicLinkToken(to: string, waitMs = 10_000): Promise<string> {
   const client = new pg.Client({ connectionString: e2eDatabaseUrl() })
   await client.connect()
   try {
-    const { rows } = await client.query<{ identifier: string }>(
-      `SELECT identifier FROM verification WHERE identifier LIKE 'magic-link:%' ORDER BY "createdAt" DESC NULLS LAST LIMIT 1`,
-    )
-    if (!rows[0]) throw new Error("No magic-link token in the E2E database.")
-    return rows[0].identifier.slice("magic-link:".length)
+    const deadline = Date.now() + waitMs
+    for (;;) {
+      for (const token of (await mailedTokens(to)).reverse()) {
+        const identifier = `magic-link:${createHash("sha256").update(token).digest("base64url")}`
+        const { rowCount } = await client.query(
+          `SELECT 1 FROM verification WHERE identifier = $1 AND "expiresAt" > now()`,
+          [identifier],
+        )
+        if (rowCount) return token
+      }
+      if (Date.now() > deadline) throw new Error(`No usable sign-in link was e-mailed to ${to}.`)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
   } finally {
     await client.end()
   }
+}
+
+/** Tokens of the sign-in links e-mailed to `to`, oldest first. */
+async function mailedTokens(to: string): Promise<string[]> {
+  const log = await readFile(mailLogPath, "utf8")
+  return log
+    .split("====== Email Sent ======")
+    .filter((block) => block.match(/To: (\S+)/)?.[1] === to)
+    .flatMap((block) => [...block.matchAll(/Link: (\S+)/g)].map(([, link]) => new URL(link)))
+    .filter((url) => url.pathname.endsWith("/participant/magic-link"))
+    .map((url) => url.searchParams.get("token") ?? "")
 }
 
 /**

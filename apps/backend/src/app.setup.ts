@@ -3,6 +3,7 @@ import { toNodeHandler } from "better-auth/node"
 import cookieParser from "cookie-parser"
 import * as express from "express"
 import helmet from "helmet"
+import { API_DOCS_PATHS, requireSessionForApiDocs } from "./shared/auth/api-docs/api-docs-access"
 import { BetterAuth } from "./shared/auth/providers/better-auth.provider"
 import { Config } from "./shared/config/config.service"
 import { HttpErrorFilter } from "./shared/errors/http-error.filter"
@@ -34,6 +35,8 @@ export function configureApp(app: INestApplication): void {
   // rate limits count it (#294).
   appInstance.set("trust proxy", [...TRUSTED_PROXIES])
   const betterAuth = app.get<BetterAuth>("BetterAuth")
+  // Before the auth handler: its own API reference is behind the same check as Swagger (#295).
+  appInstance.use(API_DOCS_PATHS, requireSessionForApiDocs(betterAuth))
   // Express 5 (via NestJS 11) requires named wildcards — a bare `*` throws.
   appInstance.all("/api/auth/*splat", toNodeHandler(betterAuth))
   appInstance.use(express.json())
