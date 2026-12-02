@@ -101,6 +101,7 @@ export function ExpenseDialog({
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
+    setReceiptError(undefined)
     let recorded
     try {
       recorded = await mutation.mutateAsync({

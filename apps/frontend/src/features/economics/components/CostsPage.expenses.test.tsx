@@ -327,6 +327,11 @@ describe("CostsPage · expenses of an item", () => {
   it("keeps the dialog with the translated error when the API refuses", async () => {
     renderPage(overview(), () => Promise.resolve(json({ code: "COST_EXPENSE_DATE_INVALID" }, 400)))
     const { user, dialog } = await openRecord()
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    expect(dialog.getByRole("alert")).toBeVisible()
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "100")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
 
