@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
 import { CostItem, CostItemInput } from "@/modules/economics/domain/cost-item"
+import { EventResultTerm } from "@/modules/economics/domain/event-result"
 import { Injectable } from "@nestjs/common"
 
 const select = {
@@ -53,8 +54,18 @@ export class CostItemsRepository {
     })
   }
 
-  countParticipations(eventId: string, organizationId: string): Promise<number> {
-    return countParticipations(this.prisma, eventId, organizationId)
+  findTermPayments(eventId: string, organizationId: string): Promise<EventResultTerm[]> {
+    return this.prisma.applicationTerm.findMany({
+      where: { organizationId, application: { eventId, organizationId } },
+      select: {
+        status: true,
+        priceCzk: true,
+        payments: {
+          where: { organizationId, cancelledAt: null },
+          select: { amountCzk: true },
+        },
+      },
+    })
   }
 
   /** @returns null when the other items of the event do not allow it. */
