@@ -346,8 +346,8 @@ for (const [index, width] of [360, 1280].entries()) {
   }) => {
     await openEventSection(page, "Transport", width, 800)
     await selectTerm(page, new RegExp(`${index + 1}\\. týden`))
-    const open = page.getByRole("button", { name: "Actions for transport Own transport" })
-    if (!(await open.isVisible())) {
+    const menu = page.getByRole("button", { name: "Actions for transport Own transport" })
+    if (!(await menu.isVisible())) {
       await page.getByRole("button", { name: "Add transport", exact: true }).click()
       const editor = page.getByRole("dialog", { name: "Add transport" })
       await editor.getByRole("radio", { name: "Own transport" }).click()
@@ -356,20 +356,21 @@ for (const [index, width] of [360, 1280].entries()) {
       await closeSavedToast(page, "Transport details saved.")
     }
 
-    const deleteAction = page.getByRole("menuitem", { name: "Delete", exact: true })
-    await open.click()
-    await deleteAction.click()
+    const open = async () => {
+      await menu.click()
+      await page.getByRole("menuitem", { name: "Delete", exact: true }).click()
+    }
+    await open()
     const dialog = page.getByRole("dialog", { name: "Delete transport option?" })
     const cancel = dialog.getByRole("button", { name: "Cancel", exact: true })
     const remove = dialog.getByRole("button", { name: "Delete option" })
     await expectActionOrder(cancel, remove, "row")
     await cancel.click()
     await expect(dialog).toBeHidden()
-    await open.click()
-    await deleteAction.click()
+    await open()
     await remove.click()
     await expect(dialog).toBeHidden()
-    await expect(open).toHaveCount(0)
+    await expect(menu).toHaveCount(0)
   })
 }
 
