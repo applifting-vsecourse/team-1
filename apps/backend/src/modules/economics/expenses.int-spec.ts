@@ -11,6 +11,8 @@ type Overview = {
     forecast: number
     items: (Amounts & {
       id: string
+      closed: boolean
+      saved: number
       expenses: ListedExpense[]
     })[]
   }[]
@@ -322,6 +324,86 @@ describe("expenses of cost items (integration)", () => {
       expect((await send(method, path, undefined, sent)).status).toBe(401)
     }
     expect(await listed()).toMatchObject({ paid: 100 })
+  })
+
+  describe("closing an item (US-821, D-212)", () => {
+    const close = (item = venue, cookie = olga, event = eventId) =>
+      send("POST", `${items(event)}/${item}/close`, cookie)
+    const reopen = (item = venue, cookie = olga, event = eventId) =>
+      send("POST", `${items(event)}/${item}/reopen`, cookie)
+
+    it("counts only what was paid after closing, shows the saving and counts 0 CZK", async () => {
+      const item = await addItem("Autobus", 5000)
+      await record({ amount: 4590 }, item)
+      const before = (await overview()).total.forecast
+      expect((await close(item)).status).toBe(204)
+      expect(await listed(item)).toMatchObject({
+        plan: 5000,
+        paid: 4590,
+        forecast: 4590,
+        closed: true,
+        saved: 410,
+      })
+      // The plan of 5 000 is replaced by the 4 590 paid.
+      expect((await overview()).total.forecast).toBe(before - 410)
+
+      const unused = await addItem("Zmrzlina", 800)
+      await close(unused)
+      expect(await listed(unused)).toMatchObject({ forecast: 0, closed: true, saved: 800 })
+    })
+
+    it("reopens an item and counts the higher of the plan and the payments again", async () => {
+      const item = await addItem("Autobus", 5000)
+      await record({ amount: 4590 }, item)
+      await close(item)
+      expect((await reopen(item)).status).toBe(204)
+      expect(await listed(item)).toMatchObject({ forecast: 5000, closed: false, saved: 0 })
+    })
+
+    it("closing a closed item and reopening an open one change nothing", async () => {
+      expect((await reopen()).status).toBe(204)
+      expect((await close()).status).toBe(204)
+      const closedAt = (await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt
+      expect((await close()).status).toBe(204)
+      expect((await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt).toEqual(
+        closedAt,
+      )
+    })
+
+    it("refuses to change or delete a closed item and its expenses until it is reopened", async () => {
+      const { id } = await record({ amount: 1000 })
+      await close()
+      const body = { name: "Nový název", categoryId, calculation: "FIXED", amount: 1 }
+      const refused = [
+        await send("PUT", `${items()}/${venue}`, olga, body),
+        await send("DELETE", `${items()}/${venue}`, olga),
+        await send("POST", expenses(), olga, { amount: 5 }),
+        await send("PUT", `${expenses()}/${id}`, olga, { amount: 5, date: "2026-11-20" }),
+        await send("DELETE", `${expenses()}/${id}`, olga),
+      ]
+      for (const response of refused) {
+        expect(response.status).toBe(409)
+        expect(await code(response)).toBe("COST_ITEM_CLOSED")
+      }
+      expect(await listed()).toMatchObject({ paid: 1000, expenses: [{ id, amount: 1000 }] })
+
+      await reopen()
+      expect((await send("PUT", `${items()}/${venue}`, olga, body)).status).toBe(200)
+      expect(
+        (await send("PUT", `${expenses()}/${id}`, olga, { amount: 5, date: "2026-11-20" })).status,
+      ).toBe(200)
+    })
+
+    it("answers 403 for an unknown or foreign item and to another organization, 401 without a session", async () => {
+      expect((await close("unknown")).status).toBe(403)
+      expect((await reopen("unknown")).status).toBe(403)
+      expect((await close(venue, ondrej)).status).toBe(403)
+      expect((await reopen(venue, ondrej)).status).toBe(403)
+      expect((await close(venue, olga, foreignEventId)).status).toBe(403)
+      expect((await send("POST", `${items()}/${venue}/close`)).status).toBe(401)
+      expect((await send("POST", `${items()}/${venue}/reopen`)).status).toBe(401)
+      expect(await listed()).toMatchObject({ closed: false })
+    })
   })
 
   it("deletes the expenses together with their event", async () => {
