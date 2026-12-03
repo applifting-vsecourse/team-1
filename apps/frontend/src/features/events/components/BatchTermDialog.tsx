@@ -75,7 +75,7 @@ export function BatchTermDialog({
   const [name, setName] = useState(source?.name ?? "")
   const [price, setPrice] = useState(source ? String(source.priceCzk) : "")
   const [countText, setCountText] = useState("1")
-  const [includeExtraBeds, setIncludeExtraBeds] = useState(false)
+  const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [hasSubmitted, setSubmitted] = useState(false)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
@@ -118,7 +118,7 @@ export function BatchTermDialog({
           {
             kind: "duplicate",
             termId: action.term.id,
-            input: { ...input, includeExtraBeds },
+            input: { ...input, includeExtraBeds: shouldIncludeExtraBeds },
           },
           { onSuccess: (ids) => onSaved(ids, 1) },
         )
@@ -339,7 +339,7 @@ export function BatchTermDialog({
             <CheckboxRow
               id={`${id}-extra-beds`}
               label={t("terms.batch.includeExtraBeds")}
-              checked={includeExtraBeds}
+              checked={shouldIncludeExtraBeds}
               onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
               disabled={isPending}
             />
