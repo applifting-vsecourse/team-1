@@ -1,5 +1,5 @@
-import { Fragment } from "react"
-import { ChevronDown, Ellipsis, Plus } from "lucide-react"
+import { Fragment, useId } from "react"
+import { ChevronDown, Ellipsis, Plus, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Progress } from "@/components/ui/progress"
 import {
   Table,
   TableBody,
@@ -30,6 +31,7 @@ import {
   type ExpenseActions,
 } from "@/features/economics/components/ExpenseRows"
 import { calculationText } from "@/features/economics/lib/calculation"
+import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
 const amountCell = "px-2 text-right tabular-nums"
@@ -38,7 +40,7 @@ const rowButton =
   "size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
 
 type Actions = ExpenseActions & {
-  onRecord: (item: ListedCostItem) => void
+  onRecord: (item: ListedCostItem | null) => void
   onEdit: (item: ListedCostItem) => void
   onDelete: (item: ListedCostItem) => void
 }
@@ -59,10 +61,15 @@ type ListProps = {
 // Figma (Design system v2): #815 Náklady · po uložení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-31854 (360 px: node-id=27774-32479); nabídka ⋯ podle #821 27774-38572
 // Figma (Design system v2): #816 Náklady · Strava bez potvrzených · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-32810 (360 px: node-id=27774-33426); výpočet na mobilní kartě podle #814 27769-124291
 // Figma (Design system v2): #818 Náklady · rozbalená položka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748 (360 px: node-id=27774-34402)
+// Figma (Design system v2): #820 Výdaje bez položky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-36862 (360 px: node-id=27774-37545)
 export function CostList({ overview, ...props }: ListProps & { overview: CostOverview }) {
   const { t } = useTranslation("economics")
   const { openIds, onOpenChange, actions } = props
-  const { categories, total } = overview
+  const { categories, unassignedExpenses, total } = overview
+  const unassignedLabel = t("expense.unassigned")
+  const unassignedAmount = formatCzk(unassignedExpenses.paid)
+  const isUnassignedOpen = openIds.has(UNASSIGNED_EXPENSES)
+  const hasUnassignedExpenses = unassignedExpenses.expenses.length > 0
 
   return (
     <div className="@container">
@@ -90,7 +97,10 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             <TableBody
               key={category.id}
               // The last row of the table leaves the line to the ink one above the total.
-              className={cn(index < categories.length - 1 && "[&_tr:last-child]:border-b")}
+              className={cn(
+                (hasUnassignedExpenses || index < categories.length - 1) &&
+                  "[&_tr:last-child]:border-b",
+              )}
             >
               <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
@@ -109,7 +119,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                 return (
                   <Fragment key={item.id}>
                     {/* Mint while pointed at or while its menu is open, not just for being opened. */}
-                    <TableRow className="h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
+                    <TableRow className="group h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
                         {item.name}
                       </TableCell>
@@ -117,7 +127,12 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                         {calculationText(item, t, currentLanguage())}
                       </TableCell>
                       <TableCell className={amountCell}>{formatCzk(item.plan)}</TableCell>
-                      <TableCell className={amountCell}>{formatCzk(item.paid)}</TableCell>
+                      <TableCell className={cn(amountCell, "py-1")}>
+                        <span className="flex flex-col gap-1">
+                          <span>{formatCzk(item.paid)}</span>
+                          <CostConsumption item={item} />
+                        </span>
+                      </TableCell>
                       <TableCell className={cn(amountCell, "font-medium")}>
                         {formatCzk(item.forecast)}
                       </TableCell>
@@ -164,6 +179,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                     {isOpen ? (
                       <ExpenseTableRows
                         item={item}
+                        expenses={item.expenses}
                         actions={actions}
                       />
                     ) : null}
@@ -172,6 +188,70 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
               })}
             </TableBody>
           ))}
+          {hasUnassignedExpenses ? (
+            <TableBody>
+              <TableRow className="h-15 border-b hover:bg-accent">
+                <TableCell className="pr-2 pl-4 text-base font-semibold">
+                  {unassignedLabel}
+                </TableCell>
+                <TableCell className="px-2 text-muted-foreground">—</TableCell>
+                <TableCell className={amountCell}>—</TableCell>
+                <TableCell className={amountCell}>{unassignedAmount}</TableCell>
+                <TableCell className={cn(amountCell, "font-medium")}>{unassignedAmount}</TableCell>
+                <TableCell className="pr-4 pl-2">
+                  <div className="flex justify-end">
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          data-expense-unassigned-menu
+                          variant="ghost"
+                          size="icon"
+                          className={rowButton}
+                          aria-label={t("actions.menu", { name: unassignedLabel })}
+                        >
+                          <Ellipsis aria-hidden />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            actions.onRecord(null)
+                          }}
+                        >
+                          {t("expense.record")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      data-expense-unassigned
+                      variant="ghost"
+                      size="icon"
+                      className={rowButton}
+                      aria-expanded={isUnassignedOpen}
+                      aria-label={t(isUnassignedOpen ? "actions.collapse" : "actions.expand", {
+                        name: unassignedLabel,
+                      })}
+                      onClick={() => {
+                        onOpenChange(UNASSIGNED_EXPENSES, !isUnassignedOpen)
+                      }}
+                    >
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(isUnassignedOpen && "rotate-180")}
+                      />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+              {isUnassignedOpen ? (
+                <ExpenseTableRows
+                  item={null}
+                  expenses={unassignedExpenses.expenses}
+                  actions={actions}
+                />
+              ) : null}
+            </TableBody>
+          ) : null}
           <TableFooter className="border-border-strong bg-wash">
             <TableRow className="h-13 hover:bg-wash">
               <TableCell
@@ -211,6 +291,40 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             </ul>
           </section>
         ))}
+        {hasUnassignedExpenses ? (
+          <Collapsible
+            open={isUnassignedOpen}
+            onOpenChange={(isOpen) => {
+              onOpenChange(UNASSIGNED_EXPENSES, isOpen)
+            }}
+          >
+            <CollapsibleTrigger
+              data-expense-unassigned
+              className="group flex w-full flex-col gap-2 px-4 py-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+            >
+              <span className="flex w-full items-center gap-2">
+                <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+                  {unassignedLabel}
+                </span>
+                <span className="font-medium tabular-nums">{unassignedAmount}</span>
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+                />
+              </span>
+              <span className="text-muted-foreground">
+                {t("expense.paid", { amount: unassignedAmount })}
+              </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ExpenseCardRows
+                item={null}
+                expenses={unassignedExpenses.expenses}
+                actions={actions}
+              />
+            </CollapsibleContent>
+          </Collapsible>
+        ) : null}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="flex-1 text-base font-semibold">{t("total")}</span>
@@ -222,6 +336,50 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
         </div>
       </div>
     </div>
+  )
+}
+
+// Figma (Design system v2): #822 Náklady · překročení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-41048 (mobil: node-id=27774-41666)
+function CostConsumption({
+  item: { plan, paid },
+  warningId,
+}: {
+  item: Pick<ListedCostItem, "plan" | "paid">
+  /** The phone reads the amounts and warning as the description of its toggle. */
+  warningId?: string
+}) {
+  const { t } = useTranslation("economics")
+  const overPlan = paid - plan
+  const fill = overPlan > 0 ? 100 : plan > 0 ? (paid / plan) * 100 : 0
+
+  return (
+    <span className="flex w-full flex-col gap-1">
+      <Progress
+        value={fill}
+        role="meter"
+        aria-hidden={warningId ? true : undefined}
+        aria-label={t("consumption.label")}
+        aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
+        className={cn(
+          "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
+          overPlan > 0
+            ? "[&_[data-slot=progress-indicator]]:bg-field-error"
+            : "dark:[&_[data-slot=progress-indicator]]:bg-link",
+        )}
+      />
+      {overPlan > 0 && (
+        <span
+          id={warningId}
+          className="flex items-center gap-1 text-xs font-medium text-wrap text-field-error @3xl:justify-end"
+        >
+          <TriangleAlert
+            aria-hidden
+            className="size-4 shrink-0"
+          />
+          {t("consumption.overPlan", { amount: formatCzk(overPlan) })}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -290,7 +448,10 @@ function ItemMenu({
 /** One item on a phone; opening the card shows its expenses. */
 function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: ListedCostItem }) {
   const { t } = useTranslation("economics")
+  const id = useId()
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
+  const warningId = `${id}-warning`
+  const description = `${id}-amounts${item.paid > item.plan ? ` ${warningId}` : ""}`
 
   return (
     <li className="border-b border-border">
@@ -300,13 +461,26 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
           onOpenChange(item.id, isOpen)
         }}
       >
-        <div className="relative">
-          <CollapsibleTrigger className="group flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+        <div className="group relative transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent">
+          <CollapsibleTrigger
+            aria-labelledby={`${id}-name ${id}-forecast`}
+            aria-describedby={description}
+            className="absolute inset-0 w-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+          />
+          <div className="pointer-events-none relative flex flex-col gap-2 px-4 py-3">
             <span className="flex w-full items-center gap-1">
-              <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+              <span
+                id={`${id}-name`}
+                className="min-w-0 flex-1 text-base font-semibold wrap-anywhere"
+              >
                 {item.name}
               </span>
-              <span className="font-medium tabular-nums">{formatCzk(item.forecast)}</span>
+              <span
+                id={`${id}-forecast`}
+                className="font-medium tabular-nums"
+              >
+                {formatCzk(item.forecast)}
+              </span>
               {/* The room of the menu button, which stands over it. */}
               <span
                 aria-hidden
@@ -314,15 +488,27 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               />
               <ChevronDown
                 aria-hidden
-                className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground",
+                  openIds.has(item.id) && "rotate-180",
+                )}
               />
             </span>
-            <span className="text-muted-foreground">
-              {item.calculation === "FIXED"
-                ? amounts
-                : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+            <span className="flex w-full flex-col gap-1">
+              <span
+                id={`${id}-amounts`}
+                className="text-muted-foreground"
+              >
+                {item.calculation === "FIXED"
+                  ? amounts
+                  : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+              </span>
+              <CostConsumption
+                item={item}
+                warningId={warningId}
+              />
             </span>
-          </CollapsibleTrigger>
+          </div>
           <div className="absolute top-0.5 right-9">
             <ItemMenu
               item={item}
@@ -335,6 +521,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
         <CollapsibleContent>
           <ExpenseCardRows
             item={item}
+            expenses={item.expenses}
             actions={actions}
           />
         </CollapsibleContent>

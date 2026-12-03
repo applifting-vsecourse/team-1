@@ -6,10 +6,11 @@ import { useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { currentLanguage } from "@/i18n"
 
 import {
@@ -21,17 +22,31 @@ import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
+import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
+import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 type OpenDialog =
   | { kind: "add" }
-  | { kind: "edit" | "delete" | "record"; item: ListedCostItem }
-  | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem; expense: Expense }
+  | { kind: "edit" | "delete"; item: ListedCostItem }
+  | { kind: "record"; item: ListedCostItem | null; isFromToolbar?: boolean }
+  | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem | null; expense: Expense }
 
 /** The controls the focus goes back to after a dialog, the first one that is still there. */
 const openers = (dialog: OpenDialog): string[] => {
   if (dialog.kind === "add") return []
+  if (!dialog.item) {
+    const toolbar = "[data-expense-toolbar], [data-expense-actions] [aria-haspopup=menu]"
+    if (!("expense" in dialog)) {
+      return dialog.kind === "record" && dialog.isFromToolbar
+        ? [toolbar]
+        : ["[data-expense-unassigned-menu]", "[data-expense-unassigned]", toolbar]
+    }
+    const action = dialog.kind === "editExpense" ? "data-cost-expense" : "data-cost-expense-delete"
+    return [`[${action}="${dialog.expense.id}"]`, "[data-expense-unassigned]", toolbar]
+  }
   const item = `[data-cost-item="${dialog.item.id}"]`
   if (dialog.kind === "edit" || dialog.kind === "delete") return [item]
   const record = `[data-cost-record="${dialog.item.id}"]`
@@ -40,21 +55,27 @@ const openers = (dialog: OpenDialog): string[] => {
   return [`[${control}="${dialog.expense.id}"]`, record, item]
 }
 
-/**
- * Economics → Costs: the planned cost items of an event by category. V1 and S1 add their views
- * next to „Costs“.
- */
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
-export function CostsPage({ eventId }: { eventId: string }) {
+// Figma (Design system v2): #820 nabídka v mobilní liště · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28021-33367
+export function CostsPage({
+  eventId,
+  onShowResult,
+}: {
+  eventId: string
+  onShowResult: () => void
+}) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const overview = query.data
-  const isEmpty = overview?.itemCount === 0
+  const isEmpty = overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0
   const hasFailed = !overview && query.isError
   const open = () => {
     setDialog({ kind: "add" })
+  }
+  const openExpense = () => {
+    setDialog({ kind: "record", item: null, isFromToolbar: true })
   }
   const setItemOpen = (itemId: string, isOpen: boolean) => {
     setOpenIds((ids) => {
@@ -80,24 +101,55 @@ export function CostsPage({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <ViewToggleGroup
-          value="costs"
-          aria-label={t("views.label")}
-        >
-          <ViewToggleGroupItem value="costs">{t("views.costs")}</ViewToggleGroupItem>
-        </ViewToggleGroup>
-        {isEmpty || hasFailed ? null : (
-          <Button
-            data-cost-add
-            size="lg"
-            className="text-base font-semibold max-md:w-full"
-            onClick={open}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <EconomicsViews
+          view="costs"
+          onChange={onShowResult}
+        />
+        {hasFailed ? null : (
+          <div
+            data-expense-actions
+            className="contents"
           >
-            {t("add")}
-          </Button>
+            <SectionActions
+              secondary={
+                overview ? (
+                  <Button
+                    data-expense-toolbar
+                    variant="outline"
+                    size="lg"
+                    onClick={openExpense}
+                  >
+                    {t("expense.record")}
+                  </Button>
+                ) : null
+              }
+              primary={
+                isEmpty ? null : (
+                  <Button
+                    data-cost-add
+                    size="lg"
+                    onClick={open}
+                  >
+                    {t("add")}
+                  </Button>
+                )
+              }
+              menu={
+                overview ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={openExpense}
+                  >
+                    {t("expense.record")}
+                  </DropdownMenuItem>
+                ) : null
+              }
+            />
+          </div>
         )}
       </div>
+      {overview ? <EventResultSummary result={overview.result} /> : null}
       {/* Also above an overview that could not be reloaded: what it shows may be out of date. */}
       {query.isError ? (
         <div className="flex flex-col items-start gap-3">
@@ -180,8 +232,13 @@ export function CostsPage({ eventId }: { eventId: string }) {
           eventId={eventId}
           item={dialog.item}
           expense={dialog.kind === "editExpense" ? dialog.expense : undefined}
-          onRecorded={() => {
-            setItemOpen(dialog.item.id, true)
+          availableItems={
+            dialog.kind === "record" && dialog.isFromToolbar
+              ? overview?.categories.flatMap(({ items }) => items)
+              : undefined
+          }
+          onRecorded={(itemId) => {
+            setItemOpen(itemId ?? UNASSIGNED_EXPENSES, true)
           }}
           onDelete={
             dialog.kind === "editExpense"
@@ -196,7 +253,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
       ) : dialog?.kind === "deleteExpense" ? (
         <DeleteExpenseDialog
           eventId={eventId}
-          itemId={dialog.item.id}
+          itemId={dialog.item?.id ?? null}
           expense={dialog.expense}
           onClose={close}
           onCloseAutoFocus={focusBack}

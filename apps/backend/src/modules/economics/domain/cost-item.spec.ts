@@ -117,11 +117,57 @@ describe("cost overview", () => {
     expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
   })
 
+  it("shows Other expenses separately and includes them in the event total", () => {
+    const other = { ...category("other", 3), name: "Custom name", defaultKey: "OTHER" } as const
+    const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
+    const unassigned = { ...expense, id: "supplies", costItemId: null }
+    const attached = { ...expense, id: "deposit", costItemId: "rent" }
+    const overview = costOverview([...categories, other], [item("rent", "venue", 5000)], 0, [
+      unassigned,
+      attached,
+    ])
+
+    expect(overview.unassignedExpenses).toEqual({
+      categoryId: other.id,
+      paid: 1250,
+      expenses: [unassigned],
+    })
+    expect(overview.total).toEqual({
+      plan: 5000,
+      paid: 2500,
+      forecast: 6250,
+    })
+  })
+
+  it.each([
+    { items: [], plan: 0 },
+    { items: [item("rent", "venue", 5000)], plan: 5000 },
+  ])(
+    "includes unassigned expenses in paid and forecast with a plan of $plan",
+    ({ items, plan }) => {
+      const overview = costOverview(categories, items, 0, [
+        {
+          id: "supplies",
+          costItemId: null,
+          amount: 1250,
+          date: new Date("2026-11-22"),
+          description: null,
+        },
+      ])
+
+      expect(overview.itemCount).toBe(items.length)
+      expect(overview.hasUnassignedExpenses).toBe(true)
+      expect(overview.total).toEqual({ plan, paid: 1250, forecast: plan + 1250 })
+    },
+  )
+
   it("is empty without items", () => {
     expect(costOverview(categories, [], 0)).toEqual({
       participantCount: 0,
       itemCount: 0,
+      hasUnassignedExpenses: false,
       categories: [],
+      unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
     })
   })
