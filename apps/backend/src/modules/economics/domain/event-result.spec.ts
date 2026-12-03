@@ -13,8 +13,7 @@ describe("eventResult", () => {
           { status: "ARCHIVED", priceCzk: 400, payments: [{ amountCzk: 200 }] },
           { status: "CANCELLED", priceCzk: 500, payments: [{ amountCzk: 100 }] },
         ],
-        { plan: 800, paid: 600, forecast: 900 },
-        [{ id: "expense", costItemId: null, amount: 20, date: new Date(), description: null }],
+        { plan: 800, paid: 620, forecast: 920 },
       ),
     ).toEqual({
       collected: 700,
@@ -32,7 +31,6 @@ describe("eventResult", () => {
         { status: "CANCELLED", priceCzk: 500, payments: [{ amountCzk: -100 }] },
       ],
       { plan: 0, paid: 0, forecast: 0 },
-      [],
     )
     expect(collected).toBe(-100)
     expect(overpayments).toBe(0)

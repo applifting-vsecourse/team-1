@@ -33,6 +33,7 @@ const itemSchema = z.object({
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),
+  hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
   /** Only categories with an item, in their order. */

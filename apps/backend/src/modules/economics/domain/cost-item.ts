@@ -47,6 +47,7 @@ export type CostOverview = {
     items: CountedCostItem[]
   }[]
   total: CostAmounts
+  hasUnassignedExpenses: boolean
 }
 
 /** Planned amount of an item (D-211): its amount, or its unit price × what it is counted by. */
@@ -97,14 +98,17 @@ export const costOverview = (
     const paid = paidAmount(own)
     return { ...item, plan, paid, forecast: forecastAmount(plan, paid), expenses: own }
   })
+  const unassigned = expenses.filter((expense) => expense.costItemId === null)
+  const unassignedPaid = paidAmount(unassigned)
   return {
+    hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
     categories: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
       return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
     }),
-    total: sum(counted),
+    total: sum([...counted, { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }]),
   }
 }
 

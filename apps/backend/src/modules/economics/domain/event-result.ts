@@ -4,8 +4,7 @@ import {
   computeTermDue,
   computeTermPaid,
 } from "@/modules/applications/domain/pricing"
-import { CostAmounts, countsParticipation, paidAmount } from "./cost-item"
-import { Expense } from "./expense"
+import { CostAmounts, countsParticipation } from "./cost-item"
 
 export type EventResultTerm = {
   status: ApplicationTermStatus
@@ -23,11 +22,7 @@ export type EventResult = {
 }
 
 /** Actual receipts are capped separately for each application in a term (D-210). */
-export function eventResult(
-  terms: EventResultTerm[],
-  total: CostAmounts,
-  expenses: Expense[],
-): EventResult {
+export function eventResult(terms: EventResultTerm[], total: CostAmounts): EventResult {
   let collected = 0
   let overpayments = 0
   for (const term of terms) {
@@ -37,12 +32,11 @@ export function eventResult(
     overpayments += computeRefundableAmount(due, paid)
   }
 
-  const unassigned = paidAmount(expenses.filter(({ costItemId }) => costItemId === null))
-  const costs = total.forecast + unassigned
+  const costs = total.forecast
   return {
     collected,
     costs,
-    paid: total.paid + unassigned,
+    paid: total.paid,
     remaining: total.forecast - total.paid,
     balance: collected - costs,
     overpayments,

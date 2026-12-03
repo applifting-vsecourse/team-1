@@ -168,6 +168,7 @@ describe("planned cost items (integration)", () => {
 
     expect(await overview(second.id)).toEqual({
       itemCount: 0,
+      hasUnassignedExpenses: false,
       participantCount: expect.any(Number),
       categories: [],
       total: { plan: 0, paid: 0, forecast: 0 },

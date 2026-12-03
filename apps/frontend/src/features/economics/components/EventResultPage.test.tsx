@@ -73,6 +73,11 @@ describe("EventResultPage", () => {
     expect(onShowCosts).toHaveBeenCalledOnce()
   })
 
+  it("keeps the empty state hidden when the only costs are expenses without an item", () => {
+    renderPage({ ...overview, itemCount: 0, hasUnassignedExpenses: true })
+    expect(screen.queryByRole("heading", { name: "No costs yet" })).not.toBeInTheDocument()
+  })
+
   it("shows loading and allows a retry after failure", async () => {
     let fail: (response: Response) => void = () => undefined
     const fetch = vi

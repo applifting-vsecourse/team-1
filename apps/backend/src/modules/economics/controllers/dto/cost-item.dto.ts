@@ -103,6 +103,7 @@ export class EventResultDto implements EventResult {
 
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
+  @ApiProperty() hasUnassignedExpenses!: boolean
   @ApiProperty({ description: "Confirmed and archived applications in all terms (D-215)" })
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
@@ -116,6 +117,7 @@ export class CostOverviewResponseDto {
   ): CostOverviewResponseDto {
     return {
       itemCount: overview.itemCount,
+      hasUnassignedExpenses: overview.hasUnassignedExpenses,
       participantCount: overview.participantCount,
       categories: overview.categories.map(({ category, forecast, items }) => ({
         id: category.id,

@@ -121,6 +121,7 @@ describe("cost overview", () => {
     expect(costOverview(categories, [], 0)).toEqual({
       participantCount: 0,
       itemCount: 0,
+      hasUnassignedExpenses: false,
       categories: [],
       total: { plan: 0, paid: 0, forecast: 0 },
     })

@@ -34,7 +34,7 @@ export class CostItemsService {
     ])
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses)
-    return { ...overview, result: eventResult(terms, overview.total, expenses) }
+    return { ...overview, result: eventResult(terms, overview.total) }
   }
 
   async create(
