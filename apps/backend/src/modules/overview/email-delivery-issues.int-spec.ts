@@ -6,6 +6,9 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 const path = "/attention/email-delivery-issues"
 
 describe("organizer email delivery issues (US-857)", () => {
+  const dayMs = 24 * 60 * 60 * 1000
+  let recentAttempt: Date
+  let nearCutoffAttempt: Date
   let prisma: PrismaService
   let cookie: string
   let eventId: string
@@ -41,6 +44,11 @@ describe("organizer email delivery issues (US-857)", () => {
       template: "APPLICATION_CHANGE" as const,
     })
 
+    const now = Date.now()
+    const hourMs = 60 * 60 * 1000
+    recentAttempt = new Date(now - dayMs)
+    nearCutoffAttempt = new Date(now - 30 * dayMs + hourMs)
+    const expiredAttempt = new Date(now - 30 * dayMs - hourMs)
     await prisma.emailJob.createMany({
       data: [
         {
@@ -49,7 +57,8 @@ describe("organizer email delivery issues (US-857)", () => {
           dedupeKey: "test-failed",
           status: "FAILED",
           payload: { data: { kind: "CONFIRMED", accessToken: "private" } },
-          updatedAt: new Date("2026-12-01T08:14:00Z"),
+          createdAt: expiredAttempt,
+          updatedAt: recentAttempt,
         },
         {
           ...jobFor(own),
@@ -57,8 +66,16 @@ describe("organizer email delivery issues (US-857)", () => {
           status: "UNCERTAIN",
           template: "TERM_CANCELLED",
           lastError: EMAIL_JOB_OUTDATED,
-          updatedAt: new Date("2026-12-01T08:13:00Z"),
+          createdAt: expiredAttempt,
+          updatedAt: nearCutoffAttempt,
         },
+        ...(["FAILED", "UNCERTAIN"] as const).map((status) => ({
+          ...jobFor(own),
+          dedupeKey: `test-expired-${status}`,
+          status,
+          createdAt: expiredAttempt,
+          updatedAt: expiredAttempt,
+        })),
         ...(["PENDING", "SENDING", "SENT"] as const).map((status) => ({
           ...jobFor(own),
           dedupeKey: `test-${status}`,
@@ -77,7 +94,7 @@ describe("organizer email delivery issues (US-857)", () => {
 
   afterAll(() => prisma.$disconnect())
 
-  it("counts and lists only genuine terminal delivery issues with safe display data", async () => {
+  it("counts and lists only genuine delivery issues last attempted in the past 30 days", async () => {
     const response = await get()
     expect(response.status).toBe(200)
     const list = await response.json()
@@ -90,13 +107,13 @@ describe("organizer email delivery issues (US-857)", () => {
       status: "FAILED",
       template: "APPLICATION_CHANGE",
       applicationChangeKind: "CONFIRMED",
-      lastAttemptAt: "2026-12-01T08:14:00.000Z",
+      lastAttemptAt: recentAttempt.toISOString(),
     })
     expect(list[1]).toMatchObject({
       applicationId,
       status: "UNCERTAIN",
       template: "TERM_CANCELLED",
-      lastAttemptAt: "2026-12-01T08:13:00.000Z",
+      lastAttemptAt: nearCutoffAttempt.toISOString(),
     })
     expect((await (await get("/attention")).json()).emailDeliveryIssues).toEqual({
       failed: 1,
