@@ -1,5 +1,5 @@
 import { Locale } from "@/core/email/locale"
-import { ExpenseDto } from "@/modules/economics/controllers/dto/expense.dto"
+import { ExpenseDto, UnassignedExpensesDto } from "@/modules/economics/controllers/dto/expense.dto"
 import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
 import {
   COST_CALCULATIONS,
@@ -9,7 +9,6 @@ import {
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
 import { EventResult } from "@/modules/economics/domain/event-result"
-import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
 
@@ -107,6 +106,7 @@ export class CostOverviewResponseDto {
   @ApiProperty({ description: "Confirmed and archived applications in all terms (D-215)" })
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
+  @ApiProperty({ type: UnassignedExpensesDto }) unassignedExpenses!: UnassignedExpensesDto
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
@@ -135,14 +135,13 @@ export class CostOverviewResponseDto {
           plan: item.plan,
           paid: item.paid,
           forecast: item.forecast,
-          expenses: item.expenses.map(({ id, amount, date, description }) => ({
-            id,
-            amount,
-            date: isoDate(date),
-            description,
-          })),
+          expenses: item.expenses.map(ExpenseDto.fromDomain),
         })),
       })),
+      unassignedExpenses: {
+        ...overview.unassignedExpenses,
+        expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
+      },
       total: overview.total,
       result: overview.result,
     }

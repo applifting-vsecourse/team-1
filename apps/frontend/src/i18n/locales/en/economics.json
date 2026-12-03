@@ -81,12 +81,16 @@
     "descriptionPlaceholder": "E.g. Deposit",
     "editNamed": "Edit expense: {{name}}",
     "editTitle": "Edit expense",
+    "itemLabel": "Cost item *",
+    "noItem": "No cost item",
     "none": "No expenses",
     "noneYet": "No expenses yet",
+    "paid": "Paid: {{amount}}",
     "record": "Record expense",
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",
-    "saved": "Expense saved"
+    "saved": "Expense saved",
+    "unassigned": "Expenses without a cost item"
   },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",

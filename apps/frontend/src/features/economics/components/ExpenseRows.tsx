@@ -11,12 +11,13 @@ import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
 import { expenseName } from "@/features/economics/lib/expense"
 
 export type ExpenseActions = {
-  onEditExpense: (item: ListedCostItem, expense: Expense) => void
-  onDeleteExpense: (item: ListedCostItem, expense: Expense) => void
+  onEditExpense: (item: ListedCostItem | null, expense: Expense) => void
+  onDeleteExpense: (item: ListedCostItem | null, expense: Expense) => void
 }
 
 type Props = {
-  item: ListedCostItem
+  item: ListedCostItem | null
+  expenses: Expense[]
   actions: ExpenseActions
 }
 
@@ -26,10 +27,10 @@ const line = "border-l-2 border-border"
 
 /** The expenses of an opened item as rows of the table, under a line that belongs to the item. */
 // Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748; po zapsání 27774-34760; po smazání 27774-35834
-export function ExpenseTableRows({ item, actions }: Props) {
+export function ExpenseTableRows({ item, expenses, actions }: Props) {
   const { t } = useTranslation("economics")
 
-  if (!item.expenses.length) {
+  if (!expenses.length) {
     return (
       <TableRow className="hover:bg-card">
         <TableCell
@@ -44,7 +45,7 @@ export function ExpenseTableRows({ item, actions }: Props) {
 
   return (
     <>
-      {item.expenses.map((expense) => (
+      {expenses.map((expense) => (
         <TableRow
           key={expense.id}
           className="border-b-0 hover:bg-accent"
@@ -85,10 +86,10 @@ export function ExpenseTableRows({ item, actions }: Props) {
 
 /** The same inside an opened card on a phone. */
 // Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji (360 px) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-34402; po zapsání 27774-35446; po smazání 27774-36496
-export function ExpenseCardRows({ item, actions }: Props) {
+export function ExpenseCardRows({ item, expenses, actions }: Props) {
   const { t } = useTranslation("economics")
 
-  if (!item.expenses.length) {
+  if (!expenses.length) {
     return (
       <p className="border-t border-border pt-2 pr-4 pb-3 pl-8 text-muted-foreground">
         {t("expense.none")}
@@ -99,7 +100,7 @@ export function ExpenseCardRows({ item, actions }: Props) {
   return (
     <div className="border-t border-border pb-2 pl-4">
       <ul className={line}>
-        {item.expenses.map((expense) => (
+        {expenses.map((expense) => (
           <li
             key={expense.id}
             className="flex min-h-13 items-center gap-2 py-1.5 pr-2 pl-4 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
@@ -129,7 +130,7 @@ function ExpenseButtons({
   expense,
   actions,
 }: {
-  item: ListedCostItem
+  item: ListedCostItem | null
   expense: Expense
   actions: ExpenseActions
 }) {

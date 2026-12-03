@@ -1,4 +1,6 @@
 import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
+import { Expense } from "@/modules/economics/domain/expense"
+import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsOptional, IsString } from "class-validator"
 
@@ -47,4 +49,15 @@ export class ExpenseDto {
   @ApiProperty() amount!: number
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
+
+  static fromDomain({ id, amount, date, description }: Expense): ExpenseDto {
+    return { id, amount, date: isoDate(date), description }
+  }
+}
+
+export class UnassignedExpensesDto {
+  @ApiProperty({ nullable: true, type: String, description: "Default Other category (D-229)" })
+  categoryId!: string | null
+  @ApiProperty() paid!: number
+  @ApiProperty({ type: [ExpenseDto], description: "Oldest day first" }) expenses!: ExpenseDto[]
 }

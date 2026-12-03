@@ -14,6 +14,7 @@ const overview: CostOverview = {
   itemCount: 1,
   participantCount: 96,
   categories: [],
+  unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
   result: {
     collected: 410_000,

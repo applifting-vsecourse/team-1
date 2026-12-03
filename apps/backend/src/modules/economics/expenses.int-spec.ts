@@ -3,15 +3,18 @@ import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
+type ListedExpense = { id: string; amount: number; date: string; description: string | null }
+
 type Amounts = { plan: number; paid: number; forecast: number }
 type Overview = {
   categories: {
     forecast: number
     items: (Amounts & {
       id: string
-      expenses: { id: string; amount: number; date: string; description: string | null }[]
+      expenses: ListedExpense[]
     })[]
   }[]
+  unassignedExpenses: { categoryId: string; paid: number; expenses: ListedExpense[] }
   total: Amounts
 }
 
@@ -22,6 +25,7 @@ describe("expenses of cost items (integration)", () => {
   let eventId: string
   let foreignEventId: string
   let categoryId: string
+  let otherCategoryId: string
   let venue: string
   let bus: string
 
@@ -38,6 +42,8 @@ describe("expenses of cost items (integration)", () => {
 
   const items = (event = eventId) => `/organizer/events/${event}/cost-items`
   const expenses = (item = venue, event = eventId) => `${items(event)}/${item}/expenses`
+
+  const unassigned = (event = eventId) => `/organizer/events/${event}/expenses`
 
   const addItem = async (name: string, amount: number): Promise<string> => {
     const response = await send("POST", items(), olga, {
@@ -77,11 +83,12 @@ describe("expenses of cost items (integration)", () => {
     const own = await eventOf("organizator@example.com")
     eventId = own.id
     foreignEventId = (await eventOf("organizator2@example.com")).id
-    categoryId = (
-      await prisma.costCategory.findFirstOrThrow({
-        where: { organizationId: own.organizationId },
+    const category = (defaultKey: "VENUE" | "OTHER") =>
+      prisma.costCategory.findFirstOrThrow({
+        where: { organizationId: own.organizationId, defaultKey },
       })
-    ).id
+    categoryId = (await category("VENUE")).id
+    otherCategoryId = (await category("OTHER")).id
   })
 
   beforeEach(async () => {
@@ -118,6 +125,77 @@ describe("expenses of cost items (integration)", () => {
     const { total, categories } = await overview()
     expect(total).toEqual({ plan: 185_000, paid: 190_590, forecast: 191_000 })
     expect(categories[0].forecast).toBe(191_000)
+  })
+
+  it("counts unassigned expenses in Other and adds their full amount once", async () => {
+    await record({ amount: 10_000 })
+    const date = "2026-11-20"
+    const created = await send("POST", unassigned(), olga, {
+      amount: 1_250,
+      date,
+      description: " Lékárnička ",
+    })
+    expect(created.status).toBe(201)
+    const recorded = (await created.json()) as { id: string; forecastChange: number }
+    const { id } = recorded
+    expect(recorded.forecastChange).toBe(1_250)
+    expect(await prisma.expense.findUnique({ where: { id } })).toMatchObject({
+      eventId,
+      costItemId: null,
+    })
+
+    expect(await overview()).toMatchObject({
+      categories: [{ forecast: 185_000 }],
+      unassignedExpenses: {
+        categoryId: otherCategoryId,
+        paid: 1_250,
+        expenses: [{ id, amount: 1_250, date, description: "Lékárnička" }],
+      },
+      total: { plan: 185_000, paid: 11_250, forecast: 186_250 },
+    })
+
+    const path = `${unassigned()}/${id}`
+    expect((await send("PUT", path, olga, { amount: 2_500, date })).status).toBe(200)
+    expect((await overview()).total).toEqual({ plan: 185_000, paid: 12_500, forecast: 187_500 })
+    expect((await send("DELETE", path, olga)).status).toBe(204)
+    expect(await overview()).toMatchObject({
+      unassignedExpenses: { categoryId: otherCategoryId, paid: 0, expenses: [] },
+      total: { plan: 185_000, paid: 10_000, forecast: 185_000 },
+    })
+  })
+
+  it("isolates event expenses by organization and by cost-item assignment", async () => {
+    const body = { amount: 1_250, date: "2026-11-20" }
+    const created = await send("POST", unassigned(), olga, body)
+    const { id } = (await created.json()) as { id: string }
+    const attached = await record(body)
+    const ownPath = `${unassigned()}/${id}`
+    const foreignPath = `${unassigned(foreignEventId)}/${id}`
+
+    expect((await send("POST", unassigned(), ondrej, body)).status).toBe(403)
+    expect((await send("POST", unassigned(foreignEventId), olga, body)).status).toBe(403)
+    expect((await send("GET", items(), ondrej)).status).toBe(403)
+    const foreignOverview = await send("GET", items(foreignEventId), ondrej)
+    expect(foreignOverview.status).toBe(200)
+    expect(await foreignOverview.json()).toMatchObject({ unassignedExpenses: { expenses: [] } })
+
+    for (const [path, cookie] of [
+      [ownPath, ondrej],
+      [foreignPath, ondrej],
+      [`${expenses()}/${id}`, olga],
+      [`${unassigned()}/${attached.id}`, olga],
+    ]) {
+      expect((await send("PUT", path, cookie, body)).status).toBe(403)
+      expect((await send("DELETE", path, cookie)).status).toBe(403)
+    }
+    const withCategory = await send("POST", unassigned(), olga, {
+      ...body,
+      categoryId: otherCategoryId,
+    })
+    expect(withCategory.status).toBe(400)
+    expect(await code(withCategory)).toBe("VALIDATION_FAILED")
+    expect((await overview()).unassignedExpenses.expenses).toHaveLength(1)
+    expect((await listed()).expenses).toHaveLength(1)
   })
 
   it.each([

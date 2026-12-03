@@ -81,12 +81,16 @@
     "descriptionPlaceholder": "Např. Záloha",
     "editNamed": "Upravit výdaj: {{name}}",
     "editTitle": "Upravit výdaj",
+    "itemLabel": "Nákladová položka *",
+    "noItem": "Bez položky",
     "none": "Bez výdajů",
     "noneYet": "Zatím bez výdajů",
+    "paid": "Zaplaceno: {{amount}}",
     "record": "Zapsat výdaj",
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
-    "saved": "Výdaj uložen"
+    "saved": "Výdaj uložen",
+    "unassigned": "Výdaje bez položky"
   },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",

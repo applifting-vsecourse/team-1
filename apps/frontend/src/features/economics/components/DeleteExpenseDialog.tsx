@@ -25,7 +25,7 @@ export function DeleteExpenseDialog({
   onCloseAutoFocus,
 }: {
   eventId: string
-  itemId: string
+  itemId: string | null
   expense: Expense
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
