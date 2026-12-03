@@ -37,6 +37,7 @@ import {
   ParticipantTermChangeResult,
 } from "@/modules/applications/domain/participant-term-change"
 import {
+  computePayableAmount,
   computeTermDue,
   computeTermOwed,
   computeTermPaid,
@@ -242,20 +243,31 @@ export class TermStatusRepository {
             (active.has(term.id) ||
               (term._count.rooms > 0 && termAcceptsSelection(term, today, isOrganizer))),
         )
-        .map((term) => ({
-          id: term.id,
-          name: term.name,
-          startsOn: term.startsOn.toISOString().slice(0, 10),
-          endsOn: term.endsOn.toISOString().slice(0, 10),
-          priceCzk: term.priceCzk,
-          owedAfterChangeCzk: owedByTerm.get(term.id)!,
-          ...cancellationPaymentImpact(
-            currentByTerm.get(term.id)?.payments ?? [],
-            currentByTerm.get(term.id) ?? { status: "CANCELLED", priceCzk: 0 },
-          ),
-          selected: active.has(term.id),
-          canReplace: termAcceptsSelection(term, today, isOrganizer),
-        })),
+        .map((term) => {
+          const current = currentByTerm.get(term.id)
+          const restored = isOrganizer && current?.status === "CANCELLED" ? current : null
+          return {
+            id: term.id,
+            name: term.name,
+            startsOn: term.startsOn.toISOString().slice(0, 10),
+            endsOn: term.endsOn.toISOString().slice(0, 10),
+            priceCzk: restored?.priceCzk ?? term.priceCzk,
+            owedAfterChangeCzk: restored
+              ? computePayableAmount([
+                  computeTermOwed(
+                    { status: "CONFIRMED", priceCzk: restored.priceCzk },
+                    restored.payments,
+                  ),
+                ])
+              : owedByTerm.get(term.id)!,
+            ...cancellationPaymentImpact(
+              current?.payments ?? [],
+              current ?? { status: "CANCELLED", priceCzk: 0 },
+            ),
+            selected: active.has(term.id),
+            canReplace: termAcceptsSelection(term, today, isOrganizer),
+          }
+        }),
     }
   }
 
@@ -282,7 +294,8 @@ export class TermStatusRepository {
   async previewTermChange(
     organizationId: string,
     applicationId: string,
-    selectedIds: string[],
+    requestedIds: string[],
+    addOnly: boolean,
   ): Promise<TermChangeImpact | null> {
     const application = await this.prisma.application.findFirst({
       where: { id: applicationId, organizationId },
@@ -294,6 +307,9 @@ export class TermStatusRepository {
       include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
     })
     const active = current.filter((row) => row.status !== "CANCELLED")
+    const selectedIds = addOnly
+      ? [...new Set([...active.map((row) => row.termId), ...requestedIds])]
+      : requestedIds
     const selected = new Set(selectedIds)
     if (active.some((row) => row.status === "ARCHIVED" && !selected.has(row.termId))) {
       throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
@@ -330,14 +346,12 @@ export class TermStatusRepository {
       const genders = confirmed
         .filter((row) => row.termId === term.id)
         .map((row) => row.application.gender)
+      const previous = current.find((row) => row.termId === term.id)
       return {
         termId: term.id,
-        priceCzk: term.priceCzk,
+        priceCzk: previous?.priceCzk ?? term.priceCzk,
         // Payments of a cancelled row come back with it when the organizer reactivates it.
-        paidCzk: (current.find((row) => row.termId === term.id)?.payments ?? []).reduce(
-          (sum, payment) => sum + payment.amountCzk,
-          0,
-        ),
+        paidCzk: (previous?.payments ?? []).reduce((sum, payment) => sum + payment.amountCzk, 0),
         freePlaces: computeAvailablePlaces(term.rooms, genders),
         genderCapacity: hasSharedRooms(term.rooms)
           ? computeTotalBeds(term.rooms)
@@ -368,12 +382,13 @@ export class TermStatusRepository {
     selectedIds: string[],
     actorId: string,
     isOverCapacityConfirmed: boolean,
+    addOnly: boolean,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds,
-      organizer: { actorId, isOverCapacityConfirmed },
+      organizer: { actorId, isOverCapacityConfirmed, addOnly },
     })
   }
 
@@ -449,6 +464,7 @@ export class TermStatusRepository {
     organizer?: {
       actorId: string
       isOverCapacityConfirmed: boolean
+      addOnly?: boolean
       withdrawnIds?: string[]
       /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
       beforeWrite?: () => Promise<void>
@@ -518,7 +534,9 @@ export class TermStatusRepository {
       }
       const keptIds = organizer?.withdrawnIds
         ? active.map((row) => row.termId).filter((id) => !organizer.withdrawnIds?.includes(id))
-        : selectedIds
+        : organizer?.addOnly
+          ? [...new Set([...activeIds, ...selectedIds])]
+          : selectedIds
       const desired = new Set(keptIds)
       const removed = active.filter((row) => !desired.has(row.termId))
       if (removed.some((row) => row.status === "ARCHIVED")) {
@@ -553,6 +571,7 @@ export class TermStatusRepository {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
 
+      const isOrganizerAddition = Boolean(organizer && removed.length === 0)
       const today = todayInPrague(new Date())
       const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
       const replacesStartedTerm =
@@ -681,7 +700,9 @@ export class TermStatusRepository {
           if (cancelledRow) {
             await tx.applicationTerm.update({
               where: { id: cancelledRow.id },
-              data: { status: term.status, priceCzk: term.priceCzk },
+              data: organizer
+                ? { status: term.status }
+                : { status: term.status, priceCzk: term.priceCzk },
             })
             await tx.applicationTermStatusChange.create({
               data: {
@@ -809,10 +830,12 @@ export class TermStatusRepository {
           firstName: application.firstName,
           lastName: application.lastName,
           accessToken: application.accessToken,
-          // D-104: a withdrawal tells only about the terms the participant was withdrawn from.
+          // D-104: additions and withdrawals only cover their affected terms.
           terms: terms
             .filter(
-              (row) => !organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId),
+              (row) =>
+                (!organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId)) &&
+                (!isOrganizerAddition || changedIds.has(row.termId)),
             )
             .map((row) => ({
               name: termLabel(row.term, locale),
@@ -821,6 +844,14 @@ export class TermStatusRepository {
               termNumber: row.term.number,
               status: row.status,
               priceCzk: row.priceCzk,
+              ...(isOrganizerAddition
+                ? {
+                    owedCzk: computeTermOwed(
+                      row,
+                      current.find((previous) => previous.id === row.id)?.payments ?? [],
+                    ),
+                  }
+                : {}),
             })),
         },
       }

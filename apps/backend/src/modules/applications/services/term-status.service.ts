@@ -4,6 +4,7 @@ import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdr
 import {
   ParticipantChangeOptions,
   ParticipantTermChangeResult,
+  ParticipantTermOption,
 } from "@/modules/applications/domain/participant-term-change"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import { rejectStatusChange } from "@/modules/applications/domain/status-transition"
@@ -92,11 +93,12 @@ export class TermStatusService {
   async changeOptionsForOrganizer(
     user: Identity,
     applicationId: string,
-  ): Promise<ParticipantChangeOptions> {
+  ): Promise<(ParticipantTermOption & { canAdd: boolean })[]> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const options = await this.repository.organizerChangeOptions(organizationId, applicationId)
     if (!options) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return options
+    // The repository only offers unselected terms that can still be added.
+    return options.terms.map((term) => ({ ...term, canAdd: !term.selected }))
   }
 
   /** What an organizer's change of terms would do, before it is saved (US-33). */
@@ -104,9 +106,15 @@ export class TermStatusService {
     user: Identity,
     applicationId: string,
     termIds: string[],
+    addOnly: boolean,
   ): Promise<TermChangeImpact> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    const impact = await this.repository.previewTermChange(organizationId, applicationId, termIds)
+    const impact = await this.repository.previewTermChange(
+      organizationId,
+      applicationId,
+      termIds,
+      addOnly,
+    )
     if (!impact) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     return impact
   }
@@ -121,6 +129,7 @@ export class TermStatusService {
     applicationId: string,
     termIds: string[],
     isOverCapacityConfirmed: boolean,
+    addOnly: boolean,
   ): Promise<{ changed: boolean; changedAt: Date; changedByName: string | null }> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const change = await this.repository.changeTermsByOrganizer(
@@ -129,6 +138,7 @@ export class TermStatusService {
       termIds,
       user.id,
       isOverCapacityConfirmed,
+      addOnly,
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     if (change) await this.mailer.sendApplicationChange(change)
