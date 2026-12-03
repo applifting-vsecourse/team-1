@@ -186,6 +186,13 @@ describe("CostsPage", () => {
         },
       ],
       total: { plan: 62_000, paid: 56_000, forecast: 67_000 },
+      result: {
+        ...filled.result,
+        costs: 67_000,
+        paid: 56_000,
+        remaining: 11_000,
+        balance: -67_000,
+      },
     }
     renderPage({ overview: answering(overview) })
     const user = userEvent.setup()
@@ -213,6 +220,7 @@ describe("CostsPage", () => {
     expect(cards.getByText("Total in selection")).toBeInTheDocument()
     expect(cards.getByText("Plan: CZK 50,000 · Paid: CZK 50,000")).toBeInTheDocument()
     expect(cards.queryByText("Bus")).not.toBeInTheDocument()
+    expect(screen.getByText("Paid CZK 56,000 · left to pay CZK 11,000")).toBeInTheDocument()
 
     await choose("Transport")
     expect(table.getByText("Bus bill")).toBeInTheDocument()
@@ -457,6 +465,14 @@ const openDelete = async () => {
 }
 
 describe("CostsPage · changing an item", () => {
+  const withoutBus = {
+    ...filled,
+    itemCount: 1,
+    categories: filled.categories.filter(({ id }) => id !== "transport"),
+    total: { plan: 45_000, paid: 0, forecast: 45_000 },
+    result: { ...filled.result, costs: 45_000, remaining: 45_000, balance: -45_000 },
+  }
+
   it("fills the edit dialog with the item, also before the categories arrive", async () => {
     renderPage({ overview: answering(filled) })
     const { dialog } = await openEdit()
@@ -584,22 +600,8 @@ describe("CostsPage · changing an item", () => {
   it("deletes the item once confirmed and recounts the totals", async () => {
     const success = vi.spyOn(notify, "success")
     let isDeleted = false
-    const rest = {
-      participantCount: 96,
-      itemCount: 1,
-      categories: [filled.categories[0]],
-      total: { plan: 45_000, paid: 0, forecast: 45_000 },
-      result: {
-        collected: 0,
-        costs: 45_000,
-        paid: 0,
-        remaining: 45_000,
-        balance: -45_000,
-        overpayments: 0,
-      },
-    }
     const fetch = renderPage({
-      overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
+      overview: () => Promise.resolve(json(isDeleted ? withoutBus : filled)),
       change: () => {
         isDeleted = true
         return Promise.resolve(new Response(null, { status: 204 }))
@@ -615,6 +617,49 @@ describe("CostsPage · changing an item", () => {
     expect(texts(within(screen.getByRole("table")).getAllByRole("row")).at(-1)).toBe(
       "TotalCZK 45,000CZK 0CZK 45,000",
     )
+  })
+
+  it("keeps all categories selected after deleting and re-adding the last item in a category", async () => {
+    let overview = filled
+    renderPage({
+      overview: () => Promise.resolve(json(overview)),
+      change: () => {
+        overview = withoutBus
+        return Promise.resolve(new Response(null, { status: 204 }))
+      },
+      create: () => {
+        overview = filled
+        return Promise.resolve(json({ id: "bus" }, 201))
+      },
+    })
+    const user = userEvent.setup()
+    const filter = await screen.findByRole("combobox", { name: "Category" })
+    const table = within(screen.getByRole("table"))
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Transport" }))
+    expect(filter).toHaveTextContent("Transport")
+    expect(table.queryByText("Rent")).not.toBeInTheDocument()
+
+    await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    const confirmation = await screen.findByRole("dialog", { name: "Delete item?" })
+    await user.click(within(confirmation).getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => expect(confirmation).not.toBeInTheDocument())
+    expect(filter).toHaveTextContent("All")
+    expect(table.getByText("Rent")).toBeInTheDocument()
+    expect(table.queryByText("Bus")).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole("button", { name: "Add item" }))
+    const form = await screen.findByRole("dialog", { name: "Add item" })
+    const dialog = within(form)
+    await fill({ user, dialog })
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+
+    await waitFor(() => expect(form).not.toBeInTheDocument())
+    expect(table.getByText("Bus")).toBeInTheDocument()
+    expect(filter).toHaveTextContent("All")
+    expect(table.getByText("Rent")).toBeInTheDocument()
   })
 
   it("asks for the same confirmation from the row menu", async () => {
