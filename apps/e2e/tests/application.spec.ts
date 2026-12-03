@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { SUMMER_CAMP_LINK } from "./support/accounts"
+import { withStartedTerm } from "./support/events"
 import { expectFitsViewport } from "./support/layout"
 import { latestMagicLinkToken, requestSignInLink } from "./support/magic-link"
 
@@ -33,6 +34,18 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
 
     await terms.nth(1).check()
     await expect(total).toContainText("9,400")
+  })
+
+  test("applicant can select future terms and does not see a term that already started", async ({
+    page,
+  }) => {
+    const token = SUMMER_CAMP_LINK.split("/").at(-1)!
+    await withStartedTerm(token, "Started today", async () => {
+      await page.goto(SUMMER_CAMP_LINK)
+      const terms = page.getByRole("group", { name: /Choose at least one term/ })
+      await expect(terms.getByRole("checkbox")).toHaveCount(2)
+      await expect(terms.getByRole("checkbox", { name: /Started today/ })).toHaveCount(0)
+    })
   })
 
   test("applicant submits, lands on the confirmation and sees the application after signing in", async ({

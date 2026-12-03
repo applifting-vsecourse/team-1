@@ -8,6 +8,7 @@ import { isOpenForApplications } from "@/modules/applications/domain/public-even
 import { evaluateSubmission, isValidBirthDate } from "@/modules/applications/domain/submission"
 import { hasEndedTerm } from "@/modules/applications/domain/term-ended"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationsRepository,
@@ -193,6 +194,9 @@ export class ApplicationsService {
       }
     }
 
+    const selectedTermIds = new Set(
+      input.participants.flatMap((participant) => participant.termIds),
+    )
     const email = input.email.trim().toLowerCase()
     // One submission per event at a time: the duplicate check and the account
     // creation below are outside the event lock of `saveEvaluated`, so without
@@ -203,7 +207,22 @@ export class ApplicationsService {
       // Before the account is created: a rejected duplicate must leave nothing behind.
       await this.repository.assertNoDuplicate(event.id, input.participants, locale)
 
-      // Own connection, so it runs before the evaluation transaction starts.
+      const today = todayInPrague(new Date())
+      if (
+        event.terms.some(
+          (term) =>
+            selectedTermIds.has(term.id) &&
+            !termAcceptsSelection(
+              { startsOn: new Date(term.startsOn), endsOn: new Date(term.endsOn) },
+              today,
+              false,
+            ),
+        )
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "TERM_STARTED")
+      }
+
+      // Account queries use a separate connection, so resolve them before the evaluation transaction.
       const first = input.participants[0]
       const account = await this.accounts.ensureAccount({
         email: input.email,

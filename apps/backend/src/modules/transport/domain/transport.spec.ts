@@ -1,4 +1,9 @@
-import { departureDay, isDepartureWithinTerm, normalizeInput } from "./transport"
+import {
+  departureDay,
+  isDepartureWithinTerm,
+  normalizeInput,
+  stayChangesForTerm,
+} from "./transport"
 
 describe("departure within the term", () => {
   it("reads the day in Czech time", () => {
@@ -34,5 +39,70 @@ describe("normalizeInput", () => {
       departureAt: null,
       instructions: "Parking",
     })
+  })
+})
+
+describe("stayChangesForTerm (#661)", () => {
+  const endsOn = new Date("2027-07-18")
+  const arrival = new Date("2027-07-13T08:00:00Z")
+  const departure = new Date("2027-07-18T07:00:00Z")
+  const confirmed = {
+    applicationId: "b-confirmed",
+    application: { firstName: "Jan", lastName: "Šimek" },
+    status: "CONFIRMED" as const,
+    lateArrivalAt: arrival,
+    earlyDepartureAt: departure,
+  }
+  const archived = {
+    ...confirmed,
+    applicationId: "archived",
+    status: "ARCHIVED" as const,
+  }
+  const waiting = {
+    ...confirmed,
+    applicationId: "waiting",
+    status: "WAITLISTED" as const,
+  }
+
+  it("includes only confirmed on the Prague last day, as separate arrival and departure", () => {
+    expect(stayChangesForTerm([archived, waiting, confirmed], endsOn, endsOn)).toEqual([
+      { applicationId: "b-confirmed", kind: "ARRIVAL", name: "Jan Šimek", at: arrival },
+      { applicationId: "b-confirmed", kind: "DEPARTURE", name: "Jan Šimek", at: departure },
+    ])
+  })
+
+  it("includes only archived from the following day", () => {
+    const changes = stayChangesForTerm(
+      [confirmed, waiting, archived],
+      endsOn,
+      new Date("2027-07-19"),
+    )
+    expect(changes.map(({ applicationId }) => applicationId)).toEqual(["archived", "archived"])
+  })
+
+  it("orders equal instants by name and application ID and omits rows without times", () => {
+    const changes = stayChangesForTerm(
+      [
+        confirmed,
+        { ...confirmed, applicationId: "a-confirmed", earlyDepartureAt: null },
+        { ...confirmed, applicationId: "after", lateArrivalAt: null },
+        { ...confirmed, applicationId: "none", lateArrivalAt: null, earlyDepartureAt: null },
+        {
+          ...confirmed,
+          applicationId: "z-earlier-name",
+          application: { firstName: "Adam", lastName: "Vítek" },
+          earlyDepartureAt: null,
+        },
+      ],
+      endsOn,
+      endsOn,
+    )
+    expect(changes.map(({ applicationId, kind }) => [applicationId, kind])).toEqual([
+      ["z-earlier-name", "ARRIVAL"],
+      ["a-confirmed", "ARRIVAL"],
+      ["b-confirmed", "ARRIVAL"],
+      ["after", "DEPARTURE"],
+      ["b-confirmed", "DEPARTURE"],
+    ])
   })
 })

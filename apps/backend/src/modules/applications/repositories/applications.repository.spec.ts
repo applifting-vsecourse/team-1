@@ -10,7 +10,9 @@ describe("ApplicationsRepository deferred account creation", () => {
       $queryRaw: jest
         .fn()
         .mockResolvedValueOnce([{ evaluationMode: "AUTOMATIC" }])
-        .mockResolvedValueOnce([{ id: "t1" }]),
+        .mockResolvedValueOnce([
+          { id: "t1", startsOn: new Date("2099-01-01"), endsOn: new Date("2099-01-02") },
+        ]),
       applicationTerm: {
         findMany: jest
           .fn()
@@ -72,7 +74,9 @@ describe("ApplicationsRepository deferred account creation", () => {
     tx.$queryRaw.mockReset()
     tx.$queryRaw
       .mockResolvedValueOnce([{ evaluationMode: "MANUAL" }])
-      .mockResolvedValueOnce([{ id: "t1" }])
+      .mockResolvedValueOnce([
+        { id: "t1", startsOn: new Date("2099-01-01"), endsOn: new Date("2099-01-02") },
+      ])
     const evaluate = jest
       .fn()
       .mockReturnValue([[{ termId: "t1", status: "TO_EVALUATE", priceCzk: 1000 }]])
