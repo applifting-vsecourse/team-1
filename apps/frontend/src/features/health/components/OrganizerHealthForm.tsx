@@ -32,7 +32,7 @@ export function OrganizerHealthForm({
 }: {
   eventId: string
   applicationId: string
-  /** „No restriction“ is already stored: only a note changes anything. */
+  /** „No restriction“ is already stored: the organizer may withdraw it or enter a note. */
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */
   isClosed?: boolean
@@ -41,8 +41,9 @@ export function OrganizerHealthForm({
   const client = useQueryClient()
   const navigate = useNavigate()
   const [note, setNote] = useState("")
-  const [hasNone, setHasNone] = useState(hasConfirmedNone)
+  const [hasNoneOverride, setHasNoneOverride] = useState<boolean>()
   const [hasConsent, setHasConsent] = useState(false)
+  const hasNone = hasNoneOverride ?? hasConfirmedNone
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -61,7 +62,10 @@ export function OrganizerHealthForm({
     },
   })
 
-  const hasContent = hasNone ? !hasConfirmedNone : note.trim() !== ""
+  const hasNote = note.trim() !== ""
+  const isClearingConfirmation = hasConfirmedNone && !hasNone && !hasNote
+  const hasNewEntry = hasNone ? !hasConfirmedNone : hasNote
+  const canSave = !isClosed && (isClearingConfirmation || (hasNewEntry && hasConsent))
   const noteId = "organizer-health-note"
 
   return (
@@ -70,7 +74,7 @@ export function OrganizerHealthForm({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
-          mutation.mutate()
+          if (canSave && !mutation.isPending) mutation.mutate()
         }}
       >
         <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("organizerWriteTitle")}</h3>
@@ -81,7 +85,10 @@ export function OrganizerHealthForm({
           label={t("noRestriction")}
           checked={hasNone}
           disabled={isClosed}
-          onCheckedChange={(isChecked) => setHasNone(isChecked === true)}
+          onCheckedChange={(isChecked) => {
+            const isSelected = isChecked === true
+            setHasNoneOverride(isSelected === hasConfirmedNone ? undefined : isSelected)
+          }}
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor={noteId}>{t("noteLabel")}</Label>
@@ -98,8 +105,8 @@ export function OrganizerHealthForm({
           id="organizer-health-consent"
           label={t("organizerConsent")}
           checked={hasConsent}
-          // The stored „no restriction“ leaves nothing to consent to.
-          disabled={isClosed || (hasConfirmedNone && hasNone)}
+          // Withdrawing the confirmation does not need new consent.
+          disabled={isClosed || (hasConfirmedNone && (hasNone || isClearingConfirmation))}
           onCheckedChange={(isChecked) => setHasConsent(isChecked === true)}
         />
         {mutation.error ? (
@@ -113,7 +120,7 @@ export function OrganizerHealthForm({
           size="lg"
           className="self-start"
           isPending={mutation.isPending}
-          disabled={isClosed || !hasContent || !hasConsent}
+          disabled={!canSave}
         >
           {t("organizerSave")}
         </PendingButton>

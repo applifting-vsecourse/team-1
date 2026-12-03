@@ -465,6 +465,81 @@ describe("organizer writes for the participant (integration)", () => {
       expect((await stored(applicationId)).note).toBe("Astma")
     })
 
+    const withdraw = { note: "", noRestriction: false, consentConfirmed: false }
+
+    it("withdraws the applicant's confirmation once and records the organizer", async () => {
+      const applicationId = await makeApplication([
+        { termId: pastTermId },
+        { termId: futureTermId },
+      ])
+      const confirmed = await call(
+        "PUT",
+        `/participant/applications/${applicationId}/health`,
+        participant,
+        {
+          note: "",
+          noRestriction: true,
+          consent: false,
+        },
+      )
+      expect(confirmed.status).toBe(200)
+      expect((await write(applicationId, foreignOrganizer, withdraw)).status).toBe(403)
+      expect((await stored(applicationId)).noRestriction).toBe(true)
+
+      const cleared = await write(applicationId, organizer, withdraw)
+      expect(cleared.status).toBe(200)
+      expect(await cleared.json()).toMatchObject({
+        note: null,
+        noRestriction: false,
+        consentAt: null,
+      })
+      expect(await stored(applicationId)).toMatchObject({ note: null, noRestriction: false })
+      const repeated = await write(applicationId, organizer, withdraw)
+      expect(repeated.status).toBe(400)
+      expect(await repeated.json()).toMatchObject({ code: "VALIDATION_FAILED" })
+      const actor = await prisma.user.findUniqueOrThrow({
+        where: { email: "organizator@example.com" },
+      })
+      const entries = (await history(applicationId)).filter(({ kind }) => kind === "LOGISTICS")
+      expect(entries).toHaveLength(1)
+      expect(entries[0]).toMatchObject({
+        author: actor.name,
+        field: "health",
+        from: "NO_RESTRICTION",
+        to: "UNSET",
+      })
+    })
+
+    it("does not withdraw a confirmation after the last applicable term ends", async () => {
+      const applicationId = await makeApplication([
+        { termId: pastTermId },
+        { termId: futureTermId },
+      ])
+      await prisma.application.update({
+        where: { id: applicationId },
+        data: { noHealthRestriction: true },
+      })
+      await prisma.applicationTerm.updateMany({
+        where: { applicationId, termId: futureTermId },
+        data: { status: "CANCELLED" },
+      })
+      const denied = await write(applicationId, organizer, withdraw)
+      expect(denied.status).toBe(409)
+      expect(await denied.json()).toMatchObject({ code: "HEALTH_EDIT_CLOSED" })
+      expect((await stored(applicationId)).noRestriction).toBe(true)
+    })
+
+    it("cannot withdraw a stored note even with an old confirmation request", async () => {
+      const applicationId = await makeApplication([{ termId: futureTermId }])
+      const saved = await write(applicationId, organizer, { note: "Astma", consentConfirmed: true })
+      expect(saved.status).toBe(200)
+      const original = await stored(applicationId)
+      const denied = await write(applicationId, organizer, withdraw)
+      expect(denied.status).toBe(409)
+      expect(await denied.json()).toMatchObject({ code: "HEALTH_CHANGE_REQUEST_REQUIRED" })
+      expect(await stored(applicationId)).toEqual(original)
+    })
+
     it("an empty note is not a deletion, and a foreign organization gets 403", async () => {
       const applicationId = await makeApplication([{ termId: futureTermId }])
       expect(

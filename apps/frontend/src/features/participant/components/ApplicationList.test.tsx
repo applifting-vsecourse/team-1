@@ -106,6 +106,37 @@ const renderList = (
 
 const respondWith = (value: unknown) => get.mockReturnValue({ json: () => Promise.resolve(value) })
 
+const reminderHref = (note: HTMLElement) =>
+  within(note).getByRole("link", { name: "Payment details" }).getAttribute("href")
+
+const unpaidApplication = (
+  id: string,
+  startsOn: string,
+  endsOn: string,
+  paymentDeadline: string | null = null,
+): MyApplication => {
+  const template = application()
+  return application({
+    id,
+    terms: [{ ...template.terms[0]!, startsOn, endsOn }],
+    paymentDetails: {
+      ...template.paymentDetails!,
+      terms: [
+        {
+          termId: "t1",
+          termNumber: 1,
+          variableSymbol: "48001",
+          dueCzk: 4500,
+          paidCzk: 2000,
+          owedCzk: 2500,
+          paymentStatus: "PARTIALLY_PAID",
+          paymentDeadline,
+        },
+      ],
+    },
+  })
+}
+
 describe("ApplicationList", () => {
   beforeEach(() => {
     get.mockReset()
@@ -244,6 +275,174 @@ describe("ApplicationList", () => {
     expect(within(row).getByText("Waitlisted")).toBeVisible()
     expect(within(mountain).getByRole("link", { name: /HV-0051/ })).toBeVisible()
     expect(screen.queryByText(/in line|position/i)).not.toBeInTheDocument()
+  })
+
+  it("shows the nearest unpaid term even off the first page and keeps the remaining reminders reachable", async () => {
+    const user = userEvent.setup()
+    const template = application()
+    const reminder = (
+      id: string,
+      eventName: string,
+      startsOn: string,
+      endsOn: string,
+    ): MyApplication =>
+      application({
+        id,
+        eventName,
+        terms: [
+          { ...template.terms[0]!, startsOn, endsOn },
+          // An earlier confirmed, paid term does not make this payment reminder more urgent.
+          {
+            ...template.terms[1]!,
+            startsOn: "2099-01-01",
+            endsOn: "2099-01-02",
+            status: "CONFIRMED",
+          },
+        ],
+        paymentDetails: {
+          ...template.paymentDetails!,
+          terms: [
+            {
+              termId: "t1",
+              termNumber: 1,
+              variableSymbol: "48001",
+              dueCzk: 4500,
+              paidCzk: 2000,
+              owedCzk: 2500,
+              paymentStatus: "PARTIALLY_PAID",
+              paymentDeadline: null,
+            },
+            {
+              termId: "t2",
+              termNumber: 2,
+              variableSymbol: "48002",
+              dueCzk: 4900,
+              paidCzk: 4900,
+              owedCzk: 0,
+              paymentStatus: "PAID",
+              paymentDeadline: null,
+            },
+          ],
+        },
+      })
+    respondWith([
+      reminder("later", "Later event", "2099-05-01", "2099-05-03"),
+      reminder("last", "Last event", "2099-06-01", "2099-06-03"),
+      ...Array.from({ length: 18 }, (_, index) =>
+        application({ id: `paid-${index}`, paymentDetails: null }),
+      ),
+      reminder("next", "Next event", "2099-04-01", "2099-04-03"),
+    ])
+    renderList()
+
+    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/next")
+    expect(screen.queryByRole("heading", { name: "Next event" })).not.toBeInTheDocument()
+    const toggle = screen.getByRole("button", { name: "Show more (2)" })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    toggle.focus()
+    await user.keyboard("{Enter}")
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/next",
+      "/participant/applications/later",
+      "/participant/applications/last",
+    ])
+    expect(
+      screen
+        .getAllByRole("link", { name: "Payment details" })
+        .map((link) => link.getAttribute("data-variant")),
+    ).toEqual(["default", "outline", "outline"])
+    expect(toggle).toHaveAttribute("aria-expanded", "true")
+    expect(toggle).toHaveFocus()
+    await user.keyboard(" ")
+    expect(reminderHref(screen.getByRole("note"))).toBe("/participant/applications/next")
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("puts overdue payments first and orders them by the oldest deadline in Upcoming", async () => {
+    const user = userEvent.setup()
+    respondWith([
+      unpaidApplication("next", "2026-11-29", "2026-11-30", "2026-11-28T11:00:00.000Z"),
+      unpaidApplication("last", "2026-12-10", "2026-12-11", "2026-11-27T10:00:00.000Z"),
+      unpaidApplication("overdue", "2026-12-01", "2026-12-02", "2026-11-28T10:00:00.000Z"),
+    ])
+    renderList()
+
+    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/last")
+    await user.click(screen.getByRole("button", { name: "Show more (2)" }))
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/last",
+      "/participant/applications/overdue",
+      "/participant/applications/next",
+    ])
+  })
+
+  it("puts the oldest overdue deadline first in Past even when another term ended later", async () => {
+    const user = userEvent.setup()
+    respondWith([
+      unpaidApplication("ended-last", "2026-11-24", "2026-11-27", "2026-11-23T10:00:00.000Z"),
+      unpaidApplication("ended-earlier", "2026-11-20", "2026-11-26", "2026-11-19T10:00:00.000Z"),
+    ])
+    renderList()
+
+    await user.click(await screen.findByRole("tab", { name: "Past" }))
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/ended-earlier",
+    )
+    await user.click(screen.getByRole("button", { name: "Show more (1)" }))
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/ended-earlier",
+      "/participant/applications/ended-last",
+    ])
+  })
+
+  it("breaks a tie by the earliest payment deadline and puts an unset deadline last", async () => {
+    const user = userEvent.setup()
+    respondWith([
+      unpaidApplication("no-deadline", "2026-12-10", "2026-12-11"),
+      unpaidApplication("due-later", "2026-12-10", "2026-12-11", "2026-12-02T10:00:00.000Z"),
+      unpaidApplication("due-first", "2026-12-10", "2026-12-11", "2026-12-01T10:00:00.000Z"),
+    ])
+    renderList()
+
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/due-first",
+    )
+    await user.click(screen.getByRole("button", { name: "Show more (2)" }))
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/due-first",
+      "/participant/applications/due-later",
+      "/participant/applications/no-deadline",
+    ])
+  })
+
+  it("prefers a running term to a future one and the most recently ended term in Past", async () => {
+    const user = userEvent.setup()
+    respondWith([
+      unpaidApplication("upcoming", "2026-11-29", "2026-11-30"),
+      unpaidApplication("ended-earlier", "2026-11-20", "2026-11-26"),
+      unpaidApplication("running", "2026-11-25", "2026-11-28"),
+      unpaidApplication("ended-last", "2026-11-19", "2026-11-27"),
+    ])
+    renderList()
+
+    expect(reminderHref(await screen.findByRole("note"))).toBe("/participant/applications/running")
+    await user.click(screen.getByRole("tab", { name: "Past" }))
+    expect(reminderHref(await screen.findByRole("note"))).toBe(
+      "/participant/applications/ended-last",
+    )
+    await user.click(screen.getByRole("button", { name: "Show more (1)" }))
+    expect(screen.getAllByRole("note").map(reminderHref)).toEqual([
+      "/participant/applications/ended-last",
+      "/participant/applications/ended-earlier",
+    ])
+  })
+
+  it("does not show a disclosure for a single payment reminder", async () => {
+    respondWith([application()])
+    renderList()
+
+    expect(await screen.findByRole("note")).toBeVisible()
+    expect(screen.queryByRole("button", { name: /show more/i })).not.toBeInTheDocument()
   })
 
   it("says Paid in the row once nothing is left, and nothing while something is owed", async () => {

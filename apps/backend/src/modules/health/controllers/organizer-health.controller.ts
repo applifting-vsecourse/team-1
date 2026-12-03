@@ -30,7 +30,7 @@ export class OrganizerHealthController {
   @Put()
   @ApiOperation({
     summary:
-      "Write the first health restriction (or confirm none) for the participant after confirming the applicant's consent (#789)",
+      "Write the first health restriction or confirm none with consent (#789), or withdraw a confirmation (#868)",
   })
   @ApiResponse({ status: 200, type: HealthResponseDto })
   @ApiResponse({
@@ -40,7 +40,8 @@ export class OrganizerHealthController {
   @ApiResponse({ status: 403, description: "Application of another organization" })
   @ApiResponse({
     status: 409,
-    description: "HEALTH_CHANGE_REQUEST_REQUIRED: a note is stored, changes go through a request",
+    description:
+      "HEALTH_CHANGE_REQUEST_REQUIRED for a stored note, or HEALTH_EDIT_CLOSED after the last term",
   })
   async save(
     @User() user: Identity,
