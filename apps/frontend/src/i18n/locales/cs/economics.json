@@ -119,11 +119,24 @@
     "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
     "title": "Výsledek akce"
   },
+  "scenarios": {
+    "capacity": "Kapacita {{total}}",
+    "count": "Počet účastníků",
+    "difference": "Rozdíl proti očekávání",
+    "expectation": "Očekávání: {{participants}} × {{price}}",
+    "never": "Nezaplatí se",
+    "neverDetail": "Při žádném počtu",
+    "price": "Cena za účastníka",
+    "reset": "Obnovit očekávání",
+    "result": "Výsledek scénáře",
+    "title": "Vyzkoušejte jiný počet a cenu"
+  },
   "title": "Náklady",
   "total": "Celkem",
   "views": {
     "costs": "Náklady",
     "label": "Pohledy ekonomiky",
-    "result": "Výsledek"
+    "result": "Výsledek",
+    "scenarios": "Co kdyby"
   }
 }

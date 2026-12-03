@@ -38,6 +38,7 @@ function renderPage(data?: CostOverview) {
       <EventResultPage
         eventId="e1"
         onShowCosts={onShowCosts}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )

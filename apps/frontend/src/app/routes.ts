@@ -34,6 +34,7 @@ export const ROUTES = {
     eventPayments: "/organizer/events/$eventId/payments",
     eventEconomics: "/organizer/events/$eventId/economics",
     eventCosts: "/organizer/events/$eventId/economics/costs",
+    eventScenarios: "/organizer/events/$eventId/economics/scenarios",
     eventMeals: "/organizer/events/$eventId/meals",
     eventMealOptions: "/organizer/events/$eventId/meals/options",
     eventOverpayments: "/organizer/events/$eventId/payments/overpayments",

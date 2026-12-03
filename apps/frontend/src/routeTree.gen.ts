@@ -55,6 +55,7 @@ import { Route as OrganizerAppEventsEventIdApplicationsApplicationIdRouteImport 
 import { Route as OrganizerAppEventsEventIdApplicationsNewRouteImport } from './routes/organizer/_app/events/$eventId/applications_.new'
 import { Route as OrganizerAppEventsEventIdEconomicsIndexRouteImport } from './routes/organizer/_app/events/$eventId/economics/index'
 import { Route as OrganizerAppEventsEventIdEconomicsCostsRouteImport } from './routes/organizer/_app/events/$eventId/economics/costs'
+import { Route as OrganizerAppEventsEventIdEconomicsScenariosRouteImport } from './routes/organizer/_app/events/$eventId/economics/scenarios'
 import { Route as OrganizerAppEventsEventIdMealsOptionsRouteImport } from './routes/organizer/_app/events/$eventId/meals_.options'
 import { Route as OrganizerAppEventsEventIdPaymentsCancellationRouteImport } from './routes/organizer/_app/events/$eventId/payments_.cancellation'
 import { Route as OrganizerAppEventsEventIdPaymentsImportRouteImport } from './routes/organizer/_app/events/$eventId/payments_.import'
@@ -319,6 +320,12 @@ const OrganizerAppEventsEventIdEconomicsCostsRoute =
     path: '/economics/costs',
     getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
   } as any)
+const OrganizerAppEventsEventIdEconomicsScenariosRoute =
+  OrganizerAppEventsEventIdEconomicsScenariosRouteImport.update({
+    id: '/economics/scenarios',
+    path: '/economics/scenarios',
+    getParentRoute: () => OrganizerAppEventsEventIdRouteRoute,
+  } as any)
 const OrganizerAppEventsEventIdMealsOptionsRoute =
   OrganizerAppEventsEventIdMealsOptionsRouteImport.update({
     id: '/meals_/options',
@@ -418,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/organizer/events/$eventId/applications/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/events/$eventId/applications/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/events/$eventId/meals/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/events/$eventId/payments/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
   '/organizer/events/$eventId/payments/import': typeof OrganizerAppEventsEventIdPaymentsImportRoute
@@ -471,6 +479,7 @@ export interface FileRoutesByTo {
   '/organizer/events/$eventId/applications/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/events/$eventId/applications/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/events/$eventId/meals/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/events/$eventId/payments/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
   '/organizer/events/$eventId/payments/import': typeof OrganizerAppEventsEventIdPaymentsImportRoute
@@ -528,6 +537,7 @@ export interface FileRoutesById {
   '/organizer/_app/events/$eventId/applications_/$applicationId': typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   '/organizer/_app/events/$eventId/applications_/new': typeof OrganizerAppEventsEventIdApplicationsNewRoute
   '/organizer/_app/events/$eventId/economics/costs': typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  '/organizer/_app/events/$eventId/economics/scenarios': typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   '/organizer/_app/events/$eventId/meals_/options': typeof OrganizerAppEventsEventIdMealsOptionsRoute
   '/organizer/_app/events/$eventId/payments_/cancellation': typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
   '/organizer/_app/events/$eventId/payments_/import': typeof OrganizerAppEventsEventIdPaymentsImportRoute
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId'
     | '/organizer/events/$eventId/applications/new'
     | '/organizer/events/$eventId/economics/costs'
+    | '/organizer/events/$eventId/economics/scenarios'
     | '/organizer/events/$eventId/meals/options'
     | '/organizer/events/$eventId/payments/cancellation'
     | '/organizer/events/$eventId/payments/import'
@@ -639,6 +650,7 @@ export interface FileRouteTypes {
     | '/organizer/events/$eventId/applications/$applicationId'
     | '/organizer/events/$eventId/applications/new'
     | '/organizer/events/$eventId/economics/costs'
+    | '/organizer/events/$eventId/economics/scenarios'
     | '/organizer/events/$eventId/meals/options'
     | '/organizer/events/$eventId/payments/cancellation'
     | '/organizer/events/$eventId/payments/import'
@@ -695,6 +707,7 @@ export interface FileRouteTypes {
     | '/organizer/_app/events/$eventId/applications_/$applicationId'
     | '/organizer/_app/events/$eventId/applications_/new'
     | '/organizer/_app/events/$eventId/economics/costs'
+    | '/organizer/_app/events/$eventId/economics/scenarios'
     | '/organizer/_app/events/$eventId/meals_/options'
     | '/organizer/_app/events/$eventId/payments_/cancellation'
     | '/organizer/_app/events/$eventId/payments_/import'
@@ -1048,6 +1061,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppEventsEventIdEconomicsCostsRouteImport
       parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
     }
+    '/organizer/_app/events/$eventId/economics/scenarios': {
+      id: '/organizer/_app/events/$eventId/economics/scenarios'
+      path: '/economics/scenarios'
+      fullPath: '/organizer/events/$eventId/economics/scenarios'
+      preLoaderRoute: typeof OrganizerAppEventsEventIdEconomicsScenariosRouteImport
+      parentRoute: typeof OrganizerAppEventsEventIdRouteRoute
+    }
     '/organizer/_app/events/$eventId/meals_/options': {
       id: '/organizer/_app/events/$eventId/meals_/options'
       path: '/meals/options'
@@ -1123,6 +1143,7 @@ interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdApplicationsApplicationIdRoute: typeof OrganizerAppEventsEventIdApplicationsApplicationIdRoute
   OrganizerAppEventsEventIdApplicationsNewRoute: typeof OrganizerAppEventsEventIdApplicationsNewRoute
   OrganizerAppEventsEventIdEconomicsCostsRoute: typeof OrganizerAppEventsEventIdEconomicsCostsRoute
+  OrganizerAppEventsEventIdEconomicsScenariosRoute: typeof OrganizerAppEventsEventIdEconomicsScenariosRoute
   OrganizerAppEventsEventIdMealsOptionsRoute: typeof OrganizerAppEventsEventIdMealsOptionsRoute
   OrganizerAppEventsEventIdPaymentsCancellationRoute: typeof OrganizerAppEventsEventIdPaymentsCancellationRoute
   OrganizerAppEventsEventIdPaymentsImportRoute: typeof OrganizerAppEventsEventIdPaymentsImportRoute
@@ -1161,6 +1182,8 @@ const OrganizerAppEventsEventIdRouteRouteChildren: OrganizerAppEventsEventIdRout
       OrganizerAppEventsEventIdApplicationsNewRoute,
     OrganizerAppEventsEventIdEconomicsCostsRoute:
       OrganizerAppEventsEventIdEconomicsCostsRoute,
+    OrganizerAppEventsEventIdEconomicsScenariosRoute:
+      OrganizerAppEventsEventIdEconomicsScenariosRoute,
     OrganizerAppEventsEventIdMealsOptionsRoute:
       OrganizerAppEventsEventIdMealsOptionsRoute,
     OrganizerAppEventsEventIdPaymentsCancellationRoute:
