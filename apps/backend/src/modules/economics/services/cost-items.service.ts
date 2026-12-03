@@ -7,6 +7,7 @@ import {
 } from "@/modules/economics/domain/cost-item"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
+import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -17,17 +18,19 @@ export class CostItemsService {
   constructor(
     private readonly items: CostItemsRepository,
     private readonly categories: CostCategoriesRepository,
+    private readonly expenses: ExpensesRepository,
     private readonly access: OrganizationAccessService,
   ) {}
 
   async overview(user: Identity, eventId: string): Promise<CostOverview> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, participantCount] = await Promise.all([
+    const [categories, items, participantCount, expenses] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
       this.items.countParticipations(eventId, organizationId),
+      this.expenses.findByEvent(eventId, organizationId),
     ])
-    return costOverview(categories, items, participantCount)
+    return costOverview(categories, items, participantCount, expenses)
   }
 
   async create(
@@ -62,7 +65,10 @@ export class CostItemsService {
 
   async delete(user: Identity, eventId: string, id: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    if (!(await this.items.delete(id, eventId, organizationId))) throw this.forbidden()
+    const result = await this.items.delete(id, eventId, organizationId)
+    if (result === "MISSING") throw this.forbidden()
+    if (result === "HAS_EXPENSES")
+      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
   }
 
   /** The rules a new and a changed item share. */

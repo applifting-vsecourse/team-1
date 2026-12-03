@@ -1,4 +1,6 @@
 import { isOpenForApplications, PublicEvent } from "@/modules/applications/domain/public-event"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { PublicEventsRepository } from "@/modules/applications/repositories/public-events.repository"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -20,6 +22,15 @@ export class PublicEventsService {
     ) {
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     }
-    return found.event
+    const today = todayInPrague(new Date())
+    const terms = found.event.terms.filter((term) =>
+      termAcceptsSelection(
+        { startsOn: new Date(term.startsOn), endsOn: new Date(term.endsOn) },
+        today,
+        false,
+      ),
+    )
+    if (!terms.length) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    return { ...found.event, terms }
   }
 }

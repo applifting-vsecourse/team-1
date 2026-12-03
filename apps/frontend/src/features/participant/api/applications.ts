@@ -167,6 +167,7 @@ const changeOptionsSchema = z.object({
       owedAfterCancellationCzk: z.number().int(),
       overpaymentAfterCancellationCzk: z.number().int(),
       selected: z.boolean(),
+      canReplace: z.boolean(),
     }),
   ),
 })
