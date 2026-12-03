@@ -7,7 +7,6 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { currentLanguage } from "@/i18n"
@@ -21,6 +20,8 @@ import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
 import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
+import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
 import { returnFocus } from "@/features/economics/lib/focus"
 
@@ -40,12 +41,14 @@ const openers = (dialog: OpenDialog): string[] => {
   return [`[${control}="${dialog.expense.id}"]`, record, item]
 }
 
-/**
- * Economics → Costs: the planned cost items of an event by category. V1 and S1 add their views
- * next to „Costs“.
- */
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
-export function CostsPage({ eventId }: { eventId: string }) {
+export function CostsPage({
+  eventId,
+  onShowResult,
+}: {
+  eventId: string
+  onShowResult: () => void
+}) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
@@ -81,12 +84,10 @@ export function CostsPage({ eventId }: { eventId: string }) {
         title={t("title")}
       />
       <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <ViewToggleGroup
-          value="costs"
-          aria-label={t("views.label")}
-        >
-          <ViewToggleGroupItem value="costs">{t("views.costs")}</ViewToggleGroupItem>
-        </ViewToggleGroup>
+        <EconomicsViews
+          view="costs"
+          onChange={onShowResult}
+        />
         {isEmpty || hasFailed ? null : (
           <Button
             data-cost-add
@@ -98,6 +99,7 @@ export function CostsPage({ eventId }: { eventId: string }) {
           </Button>
         )}
       </div>
+      {overview ? <EventResultSummary result={overview.result} /> : null}
       {/* Also above an overview that could not be reloaded: what it shows may be out of date. */}
       {query.isError ? (
         <div className="flex flex-col items-start gap-3">

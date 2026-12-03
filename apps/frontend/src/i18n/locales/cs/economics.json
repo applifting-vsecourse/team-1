@@ -106,10 +106,22 @@
     "title": "Účtenka · {{name}}",
     "tooLarge": "Fotka je příliš velká. Vyberte fotku do 5 MB."
   },
+  "result": {
+    "collected": "Vybráno",
+    "costs": "Náklady akce",
+    "emptyMessage": "Zapište náklady akce a uvidíte, jak akce vychází.",
+    "emptyTitle": "Zatím žádné náklady",
+    "loadFailed": "Výsledek se nepodařilo načíst.",
+    "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
+    "showCosts": "Přejít na Náklady",
+    "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
+    "title": "Výsledek akce"
+  },
   "title": "Náklady",
   "total": "Celkem",
   "views": {
     "costs": "Náklady",
-    "label": "Pohledy ekonomiky"
+    "label": "Pohledy ekonomiky",
+    "result": "Výsledek"
   }
 }

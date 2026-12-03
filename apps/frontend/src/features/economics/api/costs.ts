@@ -34,6 +34,7 @@ const itemSchema = z.object({
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),
+  hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
   /** Only categories with an item, in their order. */
@@ -45,6 +46,14 @@ const overviewSchema = z.object({
       items: z.array(itemSchema),
     }),
   ),
+  result: z.object({
+    collected: z.number().int(),
+    costs: z.number().int(),
+    paid: z.number().int(),
+    remaining: z.number().int(),
+    balance: z.number().int(),
+    overpayments: z.number().int(),
+  }),
   total: z.object({
     plan: z.number().int(),
     paid: z.number().int(),
