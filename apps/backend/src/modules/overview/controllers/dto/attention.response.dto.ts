@@ -7,13 +7,23 @@ class AttentionDebtDto {
   @ApiProperty() totalDebtCzk!: number
 }
 
+class EmailDeliveryIssueCountsDto {
+  @ApiProperty() failed!: number
+  @ApiProperty() uncertain!: number
+}
+
 export class AttentionResponseDto {
   @ApiProperty() toEvaluateCount!: number
   @ApiProperty() substituteCount!: number
   @ApiProperty({ type: AttentionDebtDto }) debt!: AttentionDebtDto
   @ApiProperty() changeRequestCount!: number
 
-  static fromDomain(data: Attention): AttentionResponseDto {
+  @ApiProperty({ type: EmailDeliveryIssueCountsDto })
+  emailDeliveryIssues!: EmailDeliveryIssueCountsDto
+
+  static fromDomain(
+    data: Attention & { emailDeliveryIssues: EmailDeliveryIssueCountsDto },
+  ): AttentionResponseDto {
     return { ...data }
   }
 }
