@@ -47,6 +47,8 @@ describe("break-even", () => {
   it("says null when the price never pays the event", () => {
     expect(breakEvenCount(summer, 1500)).toBeNull()
     expect(breakEvenCount(costs(["FIXED", 100, 100]), 0)).toBeNull()
+    // No fixed costs: nothing is lost with nobody, but every participant adds to the loss.
+    expect(breakEvenCount(costs(["PER_PARTICIPANT", 200, 0]), 100)).toBeNull()
   })
 
   it("is 0 without costs", () => {

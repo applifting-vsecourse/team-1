@@ -24,11 +24,13 @@ const COUNT_LIMIT = 2 ** 40
 /** The smallest count with count × price ≥ costs at that count; null when there is none. */
 export function breakEvenCount(costs: Costs, price: number): number | null {
   const pays = (count: number) => count * price >= costsAt(costs, count)
-  if (pays(0)) return 0
-  // Costs grow by at most the unit prices per participant. A lower price never catches up; with
-  // any other, an event that pays at some count pays at every higher one, so halving finds it.
+  // Costs grow by at most the unit prices per participant. A lower price never catches up, even
+  // when nothing would be lost with no participant at all; with any other, an event that pays at
+  // some count pays at every higher one, so halving finds the first.
   const unitPrices = perParticipant(costs).reduce((total, item) => total + item.amount, 0)
-  if (price < unitPrices || !pays(COUNT_LIMIT)) return null
+  if (price < unitPrices) return null
+  if (pays(0)) return 0
+  if (!pays(COUNT_LIMIT)) return null
   let [low, high] = [0, COUNT_LIMIT]
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2)
