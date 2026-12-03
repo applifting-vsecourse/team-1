@@ -15,6 +15,7 @@ import { costOverviewQueryOptions } from "@/features/economics/api/costs"
 import { BreakEvenCard } from "@/features/economics/components/BreakEvenCard"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
+import { ParticipantCostCard } from "@/features/economics/components/ParticipantCostCard"
 
 // Figma (Design system v2): Výsledek akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-147699
 export function EventResultPage({
@@ -75,6 +76,7 @@ export function EventResultPage({
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               <BreakEvenCard overview={query.data} />
+              <ParticipantCostCard overview={query.data} />
             </div>
           )}
         </>
