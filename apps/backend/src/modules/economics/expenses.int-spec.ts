@@ -279,17 +279,35 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("DELETE", `${expenses()}/${id}`, olga)).status).toBe(403)
   })
 
-  it("keeps an item with expenses; without them it can be deleted", async () => {
-    const { id } = await record({ amount: 1 })
+  it("deletes an item together with its expenses and recounts the totals (D-285)", async () => {
+    await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+    const other = await record({ amount: 700 }, bus)
+    expect((await overview()).total).toMatchObject({ paid: 90_700 })
 
-    const refused = await send("DELETE", `${items()}/${venue}`, olga)
-    expect(refused.status).toBe(409)
-    expect(await code(refused)).toBe("COST_ITEM_HAS_EXPENSES")
-    expect(await prisma.costItem.count()).toBe(2)
-    expect(await prisma.expense.count()).toBe(1)
-
-    await send("DELETE", `${expenses()}/${id}`, olga)
     expect((await send("DELETE", `${items()}/${venue}`, olga)).status).toBe(204)
+
+    expect(await prisma.costItem.count({ where: { id: venue } })).toBe(0)
+    expect(await prisma.expense.count({ where: { costItemId: venue } })).toBe(0)
+    expect(await listed(bus)).toMatchObject({ paid: 700, expenses: [{ id: other.id }] })
+    expect((await overview()).total).toEqual({ plan: 5_000, paid: 700, forecast: 5_000 })
+  })
+
+  it("deletes an item without expenses as before", async () => {
+    expect((await send("DELETE", `${items()}/${bus}`, olga)).status).toBe(204)
+    expect(await prisma.costItem.count()).toBe(1)
+  })
+
+  it("keeps an item with expenses of another organization or event untouched", async () => {
+    const { id } = await record({ amount: 100 })
+
+    expect((await send("DELETE", `${items()}/${venue}`, ondrej)).status).toBe(403)
+    expect((await send("DELETE", `${items(foreignEventId)}/${venue}`, olga)).status).toBe(403)
+    expect((await send("DELETE", `${items()}/${venue}`)).status).toBe(401)
+
+    expect(await prisma.costItem.count()).toBe(2)
+    expect(await listed()).toMatchObject({ expenses: [{ id, amount: 100 }] })
   })
 
   it("answers 403 for an expense of another item or event and changes nothing", async () => {

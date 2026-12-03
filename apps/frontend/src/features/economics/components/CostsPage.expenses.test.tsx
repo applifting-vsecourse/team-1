@@ -427,31 +427,61 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
     return { user, dialog: within(await screen.findByRole("dialog", { name: "Delete item?" })) }
   }
-  const blocked =
-    "The item can't be deleted because it has recorded expenses. Delete them first, or close the item."
-
-  it("only says why an item with expenses cannot be deleted", async () => {
-    const writes = renderPage(overview(deposit))
+  it("says how many expenses are deleted with the item and for how much; „Cancel“ deletes nothing", async () => {
+    const writes = renderPage(overview(deposit, unnamed))
     const { user, dialog } = await openItemDelete()
 
-    expect(dialog.getByRole("alert")).toHaveTextContent(blocked)
-    expect(footerButtonNames()).toEqual(["Close"])
-    await user.click(
-      within(screen.getByRole("dialog").querySelector("[data-slot=dialog-footer]")!).getByRole(
-        "button",
+    expect(
+      dialog.getByText(
+        /^Its expenses will be deleted too: 2 \(total CZK\s96,000\)\. This can't be undone\.$/,
       ),
-    )
+    ).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete with expenses"])
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(writes).toEqual([])
   })
 
-  it("says the same when the expense was recorded since the list was loaded", async () => {
-    renderPage(overview(), () => Promise.resolve(json({ code: "COST_ITEM_HAS_EXPENSES" }, 409)))
+  it("deletes the item with its expenses once confirmed", async () => {
+    const success = vi.spyOn(notify, "success")
+    const writes = renderPage(overview(deposit, unnamed))
     const { user, dialog } = await openItemDelete()
-    await user.click(dialog.getByRole("button", { name: "Delete" }))
+    await user.click(dialog.getByRole("button", { name: "Delete with expenses" }))
 
-    expect(await dialog.findByText(blocked)).toBeInTheDocument()
-    expect(footerButtonNames()).toEqual(["Close"])
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(writes).toEqual([["DELETE", "cost-items/rent", undefined]])
+    expect(success).toHaveBeenCalledWith("Item deleted")
+  })
+
+  it("keeps the dialog of an item without expenses as it was", async () => {
+    renderPage(overview())
+    const { dialog } = await openItemDelete()
+
+    expect(
+      dialog.getByText("The item Venue rental will be permanently deleted."),
+    ).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete"])
+  })
+
+  it("says why a closed item cannot be deleted", async () => {
+    renderPage(overview(deposit), () => Promise.resolve(json({ code: "COST_ITEM_CLOSED" }, 409)))
+    const { user, dialog } = await openItemDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete with expenses" }))
+
+    expect(await dialog.findByText(/Reopen it first/)).toBeInTheDocument()
+  })
+
+  it("fits the delete dialog on a 360 px phone", async () => {
+    window.innerWidth = 360
+    renderPage(overview(deposit, unnamed))
+    const user = userEvent.setup()
+    const cards = within(await screen.findByRole("group", { name: "Costs" }))
+    await user.click(cards.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete item?" }))
+    expect(dialog.getByText(/^Its expenses will be deleted too: 2/)).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete with expenses"])
   })
 
   it("lists the expenses on the card of a 360 px phone and records from its menu", async () => {

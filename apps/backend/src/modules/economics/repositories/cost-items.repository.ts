@@ -112,23 +112,25 @@ export class CostItemsRepository {
   }
 
   /**
-   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed,
-   * "HAS_EXPENSES" when expenses are recorded on it. A new expense takes the same lock, so none
-   * can arrive in between.
+   * Deletes the item together with its expenses (D-285), in one transaction.
+   *
+   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
+   * be reopened first). A new expense takes the same lock, so none can arrive in between.
    */
   delete(
     id: string,
     eventId: string,
     organizationId: string,
-  ): Promise<"DELETED" | "MISSING" | "CLOSED" | "HAS_EXPENSES"> {
+  ): Promise<"DELETED" | "MISSING" | "CLOSED"> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const item = await tx.costItem.findFirst({
         where: { id, eventId, organizationId },
-        select: { closedAt: true, _count: { select: { expenses: true } } },
+        select: { closedAt: true },
       })
       if (!item) return "MISSING"
       if (item.closedAt) return "CLOSED"
-      if (item._count.expenses > 0) return "HAS_EXPENSES"
+      // The foreign key is NoAction, so the expenses go first.
+      await tx.expense.deleteMany({ where: { costItemId: id, eventId, organizationId } })
       await tx.costItem.deleteMany({ where: { id, eventId, organizationId } })
       return "DELETED"
     })

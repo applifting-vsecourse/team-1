@@ -36,10 +36,11 @@
     "value": "Zaplaceno z plánu: {{paid}} / {{plan}}"
   },
   "delete": {
-    "close": "Zavřít",
     "confirm": "Smazat",
+    "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
+    "descriptionWithExpenses": "Smažou se i její výdaje: {{expenseCount}} (celkem {{total}}). Nejde to vrátit.",
     "title": "Smazat položku?"
   },
   "dialog": {

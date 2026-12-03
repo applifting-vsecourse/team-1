@@ -92,8 +92,6 @@ export class CostItemsService {
     const result = await this.items.delete(id, eventId, organizationId)
     if (result === "MISSING") throw this.forbidden()
     if (result === "CLOSED") throw this.closed()
-    if (result === "HAS_EXPENSES")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
   }
 
   /** The rules a new and a changed item share. */
