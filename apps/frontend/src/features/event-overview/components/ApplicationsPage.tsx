@@ -68,7 +68,7 @@ import type { ApplicationsSearch } from "@/features/event-overview/lib/applicati
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
 // Figma (Design system): US-38 badge in the row, empty filter · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109569 (mobile: 25587-109801); empty 25587-110253 (mobile: 25587-110406)
-// Figma: #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
+// Figma (Design system v2): #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
 export function ApplicationsPage({
   eventId,
   eventName,
@@ -121,7 +121,7 @@ export function ApplicationsPage({
       const termId = printTerm.id
       const title = t("printChecklist.title")
       const applications = await client.fetchQuery({
-        ...applicationsQueryOptions(eventId, { term: termId }),
+        ...applicationsQueryOptions(eventId, { term: termId, status: "PARTICIPATING" }),
         staleTime: 0,
       })
       return {
@@ -130,14 +130,7 @@ export function ApplicationsPage({
         context: termLine(printTerm),
         detailHeading: t("printChecklist.birthDate"),
         footer: `${eventName} · ${title}`,
-        rows: applications
-          .filter((application) =>
-            application.terms.some(
-              (term) =>
-                term.id === termId && (term.status === "CONFIRMED" || term.status === "ARCHIVED"),
-            ),
-          )
-          .map(({ id, firstName, lastName, birthDate }) => ({
+        rows: applications.map(({ id, firstName, lastName, birthDate }) => ({
             id,
             name: `${firstName} ${lastName}`,
             detail: formatDate(birthDate),

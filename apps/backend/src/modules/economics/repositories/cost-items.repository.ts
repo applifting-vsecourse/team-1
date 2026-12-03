@@ -1,10 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
-import {
-  CostItem,
-  CostItemInput,
-  COUNTED_PARTICIPATION_STATUSES,
-} from "@/modules/economics/domain/cost-item"
+import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
+import { CostItem, CostItemInput } from "@/modules/economics/domain/cost-item"
 import { Injectable } from "@nestjs/common"
 
 const select = {

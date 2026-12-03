@@ -154,17 +154,8 @@ describe("ApplicationsPage", () => {
       individualAccommodation: true,
       terms: [{ ...application.terms[0], status: index === 0 ? "ARCHIVED" : "CONFIRMED" }],
     }))
-    const cancelled = {
-      ...application,
-      id: "cancelled",
-      firstName: "Cancelled applicant",
-      terms: [
-        { ...application.terms[0], status: "CANCELLED" },
-        { ...application.terms[1], status: "CONFIRMED" },
-      ],
-    }
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-    setup([...rows, cancelled], false, undefined, null, { term: "t1", q: "Participant", page: 2 })
+    setup(rows, false, undefined, null, { term: "t1", q: "Participant", page: 2 })
 
     const button = await screen.findByRole("button", { name: "Print" })
     await waitFor(() => expect(button).toBeEnabled())
@@ -179,10 +170,10 @@ describe("ApplicationsPage", () => {
     expect(area).toHaveTextContent("Participant 22 Test")
     expect(area).toHaveTextContent(formatDate(application.birthDate))
     expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(22)
-    expect(area).not.toHaveTextContent(/Cancelled applicant|jana@example.com|individual/i)
+    expect(area).not.toHaveTextContent(/jana@example.com|individual/i)
     expect(get).toHaveBeenCalledWith(
       "organizer/events/e1/applications",
-      expect.objectContaining({ searchParams: new URLSearchParams("termId=t1") }),
+      expect.objectContaining({ searchParams: new URLSearchParams("termId=t1&status=PARTICIPATING") }),
     )
     fireEvent(window, new Event("afterprint"))
     expect(document.querySelector("[data-print-area]")).toBeNull()

@@ -5,9 +5,6 @@ import { ErrorCode } from "@/shared/errors/error-code"
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 
-/** An application in a term counts as a participation in these statuses, in every term (D-215). */
-export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
-
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
 export const MAX_COST_NAME_LENGTH = 200

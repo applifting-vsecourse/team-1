@@ -12,8 +12,8 @@ export type Checklist = {
   rows: { id: string; name: string; detail: string | null }[]
 }
 
-// Figma: #55 Tisk A4 · seznam účastníků termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125379
-// Figma: #55 Tisk A4 · seznam pro spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125495
+// Figma (Design system v2): #55 Tisk A4 · seznam účastníků termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125379
+// Figma (Design system v2): #55 Tisk A4 · seznam pro spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125495
 export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
   const { t } = useTranslation("common")
   if (!checklist) return null

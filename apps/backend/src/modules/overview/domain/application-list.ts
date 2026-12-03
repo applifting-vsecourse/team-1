@@ -1,5 +1,5 @@
 import { RoomCapacity } from "@/modules/applications/domain/capacity"
-import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import { ApplicationTermStatus, COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import {
   computeApplicationDue,
@@ -24,7 +24,7 @@ import { Gender } from "@/shared/domain/gender"
 export type ApplicationFilters = {
   q?: string
   termId?: string
-  status?: ApplicationTermStatus
+  status?: ApplicationTermStatus | "PARTICIPATING"
   gender?: Gender
   payment?: FilterablePaymentStatus
   /** `FREE_BED`: waitlisted in a term with a free bed for them (US-51, US-104, US-31). */
@@ -186,7 +186,10 @@ export function applicationList(
           row.terms.some(
             (term) =>
               (!filters.termId || term.id === filters.termId) &&
-              (!filters.status || term.status === filters.status),
+              (!filters.status ||
+                (filters.status === "PARTICIPATING"
+                  ? COUNTED_PARTICIPATION_STATUSES.includes(term.status)
+                  : term.status === filters.status)),
           )),
     )
     .map((row) => {

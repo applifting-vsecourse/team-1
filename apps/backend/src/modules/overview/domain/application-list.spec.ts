@@ -84,6 +84,15 @@ describe("application list filters", () => {
     })
     expect(applicationList([row], { gender: "MALE" })).toEqual([])
   })
+  it("lists confirmed and archived participants of the selected term", () => {
+    const filters = { termId: "t1", status: "PARTICIPATING" } as const
+    for (const status of ["CONFIRMED", "ARCHIVED", "TO_EVALUATE", "WAITLISTED", "CANCELLED"] as const) {
+      const terms = [{ ...row.terms[0], status }, { ...row.terms[1], status: "CONFIRMED" as const }]
+      expect(applicationList([{ ...row, terms }], filters)).toHaveLength(
+        status === "CONFIRMED" || status === "ARCHIVED" ? 1 : 0,
+      )
+    }
+  })
   it("filters by each payment status using the whole balance including refunds", () => {
     const paidWith = (payments: { amountCzk: number }[]): ListedApplication => ({
       ...row,

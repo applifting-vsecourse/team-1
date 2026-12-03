@@ -49,7 +49,7 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Transport of an event, term by term: the ways to get there with their participants. Pick a term,
 // a card per way, add / edit in a dialog, delete after a warning.
 // Figma v2: US-65 Přehled dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-63432 (360 px: node-id=21206-63636)
-// Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
+// Figma (Design system v2): #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({ eventId }: { eventId: string }) {
   const { t } = useTranslation("transport")

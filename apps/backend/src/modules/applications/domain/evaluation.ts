@@ -9,6 +9,9 @@ import { Gender, GenderCounts } from "@/shared/domain/gender"
 export type ApplicationTermStatus =
   "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ARCHIVED"
 
+/** An application in a term counts as a participation in these statuses, in every term (D-215). */
+export const COUNTED_PARTICIPATION_STATUSES: readonly ApplicationTermStatus[] = ["CONFIRMED", "ARCHIVED"]
+
 /**
  * Who can sleep in a room (US-35): a confirmed application in the term, or one still waiting for
  * the manual evaluation (the assignment confirms nothing). Waitlisted and cancelled ones cannot.
