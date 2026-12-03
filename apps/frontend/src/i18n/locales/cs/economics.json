@@ -121,6 +121,12 @@
   },
   "scenarios": {
     "capacity": "Kapacita: {{total}}",
+    "chart": {
+      "costs": "Náklady",
+      "revenue": "Příjmy",
+      "summary": "Účastníci: {{participants}}: příjmy {{revenue}}, náklady {{costs}}.",
+      "title": "Kdy se akce zaplatí"
+    },
     "count": "Počet účastníků",
     "difference": "Rozdíl proti očekávání",
     "expectation": "Očekávání: {{participants}} × {{price}}",

@@ -121,6 +121,12 @@
   },
   "scenarios": {
     "capacity": "Capacity: {{total}}",
+    "chart": {
+      "costs": "Costs",
+      "revenue": "Revenue",
+      "summary": "Participants: {{participants}}: revenue {{revenue}}, costs {{costs}}.",
+      "title": "When the event pays off"
+    },
     "count": "Participants",
     "difference": "Difference from expectation",
     "expectation": "Expectation: {{participants}} × {{price}}",

@@ -82,6 +82,35 @@ describe("ScenariosPage", () => {
     expect(price().getAttribute("value")?.replace(/\D/g, "")).toBe("5300")
   })
 
+  it("draws the chart and moves it with the values", () => {
+    renderPage(summerCamp)
+    const marker = (name: string) => document.querySelector(`[data-marker="${name}"]`)
+    const line = (name: string) =>
+      document.querySelector(`[data-line="${name}"]`)?.getAttribute("points")
+    const sentence = (participants: number, revenue: number, costs: number) =>
+      `Participants: ${String(participants)}: revenue ${amount(revenue)}, costs ${amount(costs)}.`
+    expect(screen.getByText("When the event pays off")).toBeInTheDocument()
+    expect(marker("count")).toHaveTextContent("96")
+    expect(marker("break-even")).toHaveTextContent("84")
+    expect(screen.getByText(sentence(96, 499_200, 459_600))).toBeInTheDocument()
+    const revenue = line("revenue")
+    const costs = line("costs")
+    expect(costs).toBeTruthy()
+
+    fireEvent.change(count(), { target: { value: "76" } })
+    expect(marker("count")).toHaveTextContent("76")
+    expect(screen.getByText(sentence(76, 395_200, 417_600))).toBeInTheDocument()
+
+    fireEvent.change(price(), { target: { value: "5000" } })
+    expect(line("revenue")).not.toBe(revenue)
+    // The costs and the axis stay, only the price changed.
+    expect(line("costs")).toBe(costs)
+    expect(marker("break-even")).not.toHaveTextContent("84")
+
+    fireEvent.change(price(), { target: { value: "1500" } })
+    expect(marker("break-even")).not.toBeInTheDocument()
+  })
+
   it("takes a value edited together with the currency", () => {
     renderPage(summerCamp)
     fireEvent.change(price(), { target: { value: "CZK 1,500" } })
