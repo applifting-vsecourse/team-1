@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ROUTES } from "@/app/routes"
+import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { Route as HealthRoute } from "@/routes/participant/_app/applications.$applicationId_.health"
 import { Route as MealsRoute } from "@/routes/participant/_app/applications.$applicationId_.meals"
@@ -133,8 +134,9 @@ async function startSaving(user: ReturnType<typeof userEvent.setup>, editor: Edi
   return request
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks()
+  await i18n.changeLanguage("en")
   detail.mealsEditable = true
   detail.navigation = Promise.resolve()
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
@@ -180,6 +182,23 @@ describe.each(["meals", "health"] as const)("the %s dialog over the application"
     act(() => request.reject(new Error("Server said no")))
     expect(await screen.findByText("Server said no")).toBeVisible()
     expect(notify.error).not.toHaveBeenCalled()
+  })
+
+  it("reports a late failure in the language chosen after the form was left", async () => {
+    const { user, router } = await openDialog(editor)
+    const request = await startSaving(user, editor)
+    act(() => router.history.back())
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await act(() => i18n.changeLanguage("cs"))
+
+    act(() => request.reject(new Error("Server said no")))
+    await waitFor(() =>
+      expect(notify.error).toHaveBeenCalledWith(
+        i18n.t(editor === "meals" ? "meals:own.saveFailed" : "health:organizerSaveFailed"),
+        undefined,
+      ),
+    )
+    expect(notify.error).not.toHaveBeenCalledWith(failure, undefined)
   })
 
   it.each(["succeeds", "fails"])(

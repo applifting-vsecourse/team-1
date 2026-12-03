@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useLeftForm } from "@/hooks/useLeftForm"
+import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
@@ -65,13 +66,14 @@ function MealsForm({
       // The overview of the application shows the meals step as done (US-149).
       void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
       void client.invalidateQueries({ queryKey: ["organizer", "events"] })
-      notify.success(t("own.saved"))
+      notify.success(i18n.t("meals:own.saved"))
       // Browser Back during the save: don't pull the applicant off the screen they went to.
       if (!hasLeft()) await onClose()
     },
     onError: (error) => {
       // The alert of a form that was left cannot show the error.
-      if (hasLeft()) notify.error(t("own.saveFailed"), translatedErrorMessage(error))
+      // `t` keeps the language of the last render, and a left form renders no more.
+      if (hasLeft()) notify.error(i18n.t("meals:own.saveFailed"), translatedErrorMessage(error))
     },
   })
 

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useLeftForm } from "@/hooks/useLeftForm"
+import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 
@@ -105,13 +106,15 @@ function HealthFields({
       void client.invalidateQueries({
         queryKey: ["organizer", "applications", applicationId, "health"],
       })
-      notify.success(t(isStored ? "requestSent" : "saved"))
+      notify.success(i18n.t(isStored ? "health:requestSent" : "health:saved"))
       // Browser Back during the save: don't pull the applicant off the screen they went to.
       if (!hasLeft()) await onClose()
     },
     onError: (error) => {
       // The alert of a form that was left cannot show the error.
-      if (hasLeft()) notify.error(t("organizerSaveFailed"), translatedErrorMessage(error))
+      // `t` keeps the language of the last render, and a left form renders no more.
+      if (hasLeft())
+        {notify.error(i18n.t("health:organizerSaveFailed"), translatedErrorMessage(error))}
     },
   })
 
