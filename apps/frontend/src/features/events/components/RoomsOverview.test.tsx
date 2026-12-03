@@ -112,7 +112,14 @@ const term: TermRooms = {
 
 let data = base()
 const onShowAssignment = vi.fn()
-const onEditExtraBeds = vi.fn()
+const roomActions = (roomId: string) => (
+  <button
+    type="button"
+    className="print:hidden"
+  >
+    Room settings {roomId}
+  </button>
+)
 
 /** Stands in for the rooms page, which owns the open bed lists. */
 function Overview(props: ComponentProps<typeof RoomsOverview>) {
@@ -141,7 +148,7 @@ function renderOverview(isPrintOnly = false) {
         term={term}
         isPrintOnly={isPrintOnly}
         onShowAssignment={onShowAssignment}
-        onEditExtraBeds={onEditExtraBeds}
+        roomActions={roomActions}
       />
     </QueryClientProvider>,
   )
@@ -160,7 +167,6 @@ beforeEach(() => {
   data = base()
   get.mockReset()
   onShowAssignment.mockReset()
-  onEditExtraBeds.mockReset()
   del.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
@@ -209,10 +215,8 @@ describe("RoomsOverview (US-36)", () => {
 
     const b = within(await roomCard("Room B"))
     expect(b.getByText("1 / 3")).toBeInTheDocument()
-    // A quiet chip in the title row, not a row of its own (#542).
-    expect(b.getByText("Extra bed +1").parentElement).toContainElement(
-      b.getByRole("heading", { name: "Room B" }),
-    )
+    expect(b.getByText("2 beds + 1 extra bed")).toBeVisible()
+    expect(a.getByText("4 beds", { exact: true })).toBeVisible()
     // Beds above the capacity are extra beds; the last of three beds is the extra one.
     expect(b.getAllByText("Extra bed")).toHaveLength(1)
     expect(b.getAllByText("Free bed")).toHaveLength(2)
@@ -364,18 +368,14 @@ describe("RoomsOverview (US-36)", () => {
       await vi.waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(1))
     })
 
-    it("opens the extra-beds dialog of the page from the room header", async () => {
-      const user = renderOverview()
-      await user.click(
-        within(await roomCard("Room B")).getByRole("button", {
-          name: "Edit extra beds (1) – Room B",
-        }),
-      )
-      expect(onEditExtraBeds).toHaveBeenCalledWith("r2")
-      await user.click(
-        within(await roomCard("Room A")).getByRole("button", { name: "Add an extra bed – Room A" }),
-      )
-      expect(onEditExtraBeds).toHaveBeenLastCalledWith("r1")
+    it("renders the room actions supplied by the page in each room header", async () => {
+      renderOverview()
+      expect(
+        within(await roomCard("Room B")).getByRole("button", { name: "Room settings r2" }),
+      ).toBeVisible()
+      expect(
+        within(await roomCard("Room A")).getByRole("button", { name: "Room settings r1" }),
+      ).toBeVisible()
     })
 
     const dragFrom = (applicationTermId: string, name: string, fromRoomId: string | null) => ({

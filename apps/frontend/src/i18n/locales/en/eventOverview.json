@@ -103,6 +103,10 @@
       "body": "{{overdue}} overdue · Total debt {{total}}",
       "title": "Participants with a debt · {{count}}"
     },
+    "emailDeliveryIssues": {
+      "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
+      "title": "Undelivered emails: {{count}}"
+    },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
     "requests": {
@@ -426,6 +430,30 @@
     "saved": "Participant details saved.",
     "saving": "Saving…",
     "title": "Edit participant details"
+  },
+  "emailDeliveryIssues": {
+    "application": "Application details",
+    "back": "Back to overview",
+    "empty": "No undelivered emails",
+    "lastAttempt": "Last attempt",
+    "loadFailed": "Could not load undelivered emails",
+    "message": "Message",
+    "messages": {
+      "applicationChange": "Application change",
+      "confirmed": "Participation confirmed",
+      "noBedFreed": "No bed freed up",
+      "paymentReceived": "Payment confirmation",
+      "rejected": "Application rejected",
+      "termCancelled": "Event term cancelled",
+      "waitlisted": "Added to the waitlist"
+    },
+    "recipient": "Recipient",
+    "status": "Status",
+    "statuses": {
+      "FAILED": "Not sent",
+      "UNCERTAIN": "Delivery unconfirmed"
+    },
+    "title": "Undelivered emails"
   },
   "freedBeds": {
     "bedFEMALE": "women's bed",
@@ -835,6 +863,12 @@
     "title": "Filling freed beds"
   },
   "termChange": {
+    "add": {
+      "capacityError": "Confirm that you are adding the application over capacity.",
+      "done": "Term added",
+      "label": "Add term",
+      "term": "Term *"
+    },
     "cancel": "Cancel",
     "done": {
       "description": "The applicant will get an e-mail about the change.",
@@ -846,11 +880,16 @@
       "alertTitle": "The change exceeds the capacity",
       "back": "Choose another term",
       "confirm": "I confirm exceeding the capacity of the term",
+      "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
       "submit": "Confirm the change",
       "title": "The new term is full"
     },
     "impact": {
       "errorTitle": "The impact of the change could not be loaded",
+      "freeBeds": {
+        "FEMALE": "Free beds · women",
+        "MALE": "Free beds · men"
+      },
       "noTransfer": "Payments are not transferred between terms.",
       "overpayment": "Overpayment",
       "paid": "Paid",
@@ -867,6 +906,11 @@
     "original": "Original term",
     "participant": "Participant",
     "pick": "Choose a term",
+    "restore": {
+      "capacityError": "Confirm that you are restoring the application over capacity.",
+      "done": "Term restored",
+      "label": "Restore term"
+    },
     "submit": "Confirm the term change",
     "title": "Change term",
     "trigger": "Change term"
@@ -930,6 +974,9 @@
       "WAITLISTED": "Waitlisted"
     },
     "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
+    "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
+    "summaryPriceOnly": "Price: {{price}}",
+    "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
     "system": "System",
     "title": "Status by term",
