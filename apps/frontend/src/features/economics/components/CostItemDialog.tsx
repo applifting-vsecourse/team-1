@@ -37,6 +37,7 @@ import { currentLanguage } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { cn } from "@/lib/utils"
 
+import { refreshCostCategories } from "@/features/economics/api/categories"
 import {
   COST_CALCULATIONS,
   costCategoriesQueryOptions,
@@ -130,6 +131,8 @@ export function CostItemDialog({
   const mutation = useMutation({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
+    // The chosen category may have been removed since the list was loaded.
+    onError: () => refreshCostCategories(client),
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })

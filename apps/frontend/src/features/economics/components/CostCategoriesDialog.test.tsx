@@ -46,7 +46,9 @@ const overview = {
       ],
     },
   ],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 1000, paid: 0, forecast: 1000 },
+  result: { collected: 0, costs: 1000, paid: 0, remaining: 1000, balance: -1000, overpayments: 0 },
 }
 
 const json = (body: unknown, status = 200) =>
@@ -86,6 +88,7 @@ function renderPage({
       <CostsPage
         eventId="e1"
         organizationName={organizationName}
+        onShowResult={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -94,7 +97,7 @@ function renderPage({
 
 const openCategories = async () => {
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Manage categories" }))
+  await user.click((await screen.findAllByRole("button", { name: "Manage categories" }))[0]!)
   const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))
   await dialog.findByRole("list")
   return { user, dialog }
@@ -145,10 +148,12 @@ describe("cost categories dialog (US-823)", () => {
     })
     await screen.findByRole("heading", { name: "No costs yet" })
 
-    expect(screen.getByRole("button", { name: "More actions" })).toHaveClass("lg:hidden")
+    // Without a primary action there is no „⋯“ menu: below `lg` the button is in the toolbar.
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
-    const manage = screen.getByRole("button", { name: "Manage categories" })
-    expect(manage.parentElement).toHaveClass("max-lg:hidden")
+    const [phone, desktop] = screen.getAllByRole("button", { name: "Manage categories" })
+    expect(phone).toHaveClass("lg:hidden")
+    expect(desktop).toHaveClass("max-lg:hidden")
 
     const { user, dialog } = await openCategories()
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
@@ -250,13 +255,48 @@ describe("cost categories dialog (US-823)", () => {
     expect(writes).toEqual([])
   })
 
+  it("keeps another row open when an earlier save ends", async () => {
+    let answer: (response: Response) => void = () => undefined
+    const { reads } = renderPage({
+      change: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    })
+    const { user, dialog } = await openCategories()
+
+    await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
+    await user.type(dialog.getByLabelText("Category name: Food"), "s{Enter}")
+    await user.click(dialog.getByRole("button", { name: "Edit category: Insurance" }))
+    await user.type(dialog.getByLabelText("Category name: Insurance"), " draft")
+    reads.length = 0
+    answer(json({ id: "food" }))
+
+    await waitFor(() => expect(reads).toContain("cost-categories"))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(dialog.getByLabelText("Category name: Insurance")).toHaveValue("Insurance draft")
+    expect(dialog.getByLabelText("Category name: Insurance")).toHaveFocus()
+  })
+
+  it("asks to confirm a category whose item is gone since the list loaded", async () => {
+    let calls = 0
+    renderPage({
+      list: () => Promise.resolve(json([calls++ ? { ...venue, usedBy: null } : venue, other])),
+    })
+    const { user, dialog } = await openCategories()
+
+    await user.click(dialog.getByRole("button", { name: "Remove category: Venue" }))
+
+    expect(await screen.findByRole("dialog", { name: "Remove category?" })).toBeInTheDocument()
+  })
+
   it("says which item keeps a category, without asking to confirm", async () => {
     const { writes } = renderPage()
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Remove category: Venue" }))
 
-    expect(dialog.getByRole("alert")).toHaveTextContent(
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
       "The category Venue can't be removed, the item Rent in the event Summer camp uses it.",
     )
     expect(screen.queryByRole("dialog", { name: "Remove category?" })).not.toBeInTheDocument()
@@ -351,7 +391,7 @@ describe("cost categories dialog (US-823)", () => {
     renderPage()
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Spravovat kategorie" }))
-    const dialog = within(await screen.findByRole("dialog", { name: "Kategorie nákladů" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Nákladové kategorie" }))
 
     expect(await dialog.findByLabelText("Nová kategorie")).toHaveAttribute(
       "placeholder",
@@ -361,7 +401,7 @@ describe("cost categories dialog (US-823)", () => {
       dialog.getByText("Platí pro všechny akce organizace Alpine Collective."),
     ).toBeInTheDocument()
     await user.click(dialog.getByRole("button", { name: "Odebrat kategorii: Venue" }))
-    expect(dialog.getByRole("alert")).toHaveTextContent(
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Kategorii Venue nejde odebrat, používá ji položka Rent v akci Summer camp.",
     )
     await user.click(dialog.getByRole("button", { name: "Odebrat kategorii: Insurance" }))

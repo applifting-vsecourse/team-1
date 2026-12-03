@@ -3,8 +3,10 @@ import {
   CostItemInput,
   CostOverview,
   costOverview,
+  countsParticipation,
   hasExactTotals,
 } from "@/modules/economics/domain/cost-item"
+import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
@@ -22,15 +24,17 @@ export class CostItemsService {
     private readonly access: OrganizationAccessService,
   ) {}
 
-  async overview(user: Identity, eventId: string): Promise<CostOverview> {
+  async overview(user: Identity, eventId: string): Promise<CostOverview & { result: EventResult }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, participantCount, expenses] = await Promise.all([
+    const [categories, items, terms, expenses] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
-      this.items.countParticipations(eventId, organizationId),
+      this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
     ])
-    return costOverview(categories, items, participantCount, expenses)
+    const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
+    const overview = costOverview(categories, items, participantCount, expenses)
+    return { ...overview, result: eventResult(terms, overview.total) }
   }
 
   async create(
@@ -43,7 +47,8 @@ export class CostItemsService {
     const created = await this.items.create(eventId, organizationId, item, (others) =>
       hasExactTotals([...others, item]),
     )
-    if (!created) throw this.totalsTooHigh()
+    if (created === "REFUSED") throw this.totalsTooHigh()
+    if (created === "CATEGORY_REMOVED") throw this.categoryRemoved()
     return created
   }
 
@@ -59,14 +64,36 @@ export class CostItemsService {
       hasExactTotals([...others, item]),
     )
     if (result === "MISSING") throw this.forbidden()
+    if (result === "CLOSED") throw this.closed()
     if (result === "REFUSED") throw this.totalsTooHigh()
+    if (result === "CATEGORY_REMOVED") throw this.categoryRemoved()
     return { id }
+  }
+
+  /** Closes the item: it counts only what was paid, until it is reopened (D-212). */
+  async close(user: Identity, eventId: string, id: string): Promise<void> {
+    await this.setClosed(user, eventId, id, true)
+  }
+
+  async reopen(user: Identity, eventId: string, id: string): Promise<void> {
+    await this.setClosed(user, eventId, id, false)
+  }
+
+  private async setClosed(
+    user: Identity,
+    eventId: string,
+    id: string,
+    closed: boolean,
+  ): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
   }
 
   async delete(user: Identity, eventId: string, id: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const result = await this.items.delete(id, eventId, organizationId)
     if (result === "MISSING") throw this.forbidden()
+    if (result === "CLOSED") throw this.closed()
     if (result === "HAS_EXPENSES")
       throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
   }
@@ -85,9 +112,18 @@ export class CostItemsService {
     return checked.item
   }
 
+  private categoryRemoved(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")
+  }
+
   // Only reachable with dozens of items at their technical maximum, so no message of its own.
   private totalsTooHigh(): AppException {
     return new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+  }
+
+  /** The item has to be reopened before it is changed (D-212). */
+  private closed(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_ITEM_CLOSED")
   }
 
   /** A record the organizer may not touch and an unknown one answer alike: 403, no content. */

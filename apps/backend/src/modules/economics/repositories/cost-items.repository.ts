@@ -5,6 +5,7 @@ import {
   CostItemInput,
   COUNTED_PARTICIPATION_STATUSES,
 } from "@/modules/economics/domain/cost-item"
+import { EventResultTerm } from "@/modules/economics/domain/event-result"
 import { Injectable } from "@nestjs/common"
 
 const select = {
@@ -14,6 +15,7 @@ const select = {
   calculation: true,
   amount: true,
   quantity: true,
+  closedAt: true,
 } satisfies Prisma.CostItemSelect
 
 /** One write at a time per event, so two of them cannot pass the same check. */
@@ -41,6 +43,17 @@ export const countParticipations = (
     },
   })
 
+/** Holds the category until the item is written, so it cannot be removed in between. */
+const holdsCategory = async (
+  tx: Prisma.TransactionClient,
+  categoryId: string,
+  organizationId: string,
+): Promise<boolean> => {
+  const rows = await tx.$queryRaw<unknown[]>`
+    SELECT id FROM cost_category WHERE id = ${categoryId} AND "organizationId" = ${organizationId} FOR KEY SHARE`
+  return rows.length > 0
+}
+
 /** Says whether the event may have a new or changed item next to these other ones. */
 type Allows = (others: CostItem[]) => boolean
 
@@ -56,20 +69,34 @@ export class CostItemsRepository {
     })
   }
 
-  countParticipations(eventId: string, organizationId: string): Promise<number> {
-    return countParticipations(this.prisma, eventId, organizationId)
+  findTermPayments(eventId: string, organizationId: string): Promise<EventResultTerm[]> {
+    return this.prisma.applicationTerm.findMany({
+      where: { organizationId, application: { eventId, organizationId } },
+      select: {
+        status: true,
+        priceCzk: true,
+        payments: {
+          where: { organizationId, cancelledAt: null },
+          select: { amountCzk: true },
+        },
+      },
+    })
   }
 
-  /** @returns null when the other items of the event do not allow it. */
+  /**
+   * @returns "REFUSED" when the other items of the event do not allow it, "CATEGORY_REMOVED"
+   * when the category was removed in the meantime.
+   */
   create(
     eventId: string,
     organizationId: string,
     item: CostItemInput,
     allows: Allows,
-  ): Promise<{ id: string } | null> {
+  ): Promise<{ id: string } | "REFUSED" | "CATEGORY_REMOVED"> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const others = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
-      if (!allows(others)) return null
+      if (!allows(others)) return "REFUSED"
+      if (!(await holdsCategory(tx, item.categoryId, organizationId))) return "CATEGORY_REMOVED"
       return tx.costItem.create({
         data: { ...item, eventId, organizationId },
         select: { id: true },
@@ -77,18 +104,25 @@ export class CostItemsRepository {
     })
   }
 
-  /** @returns "MISSING" when the event has no such item, "REFUSED" when the others do not allow it. */
+  /**
+   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
+   * be reopened first), "REFUSED" when the others do not allow it, "CATEGORY_REMOVED" when the
+   * category was removed in the meantime.
+   */
   update(
     id: string,
     eventId: string,
     organizationId: string,
     item: CostItemInput,
     allows: Allows,
-  ): Promise<"UPDATED" | "MISSING" | "REFUSED"> {
+  ): Promise<"UPDATED" | "MISSING" | "CLOSED" | "REFUSED" | "CATEGORY_REMOVED"> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const items = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
-      if (!items.some((row) => row.id === id)) return "MISSING"
+      const current = items.find((row) => row.id === id)
+      if (!current) return "MISSING"
+      if (current.closedAt) return "CLOSED"
       if (!allows(items.filter((row) => row.id !== id))) return "REFUSED"
+      if (!(await holdsCategory(tx, item.categoryId, organizationId))) return "CATEGORY_REMOVED"
       const { count } = await tx.costItem.updateMany({
         where: { id, eventId, organizationId },
         data: item,
@@ -98,23 +132,52 @@ export class CostItemsRepository {
   }
 
   /**
-   * @returns "MISSING" when the event has no such item, "HAS_EXPENSES" when expenses are
-   * recorded on it. A new expense takes the same lock, so none can arrive in between.
+   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed,
+   * "HAS_EXPENSES" when expenses are recorded on it. A new expense takes the same lock, so none
+   * can arrive in between.
    */
   delete(
     id: string,
     eventId: string,
     organizationId: string,
-  ): Promise<"DELETED" | "MISSING" | "HAS_EXPENSES"> {
+  ): Promise<"DELETED" | "MISSING" | "CLOSED" | "HAS_EXPENSES"> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const item = await tx.costItem.findFirst({
         where: { id, eventId, organizationId },
-        select: { _count: { select: { expenses: true } } },
+        select: { closedAt: true, _count: { select: { expenses: true } } },
       })
       if (!item) return "MISSING"
+      if (item.closedAt) return "CLOSED"
       if (item._count.expenses > 0) return "HAS_EXPENSES"
       await tx.costItem.deleteMany({ where: { id, eventId, organizationId } })
       return "DELETED"
+    })
+  }
+
+  /**
+   * Closes the item, or reopens it; doing it twice changes nothing. Takes the lock of the
+   * expenses, so none is recorded while the item is being closed.
+   *
+   * @returns false when the event has no such item.
+   */
+  setClosed(
+    id: string,
+    eventId: string,
+    organizationId: string,
+    closed: boolean,
+  ): Promise<boolean> {
+    return lockedByEvent(this.prisma, eventId, async (tx) => {
+      const item = await tx.costItem.findFirst({
+        where: { id, eventId, organizationId },
+        select: { closedAt: true },
+      })
+      if (!item) return false
+      if (Boolean(item.closedAt) !== closed)
+        await tx.costItem.updateMany({
+          where: { id, eventId, organizationId },
+          data: { closedAt: closed ? new Date() : null },
+        })
+      return true
     })
   }
 }

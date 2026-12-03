@@ -1,11 +1,13 @@
 {
   "actions": {
+    "close": "Close item",
     "collapse": "Hide expenses: {{name}}",
     "delete": "Delete",
     "edit": "Edit",
     "expand": "Show expenses: {{name}}",
     "menu": "More actions: {{name}}",
-    "record": "Record expense: {{name}}"
+    "record": "Record expense: {{name}}",
+    "reopen": "Reopen item"
   },
   "add": "Add item",
   "calculation": {
@@ -29,12 +31,25 @@
     "scope": "Applies to all events of the organization {{organization}}.",
     "title": "Cost categories"
   },
+  "closed": {
+    "badge": "Closed",
+    "closed": "Item closed · Event costs {{change}}",
+    "closedSame": "Item closed · Event costs unchanged",
+    "reopened": "Item reopened · Event costs {{change}}",
+    "reopenedSame": "Item reopened · Event costs unchanged",
+    "saved": "Saved: {{amount}}"
+  },
   "columns": {
     "calculation": "Calculation",
     "forecast": "In the result",
     "item": "Item",
     "paid": "Paid",
     "plan": "Plan"
+  },
+  "consumption": {
+    "label": "Budget consumption",
+    "overPlan": "Over plan: {{amount}}",
+    "value": "Paid from plan: {{paid}} / {{plan}}"
   },
   "delete": {
     "close": "Close",
@@ -92,21 +107,37 @@
     "descriptionPlaceholder": "E.g. Deposit",
     "editNamed": "Edit expense: {{name}}",
     "editTitle": "Edit expense",
+    "itemLabel": "Cost item *",
+    "noItem": "No cost item",
     "none": "No expenses",
     "noneYet": "No expenses yet",
+    "paid": "Paid: {{amount}}",
     "record": "Record expense",
     "recorded": "Expense recorded · Event costs unchanged",
     "recordedChanged": "Expense recorded · Event costs {{change}}",
-    "saved": "Expense saved"
+    "saved": "Expense saved",
+    "unassigned": "Expenses without a cost item"
   },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
   "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
+  "result": {
+    "collected": "Collected",
+    "costs": "Event costs",
+    "emptyMessage": "Record the event costs to see how the event is doing.",
+    "emptyTitle": "No costs yet",
+    "loadFailed": "The result could not be loaded.",
+    "overpayments": "Overpayments: {{amount}} · excluded from the result",
+    "showCosts": "Go to Costs",
+    "split": "Paid {{paid}} · left to pay {{remaining}}",
+    "title": "Event result"
+  },
   "title": "Costs",
   "total": "Total",
   "views": {
     "costs": "Costs",
-    "label": "Economics views"
+    "label": "Economics views",
+    "result": "Result"
   }
 }
