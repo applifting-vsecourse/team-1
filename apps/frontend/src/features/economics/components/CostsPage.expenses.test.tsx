@@ -1,0 +1,438 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { i18n } from "@/i18n"
+import { formatDate } from "@/lib/date"
+import { formatDateInput, todayIsoInAppZone } from "@/lib/date-input"
+import { notify } from "@/lib/notify"
+import { footerButtonNames } from "@/test/dialog-footer"
+
+import { CostsPage } from "@/features/economics/components/CostsPage"
+
+const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit" }
+const unnamed = { id: "unnamed", amount: 6_000, date: "2026-11-28", description: null }
+
+/** The list of one item „Venue rental“ planned at 180 000 with these expenses. */
+const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
+  const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
+  const amounts = { plan: 180_000, paid, forecast: Math.max(180_000, paid) }
+  return {
+    participantCount: 0,
+    itemCount: 1,
+    categories: [
+      {
+        id: "venue",
+        name: "Venue",
+        forecast: amounts.forecast,
+        items: [
+          {
+            id: "rent",
+            name: "Venue rental",
+            calculation: "FIXED",
+            amount: 180_000,
+            quantity: null,
+            participantCount: null,
+            ...amounts,
+            expenses,
+          },
+        ],
+      },
+    ],
+    total: amounts,
+  }
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
+
+/** The API of one event: the list is `state.list`, `write` answers everything else. */
+function renderPage(
+  list: ReturnType<typeof overview>,
+  write: (request: Request, state: { list: unknown }) => Promise<Response> = () =>
+    Promise.resolve(json({ id: "x" })),
+) {
+  const state: { list: unknown } = { list }
+  const writes: unknown[] = []
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request
+    if (request.method === "GET") {
+      return json(request.url.endsWith("/cost-categories") ? [] : state.list)
+    }
+    writes.push([
+      request.method,
+      new URL(request.url).pathname.replace(/^.*\/events\/e1\//, ""),
+      request.method === "DELETE" ? undefined : await request.clone().json(),
+    ])
+    return write(request, state)
+  })
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CostsPage eventId="e1" />
+    </QueryClientProvider>,
+  )
+  return writes
+}
+
+const texts = (elements: HTMLElement[]) =>
+  elements.map((element) => element.textContent?.replaceAll("\u00a0", " "))
+
+const findTable = async () => within(await screen.findByRole("table"))
+const rows = () => texts(within(screen.getByRole("table")).getAllByRole("row"))
+
+const expand = async () => {
+  const user = userEvent.setup()
+  const table = await findTable()
+  await user.click(table.getByRole("button", { name: "Show expenses: Venue rental" }))
+  return { user, table }
+}
+
+const openRecord = async () => {
+  const user = userEvent.setup()
+  const table = await findTable()
+  await user.click(table.getByRole("button", { name: "Record expense: Venue rental" }))
+  return { user, dialog: within(await screen.findByRole("dialog", { name: "Record expense" })) }
+}
+
+const width = window.innerWidth
+
+afterEach(async () => {
+  vi.restoreAllMocks()
+  window.innerWidth = width
+  await i18n.changeLanguage("en")
+})
+
+describe("CostsPage · expenses of an item", () => {
+  it("shows „Paid“ and opens the item with its expenses and actions", async () => {
+    renderPage(overview(deposit, unnamed))
+    const { user, table } = await expand()
+
+    const chevron = table.getByRole("button", { name: "Hide expenses: Venue rental" })
+    expect(chevron).toHaveAttribute("aria-expanded", "true")
+    expect(rows().slice(2)).toEqual([
+      "Venue rentalFixed amountCZK 180,000CZK 96,000CZK 180,000",
+      expect.stringContaining(`${formatDate("2026-11-20")}DepositCZK 90,000`),
+      expect.stringContaining(`${formatDate("2026-11-28")}CZK 6,000`),
+      // The room under the last expense.
+      "",
+      "TotalCZK 180,000CZK 96,000CZK 180,000",
+    ])
+    // An expense without a description is called by its day.
+    expect(
+      table.getByRole("button", { name: `Edit expense: ${formatDate("2026-11-28")}` }),
+    ).toBeEnabled()
+    expect(table.getByRole("button", { name: "Delete expense: Deposit" })).toBeEnabled()
+
+    // The opened row still turns mint under the pointer.
+    expect(chevron.closest("tr")).toHaveClass("has-aria-expanded:hover:bg-accent")
+
+    await user.click(chevron)
+    expect(rows()).toHaveLength(4)
+  })
+
+  it("starts a new expense with the item, its amounts and today's date", async () => {
+    renderPage(overview(deposit))
+    const { dialog } = await openRecord()
+
+    expect(texts([screen.getByRole("dialog")])[0]).toContain(
+      "Venue rentalPlan CZK 180,000 · Paid CZK 90,000",
+    )
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("")
+    expect(dialog.getByLabelText("Date *")).toHaveValue(formatDateInput(todayIsoInAppZone(), "en"))
+    expect(dialog.getByLabelText("Description")).toHaveValue("")
+    expect(dialog.getByText("* Required fields.")).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Cancel", "Record expense"])
+  })
+
+  it("picks the day in a small calendar without the text under it", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    await user.click(dialog.getByRole("button", { name: "Choose a date in the calendar" }))
+
+    expect(await screen.findByRole("grid")).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="date-calendar"]')).toHaveClass("w-72")
+    expect(screen.queryByText(/corners mark/)).not.toBeInTheDocument()
+  })
+
+  it.each(["", "0", "-5", "10.5"])("refuses the amount %j and sends nothing", async (amount) => {
+    const writes = renderPage(overview())
+    const { user, dialog } = await openRecord()
+    if (amount) await user.type(dialog.getByLabelText("Amount (CZK) *"), amount)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    expect(
+      await dialog.findByText("Enter the amount in whole crowns, more than 0."),
+    ).toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  it("allows 100 000 000 and refuses a crown more", async () => {
+    const writes = renderPage(overview())
+    const { user, dialog } = await openRecord()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "100000001")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    expect(
+      await dialog.findByText("Enter an amount of at most 100,000,000 CZK."),
+    ).toBeInTheDocument()
+    expect(writes).toEqual([])
+
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "100000000")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+  })
+
+  it.each(["", "31/02/2026"])("refuses the date %j", async (date) => {
+    const writes = renderPage(overview())
+    const { user, dialog } = await openRecord()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1")
+    await user.clear(dialog.getByLabelText("Date *"))
+    if (date) await user.type(dialog.getByLabelText("Date *"), date)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    expect(
+      await dialog.findByText("Enter the date as DD/MM/YYYY, e.g. 04/05/2011."),
+    ).toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  it.each([
+    [0, "Expense recorded · Event costs unchanged"],
+    [6_000, "Expense recorded · Event costs +CZK 6,000"],
+  ])(
+    "locks while recording, then opens the item with the new expense (change %i)",
+    async (forecastChange, toast) => {
+      const success = vi.spyOn(notify, "success")
+      let answer: () => void = () => undefined
+      const writes = renderPage(
+        overview(deposit),
+        (_, state) =>
+          new Promise((resolve) => {
+            answer = () => {
+              state.list = overview(deposit, unnamed)
+              resolve(json({ id: "unnamed", forecastChange }, 201))
+            }
+          }),
+      )
+      const { user, dialog } = await openRecord()
+      await user.type(dialog.getByLabelText("Amount (CZK) *"), "6000")
+      await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+      await waitFor(() =>
+        expect(dialog.getByRole("button", { name: "Record expense" })).toHaveAttribute(
+          "aria-busy",
+          "true",
+        ),
+      )
+      expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled()
+      await waitFor(() =>
+        expect(writes).toEqual([
+          [
+            "POST",
+            "cost-items/rent/expenses",
+            { amount: 6_000, date: todayIsoInAppZone(), description: null },
+          ],
+        ]),
+      )
+      answer()
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      expect(success).toHaveBeenCalledWith(expect.any(String))
+      expect(success.mock.calls[0]![0].replaceAll("\u00a0", " ")).toBe(toast)
+      expect(rows().at(-1)).toBe("TotalCZK 180,000CZK 96,000CZK 180,000")
+      // The item opens; the new expense stands out only when pointed at.
+      const added = within(screen.getByRole("table"))
+        .getByRole("button", { name: `Edit expense: ${formatDate("2026-11-28")}` })
+        .closest("tr")
+      expect(added).toHaveClass("hover:bg-accent")
+      expect(added).not.toHaveClass("bg-accent")
+    },
+  )
+
+  it("keeps the dialog with the translated error when the API refuses", async () => {
+    renderPage(overview(), () => Promise.resolve(json({ code: "COST_EXPENSE_DATE_INVALID" }, 400)))
+    const { user, dialog } = await openRecord()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "100")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
+    )
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("100")
+  })
+
+  it("prefills the edit dialog, saves the change and recounts", async () => {
+    const success = vi.spyOn(notify, "success")
+    const writes = renderPage(overview(deposit), (_, state) => {
+      state.list = overview({ ...deposit, amount: 186_000, description: "Rest" })
+      return Promise.resolve(json({ id: "deposit" }))
+    })
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Venue rental")
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("90,000")
+    expect(dialog.getByLabelText("Date *")).toHaveValue("20/11/2026")
+    expect(dialog.getByLabelText("Description")).toHaveValue("Deposit")
+    expect(footerButtonNames()).toEqual(["Delete expense", "Cancel", "Save"])
+
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "186000")
+    await user.clear(dialog.getByLabelText("Description"))
+    await user.type(dialog.getByLabelText("Description"), " Rest ")
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(writes).toEqual([
+      [
+        "PUT",
+        "cost-items/rent/expenses/deposit",
+        { amount: 186_000, date: "2026-11-20", description: "Rest" },
+      ],
+    ])
+    expect(success).toHaveBeenCalledWith("Expense saved")
+    expect(rows().at(-1)).toBe("TotalCZK 180,000CZK 186,000CZK 186,000")
+    expect(table.getByRole("button", { name: "Edit expense: Rest" })).toHaveFocus()
+  })
+
+  it("asks before deleting an expense; „Cancel“ deletes nothing", async () => {
+    const writes = renderPage(overview(deposit, unnamed))
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Delete expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      /^The expense Deposit \(CZK\s90,000\) will be permanently deleted\.$/,
+    )
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete"])
+    await user.click(dialog.getByRole("button", { name: "Cancel" }))
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  it("deletes from the edit dialog once confirmed; the item stays open", async () => {
+    const success = vi.spyOn(notify, "success")
+    const writes = renderPage(overview(unnamed), (_, state) => {
+      state.list = overview()
+      return Promise.resolve(new Response(null, { status: 204 }))
+    })
+    const { user, table } = await expand()
+    await user.click(
+      table.getByRole("button", { name: `Edit expense: ${formatDate("2026-11-28")}` }),
+    )
+    await user.click(await screen.findByRole("button", { name: "Delete expense" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      /^The expense \(CZK\s6,000\) will be permanently deleted\.$/,
+    )
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(writes).toEqual([["DELETE", "cost-items/rent/expenses/unnamed", undefined]])
+    expect(success).toHaveBeenCalledWith("Expense deleted")
+    expect(rows().slice(2)).toEqual([
+      "Venue rentalFixed amountCZK 180,000CZK 0CZK 180,000",
+      "No expenses yet",
+      "TotalCZK 180,000CZK 0CZK 180,000",
+    ])
+  })
+
+  it("says an opened item has no expenses, on the table and on the card", async () => {
+    renderPage(overview())
+    const { table } = await expand()
+    expect(table.getByText("No expenses yet")).toBeInTheDocument()
+    // The card of a phone says it shorter, as drawn.
+    expect(screen.getByText("No expenses")).toBeInTheDocument()
+  })
+
+  const openItemDelete = async () => {
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    return { user, dialog: within(await screen.findByRole("dialog", { name: "Delete item?" })) }
+  }
+  const blocked =
+    "The item can't be deleted because it has recorded expenses. Delete them first, or close the item."
+
+  it("only says why an item with expenses cannot be deleted", async () => {
+    const writes = renderPage(overview(deposit))
+    const { user, dialog } = await openItemDelete()
+
+    expect(dialog.getByRole("alert")).toHaveTextContent(blocked)
+    expect(footerButtonNames()).toEqual(["Close"])
+    await user.click(
+      within(screen.getByRole("dialog").querySelector("[data-slot=dialog-footer]")!).getByRole(
+        "button",
+      ),
+    )
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  it("says the same when the expense was recorded since the list was loaded", async () => {
+    renderPage(overview(), () => Promise.resolve(json({ code: "COST_ITEM_HAS_EXPENSES" }, 409)))
+    const { user, dialog } = await openItemDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    expect(await dialog.findByText(blocked)).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Close"])
+  })
+
+  it("lists the expenses on the card of a 360 px phone and records from its menu", async () => {
+    window.innerWidth = 360
+    renderPage(overview(deposit))
+    const user = userEvent.setup()
+    const cards = within(await screen.findByRole("group", { name: "Costs" }))
+
+    await user.click(cards.getByRole("button", { name: /^Venue rental/ }))
+    expect(cards.getByText("Deposit")).toBeInTheDocument()
+    expect(cards.getByRole("button", { name: "Edit expense: Deposit" })).toBeEnabled()
+    expect(cards.getByRole("button", { name: "Delete expense: Deposit" })).toBeEnabled()
+    // The actions of an opened item are in its menu, as the frames draw it.
+    expect(cards.queryByRole("button", { name: "Record expense" })).not.toBeInTheDocument()
+
+    await user.click(cards.getByRole("button", { name: "More actions: Venue rental" }))
+    expect(texts(await screen.findAllByRole("menuitem"))).toEqual([
+      "Record expense",
+      "Edit",
+      "Delete",
+    ])
+    await user.click(screen.getByRole("menuitem", { name: "Record expense" }))
+    const dialog = await screen.findByRole("dialog", { name: "Record expense" })
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    // The card stays open behind and after the dialog.
+    expect(cards.getByText("Deposit")).toBeInTheDocument()
+  })
+
+  it("speaks Czech with the copy of the design", async () => {
+    await i18n.changeLanguage("cs")
+    renderPage(overview(deposit))
+    const user = userEvent.setup()
+    const table = await findTable()
+    expect(table.getByRole("columnheader", { name: "Zaplaceno" })).toBeInTheDocument()
+    await user.click(table.getByRole("button", { name: "Rozbalit výdaje: Venue rental" }))
+
+    await user.click(table.getByRole("button", { name: "Zapsat výdaj: Venue rental" }))
+    const record = within(await screen.findByRole("dialog", { name: "Zapsat výdaj" }))
+    expect(record.getByPlaceholderText("Např. Záloha")).toBe(record.getByLabelText("Popis"))
+    expect(footerButtonNames()).toEqual(["Zrušit", "Zapsat výdaj"])
+    await user.click(record.getByRole("button", { name: "Zrušit" }))
+
+    await user.click(table.getByRole("button", { name: "Upravit výdaj: Deposit" }))
+    await screen.findByRole("dialog", { name: "Upravit výdaj" })
+    expect(footerButtonNames()).toEqual(["Smazat výdaj", "Zrušit", "Uložit"])
+    await user.click(screen.getByRole("button", { name: "Smazat výdaj" }))
+
+    expect(
+      await screen.findByRole("dialog", { name: "Smazat výdaj?" }),
+    ).toHaveAccessibleDescription(/^Výdaj Deposit \(90\s000\sKč\) bude trvale smazán\.$/)
+    expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
