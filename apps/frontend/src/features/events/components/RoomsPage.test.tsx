@@ -341,19 +341,22 @@ describe("accommodation by term", () => {
   })
 
   it.each(["assignment", "overview"] as const)(
-    "has the print button in the shared bar of the %s view and prints the same overview",
+    "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       const { user } = renderRooms("t1", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
-      const button = await screen.findByRole("button", { name: "Print overview" })
-      // The button ends the toolbar row with the switcher (F6), hidden from the paper.
-      const row = button.closest(".lg\\:flex-row")
+      const trigger = screen.getByRole("button", {
+        name: view === "assignment" ? "More actions" : "Print overview",
+      })
+      const row = trigger.closest(".lg\\:flex-row")
       expect(row).toContainElement(screen.getByRole("radiogroup"))
-      expect(button.closest(".print\\:hidden")).not.toBeNull()
-      // Both views carry the one print sheet of the term.
+      expect(trigger.closest(".print\\:hidden")).not.toBeNull()
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
-      await user.click(button)
+      await user.click(trigger)
+      if (view === "assignment") {
+        await user.click(await screen.findByRole("menuitem", { name: "Print overview" }))
+      }
       expect(print).toHaveBeenCalledOnce()
       print.mockRestore()
     },
@@ -361,21 +364,23 @@ describe("accommodation by term", () => {
 
   it("cannot print a term without rooms", async () => {
     byTerm.t3 = termRooms("t3", [], "GENDERED")
-    renderRooms("t3")
-    expect(await screen.findByRole("button", { name: "Print overview" })).toBeDisabled()
+    const { user } = renderRooms("t3")
+    await user.click(await screen.findByRole("button", { name: "More actions" }))
+    expect(await screen.findByRole("menuitem", { name: "Print overview" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
     delete byTerm.t3
   })
 
-  it("stacks the bar on a phone: the print button stays right-aligned in sight (360 px)", async () => {
+  it("keeps the Rooms print action visible and uses the mobile view grid", async () => {
     renderRooms("t1", "overview")
     const print = await screen.findByRole("button", { name: "Print overview" })
     // No primary action here, so the secondary is not hidden in a „⋯“ menu.
     expect(print).not.toHaveClass("w-full")
     expect(print.parentElement).not.toHaveClass("max-lg:hidden")
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
-    // The view segment is one row that scrolls sideways instead of wrapping.
-    expect(screen.getByRole("radiogroup")).toHaveClass("w-max", "flex-nowrap")
-    expect(screen.getByRole("radiogroup").parentElement).toHaveClass("overflow-x-auto")
+    expect(screen.getByRole("radiogroup")).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
   })
 
   it("shows the extra beds in the title only when a room has some, without a +0", async () => {
@@ -501,17 +506,18 @@ describe("accommodation by term", () => {
 
   // F6: the room actions sit in the section toolbar, Přidat pokoj as its one primary, not in the card header.
   it("puts the room actions of Rozřazování in the section toolbar", async () => {
-    renderRooms("t1")
+    const { user } = renderRooms("t1")
     const table = await screen.findByRole("table")
     const add = screen.getByRole("button", { name: "Add room" })
     const card = table.closest<HTMLElement>("[data-slot=card]")!
     expect(card).not.toContainElement(add)
     const actions = add.closest<HTMLElement>(".print\\:hidden")!
-    // The primary comes after the secondary actions (F6).
-    const bulk = within(actions).getByRole("button", { name: "Add multiple rooms" })
-    expect(bulk.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(actions).getByRole("button", { name: "Add multiple rooms" })).toBeVisible()
-    expect(within(card).queryByRole("button", { name: "Add multiple rooms" })).toBeNull()
+    const more = within(actions).getByRole("button", { name: "More actions" })
+    expect(add.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Add multiple rooms" })).not.toBeInTheDocument()
+    await user.click(more)
+    await user.click(await screen.findByRole("menuitem", { name: "Add multiple rooms" }))
+    expect(await screen.findByRole("dialog", { name: "Add multiple rooms" })).toBeVisible()
   })
 
   it("keeps editing and deleting available and opens the room of the term", async () => {
@@ -589,7 +595,8 @@ describe("accommodation by term", () => {
     )
     const { user } = renderRooms("t1")
     await screen.findByRole("table")
-    await user.click(screen.getByRole("button", { name: "Copy rooms from term…" }))
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Copy rooms from term…" }))
     const dialog = await screen.findByRole("dialog")
     await user.click(within(dialog).getByRole("combobox", { name: "Source term" }))
     await user.click(await screen.findByRole("option", { name: /Week 3/ }))

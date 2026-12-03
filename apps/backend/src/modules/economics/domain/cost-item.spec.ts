@@ -83,7 +83,7 @@ describe("cost overview", () => {
     expect(overview.categories[1].items.map((row) => row.id)).toEqual(["bus", "train"])
     expect(overview.categories[1].forecast).toBe(12_000)
     expect(overview.itemCount).toBe(3)
-    expect(overview.total).toEqual({ plan: 57_000, forecast: 57_000 })
+    expect(overview.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
   })
 
   it("recounts the groups and totals after an item changes its amount and category", () => {
@@ -94,7 +94,7 @@ describe("cost overview", () => {
       ["venue", 45_000],
       ["food", 15_000],
     ])
-    expect(changed.total).toEqual({ plan: 60_000, forecast: 60_000 })
+    expect(changed.total).toEqual({ plan: 60_000, paid: 0, forecast: 60_000 })
   })
 
   it("adds up the calculated plans item by item (D-211)", () => {
@@ -114,7 +114,7 @@ describe("cost overview", () => {
       [200, 200],
     ])
     expect(overview.categories[1].forecast).toBe(500)
-    expect(overview.total).toEqual({ plan: 45_500, forecast: 45_500 })
+    expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
   })
 
   it("is empty without items", () => {
@@ -122,7 +122,7 @@ describe("cost overview", () => {
       participantCount: 0,
       itemCount: 0,
       categories: [],
-      total: { plan: 0, forecast: 0 },
+      total: { plan: 0, paid: 0, forecast: 0 },
     })
   })
 })
