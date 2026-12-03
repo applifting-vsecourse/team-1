@@ -62,6 +62,22 @@ describe("EventResultPage", () => {
     ).toBeInTheDocument()
   })
 
+  it("shows every category with its amount and the paid and remaining part as text", () => {
+    renderPage({
+      ...overview,
+      categorySummaries: [
+        { id: "venue", name: "Venue", forecast: 180_000, paid: 90_000 },
+        { id: "other", name: "Other", forecast: 960, paid: 0 },
+      ],
+    })
+    expect(screen.getByRole("heading", { name: "Costs by category" })).toBeInTheDocument()
+    const rows = screen.getAllByRole("listitem")
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(`Venue${amount(180_000)}`)
+    expect(rows[0]).toHaveTextContent(`Paid: ${amount(90_000)} · Left: ${amount(90_000)}`)
+    expect(rows[1]).toHaveTextContent(`Paid: ${amount(0)} · Left: ${amount(960)}`)
+  })
+
   it("opens costs from the empty state and keeps the positive collected balance visible", async () => {
     const onShowCosts = renderPage({
       ...overview,
@@ -69,6 +85,7 @@ describe("EventResultPage", () => {
       result: { ...overview.result, costs: 0, paid: 0, remaining: 0, balance: 410_000 },
     })
     expect(screen.getByRole("heading", { name: "No costs yet" })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Costs by category" })).not.toBeInTheDocument()
     expect(screen.getByText(`+${amount(410_000)}`).parentElement).toHaveClass("text-status-success")
     await userEvent.click(screen.getByRole("button", { name: "Go to Costs" }))
     expect(onShowCosts).toHaveBeenCalledOnce()

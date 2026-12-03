@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { currentLanguage } from "@/i18n"
 
 import { costOverviewQueryOptions } from "@/features/economics/api/costs"
+import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 
@@ -56,6 +57,7 @@ export function EventResultPage({
       {query.data ? (
         <>
           <EventResultSummary result={query.data.result} />
+          <CostCategoriesChart categories={query.data.categorySummaries ?? []} />
           {query.data.itemCount === 0 && !query.data.hasUnassignedExpenses ? (
             <EmptyState
               title={t("result.emptyTitle")}

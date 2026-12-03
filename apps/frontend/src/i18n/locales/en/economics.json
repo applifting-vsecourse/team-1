@@ -8,6 +8,12 @@
     "record": "Record expense: {{name}}"
   },
   "add": "Add item",
+  "byCategory": {
+    "left": "Left to pay",
+    "paid": "Paid",
+    "split": "Paid: {{paid}} · Left: {{remaining}}",
+    "title": "Costs by category"
+  },
   "calculation": {
     "FIXED": "Fixed amount",
     "PER_COUNT": "Price × quantity",

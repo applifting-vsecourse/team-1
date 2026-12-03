@@ -8,6 +8,12 @@
     "record": "Zapsat výdaj: {{name}}"
   },
   "add": "Přidat položku",
+  "byCategory": {
+    "left": "Zbývá zaplatit",
+    "paid": "Zaplaceno",
+    "split": "Zaplaceno: {{paid}} · Zbývá: {{remaining}}",
+    "title": "Náklady podle kategorií"
+  },
   "calculation": {
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",

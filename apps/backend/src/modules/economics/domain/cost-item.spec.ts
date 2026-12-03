@@ -139,6 +139,34 @@ describe("cost overview", () => {
     })
   })
 
+  it("sums up categories with costs, unassigned expenses in Other (D-229)", () => {
+    const other = { ...category("other", 3), defaultKey: "OTHER" } as const
+    const expense = { date: new Date("2026-11-22"), description: null }
+    const overview = costOverview(
+      [...categories, other],
+      [
+        item("rent", "venue", 5000),
+        item("camp", "venue", 1000),
+        item("bus", "transport", 300),
+        item("free", "food", 0),
+      ],
+      0,
+      [
+        { ...expense, id: "deposit", costItemId: "rent", amount: 2000 },
+        { ...expense, id: "over", costItemId: "bus", amount: 400 },
+        { ...expense, id: "supplies", costItemId: null, amount: 1250 },
+      ],
+    )
+
+    expect(
+      overview.categorySummaries.map((row) => [row.category.id, row.forecast, row.paid]),
+    ).toEqual([
+      ["venue", 6000, 2000],
+      ["transport", 400, 400],
+      ["other", 1250, 1250],
+    ])
+  })
+
   it.each([
     { items: [], plan: 0 },
     { items: [item("rent", "venue", 5000)], plan: 5000 },
@@ -167,6 +195,7 @@ describe("cost overview", () => {
       itemCount: 0,
       hasUnassignedExpenses: false,
       categories: [],
+      categorySummaries: [],
       unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
     })

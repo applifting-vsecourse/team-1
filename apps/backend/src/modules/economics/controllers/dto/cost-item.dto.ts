@@ -85,6 +85,13 @@ export class CostCategoryGroupDto {
   @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
 }
 
+export class CostCategorySummaryDto {
+  @ApiProperty() id!: string
+  @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty() paid!: number
+}
+
 export class CostTotalDto {
   @ApiProperty() plan!: number
   @ApiProperty() paid!: number
@@ -107,6 +114,11 @@ export class CostOverviewResponseDto {
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
   @ApiProperty({ type: UnassignedExpensesDto }) unassignedExpenses!: UnassignedExpensesDto
+  @ApiProperty({
+    type: [CostCategorySummaryDto],
+    description: "Categories with costs, unassigned expenses included in Other (D-229)",
+  })
+  categorySummaries!: CostCategorySummaryDto[]
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
@@ -142,6 +154,12 @@ export class CostOverviewResponseDto {
         ...overview.unassignedExpenses,
         expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
       },
+      categorySummaries: overview.categorySummaries.map(({ category, forecast, paid }) => ({
+        id: category.id,
+        name: costCategoryName(category, locale),
+        forecast,
+        paid,
+      })),
       total: overview.total,
       result: overview.result,
     }
