@@ -6,12 +6,22 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { SheetData } from "write-excel-file/browser"
 
 import type { KitchenTerm } from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
+
+const { writeXlsxFile, toFile } = vi.hoisted(() => {
+  const toFile = vi.fn().mockResolvedValue(undefined)
+  const writeXlsxFile = vi
+    .fn<(sheets: { sheet: string; data: SheetData }[]) => { toFile: typeof toFile }>()
+    .mockReturnValue({ toFile })
+  return { writeXlsxFile, toFile }
+})
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 
 const terms: KitchenTerm[] = [
   {
@@ -20,6 +30,10 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    dailyMeals: [
+      { date: "2027-07-12", breakfast: 0, lunch: 9, dinner: 9 },
+      { date: "2027-07-13", breakfast: 9, lunch: 10, dinner: 10 },
+    ],
     regular: 6,
     options: [
       { id: "veg", name: "Vegetarian", count: 3 },
@@ -80,6 +94,7 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
     total: 1,
+    dailyMeals: [{ date: "2027-08-02", breakfast: 0, lunch: 1, dinner: 1 }],
     regular: 1,
     options: [
       { id: "veg", name: "Vegetarian", count: 0 },
@@ -102,7 +117,12 @@ function renderPage(data: KitchenTerm[] = terms) {
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <KitchenSummary eventId="e1" />,
+    component: () => (
+      <KitchenSummary
+        eventId="e1"
+        eventName="Summer camp"
+      />
+    ),
   })
   const router = createRouter({
     routeTree: root.addChildren([page]),
@@ -161,11 +181,7 @@ describe("KitchenSummary", () => {
     await showByCategory()
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
-    expect(screen.getByRole("heading", { name: "10 confirmed participants" })).toBeVisible()
-    // F9: the count heads the cards on the subhead scale, not a card of its own.
-    const count = screen.getByRole("heading", { name: "10 confirmed participants" })
-    expect(count).toHaveClass("text-lg")
-    expect(count.closest("[data-slot=card]")).toBeNull()
+    expect(screen.getAllByText("Participants: 10", { exact: true })[0]).toBeVisible()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
     expectRow("Regular meal", "6")
@@ -178,23 +194,39 @@ describe("KitchenSummary", () => {
     expectRow("Adam Dvořák", "Early dinner")
   })
 
-  it("shows the arrival and departure of the participants who gave them (US-143)", async () => {
+  it("shows later arrivals and earlier departures independently of the dietary grouping", async () => {
     renderPage()
     await showByCategory()
-    expect(await screen.findByRole("button", { name: "Arrivals and departures · 2" })).toBeVisible()
-    expectRow("Adam Dvořák", "13 Jul 2027 10:30", "18 Jul 2027 16:00")
-    expectRow("Petr Svoboda", "–", "17 Jul 2027 15:00")
+    expect(
+      await screen.findByRole("heading", { name: "Later arrivals and earlier departures" }),
+    ).toBeVisible()
+    expect(screen.getByText("Adam Dvořák · Tue 13 Jul 10:30")).toBeVisible()
+    expect(screen.getByText("Adam Dvořák · Sun 18 Jul 16:00")).toBeVisible()
+    expect(screen.getByText("Petr Svoboda · Sat 17 Jul 15:00")).toBeVisible()
+  })
+
+  it("shows one row per day with the three meals and zero counts", async () => {
+    renderPage()
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Day", "Breakfast", "Lunch", "Dinner"])
+    const rows = within(table).getAllByRole("row")
+    expect(rows).toHaveLength(3)
+    expect(within(rows[1]!).getByRole("rowheader")).toHaveAccessibleName("Mon 12 Jul")
+    expect(
+      within(rows[1]!)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Breakfast0", "Lunch9", "Dinner9"])
   })
 
   it("shows the item count in each section header and starts expanded", async () => {
     renderPage()
     await showByCategory()
-    for (const name of [
-      "Portions by diet",
-      "Allergies · 2",
-      "Special requests · 1",
-      "Arrivals and departures · 2",
-    ]) {
+    for (const name of ["Portions by diet", "Allergies · 2", "Special requests · 1"]) {
       expect(await screen.findByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
   })
@@ -219,48 +251,38 @@ describe("KitchenSummary", () => {
     expect(allergies).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("groups all notes by application, including namesakes and participants with only a departure", async () => {
+  it("keeps all dietary notes for the same application together", async () => {
+    renderPage()
+    const notes = await screen.findByRole("table", { name: "Allergies and other requests" })
+    const adam = within(notes).getByRole("row", { name: /Adam Dvořák.*Peanuts/ })
+    expect(within(adam).getByText("Early dinner")).toBeVisible()
+    expect(within(notes).getAllByRole("row")).toHaveLength(3)
+  })
+
+  it("exports daily counts and includes participants with only a stay change", async () => {
     const user = userEvent.setup()
-    renderPage([
-      {
-        ...terms[0]!,
-        stays: [
-          ...terms[0]!.stays,
-          {
-            applicationId: "a4",
-            firstName: "Adam",
-            lastName: "Dvořák",
-            email: "test@example.com",
-            phone: null,
-            lateArrival: "2027-07-14T12:00",
-            earlyDeparture: null,
-          },
-        ],
-      },
-      terms[1]!,
+    renderPage()
+    await user.click(await screen.findByRole("button", { name: "Export" }))
+    await waitFor(() => expect(toFile).toHaveBeenCalledWith("Kitchen summary.xlsx"))
+    const sheets = writeXlsxFile.mock.calls[0]?.[0]
+    const term = "12–19 Jul 2027 · Summer week"
+    expect(sheets?.find((sheet) => sheet.sheet === "Meal counts by day")?.data).toContainEqual([
+      term,
+      "12 Jul 2027",
+      0,
+      9,
+      9,
     ])
-    await screen.findByRole("radiogroup", { name: "View" })
-    const people = within(screen.getByRole("table", { name: "Allergies and other requests" }))
-    const firstAdam = within(people.getByRole("row", { name: /Adam Dvořák.*Peanuts/ }))
-    expect(firstAdam.getByText("Early dinner")).toBeVisible()
-    expect(firstAdam.getByText("Arrival 13 Jul 2027 10:30")).toBeVisible()
-    expect(firstAdam.getByText("Departure 18 Jul 2027 16:00")).toBeVisible()
-    expect(firstAdam.queryByText("Arrival 14 Jul 2027 12:00")).not.toBeInTheDocument()
-    expect(
-      people.getByRole("row", { name: /Adam Dvořák.*Arrival 14 Jul 2027 12:00/ }),
-    ).toBeVisible()
-    expect(
-      people.getByRole("row", { name: /Petr Svoboda.*Departure 17 Jul 2027 15:00/ }),
-    ).toBeVisible()
-    expect(
-      screen.queryByRole("button", { name: /^Arrivals and departures/ }),
-    ).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
-    await user.click(screen.getByRole("combobox", { name: "Term" }))
-    await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
-    expect(screen.queryByText("Petr Svoboda")).not.toBeInTheDocument()
-    expectRow("Regular meal", "1")
+    expect(sheets?.find((sheet) => sheet.sheet === "Participants")?.data).toContainEqual([
+      term,
+      "Petr Svoboda",
+      undefined,
+      undefined,
+      null,
+      expect.stringContaining("15:00"),
+      "test@example.com",
+      null,
+    ])
   })
 
   it("switches the term", async () => {
@@ -270,10 +292,13 @@ describe("KitchenSummary", () => {
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
     expectRow("Regular meal", "1")
+    const table = screen.getByRole("table", { name: "Meal counts by day" })
+    expect(within(table).getAllByRole("rowheader")).toHaveLength(1)
+    expect(within(table).getByRole("rowheader")).toHaveAccessibleName("Mon 2 Aug")
     expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /^Special requests/ })).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /^Arrivals and departures/ }),
+      screen.queryByRole("heading", { name: "Later arrivals and earlier departures" }),
     ).not.toBeInTheDocument()
   })
 
@@ -283,6 +308,15 @@ describe("KitchenSummary", () => {
     renderPage()
     await user.click(await screen.findByRole("button", { name: "Print summary" }))
     expect(print).toHaveBeenCalledOnce()
+    const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
+    expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
+    expect(within(printArea).getByRole("table", { name: "Meal counts by day" })).toBeVisible()
+    expect(
+      within(printArea).getByText("Adam Dvořák · arrival Tue 13 Jul 10:30"),
+    ).toBeInTheDocument()
+    expect(
+      within(printArea).getByText("Adam Dvořák · departure Sun 18 Jul 16:00"),
+    ).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set up meal options" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/meals/options",
