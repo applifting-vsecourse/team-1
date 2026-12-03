@@ -18,22 +18,25 @@ export const costsAt = (costs: Costs, count: number): number =>
     costs.total.forecast,
   )
 
-// Far above any count an event can reach.
-const COUNT_LIMIT = 2 ** 40
-
 /** The smallest count with count × price ≥ costs at that count; null when there is none. */
 export function breakEvenCount(costs: Costs, price: number): number | null {
-  const pays = (count: number) => count * price >= costsAt(costs, count)
+  const items = perParticipant(costs)
   // Costs grow by at most the unit prices per participant. A lower price never catches up, even
-  // when nothing would be lost with no participant at all; with any other, an event that pays at
-  // some count pays at every higher one, so halving finds the first.
-  const unitPrices = perParticipant(costs).reduce((total, item) => total + item.amount, 0)
-  if (price < unitPrices) return null
+  // when nothing would be lost with no participant at all.
+  const gain = price - items.reduce((total, item) => total + item.amount, 0)
+  if (gain < 0) return null
+  // `costsAt(count) − count × price` taken apart: with huge counts the difference of the two large
+  // numbers would lose crowns, while here the parts that cancel out are never added up.
+  const fixed = items.reduce((total, item) => total - item.forecast, costs.total.forecast)
+  const pays = (count: number) =>
+    gain * count >=
+    items.reduce((total, item) => total + Math.max(item.paid - item.amount * count, 0), fixed)
+  // The missing amount never grows with the count, so halving finds the first that pays.
   if (pays(0)) return 0
-  if (!pays(COUNT_LIMIT)) return null
-  let [low, high] = [0, COUNT_LIMIT]
+  if (!pays(Number.MAX_SAFE_INTEGER)) return null
+  let [low, high] = [0, Number.MAX_SAFE_INTEGER]
   while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2)
+    const middle = low + Math.floor((high - low) / 2)
     if (pays(middle)) high = middle
     else low = middle
   }

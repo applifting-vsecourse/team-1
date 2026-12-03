@@ -51,6 +51,12 @@ describe("break-even", () => {
     expect(breakEvenCount(costs(["PER_PARTICIPANT", 200, 0]), 100)).toBeNull()
   })
 
+  it("keeps a single fixed crown when the price only equals the unit price", () => {
+    const even = costs(["FIXED", 1, 1], ["PER_PARTICIPANT", 10_000, 0])
+    expect(breakEvenCount(even, 10_000)).toBeNull()
+    expect(breakEvenCount(even, 10_001)).toBe(1)
+  })
+
   it("is 0 without costs", () => {
     expect(breakEvenCount(costs(), 5200)).toBe(0)
   })
