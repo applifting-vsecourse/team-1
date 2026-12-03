@@ -26,6 +26,7 @@ S agentem stačí `/story <číslo issue>` na začátku a `/story <číslo issue
    - **Ask — schválení před mergem povinné:** změna `schema.prisma` nebo migrace, přihlašování a oprávnění (auth), platby a peníze (cena, dluh, přeplatek), CI a GitHub workflow, závislosti. Bez schválení se nemerguje.
    - **Show — ostatní kód:** po zeleném CI, odpovědích na AI review a testu od testera můžeš mergnout i bez schválení (obejitím pravidla). Žádost o review zůstává a kolega PR projde i po mergi; nálezy řešíš navazujícím PR.
    - **Ship — jen `docs/` a konfigurace agentů** (`.claude/`, `CLAUDE.md`, `AGENTS.md`): merge po zeleném CI.
+   - **Docs jsou mimo code review:** PR, který mění jen `docs/`, nepotřebuje žádost o review ani AI review (`pr-review.mjs` vrátí `SKIPPED` a o review Codexu nežádá) a review agent na souborech v `docs/` nálezy nehlásí ani v PR s kódem.
 8. **Test** — když je CI zelené, přesuň issue do **In Test**. Tester ([PJjiry](https://github.com/PJjiry)) story otestuje podle akceptačních kritérií ještě před mergem. Když něco nesedí, napíše to do PR a issue vrátí do **In progress**.
 9. **Merge** — až po testu od testera a se zeleným CI, squash. Větev se smaže sama. Propojené issue se zavře a board ho přesune do **In Business Review** (workflow boardu „Item closed“).
 10. **Product manager** ([Aadikk](https://github.com/Aadikk)) ověří story na stagingu a přesune ji do **Done**.

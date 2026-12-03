@@ -68,7 +68,7 @@ const inspect = (pr) => {
     "view",
     ...(pr ? [pr] : []),
     "--json",
-    "number,state,isDraft,headRefOid,comments,commits",
+    "number,state,isDraft,headRefOid,comments,commits,files",
   )
   const head = view.headRefOid
   const sha = head.slice(0, 7)
@@ -77,6 +77,14 @@ const inspect = (pr) => {
   const since = Date.parse(view.commits.at(-1)?.committedDate ?? 0)
   const base = { number, sha, since, findings: [] }
   if (view.state !== "OPEN" || view.isDraft) return { ...base, state: "SKIPPED" }
+  // Docs are out of code review (CONTRIBUTING, step 7): a PR that changes only docs/ gets none.
+  if (view.files?.length && view.files.every((f) => f.path.startsWith("docs/"))) {
+    return {
+      ...base,
+      state: "SKIPPED",
+      summary: "Only docs/ changed: docs are out of code review.",
+    }
+  }
 
   const answered = view.comments.some((c) => c.body.startsWith(answerMarker(sha)))
 

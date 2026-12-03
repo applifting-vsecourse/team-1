@@ -136,6 +136,12 @@ describe("pr-review", () => {
       ["no review at all", pr(), "TIMEOUT"],
       ["a draft", pr({ isDraft: true }), "SKIPPED"],
       ["a merged PR", pr({ state: "MERGED" }), "SKIPPED"],
+      ["a docs-only PR", pr({ files: [{ path: "docs/PROJEKT.md" }] }), "SKIPPED"],
+      [
+        "docs and code",
+        pr({ files: [{ path: "docs/PROJEKT.md" }, { path: "apps/x.ts" }], comments: [CLEAN] }),
+        "CLEAN",
+      ],
       ["gh failing on every call", null, "TIMEOUT"],
     ]
 
@@ -221,6 +227,7 @@ describe("pr-review", () => {
       ["a review that failed", pr({ comments: [FAILED] }), false],
       ["an old head commit with no review", pr({}, HOUR), false],
       ["a draft", pr({ isDraft: true }), false],
+      ["a recent docs-only PR with no review", pr({ files: [{ path: "docs/a.md" }] }), false],
       ["a branch without a PR", null, false],
     ]
 
