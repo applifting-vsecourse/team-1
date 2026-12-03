@@ -7,7 +7,6 @@ import {
   CostOverview,
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
-  totalWithUnassignedExpenses,
 } from "@/modules/economics/domain/cost-item"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
@@ -126,7 +125,7 @@ export class CostOverviewResponseDto {
         ...overview.unassignedExpenses,
         expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
       },
-      total: totalWithUnassignedExpenses(overview),
+      total: overview.total,
     }
   }
 }

@@ -115,19 +115,9 @@ export const costOverview = (
       paid: unassignedPaid,
       expenses: unassigned,
     },
-    total: sum(counted),
+    total: sum([...counted, { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }]),
   }
 }
-
-/** The Costs view includes all event expenses in its total (D-211). */
-export const totalWithUnassignedExpenses = ({
-  total,
-  unassignedExpenses: { paid },
-}: CostOverview): CostAmounts => ({
-  plan: total.plan,
-  paid: total.paid + paid,
-  forecast: total.forecast + paid,
-})
 
 /**
  * Whether the totals of an event with these items can be added up exactly, however many

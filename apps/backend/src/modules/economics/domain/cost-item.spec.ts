@@ -8,7 +8,6 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_NAME_LENGTH,
   plannedAmount,
-  totalWithUnassignedExpenses,
 } from "./cost-item"
 
 const category = (id: string, position: number): CostCategory => ({
@@ -118,7 +117,7 @@ describe("cost overview", () => {
     expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
   })
 
-  it("provides Other expenses separately from the planned items' totals", () => {
+  it("shows Other expenses separately and includes them in the event total", () => {
     const other = { ...category("other", 3), name: "Custom name", defaultKey: "OTHER" } as const
     const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
     const unassigned = { ...expense, id: "supplies", costItemId: null }
@@ -133,8 +132,7 @@ describe("cost overview", () => {
       paid: 1250,
       expenses: [unassigned],
     })
-    expect(overview.total).toEqual({ plan: 5000, paid: 1250, forecast: 5000 })
-    expect(totalWithUnassignedExpenses(overview)).toEqual({
+    expect(overview.total).toEqual({
       plan: 5000,
       paid: 2500,
       forecast: 6250,
