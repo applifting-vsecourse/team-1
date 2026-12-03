@@ -46,6 +46,11 @@ const overviewSchema = z.object({
       items: z.array(itemSchema),
     }),
   ),
+  unassignedExpenses: z.object({
+    categoryId: z.string().nullable(),
+    paid: z.number().int(),
+    expenses: z.array(expenseSchema),
+  }),
   result: z.object({
     collected: z.number().int(),
     costs: z.number().int(),
@@ -120,8 +125,10 @@ export const deleteCostItem = async (eventId: string, itemId: string) => {
   await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
 }
 
-const expensesPath = (eventId: string, itemId: string) =>
-  `organizer/events/${eventId}/cost-items/${itemId}/expenses`
+const expensesPath = (eventId: string, itemId: string | null) => {
+  const event = `organizer/events/${eventId}`
+  return itemId === null ? `${event}/expenses` : `${event}/cost-items/${itemId}/expenses`
+}
 
 const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
 
@@ -141,14 +148,18 @@ export const readExpenseReceipt = (eventId: string, expenseId: string, signal: A
     })
     .blob()
 
-export const createExpense = async (eventId: string, itemId: string, expense: ExpenseInput) =>
+export const createExpense = async (
+  eventId: string,
+  itemId: string | null,
+  expense: ExpenseInput,
+) =>
   recordedSchema.parse(
     await api.post(expensesPath(eventId, itemId), expenseRequest(expense)).json(),
   )
 
 export const updateExpense = async (
   eventId: string,
-  itemId: string,
+  itemId: string | null,
   expenseId: string,
   expense: ExpenseInput,
 ) =>
@@ -156,6 +167,6 @@ export const updateExpense = async (
     await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(expense)).json(),
   )
 
-export const deleteExpense = async (eventId: string, itemId: string, expenseId: string) => {
+export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
 }
