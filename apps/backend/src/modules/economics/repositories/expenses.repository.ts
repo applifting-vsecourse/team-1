@@ -19,7 +19,7 @@ const select = {
 /** The ids an expense is looked up by: all of them have to fit. */
 export type ExpenseKey = {
   id: string
-  costItemId: string
+  costItemId: string | null
   eventId: string
   organizationId: string
 }
@@ -75,13 +75,24 @@ export class ExpensesRepository {
     })
   }
 
-  /** @returns false when the item of the event has no such expense. */
+  createUnassigned(
+    eventId: string,
+    organizationId: string,
+    expense: ExpenseInput,
+  ): Promise<{ id: string }> {
+    return this.prisma.expense.create({
+      data: { ...expense, costItemId: null, eventId, organizationId },
+      select: { id: true },
+    })
+  }
+
+  /** @returns false when the scope has no such expense. */
   async update(key: ExpenseKey, expense: ExpenseInput): Promise<boolean> {
     const { count } = await this.prisma.expense.updateMany({ where: key, data: expense })
     return count > 0
   }
 
-  /** @returns false when the item of the event has no such expense. */
+  /** @returns false when the scope has no such expense. */
   async delete(key: ExpenseKey): Promise<boolean> {
     const { count } = await this.prisma.expense.deleteMany({ where: key })
     return count > 0
