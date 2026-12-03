@@ -1,4 +1,4 @@
-import { isOpenForApplications, missingForApplications } from "./public-event"
+import { isOpenForApplications, isOpenForTerms, missingForApplications } from "./public-event"
 
 describe("missingForApplications", () => {
   it("lists nothing when every term has a room", () => {
@@ -49,5 +49,17 @@ describe("isOpenForApplications", () => {
     expect(
       isOpenForApplications({ termCount: 2, termsWithoutRooms: 1, evaluationModePending: false }),
     ).toBe(false)
+  })
+})
+
+describe("isOpenForTerms", () => {
+  const today = new Date("2027-07-01")
+  const ongoing = { startsOn: today, endsOn: new Date("2027-07-10"), roomCount: 1 }
+  const future = { ...ongoing, startsOn: new Date("2027-07-02") }
+
+  it("needs at least one future term and rooms in every term", () => {
+    expect(isOpenForTerms([ongoing], false, today)).toBe(false)
+    expect(isOpenForTerms([ongoing, future], false, today)).toBe(true)
+    expect(isOpenForTerms([{ ...ongoing, roomCount: 0 }, future], false, today)).toBe(false)
   })
 })

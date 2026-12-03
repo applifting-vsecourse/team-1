@@ -12,6 +12,7 @@ import { Pagination } from "@/components/molecules/Pagination"
 import { TaskCard } from "@/components/molecules/TaskCard"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePagination } from "@/hooks/usePagination"
@@ -25,7 +26,7 @@ import {
   type MyApplication,
 } from "@/features/participant/api/applications"
 import { ApplicationRow } from "@/features/participant/components/ApplicationRow"
-import { paymentTask } from "@/features/participant/lib/payment-task"
+import { sortedPaymentReminders } from "@/features/participant/lib/payment-task"
 
 type ApplicationListProps = {
   /** The badge with new posts of an application (US-91); a route composes it, as features do not import each other. */
@@ -43,7 +44,7 @@ const isCancelled = (application: MyApplication) =>
 
 /**
  * All applications under the signed-in account, upcoming or past, grouped by event: the page head
- * with the view tabs, one to-do card per application with something to pay, then one card per event.
+ * with the view tabs, a collapsible list of payment reminders, then one card per event.
  * Applications cancelled in every term wait behind a button. Loading, empty and error are drawn here (DESIGN.md).
  */
 // Figma (Design system v2): US-54 / Moje přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15649-2 (360 px: node-id=15649-122)
@@ -167,43 +168,7 @@ function Applications({
       {shown.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground">{emptyText}</p>
       ) : null}
-      {pageItems.map((application) => {
-        const task = paymentTask(application)
-        if (!task) return null
-        return (
-          <TaskCard
-            key={application.id}
-            role="note"
-            className="md:flex-row md:items-center md:gap-4"
-          >
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <p className="font-semibold">
-                {t("list.remainingAmount", { amount: formatCzk(task.amountCzk) })}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {[
-                  `${application.firstName} ${application.lastName}`,
-                  ...task.terms.map(termTitle),
-                  task.deadline ? t("list.dueOn", { date: formatDate(task.deadline) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-            <Button
-              asChild
-              className="w-55 max-w-full"
-            >
-              <Link
-                to={ROUTES.participant.application}
-                params={{ applicationId: application.id }}
-              >
-                {t("list.paymentDetails")}
-              </Link>
-            </Button>
-          </TaskCard>
-        )
-      })}
+      <PaymentReminders applications={shown} />
       {Array.from(groups, ([id, group]) => {
         const terms = group.flatMap((application) => application.terms)
         const startsOn = terms.map((term) => term.startsOn).sort()[0]
@@ -302,5 +267,82 @@ function ListSkeleton() {
         </div>
       ))}
     </div>
+  )
+}
+
+// Figma: #763 / Upozornění sbalená / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-10521
+// Figma: #763 / Upozornění rozbalená / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-11114
+// Figma: #763 / Upozornění sbalená / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-10904
+// Figma: #763 / Upozornění rozbalená / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28044-11430
+function PaymentReminders({ applications }: { applications: MyApplication[] }) {
+  const { t } = useTranslation("participant")
+  const [isExpanded, setExpanded] = useState(false)
+  const reminders = sortedPaymentReminders(applications, new Date())
+  const [first, ...more] = reminders
+  if (!first) return null
+
+  const renderReminder = ({ application, task }: (typeof reminders)[number], isPrimary = false) => (
+    <TaskCard
+      key={application.id}
+      role="note"
+      className="md:flex-row md:items-center md:gap-4"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="font-semibold">
+          {t("list.remainingAmount", { amount: formatCzk(task.amountCzk) })}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {[
+            `${application.firstName} ${application.lastName}`,
+            ...task.terms.map(termTitle),
+            task.deadline ? t("list.dueOn", { date: formatDate(task.deadline) }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <Button
+        asChild
+        variant={isPrimary ? "default" : "outline"}
+        className="h-12 w-55 max-w-full"
+      >
+        <Link
+          to={ROUTES.participant.application}
+          params={{ applicationId: application.id }}
+        >
+          {t("list.paymentDetails")}
+        </Link>
+      </Button>
+    </TaskCard>
+  )
+
+  return (
+    <Collapsible
+      open={isExpanded}
+      onOpenChange={setExpanded}
+      className="flex flex-col gap-4"
+    >
+      {renderReminder(first, true)}
+      {more.length > 0 && (
+        <>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="outline"
+              size="lg"
+              className="self-start px-4"
+            >
+              {isExpanded
+                ? t("list.hidePaymentReminders")
+                : t("list.showMorePaymentReminders", { count: more.length })}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="flex flex-col gap-4">
+              {more.map((reminder) => renderReminder(reminder))}
+            </div>
+          </CollapsibleContent>
+        </>
+      )}
+    </Collapsible>
   )
 }

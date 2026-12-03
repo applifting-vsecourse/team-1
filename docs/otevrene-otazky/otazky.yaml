@@ -1244,6 +1244,8 @@ otazky:
     citace: '„Kryje je z rozpočtové rezervy a při podrobnějším sledování je třídí podle kategorií.“'
   poznamka: D-211 umožňuje pevnou nákladovou položku a přičítá výdaj bez položky celý. Pravidlo pro čerpání rezervy z toho neplyne.
   navazne_tickety:
+  - label: Rozpočtová rezerva s čerpáním
+    url: https://github.com/applifting-vsecourse/team-1/issues/953
   - label: N2 Plánovaná položka s pevnou částkou
     url: https://github.com/applifting-vsecourse/team-1/issues/814
   - label: N8 Výdaj bez položky
@@ -2298,9 +2300,9 @@ otazky:
   navazne_tickety:
   - label: '#339'
     url: https://github.com/applifting-vsecourse/team-1/issues/339
-  poznamka: 'Doporučení: po MVP jako nabídka, kterou organizátor potvrdí; D-088 neměnit.'
+  poznamka: 'Doporučení: po MVP jako nabídka, kterou organizátor potvrdí; D-088 neměnit. D-266 přidává ponechanou částku.'
 - id: Q-PLA-19
-  otazka: 'Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)?'
+  otazka: 'Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? Vidí přihlašovatel i ponechanou částku (D-266)?'
   epic: platby
   us:
   - label: '#320'
