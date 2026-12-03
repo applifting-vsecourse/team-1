@@ -5,9 +5,9 @@ import { currentLanguage, INTL_LOCALES } from "@/i18n"
 import { toMinutes } from "@/features/program/lib/calendar"
 
 /** cs: `Pondělí 12. 7. 2027`, en: `Monday, 12/07/2027` — the weekday starts with a capital. */
-export function formatDay(isoDay: string): string {
+export function formatDay(isoDay: string, weekday: "long" | "short" = "long"): string {
   const text = new Intl.DateTimeFormat(INTL_LOCALES[currentLanguage()], {
-    weekday: "long",
+    weekday,
     day: "numeric",
     month: "numeric",
     year: "numeric",

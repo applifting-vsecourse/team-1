@@ -3,25 +3,17 @@ import { useDroppable, type DragEndEvent } from "@dnd-kit/core"
 import { useTranslation } from "react-i18next"
 
 import type { ProgramBlock, TermProgram } from "@/features/program/api/program"
-import { overlapping, toMinutes } from "@/features/program/lib/calendar"
+import {
+  clockTime,
+  interpolate,
+  overlapping,
+  toMinutes,
+  trackOffsets,
+} from "@/features/program/lib/calendar"
 import { formatDay, timeRange } from "@/features/program/lib/days"
 
 // Design: Program timeline · Dragging and collision · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15222-4590
 const STEP = 30
-const clockTime = (minutes: number) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
-
-// Short activities can expand their CSS grid track. Interpolate between the rendered
-// track edges instead of assuming every pixel represents the same number of minutes.
-function interpolate(value: number, from: number[], to: number[]) {
-  const last = from.length - 1
-  if (value >= from[last]!) return to[last]!
-  const end = from.findIndex((edge) => edge > value)
-  if (end < 1) return to[0]!
-  const part = (value - from[end - 1]!) / (from[end]! - from[end - 1]!)
-  return to[end - 1]! + part * (to[end]! - to[end - 1]!)
-}
-
 type Move = { id: string; date: string; start: number }
 
 export function useProgramDrag(
@@ -57,18 +49,11 @@ export function useProgramDrag(
           Math.max(toMinutes(preview.startTime), toMinutes(other.startTime)),
       }))
     : []
-  function rows() {
-    if (!grid.current) return []
-    const sizes = getComputedStyle(grid.current).gridTemplateRows.split(" ").map(Number.parseFloat)
-    const offsets = [0]
-    for (const size of sizes) offsets.push(offsets[offsets.length - 1]! + size)
-    return offsets
-  }
   function pointer(event: DragEndEvent) {
     const date = event.over?.id
     const item = term.blocks.find((b) => b.id === event.active.id)
     if (!item || typeof date !== "string" || date < term.startsOn || date > term.endsOn) return null
-    const offsets = rows()
+    const offsets = grid.current ? trackOffsets(grid.current) : []
     if (offsets.length !== boundaries.length) return null
     const start = toMinutes(item.startTime)
     const y = interpolate(start, boundaries, offsets) + event.delta.y
@@ -87,7 +72,7 @@ export function useProgramDrag(
       event.preventDefault()
       if (move?.id === item.id) finish(move)
       else {
-        setTrackEdges(rows())
+        setTrackEdges(grid.current ? trackOffsets(grid.current) : [])
         setMove({ id: item.id, date: item.date, start: toMinutes(item.startTime) })
       }
       return
@@ -130,7 +115,7 @@ export function useProgramDrag(
     pointerEnd: (event: DragEndEvent) => finish(pointer(event)),
     pointerStart: (id: string | number) => {
       const item = term.blocks.find((b) => b.id === id)
-      setTrackEdges(rows())
+      setTrackEdges(grid.current ? trackOffsets(grid.current) : [])
       if (item) setMove({ id: item.id, date: item.date, start: toMinutes(item.startTime) })
     },
     // Grid rows come from the original program. Previewing never shifts the drop targets.
