@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**277 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**278 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -98,6 +98,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-285](#d-285) | Nákladovou položku jde smazat i s jejími výdaji | 2026-12-03 | `pm` | produkt |
 | [D-280](#d-280) | Kategorie po akcích: stávající akce a přidávání | 2026-12-01 | `pm` | produkt |
 | [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | 2026-12-01 | `pm` | produkt |
 | [D-277](#d-277) | Správa nákladových kategorií: vstup, pořadí a názvy | 2026-12-01 | `pm` | produkt |
@@ -3314,9 +3315,9 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-01 · **Rozhodl:** `pm`
-- **Text:** Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže.
+- **Text:** Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže. Dialog si cenu a počet pamatuje pro každý výpočet zvlášť a přepnutí zpět je obnoví. U výpočtu, ke kterému ještě cena zadaná nebyla, zůstane v poli dosavadní cena.
 - **Dotčené US:** [#816](https://github.com/applifting-vsecourse/team-1/issues/816), [#817](https://github.com/applifting-vsecourse/team-1/issues/817)
-- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #817](https://github.com/applifting-vsecourse/team-1/issues/817#issuecomment-7307109836)
+- **Zdroj:** [rozhodnutí PM 1. 12. 2026, #817](https://github.com/applifting-vsecourse/team-1/issues/817#issuecomment-7307109836); [rozhodnutí PM 1. 12. 2026, #948](https://github.com/applifting-vsecourse/team-1/pull/948#issuecomment-7312923604)
 - **Poznámka:** Doplňuje D-217 a D-251.
 
 <a id="d-263"></a>
@@ -3571,3 +3572,14 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #916](https://github.com/applifting-vsecourse/team-1/issues/916#issuecomment-7318831514)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (d810bc29)
 - **Poznámka:** Doplňuje D-271 a D-272.
+
+<a id="d-285"></a>
+
+### D-285 – Nákladovou položku jde smazat i s jejími výdaji
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
+- **Datum:** 2026-12-03 · **Rozhodl:** `pm`
+- **Text:** Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít.
+- **Dotčené US:** [#818](https://github.com/applifting-vsecourse/team-1/issues/818), [#1009](https://github.com/applifting-vsecourse/team-1/issues/1009)
+- **Zdroj:** [rozhodnutí PM 3. 12. 2026, #1009](https://github.com/applifting-vsecourse/team-1/issues/1009)
+- **Poznámka:** Mění kritérium „Položku s výdaji nejde smazat“ z
