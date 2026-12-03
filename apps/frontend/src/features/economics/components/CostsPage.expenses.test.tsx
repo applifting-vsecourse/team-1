@@ -6,9 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { formatDate } from "@/lib/date"
 import { formatDateInput, todayIsoInAppZone } from "@/lib/date-input"
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
+import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
 const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit" }
@@ -40,7 +42,16 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
         ],
       },
     ],
+    unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     total: amounts,
+    result: {
+      collected: 0,
+      costs: amounts.forecast,
+      paid: amounts.paid,
+      remaining: amounts.forecast - amounts.paid,
+      balance: -amounts.forecast,
+      overpayments: 0,
+    },
   }
 }
 
@@ -50,7 +61,7 @@ const json = (body: unknown, status = 200) =>
 /** The API of one event: the list is `state.list`, `write` answers everything else. */
 function renderPage(
   list: ReturnType<typeof overview>,
-  write: (request: Request, state: { list: unknown }) => Promise<Response> = () =>
+  write: (request: Request, state: { list: unknown }) => Response | Promise<Response> = () =>
     Promise.resolve(json({ id: "x" })),
 ) {
   const state: { list: unknown } = { list }
@@ -71,7 +82,10 @@ function renderPage(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CostsPage eventId="e1" />
+      <CostsPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+      />
     </QueryClientProvider>,
   )
   return writes
@@ -103,6 +117,54 @@ afterEach(async () => {
   vi.restoreAllMocks()
   window.innerWidth = width
   await i18n.changeLanguage("en")
+})
+
+describe("CostsPage · budget consumption", () => {
+  it.each([
+    { paid: 0, plan: 180_000, fill: 0, isOverPlan: false },
+    { paid: 90_000, plan: 180_000, fill: 50, isOverPlan: false },
+    { paid: 180_000, plan: 180_000, fill: 100, isOverPlan: false },
+    { paid: 186_000, plan: 180_000, fill: 100, isOverPlan: true },
+    { paid: 0, plan: 0, fill: 0, isOverPlan: false },
+    { paid: 6_000, plan: 0, fill: 100, isOverPlan: true },
+  ])("shows $paid of $plan on desktop", async ({ paid, plan, fill, isOverPlan }) => {
+    const list = paid ? overview({ ...deposit, amount: paid }) : overview()
+    list.categories[0]!.items[0]!.plan = plan
+    renderPage(list)
+
+    const table = await findTable()
+    const meter = table.getByRole("meter", { name: "Budget consumption" })
+    expect(meter).toHaveAttribute("aria-valuenow", String(fill))
+    expect(meter).toHaveAttribute(
+      "aria-valuetext",
+      `Paid from plan: ${formatCzk(paid)} / ${formatCzk(plan)}`,
+    )
+    expect(meter.firstElementChild).toHaveStyle({ transform: `translateX(-${100 - fill}%)` })
+    expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
+      isOverPlan,
+    )
+    if (isOverPlan) {
+      expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
+    } else {
+      expect(table.queryByText(/^Over plan:/)).not.toBeInTheDocument()
+    }
+  })
+
+  it("announces amounts and shows the written warning on the mobile card in Czech", async () => {
+    window.innerWidth = 360
+    await i18n.changeLanguage("cs")
+    renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
+
+    const cards = within(await screen.findByRole("group", { name: "Náklady" }))
+    const item = cards.getByRole("button", { name: /^Venue rental/ })
+    expect(item).toHaveAccessibleDescription(
+      /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
+    )
+    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    const meter = cards.getByRole("meter", { hidden: true })
+    expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
+    expect(item).not.toContainElement(meter)
+  })
 })
 
 describe("CostsPage · expenses of an item", () => {
@@ -272,6 +334,7 @@ describe("CostsPage · expenses of an item", () => {
       return Promise.resolve(json({ id: "deposit" }))
     })
     const { user, table } = await expand()
+    expect(screen.getByText("Paid CZK 90,000 · left to pay CZK 90,000")).toBeInTheDocument()
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
 
@@ -288,6 +351,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(dialog.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(await screen.findByText("Paid CZK 186,000 · left to pay CZK 0")).toBeInTheDocument()
     expect(writes).toEqual([
       [
         "PUT",
@@ -434,5 +498,127 @@ describe("CostsPage · expenses of an item", () => {
       await screen.findByRole("dialog", { name: "Smazat výdaj?" }),
     ).toHaveAccessibleDescription(/^Výdaj Deposit \(90\s000\sKč\) bude trvale smazán\.$/)
     expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
+
+describe("CostsPage · unassigned expenses", () => {
+  const supplies = {
+    id: "supplies",
+    amount: 1_250,
+    date: "2026-11-22",
+    description: "First aid kit",
+  }
+  const unassignedOverview = (expenses: Expense[] = []) => {
+    const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
+    return {
+      ...overview(),
+      itemCount: 0,
+      categories: [],
+      unassignedExpenses: { categoryId: "other", paid, expenses },
+      total: { plan: 0, paid, forecast: paid },
+    }
+  }
+
+  it("starts from an empty budget, defaults to no item and opens the saved expense", async () => {
+    const writes = renderPage(unassignedOverview(), (_request, state) => {
+      state.list = unassignedOverview([supplies])
+      return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
+    })
+    const user = userEvent.setup()
+    const trigger = await screen.findByRole("button", { name: "Record expense" })
+    await user.click(trigger)
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByRole("combobox", { name: "Cost item *" })).toHaveTextContent("No cost item")
+    expect(dialog.queryByLabelText(/category/i)).not.toBeInTheDocument()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.type(dialog.getByLabelText("Description"), supplies.description)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    const table = await findTable()
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(
+      table.getByRole("button", { name: "Hide expenses: Expenses without a cost item" }),
+    ).toHaveAttribute("aria-expanded", "true")
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+    expect(writes).toEqual([
+      [
+        "POST",
+        "expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: "First aid kit",
+        },
+      ],
+    ])
+    expect(rows().at(-1)).toBe("TotalCZK 0CZK 1,250CZK 1,250")
+  })
+
+  it("can record to a chosen cost item from the same toolbar dialog", async () => {
+    const writes = renderPage(overview(), (_request, state) => {
+      state.list = overview(supplies)
+      return json({ id: supplies.id, forecastChange: 0 }, 201)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Cost item *" }))
+    await user.click(await screen.findByRole("option", { name: "Venue rental" }))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([
+      [
+        "POST",
+        "cost-items/rent/expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: null,
+        },
+      ],
+    ])
+    expect(
+      (await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }),
+    ).toHaveAttribute("aria-expanded", "true")
+  })
+
+  it("edits and deletes an unassigned expense without offering a category", async () => {
+    const updated = { ...supplies, description: "Bandages" }
+    const writes = renderPage(unassignedOverview([supplies]), (request, state) => {
+      if (request.method === "DELETE") {
+        state.list = unassignedOverview()
+        return new Response(null, { status: 204 })
+      }
+      state.list = unassignedOverview([updated])
+      return json({ id: updated.id })
+    })
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(
+      table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: First aid kit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    expect(edit.queryByRole("combobox")).not.toBeInTheDocument()
+    await user.clear(edit.getByLabelText("Description"))
+    await user.type(edit.getByLabelText("Description"), "Bandages")
+    await user.click(edit.getByRole("button", { name: "Save" }))
+
+    await user.click(await table.findByRole("button", { name: "Delete expense: Bandages" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+    await user.click(confirm.getByRole("button", { name: "Delete" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([
+      ["PUT", "expenses/supplies", { amount: 1_250, date: supplies.date, description: "Bandages" }],
+      ["DELETE", "expenses/supplies", undefined],
+    ])
   })
 })

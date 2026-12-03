@@ -117,7 +117,7 @@ describe("EventHeader sections", () => {
     expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-11")
     expect(within(sheet).getByRole("link", { name: "Economics" })).toHaveAttribute(
       "href",
-      "/organizer/events/e1/economics/costs",
+      "/organizer/events/e1/economics",
     )
     const capacity = within(sheet).getByRole("link", { name: "Capacity" })
     expect(capacity).toHaveAttribute("href", "/organizer/events/e1/capacity")
