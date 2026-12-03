@@ -79,6 +79,7 @@ export function ProgramBlockDialog({
   defaultDate,
   defaultTimes,
   onClose,
+  onCloseAutoFocus,
 }: {
   eventId: string
   term: TermProgram
@@ -88,6 +89,7 @@ export function ProgramBlockDialog({
   defaultDate: string
   defaultTimes?: Pick<Values, "startTime" | "endTime">
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation("program")
   const client = useQueryClient()
@@ -138,9 +140,7 @@ export function ProgramBlockDialog({
   const mutation = useMutation({
     mutationFn: (values: Values) =>
       saveProgramBlock(eventId, values, block ? { id: block.id } : { termId: term.termId }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: programKeys.event(eventId) })
-    },
+    onSuccess: () => client.invalidateQueries({ queryKey: programKeys.event(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -171,6 +171,7 @@ export function ProgramBlockDialog({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className="bg-card p-4 sm:max-w-140 sm:p-6"
         onOpenAutoFocus={(event) => {
           if (defaultTimes && nameInput.current) {
