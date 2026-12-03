@@ -41,6 +41,8 @@ const overview = {
           plan: 1000,
           paid: 0,
           forecast: 1000,
+          closed: false,
+          saved: 0,
           expenses: [],
         },
       ],
