@@ -29,6 +29,11 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
   startMonth: Date
   endMonth: Date
   isDisabled?: boolean
+  /**
+   * A smaller calendar for places with little room, such as a dialog: tighter spacing and no
+   * texts under the grid. What is selected is only announced to screen readers.
+   */
+  isCompact?: boolean
   min?: Date
   max?: Date
 }
@@ -48,6 +53,7 @@ export function DateCalendar({
   min,
   max,
   isDisabled = false,
+  isCompact = false,
   ...selection
 }: Props) {
   const { t } = useTranslation("common")
@@ -163,7 +169,7 @@ export function DateCalendar({
         title={label}
         disabled={direction < 0 ? !canBack : !canForward}
         onClick={() => navigate(addMonths(month, direction * step))}
-        className="size-11"
+        className={isCompact ? "size-9" : "size-11"}
       >
         <img
           src={chevron}
@@ -180,7 +186,10 @@ export function DateCalendar({
       disabled={isDisabled}
       ref={root}
       data-slot="date-calendar"
-      className="relative flex w-81 max-w-full min-w-0 flex-col gap-4 rounded-2xl border border-border-strong bg-card p-6 text-card-foreground disabled:opacity-45 md:w-102 nested:border-border"
+      className={cn(
+        "relative flex max-w-full min-w-0 flex-col rounded-2xl border border-border-strong bg-card text-card-foreground disabled:opacity-45 nested:border-border",
+        isCompact ? "w-72 gap-2 p-3" : "w-81 gap-4 p-6 md:w-102",
+      )}
     >
       <div className="flex items-center gap-2">
         {navigationButton(-1)}
@@ -197,7 +206,10 @@ export function DateCalendar({
             variant="ghost"
             type="button"
             onClick={() => setView(view === "days" ? "months" : "years")}
-            className="h-11 min-w-0 flex-1 gap-1 p-0 text-base font-normal"
+            className={cn(
+              "min-w-0 flex-1 gap-1 p-0 text-base font-normal",
+              isCompact ? "h-9" : "h-11",
+            )}
           >
             <span className="flex-1">{title}</span>
             <img
@@ -214,7 +226,7 @@ export function DateCalendar({
         <>
           <p
             role="status"
-            className="text-sm text-[var(--calendar-ink)]"
+            className={isCompact ? "sr-only" : "text-sm text-[var(--calendar-ink)]"}
           >
             {status}
           </p>
@@ -243,19 +255,22 @@ export function DateCalendar({
               disabled: "",
               month_caption: "sr-only",
               month_grid: "block w-full [&>thead]:block",
-              weekdays: "mb-4 grid grid-cols-7 gap-1",
+              weekdays: cn("grid grid-cols-7 gap-1", isCompact ? "mb-1" : "mb-4"),
               weekday: "text-center text-sm font-normal text-muted-foreground",
               weeks: "grid gap-1",
               week: "grid grid-cols-7 gap-1",
-              day: "relative h-9 min-w-0",
-              day_button: "calendar-day relative h-9 w-full rounded-checkbox text-sm font-normal",
+              day: cn("relative min-w-0", isCompact ? "h-8" : "h-9"),
+              day_button: cn(
+                "calendar-day relative w-full rounded-checkbox text-sm font-normal",
+                isCompact ? "h-8" : "h-9",
+              ),
               hidden: "invisible",
               today: "calendar-today",
               selected: "calendar-selected",
               range_middle: "calendar-middle",
             }}
           />
-          <p className="text-sm text-muted-foreground">{t(hint)}</p>
+          {isCompact ? null : <p className="text-sm text-muted-foreground">{t(hint)}</p>}
           <img
             ref={first}
             src={startCorner}
@@ -298,7 +313,8 @@ export function DateCalendar({
                   aria-pressed={isSelected}
                   disabled={isDisabled}
                   className={cn(
-                    "calendar-period relative h-11 min-w-0 px-0 font-normal",
+                    "calendar-period relative min-w-0 px-0 font-normal",
+                    isCompact ? "h-9" : "h-11",
                     isSelected && "bg-accent text-primary",
                   )}
                   onClick={() => {
