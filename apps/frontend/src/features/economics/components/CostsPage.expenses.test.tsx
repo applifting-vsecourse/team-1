@@ -147,11 +147,10 @@ describe("CostsPage · budget consumption", () => {
     expect(item).toHaveAccessibleDescription(
       /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
     )
-    expect(within(item).getByText(/^Nad plán:/)).toBeInTheDocument()
-    const meter = within(item).getByRole("meter", { hidden: true })
+    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    const meter = cards.getByRole("meter", { hidden: true })
     expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
-    expect(meter.tagName).toBe("SPAN")
-    expect(meter.firstElementChild?.tagName).toBe("SPAN")
+    expect(item).not.toContainElement(meter)
   })
 })
 

@@ -1,8 +1,7 @@
 import { Fragment, useId } from "react"
-import { ChevronDown, Ellipsis, Plus } from "lucide-react"
+import { ChevronDown, Ellipsis, Plus, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import overPlanIcon from "@/assets/economics/over-plan.svg"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
@@ -249,7 +248,6 @@ function CostConsumption({
     <span className="flex w-full flex-col gap-1">
       <Progress
         value={fill}
-        isInline={Boolean(warningId)}
         role="meter"
         aria-hidden={warningId ? true : undefined}
         aria-label={t("consumption.label")}
@@ -266,10 +264,9 @@ function CostConsumption({
           id={warningId}
           className="flex items-center gap-1 text-xs font-medium text-wrap text-field-error @3xl:justify-end"
         >
-          <span
+          <TriangleAlert
             aria-hidden
-            className="-m-0.5 size-5 shrink-0 bg-current mask-center mask-no-repeat"
-            style={{ maskImage: `url("${overPlanIcon}")` }}
+            className="size-4 shrink-0"
           />
           {t("consumption.overPlan", { amount: formatCzk(overPlan) })}
         </span>
@@ -356,12 +353,13 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
           onOpenChange(item.id, isOpen)
         }}
       >
-        <div className="relative">
+        <div className="group relative transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent">
           <CollapsibleTrigger
             aria-labelledby={`${id}-name ${id}-forecast`}
             aria-describedby={description}
-            className="group flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-          >
+            className="absolute inset-0 w-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+          />
+          <div className="pointer-events-none relative flex flex-col gap-2 px-4 py-3">
             <span className="flex w-full items-center gap-1">
               <span
                 id={`${id}-name`}
@@ -382,7 +380,10 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               />
               <ChevronDown
                 aria-hidden
-                className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground",
+                  openIds.has(item.id) && "rotate-180",
+                )}
               />
             </span>
             <span className="flex w-full flex-col gap-1">
@@ -399,7 +400,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
                 warningId={warningId}
               />
             </span>
-          </CollapsibleTrigger>
+          </div>
           <div className="absolute top-0.5 right-9">
             <ItemMenu
               item={item}
