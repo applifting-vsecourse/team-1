@@ -113,8 +113,9 @@ function HealthFields({
     onError: (error) => {
       // The alert of a form that was left cannot show the error.
       // `t` keeps the language of the last render, and a left form renders no more.
-      if (hasLeft())
-        {notify.error(i18n.t("health:organizerSaveFailed"), translatedErrorMessage(error))}
+      if (hasLeft()) {
+        notify.error(i18n.t("health:organizerSaveFailed"), translatedErrorMessage(error))
+      }
     },
   })
 
