@@ -68,7 +68,7 @@ const inspect = (pr) => {
     "view",
     ...(pr ? [pr] : []),
     "--json",
-    "number,state,isDraft,headRefOid,comments,commits,files",
+    "number,state,isDraft,headRefOid,comments,commits,files,changedFiles",
   )
   const head = view.headRefOid
   const sha = head.slice(0, 7)
@@ -78,7 +78,10 @@ const inspect = (pr) => {
   const base = { number, sha, since, findings: [] }
   if (view.state !== "OPEN" || view.isDraft) return { ...base, state: "SKIPPED" }
   // Docs are out of code review (CONTRIBUTING, step 7): a PR that changes only docs/ gets none.
-  if (view.files?.length && view.files.every((f) => f.path.startsWith("docs/"))) {
+  // gh lists at most 100 files; skip only when the list is complete.
+  const files = view.files ?? []
+  const complete = files.length > 0 && files.length === view.changedFiles
+  if (complete && files.every((f) => f.path.startsWith("docs/"))) {
     return {
       ...base,
       state: "SKIPPED",
