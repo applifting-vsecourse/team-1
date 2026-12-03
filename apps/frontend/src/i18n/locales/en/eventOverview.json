@@ -105,7 +105,7 @@
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
-      "title": "Undelivered emails · {{count}}"
+      "title": "Undelivered emails: {{count}}"
     },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",

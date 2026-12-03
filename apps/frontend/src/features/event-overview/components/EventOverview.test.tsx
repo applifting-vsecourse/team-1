@@ -117,7 +117,7 @@ describe("EventOverview", () => {
     expect(debt.getAttribute("href")).toContain("payment=DEBT")
     const requests = screen.getByRole("link", { name: /Requests awaiting approval · 2/ })
     expect(requests.getAttribute("href")).toContain("view=CHANGE_REQUESTS")
-    const emails = screen.getByRole("link", { name: /Undelivered emails · 4/ })
+    const emails = screen.getByRole("link", { name: /Undelivered emails: 4/ })
     expect(emails).toHaveTextContent("Not sent: 3 · Unconfirmed: 1")
     expect(emails).toHaveAttribute("href", "/organizer/events/e1/email-delivery-issues")
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
