@@ -58,6 +58,14 @@ const overviewSchema = z.object({
     balance: z.number().int(),
     overpayments: z.number().int(),
   }),
+  /** What the break-even point counts with (D-216). */
+  estimate: z.object({
+    /** Whole CZK; null without any term. */
+    averagePrice: z.number().int().nullable(),
+    priceSource: z.enum(["PARTICIPATIONS", "TERMS"]),
+    /** Beds of all terms that are not cancelled. */
+    capacity: z.number().int(),
+  }),
   total: z.object({
     plan: z.number().int(),
     paid: z.number().int(),

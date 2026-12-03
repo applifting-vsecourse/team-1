@@ -26,6 +26,7 @@ const empty = {
   itemCount: 0,
   categories: [],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 0, paid: 0, forecast: 0 },
   result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
@@ -37,6 +38,7 @@ const filled = {
     { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
   ],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
   result: {
     collected: 0,
@@ -330,6 +332,7 @@ const moved = {
     },
   ],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
   result: {
     collected: 0,
@@ -493,6 +496,7 @@ describe("CostsPage · changing an item", () => {
       itemCount: 1,
       categories: [filled.categories[0]],
       unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+      estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
       total: { plan: 45_000, paid: 0, forecast: 45_000 },
       result: {
         collected: 0,
@@ -643,6 +647,7 @@ const calculated = (participantCount: number) => {
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", forecast: total, items }],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+    estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: { plan: total, paid: 0, forecast: total },
     result: {
       collected: 0,

@@ -8,6 +8,7 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
+import { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
@@ -100,6 +101,17 @@ export class EventResultDto implements EventResult {
   @ApiProperty() overpayments!: number
 }
 
+export class EstimateDto implements Estimate {
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: "Average price in whole CZK (D-216); null without any term",
+  })
+  averagePrice!: number | null
+  @ApiProperty({ enum: ["PARTICIPATIONS", "TERMS"] }) priceSource!: Estimate["priceSource"]
+  @ApiProperty({ description: "Beds of all terms that are not cancelled" }) capacity!: number
+}
+
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
   @ApiProperty() hasUnassignedExpenses!: boolean
@@ -111,8 +123,10 @@ export class CostOverviewResponseDto {
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
 
+  @ApiProperty({ type: EstimateDto }) estimate!: EstimateDto
+
   static fromDomain(
-    overview: CostOverview & { result: EventResult },
+    overview: CostOverview & { result: EventResult; estimate: Estimate },
     locale: Locale,
   ): CostOverviewResponseDto {
     return {
@@ -144,6 +158,7 @@ export class CostOverviewResponseDto {
       },
       total: overview.total,
       result: overview.result,
+      estimate: overview.estimate,
     }
   }
 }

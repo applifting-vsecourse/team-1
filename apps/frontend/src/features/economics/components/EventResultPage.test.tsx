@@ -16,6 +16,7 @@ const overview: CostOverview = {
   categories: [],
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
+  estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },
   result: {
     collected: 410_000,
     costs: 459_600,
@@ -77,6 +78,45 @@ describe("EventResultPage", () => {
   it("keeps the empty state hidden when the only costs are expenses without an item", () => {
     renderPage({ ...overview, itemCount: 0, hasUnassignedExpenses: true })
     expect(screen.queryByRole("heading", { name: "No costs yet" })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [96, 120, 5200, ["Break-even point: 89", "Margin: 7"]],
+    [70, 120, 5200, ["Break-even point: 89", "Short by: 19"]],
+    [70, 0, 5200, ["Break-even point: 89", "Short by: 19"]],
+    [70, 80, 5200, ["Break-even point: 89 is above the capacity of 80."]],
+    [
+      70,
+      80,
+      0,
+      [`At the price of ${amount(0)} the event never pays for itself, whatever the number.`],
+    ],
+  ])(
+    "shows the break-even point (%i, capacity %i, price %i)",
+    (participantCount, capacity, price, texts) => {
+      renderPage({
+        ...overview,
+        participantCount,
+        estimate: { averagePrice: price, priceSource: "PARTICIPATIONS", capacity },
+      })
+      for (const text of texts) expect(screen.getByText(text)).toBeInTheDocument()
+      expect(
+        screen.getByText(/^Estimate from confirmed participations and the average price/),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it("estimates from the term prices before any participation, without a margin", () => {
+    renderPage({
+      ...overview,
+      participantCount: 0,
+      estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
+    })
+    expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
+    expect(
+      screen.getByText(`Estimate from the average term price ${amount(4900)}`),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
   })
 
   it("shows loading and allows a retry after failure", async () => {

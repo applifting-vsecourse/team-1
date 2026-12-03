@@ -8,6 +8,18 @@
     "record": "Zapsat výdaj: {{name}}"
   },
   "add": "Přidat položku",
+  "breakEven": {
+    "basisParticipations": "Odhad z potvrzených účastí a průměrné ceny",
+    "basisParticipationsPrice": "Odhad z potvrzených účastí a průměrné ceny {{price}}",
+    "basisTerms": "Odhad z průměrné ceny termínů",
+    "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
+    "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
+    "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
+    "reserve": "Rezerva: {{total}}",
+    "shortfall": "Chybí: {{total}}",
+    "title": "Bod zvratu",
+    "value": "Bod zvratu: {{total}}"
+  },
   "calculation": {
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",
