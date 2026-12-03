@@ -22,8 +22,11 @@ describe("security headers (integration)", () => {
   })
 
   it("keep Swagger loading: its scripts are files, which the CSP allows", async () => {
-    // Swagger is for signed-in users only (#295).
-    const cookie = await signIn("organizator@example.com", "password1")
+    // Swagger is for the admin account only (PM in #1000); the seed creates it from SUPERADMIN_*.
+    const cookie = await signIn(
+      process.env.SUPERADMIN_EMAIL ?? "admin@example.com",
+      process.env.SUPERADMIN_PASSWORD ?? "adminpassword",
+    )
     const page = await fetch(api("/docs"), { headers: { Cookie: cookie } })
     const html = await page.text()
 

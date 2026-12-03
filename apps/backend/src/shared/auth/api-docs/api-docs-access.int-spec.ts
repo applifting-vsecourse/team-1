@@ -1,5 +1,9 @@
-// #295: the maps of the API (Swagger and BetterAuth's reference) are for signed-in users only.
+// The maps of the API (Swagger and BetterAuth's reference) are for the admin account only (PM in #1000).
 import { api, signIn } from "@/test/integration/test-api"
+
+// The seed creates the admin from SUPERADMIN_* in apps/backend/.env (.env.example in CI).
+const adminEmail = process.env.SUPERADMIN_EMAIL ?? "admin@example.com"
+const adminPassword = process.env.SUPERADMIN_PASSWORD ?? "adminpassword"
 
 const docs = ["/docs", "/docs/", "/docs-json", "/docs-yaml", "/auth/reference"]
 
@@ -15,8 +19,16 @@ describe("API documentation access (integration)", () => {
     expect((await fetch(api("/auth/open-api/generate-schema"))).status).toBe(401)
   })
 
-  it("serves the documentation to a signed-in user", async () => {
+  it.each(docs)("answers %s to a signed-in organizer with 403 and no content", async (path) => {
     const cookie = await signIn("organizator@example.com", "password1")
+    const response = await fetch(api(path), { headers: { Cookie: cookie } })
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ statusCode: 403, code: "FORBIDDEN" })
+  })
+
+  it("serves the documentation to the admin", async () => {
+    const cookie = await signIn(adminEmail, adminPassword)
 
     const swagger = await fetch(api("/docs-json"), { headers: { Cookie: cookie } })
     expect(swagger.status).toBe(200)

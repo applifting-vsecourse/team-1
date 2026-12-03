@@ -7,8 +7,8 @@ import { NextFunction, Request, RequestHandler, Response } from "express"
 
 /**
  * The maps of the whole API: Swagger (`main.ts`) with its JSON and YAML, and BetterAuth's own
- * reference (`openAPI` plugin). Only a signed-in user sees them (#295, PM in the issue comments),
- * so nobody gets the list of endpoints for free.
+ * reference (`openAPI` plugin). Only an admin account sees them (PM in #1000): nobody else gets
+ * the list of endpoints, not even a signed-in organizer or participant.
  */
 export const API_DOCS_PATHS = [
   "/api/docs",
@@ -18,13 +18,15 @@ export const API_DOCS_PATHS = [
   "/api/auth/open-api",
 ]
 
-/** Lets a request with a session through, answers any other with 401 in the usual error shape. */
-export function requireSessionForApiDocs(betterAuth: BetterAuth): RequestHandler {
+/** Lets an admin's request through; 401 without a session, 403 for any other account. */
+export function requireAdminForApiDocs(betterAuth: BetterAuth): RequestHandler {
   return async (request: Request, response: Response, next: NextFunction): Promise<void> => {
     try {
-      if (await getSessionFromRequest(request, betterAuth)) return next()
-      const body = toErrorBody(new AppException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"))
-      response.status(HttpStatus.UNAUTHORIZED).json(body)
+      const session = await getSessionFromRequest(request, betterAuth)
+      if (session?.user?.accountType === "ADMIN") return next()
+      const status = session ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED
+      const body = toErrorBody(new AppException(status, session ? "FORBIDDEN" : "UNAUTHORIZED"))
+      response.status(status).json(body)
     } catch (error) {
       next(error)
     }
