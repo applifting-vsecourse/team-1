@@ -124,7 +124,7 @@
     "chart": {
       "costs": "Costs",
       "revenue": "Revenue",
-      "summary": "Participants: {{participants}}: revenue {{revenue}}, costs {{costs}}.",
+      "summary": "Participants: {{participants}} · Revenue: {{revenue}} · Costs: {{costs}}",
       "title": "When the event pays off"
     },
     "count": "Participants",

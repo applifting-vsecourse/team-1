@@ -124,7 +124,7 @@
     "chart": {
       "costs": "Náklady",
       "revenue": "Příjmy",
-      "summary": "Účastníci: {{participants}}: příjmy {{revenue}}, náklady {{costs}}.",
+      "summary": "Účastníci: {{participants}} · Příjmy: {{revenue}} · Náklady: {{costs}}",
       "title": "Kdy se akce zaplatí"
     },
     "count": "Počet účastníků",

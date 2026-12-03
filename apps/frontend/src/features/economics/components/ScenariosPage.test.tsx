@@ -88,7 +88,7 @@ describe("ScenariosPage", () => {
     const line = (name: string) =>
       document.querySelector(`[data-line="${name}"]`)?.getAttribute("points")
     const sentence = (participants: number, revenue: number, costs: number) =>
-      `Participants: ${String(participants)}: revenue ${amount(revenue)}, costs ${amount(costs)}.`
+      `Participants: ${String(participants)} · Revenue: ${amount(revenue)} · Costs: ${amount(costs)}`
     expect(screen.getByText("When the event pays off")).toBeInTheDocument()
     expect(marker("count")).toHaveTextContent("96")
     expect(marker("break-even")).toHaveTextContent("84")
