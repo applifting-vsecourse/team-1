@@ -48,7 +48,7 @@ export function EventHeader({ eventId }: { eventId: string }) {
                 <h1 className="min-w-0 text-2xl font-bold tracking-tight md:text-[32px]/10">
                   {event.name}
                 </h1>
-                <EventStatusBadge isOpen={event.applicationsOpen} />
+                <EventStatusBadge event={event} />
               </div>
               <p className="text-sm text-muted-foreground">
                 {event.organizationName} · {termsSummary(event, t)}

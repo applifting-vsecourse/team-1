@@ -35,7 +35,7 @@ export function EventSidebarNav({ eventId }: { eventId: string }) {
         {event ? (
           <>
             <p className="text-base font-semibold wrap-anywhere">{event.name}</p>
-            <EventStatusBadge isOpen={event.applicationsOpen} />
+            <EventStatusBadge event={event} />
           </>
         ) : null}
       </div>

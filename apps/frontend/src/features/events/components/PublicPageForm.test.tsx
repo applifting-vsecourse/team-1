@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
 
@@ -51,6 +51,7 @@ const event: OrganizerEvent = {
   startsOn: "2027-07-12",
   endsOn: "2027-07-25",
   applicationsOpen: false,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
@@ -146,7 +147,14 @@ const open = (user: ReturnType<typeof userEvent.setup>) =>
 const choosePhoto = (file: File) =>
   userEvent.upload(screen.getByTestId("upload-input"), file, { applyAccept: false })
 
+// Started terms drop out of the list, so "today" has to stand still before the terms above.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2027-01-15T12:00:00Z"))
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
@@ -227,6 +235,39 @@ describe("PublicPageForm", () => {
     expect(items[0]?.textContent).toMatch(/12.*18\sJul\s2027\s·\sCZK\s4,900/)
     expect(items[1]?.textContent).toMatch(/19.*25\sJul\s2027.*CZK\s5,600/)
     expect(screen.queryByText(/CZK 1$/)).not.toBeInTheDocument()
+  })
+
+  it("lists only the terms that have not started yet (D-271)", async () => {
+    vi.setSystemTime(new Date("2027-07-12T08:00:00Z"))
+    renderForm()
+    await open(userEvent.setup())
+
+    const items = await screen.findAllByRole("listitem")
+    expect(items).toHaveLength(1)
+    expect(items[0]?.textContent).toMatch(/CZK\s5,600/)
+  })
+
+  it("explains why an event with every term started is not in the catalog (D-271, D-284)", async () => {
+    vi.setSystemTime(new Date("2027-08-01T08:00:00Z"))
+    const reason = "The event is not in the catalog because all its terms have already started."
+    const closed = { ...event, publishedInCatalog: false, allTermsStarted: true }
+    const sent = renderForm(closed)
+    const user = userEvent.setup()
+
+    // On the card before it is opened, also for an event that is not published.
+    expect(screen.getByText(reason)).toBeInTheDocument()
+    expect(screen.getByText("Not listed")).toBeInTheDocument()
+
+    await open(user)
+    expect(await screen.findByText("No term is on offer.")).toBeInTheDocument()
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Preview public page" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    await vi.waitFor(() =>
+      expect(notify.success).toHaveBeenCalledWith("Public details are saved.", reason),
+    )
   })
 
   it("saves the edited content, closes the section and confirms with a toast", async () => {

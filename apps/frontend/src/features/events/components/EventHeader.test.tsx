@@ -30,6 +30,7 @@ const event = {
   startsOn: null,
   endsOn: null,
   applicationsOpen: true,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,

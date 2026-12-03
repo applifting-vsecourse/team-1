@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { formatDateRange } from "@/lib/date"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { termName } from "@/lib/term-label"
@@ -69,6 +70,7 @@ const isAcceptedType = (file: File): boolean =>
  * (US-122). A section of the event settings, closed until opened. The photo is sent as soon as it
  * is chosen; the rest is saved with the button, which closes the section again.
  */
+// Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
@@ -102,9 +104,11 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       const unpublishedMessage = event.applicationsOpen
         ? "publicPage.savedDirectLink"
         : "publicPage.savedUnpublished"
+      const message = saved.publishedInCatalog ? publishedMessage : unpublishedMessage
       notify.success(
         t("publicPage.saved"),
-        t(saved.publishedInCatalog ? publishedMessage : unpublishedMessage),
+        // Started terms outrank every other reason the event is not in the catalog (D-284).
+        t(saved.allTermsStarted ? "publicPage.allTermsStarted" : message),
       )
       setHasSubmitted(false)
       setOpenSection("")
@@ -147,7 +151,11 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const offeredTerms = (terms ?? []).filter((term) => term.cancelledAt === null)
+  // What the public page lists: neither cancelled nor started terms (D-271).
+  const today = todayIsoInAppZone()
+  const offeredTerms = (terms ?? []).filter(
+    (term) => term.cancelledAt === null && term.startsOn > today,
+  )
 
   return (
     <Accordion
@@ -162,7 +170,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       >
         <AccordionTrigger
           aria-label={t("publicPage.title")}
-          aria-describedby="public-page-summary"
+          aria-describedby={
+            event.allTermsStarted ? "public-page-summary public-page-closed" : "public-page-summary"
+          }
           className="items-center rounded-md py-4 hover:no-underline sm:py-6 [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground"
         >
           <SettingsCardHeader
@@ -171,6 +181,16 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             title={t("publicPage.title")}
             description={t("publicPage.sectionDescription")}
             descriptionId="public-page-summary"
+            note={
+              event.allTermsStarted ? (
+                <p
+                  id="public-page-closed"
+                  className="text-sm font-medium text-foreground"
+                >
+                  {t("publicPage.allTermsStarted")}
+                </p>
+              ) : null
+            }
             aside={
               <Badge variant={isListed ? "success" : "secondary"}>
                 {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
@@ -289,7 +309,10 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
               <h4 className="text-lg font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
-              <ul className="flex flex-col gap-3">
+              {event.allTermsStarted ? (
+                <p className="text-sm text-muted-foreground">{t("publicPage.noOfferedTerms")}</p>
+              ) : null}
+              <ul className="flex flex-col gap-3 empty:hidden">
                 {offeredTerms.map((term) => (
                   <li
                     key={term.id}

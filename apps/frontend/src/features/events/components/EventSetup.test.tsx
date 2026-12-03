@@ -32,6 +32,7 @@ const base = {
   startsOn: null,
   endsOn: null,
   applicationsOpen: false,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   cancellationStartsOn: null,
   cancellationTerms: null,
@@ -163,6 +164,19 @@ describe("EventSetup", () => {
     expect(screen.getByRole("link", { name: "Set capacity" }).className).toContain("bg-primary")
   })
 
+  it("says that every term has started and offers no link or setup step (D-271)", async () => {
+    renderSetup({ ...base, termCount: 1, allTermsStarted: true, missing: ["ROOM"] })
+
+    expect(
+      (await screen.findByText("All terms of this event have already started.")).closest(
+        '[data-slot="alert"]',
+      ),
+    ).toHaveAttribute("role", "status")
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+  })
+
   it("copies the application URL shown in the read-only field", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
@@ -171,6 +185,7 @@ describe("EventSetup", () => {
       ...base,
       termCount: 2,
       applicationsOpen: true,
+      allTermsStarted: false,
       evaluationModePending: false,
       missing: [],
     })

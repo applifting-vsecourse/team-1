@@ -30,6 +30,7 @@ const event = {
   startsOn: "2027-07-12",
   endsOn: "2027-07-25",
   applicationsOpen: true,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
@@ -69,6 +70,7 @@ const draft = {
   startsOn: null,
   endsOn: null,
   applicationsOpen: false,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
@@ -179,6 +181,24 @@ describe("EventList", () => {
     await user.click(within(status).getByRole("radio", { name: "Open" }))
     expect(screen.getByRole("heading", { name: event.name })).toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: draft.name })).not.toBeInTheDocument()
+  })
+
+  it("labels an event whose terms all started and lists it as inactive (D-271)", async () => {
+    const user = userEvent.setup()
+    const started = { ...event, id: "e3", applicationsOpen: false, allTermsStarted: true }
+    renderList([started, { ...draft, name: "Draft" }])
+
+    const row = (await screen.findByRole("heading", { name: started.name })).closest(
+      "a",
+    ) as HTMLElement
+    expect(within(row).getByText("Registration closed")).toHaveAttribute("data-variant", "neutral")
+    expect(within(row).queryByText("Application inactive")).not.toBeInTheDocument()
+
+    const status = screen.getByRole("radiogroup", { name: "Event status" })
+    await user.click(within(status).getByRole("radio", { name: "Inactive" }))
+    expect(screen.getByRole("heading", { name: started.name })).toBeInTheDocument()
+    await user.click(within(status).getByRole("radio", { name: "Open" }))
+    expect(screen.queryByRole("heading", { name: started.name })).not.toBeInTheDocument()
   })
 
   it("highlights the event that was just created and says it has no term yet", async () => {

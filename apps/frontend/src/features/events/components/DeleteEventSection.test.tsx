@@ -33,6 +33,7 @@ const base = {
   startsOn: null,
   endsOn: null,
   applicationsOpen: false,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
