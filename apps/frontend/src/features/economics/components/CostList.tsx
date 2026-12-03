@@ -31,6 +31,7 @@ import {
   type ExpenseActions,
 } from "@/features/economics/components/ExpenseRows"
 import { calculationText } from "@/features/economics/lib/calculation"
+import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
 const amountCell = "px-2 text-right tabular-nums"
@@ -39,7 +40,7 @@ const rowButton =
   "size-9 text-muted-foreground hover:bg-wash active:bg-wash data-[state=open]:bg-wash"
 
 type Actions = ExpenseActions & {
-  onRecord: (item: ListedCostItem) => void
+  onRecord: (item: ListedCostItem | null) => void
   onEdit: (item: ListedCostItem) => void
   onDelete: (item: ListedCostItem) => void
 }
@@ -60,10 +61,15 @@ type ListProps = {
 // Figma (Design system v2): #815 Náklady · po uložení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-31854 (360 px: node-id=27774-32479); nabídka ⋯ podle #821 27774-38572
 // Figma (Design system v2): #816 Náklady · Strava bez potvrzených · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-32810 (360 px: node-id=27774-33426); výpočet na mobilní kartě podle #814 27769-124291
 // Figma (Design system v2): #818 Náklady · rozbalená položka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748 (360 px: node-id=27774-34402)
+// Figma (Design system v2): #820 Výdaje bez položky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-36862 (360 px: node-id=27774-37545)
 export function CostList({ overview, ...props }: ListProps & { overview: CostOverview }) {
   const { t } = useTranslation("economics")
   const { openIds, onOpenChange, actions } = props
-  const { categories, total } = overview
+  const { categories, unassignedExpenses, total } = overview
+  const unassignedLabel = t("expense.unassigned")
+  const unassignedAmount = formatCzk(unassignedExpenses.paid)
+  const isUnassignedOpen = openIds.has(UNASSIGNED_EXPENSES)
+  const hasUnassignedExpenses = unassignedExpenses.expenses.length > 0
 
   return (
     <div className="@container">
@@ -91,7 +97,10 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             <TableBody
               key={category.id}
               // The last row of the table leaves the line to the ink one above the total.
-              className={cn(index < categories.length - 1 && "[&_tr:last-child]:border-b")}
+              className={cn(
+                (hasUnassignedExpenses || index < categories.length - 1) &&
+                  "[&_tr:last-child]:border-b",
+              )}
             >
               <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
@@ -170,6 +179,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                     {isOpen ? (
                       <ExpenseTableRows
                         item={item}
+                        expenses={item.expenses}
                         actions={actions}
                       />
                     ) : null}
@@ -178,6 +188,70 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
               })}
             </TableBody>
           ))}
+          {hasUnassignedExpenses ? (
+            <TableBody>
+              <TableRow className="h-15 border-b hover:bg-accent">
+                <TableCell className="pr-2 pl-4 text-base font-semibold">
+                  {unassignedLabel}
+                </TableCell>
+                <TableCell className="px-2 text-muted-foreground">—</TableCell>
+                <TableCell className={amountCell}>—</TableCell>
+                <TableCell className={amountCell}>{unassignedAmount}</TableCell>
+                <TableCell className={cn(amountCell, "font-medium")}>{unassignedAmount}</TableCell>
+                <TableCell className="pr-4 pl-2">
+                  <div className="flex justify-end">
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          data-expense-unassigned-menu
+                          variant="ghost"
+                          size="icon"
+                          className={rowButton}
+                          aria-label={t("actions.menu", { name: unassignedLabel })}
+                        >
+                          <Ellipsis aria-hidden />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            actions.onRecord(null)
+                          }}
+                        >
+                          {t("expense.record")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      data-expense-unassigned
+                      variant="ghost"
+                      size="icon"
+                      className={rowButton}
+                      aria-expanded={isUnassignedOpen}
+                      aria-label={t(isUnassignedOpen ? "actions.collapse" : "actions.expand", {
+                        name: unassignedLabel,
+                      })}
+                      onClick={() => {
+                        onOpenChange(UNASSIGNED_EXPENSES, !isUnassignedOpen)
+                      }}
+                    >
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(isUnassignedOpen && "rotate-180")}
+                      />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+              {isUnassignedOpen ? (
+                <ExpenseTableRows
+                  item={null}
+                  expenses={unassignedExpenses.expenses}
+                  actions={actions}
+                />
+              ) : null}
+            </TableBody>
+          ) : null}
           <TableFooter className="border-border-strong bg-wash">
             <TableRow className="h-13 hover:bg-wash">
               <TableCell
@@ -217,6 +291,40 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             </ul>
           </section>
         ))}
+        {hasUnassignedExpenses ? (
+          <Collapsible
+            open={isUnassignedOpen}
+            onOpenChange={(isOpen) => {
+              onOpenChange(UNASSIGNED_EXPENSES, isOpen)
+            }}
+          >
+            <CollapsibleTrigger
+              data-expense-unassigned
+              className="group flex w-full flex-col gap-2 px-4 py-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+            >
+              <span className="flex w-full items-center gap-2">
+                <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+                  {unassignedLabel}
+                </span>
+                <span className="font-medium tabular-nums">{unassignedAmount}</span>
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+                />
+              </span>
+              <span className="text-muted-foreground">
+                {t("expense.paid", { amount: unassignedAmount })}
+              </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ExpenseCardRows
+                item={null}
+                expenses={unassignedExpenses.expenses}
+                actions={actions}
+              />
+            </CollapsibleContent>
+          </Collapsible>
+        ) : null}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="flex-1 text-base font-semibold">{t("total")}</span>
@@ -413,6 +521,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
         <CollapsibleContent>
           <ExpenseCardRows
             item={item}
+            expenses={item.expenses}
             actions={actions}
           />
         </CollapsibleContent>
