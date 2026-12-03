@@ -174,6 +174,7 @@ const renderDetail = (
                     owedBeforeCancellationCzk: owed("t1"),
                     owedAfterCancellationCzk: 0,
                     overpaymentAfterCancellationCzk: paid("t1"),
+                    canReplace: true,
                     selected: data.terms.some(
                       (term) => term.termId === "t1" && term.status !== "CANCELLED",
                     ),
@@ -189,6 +190,7 @@ const renderDetail = (
                     owedBeforeCancellationCzk: owed("t2"),
                     owedAfterCancellationCzk: 0,
                     overpaymentAfterCancellationCzk: paid("t2"),
+                    canReplace: true,
                     selected: data.terms.some(
                       (term) => term.termId === "t2" && term.status !== "CANCELLED",
                     ),

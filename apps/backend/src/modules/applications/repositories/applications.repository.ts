@@ -11,6 +11,8 @@ import { EvaluatedTerm } from "@/modules/applications/domain/evaluation"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { OccupancySnapshot } from "@/modules/applications/domain/submission"
 import { termLabel } from "@/modules/applications/domain/term-label"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { AppException } from "@/shared/errors/app.exception"
 import { isoDate } from "@/shared/utils/iso-date"
@@ -112,12 +114,18 @@ export class ApplicationsRepository {
         SELECT "evaluationMode" FROM event WHERE id = ${event.id} FOR UPDATE`
       if (!locked) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
       // The terms were read before the lock; one cancelled meanwhile must not take a confirmation.
-      const activeTerms = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM term
+      const activeTerms = await tx.$queryRaw<{ id: string; startsOn: Date; endsOn: Date }[]>`
+        SELECT id, "startsOn", "endsOn" FROM term
         WHERE id IN (${Prisma.join(termIds)}) AND "eventId" = ${event.id} AND "cancelledAt" IS NULL
         ORDER BY id FOR UPDATE`
       if (activeTerms.length !== termIds.length) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+
+      const today = todayInPrague(new Date())
+      const isOrganizer = organizerId !== undefined
+      if (activeTerms.some((term) => !termAcceptsSelection(term, today, isOrganizer))) {
+        throw new AppException(HttpStatus.CONFLICT, isOrganizer ? "TERM_ENDED" : "TERM_STARTED")
       }
 
       // The event lock above serialises submissions, so two concurrent

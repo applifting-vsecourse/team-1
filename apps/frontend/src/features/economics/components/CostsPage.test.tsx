@@ -17,13 +17,15 @@ const item = (id: string, name: string, amount: number) => ({
   quantity: null,
   participantCount: null,
   plan: amount,
+  paid: 0,
   forecast: amount,
+  expenses: [],
 })
 const empty = {
   participantCount: 96,
   itemCount: 0,
   categories: [],
-  total: { plan: 0, forecast: 0 },
+  total: { plan: 0, paid: 0, forecast: 0 },
 }
 const filled = {
   participantCount: 96,
@@ -32,7 +34,7 @@ const filled = {
     { id: "venue", name: "Venue", forecast: 45_000, items: [item("rent", "Rent", 45_000)] },
     { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
   ],
-  total: { plan: 57_000, forecast: 57_000 },
+  total: { plan: 57_000, paid: 0, forecast: 57_000 },
 }
 const categories = [
   { id: "venue", name: "Venue", defaultKey: "VENUE", usedBy: null },
@@ -106,15 +108,16 @@ describe("CostsPage", () => {
       "Item",
       "Calculation",
       "Plan",
+      "Paid",
       "In the result",
     ])
     expect(texts(table.getAllByRole("row"))).toEqual([
-      "ItemCalculationPlanIn the result",
+      "ItemCalculationPlanPaidIn the result",
       "VenueCZK 45,000",
-      "RentFixed amountCZK 45,000CZK 45,000",
+      "RentFixed amountCZK 45,000CZK 0CZK 45,000",
       "TransportCZK 12,000",
-      "BusFixed amountCZK 12,000CZK 12,000",
-      "TotalCZK 57,000CZK 57,000",
+      "BusFixed amountCZK 12,000CZK 0CZK 12,000",
+      "TotalCZK 57,000CZK 0CZK 57,000",
     ])
     expect(screen.getByText("Items: 2")).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: "Costs" })).toBeChecked()
@@ -131,10 +134,10 @@ describe("CostsPage", () => {
       "Transport",
     ])
     expect(texts(cards.getAllByRole("listitem"))).toEqual([
-      "RentCZK 45,000Fixed amount · Plan: CZK 45,000",
-      "BusCZK 12,000Fixed amount · Plan: CZK 12,000",
+      "RentCZK 45,000Plan: CZK 45,000 · Paid: CZK 0",
+      "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
-    expect(cards.getByText("Plan: CZK 57,000")).toBeInTheDocument()
+    expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:flex-1")
   })
 
@@ -310,7 +313,7 @@ const moved = {
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
   ],
-  total: { plan: 60_000, forecast: 60_000 },
+  total: { plan: 60_000, paid: 0, forecast: 60_000 },
 }
 
 const writes = (fetch: ReturnType<typeof renderPage>) =>
@@ -346,23 +349,17 @@ describe("CostsPage · changing an item", () => {
     expect(footerButtonNames()).toEqual(["Delete item", "Cancel", "Save"])
   })
 
-  it("opens the edit dialog from the opened card on a 360 px phone", async () => {
+  it("opens the edit dialog from the menu of the card on a 360 px phone", async () => {
     window.innerWidth = 360
     renderPage({ overview: answering(filled) })
     const user = userEvent.setup()
     const cards = within(await screen.findByRole("group", { name: "Costs" }))
-    expect(cards.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
 
-    const card = cards.getByRole("button", { name: /^Bus/ })
-    await user.click(card)
-    expect(card).toHaveAttribute("aria-expanded", "true")
-    await user.click(cards.getByRole("button", { name: "Edit" }))
+    await user.click(cards.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
     expect(dialog.getByLabelText("Name *")).toHaveValue("Bus")
-    await user.click(dialog.getByRole("button", { name: "Cancel" }))
-    // As drawn, the card is closed again.
-    expect(card).toHaveAttribute("aria-expanded", "false")
   })
 
   it("checks the changed item like a new one and sends nothing", async () => {
@@ -428,11 +425,11 @@ describe("CostsPage · changing an item", () => {
     expect(success).toHaveBeenCalledWith("Item saved")
     const table = within(screen.getByRole("table"))
     expect(texts(table.getAllByRole("row"))).toEqual([
-      "ItemCalculationPlanIn the result",
+      "ItemCalculationPlanPaidIn the result",
       "VenueCZK 60,000",
-      "RentFixed amountCZK 45,000CZK 45,000",
-      "CoachFixed amountCZK 15,000CZK 15,000",
-      "TotalCZK 60,000CZK 60,000",
+      "RentFixed amountCZK 45,000CZK 0CZK 45,000",
+      "CoachFixed amountCZK 15,000CZK 0CZK 15,000",
+      "TotalCZK 60,000CZK 0CZK 60,000",
     ])
   })
 
@@ -470,7 +467,7 @@ describe("CostsPage · changing an item", () => {
       participantCount: 96,
       itemCount: 1,
       categories: [filled.categories[0]],
-      total: { plan: 45_000, forecast: 45_000 },
+      total: { plan: 45_000, paid: 0, forecast: 45_000 },
     }
     const fetch = renderPage({
       overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
@@ -487,7 +484,7 @@ describe("CostsPage · changing an item", () => {
     expect(success).toHaveBeenCalledWith("Item deleted")
     expect(screen.getByText("Items: 1")).toBeInTheDocument()
     expect(texts(within(screen.getByRole("table")).getAllByRole("row")).at(-1)).toBe(
-      "TotalCZK 45,000CZK 45,000",
+      "TotalCZK 45,000CZK 0CZK 45,000",
     )
   })
 
@@ -611,7 +608,7 @@ const calculated = (participantCount: number) => {
     participantCount,
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", forecast: total, items }],
-    total: { plan: total, forecast: total },
+    total: { plan: total, paid: 0, forecast: total },
   }
 }
 const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ")
@@ -622,9 +619,9 @@ describe("CostsPage · calculated items", () => {
 
     const table = within(await screen.findByRole("table"))
     expect(texts(table.getAllByRole("row")).slice(2)).toEqual([
-      "MealsCZK 2,090 × 96CZK 200,640CZK 200,640",
-      "LecturersCZK 6,000 × 8CZK 48,000CZK 48,000",
-      "TotalCZK 248,640CZK 248,640",
+      "MealsCZK 2,090 × 96CZK 200,640CZK 0CZK 200,640",
+      "LecturersCZK 6,000 × 8CZK 48,000CZK 0CZK 48,000",
+      "TotalCZK 248,640CZK 0CZK 248,640",
     ])
   })
 
@@ -632,7 +629,7 @@ describe("CostsPage · calculated items", () => {
     renderPage({ overview: answering(calculated(0)) })
 
     const table = within(await screen.findByRole("table"))
-    expect(texts(table.getAllByRole("row"))[2]).toBe("MealsCZK 2,090 × 0CZK 0CZK 0")
+    expect(texts(table.getAllByRole("row"))[2]).toBe("MealsCZK 2,090 × 0CZK 0CZK 0CZK 0")
   })
 
   it("shows the calculation on the cards of a 360 px phone", async () => {
@@ -641,8 +638,8 @@ describe("CostsPage · calculated items", () => {
 
     const cards = within(await screen.findByRole("group", { name: "Costs" }))
     expect(texts(cards.getAllByRole("listitem"))).toEqual([
-      "MealsCZK 200,640CZK 2,090 × 96 · Plan: CZK 200,640",
-      "LecturersCZK 48,000CZK 6,000 × 8 · Plan: CZK 48,000",
+      "MealsCZK 200,640CZK 2,090 × 96 · Plan: CZK 200,640 · Paid: CZK 0",
+      "LecturersCZK 48,000CZK 6,000 × 8 · Plan: CZK 48,000 · Paid: CZK 0",
     ])
   })
 

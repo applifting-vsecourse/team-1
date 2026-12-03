@@ -19,14 +19,34 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { currentLanguage } from "@/i18n"
 
-import { costOverviewQueryOptions, type ListedCostItem } from "@/features/economics/api/costs"
+import {
+  costOverviewQueryOptions,
+  type Expense,
+  type ListedCostItem,
+} from "@/features/economics/api/costs"
 import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
+import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpenseDialog"
+import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
 import { returnFocus } from "@/features/economics/lib/focus"
 
-type OpenDialog = { kind: "add" } | { kind: "edit" | "delete"; item: ListedCostItem }
+type OpenDialog =
+  | { kind: "add" }
+  | { kind: "edit" | "delete" | "record"; item: ListedCostItem }
+  | { kind: "editExpense" | "deleteExpense"; item: ListedCostItem; expense: Expense }
+
+/** The controls the focus goes back to after a dialog, the first one that is still there. */
+const openers = (dialog: OpenDialog): string[] => {
+  if (dialog.kind === "add") return []
+  const item = `[data-cost-item="${dialog.item.id}"]`
+  if (dialog.kind === "edit" || dialog.kind === "delete") return [item]
+  const record = `[data-cost-record="${dialog.item.id}"]`
+  if (!("expense" in dialog)) return [record, item]
+  const control = dialog.kind === "editExpense" ? "data-cost-expense" : "data-cost-expense-delete"
+  return [`[${control}="${dialog.expense.id}"]`, record, item]
+}
 
 /**
  * Economics → Costs: the planned cost items of an event by category. V1 and S1 add their views
@@ -47,20 +67,28 @@ export function CostsPage({
   const manageCategories = () => {
     setIsManagingCategories(true)
   }
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const overview = query.data
   const isEmpty = overview?.itemCount === 0
   const hasFailed = !overview && query.isError
   const open = () => {
     setDialog({ kind: "add" })
   }
+  const setItemOpen = (itemId: string, isOpen: boolean) => {
+    setOpenIds((ids) => {
+      const next = new Set(ids)
+      if (isOpen) next.add(itemId)
+      else next.delete(itemId)
+      return next
+    })
+  }
   const close = () => {
     setDialog(null)
   }
   // The dialogs have no trigger of their own, so the page says where the focus goes back to.
-  const itemId = dialog && dialog.kind !== "add" ? dialog.item.id : undefined
   const focusBack = (event: Event) => {
     event.preventDefault()
-    returnFocus(itemId)
+    returnFocus(dialog ? openers(dialog) : [])
   }
 
   const focusCategoriesOpener = (event: Event) => {
@@ -196,11 +224,24 @@ export function CostsPage({
           </div>
           <CostList
             overview={overview}
-            onEdit={(item) => {
-              setDialog({ kind: "edit", item })
-            }}
-            onDelete={(item) => {
-              setDialog({ kind: "delete", item })
+            openIds={openIds}
+            onOpenChange={setItemOpen}
+            actions={{
+              onRecord: (item) => {
+                setDialog({ kind: "record", item })
+              },
+              onEdit: (item) => {
+                setDialog({ kind: "edit", item })
+              },
+              onDelete: (item) => {
+                setDialog({ kind: "delete", item })
+              },
+              onEditExpense: (item, expense) => {
+                setDialog({ kind: "editExpense", item, expense })
+              },
+              onDeleteExpense: (item, expense) => {
+                setDialog({ kind: "deleteExpense", item, expense })
+              },
             }}
           />
         </>
@@ -209,6 +250,32 @@ export function CostsPage({
         <DeleteCostItemDialog
           eventId={eventId}
           item={dialog.item}
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
+      ) : dialog?.kind === "record" || dialog?.kind === "editExpense" ? (
+        <ExpenseDialog
+          eventId={eventId}
+          item={dialog.item}
+          expense={dialog.kind === "editExpense" ? dialog.expense : undefined}
+          onRecorded={() => {
+            setItemOpen(dialog.item.id, true)
+          }}
+          onDelete={
+            dialog.kind === "editExpense"
+              ? () => {
+                  setDialog({ ...dialog, kind: "deleteExpense" })
+                }
+              : undefined
+          }
+          onClose={close}
+          onCloseAutoFocus={focusBack}
+        />
+      ) : dialog?.kind === "deleteExpense" ? (
+        <DeleteExpenseDialog
+          eventId={eventId}
+          itemId={dialog.item.id}
+          expense={dialog.expense}
           onClose={close}
           onCloseAutoFocus={focusBack}
         />

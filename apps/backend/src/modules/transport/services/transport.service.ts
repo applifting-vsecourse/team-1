@@ -40,6 +40,10 @@ export class TransportService {
     return this.repository.list(await this.scope(user, eventId))
   }
 
+  async stayChanges(user: Identity, eventId: string, termId: string) {
+    return this.repository.stayChanges(await this.scope(user, eventId), termId)
+  }
+
   async create(
     user: Identity,
     eventId: string,

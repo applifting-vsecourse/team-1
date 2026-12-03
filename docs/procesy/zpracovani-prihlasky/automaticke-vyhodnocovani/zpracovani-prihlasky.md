@@ -52,7 +52,7 @@ flowchart TD
   n_e_odhlaska(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
   n_e_odhlaska_dluh(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
   n_e_odhlaska_nahradnik(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
-  n_n_zrusena["Zaplacené peníze<br/>zůstávají u termínu<br/>jako přeplatek, vrací<br/>organizátor vratkou<br/>(D-051, D-088, D-103)."]
+  n_n_zrusena["Zaplacené peníze<br/>zůstávají u termínu<br/>jako přeplatek, vrací<br/>organizátor vratkou<br/>nebo část zapíše jako<br/>ponechanou (D-051,<br/>D-088, D-103, D-266)."]
   n_n_zadost["Odhláška a změna<br/>termínu od data<br/>schvalování jde přes<br/>žádost (zadost-o-<br/>zmenu)."]
   n_e_oprava_platby(("Organizátor opraví<br/>nebo odstraní platbu a<br/>vznikne dluh"))
   n_n_lhuta["Lhůta = Event.paymentP<br/>eriodDays (výchozí 10<br/>dní, D-099). Když se<br/>místo uvolní v okně<br/>(začátek termínu minus<br/>lhůta), potvrzená<br/>přihláška je rovnou po<br/>splatnosti. Výzva<br/>odchází jen na<br/>požadavek organizátora<br/>(D-102)."]

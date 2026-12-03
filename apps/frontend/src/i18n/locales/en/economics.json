@@ -1,8 +1,11 @@
 {
   "actions": {
+    "collapse": "Hide expenses: {{name}}",
     "delete": "Delete",
     "edit": "Edit",
-    "menu": "More actions: {{name}}"
+    "expand": "Show expenses: {{name}}",
+    "menu": "More actions: {{name}}",
+    "record": "Record expense: {{name}}"
   },
   "add": "Add item",
   "calculation": {
@@ -30,9 +33,11 @@
     "calculation": "Calculation",
     "forecast": "In the result",
     "item": "Item",
+    "paid": "Paid",
     "plan": "Plan"
   },
   "delete": {
+    "close": "Close",
     "confirm": "Delete",
     "deleted": "Item deleted",
     "description": "The item {{name}} will be permanently deleted.",
@@ -71,10 +76,33 @@
     "message": "Record the planned costs of the event, such as rent or transport.",
     "title": "No costs yet"
   },
+  "expense": {
+    "amountInvalid": "Enter the amount in whole crowns, more than 0.",
+    "amountLabel": "Amount (CZK) *",
+    "context": "Plan {{plan}} · Paid {{paid}}",
+    "dateInvalid": "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
+    "dateLabel": "Date *",
+    "delete": "Delete expense",
+    "deleteDescription": "The expense {{name}} ({{amount}}) will be permanently deleted.",
+    "deleteDescriptionUnnamed": "The expense ({{amount}}) will be permanently deleted.",
+    "deleteNamed": "Delete expense: {{name}}",
+    "deleteTitle": "Delete expense?",
+    "deleted": "Expense deleted",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "E.g. Deposit",
+    "editNamed": "Edit expense: {{name}}",
+    "editTitle": "Edit expense",
+    "none": "No expenses",
+    "noneYet": "No expenses yet",
+    "record": "Record expense",
+    "recorded": "Expense recorded · Event costs unchanged",
+    "recordedChanged": "Expense recorded · Event costs {{change}}",
+    "saved": "Expense saved"
+  },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
-  "planOf": "Plan: {{amount}}",
+  "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
   "title": "Costs",
   "total": "Total",
   "views": {

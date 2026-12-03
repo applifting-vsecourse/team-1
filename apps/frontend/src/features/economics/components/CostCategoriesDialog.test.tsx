@@ -39,12 +39,14 @@ const overview = {
           quantity: null,
           participantCount: null,
           plan: 1000,
+          paid: 0,
           forecast: 1000,
+          expenses: [],
         },
       ],
     },
   ],
-  total: { plan: 1000, forecast: 1000 },
+  total: { plan: 1000, paid: 0, forecast: 1000 },
 }
 
 const json = (body: unknown, status = 200) =>
@@ -134,7 +136,12 @@ describe("cost categories dialog (US-823)", () => {
 
   it("is offered also above an empty list, and returns the focus there", async () => {
     renderPage({
-      costs: { ...overview, itemCount: 0, categories: [], total: { plan: 0, forecast: 0 } },
+      costs: {
+        ...overview,
+        itemCount: 0,
+        categories: [],
+        total: { plan: 0, paid: 0, forecast: 0 },
+      },
     })
     await screen.findByRole("heading", { name: "No costs yet" })
 

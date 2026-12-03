@@ -273,4 +273,93 @@ describe("transport (integration)", () => {
     ).json()
     expect(overview.terms.find((term) => term.termId === termId)?.transportOffered).toBe(false)
   })
+
+  it("lists only scoped stay changes, sorted by their recorded time in Prague (#661)", async () => {
+    const endpoint = `${base()}/terms/${termId}/stay-changes`
+    const rows = await prisma.applicationTerm.findMany({
+      where: { termId },
+      orderBy: { id: "asc" },
+      include: { application: { select: { firstName: true, lastName: true } } },
+    })
+    const [confirmed, waitlisted, cancelled, archived] = rows
+    const name = `${confirmed.application.firstName} ${confirmed.application.lastName}`
+    const archivedName = `${archived.application.firstName} ${archived.application.lastName}`
+    const early = new Date("2037-07-13T07:00:00Z")
+    const late = new Date("2037-07-14T16:30:00Z")
+
+    await prisma.applicationTerm.updateMany({
+      where: { termId },
+      data: { lateArrivalAt: null, earlyDepartureAt: null },
+    })
+    const period = await prisma.term.findUniqueOrThrow({
+      where: { id: termId },
+      select: { startsOn: true, endsOn: true, cancelledAt: true },
+    })
+    try {
+      await prisma.term.update({
+        where: { id: termId },
+        data: {
+          startsOn: new Date("2037-07-12"),
+          endsOn: new Date("2037-07-18"),
+          cancelledAt: null,
+        },
+      })
+      await prisma.applicationTerm.update({
+        where: { id: confirmed.id },
+        data: { status: "CONFIRMED", lateArrivalAt: early, earlyDepartureAt: late },
+      })
+      await prisma.applicationTerm.update({
+        where: { id: waitlisted.id },
+        data: { status: "WAITLISTED", lateArrivalAt: early },
+      })
+      await prisma.applicationTerm.update({
+        where: { id: cancelled.id },
+        data: { status: "CANCELLED", lateArrivalAt: early },
+      })
+      await prisma.applicationTerm.update({
+        where: { id: archived.id },
+        data: { status: "ARCHIVED", lateArrivalAt: early },
+      })
+      const response = await send(endpoint, organizer)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual([
+        { applicationId: confirmed.applicationId, name, kind: "ARRIVAL", at: "2037-07-13T09:00" },
+        { applicationId: confirmed.applicationId, name, kind: "DEPARTURE", at: "2037-07-14T18:30" },
+      ])
+      expect((await send(endpoint, otherOrganizer)).status).toBe(403)
+      expect((await send(endpoint, participant)).status).toBe(403)
+      expect((await send(`${base()}/terms/missing/stay-changes`, organizer)).status).toBe(403)
+      expect(
+        await (await send(`${base()}/terms/${otherTermId}/stay-changes`, organizer)).json(),
+      ).toEqual([])
+
+      await prisma.term.update({
+        where: { id: termId },
+        data: { startsOn: new Date("2022-07-12"), endsOn: new Date("2022-07-18") },
+      })
+      const historicalArrival = new Date("2022-07-13T07:00:00Z")
+      await prisma.applicationTerm.update({
+        where: { id: archived.id },
+        data: { lateArrivalAt: historicalArrival },
+      })
+      expect(await (await send(endpoint, organizer)).json()).toEqual([
+        {
+          applicationId: archived.applicationId,
+          name: archivedName,
+          kind: "ARRIVAL",
+          at: "2022-07-13T09:00",
+        },
+      ])
+    } finally {
+      await prisma.$transaction([
+        prisma.term.update({ where: { id: termId }, data: period }),
+        ...rows.map(({ id, status, lateArrivalAt, earlyDepartureAt }) =>
+          prisma.applicationTerm.update({
+            where: { id },
+            data: { status, lateArrivalAt, earlyDepartureAt },
+          }),
+        ),
+      ])
+    }
+  })
 })

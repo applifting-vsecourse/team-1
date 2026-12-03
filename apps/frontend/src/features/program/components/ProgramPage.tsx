@@ -33,10 +33,11 @@ import { DeleteProgramBlockDialog } from "@/features/program/components/DeletePr
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
 
-type Editor = { block?: ProgramBlock; date: string }
+type Editor = { block?: ProgramBlock; date: string; range?: ProgramRange }
 
 // The program of an event, term by term: pick a term, see its days with blocks by time, add / edit
 // in a dialog, delete after a confirmation. Each term has its own program.
@@ -271,6 +272,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       <ProgramCalendar
         key={term.termId}
         onDayChange={setAgendaDay}
+        hasRangeEditor={Boolean(editor?.range)}
+        onCreate={(range) => {
+          dismissCopied()
+          setEditor({ date: range.date, range })
+        }}
         shownDay={resolveDay(term, agendaDay)}
         onCopyDay={
           terms.length > 1 || term.startsOn !== term.endsOn
@@ -371,6 +377,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           term={term}
           block={editor.block}
           defaultDate={editor.date}
+          defaultTimes={editor.range}
           onClose={() => {
             setEditor(null)
           }}

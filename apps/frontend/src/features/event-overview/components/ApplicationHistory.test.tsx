@@ -126,6 +126,15 @@ describe("ApplicationHistory", () => {
       json: () =>
         Promise.resolve([
           {
+            id: "edit-clear",
+            kind: "LOGISTICS",
+            at: "2026-11-26T11:00:00Z",
+            author: "Eva Malá",
+            field: "health",
+            from: "NO_RESTRICTION",
+            to: "UNSET",
+          },
+          {
             id: "edit-h",
             kind: "LOGISTICS",
             at: "2026-11-26T10:00:00Z",
@@ -163,9 +172,12 @@ describe("ApplicationHistory", () => {
     })
     setup()
 
-    const [health, transport, stay] = within(await screen.findByRole("list")).getAllByRole(
-      "listitem",
-    )
+    const [withdrawn, health, transport, stay] = within(
+      await screen.findByRole("list"),
+    ).getAllByRole("listitem")
+    expect(withdrawn).toHaveTextContent("Health restriction: Not provided")
+    expect(withdrawn).toHaveTextContent("Eva Malá")
+    expect(withdrawn).not.toHaveTextContent("entered by the organiser")
     // Only that the note was written, never its text.
     expect(health).toHaveTextContent("Health restriction: entered by the organiser")
     expect(health).toHaveTextContent("Eva Malá")
