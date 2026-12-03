@@ -25,6 +25,11 @@
     "paid": "Paid",
     "plan": "Plan"
   },
+  "consumption": {
+    "label": "Budget consumption",
+    "overPlan": "Over plan: {{amount}}",
+    "value": "Paid from plan: {{paid}} / {{plan}}"
+  },
   "delete": {
     "close": "Close",
     "confirm": "Delete",

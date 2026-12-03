@@ -1,5 +1,5 @@
-import { Fragment } from "react"
-import { ChevronDown, Ellipsis, Plus } from "lucide-react"
+import { Fragment, useId } from "react"
+import { ChevronDown, Ellipsis, Plus, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Progress } from "@/components/ui/progress"
 import {
   Table,
   TableBody,
@@ -114,7 +115,7 @@ export function CostList({
                 return (
                   <Fragment key={item.id}>
                     {/* Mint while pointed at or while its menu is open, not just for being opened. */}
-                    <TableRow className="h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
+                    <TableRow className="group h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
                         {item.name}
                       </TableCell>
@@ -122,7 +123,12 @@ export function CostList({
                         {calculationText(item, t, currentLanguage())}
                       </TableCell>
                       <TableCell className={amountCell}>{formatCzk(item.plan)}</TableCell>
-                      <TableCell className={amountCell}>{formatCzk(item.paid)}</TableCell>
+                      <TableCell className={cn(amountCell, "py-1")}>
+                        <span className="flex flex-col gap-1">
+                          <span>{formatCzk(item.paid)}</span>
+                          <CostConsumption item={item} />
+                        </span>
+                      </TableCell>
                       <TableCell className={cn(amountCell, "font-medium")}>
                         {formatCzk(item.forecast)}
                       </TableCell>
@@ -230,6 +236,50 @@ export function CostList({
   )
 }
 
+// Figma (Design system v2): #822 Náklady · překročení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-41048 (mobil: node-id=27774-41666)
+function CostConsumption({
+  item: { plan, paid },
+  warningId,
+}: {
+  item: Pick<ListedCostItem, "plan" | "paid">
+  /** The phone reads the amounts and warning as the description of its toggle. */
+  warningId?: string
+}) {
+  const { t } = useTranslation("economics")
+  const overPlan = paid - plan
+  const fill = overPlan > 0 ? 100 : plan > 0 ? (paid / plan) * 100 : 0
+
+  return (
+    <span className="flex w-full flex-col gap-1">
+      <Progress
+        value={fill}
+        role="meter"
+        aria-hidden={warningId ? true : undefined}
+        aria-label={t("consumption.label")}
+        aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
+        className={cn(
+          "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
+          overPlan > 0
+            ? "[&_[data-slot=progress-indicator]]:bg-field-error"
+            : "dark:[&_[data-slot=progress-indicator]]:bg-link",
+        )}
+      />
+      {overPlan > 0 && (
+        <span
+          id={warningId}
+          className="flex items-center gap-1 text-xs font-medium text-wrap text-field-error @3xl:justify-end"
+        >
+          <TriangleAlert
+            aria-hidden
+            className="size-4 shrink-0"
+          />
+          {t("consumption.overPlan", { amount: formatCzk(overPlan) })}
+        </span>
+      )}
+    </span>
+  )
+}
+
 function ItemMenu({
   item,
   actions,
@@ -295,7 +345,10 @@ function ItemMenu({
 /** One item on a phone; opening the card shows its expenses. */
 function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: ListedCostItem }) {
   const { t } = useTranslation("economics")
+  const id = useId()
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
+  const warningId = `${id}-warning`
+  const description = `${id}-amounts${item.paid > item.plan ? ` ${warningId}` : ""}`
 
   return (
     <li className="border-b border-border">
@@ -305,13 +358,26 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
           onOpenChange(item.id, isOpen)
         }}
       >
-        <div className="relative">
-          <CollapsibleTrigger className="group flex w-full flex-col gap-2 px-4 py-3 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid">
+        <div className="group relative transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent">
+          <CollapsibleTrigger
+            aria-labelledby={`${id}-name ${id}-forecast`}
+            aria-describedby={description}
+            className="absolute inset-0 w-full outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+          />
+          <div className="pointer-events-none relative flex flex-col gap-2 px-4 py-3">
             <span className="flex w-full items-center gap-1">
-              <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">
+              <span
+                id={`${id}-name`}
+                className="min-w-0 flex-1 text-base font-semibold wrap-anywhere"
+              >
                 {item.name}
               </span>
-              <span className="font-medium tabular-nums">{formatCzk(item.forecast)}</span>
+              <span
+                id={`${id}-forecast`}
+                className="font-medium tabular-nums"
+              >
+                {formatCzk(item.forecast)}
+              </span>
               {/* The room of the menu button, which stands over it. */}
               <span
                 aria-hidden
@@ -319,15 +385,27 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               />
               <ChevronDown
                 aria-hidden
-                className="size-4 shrink-0 text-muted-foreground group-data-[state=open]:rotate-180"
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground",
+                  openIds.has(item.id) && "rotate-180",
+                )}
               />
             </span>
-            <span className="text-muted-foreground">
-              {item.calculation === "FIXED"
-                ? amounts
-                : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+            <span className="flex w-full flex-col gap-1">
+              <span
+                id={`${id}-amounts`}
+                className="text-muted-foreground"
+              >
+                {item.calculation === "FIXED"
+                  ? amounts
+                  : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+              </span>
+              <CostConsumption
+                item={item}
+                warningId={warningId}
+              />
             </span>
-          </CollapsibleTrigger>
+          </div>
           <div className="absolute top-0.5 right-9">
             <ItemMenu
               item={item}
