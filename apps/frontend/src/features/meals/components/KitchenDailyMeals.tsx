@@ -66,7 +66,7 @@ export function KitchenDailyMeals({
               <TableHead
                 role="columnheader"
                 scope="col"
-                className="px-4"
+                className="px-4 sm:pl-[72px]"
               >
                 {t("kitchen.day")}
               </TableHead>
