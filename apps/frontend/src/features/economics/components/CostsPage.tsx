@@ -259,8 +259,8 @@ export function CostsPage({
           expense={dialog.kind === "editExpense" ? dialog.expense : undefined}
           availableItems={
             dialog.kind === "record" && dialog.isFromToolbar
-              // A closed item takes no expense until it is reopened (D-212).
-              ? overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
+              ? // A closed item takes no expense until it is reopened (D-212).
+                overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
               : undefined
           }
           onRecorded={(itemId) => {
