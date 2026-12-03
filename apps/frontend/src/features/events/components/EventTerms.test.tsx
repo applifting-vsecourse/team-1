@@ -161,7 +161,7 @@ describe("EventTerms", () => {
         startsOn: "2027-07-19",
         endsOn: "2027-07-25",
         priceCzk: 6900,
-        copyExtraBeds: true,
+        includeExtraBeds: true,
       },
     ])
   })

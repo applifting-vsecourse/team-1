@@ -75,7 +75,7 @@ export function BatchTermDialog({
   const [name, setName] = useState(source?.name ?? "")
   const [price, setPrice] = useState(source ? String(source.priceCzk) : "")
   const [countText, setCountText] = useState("1")
-  const [shouldCopyExtraBeds, setCopyExtraBeds] = useState(false)
+  const [includeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [hasSubmitted, setSubmitted] = useState(false)
   const mutation = useBatchTermMutation(eventId)
   const isPending = mutation.isPending
@@ -118,7 +118,7 @@ export function BatchTermDialog({
           {
             kind: "duplicate",
             termId: action.term.id,
-            input: { ...input, copyExtraBeds: shouldCopyExtraBeds },
+            input: { ...input, includeExtraBeds },
           },
           { onSuccess: (ids) => onSaved(ids, 1) },
         )
@@ -338,9 +338,9 @@ export function BatchTermDialog({
           {source ? (
             <CheckboxRow
               id={`${id}-extra-beds`}
-              label={t("terms.batch.copyExtraBeds")}
-              checked={shouldCopyExtraBeds}
-              onCheckedChange={(checked) => setCopyExtraBeds(checked === true)}
+              label={t("terms.batch.includeExtraBeds")}
+              checked={includeExtraBeds}
+              onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
               disabled={isPending}
             />
           ) : null}

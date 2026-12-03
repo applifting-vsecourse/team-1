@@ -696,7 +696,7 @@
       "cancelled": "Cancelled",
       "changePrice": "Change price",
       "clearSelection": "Clear selection",
-      "copyExtraBeds": "Copy extra beds as well",
+      "includeExtraBeds": "Copy extra beds as well",
       "countHelp": "Up to 100 terms.",
       "decreaseCount": "Decrease the term count",
       "duplicate": "Duplicate",

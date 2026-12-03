@@ -66,7 +66,7 @@ export async function createTermSeries(eventId: string, terms: TermInput[]): Pro
 export async function duplicateTerm(
   eventId: string,
   termId: string,
-  input: TermInput & { copyExtraBeds: boolean },
+  input: TermInput & { includeExtraBeds: boolean },
 ): Promise<EventTerm> {
   return termSchema.parse(
     await api

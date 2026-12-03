@@ -48,7 +48,7 @@ export class TermsService {
     eventId: string,
     termId: string,
     input: TermInput,
-    copyExtraBeds: boolean,
+    includeExtraBeds: boolean,
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     return this.repository.duplicate(
@@ -56,7 +56,7 @@ export class TermsService {
       eventId,
       termId,
       this.validated(input),
-      copyExtraBeds,
+      includeExtraBeds,
     )
   }
 

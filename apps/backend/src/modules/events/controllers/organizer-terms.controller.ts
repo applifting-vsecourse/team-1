@@ -86,10 +86,10 @@ export class OrganizerTermsController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-    @Body() { copyExtraBeds, ...input }: DuplicateTermDto,
+    @Body() { includeExtraBeds, ...input }: DuplicateTermDto,
   ): Promise<TermResponseDto> {
     return TermResponseDto.fromDomain(
-      await this.terms.duplicate(user, eventId, termId, input, copyExtraBeds ?? false),
+      await this.terms.duplicate(user, eventId, termId, input, includeExtraBeds ?? false),
     )
   }
 

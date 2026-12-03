@@ -59,7 +59,7 @@ export class DuplicateTermDto extends TermDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
-  copyExtraBeds?: boolean
+  includeExtraBeds?: boolean
 }
 
 export class TermSeriesDto {

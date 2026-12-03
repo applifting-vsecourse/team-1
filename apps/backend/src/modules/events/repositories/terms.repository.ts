@@ -82,7 +82,7 @@ export class TermsRepository {
     eventId: string,
     termId: string,
     input: TermInput,
-    copyExtraBeds: boolean,
+    includeExtraBeds: boolean,
   ): Promise<EventTerm> {
     const row = await this.prisma.$transaction(async (tx) => {
       await this.lockEvent(tx, organizationId, eventId)
@@ -112,7 +112,7 @@ export class TermsRepository {
               data: source.rooms.map((room) => ({
                 ...room,
                 organizationId,
-                extraBeds: copyExtraBeds ? room.extraBeds : 0,
+                extraBeds: includeExtraBeds ? room.extraBeds : 0,
               })),
             },
           },

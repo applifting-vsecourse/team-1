@@ -306,8 +306,8 @@ describe("organizer terms (integration)", () => {
       const values = { ...input, name: " Rodinný kemp " }
       expect((await send(cookieB, "POST", path, values)).status).toBe(403)
 
-      for (const copyExtraBeds of [undefined, true]) {
-        const response = await send(cookieA, "POST", path, { ...values, copyExtraBeds })
+      for (const includeExtraBeds of [undefined, true]) {
+        const response = await send(cookieA, "POST", path, { ...values, includeExtraBeds })
         expect(response.status).toBe(201)
         const copy = (await response.json()) as TermBody
         expect(copy).toMatchObject({
@@ -328,7 +328,7 @@ describe("organizer terms (integration)", () => {
               capacity: room.capacity,
               gender: room.gender,
               individual: room.individual,
-              extraBeds: copyExtraBeds ? room.extraBeds : 0,
+              extraBeds: includeExtraBeds ? room.extraBeds : 0,
             }),
           )
         }

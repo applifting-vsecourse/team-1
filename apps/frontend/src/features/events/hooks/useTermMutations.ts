@@ -47,7 +47,7 @@ export function useCancelTerm(eventId: string, termId: string) {
 
 type BatchTermInput =
   | { kind: "series"; terms: TermInput[] }
-  | { kind: "duplicate"; termId: string; input: TermInput & { copyExtraBeds: boolean } }
+  | { kind: "duplicate"; termId: string; input: TermInput & { includeExtraBeds: boolean } }
   | { kind: "price"; termIds: string[]; priceCzk: number }
 
 export function useBatchTermMutation(eventId: string) {
