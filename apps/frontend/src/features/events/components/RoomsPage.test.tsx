@@ -346,10 +346,10 @@ describe("accommodation by term", () => {
     })
   })
 
-  it("shows filtered wishes and links to the application without loading the rooms", async () => {
+  it("keeps wishes, filters and application links available when the rooms for printing fail", async () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
-    expect(get).toHaveBeenCalledExactlyOnceWith("organizer/events/e1/terms/t2/room-assignments")
+    expect(screen.getByRole("button", { name: "Print overview" })).toBeDisabled()
     expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
@@ -400,19 +400,20 @@ describe("accommodation by term", () => {
     },
   )
 
-  it.each(["assignment", "overview"] as const)(
+  it.each(["assignment", "overview", "wishes"] as const)(
     "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-      const { user } = renderRooms("t1", view)
+      const { user } = renderRooms("t2", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
       const trigger = screen.getByRole("button", {
         name: view === "assignment" ? "More actions" : "Print overview",
       })
       const row = trigger.closest(".lg\\:flex-row")
-      expect(row).toContainElement(screen.getByRole("radiogroup"))
+      expect(row).toContainElement(screen.getByRole("radiogroup", { name: "Accommodation view" }))
       expect(trigger.closest(".print\\:hidden")).not.toBeNull()
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
+      expect(document.querySelector("[data-print-area]")).toHaveTextContent("Shared room")
       await user.click(trigger)
       if (view === "assignment") {
         await user.click(await screen.findByRole("menuitem", { name: "Print overview" }))

@@ -126,7 +126,7 @@ export function RoomsPage({
   const selected = terms.find((item) => item.id === termId) ?? terms[0]
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view !== "nightly" && view !== "wishes",
+    enabled: selected !== undefined && view !== "nightly",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
@@ -137,7 +137,9 @@ export function RoomsPage({
   const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
   const assignments = useQuery({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view === "assignment" && proposal?.termId !== selected.id,
+    enabled:
+      selected !== undefined &&
+      (view === "wishes" || (view === "assignment" && proposal?.termId !== selected.id)),
   })
   // Shared by the toolbar and room lists across pages; another term or view starts collapsed.
   const bedsKey = `${view}:${selected?.id}`
@@ -211,10 +213,11 @@ export function RoomsPage({
     </Select>
   )
   // The view switcher and its actions sit above the term selector.
-  const canPrint = view !== "requests" && view !== "wishes"
+  const canPrint = view !== "requests"
   const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
   const canCopyRooms = canEditRooms && terms.length > 1
-  const isPrintDisabled = view !== "nightly" && roomIds.length === 0
+  const isPrintDisabled =
+    (view !== "nightly" && roomIds.length === 0) || (view === "wishes" && !assignments.data)
   const toggleBedsAction = canToggleBeds ? (
     <Button
       variant="outline"
@@ -357,6 +360,19 @@ export function RoomsPage({
       </div>
     )
   }
+  const term = query.data
+  const openExtraBeds = (roomId: string) => {
+    const room = term?.rooms.find((item) => item.id === roomId)
+    if (room) setExtraBedsRoom(room)
+  }
+  const printView = term && (
+    <RoomsOverview
+      term={term}
+      isPrintOnly
+      onShowAssignment={() => onSelectView("assignment")}
+      onEditExtraBeds={openExtraBeds}
+    />
+  )
   if (view === "wishes") {
     return (
       <div className="flex flex-col gap-6">
@@ -370,6 +386,14 @@ export function RoomsPage({
           termId={selected.id}
           renderToolbar={renderViewBar}
         />
+        {query.isError ? (
+          <ErrorState
+            title={t("rooms.loadFailed")}
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : null}
+        {assignments.data && roomIds.length > 0 ? printView : null}
       </div>
     )
   }
@@ -391,7 +415,6 @@ export function RoomsPage({
       </div>
     )
   }
-  const term = query.data
   if (!term) {
     return query.isError ? (
       <ErrorState
@@ -408,10 +431,6 @@ export function RoomsPage({
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
   const isGendered = term.roomMode === "GENDERED"
-  const openExtraBeds = (roomId: string) => {
-    const room = term.rooms.find((item) => item.id === roomId)
-    if (room) setExtraBedsRoom(room)
-  }
   const extraBedsButton = (room: Room) => {
     const label = room.extraBeds
       ? t("rooms.extraBedsEditRoom", { count: room.extraBeds, name: room.name })
@@ -472,14 +491,6 @@ export function RoomsPage({
             helper: t("rooms.sharedRooms"),
           },
         ]
-  const printView = (
-    <RoomsOverview
-      term={term}
-      isPrintOnly
-      onShowAssignment={() => onSelectView("assignment")}
-      onEditExtraBeds={openExtraBeds}
-    />
-  )
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("rooms.title")} />
