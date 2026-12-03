@@ -5,6 +5,10 @@ import { PublicFooter } from "@/components/organisms/PublicFooter"
 
 type PublicLayoutProps = {
   children: ReactNode
+  /** The header's action in place of „Přihlásit se“, e.g. one aware of the session (a slot: `components/` never imports from `features/`). */
+  headerAction?: ReactNode
+  /** „Pro organizátory“ in the header nav; off for a signed-in organizer. */
+  hasOrganizersLink?: boolean
   /** Width of the content column the header and the full footer line up with (Figma: their padding follows the page). */
   headerContentClassName?: string
   /** The footer with the brand and the link groups (landing, catalog, event page); otherwise the minimal one. */
@@ -18,6 +22,8 @@ type PublicLayoutProps = {
 /** Every public page — no login, mobile first (360 px): the public header, content and the public footer. */
 export function PublicLayout({
   children,
+  headerAction,
+  hasOrganizersLink = true,
   headerContentClassName,
   hasFullFooter = false,
   hasBottomBar = false,
@@ -25,7 +31,11 @@ export function PublicLayout({
 }: PublicLayoutProps) {
   return (
     <div className="flex min-h-svh flex-col">
-      <Header contentClassName={headerContentClassName} />
+      <Header
+        action={headerAction}
+        hasOrganizersLink={hasOrganizersLink}
+        contentClassName={headerContentClassName}
+      />
       <main className="flex-1">
         {isFullWidth ? (
           children

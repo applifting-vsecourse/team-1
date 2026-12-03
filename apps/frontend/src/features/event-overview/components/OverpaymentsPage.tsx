@@ -12,12 +12,12 @@ import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Pagination } from "@/components/molecules/Pagination"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -102,7 +102,7 @@ export function OverpaymentsPage({
   return (
     <section className="flex min-w-0 flex-col gap-6">
       <Seo title={t("overpayments.title")} />
-      <div className="flex items-start gap-3 md:gap-4">
+      <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.eventPayments}
           params={{ eventId }}
@@ -154,8 +154,7 @@ export function OverpaymentsPage({
                 className="bg-card pl-11"
               />
             </div>
-            <div className="grid min-w-0 gap-2">
-              <Label htmlFor="overpayments-term">{t("overpayments.term")}</Label>
+            <div className="min-w-0">
               <Select
                 value={termId}
                 onValueChange={(value) => {
@@ -163,12 +162,12 @@ export function OverpaymentsPage({
                   setTermId(value)
                 }}
               >
-                <SelectTrigger
+                <ToolbarSelectTrigger
                   id="overpayments-term"
-                  className="w-full bg-card"
-                >
-                  <SelectValue />
-                </SelectTrigger>
+                  label={t("overpayments.term")}
+                  isAll={termId === ALL_TERMS}
+                  className="bg-card lg:w-full lg:max-w-none"
+                />
                 <SelectContent>
                   <SelectItem value={ALL_TERMS}>{t("overpayments.allTerms")}</SelectItem>
                   {[...options.values()].map((term) => (

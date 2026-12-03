@@ -1,0 +1,132 @@
+import { Locale } from "@/core/email/locale"
+import { ExpenseDto } from "@/modules/economics/controllers/dto/expense.dto"
+import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
+import {
+  COST_CALCULATIONS,
+  CostCalculation,
+  CostOverview,
+  MAX_COST_AMOUNT_CZK,
+  MAX_COST_QUANTITY,
+} from "@/modules/economics/domain/cost-item"
+import { isoDate } from "@/shared/utils/iso-date"
+import { ApiProperty } from "@nestjs/swagger"
+import { Allow, IsIn, IsOptional, IsString } from "class-validator"
+
+/**
+ * The shape only; the rules are in `checkCostItem`, so every broken one answers
+ * with its own error code.
+ */
+export class CostItemRequestDto {
+  @ApiProperty({ example: "Pronájem areálu", description: "Required; trimmed" })
+  @IsOptional()
+  @IsString()
+  name?: string
+
+  @ApiProperty({ description: "A cost category of the event's organization" })
+  @IsOptional()
+  @IsString()
+  categoryId?: string
+
+  @ApiProperty({ enum: COST_CALCULATIONS })
+  @IsIn(COST_CALCULATIONS)
+  calculation!: CostCalculation
+
+  @ApiProperty({
+    example: 45000,
+    minimum: 0,
+    maximum: MAX_COST_AMOUNT_CZK,
+    description: "Whole CZK: the amount of a FIXED item, the unit price of a calculated one",
+  })
+  @Allow()
+  amount?: number
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    type: Number,
+    example: 8,
+    minimum: 0,
+    maximum: MAX_COST_QUANTITY,
+    description: "Whole number, required for PER_COUNT; ignored otherwise",
+  })
+  @Allow()
+  quantity?: number | null
+}
+
+export class CostItemIdResponseDto {
+  @ApiProperty()
+  id!: string
+}
+
+export class CostItemDto {
+  @ApiProperty() id!: string
+  @ApiProperty() name!: string
+  @ApiProperty({ enum: COST_CALCULATIONS }) calculation!: CostCalculation
+  @ApiProperty({ description: "The unit price of a calculated item" }) amount!: number
+  @ApiProperty({ nullable: true, type: Number, description: "Only of PER_COUNT" })
+  quantity!: number | null
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: "Only of PER_PARTICIPANT: confirmed and archived applications in terms (D-215)",
+  })
+  participantCount!: number | null
+  @ApiProperty({ description: "Counted on read, not stored" }) plan!: number
+  @ApiProperty({ description: "Sum of the expenses" }) paid!: number
+  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty({ type: [ExpenseDto], description: "Oldest day first" }) expenses!: ExpenseDto[]
+}
+
+export class CostCategoryGroupDto {
+  @ApiProperty() id!: string
+  @ApiProperty({ nullable: true, type: String }) defaultKey!: CostCategoryKey | null
+  @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty() forecast!: number
+  @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
+}
+
+export class CostTotalDto {
+  @ApiProperty() plan!: number
+  @ApiProperty() paid!: number
+  @ApiProperty() forecast!: number
+}
+
+export class CostOverviewResponseDto {
+  @ApiProperty() itemCount!: number
+  @ApiProperty({ description: "Confirmed and archived applications in all terms (D-215)" })
+  participantCount!: number
+  @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
+  @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
+
+  static fromDomain(overview: CostOverview, locale: Locale): CostOverviewResponseDto {
+    return {
+      itemCount: overview.itemCount,
+      participantCount: overview.participantCount,
+      categories: overview.categories.map(({ category, forecast, items }) => ({
+        id: category.id,
+        defaultKey: category.defaultKey,
+        name: costCategoryName(category, locale),
+        forecast,
+        items: items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          calculation: item.calculation,
+          amount: item.amount,
+          quantity: item.quantity,
+          participantCount:
+            item.calculation === "PER_PARTICIPANT" ? overview.participantCount : null,
+          plan: item.plan,
+          paid: item.paid,
+          forecast: item.forecast,
+          expenses: item.expenses.map(({ id, amount, date, description }) => ({
+            id,
+            amount,
+            date: isoDate(date),
+            description,
+          })),
+        })),
+      })),
+      total: overview.total,
+    }
+  }
+}

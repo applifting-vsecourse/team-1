@@ -1,0 +1,128 @@
+import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
+
+import type { Language } from "@/i18n"
+import { api } from "@/lib/api-client"
+
+export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
+
+const expenseSchema = z.object({
+  id: z.string(),
+  amount: z.number().int(),
+  /** `yyyy-MM-dd`. */
+  date: z.string(),
+  description: z.string().nullable(),
+})
+const itemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  calculation: z.enum(COST_CALCULATIONS),
+  /** The unit price of a calculated item. */
+  amount: z.number().int(),
+  /** Only of „price × quantity“. */
+  quantity: z.number().int().nullable(),
+  /** Only of „price × participants“ (D-215). */
+  participantCount: z.number().int().nullable(),
+  plan: z.number().int(),
+  /** „Zaplaceno“: the sum of the expenses. */
+  paid: z.number().int(),
+  /** „Do výsledku“: the amount counted into the result (D-211). */
+  forecast: z.number().int(),
+  /** Oldest day first. */
+  expenses: z.array(expenseSchema),
+})
+const overviewSchema = z.object({
+  itemCount: z.number().int(),
+  /** Confirmed and archived applications in all terms (D-215). */
+  participantCount: z.number().int(),
+  /** Only categories with an item, in their order. */
+  categories: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      forecast: z.number().int(),
+      items: z.array(itemSchema),
+    }),
+  ),
+  total: z.object({
+    plan: z.number().int(),
+    paid: z.number().int(),
+    forecast: z.number().int(),
+  }),
+})
+const categoriesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
+const savedSchema = z.object({ id: z.string() })
+const recordedSchema = savedSchema.extend({
+  /** How much the new expense added to the costs of the event (D-211). */
+  forecastChange: z.number().int(),
+})
+
+export type CostOverview = z.infer<typeof overviewSchema>
+export type CostCalculation = (typeof COST_CALCULATIONS)[number]
+/** What the organizer enters, for a new item and for a change of one. */
+export type CostItemInput = {
+  name: string
+  categoryId: string
+  calculation: CostCalculation
+  amount: number
+  quantity: number | null
+}
+/** A listed item with its category: what the dialogs start from. */
+export type ListedCostItem = CostOverview["categories"][number]["items"][number] & {
+  categoryId: string
+  categoryName: string
+}
+export type Expense = z.infer<typeof expenseSchema>
+/** What the organizer enters, for a new expense and for a change of one. */
+export type ExpenseInput = Omit<Expense, "id">
+
+export const costKeys = {
+  items: (eventId: string) => ["events", eventId, "cost-items"] as const,
+}
+
+// Names of the default categories follow Accept-Language, so the language is part of the keys.
+export const costOverviewQueryOptions = (eventId: string, language: Language) =>
+  queryOptions({
+    queryKey: [...costKeys.items(eventId), language],
+    queryFn: async () =>
+      overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
+  })
+
+export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
+  queryOptions({
+    queryKey: ["events", eventId, "cost-categories", language],
+    queryFn: async () =>
+      categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
+  })
+
+export const createCostItem = async (eventId: string, item: CostItemInput) =>
+  savedSchema.parse(await api.post(`organizer/events/${eventId}/cost-items`, { json: item }).json())
+
+export const updateCostItem = async (eventId: string, itemId: string, item: CostItemInput) =>
+  savedSchema.parse(
+    await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
+  )
+
+export const deleteCostItem = async (eventId: string, itemId: string) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+}
+
+const expensesPath = (eventId: string, itemId: string) =>
+  `organizer/events/${eventId}/cost-items/${itemId}/expenses`
+
+export const createExpense = async (eventId: string, itemId: string, expense: ExpenseInput) =>
+  recordedSchema.parse(await api.post(expensesPath(eventId, itemId), { json: expense }).json())
+
+export const updateExpense = async (
+  eventId: string,
+  itemId: string,
+  expenseId: string,
+  expense: ExpenseInput,
+) =>
+  savedSchema.parse(
+    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, { json: expense }).json(),
+  )
+
+export const deleteExpense = async (eventId: string, itemId: string, expenseId: string) => {
+  await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
+}

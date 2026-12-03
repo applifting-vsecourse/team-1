@@ -1,0 +1,199 @@
+import { CostCategory } from "./cost-category"
+import {
+  checkCostItem,
+  CostItem,
+  costOverview,
+  forecastAmount,
+  hasExactTotals,
+  MAX_COST_AMOUNT_CZK,
+  MAX_COST_NAME_LENGTH,
+  plannedAmount,
+} from "./cost-item"
+
+const category = (id: string, position: number): CostCategory => ({
+  id,
+  defaultKey: null,
+  name: id,
+  position,
+})
+
+const item = (id: string, categoryId: string, amount: number): CostItem => ({
+  id,
+  categoryId,
+  name: id,
+  calculation: "FIXED",
+  amount,
+  quantity: null,
+})
+
+const perParticipant = (id: string, categoryId: string, amount: number): CostItem => ({
+  ...item(id, categoryId, amount),
+  calculation: "PER_PARTICIPANT",
+})
+
+const perCount = (id: string, categoryId: string, amount: number, quantity: number): CostItem => ({
+  ...item(id, categoryId, amount),
+  calculation: "PER_COUNT",
+  quantity,
+})
+
+describe("planned amount and „Do výsledku“ (D-211)", () => {
+  it("plans the amount of a fixed item", () => {
+    expect(plannedAmount(item("rent", "venue", 45_000), 96)).toBe(45_000)
+  })
+
+  it("plans the unit price for every participation, nothing without any (D-215)", () => {
+    const food = perParticipant("food", "food", 2_090)
+
+    expect(plannedAmount(food, 96)).toBe(200_640)
+    expect(plannedAmount(food, 0)).toBe(0)
+  })
+
+  it("plans the unit price × the own quantity whatever the participations (D-217)", () => {
+    const lecturers = perCount("lecturers", "people", 6_000, 8)
+
+    expect(plannedAmount(lecturers, 0)).toBe(48_000)
+    expect(plannedAmount(lecturers, 96)).toBe(48_000)
+    expect(plannedAmount(perCount("none", "people", 6_000, 0), 96)).toBe(0)
+  })
+
+  it("counts the higher of the plan and the expenses", () => {
+    expect(forecastAmount(45_000)).toBe(45_000)
+    expect(forecastAmount(45_000, 20_000)).toBe(45_000)
+    expect(forecastAmount(45_000, 51_000)).toBe(51_000)
+    expect(forecastAmount(0, 300)).toBe(300)
+  })
+})
+
+describe("cost overview", () => {
+  const categories = [category("venue", 0), category("transport", 1), category("food", 2)]
+
+  it("groups items in the order of the categories and hides empty ones", () => {
+    const overview = costOverview(
+      categories,
+      [
+        item("bus", "transport", 12_000),
+        item("rent", "venue", 45_000),
+        item("train", "transport", 0),
+      ],
+      0,
+    )
+
+    expect(overview.categories.map((group) => group.category.id)).toEqual(["venue", "transport"])
+    expect(overview.categories[1].items.map((row) => row.id)).toEqual(["bus", "train"])
+    expect(overview.categories[1].forecast).toBe(12_000)
+    expect(overview.itemCount).toBe(3)
+    expect(overview.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
+  })
+
+  it("recounts the groups and totals after an item changes its amount and category", () => {
+    const rent = item("rent", "venue", 45_000)
+    const changed = costOverview(categories, [rent, item("bus", "food", 15_000)], 0)
+
+    expect(changed.categories.map((group) => [group.category.id, group.forecast])).toEqual([
+      ["venue", 45_000],
+      ["food", 15_000],
+    ])
+    expect(changed.total).toEqual({ plan: 60_000, paid: 0, forecast: 60_000 })
+  })
+
+  it("adds up the calculated plans item by item (D-211)", () => {
+    const overview = costOverview(
+      categories,
+      [
+        item("rent", "venue", 45_000),
+        perParticipant("meals", "food", 100),
+        perCount("snacks", "food", 50, 4),
+      ],
+      3,
+    )
+
+    expect(overview.participantCount).toBe(3)
+    expect(overview.categories[1].items.map((row) => [row.plan, row.forecast])).toEqual([
+      [300, 300],
+      [200, 200],
+    ])
+    expect(overview.categories[1].forecast).toBe(500)
+    expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
+  })
+
+  it("is empty without items", () => {
+    expect(costOverview(categories, [], 0)).toEqual({
+      participantCount: 0,
+      itemCount: 0,
+      categories: [],
+      total: { plan: 0, paid: 0, forecast: 0 },
+    })
+  })
+})
+
+describe("the input of a cost item", () => {
+  const valid = {
+    name: "  Autobus ",
+    categoryId: "transport",
+    calculation: "FIXED" as const,
+    amount: 0,
+  }
+
+  it("trims the name and takes an amount of zero or the largest one", () => {
+    expect(checkCostItem(valid)).toEqual({
+      item: { ...valid, name: "Autobus", quantity: null },
+    })
+    expect(checkCostItem({ ...valid, amount: 100_000_000 })).toHaveProperty("item")
+    expect(checkCostItem({ ...valid, name: ` ${"a".repeat(200)} ` })).toHaveProperty("item")
+  })
+
+  it.each([
+    [{ name: "   " }, "COST_ITEM_NAME_REQUIRED"],
+    [{ name: undefined }, "COST_ITEM_NAME_REQUIRED"],
+    [{ categoryId: "" }, "COST_ITEM_CATEGORY_REQUIRED"],
+    [{ categoryId: undefined }, "COST_ITEM_CATEGORY_REQUIRED"],
+    [{ amount: -1 }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: 1.5 }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: "100" }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: undefined }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ amount: MAX_COST_AMOUNT_CZK + 1 }, "COST_ITEM_AMOUNT_TOO_HIGH"],
+    [{ name: "a".repeat(MAX_COST_NAME_LENGTH + 1) }, "VALIDATION_FAILED"],
+    [{ calculation: undefined }, "VALIDATION_FAILED"],
+    [{ calculation: "PER_PARTICIPANT" as const, amount: -1 }, "COST_ITEM_AMOUNT_INVALID"],
+    [{ calculation: "PER_COUNT" as const }, "COST_ITEM_QUANTITY_INVALID"],
+    [{ calculation: "PER_COUNT" as const, quantity: null }, "COST_ITEM_QUANTITY_INVALID"],
+    [{ calculation: "PER_COUNT" as const, quantity: -1 }, "COST_ITEM_QUANTITY_INVALID"],
+    [{ calculation: "PER_COUNT" as const, quantity: 1.5 }, "COST_ITEM_QUANTITY_INVALID"],
+    [{ calculation: "PER_COUNT" as const, quantity: "8" }, "COST_ITEM_QUANTITY_INVALID"],
+    [{ calculation: "PER_COUNT" as const, quantity: 100_001 }, "COST_ITEM_QUANTITY_TOO_HIGH"],
+    [
+      { calculation: "PER_COUNT" as const, amount: 0, quantity: 2_147_483_648 },
+      "COST_ITEM_QUANTITY_TOO_HIGH",
+    ],
+  ])("rejects %j", (change, error) => {
+    expect(checkCostItem({ ...valid, ...change })).toEqual({ error })
+  })
+
+  it("takes a whole quantity of zero or more for price × quantity", () => {
+    for (const quantity of [0, 8, 100_000]) {
+      expect(checkCostItem({ ...valid, calculation: "PER_COUNT", quantity })).toMatchObject({
+        item: { calculation: "PER_COUNT", quantity },
+      })
+    }
+  })
+
+  it.each(["FIXED", "PER_PARTICIPANT"] as const)("drops a quantity sent with %s", (calculation) => {
+    expect(checkCostItem({ ...valid, calculation, quantity: 8 })).toMatchObject({
+      item: { calculation, quantity: null },
+    })
+  })
+})
+
+describe("exact totals of an event", () => {
+  it.each([
+    [900, perCount("count", "people", MAX_COST_AMOUNT_CZK, 100_000)],
+    // Counted with the technical maximum of a million participations.
+    [90, perParticipant("each", "food", MAX_COST_AMOUNT_CZK)],
+  ])("allows %i of the largest items and not one more", (count, largest) => {
+    const items = Array.from({ length: count }, () => largest)
+
+    expect(hasExactTotals(items)).toBe(true)
+    expect(hasExactTotals([...items, largest])).toBe(false)
+  })
+})

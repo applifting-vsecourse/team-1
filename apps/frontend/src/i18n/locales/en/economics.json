@@ -1,0 +1,96 @@
+{
+  "actions": {
+    "collapse": "Hide expenses: {{name}}",
+    "delete": "Delete",
+    "edit": "Edit",
+    "expand": "Show expenses: {{name}}",
+    "menu": "More actions: {{name}}",
+    "record": "Record expense: {{name}}"
+  },
+  "add": "Add item",
+  "calculation": {
+    "FIXED": "Fixed amount",
+    "PER_COUNT": "Price × quantity",
+    "PER_PARTICIPANT": "Price × participants"
+  },
+  "columns": {
+    "calculation": "Calculation",
+    "forecast": "In the result",
+    "item": "Item",
+    "paid": "Paid",
+    "plan": "Plan"
+  },
+  "delete": {
+    "close": "Close",
+    "confirm": "Delete",
+    "deleted": "Item deleted",
+    "description": "The item {{name}} will be permanently deleted.",
+    "title": "Delete item?"
+  },
+  "dialog": {
+    "added": "Item added",
+    "amountInvalid": "Enter the amount in whole crowns, 0 or more.",
+    "amountLabel": "Amount (CZK) *",
+    "amountTooHigh": "Enter an amount of at most 100,000,000 CZK.",
+    "cancel": "Cancel",
+    "categoryLabel": "Category *",
+    "categoryPlaceholder": "Choose a category",
+    "categoryRequired": "Choose a category.",
+    "nameLabel": "Name *",
+    "namePlaceholder": "E.g. Venue rental",
+    "nameRequired": "Enter a name.",
+    "participantPriceLabel": "Price per participant (CZK) *",
+    "participantsNote": "Counts confirmed and archived applications in a term across all terms.",
+    "participantsResult": "Confirmed participations: {{participants}} · Plan: {{amount}}",
+    "quantityInvalid": "Enter the quantity as a whole number, 0 or more.",
+    "quantityLabel": "Quantity *",
+    "quantityTooHigh": "Enter a quantity of at most 100,000.",
+    "requiredNote": "* Required fields.",
+    "submitting": "Adding…",
+    "title": "Add item",
+    "unitPriceLabel": "Price per unit (CZK) *"
+  },
+  "edit": {
+    "delete": "Delete item",
+    "saved": "Item saved",
+    "submit": "Save",
+    "title": "Edit item"
+  },
+  "empty": {
+    "message": "Record the planned costs of the event, such as rent or transport.",
+    "title": "No costs yet"
+  },
+  "expense": {
+    "amountInvalid": "Enter the amount in whole crowns, more than 0.",
+    "amountLabel": "Amount (CZK) *",
+    "context": "Plan {{plan}} · Paid {{paid}}",
+    "dateInvalid": "Enter the date as DD/MM/YYYY, e.g. 04/05/2011.",
+    "dateLabel": "Date *",
+    "delete": "Delete expense",
+    "deleteDescription": "The expense {{name}} ({{amount}}) will be permanently deleted.",
+    "deleteDescriptionUnnamed": "The expense ({{amount}}) will be permanently deleted.",
+    "deleteNamed": "Delete expense: {{name}}",
+    "deleteTitle": "Delete expense?",
+    "deleted": "Expense deleted",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "E.g. Deposit",
+    "editNamed": "Edit expense: {{name}}",
+    "editTitle": "Edit expense",
+    "none": "No expenses",
+    "noneYet": "No expenses yet",
+    "record": "Record expense",
+    "recorded": "Expense recorded · Event costs unchanged",
+    "recordedChanged": "Expense recorded · Event costs {{change}}",
+    "saved": "Expense saved"
+  },
+  "itemCount": "Items: {{total}}",
+  "loadFailed": "The costs could not be loaded.",
+  "loading": "Loading…",
+  "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
+  "title": "Costs",
+  "total": "Total",
+  "views": {
+    "costs": "Costs",
+    "label": "Economics views"
+  }
+}

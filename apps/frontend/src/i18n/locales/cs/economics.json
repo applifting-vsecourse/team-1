@@ -1,0 +1,96 @@
+{
+  "actions": {
+    "collapse": "Sbalit výdaje: {{name}}",
+    "delete": "Smazat",
+    "edit": "Upravit",
+    "expand": "Rozbalit výdaje: {{name}}",
+    "menu": "Další akce: {{name}}",
+    "record": "Zapsat výdaj: {{name}}"
+  },
+  "add": "Přidat položku",
+  "calculation": {
+    "FIXED": "Pevná částka",
+    "PER_COUNT": "Cena × počet",
+    "PER_PARTICIPANT": "Cena × účastníci"
+  },
+  "columns": {
+    "calculation": "Výpočet",
+    "forecast": "Do výsledku",
+    "item": "Položka",
+    "paid": "Zaplaceno",
+    "plan": "Plán"
+  },
+  "delete": {
+    "close": "Zavřít",
+    "confirm": "Smazat",
+    "deleted": "Položka smazána",
+    "description": "Položka {{name}} bude trvale smazána.",
+    "title": "Smazat položku?"
+  },
+  "dialog": {
+    "added": "Položka přidána",
+    "amountInvalid": "Zadejte částku v celých korunách, 0 nebo vyšší.",
+    "amountLabel": "Částka (Kč) *",
+    "amountTooHigh": "Zadejte částku nejvýše 100 000 000 Kč.",
+    "cancel": "Zrušit",
+    "categoryLabel": "Kategorie *",
+    "categoryPlaceholder": "Vyberte kategorii",
+    "categoryRequired": "Vyberte kategorii.",
+    "nameLabel": "Název *",
+    "namePlaceholder": "Např. Pronájem areálu",
+    "nameRequired": "Vyplňte název.",
+    "participantPriceLabel": "Cena za účastníka (Kč) *",
+    "participantsNote": "Počítá potvrzené a archivované přihlášky v termínu ve všech termínech.",
+    "participantsResult": "Potvrzené účasti: {{participants}} · Plán: {{amount}}",
+    "quantityInvalid": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
+    "quantityLabel": "Počet *",
+    "quantityTooHigh": "Zadejte počet nejvýše 100 000.",
+    "requiredNote": "* Povinné údaje.",
+    "submitting": "Přidávám…",
+    "title": "Přidat položku",
+    "unitPriceLabel": "Cena za jednotku (Kč) *"
+  },
+  "edit": {
+    "delete": "Smazat položku",
+    "saved": "Položka uložena",
+    "submit": "Uložit",
+    "title": "Upravit položku"
+  },
+  "empty": {
+    "message": "Zapište plánované náklady akce, třeba pronájem nebo dopravu.",
+    "title": "Zatím žádné náklady"
+  },
+  "expense": {
+    "amountInvalid": "Zadejte částku v celých korunách vyšší než 0.",
+    "amountLabel": "Částka (Kč) *",
+    "context": "Plán {{plan}} · Zaplaceno {{paid}}",
+    "dateInvalid": "Zadejte datum ve formátu dd. mm. rrrr, např. 4. 5. 2011.",
+    "dateLabel": "Datum *",
+    "delete": "Smazat výdaj",
+    "deleteDescription": "Výdaj {{name}} ({{amount}}) bude trvale smazán.",
+    "deleteDescriptionUnnamed": "Výdaj ({{amount}}) bude trvale smazán.",
+    "deleteNamed": "Smazat výdaj: {{name}}",
+    "deleteTitle": "Smazat výdaj?",
+    "deleted": "Výdaj smazán",
+    "descriptionLabel": "Popis",
+    "descriptionPlaceholder": "Např. Záloha",
+    "editNamed": "Upravit výdaj: {{name}}",
+    "editTitle": "Upravit výdaj",
+    "none": "Bez výdajů",
+    "noneYet": "Zatím bez výdajů",
+    "record": "Zapsat výdaj",
+    "recorded": "Výdaj zapsán · Náklady akce beze změny",
+    "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
+    "saved": "Výdaj uložen"
+  },
+  "itemCount": "Položky: {{total}}",
+  "loadFailed": "Náklady se nepodařilo načíst.",
+  "loading": "Načítám…",
+  "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
+  "title": "Náklady",
+  "total": "Celkem",
+  "views": {
+    "costs": "Náklady",
+    "label": "Pohledy ekonomiky"
+  }
+}

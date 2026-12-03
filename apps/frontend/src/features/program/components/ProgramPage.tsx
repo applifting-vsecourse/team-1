@@ -9,18 +9,14 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
 import { termDatesLine } from "@/lib/term-label"
 
@@ -140,6 +136,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         ? trackedOverlaps(term.blocks, copied.blockIds)
         : copied.result.overlaps
 
+  const openCopy = () => {
+    dismissCopied()
+    setIsCopying(true)
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
@@ -147,64 +148,64 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("title")}
       />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="program-term">{t("termLabel")}</Label>
-          <Select
-            value={term.termId}
-            onValueChange={(value) => {
-              dismissCopied()
-              setTermId(value)
-              setAgendaDay(null)
-            }}
-          >
-            <SelectTrigger
-              id="program-term"
-              className="w-full bg-card sm:w-80"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {terms.map((item) => (
-                <SelectItem
-                  key={item.termId}
-                  value={item.termId}
-                >
-                  {termDatesLine({ ...item, name: item.termName })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <Button
-            size="lg"
-            className="max-sm:w-full"
-            onClick={() => {
-              dismissCopied()
-              // The day the agenda shows; a day outside the term (kept only for its blocks) can't take a new block.
-              const shown = resolveDay(term, agendaDay)
-              const date = shown >= term.startsOn && shown <= term.endsOn ? shown : term.startsOn
-              setEditor({ date })
-            }}
-          >
-            {t("add")}
-          </Button>
-          {terms.length > 1 ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="max-sm:w-full sm:order-first"
-              onClick={() => {
-                dismissCopied()
-                setIsCopying(true)
-              }}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <Select
+          value={term.termId}
+          onValueChange={(value) => {
+            dismissCopied()
+            setTermId(value)
+            setAgendaDay(null)
+          }}
+        >
+          <ToolbarSelectTrigger label={t("termLabel")} />
+          <SelectContent>
+            {terms.map((item) => (
+              <SelectItem
+                key={item.termId}
+                value={item.termId}
+              >
+                {termDatesLine({ ...item, name: item.termName })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <SectionActions
+          secondary={
+            terms.length > 1 ? (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={openCopy}
+              >
+                <Copy aria-hidden />
+                {t("copy.open")}
+              </Button>
+            ) : undefined
+          }
+          menu={
+            <DropdownMenuItem
+              className={sectionMenuItemClassName}
+              onSelect={openCopy}
             >
               <Copy aria-hidden />
               {t("copy.open")}
+            </DropdownMenuItem>
+          }
+          primary={
+            <Button
+              size="lg"
+              onClick={() => {
+                dismissCopied()
+                // The day the agenda shows; a day outside the term (kept only for its blocks) can't take a new block.
+                const shown = resolveDay(term, agendaDay)
+                const date = shown >= term.startsOn && shown <= term.endsOn ? shown : term.startsOn
+                setEditor({ date })
+              }}
+            >
+              {t("add")}
             </Button>
-          ) : null}
-        </div>
+          }
+        />
       </div>
       {copied?.termId === term.termId ? (
         <Card className="min-w-0 gap-3 p-4">

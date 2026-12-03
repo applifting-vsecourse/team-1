@@ -133,30 +133,7 @@ export function AssignRoomDialog({
     onDone({ room: selected, isMoved: isMove })
     onClose()
   }
-  const name = target.name
   const and = t("roomAssignments.and")
-  const termsText = joinList([termLine(term), ...checked.map(({ other }) => termLine(other))], and)
-  const result =
-    !selected || isSelectedFull
-      ? null
-      : isMove
-        ? t("roomAssignments.moveResult", {
-            name,
-            room: selected.name,
-            from: current ? current.name : "",
-          })
-        : checked.length === 0
-          ? null
-          : t(
-              checked.length === 1
-                ? "roomAssignments.alsoResult"
-                : "roomAssignments.alsoResultMany",
-              {
-                name,
-                room: selected.name,
-                terms: termsText,
-              },
-            )
   const extraBedNote = isExtraBedNeeded
     ? t("roomAssignments.alsoExtraBed", {
         count: fullChecked.length,
@@ -191,7 +168,7 @@ export function AssignRoomDialog({
           }}
         >
           <div className="flex shrink-0 flex-col gap-0.5 rounded-lg border border-border px-3 py-2.5">
-            <span className="text-sm font-medium break-words">{name}</span>
+            <span className="text-sm font-medium break-words">{target.name}</span>
             <span className="text-sm text-muted-foreground">
               {genderLabel(target.gender)} · {statusLabel(target.status)}
               {current ? ` · ${t("roomAssignments.nowIn", { room: roomTitle(current) })}` : ""}
@@ -314,7 +291,7 @@ export function AssignRoomDialog({
                 className={cn(
                   "flex flex-col gap-1 rounded-lg bg-accent p-3 text-sm text-accent-foreground",
                   // The picked room line is desktop only: without a sentence the mobile box is empty.
-                  !result && !extraBedNote && "max-sm:hidden",
+                  !extraBedNote && "max-sm:hidden",
                 )}
               >
                 <p className="hidden font-semibold sm:block">
@@ -323,9 +300,7 @@ export function AssignRoomDialog({
                     free: freeBedsLabel(selected),
                   })}
                 </p>
-                {result || extraBedNote ? (
-                  <p className="font-medium">{[result, extraBedNote].filter(Boolean).join(" ")}</p>
-                ) : null}
+                {extraBedNote ? <p className="font-medium">{extraBedNote}</p> : null}
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">{t("roomAssignments.nothingPicked")}</p>

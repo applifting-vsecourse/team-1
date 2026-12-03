@@ -118,7 +118,8 @@ export function ParticipantTermChange({
   const active =
     options.data?.terms.filter((term) => term.selected && !archivedIds.includes(term.id)) ?? []
   const available = options.data?.terms.filter((term) => !term.selected) ?? []
-  const source = active.find((term) => term.id === sourceId) ?? active[0]
+  const replaceable = active.filter((term) => term.canReplace)
+  const source = replaceable.find((term) => term.id === sourceId) ?? replaceable[0]
   const target = available.find((term) => term.id === targetId) ?? available[0]
   const removed =
     mode === "cancel"
@@ -226,7 +227,7 @@ export function ParticipantTermChange({
         {!isImmediate ? warningBlock : null}
         {mode === "change" ? (
           <>
-            {active.length > 1 ? (
+            {replaceable.length > 1 ? (
               <div className="flex flex-col gap-2">
                 <Label htmlFor="source-term">{t("change.sourceTerm")}</Label>
                 <Select
@@ -240,7 +241,7 @@ export function ParticipantTermChange({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    {active.map((term) => (
+                    {replaceable.map((term) => (
                       <SelectItem
                         key={term.id}
                         value={term.id}
@@ -257,9 +258,9 @@ export function ParticipantTermChange({
             <div className="flex flex-col gap-2">
               <Label htmlFor="target-term">{t("change.targetTerm")}</Label>
               <Select
-                value={target?.id}
+                value={source ? (target?.id ?? "") : ""}
                 onValueChange={setTargetId}
-                disabled={available.length === 0}
+                disabled={!source || available.length === 0}
               >
                 <SelectTrigger
                   id="target-term"

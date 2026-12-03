@@ -58,6 +58,7 @@ describe("BulkDecisionService", () => {
         actorId: "u1",
         isOverCapacityConfirmed: false,
         isEmailQueued: true,
+        expectedFrom: "TO_EVALUATE",
       }),
       expect.objectContaining({ applicationId: "petr", to: "WAITLISTED", actorId: "u1" }),
     ])

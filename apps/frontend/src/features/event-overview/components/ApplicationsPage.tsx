@@ -10,6 +10,7 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import {
   Accordion,
   AccordionContent,
@@ -207,7 +208,7 @@ export function ApplicationsPage({
   // The selected tab names the section, so its `h2` is only for screen readers (DESIGN.md, event
   // header); the section's one primary action ends the segment row.
   const views = (action?: ReactNode) => (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <h2 className="sr-only">
         {t(
           automaticTerm
@@ -226,7 +227,7 @@ export function ApplicationsPage({
           onFiltersChange(next)
         }}
       />
-      {action}
+      {action ? <SectionActions primary={action} /> : null}
     </div>
   )
   if (filters.view === "CHANGE_REQUESTS") {
@@ -260,7 +261,6 @@ export function ApplicationsPage({
         <Button
           asChild
           size="lg"
-          className="max-sm:w-full"
         >
           <Link
             to={ROUTES.organizer.newApplication}
@@ -293,12 +293,12 @@ export function ApplicationsPage({
         />
       )}
       <>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:flex md:flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <form
             id="term-waitlist"
             role="search"
             aria-label={t("applications.search")}
-            className="relative min-w-0"
+            className="relative min-w-0 flex-1 lg:flex-none"
             onSubmit={(event) => event.preventDefault()}
           >
             <Label
@@ -319,7 +319,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="w-full pl-11 max-md:h-11 max-md:py-2 md:w-56"
+              className="h-11 w-full py-0 pl-11 lg:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
@@ -446,7 +446,7 @@ export function ApplicationsPage({
               <>
                 <div className="hidden md:-mx-6 md:block">
                   <Table>
-                    <TableHeader className="bg-action-subtle [&_th]:h-10 [&_th]:px-4">
+                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
                       <TableRow>
                         {bulkTerm && (
                           <TableHead className="w-10">
@@ -826,12 +826,16 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
   return (
     <Badge
       variant={
+        // Unpaid and partly paid are critical: a full red / amber fill (user decision 2026-11-29).
         application.paymentStatus === "PAID"
           ? "success"
-          : application.paymentStatus === "PARTIALLY_PAID" ||
-              application.paymentStatus === "OVERPAID"
-            ? "warning"
-            : "secondary"
+          : application.paymentStatus === "UNPAID"
+            ? "critical"
+            : application.paymentStatus === "PARTIALLY_PAID"
+              ? "attention"
+              : application.paymentStatus === "OVERPAID"
+                ? "warning"
+                : "secondary"
       }
     >
       {t(`applications.${labels[application.paymentStatus]}`)}

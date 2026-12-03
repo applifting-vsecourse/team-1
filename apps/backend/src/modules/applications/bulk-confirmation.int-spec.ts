@@ -1,6 +1,12 @@
 // US-107: an organizer confirms many applications waiting for evaluation in a term at once.
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  hasSentNothingTo,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
 
 type Preview = {
   selectedCount: number
@@ -102,6 +108,38 @@ describe("bulk confirmation of applications in a term (integration)", () => {
     expect((await post("", body, participantCookie)).status).toBe(403)
     expect((await post("/preview", body, foreignCookie)).status).toBe(403)
     expect((await post("", body, foreignCookie)).status).toBe(403)
+  })
+
+  it("leaves one waitlisted between the selection and the write as it is, without an e-mail", async () => {
+    // Runs while both beds are still free, so capacity alone would not refuse the confirmation.
+    const raced = await addApplication("MALE", 20)
+    const { email } = await prisma.application.findUniqueOrThrow({ where: { id: raced } })
+    let request: Promise<Response> | undefined
+
+    // Holding the event lock stops the bulk action after it has read the selection.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      request = post("", { applicationIds: [raced] })
+      let waiting = false
+      for (let attempt = 0; attempt < 40 && !waiting; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 25))
+        const [activity] = await prisma.$queryRaw<{ waiting: boolean }[]>`SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+          AND wait_event_type = 'Lock'
+          AND query LIKE 'SELECT id FROM event WHERE id = %'
+        ) AS waiting`
+        waiting = activity.waiting
+      }
+      expect(waiting).toBe(true)
+      await tx.applicationTerm.updateMany({
+        where: { applicationId: raced, termId },
+        data: { status: "WAITLISTED" },
+      })
+    })
+
+    expect(await (await request!).json()).toEqual({ confirmed: [], unchanged: [raced] })
+    expect(await statusOf(raced)).toBe("WAITLISTED")
+    expect(await hasSentNothingTo(email)).toBe(true)
   })
 
   it("previews and confirms those that fit, in order of receipt, and leaves the rest unchanged", async () => {

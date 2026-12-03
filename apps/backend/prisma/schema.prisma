@@ -188,6 +188,8 @@ model Organization {
   programBlocks    ProgramBlock[]
   eventPosts       EventPost[]
   costCategories   CostCategory[]
+  costItems        CostItem[]
+  expenses         Expense[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -219,8 +221,69 @@ model CostCategory {
   position       Int
   createdAt      DateTime         @default(now())
 
+  items CostItem[]
+
   @@unique([organizationId, defaultKey])
   @@map("cost_category")
+}
+
+// How the planned amount of a cost item is calculated (D-211).
+enum CostCalculation {
+  FIXED
+  // Unit price × confirmed and archived applications in all terms of the event (D-215).
+  PER_PARTICIPANT
+  // Unit price × the organizer's own quantity (D-217).
+  PER_COUNT
+
+  @@map("cost_calculation")
+}
+
+// Planned cost of an event (US-814), listed within its category in the order of creation.
+model CostItem {
+  id             String          @id @default(cuid())
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  // NoAction, not Restrict: deleting an organization cascades to both tables at once.
+  category       CostCategory    @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  categoryId     String
+  name           String
+  calculation    CostCalculation @default(FIXED)
+  // Whole CZK. The planned amount of a FIXED item; the unit price of a calculated one.
+  // The plan of a calculated item is not stored, it is counted on read.
+  amount         Int
+  // Only of a PER_COUNT item, otherwise null.
+  quantity       Int?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+  expenses       Expense[]
+
+  @@index([eventId])
+  @@map("cost_item")
+}
+
+/// A real expense of an event, recorded by hand (US-818).
+model Expense {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  // Null stands for an expense without an item. NoAction: an item with expenses cannot be
+  // deleted, while deleting an event or an organization still cascades to both tables at once.
+  costItem       CostItem?    @relation(fields: [costItemId], references: [id], onDelete: NoAction)
+  costItemId     String?
+  // Whole CZK, more than 0.
+  amount         Int
+  date           DateTime     @db.Date
+  description    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@index([eventId])
+  @@index([costItemId])
+  @@map("expense")
 }
 
 // Organizer ↔ organization (M:N): one account may act for several organizations.
@@ -287,6 +350,8 @@ model Event {
   mealOptions  MealOption[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
+  costItems    CostItem[]
+  expenses     Expense[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Seo } from "@/components/atoms/Seo"
 import { PublicLayout } from "@/components/templates/PublicLayout"
 
+import { usePublicHeader } from "@/features/auth/hooks/usePublicHeader"
 import { redirectSignedIn } from "@/features/auth/lib/redirect-signed-in"
 import { LandingClosing } from "@/features/landing/components/LandingClosing"
 import { LandingFeatures } from "@/features/landing/components/LandingFeatures"
@@ -19,11 +20,13 @@ export const Route = createFileRoute("/")({
 // Figma (Design system): Landing page / CZ / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22640-10977
 // Figma (Design system): Landing page / CZ / Mobile · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22640-11536
 function LandingPage() {
+  const publicHeader = usePublicHeader()
   return (
     <>
       <Seo />
       <PublicLayout
         isFullWidth
+        {...publicHeader}
         hasFullFooter
       >
         <LandingHero />

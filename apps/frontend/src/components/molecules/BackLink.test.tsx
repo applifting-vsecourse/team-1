@@ -13,7 +13,7 @@ import { BackLink as OrganizerBackLink } from "@/components/atoms/BackLink"
 import { BackLink as PublicBackLink } from "@/components/molecules/BackLink"
 
 describe.each([OrganizerBackLink, PublicBackLink])("BackLink", (BackLink) => {
-  it.each(["keyboard", "touch"])("keeps round back navigation accessible by %s", async (input) => {
+  it.each(["keyboard", "touch"])("is a visible text link back, accessible by %s", async (input) => {
     const root = createRootRoute()
     const source = createRoute({
       getParentRoute: () => root,
@@ -32,12 +32,14 @@ describe.each([OrganizerBackLink, PublicBackLink])("BackLink", (BackLink) => {
     render(<RouterProvider router={router} />)
     const user = userEvent.setup()
     const link = await screen.findByRole("link", { name: "Back home" })
-    expect(link).toHaveAttribute("data-size", "icon-lg")
-    expect(link).toHaveClass("rounded-full", "focus-visible:outline-2")
+    // A quiet text link with its label visible, not a round icon control (one way back per screen).
+    expect(link).toHaveTextContent("Back home")
+    expect(link).toHaveAttribute("data-slot", "back-link")
+    expect(link).toHaveClass("min-h-11", "text-muted-foreground", "focus-visible:outline-2")
+    expect(link).not.toHaveClass("rounded-full")
     if (input === "keyboard") {
       await user.tab()
       expect(link).toHaveFocus()
-      expect(await screen.findByRole("tooltip")).toHaveTextContent("Back home")
       await user.keyboard("{Enter}")
     } else {
       await user.pointer([
