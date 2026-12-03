@@ -120,7 +120,7 @@
     "title": "Výsledek akce"
   },
   "scenarios": {
-    "capacity": "Kapacita {{total}}",
+    "capacity": "Kapacita: {{total}}",
     "count": "Počet účastníků",
     "difference": "Rozdíl proti očekávání",
     "expectation": "Očekávání: {{participants}} × {{price}}",

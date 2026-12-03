@@ -51,7 +51,7 @@ describe("ScenariosPage", () => {
     expect(count()).toHaveValue("96")
     expect(screen.getByText(`+${amount(39_600)}`)).toBeInTheDocument()
     expect(screen.getByText("Margin: 12")).toBeInTheDocument()
-    expect(screen.getByText("Capacity 120")).toBeInTheDocument()
+    expect(screen.getByText("Capacity: 120")).toBeInTheDocument()
 
     await user.clear(count())
     await user.type(count(), "76")

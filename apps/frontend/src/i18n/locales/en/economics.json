@@ -120,7 +120,7 @@
     "title": "Event result"
   },
   "scenarios": {
-    "capacity": "Capacity {{total}}",
+    "capacity": "Capacity: {{total}}",
     "count": "Participants",
     "difference": "Difference from expectation",
     "expectation": "Expectation: {{participants}} × {{price}}",
