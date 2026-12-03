@@ -3658,6 +3658,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-296
   z_otazek: []
   dokumentace: []
   poznamka: 'Do kódu přišlo v PR #577; PM ještě zkontroluje implementaci.'
@@ -6055,6 +6057,42 @@ rozhodnuti:
   us:
   - label: '#800'
     url: https://github.com/applifting-vsecourse/team-1/issues/800
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-296
+  nazev: '„Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění'
+  text: 'Kopírování pokojů s volbou „Nahradit“ je výjimka z D-171: po potvrzení v dialogu smaže pokoje cílového termínu i s přiřazeními. Po nahrazení se zruší zveřejnění pokojů termínu a dialog na to upozorní.'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-03'
+  zdroj:
+  - popis: 'rozhodnutí PM 3. 12. 2026, #935'
+    url: https://github.com/applifting-vsecourse/team-1/issues/935#issuecomment-7379790250
+  us:
+  - label: '#1015'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1015
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-171
+  z_otazek: []
+  dokumentace: []
+- id: D-297
+  nazev: 'Termín smí trvat nejvýš 1 rok'
+  text: 'Termín smí trvat nejvýš 1 rok. Začátek v minulosti ani v budoucnosti se neomezuje.'
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-03'
+  zdroj:
+  - popis: 'rozhodnutí PM 3. 12. 2026, PR #997'
+    url: https://github.com/applifting-vsecourse/team-1/pull/997#issuecomment-7379790890
+  us:
+  - label: '#1016'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1016
   rozhodl:
   - pm
   stav: platne

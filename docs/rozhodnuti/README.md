@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**288 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**290 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -74,6 +74,7 @@ _Nic._
 | [D-280](#d-280) | Kategorie po akcích: stávající akce a přidávání | 2026-12-01 | mění [D-278](#d-278) |
 | [D-292](#d-292) | Hromadné vyhodnocení: volba „Nedělat nic“ | 2026-12-03 | mění [D-168](#d-168) |
 | [D-293](#d-293) | Zámek je potvrzovací krok, ne zákaz | 2026-12-03 | mění [D-276](#d-276) |
+| [D-296](#d-296) | „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění | 2026-12-03 | mění [D-171](#d-171) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -187,6 +188,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-297](#d-297) | Termín smí trvat nejvýš 1 rok | 2026-12-03 | `pm` | produkt |
 | [D-287](#d-287) | Spuštěná akce se započatými termíny: odkaz nefunguje | 2026-12-03 | `pm` | produkt |
 | [D-283](#d-283) | Plánované spuštění, když už začaly všechny termíny | 2026-12-01 | `pm` | produkt |
 | [D-279](#d-279) | Plánované spuštění: stávající akce a nesplněné požadavky | 2026-12-01 | `pm` | produkt |
@@ -375,6 +377,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-296](#d-296) | „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění | 2026-12-03 | `pm` | produkt |
 | [D-294](#d-294) | Upozornění u zamčeného: „Beru na vědomí“ | 2026-12-03 | `pm` | produkt |
 | [D-293](#d-293) | Zámek je potvrzovací krok, ne zákaz | 2026-12-03 | `pm` | produkt |
 | [D-291](#d-291) | Popover v návrhu rozdělení ukazuje jen požadavek | 2026-12-03 | `pm` | produkt |
@@ -2373,6 +2376,7 @@ _Nic._
 - **Datum:** 2026-11-20 · **Rozhodl:** `pm`
 - **Text:** Pokoj, ve kterém jsou přiřazení účastníci, nelze smazat (chyba 409 ROOM_HAS_ASSIGNMENTS). Organizátor nejdřív účastníky odebere. Přiřazení se při mazání pokoje neruší automaticky.
 - **Zdroj:** [PM v chatu k otázce 1 z PR #577, 20. 11. 2026](https://github.com/applifting-vsecourse/team-1/pull/577#issuecomment-7028301496)
+- **Změněno v:** [D-296](#d-296)
 - **Poznámka:** Do kódu přišlo v PR #577; PM ještě zkontroluje implementaci.
 
 <a id="d-172"></a>
@@ -3706,3 +3710,24 @@ _Nic._
 - **Text:** Platí texty dialogu zamítnutí z Figmy k #800. Akce u přeplatku se jmenuje „Zapsat vratku“.
 - **Dotčené US:** [#800](https://github.com/applifting-vsecourse/team-1/issues/800)
 - **Zdroj:** [rozhodnutí PM 3. 12. 2026, #800](https://github.com/applifting-vsecourse/team-1/issues/800#issuecomment-7377522682)
+
+<a id="d-296"></a>
+
+### D-296 – „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-03 · **Rozhodl:** `pm`
+- **Text:** Kopírování pokojů s volbou „Nahradit“ je výjimka z D-171: po potvrzení v dialogu smaže pokoje cílového termínu i s přiřazeními. Po nahrazení se zruší zveřejnění pokojů termínu a dialog na to upozorní.
+- **Dotčené US:** [#1015](https://github.com/applifting-vsecourse/team-1/issues/1015)
+- **Zdroj:** [rozhodnutí PM 3. 12. 2026, #935](https://github.com/applifting-vsecourse/team-1/issues/935#issuecomment-7379790250)
+- **Mění:** [D-171](#d-171)
+
+<a id="d-297"></a>
+
+### D-297 – Termín smí trvat nejvýš 1 rok
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-03 · **Rozhodl:** `pm`
+- **Text:** Termín smí trvat nejvýš 1 rok. Začátek v minulosti ani v budoucnosti se neomezuje.
+- **Dotčené US:** [#1016](https://github.com/applifting-vsecourse/team-1/issues/1016)
+- **Zdroj:** [rozhodnutí PM 3. 12. 2026, PR #997](https://github.com/applifting-vsecourse/team-1/pull/997#issuecomment-7379790890)
