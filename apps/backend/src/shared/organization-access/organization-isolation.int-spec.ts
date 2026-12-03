@@ -55,6 +55,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         prisma.payment.findMany({ where, orderBy: { id: "asc" } }),
         prisma.changeRequest.findMany({ where, orderBy: { id: "asc" } }),
         prisma.costItem.findMany({ where, orderBy: { id: "asc" } }),
+        prisma.expense.findMany({ where, orderBy: { id: "asc" } }),
       ]),
     )
   }
@@ -96,6 +97,17 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         body: { name: "X", categoryId: "unknown", calculation: "FIXED", amount: 1 },
       },
       { method: "DELETE", path: `${e}/cost-items/unknown` },
+      {
+        method: "POST",
+        path: `${e}/cost-items/unknown/expenses`,
+        body: { amount: 1 },
+      },
+      {
+        method: "PUT",
+        path: `${e}/cost-items/unknown/expenses/unknown`,
+        body: { amount: 1, date: "2026-11-20" },
+      },
+      { method: "DELETE", path: `${e}/cost-items/unknown/expenses/unknown` },
       // transport
       { method: "GET", path: `${e}/transport` },
       {
