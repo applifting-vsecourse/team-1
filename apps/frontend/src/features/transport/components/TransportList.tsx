@@ -99,7 +99,7 @@ export function TransportList({ eventId }: { eventId: string }) {
   const printTransport = (item: TransportSummary) => {
     void print(async () => {
       const data = await client.fetchQuery({
-        ...transportParticipantsQueryOptions(eventId, item.id),
+        ...transportParticipantsQueryOptions(eventId, item.id, true),
         staleTime: 0,
       })
       const name = nameOf(item)

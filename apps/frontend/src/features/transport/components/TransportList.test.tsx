@@ -69,7 +69,7 @@ const busParticipants = {
 function renderList() {
   vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
-    const data = url.endsWith("/t1/participants") ? busParticipants : listing
+    const data = url.endsWith("/t1/participants?forPrint=true") ? busParticipants : listing
     return Promise.resolve(
       new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } }),
     )
@@ -159,6 +159,7 @@ describe("TransportList", () => {
     expect(area).toHaveTextContent("Jana Test")
     expect(area).toHaveTextContent("+420 111 222 333")
     expect(area).toHaveTextContent("Adam Test")
+    expect(area).toHaveTextContent("Participants: 2")
     expect(area).not.toHaveTextContent(/@example.com|Own transport/)
     expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(2)
   })
