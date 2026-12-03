@@ -39,7 +39,7 @@ export class OrganizerCostItemsController {
 
   @Get()
   @ApiOperation({
-    summary: "Planned cost items of the event by category, with the totals (US-814)",
+    summary: "Cost items by category, with totals and the event result (US-814, US-827)",
   })
   @ApiResponse({ status: 200, type: CostOverviewResponseDto })
   async list(
