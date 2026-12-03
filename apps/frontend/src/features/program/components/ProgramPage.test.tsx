@@ -8,9 +8,10 @@ import {
 } from "@tanstack/react-router"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { ProgramPage } from "@/features/program/components/ProgramPage"
+import { HOUR_HEIGHT, toMinutes } from "@/features/program/lib/calendar"
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -79,6 +80,35 @@ function renderPage(
   return fetchMock
 }
 
+async function mockCalendarLayout() {
+  const calendar = await screen.findByRole("region", { name: "Program calendar" })
+  const monday = calendar.querySelector<HTMLElement>('[data-program-day="2027-07-12"]')!
+  const tuesday = calendar.querySelector<HTMLElement>('[data-program-day="2027-07-13"]')!
+  const grid = tuesday.parentElement!
+  // jsdom does not resolve CSS grid tracks, scroll positions or pointer hit tests.
+  grid.style.gridTemplateRows = grid.style.gridTemplateRows.replaceAll(
+    /minmax\(([\d.]+px), auto\)/g,
+    "$1",
+  )
+  const gridTop = 80
+  const gridRect = vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(0, gridTop))
+  const elementFromPoint = vi.fn<() => Element | null>().mockReturnValue(tuesday)
+  Object.defineProperty(document, "elementFromPoint", {
+    value: elementFromPoint,
+    configurable: true,
+  })
+  onTestFinished(() => {
+    Reflect.deleteProperty(document, "elementFromPoint")
+  })
+  const mouseAt = (time: string, offset = 0) => ({
+    pointerId: 1,
+    pointerType: "mouse",
+    button: 0,
+    clientY: gridTop + (toMinutes(time) * HOUR_HEIGHT) / 60 + offset,
+  })
+  return { calendar, grid, monday, tuesday, gridRect, elementFromPoint, mouseAt }
+}
+
 let isCompact = false
 vi.stubGlobal("matchMedia", () => ({
   matches: isCompact,
@@ -100,6 +130,119 @@ describe("ProgramPage", () => {
     ).toHaveLength(3)
     expect(screen.getByText("Dílny")).toBeInTheDocument()
     expect(screen.queryByText("10:00–12:00")).not.toBeInTheDocument()
+  })
+
+  it("prefills a reverse drag on its starting day and saves only on submit", async () => {
+    const onPost = vi.fn()
+    const fetchMock = renderPage(program([term]), { onPost })
+    const { calendar, grid, monday, tuesday, elementFromPoint, mouseAt } =
+      await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouseAt("12:30"))
+    elementFromPoint.mockReturnValue(monday)
+    fireEvent.pointerMove(grid, mouseAt("11:15"))
+    expect(within(tuesday).getByText("11:15–12:30")).toBeVisible()
+    expect(within(monday).queryByText("11:15–12:30")).not.toBeInTheDocument()
+    fireEvent.pointerUp(grid, mouseAt("11:15"))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+    expect(dialog.getByRole("combobox", { name: /^Day/ })).toHaveTextContent(/^Tue,?\s/)
+    expect(dialog.getByLabelText(/^From/)).toHaveValue("11:15")
+    expect(dialog.getByLabelText(/^To/)).toHaveValue("12:30")
+    const warning = dialog.getByRole("alert")
+    expect(
+      within(warning).getByText("Overlaps with the block “Dílny” (10:00–12:00)."),
+    ).toBeVisible()
+    expect(within(warning).getByText("You can still save this block.")).toBeVisible()
+    const name = dialog.getByLabelText(/^Block name/)
+    expect(name).toHaveFocus()
+    await userEvent.type(name, "Workshop")
+    expect(
+      fetchMock.mock.calls.every(([req]) => !(req instanceof Request) || req.method === "GET"),
+    ).toBe(true)
+    fireEvent.change(dialog.getByLabelText(/^To/), { target: { value: "1830" } })
+    fireEvent.submit(dialog.getByRole("button", { name: "Add block" }).closest("form")!)
+    await waitFor(() =>
+      expect(onPost).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          name: "Workshop",
+          date: "2027-07-13",
+          startTime: "11:15",
+          endTime: "18:30",
+        }),
+      ),
+    )
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(within(calendar).queryByText("11:15–12:30")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { startTime: "00:00", endTime: "00:30", pointerEnd: "00:30", endOffset: 0 },
+    { startTime: "23:00", endTime: "23:45", pointerEnd: "24:00", endOffset: -2 },
+  ])(
+    "lets the organizer select $startTime–$endTime in an empty program",
+    async ({ startTime, endTime, pointerEnd, endOffset }) => {
+      renderPage(program([{ ...term, blocks: [] }]))
+      const { grid, tuesday, mouseAt } = await mockCalendarLayout()
+      fireEvent.pointerDown(tuesday, mouseAt(startTime, 2))
+      fireEvent.pointerMove(grid, mouseAt(pointerEnd, endOffset))
+      expect(within(tuesday).getByText(`${startTime}–${endTime}`)).toBeVisible()
+      fireEvent.pointerUp(grid, mouseAt(pointerEnd, endOffset))
+
+      const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+      expect(dialog.getByLabelText(/^From/)).toHaveValue(startTime)
+      expect(dialog.getByLabelText(/^To/)).toHaveValue(endTime)
+    },
+  )
+
+  it("opens the prefilled dialog when the calendar scrolls under a stationary pointer", async () => {
+    renderPage(program([term]))
+    const { grid, tuesday, gridRect, mouseAt } = await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouseAt("09:00"))
+    gridRect.mockReturnValue(new DOMRect(0, 8)) // Scroll down 90 minutes.
+    fireEvent.pointerUp(grid, mouseAt("09:00"))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+    const start = dialog.getByRole("textbox", { name: /^From/ })
+    const end = dialog.getByRole("textbox", { name: /^To/ })
+    expect(start).toHaveValue("09:00")
+    expect(end).toHaveValue("10:30")
+    fireEvent.change(start, { target: { value: "23:" } })
+    expect(end).toHaveValue("10:30")
+    expect(dialog.queryByRole("alert")).toBeNull()
+    fireEvent.change(start, { target: { value: "8:00" } })
+    fireEvent.blur(start)
+    expect(start).toHaveValue("08:00")
+    fireEvent.change(start, { target: { value: "11:00" } })
+    expect(end).toHaveValue("12:00")
+  })
+
+  it("ignores clicks and cancels the drag on Escape or release outside the calendar", async () => {
+    renderPage(program([term]))
+    const { calendar, grid, tuesday, elementFromPoint, mouseAt } = await mockCalendarLayout()
+    const start = mouseAt("09:00")
+    const end = mouseAt("10:00")
+    const preview = () => calendar.querySelector("[data-program-range]")
+    fireEvent.pointerDown(tuesday, start)
+    fireEvent.pointerUp(grid, start)
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+
+    fireEvent.pointerDown(tuesday, start)
+    fireEvent.pointerMove(grid, end)
+    expect(preview()).toBeVisible()
+    fireEvent.keyDown(window, { key: "Escape" })
+    fireEvent.pointerUp(grid, end)
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(preview()).toBeEmptyDOMElement()
+    await waitFor(() => expect(preview()).not.toBeInTheDocument())
+
+    fireEvent.pointerDown(tuesday, start)
+    fireEvent.pointerMove(grid, end)
+    expect(preview()).toBeVisible()
+    elementFromPoint.mockReturnValue(null)
+    fireEvent.pointerMove(grid, end)
+    fireEvent.pointerUp(grid, end)
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    await waitFor(() => expect(preview()).not.toBeInTheDocument())
   })
 
   it("keeps twenty overlapping blocks readable in aligned, scrollable day columns", async () => {
@@ -225,7 +368,7 @@ describe("ProgramPage", () => {
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument()
     fireEvent.change(within(dialog).getByLabelText(/^From/), { target: { value: "10:00" } })
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Dílny \(10:00–12:00\)/)
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/“Dílny” \(10:00–12:00\)/)
   })
 
   it("explains an event without terms", async () => {
@@ -308,9 +451,11 @@ describe("ProgramPage", () => {
     ).toBe(false)
   })
 
-  it("saves a valid block and closes the dialog", async () => {
+  it("opens the add dialog from the keyboard and closes it after saving", async () => {
     const fetchMock = renderPage(program([term]))
-    await userEvent.click(await screen.findByRole("button", { name: "Add block" }))
+    const add = await screen.findByRole("button", { name: "Add block" })
+    add.focus()
+    await userEvent.keyboard("{Enter}")
     const dialog = await screen.findByRole("dialog")
     await userEvent.type(within(dialog).getByLabelText(/^Block name/), "Snídaně")
     await userEvent.click(within(dialog).getByRole("button", { name: "Add block" }))
