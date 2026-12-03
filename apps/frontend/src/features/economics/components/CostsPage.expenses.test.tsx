@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { formatDate } from "@/lib/date"
 import { formatDateInput, todayIsoInAppZone } from "@/lib/date-input"
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
@@ -105,6 +106,54 @@ afterEach(async () => {
   vi.restoreAllMocks()
   window.innerWidth = width
   await i18n.changeLanguage("en")
+})
+
+describe("CostsPage · budget consumption", () => {
+  it.each([
+    { paid: 0, plan: 180_000, fill: 0, isOverPlan: false },
+    { paid: 90_000, plan: 180_000, fill: 50, isOverPlan: false },
+    { paid: 180_000, plan: 180_000, fill: 100, isOverPlan: false },
+    { paid: 186_000, plan: 180_000, fill: 100, isOverPlan: true },
+    { paid: 0, plan: 0, fill: 0, isOverPlan: false },
+    { paid: 6_000, plan: 0, fill: 100, isOverPlan: true },
+  ])("shows $paid of $plan on desktop", async ({ paid, plan, fill, isOverPlan }) => {
+    const list = paid ? overview({ ...deposit, amount: paid }) : overview()
+    list.categories[0]!.items[0]!.plan = plan
+    renderPage(list)
+
+    const table = await findTable()
+    const meter = table.getByRole("meter", { name: "Budget consumption" })
+    expect(meter).toHaveAttribute("aria-valuenow", String(fill))
+    expect(meter).toHaveAttribute(
+      "aria-valuetext",
+      `Paid from plan: ${formatCzk(paid)} / ${formatCzk(plan)}`,
+    )
+    expect(meter.firstElementChild).toHaveStyle({ transform: `translateX(-${100 - fill}%)` })
+    expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
+      isOverPlan,
+    )
+    if (isOverPlan) {
+      expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
+    } else {
+      expect(table.queryByText(/^Over plan:/)).not.toBeInTheDocument()
+    }
+  })
+
+  it("announces amounts and shows the written warning on the mobile card in Czech", async () => {
+    window.innerWidth = 360
+    await i18n.changeLanguage("cs")
+    renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
+
+    const cards = within(await screen.findByRole("group", { name: "Náklady" }))
+    const item = cards.getByRole("button", { name: /^Venue rental/ })
+    expect(item).toHaveAccessibleDescription(
+      /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
+    )
+    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    const meter = cards.getByRole("meter", { hidden: true })
+    expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
+    expect(item).not.toContainElement(meter)
+  })
 })
 
 describe("CostsPage · expenses of an item", () => {

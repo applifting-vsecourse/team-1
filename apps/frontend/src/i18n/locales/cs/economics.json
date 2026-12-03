@@ -20,6 +20,11 @@
     "paid": "Zaplaceno",
     "plan": "Plán"
   },
+  "consumption": {
+    "label": "Čerpání plánu",
+    "overPlan": "Nad plán: {{amount}}",
+    "value": "Zaplaceno z plánu: {{paid}} / {{plan}}"
+  },
   "delete": {
     "close": "Zavřít",
     "confirm": "Smazat",
