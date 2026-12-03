@@ -5371,13 +5371,15 @@ rozhodnuti:
   poznamka: 'Doplňuje D-137 a D-205.'
 - id: D-262
   nazev: 'Počítané nákladové položky: limit ceny a počtu, přepnutí výpočtu'
-  text: 'Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže.'
+  text: 'Limit 100 000 000 Kč platí pro zadanou jednotkovou cenu, i u „Cena × účastníci“. Počet u „Cena × počet“ je nejvýš 100 000; nad limitem se ukáže „Zadejte počet nejvýše 100 000.“ (anglicky „Enter a quantity of at most 100,000.“). Při přepnutí výpočtu v úpravě zůstane cena v poli a po uložení se počet u jiného výpočtu než „Cena × počet“ smaže. Dialog si cenu a počet pamatuje pro každý výpočet zvlášť a přepnutí zpět je obnoví. U výpočtu, ke kterému ještě cena zadaná nebyla, zůstane v poli dosavadní cena.'
   typ: produkt
   oblast: ekonomika
   datum: '2026-12-01'
   zdroj:
   - popis: 'rozhodnutí PM 1. 12. 2026, #817'
     url: https://github.com/applifting-vsecourse/team-1/issues/817#issuecomment-7307109836
+  - popis: 'rozhodnutí PM 1. 12. 2026, #948'
+    url: https://github.com/applifting-vsecourse/team-1/pull/948#issuecomment-7312923604
   us:
   - label: '#816'
     url: https://github.com/applifting-vsecourse/team-1/issues/816
@@ -5874,3 +5876,26 @@ rozhodnuti:
     stav: hotovo
     commit: d810bc29
   poznamka: Doplňuje D-271 a D-272.
+- id: D-285
+  nazev: Nákladovou položku jde smazat i s jejími výdaji
+  text: Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít.
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-03'
+  zdroj:
+  - popis: 'rozhodnutí PM 3. 12. 2026, #1009'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1009
+  us:
+  - label: '#818'
+    url: https://github.com/applifting-vsecourse/team-1/issues/818
+  - label: '#1009'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1009
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  navazne_tickety:
+  - popis: 'Náklady: smazání položky i s jejími výdaji po potvrzení'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1009
+  poznamka: Mění kritérium „Položku s výdaji nejde smazat“ z #818.
