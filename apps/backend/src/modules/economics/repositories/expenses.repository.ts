@@ -2,7 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { CostItem, paidAmount } from "@/modules/economics/domain/cost-item"
 import { Expense, ExpenseInput } from "@/modules/economics/domain/expense"
-import { ExpenseReceipt } from "@/modules/economics/domain/expense-receipt"
+import { ExpenseReceipt, ExpenseReceiptContent } from "@/modules/economics/domain/expense-receipt"
 import {
   countParticipations,
   lockedByEvent,
@@ -111,9 +111,12 @@ export class ExpensesRepository {
     })
   }
 
-  findReceipt({ id, ...scope }: Omit<ExpenseKey, "costItemId">) {
+  /** Null means the expense is missing; a null receipt means the expense has no attachment. */
+  async findReceipt(
+    key: Omit<ExpenseKey, "costItemId">,
+  ): Promise<{ receipt: ExpenseReceiptContent | null } | null> {
     return this.prisma.expense.findFirst({
-      where: { id, ...scope },
+      where: key,
       select: { receipt: { select: { data: true, contentType: true } } },
     })
   }

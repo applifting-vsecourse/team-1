@@ -11,6 +11,8 @@ export type ExpenseReceipt = {
   data: Uint8Array<ArrayBuffer>
 }
 
+export type ExpenseReceiptContent = Pick<ExpenseReceipt, "contentType" | "data">
+
 /** Undefined keeps the existing receipt. Null removes it. */
 export function receiptChange(
   file: UploadedReceipt | undefined,
