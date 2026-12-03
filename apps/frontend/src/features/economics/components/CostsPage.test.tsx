@@ -882,6 +882,12 @@ describe("CostsPage · calculated items", () => {
 
     expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("100")
     await waitFor(() => expect(dialog.queryByText(invalid)).not.toBeInTheDocument())
+
+    // The empty price comes back with its error, without another attempt to save.
+    await user.click(dialog.getByRole("radio", { name: "Fixed amount" }))
+
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("")
+    expect(await dialog.findByText(invalid)).toBeInTheDocument()
   })
 
   it("speaks Czech with the copy of the design", async () => {

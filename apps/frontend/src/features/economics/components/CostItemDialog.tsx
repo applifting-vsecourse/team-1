@@ -134,9 +134,9 @@ export function CostItemDialog({
   )
   const showPriceOf = (next: CostCalculation) => {
     const price = typedPrices.current[next] ?? form.getValues("amount")
-    // An error on screen is checked again against the price now shown.
+    // After a save attempt every shown price is checked: the one left behind says nothing about it.
     form.setValue("amount", groupAmount(price, language), {
-      shouldValidate: form.getFieldState("amount").invalid,
+      shouldValidate: form.formState.isSubmitted,
     })
   }
   const mutation = useMutation({
