@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next"
 
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { parseTimeInput } from "@/lib/date-input"
+import { cn } from "@/lib/utils"
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
   const hours = String(Math.floor(index / 2)).padStart(2, "0")
@@ -14,23 +16,37 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 export function TimeSelect({
   value,
   onChange,
+  hasSuggestions = true,
   ...props
-}: { value: string; onChange: (value: string) => void } & Omit<
+}: { value: string; onChange: (value: string) => void; hasSuggestions?: boolean } & Omit<
   React.ComponentProps<typeof Input>,
   "onChange" | "value"
 >) {
   const { t } = useTranslation("common")
+  // The range dialog displays editable 24-hour times regardless of the native time input locale.
+  const field = (
+    <Input
+      {...props}
+      type={hasSuggestions ? "time" : "text"}
+      step={hasSuggestions ? 60 : undefined}
+      className={cn(
+        "tabular-nums",
+        hasSuggestions && "pr-12 [&::-webkit-calendar-picker-indicator]:hidden",
+      )}
+      value={value}
+      onBlur={(event) => {
+        const normalized = parseTimeInput(event.currentTarget.value)
+        if (!hasSuggestions && normalized && normalized !== value) onChange(normalized)
+        props.onBlur?.(event)
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
+  if (!hasSuggestions) return field
 
   return (
     <div className="relative">
-      <Input
-        {...props}
-        type="time"
-        step={60}
-        className="w-full min-w-0 pr-12 tabular-nums [&::-webkit-calendar-picker-indicator]:hidden"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      {field}
       <Select
         value={value}
         onValueChange={onChange}
