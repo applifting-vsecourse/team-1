@@ -40,6 +40,8 @@ const overviewSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      plan: z.number().int(),
+      paid: z.number().int(),
       forecast: z.number().int(),
       items: z.array(itemSchema),
     }),

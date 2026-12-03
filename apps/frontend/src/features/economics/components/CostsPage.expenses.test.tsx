@@ -25,7 +25,7 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
       {
         id: "venue",
         name: "Venue",
-        forecast: amounts.forecast,
+        ...amounts,
         items: [
           {
             id: "rent",

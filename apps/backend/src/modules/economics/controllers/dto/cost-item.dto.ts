@@ -81,6 +81,8 @@ export class CostCategoryGroupDto {
   @ApiProperty() id!: string
   @ApiProperty({ nullable: true, type: String }) defaultKey!: CostCategoryKey | null
   @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty() plan!: number
+  @ApiProperty() paid!: number
   @ApiProperty() forecast!: number
   @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
 }
@@ -102,10 +104,12 @@ export class CostOverviewResponseDto {
     return {
       itemCount: overview.itemCount,
       participantCount: overview.participantCount,
-      categories: overview.categories.map(({ category, forecast, items }) => ({
+      categories: overview.categories.map(({ category, plan, paid, forecast, items }) => ({
         id: category.id,
         defaultKey: category.defaultKey,
         name: costCategoryName(category, locale),
+        plan,
+        paid,
         forecast,
         items: items.map((item) => ({
           id: item.id,

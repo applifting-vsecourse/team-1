@@ -81,7 +81,7 @@ describe("cost overview", () => {
 
     expect(overview.categories.map((group) => group.category.id)).toEqual(["venue", "transport"])
     expect(overview.categories[1].items.map((row) => row.id)).toEqual(["bus", "train"])
-    expect(overview.categories[1].forecast).toBe(12_000)
+    expect(overview.categories[1]).toMatchObject({ plan: 12_000, paid: 0, forecast: 12_000 })
     expect(overview.itemCount).toBe(3)
     expect(overview.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
   })

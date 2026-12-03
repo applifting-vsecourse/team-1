@@ -38,11 +38,7 @@ export type CostOverview = {
   /** Participations the PER_PARTICIPANT items are counted from. */
   participantCount: number
   /** Only categories with an item, in the order of the organization's categories. */
-  categories: {
-    category: CostCategory
-    forecast: number
-    items: CountedCostItem[]
-  }[]
+  categories: (CostAmounts & { category: CostCategory; items: CountedCostItem[] })[]
   total: CostAmounts
 }
 
@@ -99,7 +95,7 @@ export const costOverview = (
     participantCount,
     categories: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
-      return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
+      return own.length ? [{ category, ...sum(own), items: own }] : []
     }),
     total: sum(counted),
   }

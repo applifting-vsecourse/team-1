@@ -31,8 +31,22 @@ const filled = {
   participantCount: 96,
   itemCount: 2,
   categories: [
-    { id: "venue", name: "Venue", forecast: 45_000, items: [item("rent", "Rent", 45_000)] },
-    { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
+    {
+      id: "venue",
+      name: "Venue",
+      plan: 45_000,
+      paid: 0,
+      forecast: 45_000,
+      items: [item("rent", "Rent", 45_000)],
+    },
+    {
+      id: "transport",
+      name: "Transport",
+      plan: 12_000,
+      paid: 0,
+      forecast: 12_000,
+      items: [item("bus", "Bus", 12_000)],
+    },
   ],
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
 }
@@ -145,10 +159,19 @@ describe("CostsPage", () => {
         {
           id: "venue",
           name: "Venue",
+          plan: 50_000,
+          paid: 50_000,
           forecast: 55_000,
           items: [rent, item("hall", "Hall", 5_000)],
         },
-        { id: "transport", name: "Transport", forecast: 12_000, items: [bus] },
+        {
+          id: "transport",
+          name: "Transport",
+          plan: 12_000,
+          paid: 6_000,
+          forecast: 12_000,
+          items: [bus],
+        },
       ],
       total: { plan: 62_000, paid: 56_000, forecast: 67_000 },
     }
@@ -385,6 +408,8 @@ const moved = {
     {
       id: "venue",
       name: "Venue",
+      plan: 60_000,
+      paid: 0,
       forecast: 60_000,
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
@@ -683,7 +708,7 @@ const calculated = (participantCount: number) => {
   return {
     participantCount,
     itemCount: 2,
-    categories: [{ id: "venue", name: "Venue", forecast: total, items }],
+    categories: [{ id: "venue", name: "Venue", plan: total, paid: 0, forecast: total, items }],
     total: { plan: total, paid: 0, forecast: total },
   }
 }

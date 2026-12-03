@@ -16,7 +16,6 @@ import { currentLanguage } from "@/i18n"
 
 import {
   costOverviewQueryOptions,
-  type CostOverview,
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
@@ -64,10 +63,10 @@ export function CostsPage({ eventId }: { eventId: string }) {
   if (overview && categoryId !== ALL_CATEGORIES && !selectedCategory) {
     setCategoryId(ALL_CATEGORIES)
   }
-  const selectedTotal: CostOverview["total"] | undefined = selectedCategory
+  const selectedTotal = selectedCategory
     ? {
-        plan: selectedCategory.items.reduce((sum, item) => sum + item.plan, 0),
-        paid: selectedCategory.items.reduce((sum, item) => sum + item.paid, 0),
+        plan: selectedCategory.plan,
+        paid: selectedCategory.paid,
         forecast: selectedCategory.forecast,
       }
     : undefined
