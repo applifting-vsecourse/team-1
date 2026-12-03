@@ -14,13 +14,14 @@ async function chooseDay(page: Page, combobox: Locator, day: string) {
 
 async function addBlock(
   page: Page,
-  { name, start, end }: { name: string; start: string; end: string },
+  { name, start, end, place }: { name: string; start: string; end: string; place?: string },
 ) {
   await page.getByRole("button", { name: "Add block" }).click()
   const dialog = page.getByRole("dialog", { name: "Add block" })
   await dialog.getByLabel(/^Block name/).fill(name)
   await dialog.getByLabel(/^From/).fill(start)
   await dialog.getByLabel(/^To/).fill(end)
+  if (place) await dialog.getByLabel("Place").fill(place)
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
 }
@@ -28,8 +29,8 @@ async function addBlock(
 async function expectAgenda(page: Page, long: string, brief: string) {
   const calendar = page.getByRole("region", { name: "Program calendar" })
   for (const [name, time] of [
-    [long, "09:00–10:00"],
-    [brief, "09:10–09:15"],
+    [long, "07:00–08:00"],
+    [brief, "07:10–07:15"],
   ]) {
     const block = calendar.getByRole("button", { name: `Show details of ${name} · ${time}` })
     await block.scrollIntoViewIfNeeded()
@@ -46,7 +47,7 @@ test("organizer moves a short block into an overlap and the participant can read
   page,
 }) => {
   const suffix = Date.now()
-  const long = `Workshop ${suffix}`
+  const long = `Workshop ${String(suffix).slice(-4)}`
   const brief = `Briefing ${suffix}`
   await signIn(page, "organizer", ORGANIZER)
   await openEventList(page)
@@ -59,10 +60,19 @@ test("organizer moves a short block into an overlap and the participant can read
   await page.setViewportSize({ width: 360, height: 800 })
   const day = page.getByRole("combobox", { name: "Day", exact: true })
   await expect(day).toHaveText(sunday)
-  await addBlock(page, { name: brief, start: "09:00", end: "09:05" })
   await chooseDay(page, day, monday)
-  await addBlock(page, { name: long, start: "09:00", end: "10:00" })
+  await addBlock(page, { name: long, start: "07:00", end: "08:00", place: "Main hall" })
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  await expect(calendar.getByRole("button", { name: `Move block ${long}` })).toBeVisible()
+  const start = await calendar.getByText("07:00", { exact: true }).boundingBox()
+  const end = await calendar.getByText("08:00", { exact: true }).boundingBox()
+  expect(end!.y - start!.y).toBe(48)
+  await page.setViewportSize({ width: 360, height: 800 })
+
   await chooseDay(page, day, sunday)
+  await addBlock(page, { name: brief, start: "09:00", end: "09:05" })
 
   await page.getByRole("button", { name: `Show details of ${brief} · 09:00–09:05` }).click()
   const detail = page.getByRole("dialog", { name: brief })
@@ -70,8 +80,8 @@ test("organizer moves a short block into an overlap and the participant can read
   await detail.getByRole("button", { name: "Edit" }).click()
   const edit = page.getByRole("dialog", { name: "Edit block" })
   await chooseDay(page, edit.getByRole("combobox", { name: /^Day/ }), monday)
-  await edit.getByLabel(/^From/).fill("09:10")
-  await edit.getByLabel(/^To/).fill("09:15")
+  await edit.getByLabel(/^From/).fill("07:10")
+  await edit.getByLabel(/^To/).fill("07:15")
   await expect(edit.getByRole("alert")).toContainText(long)
   await edit.getByRole("button", { name: "Save changes" }).click()
   await expect(edit).toBeHidden()
@@ -83,7 +93,6 @@ test("organizer moves a short block into an overlap and the participant can read
   await page.setViewportSize({ width: 1280, height: 800 })
   const move = page.getByRole("button", { name: `Move block ${brief}` })
   await expect(move).toBeVisible()
-  const calendar = page.getByRole("region", { name: "Program calendar" })
   const calendarOverflow = await calendar.evaluate(
     (element) => element.scrollWidth - element.clientWidth,
   )
@@ -91,9 +100,9 @@ test("organizer moves a short block into an overlap and the participant can read
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
   await move.press("Space")
   await move.press("ArrowDown")
-  await expect(page.getByText("09:40–09:45", { exact: true })).toBeVisible()
+  await expect(page.getByText("07:40–07:45", { exact: true })).toBeVisible()
   await move.press("Escape")
-  await expect(page.getByText("09:40–09:45", { exact: true })).toHaveCount(0)
+  await expect(page.getByText("07:40–07:45", { exact: true })).toHaveCount(0)
 
   await signOut(page, ORGANIZER)
   await expect(page).toHaveURL(/\/$/)
@@ -106,9 +115,9 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(page.getByRole("button", { name: new RegExp(brief) })).toHaveCount(0)
   await chooseDay(page, day, monday)
   await expectAgenda(page, long, brief)
-  await page.getByRole("button", { name: `Show details of ${brief} · 09:10–09:15` }).click()
+  await page.getByRole("button", { name: `Show details of ${brief} · 07:10–07:15` }).click()
   await expect(detail.getByText(monday)).toBeVisible()
-  await expect(detail.getByText("09:10–09:15", { exact: false })).toBeVisible()
+  await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
 

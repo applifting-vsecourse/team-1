@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react"
 import {
   DndContext,
   PointerSensor,
@@ -354,15 +361,43 @@ function CalendarBlock({
   const hasControls = Boolean(onAction ?? onMoveKeyDown)
   const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
   const place = minutes >= 60 ? block.place : null
-  const hasDetailsRow = Boolean(place) || (hasControls && minutes >= 60)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const placeRef = useRef<HTMLSpanElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
+  const [placeInset, setPlaceInset] = useState(0)
+
+  useLayoutEffect(() => {
+    const content = contentRef.current
+    const placeRow = placeRef.current
+    const controls = controlsRef.current
+    const card = content?.parentElement
+    if (!content || !placeRow || !controls || !card) return
+
+    // The grid can stretch this block when a different day needs more space.
+    // Reserve room only when the location and the controls share the same height.
+    const updateInset = () => {
+      const locationBounds = placeRow.getBoundingClientRect()
+      const controlBounds = controls.getBoundingClientRect()
+      const hasVerticalOverlap =
+        locationBounds.bottom > controlBounds.top && locationBounds.top < controlBounds.bottom
+      setPlaceInset(hasVerticalOverlap ? controlBounds.width : 0)
+    }
+
+    updateInset()
+    const observer = new ResizeObserver(updateInset)
+    observer.observe(card)
+    observer.observe(content)
+    observer.observe(controls)
+    return () => observer.disconnect()
+  }, [hasControls, place])
+
   return (
     <article
       ref={setNodeRef}
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block relative col-start-1 my-px grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
-        hasDetailsRow && "grid-rows-[auto_1fr] gap-y-0.5",
+        "group/block relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
         onAction ? "bg-wash" : "bg-accent",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}
@@ -384,30 +419,36 @@ function CalendarBlock({
           onSelect(block)
         }}
       />
-      <span
+      <div
+        ref={contentRef}
         className={cn(
-          "pointer-events-none relative col-start-1 row-start-1 min-w-0 self-start px-2 pt-1 text-sm leading-tight font-medium break-words text-foreground",
-          hasDetailsRow ? "col-span-2" : "pb-1",
+          "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
+          hasControls && place && "pb-1.5",
+          hasControls && !place && (minutes < 90 ? "pr-16" : "pb-6"),
         )}
       >
-        {block.name}
-      </span>
-      {place && (
-        <span className="pointer-events-none relative col-start-1 row-start-2 flex min-w-0 items-center gap-1 self-start px-2 pb-1 text-xs text-muted-foreground">
-          <MapPin
-            aria-hidden
-            className="size-3 shrink-0"
-          />
-          <span className="sr-only">{t("placeLabel")}: </span>
-          <span className="truncate">{place}</span>
+        <span className="text-sm leading-tight font-medium break-words text-foreground">
+          {block.name}
         </span>
-      )}
+        {place && (
+          <span
+            ref={placeRef}
+            style={{ marginInlineEnd: hasControls ? placeInset : 0 }}
+            className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+          >
+            <MapPin
+              aria-hidden
+              className="size-3 shrink-0"
+            />
+            <span className="sr-only">{t("placeLabel")}: </span>
+            <span className="truncate">{place}</span>
+          </span>
+        )}
+      </div>
       {hasControls && (
         <div
-          className={cn(
-            "pointer-events-none relative z-10 col-start-2 flex items-center self-end *:pointer-events-auto",
-            hasDetailsRow ? "row-start-2" : "row-start-1",
-          )}
+          ref={controlsRef}
+          className="pointer-events-none absolute right-0 bottom-0 z-10 flex max-w-full items-center *:pointer-events-auto"
         >
           {onMoveKeyDown && (
             <Button
