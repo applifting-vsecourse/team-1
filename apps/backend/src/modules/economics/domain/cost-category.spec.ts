@@ -4,6 +4,7 @@ import {
   defaultCostCategories,
   isCostCategoryNameTaken,
   isFixedCostCategory,
+  newCostCategoryPosition,
   renamedCostCategory,
 } from "./cost-category"
 
@@ -74,5 +75,25 @@ describe("rules of the organization's categories (US-823)", () => {
     // Saved unchanged: the stored name stays as it is.
     expect(renamedCostCategory({ ...venue, name: "Venue" }, "Venue", "en")).toBe("Venue")
     expect(renamedCostCategory(insurance, "Pojištění", "cs")).toBe("Pojištění")
+  })
+})
+
+describe("newCostCategoryPosition (D-277)", () => {
+  const at = (id: string, position: number, defaultKey: "VENUE" | "OTHER" | null = null) => ({
+    id,
+    defaultKey,
+    name: null,
+    position,
+  })
+
+  it("goes after the others and moves „Ostatní“ after it, also over a gap", () => {
+    // Positions 1 to 4 were removed, and „Ostatní“ is not the highest yet.
+    expect(
+      newCostCategoryPosition([at("venue", 0, "VENUE"), at("other", 5, "OTHER"), at("own", 7)]),
+    ).toEqual({ position: 8, last: { id: "other", position: 9 } })
+  })
+
+  it("starts at 0 in an empty list", () => {
+    expect(newCostCategoryPosition([])).toEqual({ position: 0, last: null })
   })
 })

@@ -44,6 +44,18 @@ export const MAX_COST_CATEGORY_NAME = 200
 export const isFixedCostCategory = ({ defaultKey }: Pick<CostCategory, "defaultKey">): boolean =>
   defaultKey === "OTHER"
 
+/**
+ * Where a new category goes: after the others, gaps left by removed ones included, and before
+ * „Ostatní“, which moves after it to stay last (D-277).
+ */
+export const newCostCategoryPosition = (
+  categories: CostCategory[],
+): { position: number; last: { id: string; position: number } | null } => {
+  const position = Math.max(-1, ...categories.map((category) => category.position)) + 1
+  const last = categories.find(isFixedCostCategory)
+  return { position, last: last ? { id: last.id, position: position + 1 } : null }
+}
+
 const comparable = (name: string): string => name.trim().normalize("NFC").toLocaleLowerCase("cs")
 
 /** Every name a category is shown under: a default one differs by language. */

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CircleX, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -55,13 +55,19 @@ export function CostCategoriesDialog({
   const { t } = useTranslation(["economics", "common", "errors"])
   const client = useQueryClient()
   const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
-  const [editingId, setEditingId] = useState<string>()
   const [removing, setRemoving] = useState<CostCategory>()
   const [refusal, setRefusal] = useState<string>()
-  // The control that gets the focus when its row or this dialog comes back.
-  const [focus, setFocus] = useState<{ id: string; action: "edit" | "remove" }>()
+  // The renamed row, and the control that gets the focus when its row or this dialog comes back.
+  const [row, setRow] = useState<{
+    editingId?: string
+    focus?: { id: string; action: "edit" | "remove" }
+  }>({})
+  const { editingId, focus } = row
+  // Counts what the organizer does, so a late answer does not act over a newer action.
+  const lastAction = useRef(0)
 
   const save = async (change: Promise<void>) => {
+    lastAction.current++
     setRefusal(undefined)
     try {
       await change
@@ -70,18 +76,26 @@ export function CostCategoriesDialog({
       await refreshCostCategories(client)
     }
   }
+  // A save that ends after another row was opened leaves that row alone.
   const stopEditing = (id: string) => {
-    setFocus({ id, action: "edit" })
-    setEditingId(undefined)
+    setRow((current) => (current.editingId === id ? { focus: { id, action: "edit" } } : current))
   }
-  const remove = (category: CostCategory) => {
-    setEditingId(undefined)
-    setFocus({ id: category.id, action: "remove" })
+  const remove = async ({ id, usedBy }: CostCategory) => {
+    const action = ++lastAction.current
+    setRow({ focus: { id, action: "remove" } })
+    setRefusal(undefined)
+    let category = query.data?.find((candidate) => candidate.id === id)
+    if (usedBy) {
+      // The item may be gone since the list was loaded.
+      const { data, isError } = await query.refetch()
+      if (isError || action !== lastAction.current) return
+      category = data?.find((candidate) => candidate.id === id)
+    }
+    if (!category) return
     if (category.usedBy) {
       setRefusal(t("errors:COST_CATEGORY_IN_USE", { category: category.name, ...category.usedBy }))
       return
     }
-    setRefusal(undefined)
     setRemoving(category)
   }
 
@@ -179,8 +193,9 @@ export function CostCategoriesDialog({
                             aria-label={t("categories.edit", { name: category.name })}
                             title={t("categories.edit", { name: category.name })}
                             onClick={() => {
+                              lastAction.current++
                               setRefusal(undefined)
-                              setEditingId(category.id)
+                              setRow({ editingId: category.id })
                             }}
                           >
                             <Pencil aria-hidden />
@@ -197,7 +212,7 @@ export function CostCategoriesDialog({
                             aria-label={t("categories.remove", { name: category.name })}
                             title={t("categories.remove", { name: category.name })}
                             onClick={() => {
-                              remove(category)
+                              void remove(category)
                             }}
                           >
                             <Trash2 aria-hidden />

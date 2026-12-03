@@ -235,6 +235,26 @@ describe("cost categories (integration)", () => {
       expect((await rename(venue, "Chata")).status).toBe(200)
     })
 
+    it("answers an item saved while its category is being removed", async () => {
+      const venue = await idOf("Prostory")
+      let save!: Promise<Response>
+      await prisma.$transaction(async (tx) => {
+        await tx.costCategory.delete({ where: { id: venue } })
+        // The request still sees the category, then waits for this removal to commit.
+        save = send("POST", `${eventId}/cost-items`, olga, {
+          name: "Pronájem areálu",
+          categoryId: venue,
+          calculation: "FIXED",
+          amount: 1000,
+        })
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      })
+      const response = await save
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: "COST_CATEGORY_REMOVED" })
+    })
+
     it("lets nobody else change them", async () => {
       const venue = await idOf("Prostory")
       const participant = await signIn("ucastnik@example.com", "password4")

@@ -3,8 +3,8 @@ import { Prisma } from "@/generated/prisma/client"
 import {
   CostCategory,
   CostCategoryUse,
-  isFixedCostCategory,
   ListedCostCategory,
+  newCostCategoryPosition,
 } from "@/modules/economics/domain/cost-category"
 import { Injectable } from "@nestjs/common"
 
@@ -60,12 +60,11 @@ export class CostCategoriesRepository {
   ): Promise<{ id: string }> {
     return this.locked(organizationId, async (tx, categories) => {
       check(categories)
-      const position = Math.max(-1, ...categories.map((category) => category.position)) + 1
-      const last = categories.find(isFixedCostCategory)
+      const { position, last } = newCostCategoryPosition(categories)
       if (last) {
         await tx.costCategory.update({
           where: { id: last.id, organizationId },
-          data: { position: position + 1 },
+          data: { position: last.position },
         })
       }
       return tx.costCategory.create({
