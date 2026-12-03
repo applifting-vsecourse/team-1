@@ -3,6 +3,7 @@
   "addTitle": "Add block",
   "calendarLabel": "Program calendar",
   "cancel": "Close",
+  "cancelCreation": "Cancel",
   "copy": {
     "addHeading": "Add the copied blocks?",
     "afterCopy": "After copying",
@@ -83,6 +84,7 @@
   "deleted": "Block deleted",
   "deleting": "Deleting…",
   "descriptionLabel": "Description",
+  "descriptionPlaceholder": "E.g. what to bring",
   "detailHint": "Details of a program block.",
   "edit": "Edit",
   "editTitle": "Edit block",
@@ -109,7 +111,10 @@
   "nameRequired": "Enter the block name.",
   "noTerms": "The event has no terms yet. The program is built per term, so add a term first.",
   "noTermsAction": "Go to terms",
-  "overlapWarning": "There is already another block at this time: {{blocks}}. You can still save this one.",
+  "overlapBlock": "“{{name}}” ({{time}})",
+  "overlapWarningHint": "You can still save this block.",
+  "overlapWarningMultiple": "Overlaps with the blocks {{blocks}}.",
+  "overlapWarningSingle": "Overlaps with the block {{blocks}}.",
   "own": {
     "back": "Back to application",
     "empty": "The program is not published yet.",
@@ -117,6 +122,7 @@
     "title": "Program"
   },
   "placeLabel": "Place",
+  "placePlaceholder": "E.g. Dining hall",
   "required": "Required fields",
   "save": "Save changes",
   "saveFailed": "The block could not be saved",
