@@ -204,7 +204,7 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
             <span className="max-sm:flex-1 sm:sr-only">{label}</span>
             <span
               aria-hidden="true"
-              className="hidden sm:inline"
+              className={cn("hidden sm:inline", isOpen ? "font-semibold" : "font-medium")}
             >
               {formatWeekday(day.date)}
             </span>
@@ -214,7 +214,7 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
           <TableCell
             key={meal}
             role="cell"
-            className="px-4 tabular-nums max-sm:p-0 sm:text-right"
+            className="px-4 tabular-nums max-sm:p-0 max-sm:font-medium sm:text-right"
           >
             <span
               aria-hidden="true"
@@ -238,7 +238,7 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
               <th
                 scope="row"
                 role="rowheader"
-                className="py-3 pr-4 pl-[84px] text-left font-normal text-muted-foreground"
+                className="py-3 pr-4 pl-[72px] text-left font-normal text-muted-foreground"
               >
                 {name}
               </th>
@@ -294,7 +294,7 @@ function PrintDailyMeals({ term, nameOf }: { term: KitchenTerm; nameOf: NameOf }
     <table
       aria-hidden="true"
       data-testid="print-daily-meals"
-      className="hidden w-full border border-border-strong text-sm print:table"
+      className="hidden w-full rounded-sm border border-border-strong text-sm print:table"
     >
       <thead>
         <tr className="border-b-2 border-border-strong text-left">
@@ -302,7 +302,7 @@ function PrintDailyMeals({ term, nameOf }: { term: KitchenTerm; nameOf: NameOf }
           {mealColumns.map((meal) => (
             <th
               key={meal}
-              className="w-24 px-2 py-1 text-right font-semibold"
+              className="w-[100px] px-2 py-1 text-right font-semibold"
             >
               {t(`kitchen.${meal}`)}
             </th>
