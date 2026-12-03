@@ -8,6 +8,7 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
+import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
 
@@ -90,17 +91,33 @@ export class CostTotalDto {
   @ApiProperty() forecast!: number
 }
 
+export class EventResultDto implements EventResult {
+  @ApiProperty() collected!: number
+  @ApiProperty() costs!: number
+  @ApiProperty() paid!: number
+  @ApiProperty() remaining!: number
+  @ApiProperty() balance!: number
+  @ApiProperty() overpayments!: number
+}
+
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
+  @ApiProperty() hasUnassignedExpenses!: boolean
   @ApiProperty({ description: "Confirmed and archived applications in all terms (D-215)" })
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
   @ApiProperty({ type: UnassignedExpensesDto }) unassignedExpenses!: UnassignedExpensesDto
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
-  static fromDomain(overview: CostOverview, locale: Locale): CostOverviewResponseDto {
+  @ApiProperty({ type: EventResultDto }) result!: EventResultDto
+
+  static fromDomain(
+    overview: CostOverview & { result: EventResult },
+    locale: Locale,
+  ): CostOverviewResponseDto {
     return {
       itemCount: overview.itemCount,
+      hasUnassignedExpenses: overview.hasUnassignedExpenses,
       participantCount: overview.participantCount,
       categories: overview.categories.map(({ category, forecast, items }) => ({
         id: category.id,
@@ -126,6 +143,7 @@ export class CostOverviewResponseDto {
         expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
       },
       total: overview.total,
+      result: overview.result,
     }
   }
 }

@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { ApplicationTermStatus } from "@/generated/prisma/client"
+import { EventResult } from "@/modules/economics/domain/event-result"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Overview = {
+  result: EventResult
   itemCount: number
   participantCount: number
   categories: {
@@ -106,6 +108,7 @@ describe("planned cost items (integration)", () => {
   })
 
   beforeEach(async () => {
+    await prisma.expense.deleteMany()
     await prisma.costItem.deleteMany()
   })
 
@@ -165,10 +168,19 @@ describe("planned cost items (integration)", () => {
 
     expect(await overview(second.id)).toEqual({
       itemCount: 0,
+      hasUnassignedExpenses: false,
       participantCount: expect.any(Number),
       categories: [],
       unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
+      result: {
+        collected: expect.any(Number),
+        costs: 0,
+        paid: 0,
+        remaining: 0,
+        balance: expect.any(Number),
+        overpayments: expect.any(Number),
+      },
     })
   })
 
@@ -356,7 +368,7 @@ describe("planned cost items (integration)", () => {
     let termIds: string[]
 
     const apply = async (
-      terms: { termId: string; status: ApplicationTermStatus }[],
+      terms: { termId: string; status: ApplicationTermStatus; priceCzk?: number }[],
       event = participationEventId,
     ): Promise<string> => {
       const { id } = await prisma.application.create({
@@ -371,7 +383,7 @@ describe("planned cost items (integration)", () => {
           email: `cost-${randomUUID()}@example.com`,
           consentAt: new Date(),
           terms: {
-            create: terms.map((term) => ({ ...term, organizationId, priceCzk: 1000 })),
+            create: terms.map((term) => ({ priceCzk: 1000, ...term, organizationId })),
           },
         },
       })
@@ -462,6 +474,95 @@ describe("planned cost items (integration)", () => {
         },
       ])
       expect(result.total).toEqual({ plan: 6_270, paid: 0, forecast: 6_270 })
+    })
+
+    it("computes the event result per term, including refunds and unassigned costs (US-827)", async () => {
+      const [first, second] = termIds
+      const { id: recordedById } = await prisma.user.findUniqueOrThrow({
+        where: { email: "organizator@example.com" },
+      })
+      const pay = async (
+        applicationId: string,
+        termId: string,
+        amounts: number[],
+        cancelledAmount?: number,
+      ): Promise<void> => {
+        const { id: applicationTermId } = await prisma.applicationTerm.findUniqueOrThrow({
+          where: { applicationId_termId: { applicationId, termId } },
+        })
+        await prisma.payment.createMany({
+          data: amounts.map((amountCzk) => ({
+            applicationTermId,
+            organizationId,
+            recordedById,
+            receiptId: randomUUID(),
+            amountCzk,
+            cancelledAt: amountCzk === cancelledAmount ? new Date() : null,
+          })),
+        })
+      }
+      const confirmed = { termId: first, status: "CONFIRMED" as const, priceCzk: 5_200 }
+      const dual = await apply([confirmed, { ...confirmed, termId: second, status: "ARCHIVED" }])
+      await pay(dual, first, [6_100, -500])
+      // A receipt cancelled on the archived term contributes nothing.
+      await pay(dual, second, [4_400, 800], 800)
+      // Fill the rest of the 96 participations. Some have paid, others have not.
+      for (let index = 0; index < 94; index += 1) {
+        const application = await apply([confirmed])
+        if (index < 77) await pay(application, first, [5_200])
+      }
+      for (const [status, amount] of [
+        ["CANCELLED", 2_000],
+        ["WAITLISTED", 1_000],
+        ["TO_EVALUATE", 1_800],
+      ] as const) {
+        const application = await apply([{ ...confirmed, status }])
+        await pay(application, first, [amount])
+      }
+      const plans = [
+        { calculation: "FIXED", amount: 180_000, paid: 90_000 },
+        { calculation: "FIXED", amount: 30_000, paid: 10_000 },
+        { calculation: "PER_PARTICIPANT", amount: 2_090, paid: 95_000 },
+        { calculation: "PER_COUNT", amount: 6_000, quantity: 8, paid: 20_000 },
+        { calculation: "PER_PARTICIPANT", amount: 10, paid: 0 },
+      ]
+      for (const { paid, ...item } of plans) {
+        const costItemId = await create(item)
+        if (paid) {
+          expect(
+            (
+              await request(`${items(participationEventId)}/${costItemId}/expenses`, olga, {
+                amount: paid,
+              })
+            ).status,
+          ).toBe(201)
+        }
+      }
+      const result = await overview(participationEventId)
+      expect(result.participantCount).toBe(96)
+      expect(result.result).toEqual({
+        collected: 410_000,
+        costs: 459_600,
+        paid: 215_000,
+        remaining: 244_600,
+        balance: -49_600,
+        overpayments: 5_200,
+      })
+
+      await prisma.expense.create({
+        data: {
+          eventId: participationEventId,
+          organizationId,
+          amount: 700,
+          date: new Date("2026-11-20"),
+        },
+      })
+      expect((await overview(participationEventId)).result).toEqual({
+        ...result.result,
+        costs: 460_300,
+        paid: 215_700,
+        balance: -50_300,
+      })
     })
 
     it("recounts the plan after a confirmation and a cancellation", async () => {

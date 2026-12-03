@@ -44,6 +44,14 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
     ],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     total: amounts,
+    result: {
+      collected: 0,
+      costs: amounts.forecast,
+      paid: amounts.paid,
+      remaining: amounts.forecast - amounts.paid,
+      balance: -amounts.forecast,
+      overpayments: 0,
+    },
   }
 }
 
@@ -74,7 +82,10 @@ function renderPage(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CostsPage eventId="e1" />
+      <CostsPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+      />
     </QueryClientProvider>,
   )
   return writes
@@ -323,6 +334,7 @@ describe("CostsPage · expenses of an item", () => {
       return Promise.resolve(json({ id: "deposit" }))
     })
     const { user, table } = await expand()
+    expect(screen.getByText("Paid CZK 90,000 · left to pay CZK 90,000")).toBeInTheDocument()
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
 
@@ -339,6 +351,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(dialog.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(await screen.findByText("Paid CZK 186,000 · left to pay CZK 0")).toBeInTheDocument()
     expect(writes).toEqual([
       [
         "PUT",

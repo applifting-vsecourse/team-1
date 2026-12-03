@@ -96,10 +96,22 @@
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
   "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
+  "result": {
+    "collected": "Collected",
+    "costs": "Event costs",
+    "emptyMessage": "Record the event costs to see how the event is doing.",
+    "emptyTitle": "No costs yet",
+    "loadFailed": "The result could not be loaded.",
+    "overpayments": "Overpayments: {{amount}} · excluded from the result",
+    "showCosts": "Go to Costs",
+    "split": "Paid {{paid}} · left to pay {{remaining}}",
+    "title": "Event result"
+  },
   "title": "Costs",
   "total": "Total",
   "views": {
     "costs": "Costs",
-    "label": "Economics views"
+    "label": "Economics views",
+    "result": "Result"
   }
 }
