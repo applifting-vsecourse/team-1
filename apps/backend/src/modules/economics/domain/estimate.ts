@@ -1,4 +1,4 @@
-import { computeTotalBeds, RoomCapacity } from "@/modules/applications/domain/capacity"
+import { computeEventBeds, RoomCapacity } from "@/modules/applications/domain/capacity"
 import { AveragePrice, computeAveragePrice } from "@/modules/applications/domain/pricing"
 import { EventResultTerm } from "./event-result"
 
@@ -21,6 +21,6 @@ export function estimate(applicationTerms: EventResultTerm[], terms: EstimateTer
       applicationTerms,
       terms.map((term) => term.priceCzk),
     ),
-    capacity: terms.reduce((total, term) => total + computeTotalBeds(term.rooms), 0),
+    capacity: computeEventBeds(terms),
   }
 }
