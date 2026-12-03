@@ -21,7 +21,7 @@ const SECTION_ROUTES = {
   overview: ROUTES.organizer.event,
   applications: ROUTES.organizer.eventApplications,
   payments: ROUTES.organizer.eventPayments,
-  economics: ROUTES.organizer.eventCosts,
+  economics: ROUTES.organizer.eventEconomics,
   capacity: ROUTES.organizer.eventCapacity,
   meals: ROUTES.organizer.eventMeals,
   rooms: ROUTES.organizer.eventRooms,
