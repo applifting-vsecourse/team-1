@@ -20,11 +20,15 @@ export class ExpensesService {
   async create(
     user: Identity,
     eventId: string,
-    itemId: string,
+    itemId: string | null,
     input: Input,
   ): Promise<{ id: string; forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const expense = this.checked(input, todayInPrague(new Date()))
+    if (itemId === null) {
+      const { id } = await this.expenses.createUnassigned(eventId, organizationId, expense)
+      return { id, forecastChange: expense.amount }
+    }
     const created = await this.expenses.create(itemId, eventId, organizationId, expense)
     if (!created) throw this.forbidden()
     return {
@@ -40,7 +44,7 @@ export class ExpensesService {
   async update(
     user: Identity,
     eventId: string,
-    costItemId: string,
+    costItemId: string | null,
     id: string,
     input: Input,
   ): Promise<{ id: string }> {
@@ -50,7 +54,12 @@ export class ExpensesService {
     return { id }
   }
 
-  async delete(user: Identity, eventId: string, costItemId: string, id: string): Promise<void> {
+  async delete(
+    user: Identity,
+    eventId: string,
+    costItemId: string | null,
+    id: string,
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     if (!(await this.expenses.delete(key))) throw this.forbidden()
