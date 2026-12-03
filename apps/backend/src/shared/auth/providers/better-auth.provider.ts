@@ -65,6 +65,10 @@ const createAuth = (
       // Public sign-up creates only organizers (the accountType field is
       // server-owned). Participants still come from a submitted application.
       disableSignUp: false,
+      revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => {
+        if (!user.emailVerified) await authUsers.verifyOrganizerEmail(user.id, user.email)
+      },
       sendResetPassword: ({ user, url }) => {
         const callback = new URL(url)
         // The destination belongs to Togena, independently of the caller's redirectTo.

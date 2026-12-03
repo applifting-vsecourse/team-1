@@ -16,6 +16,13 @@ export class AuthUserRepository {
     )
   }
 
+  async verifyOrganizerEmail(userId: string, email: string): Promise<void> {
+    await this.prisma.user.updateMany({
+      where: { id: userId, email, accountType: "ORGANIZER", emailVerified: false },
+      data: { emailVerified: true },
+    })
+  }
+
   /** The e-mail the account signs in with right now, or `null` for an unknown user. */
   async findEmail(userId: string): Promise<string | null> {
     const user = await this.prisma.user.findUnique({

@@ -1,16 +1,16 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
-  allEmailsTo,
   api,
   connectTestPrisma,
+  hasSentNothingTo,
   latestEmailTo,
   resetAndSeed,
   signIn,
 } from "@/test/integration/test-api"
 
 const frontend = process.env.FRONTEND_URL ?? "http://localhost:3050"
-const organizer = "organizator@example.com"
-const participant = "ucastnik@example.com"
+const organizer = "reset-organizer@example.com"
+const participant = "reset-participant@example.com"
 const missing = "missing-organizer@example.com"
 const resetSubject = "Obnova hesla do Togeny"
 const newPassword = "new-password-123"
@@ -45,7 +45,13 @@ describe("organizer password reset (integration)", () => {
   })
 
   it("answers identically for an organizer, a participant and an unknown e-mail", async () => {
-    const known = await post("request-password-reset", { email: "organizator2@example.com" })
+    const email = "reset-eligible@example.com"
+    await prisma.user.update({ where: { email: "organizator2@example.com" }, data: { email } })
+    await prisma.user.update({
+      where: { email: "ucastnik@example.com" },
+      data: { email: participant },
+    })
+    const known = await post("request-password-reset", { email })
     const outsideScope = await post("request-password-reset", { email: participant })
     const unknown = await post("request-password-reset", { email: missing })
 
@@ -58,16 +64,18 @@ describe("organizer password reset (integration)", () => {
     expect(
       await prisma.verification.count({ where: { identifier: { startsWith: "reset-password:" } } }),
     ).toBe(1)
-    expect(await latestEmailTo("organizator2@example.com")).toBeDefined()
+    expect(await latestEmailTo(email)).toBeDefined()
     for (const recipient of [participant, missing]) {
-      expect(allEmailsTo(recipient).flatMap(({ links }) => links)).not.toEqual(
-        expect.arrayContaining([expect.stringContaining("/api/auth/reset-password/")]),
-      )
+      expect(await hasSentNothingTo(recipient)).toBe(true)
     }
   })
 
   it("sends an approved 1-hour link, sets the password once and allows signing in", async () => {
-    await prisma.user.update({ where: { email: organizer }, data: { locale: "cs" } })
+    await prisma.user.update({
+      where: { email: "organizator@example.com" },
+      data: { email: organizer, locale: "cs" },
+    })
+    const previousSession = await signIn(organizer, "password1")
     const requestedAt = Date.now()
     const request = await post("request-password-reset", { email: organizer })
     expect(request.status).toBe(200)
@@ -91,9 +99,27 @@ describe("organizer password reset (integration)", () => {
     expect((await post("sign-in/email", { email: organizer, password: "password1" })).status).toBe(
       401,
     )
+    const previousMe = await fetch(api("/me"), { headers: { Cookie: previousSession } })
+    expect(previousMe.status).toBe(401)
     const cookie = await signIn(organizer, newPassword)
     const me = await fetch(api("/me"), { headers: { Cookie: cookie } })
     expect(await me.json()).toMatchObject({ accountType: "ORGANIZER", email: organizer })
+  })
+
+  it("verifies an organizer's e-mail only after a successful password reset", async () => {
+    const email = "reset-unverified@example.com"
+    await prisma.user.update({
+      where: { email: "organizator@example.com" },
+      data: { email, emailVerified: false },
+    })
+    expect((await post("request-password-reset", { email })).status).toBe(200)
+    const mail = await latestEmailTo(email)
+    const token = (await follow(mail!.links[0])).searchParams.get("token")!
+    expect((await post("sign-in/email", { email, password: "password1" })).status).toBe(403)
+
+    expect((await post("reset-password", { token, newPassword })).ok).toBe(true)
+    const cookie = await signIn(email, newPassword)
+    expect((await fetch(api("/me"), { headers: { Cookie: cookie } })).status).toBe(200)
   })
 
   it("redirects expired and unknown tokens to the same error screen", async () => {
