@@ -25,6 +25,7 @@ const empty = {
   participantCount: 96,
   itemCount: 0,
   categories: [],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 0, paid: 0, forecast: 0 },
   result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
@@ -49,6 +50,7 @@ const filled = {
       items: [item("bus", "Bus", 12_000)],
     },
   ],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
   result: {
     collected: 0,
@@ -240,6 +242,56 @@ describe("CostsPage", () => {
     expect(table.getByText("Total")).toBeInTheDocument()
   })
 
+  it("filters expenses without a cost item under Other even when Other has no items", async () => {
+    const expense = {
+      id: "supplies",
+      amount: 1_250,
+      date: "2026-11-20",
+      description: "First aid kit",
+    }
+    renderPage({
+      overview: answering({
+        ...filled,
+        categories: [
+          ...filled.categories,
+          { id: "other", name: "Other", plan: 0, paid: 1_250, forecast: 1_250, items: [] },
+        ],
+        unassignedExpenses: { categoryId: "other", paid: 1_250, expenses: [expense] },
+        total: { plan: 57_000, paid: 1_250, forecast: 58_250 },
+        result: { ...filled.result, costs: 58_250, paid: 1_250, balance: -58_250 },
+      }),
+    })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    const cards = within(screen.getByRole("group", { name: "Costs" }))
+    const filter = screen.getByRole("combobox", { name: "Category" })
+
+    await user.click(
+      table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }),
+    )
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Other" }))
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+    expect(table.queryByText("Rent")).not.toBeInTheDocument()
+    expect(texts(table.getAllByRole("row")).at(-1)).toBe(
+      "Total in selectionCZK 0CZK 1,250CZK 1,250",
+    )
+    expect(cards.getByText("Total in selection")).toBeInTheDocument()
+    expect(cards.getByText("Plan: CZK 0 · Paid: CZK 1,250")).toBeInTheDocument()
+    expect(cards.getByText("First aid kit")).toBeInTheDocument()
+
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Venue" }))
+    expect(table.getByText("Rent")).toBeInTheDocument()
+    expect(table.queryByText("First aid kit")).not.toBeInTheDocument()
+    expect(cards.queryByText("First aid kit")).not.toBeInTheDocument()
+    expect(texts(table.getAllByRole("row")).at(-1)).toBe(
+      "Total in selectionCZK 45,000CZK 0CZK 45,000",
+    )
+  })
+
   it("lists the same on a 360 px phone as cards with the plan and the total", async () => {
     window.innerWidth = 360
     renderPage({ overview: answering(filled) })
@@ -254,7 +306,9 @@ describe("CostsPage", () => {
       "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:w-full")
+    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
+      "max-lg:flex-1",
+    )
   })
 
   it("speaks Czech with the copy of the design", async () => {
@@ -434,6 +488,7 @@ const moved = {
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
   ],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
   result: {
     collected: 0,
@@ -782,6 +837,7 @@ const calculated = (participantCount: number) => {
     participantCount,
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", plan: total, paid: 0, forecast: total, items }],
+    unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
     total: { plan: total, paid: 0, forecast: total },
     result: {
       collected: 0,
