@@ -137,6 +137,9 @@ function ExpenseButtons({
   const { t } = useTranslation("economics")
   const name = expenseName(expense)
 
+  // The expenses of a closed item cannot be changed until the item is reopened (D-212); one without an item has none to close.
+  if (item?.closed) return null
+
   return (
     <div className="flex shrink-0 justify-end">
       <Button
