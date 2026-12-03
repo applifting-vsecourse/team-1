@@ -1,7 +1,10 @@
+import { useState } from "react"
+import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
 import { Logo } from "@/components/atoms/Logo"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   Table,
@@ -20,6 +23,7 @@ import type { KitchenTerm } from "@/features/meals/api/meals"
 const mealColumns = ["breakfast", "lunch", "dinner"] as const
 
 // Figma (Design system v2): #630 Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-247641 (mobile 27789-247829, print 27789-249044).
+// Figma (Design system v2): #804 Rozbalený den s kombinacemi · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250570 (mobile 27789-250779, print A4 27789-249098).
 export function KitchenDailyMeals({
   term,
   eventName,
@@ -31,6 +35,7 @@ export function KitchenDailyMeals({
 }) {
   const { t } = useTranslation("meals")
   const participants = t("kitchen.participantCount", { count: term.total })
+  const combinationName = useCombinationName(term.options)
 
   return (
     <div className={cn("space-y-6 print:space-y-4", className)}>
@@ -44,8 +49,8 @@ export function KitchenDailyMeals({
         </div>
         <Logo isSmall />
       </header>
-      <Card className="gap-0 p-0 print:block print:rounded-sm print:[&_[data-slot=table-container]]:overflow-visible">
-        <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
+      <Card className="gap-0 p-0 print:hidden">
+        <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-xl font-bold">{t("kitchen.dailyMeals")}</h3>
           <p className="text-sm text-muted-foreground">{participants}</p>
         </div>
@@ -55,13 +60,13 @@ export function KitchenDailyMeals({
         >
           <TableHeader
             role="rowgroup"
-            className="max-sm:sr-only print:not-sr-only print:table-header-group print:[&_tr]:border-border-strong"
+            className="max-sm:sr-only"
           >
             <TableRow role="row">
               <TableHead
                 role="columnheader"
                 scope="col"
-                className="px-4 print:px-2"
+                className="px-4"
               >
                 {t("kitchen.day")}
               </TableHead>
@@ -70,7 +75,7 @@ export function KitchenDailyMeals({
                   key={meal}
                   role="columnheader"
                   scope="col"
-                  className="w-32 px-4 text-right print:w-28 print:px-2"
+                  className="w-32 px-4 text-right"
                 >
                   {t(`kitchen.${meal}`)}
                 </TableHead>
@@ -79,52 +84,22 @@ export function KitchenDailyMeals({
           </TableHeader>
           <TableBody
             role="rowgroup"
-            className="max-sm:block print:table-row-group"
+            className="max-sm:block"
           >
             {term.dailyMeals.map((day) => (
-              <TableRow
+              <DayRows
                 key={day.date}
-                role="row"
-                className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:px-4 max-sm:py-2 print:table-row print:break-inside-avoid print:border-border-strong"
-              >
-                <th
-                  scope="row"
-                  role="rowheader"
-                  aria-label={formatWeekdayDate(day.date)}
-                  className="px-4 py-2 text-left font-normal max-sm:col-span-3 max-sm:p-0 print:h-11 print:px-2"
-                >
-                  <div className="flex items-center gap-3 print:hidden">
-                    <DateTile date={day.date} />
-                    <span className="sm:sr-only">{formatWeekdayDate(day.date)}</span>
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline"
-                    >
-                      {formatWeekday(day.date)}
-                    </span>
-                  </div>
-                  <span className="hidden print:inline">{formatWeekdayDate(day.date)}</span>
-                </th>
-                {mealColumns.map((meal) => (
-                  <TableCell
-                    key={meal}
-                    role="cell"
-                    className="px-4 tabular-nums max-sm:p-0 sm:text-right print:px-2 print:text-right"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="block text-xs text-muted-foreground sm:hidden print:hidden"
-                    >
-                      {t(`kitchen.${meal}`)}
-                    </span>
-                    {day[meal]}
-                  </TableCell>
-                ))}
-              </TableRow>
+                day={day}
+                nameOf={combinationName}
+              />
             ))}
           </TableBody>
         </Table>
       </Card>
+      <PrintDailyMeals
+        term={term}
+        nameOf={combinationName}
+      />
       {term.stays.length > 0 && <KitchenStayChanges stays={term.stays} />}
     </div>
   )
@@ -174,5 +149,200 @@ function KitchenStayChanges({ stays }: { stays: KitchenTerm["stays"] }) {
         )
       })}
     </Card>
+  )
+}
+
+type Day = KitchenTerm["dailyMeals"][number]
+type NameOf = (optionIds: string[]) => string
+
+/** "Regular" for no restriction, otherwise the option names joined with " + " ("Vegetarian + gluten-free"). */
+function useCombinationName(options: KitchenTerm["options"]): NameOf {
+  const { t } = useTranslation("meals")
+  const names = new Map(options.map((option) => [option.id, option.name]))
+  return (optionIds) =>
+    optionIds.length === 0
+      ? t("kitchen.regularCombination")
+      : optionIds
+          .map((id, index) => {
+            const name = names.get(id) ?? ""
+            return index === 0 ? name : name.charAt(0).toLocaleLowerCase() + name.slice(1)
+          })
+          .join(" + ")
+}
+
+/** The day and, once expanded, its combinations: a row each on desktop, grouped by meal on mobile. */
+function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
+  const { t } = useTranslation("meals")
+  const [isOpen, setIsOpen] = useState(false)
+  const label = formatWeekdayDate(day.date)
+
+  return (
+    <>
+      <TableRow
+        role="row"
+        className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:px-4 max-sm:py-2"
+      >
+        <th
+          scope="row"
+          role="rowheader"
+          aria-label={label}
+          className="px-4 py-2 text-left font-normal max-sm:col-span-3 max-sm:p-0"
+        >
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              aria-expanded={isOpen}
+              aria-label={t(isOpen ? "kitchen.collapseDay" : "kitchen.expandDay", { day: label })}
+              onClick={() => setIsOpen(!isOpen)}
+              className="max-sm:order-last sm:order-first"
+            >
+              <ChevronDown className={cn("transition-transform", isOpen && "rotate-180")} />
+            </Button>
+            <DateTile date={day.date} />
+            <span className="max-sm:flex-1 sm:sr-only">{label}</span>
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline"
+            >
+              {formatWeekday(day.date)}
+            </span>
+          </div>
+        </th>
+        {mealColumns.map((meal) => (
+          <TableCell
+            key={meal}
+            role="cell"
+            className="px-4 tabular-nums max-sm:p-0 sm:text-right"
+          >
+            <span
+              aria-hidden="true"
+              className="block text-xs text-muted-foreground sm:hidden"
+            >
+              {t(`kitchen.${meal}`)}
+            </span>
+            {day[meal]}
+          </TableCell>
+        ))}
+      </TableRow>
+      {isOpen &&
+        day.combinations.map((combination) => {
+          const name = nameOf(combination.optionIds)
+          return (
+            <TableRow
+              key={name}
+              role="row"
+              className="bg-wash text-sm hover:bg-wash max-sm:hidden"
+            >
+              <th
+                scope="row"
+                role="rowheader"
+                className="py-3 pr-4 pl-[84px] text-left font-normal text-muted-foreground"
+              >
+                {name}
+              </th>
+              {mealColumns.map((meal) => (
+                <TableCell
+                  key={meal}
+                  role="cell"
+                  className="px-4 text-right tabular-nums"
+                >
+                  {combination[meal]}
+                </TableCell>
+              ))}
+            </TableRow>
+          )
+        })}
+      {isOpen && (
+        <TableRow
+          role="row"
+          className="block bg-wash hover:bg-wash sm:hidden"
+        >
+          <TableCell className="block p-0">
+            {mealColumns.map((meal) => (
+              <dl key={meal}>
+                <div className="flex gap-3 border-b px-4 py-2.5 text-sm font-semibold">
+                  <dt className="flex-1">{t(`kitchen.${meal}`)}</dt>
+                  <dd className="tabular-nums">{day[meal]}</dd>
+                </div>
+                {day.combinations.map((combination) => (
+                  <div
+                    key={combination.optionIds.join()}
+                    className="flex gap-3 border-b py-2 pr-4 pl-7 text-sm"
+                  >
+                    <dt className="flex-1 text-muted-foreground">
+                      {nameOf(combination.optionIds)}
+                    </dt>
+                    <dd className="tabular-nums">{combination[meal]}</dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  )
+}
+
+/** A4: every day with all its combinations, whatever is expanded on screen. */
+function PrintDailyMeals({ term, nameOf }: { term: KitchenTerm; nameOf: NameOf }) {
+  const { t } = useTranslation("meals")
+
+  return (
+    <table
+      aria-hidden="true"
+      data-testid="print-daily-meals"
+      className="hidden w-full border border-border-strong text-sm print:table"
+    >
+      <thead>
+        <tr className="border-b-2 border-border-strong text-left">
+          <th className="px-2 py-1 font-semibold">{t("kitchen.day")}</th>
+          {mealColumns.map((meal) => (
+            <th
+              key={meal}
+              className="w-24 px-2 py-1 text-right font-semibold"
+            >
+              {t(`kitchen.${meal}`)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      {term.dailyMeals.map((day) => (
+        <tbody
+          key={day.date}
+          className="break-inside-avoid"
+        >
+          <tr className="border-b border-border-strong text-xs font-semibold">
+            <th className="px-2 py-1 text-left">{formatWeekdayDate(day.date)}</th>
+            {mealColumns.map((meal) => (
+              <td
+                key={meal}
+                className="px-2 py-1 text-right tabular-nums"
+              >
+                {day[meal]}
+              </td>
+            ))}
+          </tr>
+          {day.combinations.map((combination) => (
+            <tr
+              key={combination.optionIds.join()}
+              className="border-b border-border-strong/50 text-xs"
+            >
+              <td className="py-0.5 pr-2 pl-6">{nameOf(combination.optionIds)}</td>
+              {mealColumns.map((meal) => (
+                <td
+                  key={meal}
+                  className="px-2 py-0.5 text-right tabular-nums"
+                >
+                  {combination[meal]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
   )
 }
