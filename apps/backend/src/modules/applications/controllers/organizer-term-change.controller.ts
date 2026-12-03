@@ -4,6 +4,7 @@ import {
   OrganizerTermChangeRequestDto,
   OrganizerTermChangeResponseDto,
   OrganizerTermOptionDto,
+  OrganizerTermSelectionPreviewQueryDto,
   OrganizerWithdrawalPreviewResponseDto,
   OrganizerWithdrawalRequestDto,
   OrganizerWithdrawalResponseDto,
@@ -41,7 +42,7 @@ export class OrganizerTermChangeController {
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
   ): Promise<OrganizerTermOptionDto[]> {
-    return (await this.statuses.changeOptionsForOrganizer(user, applicationId)).terms
+    return this.statuses.changeOptionsForOrganizer(user, applicationId)
   }
 
   @Get("change-preview")
@@ -53,10 +54,15 @@ export class OrganizerTermChangeController {
   async preview(
     @User() user: Identity,
     @Param("applicationId") applicationId: string,
-    @Query() query: OrganizerTermChangePreviewQueryDto,
+    @Query() query: OrganizerTermSelectionPreviewQueryDto,
   ): Promise<OrganizerTermChangePreviewResponseDto> {
     return OrganizerTermChangePreviewResponseDto.fromDomain(
-      await this.statuses.previewChangeByOrganizer(user, applicationId, query.termIds),
+      await this.statuses.previewChangeByOrganizer(
+        user,
+        applicationId,
+        query.termIds,
+        query.addOnly === "true",
+      ),
     )
   }
 
@@ -78,6 +84,7 @@ export class OrganizerTermChangeController {
       applicationId,
       body.termIds,
       body.confirmOverCapacity === true,
+      body.addOnly === true,
     )
     return {
       changed: result.changed,
