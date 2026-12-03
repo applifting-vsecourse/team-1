@@ -352,15 +352,17 @@ function CalendarBlock({
     disabled: !onMoveKeyDown || isSaving,
   })
   const hasControls = Boolean(onAction ?? onMoveKeyDown)
-  const start = toMinutes(block.startTime)
-  const minutes = toMinutes(block.endTime) - start
+  const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
+  const place = minutes >= 60 ? block.place : null
+  const hasDetailsRow = Boolean(place) || (hasControls && minutes >= 60)
   return (
     <article
       ref={setNodeRef}
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block @container/block relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
+        "group/block relative col-start-1 my-px grid min-h-11 min-w-0 grid-cols-[minmax(0,1fr)_auto] rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
+        hasDetailsRow && "grid-rows-[auto_1fr] gap-y-0.5",
         onAction ? "bg-wash" : "bg-accent",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}
@@ -382,28 +384,31 @@ function CalendarBlock({
           onSelect(block)
         }}
       />
-      <div
+      <span
         className={cn(
-          "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
-          hasControls && minutes < 90 && "@min-[112px]/block:pr-16",
+          "pointer-events-none relative col-start-1 row-start-1 min-w-0 self-start px-2 pt-1 text-sm leading-tight font-medium break-words text-foreground",
+          hasDetailsRow ? "col-span-2" : "pb-1",
         )}
       >
-        <span className="text-sm leading-tight font-medium break-words text-foreground">
-          {block.name}
+        {block.name}
+      </span>
+      {place && (
+        <span className="pointer-events-none relative col-start-1 row-start-2 flex min-w-0 items-center gap-1 self-start px-2 pb-1 text-xs text-muted-foreground">
+          <MapPin
+            aria-hidden
+            className="size-3 shrink-0"
+          />
+          <span className="sr-only">{t("placeLabel")}: </span>
+          <span className="truncate">{place}</span>
         </span>
-        {minutes >= 60 && block.place ? (
-          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            <MapPin
-              aria-hidden
-              className="size-3 shrink-0"
-            />
-            <span className="sr-only">{t("placeLabel")}: </span>
-            <span className="truncate">{block.place}</span>
-          </span>
-        ) : null}
-      </div>
+      )}
       {hasControls && (
-        <div className="pointer-events-none absolute right-0 bottom-0 z-10 flex max-w-full items-center *:pointer-events-auto">
+        <div
+          className={cn(
+            "pointer-events-none relative z-10 col-start-2 flex items-center self-end *:pointer-events-auto",
+            hasDetailsRow ? "row-start-2" : "row-start-1",
+          )}
+        >
           {onMoveKeyDown && (
             <Button
               type="button"
