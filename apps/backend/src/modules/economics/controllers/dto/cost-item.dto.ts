@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { ExpenseDto } from "@/modules/economics/controllers/dto/expense.dto"
 import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
 import {
   COST_CALCULATIONS,
@@ -7,6 +8,7 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
+import { isoDate } from "@/shared/utils/iso-date"
 import { ApiProperty } from "@nestjs/swagger"
 import { Allow, IsIn, IsOptional, IsString } from "class-validator"
 
@@ -70,7 +72,9 @@ export class CostItemDto {
   })
   participantCount!: number | null
   @ApiProperty({ description: "Counted on read, not stored" }) plan!: number
+  @ApiProperty({ description: "Sum of the expenses" }) paid!: number
   @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty({ type: [ExpenseDto], description: "Oldest day first" }) expenses!: ExpenseDto[]
 }
 
 export class CostCategoryGroupDto {
@@ -83,6 +87,7 @@ export class CostCategoryGroupDto {
 
 export class CostTotalDto {
   @ApiProperty() plan!: number
+  @ApiProperty() paid!: number
   @ApiProperty() forecast!: number
 }
 
@@ -102,15 +107,23 @@ export class CostOverviewResponseDto {
         defaultKey: category.defaultKey,
         name: costCategoryName(category, locale),
         forecast,
-        items: items.map(({ id, name, calculation, amount, quantity, plan, forecast }) => ({
-          id,
-          name,
-          calculation,
-          amount,
-          quantity,
-          participantCount: calculation === "PER_PARTICIPANT" ? overview.participantCount : null,
-          plan,
-          forecast,
+        items: items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          calculation: item.calculation,
+          amount: item.amount,
+          quantity: item.quantity,
+          participantCount:
+            item.calculation === "PER_PARTICIPANT" ? overview.participantCount : null,
+          plan: item.plan,
+          paid: item.paid,
+          forecast: item.forecast,
+          expenses: item.expenses.map(({ id, amount, date, description }) => ({
+            id,
+            amount,
+            date: isoDate(date),
+            description,
+          })),
         })),
       })),
       total: overview.total,

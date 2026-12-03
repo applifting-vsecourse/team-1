@@ -1,0 +1,169 @@
+import { Pencil, Trash2 } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { DateTile } from "@/components/atoms/DateTile"
+import { Button } from "@/components/ui/button"
+import { TableCell, TableRow } from "@/components/ui/table"
+import { formatDate } from "@/lib/date"
+import { formatCzk } from "@/lib/money"
+
+import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
+import { expenseName } from "@/features/economics/lib/expense"
+
+export type ExpenseActions = {
+  onEditExpense: (item: ListedCostItem, expense: Expense) => void
+  onDeleteExpense: (item: ListedCostItem, expense: Expense) => void
+}
+
+type Props = {
+  item: ListedCostItem
+  actions: ExpenseActions
+}
+
+const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
+/** The line at the left of the expenses of an item: they belong to it. */
+const line = "border-l-2 border-border"
+
+/** The expenses of an opened item as rows of the table, under a line that belongs to the item. */
+// Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748; po zapsání 27774-34760; po smazání 27774-35834
+export function ExpenseTableRows({ item, actions }: Props) {
+  const { t } = useTranslation("economics")
+
+  if (!item.expenses.length) {
+    return (
+      <TableRow className="hover:bg-card">
+        <TableCell
+          colSpan={6}
+          className="py-3 pl-10 text-muted-foreground"
+        >
+          {t("expense.noneYet")}
+        </TableCell>
+      </TableRow>
+    )
+  }
+
+  return (
+    <>
+      {item.expenses.map((expense) => (
+        <TableRow
+          key={expense.id}
+          className="border-b-0 hover:bg-accent"
+        >
+          <TableCell
+            colSpan={3}
+            className="p-0 whitespace-normal"
+          >
+            <div className={`${line} ml-6 flex items-center gap-4 py-1.5 pr-2 pl-10`}>
+              <DateTile date={expense.date} />
+              <span className="sr-only">{formatDate(expense.date)}</span>
+              <span className="min-w-0 wrap-anywhere">{expense.description}</span>
+            </div>
+          </TableCell>
+          <TableCell className="px-2 text-right tabular-nums">
+            {formatCzk(expense.amount)}
+          </TableCell>
+          <TableCell />
+          <TableCell className="pr-4 pl-2">
+            <ExpenseButtons
+              item={item}
+              expense={expense}
+              actions={actions}
+            />
+          </TableCell>
+        </TableRow>
+      ))}
+      {/* The 8 px under the last expense, before the line of the group. */}
+      <TableRow className="h-2 hover:bg-card">
+        <TableCell
+          colSpan={6}
+          className="p-0"
+        />
+      </TableRow>
+    </>
+  )
+}
+
+/** The same inside an opened card on a phone. */
+// Figma (Design system v2): #818 Náklady · rozbalená položka s výdaji (360 px) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-34402; po zapsání 27774-35446; po smazání 27774-36496
+export function ExpenseCardRows({ item, actions }: Props) {
+  const { t } = useTranslation("economics")
+
+  if (!item.expenses.length) {
+    return (
+      <p className="border-t border-border pt-2 pr-4 pb-3 pl-8 text-muted-foreground">
+        {t("expense.none")}
+      </p>
+    )
+  }
+
+  return (
+    <div className="border-t border-border pb-2 pl-4">
+      <ul className={line}>
+        {item.expenses.map((expense) => (
+          <li
+            key={expense.id}
+            className="flex min-h-13 items-center gap-2 py-1.5 pr-2 pl-4 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
+          >
+            <DateTile date={expense.date} />
+            <span className="sr-only">{formatDate(expense.date)}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {expense.description ? (
+                <span className="wrap-anywhere">{expense.description}</span>
+              ) : null}
+              <span className="font-medium tabular-nums">{formatCzk(expense.amount)}</span>
+            </span>
+            <ExpenseButtons
+              item={item}
+              expense={expense}
+              actions={actions}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ExpenseButtons({
+  item,
+  expense,
+  actions,
+}: {
+  item: ListedCostItem
+  expense: Expense
+  actions: ExpenseActions
+}) {
+  const { t } = useTranslation("economics")
+  const name = expenseName(expense)
+
+  return (
+    <div className="flex shrink-0 justify-end">
+      <Button
+        data-cost-expense={expense.id}
+        variant="ghost"
+        size="icon"
+        className={iconButton}
+        aria-label={t("expense.editNamed", { name })}
+        title={t("expense.editNamed", { name })}
+        onClick={() => {
+          actions.onEditExpense(item, expense)
+        }}
+      >
+        <Pencil aria-hidden />
+      </Button>
+      <Button
+        data-cost-expense-delete={expense.id}
+        variant="ghost"
+        size="icon"
+        className={iconButton}
+        aria-label={t("expense.deleteNamed", { name })}
+        title={t("expense.deleteNamed", { name })}
+        onClick={() => {
+          actions.onDeleteExpense(item, expense)
+        }}
+      >
+        <Trash2 aria-hidden />
+      </Button>
+    </div>
+  )
+}

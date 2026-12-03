@@ -1,3 +1,5 @@
+import { termAcceptsSelection } from "./term-selection-window"
+
 export type PublicTerm = {
   id: string
   name: string | null
@@ -51,14 +53,17 @@ export function isOpenForApplications(counts: {
   return missingForApplications(counts).length === 0
 }
 
-/** The same check over loaded terms: how many there are and how many have no room. */
+/** The public form needs a complete setup and at least one term still accepting applicants. */
 export function isOpenForTerms(
-  terms: { roomCount: number }[],
+  terms: { startsOn: Date; endsOn: Date; roomCount: number }[],
   evaluationModePending: boolean,
+  today: Date,
 ): boolean {
-  return isOpenForApplications({
-    termCount: terms.length,
-    termsWithoutRooms: terms.filter((term) => term.roomCount === 0).length,
-    evaluationModePending,
-  })
+  return (
+    isOpenForApplications({
+      termCount: terms.length,
+      termsWithoutRooms: terms.filter((term) => term.roomCount === 0).length,
+      evaluationModePending,
+    }) && terms.some((term) => termAcceptsSelection(term, today, false))
+  )
 }

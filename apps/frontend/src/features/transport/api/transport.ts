@@ -56,6 +56,16 @@ const applicationTransportSchema = z.object({
   ),
 })
 
+const stayChangeSchema = z.object({
+  applicationId: z.string(),
+  name: z.string(),
+  kind: z.enum(["ARRIVAL", "DEPARTURE"]),
+  /** Prague wall time, regardless of the organizer's browser time zone. */
+  at: z.iso.datetime({ local: true, precision: -1 }),
+})
+
+export type StayChange = z.infer<typeof stayChangeSchema>
+
 export type TransportSummary = z.infer<typeof summarySchema>
 export type TransportOption = z.infer<typeof optionSchema>
 export type TermTransport = z.infer<typeof eventTransportSchema>["terms"][number]
@@ -86,6 +96,19 @@ export const eventTransportQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: transportKeys.event(eventId),
     queryFn: async () => eventTransportSchema.parse(await api.get(base(eventId)).json()),
+  })
+
+export const stayChangesQueryOptions = (eventId: string, termId: string) =>
+  queryOptions({
+    queryKey: [...transportKeys.event(eventId), "stay-changes", termId],
+    queryFn: async ({ signal }) =>
+      stayChangeSchema
+        .array()
+        .parse(
+          await api
+            .get(`${base(eventId)}/terms/${encodeURIComponent(termId)}/stay-changes`, { signal })
+            .json(),
+        ),
   })
 
 export const transportParticipantsQueryOptions = (eventId: string, id: string) =>
