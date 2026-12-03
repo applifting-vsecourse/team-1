@@ -3,6 +3,7 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { afterFailure, canSendSafely } from "@/core/email/queue/delivery-policy"
 import {
   ClaimedEmailJob,
+  EMAIL_JOB_OUTDATED,
   EmailContent,
   EmailJobRepository,
 } from "@/core/email/queue/email-job.repository"
@@ -49,11 +50,7 @@ export class EmailQueueWorker {
     let content = job.content
     try {
       if (await this.isOutdated(job)) {
-        await this.jobs.giveUp(
-          job.id,
-          mayHaveBeenSent ? "UNCERTAIN" : "FAILED",
-          "Outdated: a newer change overtook the message",
-        )
+        await this.jobs.giveUp(job.id, mayHaveBeenSent ? "UNCERTAIN" : "FAILED", EMAIL_JOB_OUTDATED)
         this.logger.warn(`Not sending an outdated e-mail to ${job.recipient}`)
         return
       }
