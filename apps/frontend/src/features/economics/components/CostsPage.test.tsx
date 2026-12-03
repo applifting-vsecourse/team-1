@@ -26,6 +26,7 @@ const empty = {
   itemCount: 0,
   categories: [],
   total: { plan: 0, paid: 0, forecast: 0 },
+  result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
 const filled = {
   participantCount: 96,
@@ -35,6 +36,14 @@ const filled = {
     { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
   ],
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
+  result: {
+    collected: 0,
+    costs: 57_000,
+    paid: 0,
+    remaining: 57_000,
+    balance: -57_000,
+    overpayments: 0,
+  },
 }
 const categories = [
   { id: "venue", name: "Venue" },
@@ -64,7 +73,10 @@ function renderPage({
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CostsPage eventId="e1" />
+      <CostsPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+      />
     </QueryClientProvider>,
   )
   return fetch
@@ -314,6 +326,14 @@ const moved = {
     },
   ],
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
+  result: {
+    collected: 0,
+    costs: 60_000,
+    paid: 0,
+    remaining: 60_000,
+    balance: -60_000,
+    overpayments: 0,
+  },
 }
 
 const writes = (fetch: ReturnType<typeof renderPage>) =>
@@ -468,6 +488,14 @@ describe("CostsPage · changing an item", () => {
       itemCount: 1,
       categories: [filled.categories[0]],
       total: { plan: 45_000, paid: 0, forecast: 45_000 },
+      result: {
+        collected: 0,
+        costs: 45_000,
+        paid: 0,
+        remaining: 45_000,
+        balance: -45_000,
+        overpayments: 0,
+      },
     }
     const fetch = renderPage({
       overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
@@ -609,6 +637,14 @@ const calculated = (participantCount: number) => {
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", forecast: total, items }],
     total: { plan: total, paid: 0, forecast: total },
+    result: {
+      collected: 0,
+      costs: total,
+      paid: 0,
+      remaining: total,
+      balance: -total,
+      overpayments: 0,
+    },
   }
 }
 const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ")

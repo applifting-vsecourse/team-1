@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { ROUTES } from "@/app/routes"
+
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/costs")({
@@ -8,5 +10,13 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/economics/
 
 function EventCostsPage() {
   const { eventId } = Route.useParams()
-  return <CostsPage eventId={eventId} />
+  const navigate = Route.useNavigate()
+  return (
+    <CostsPage
+      eventId={eventId}
+      onShowResult={() =>
+        void navigate({ to: ROUTES.organizer.eventEconomics, params: { eventId } })
+      }
+    />
+  )
 }
