@@ -366,7 +366,6 @@ export function RoomsPage({
           title={t("rooms.title")}
         />
         <RoomWishesOverview
-          key={selected.id}
           eventId={eventId}
           termId={selected.id}
           renderToolbar={renderViewBar}

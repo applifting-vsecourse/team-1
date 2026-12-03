@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
@@ -186,18 +187,24 @@ function renderRooms(
   }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const root = createRootRoute({
-    component: () => (
-      <QueryClientProvider client={client}>
-        <RoomsPage
-          eventId="e1"
-          termId={termId}
-          view={view}
-          terms={terms}
-          onSelectTerm={onSelectTerm}
-          onSelectView={onSelectView}
-        />
-      </QueryClientProvider>
-    ),
+    component: function TestRoomsPage() {
+      const [selectedTerm, selectTerm] = useState(termId)
+      return (
+        <QueryClientProvider client={client}>
+          <RoomsPage
+            eventId="e1"
+            termId={selectedTerm}
+            view={view}
+            terms={terms}
+            onSelectTerm={(next) => {
+              onSelectTerm(next)
+              selectTerm(next)
+            }}
+            onSelectView={onSelectView}
+          />
+        </QueryClientProvider>
+      )
+    },
   })
   const termsRoute = createRoute({
     getParentRoute: () => root,
@@ -354,6 +361,21 @@ describe("accommodation by term", () => {
       "href",
       "/organizer/events/e1/applications/a1",
     )
+  })
+
+  it("keeps the term selector focused while loading wishes for another term", async () => {
+    const { user, onSelectTerm } = renderRooms("t1", "wishes", { withWish: true })
+    await screen.findByText("Tereza Malá")
+    const selector = screen.getByRole("combobox", { name: "Term" })
+    selector.focus()
+    await user.keyboard("{Enter}")
+    const option = await screen.findByRole("option", { name: /Week 2/ })
+    option.focus()
+    await user.keyboard("{Enter}")
+
+    expect(onSelectTerm).toHaveBeenCalledWith("t2")
+    expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t2/room-assignments")
+    await waitFor(() => expect(selector).toHaveFocus())
   })
 
   it("shows the empty wishes state without the filters or the count", async () => {
