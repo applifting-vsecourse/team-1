@@ -738,7 +738,8 @@
       "save": "Uložit změny",
       "saving": "Ukládám…",
       "startsOn": "Datum začátku *",
-      "submitAdd": "Přidat termín"
+      "submitAdd": "Přidat termín",
+      "tooLong": "Termín smí trvat nejvýš jeden rok. Zvolte dřívější konec."
     },
     "listHelper": "Seřazeno podle data začátku. Každý termín se vyhodnocuje samostatně.",
     "listTitle": "Termíny, ceny a obsazenost",
