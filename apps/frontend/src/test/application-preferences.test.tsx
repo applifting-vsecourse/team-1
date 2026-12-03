@@ -53,6 +53,16 @@ const editors = {
     link: /^Meals/,
     save: "Save meals",
     failure: "Could not save the meals",
+    typed: "Peanuts",
+    stored: {
+      ...participant,
+      options: [],
+      selectedOptionIds: [],
+      allergies: "Peanuts",
+      specialRequest: null,
+      noRestrictions: false,
+      editable: true,
+    },
     data: {
       ...participant,
       options: [],
@@ -67,6 +77,15 @@ const editors = {
     link: /^Health restriction/,
     save: "Save health information",
     failure: "Could not save the health restriction",
+    typed: "Asthma",
+    stored: {
+      ...participant,
+      note: "Asthma",
+      noRestriction: false,
+      editable: true,
+      consentAt: "2026-12-03T10:00:00.000Z",
+      pendingRequest: null,
+    },
     data: {
       ...participant,
       note: null,
@@ -199,6 +218,41 @@ describe.each(["meals", "health"] as const)("the %s dialog over the application"
       ),
     )
     expect(notify.error).not.toHaveBeenCalledWith(failure, undefined)
+  })
+
+  it("waits for the save left by browser Back before it offers the form again", async () => {
+    const { user, router } = await openDialog(editor)
+    const { save, typed, stored } = editors[editor]
+    const request = Promise.withResolvers<unknown>()
+    put.mockReturnValueOnce({ json: () => request.promise })
+    await user.type(screen.getAllByRole("textbox")[0]!, typed)
+    if (editor === "health") {
+      await user.click(screen.getByRole("checkbox", { name: /explicitly consent/ }))
+    }
+    await user.click(screen.getByRole("button", { name: save }))
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    act(() => router.history.back())
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole("link", { name: link }))
+    await screen.findByRole("dialog")
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+
+    get.mockReturnValue({ json: () => Promise.resolve(stored) })
+    put.mockReturnValue({ json: () => Promise.resolve(stored) })
+    act(() => request.resolve(stored))
+    await waitFor(() => expect(screen.getAllByRole("textbox")[0]).toHaveValue(typed))
+
+    if (editor !== "meals") {
+      return
+    }
+    // The next save must not delete what the first one stored.
+    await user.type(screen.getAllByRole("textbox")[1]!, "No pork")
+    await user.click(screen.getByRole("button", { name: save }))
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2))
+    expect(put.mock.lastCall?.[1]).toMatchObject({
+      json: { allergies: typed, specialRequest: "No pork" },
+    })
   })
 
   it.each(["succeeds", "fails"])(

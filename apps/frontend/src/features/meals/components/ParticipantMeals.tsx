@@ -5,6 +5,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useEarlierSave } from "@/hooks/useEarlierSave"
 import { useLeftForm } from "@/hooks/useLeftForm"
 import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
@@ -25,8 +26,9 @@ export function ParticipantMeals({
 }) {
   const { t } = useTranslation("meals")
   const { data, isPending, error, refetch } = useQuery(ownMealsQueryOptions(applicationId))
+  const isEarlierSaveRunning = useEarlierSave(ownMealsQueryOptions(applicationId).queryKey)
 
-  if (isPending) return <LoadingState />
+  if (isPending || isEarlierSaveRunning) return <LoadingState />
   if (error) {
     return (
       <ErrorState

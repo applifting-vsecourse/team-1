@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useEarlierSave } from "@/hooks/useEarlierSave"
 import { useLeftForm } from "@/hooks/useLeftForm"
 import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
@@ -42,8 +43,9 @@ export function ParticipantHealthForm({
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(ownHealthQueryOptions(applicationId))
+  const isEarlierSaveRunning = useEarlierSave(ownHealthQueryOptions(applicationId).queryKey)
 
-  if (isPending) return <LoadingState />
+  if (isPending || isEarlierSaveRunning) return <LoadingState />
   if (error) {
     return (
       <ErrorState
