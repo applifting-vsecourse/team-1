@@ -22,6 +22,8 @@ The diff is given in the prompt, usually with the story the PR closes. The rules
 
 Budget is small. Read what the diff needs, not the whole repository.
 
+Docs are out of code review: files under `docs/` are sources you read, never lines you review. Report nothing on a change in `docs/`, and a PR that changes only `docs/` gets no findings. Rules below that ask for a docs update next to a code change (for example the table in `KATALOG.md`) still apply to the code change.
+
 ## What counts as a BLOCKER
 
 Only things that are clearly wrong and would hurt `main`. If you are not sure, it is not a blocker.

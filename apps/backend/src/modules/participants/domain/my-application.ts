@@ -7,8 +7,8 @@ import {
   PaymentDetails as TermPaymentDetails,
 } from "@/modules/applications/domain/payment-details"
 import {
-  computeAmountOwed,
-  computePaymentStatus,
+  computeApplicationOwed,
+  computeApplicationPaymentStatus,
   computeRefundableAmount,
   computeTermDue,
   computeTermPaid,
@@ -165,7 +165,10 @@ export type MyApplication = {
   healthDecided: boolean
   amountDueCzk: number
   amountPaidCzk: number
-  /** Due − paid; negative is an overpayment and is shown as such. */
+  /**
+   * The debts of the confirmed terms, never negative: an overpaid term is not set off
+   * against another one (D-088). An overpayment shows in `paymentStatus` and per term.
+   */
   amountOwedCzk: number
   paymentStatus: PaymentStatus
   paymentDetails: PaymentDetails | null
@@ -284,8 +287,8 @@ export function buildMyApplication(
     healthDecided: record.healthFilled,
     amountDueCzk,
     amountPaidCzk,
-    amountOwedCzk: computeAmountOwed(amountDueCzk, amountPaidCzk),
-    paymentStatus: computePaymentStatus(amountDueCzk, amountPaidCzk),
+    amountOwedCzk: computeApplicationOwed(record.terms),
+    paymentStatus: computeApplicationPaymentStatus(record.terms),
     // All terms waitlisted: nothing to pay yet, so no payment details (US-25).
     paymentDetails: details,
     canSimulatePayment,

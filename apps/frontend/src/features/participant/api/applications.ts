@@ -98,7 +98,7 @@ export const myApplicationSchema = z.object({
   healthDecided: z.boolean(),
   amountDueCzk: z.number().int(),
   amountPaidCzk: z.number().int(),
-  /** Due − paid; negative is an overpayment. */
+  /** Debts of the confirmed terms, never negative: an overpaid term is not set off against another (D-088). */
   amountOwedCzk: z.number().int(),
   /** `NOTHING_DUE` while no term is confirmed. */
   paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
