@@ -64,6 +64,20 @@ export const applicationProgramQueryOptions = (applicationId: string) =>
       applicationProgramSchema.parse(await api.get(ofApplication(applicationId)).json()),
   })
 
+const createdBlockSchema = blockSchema.pick({ id: true })
+
+export async function createProgramBlock(
+  eventId: string,
+  termId: string,
+  input: ProgramBlockInput,
+): Promise<z.infer<typeof createdBlockSchema>> {
+  return createdBlockSchema.parse(
+    await api
+      .post(`${base(eventId)}/terms/${encodeURIComponent(termId)}/blocks`, { json: input })
+      .json(),
+  )
+}
+
 /** A new block goes to a term; an existing one is addressed by its id. */
 export async function saveProgramBlock(
   eventId: string,
@@ -73,9 +87,7 @@ export async function saveProgramBlock(
   if ("id" in target) {
     await api.put(`${base(eventId)}/blocks/${encodeURIComponent(target.id)}`, { json: input })
   } else {
-    await api.post(`${base(eventId)}/terms/${encodeURIComponent(target.termId)}/blocks`, {
-      json: input,
-    })
+    await createProgramBlock(eventId, target.termId, input)
   }
 }
 
