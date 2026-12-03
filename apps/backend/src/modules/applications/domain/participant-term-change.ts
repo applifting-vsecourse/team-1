@@ -21,6 +21,7 @@ export type ParticipantTermOption = {
   owedAfterCancellationCzk: number
   overpaymentAfterCancellationCzk: number
   selected: boolean
+  canReplace: boolean
 }
 
 export type ParticipantChangeOptions = {

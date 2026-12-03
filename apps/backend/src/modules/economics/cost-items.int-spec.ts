@@ -17,10 +17,12 @@ type Overview = {
       quantity: number | null
       participantCount: number | null
       plan: number
+      paid: number
       forecast: number
+      expenses: unknown[]
     }[]
   }[]
-  total: { plan: number; forecast: number }
+  total: { plan: number; paid: number; forecast: number }
 }
 
 describe("planned cost items (integration)", () => {
@@ -143,11 +145,13 @@ describe("planned cost items (integration)", () => {
         quantity: null,
         participantCount: null,
         plan: 45_000,
+        paid: 0,
         forecast: 45_000,
+        expenses: [],
       },
     ])
     expect(result.categories[1].items.map((item) => item.name)).toEqual(["Autobus", "Vlak"])
-    expect(result.total).toEqual({ plan: 57_000, forecast: 57_000 })
+    expect(result.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
   })
 
   it("keeps items to their event", async () => {
@@ -163,7 +167,7 @@ describe("planned cost items (integration)", () => {
       itemCount: 0,
       participantCount: expect.any(Number),
       categories: [],
-      total: { plan: 0, forecast: 0 },
+      total: { plan: 0, paid: 0, forecast: 0 },
     })
   })
 
@@ -245,7 +249,7 @@ describe("planned cost items (integration)", () => {
       ["Strava", 15_000],
     ])
     expect(result.categories[1].items[0]).toMatchObject({ id: bus, name: "Vlak", plan: 15_000 })
-    expect(result.total).toEqual({ plan: 60_000, forecast: 60_000 })
+    expect(result.total).toEqual({ plan: 60_000, paid: 0, forecast: 60_000 })
   })
 
   it.each([
@@ -299,7 +303,7 @@ describe("planned cost items (integration)", () => {
     const result = await overview()
     expect(result.itemCount).toBe(1)
     expect(result.categories.map((group) => group.name)).toEqual(["Prostory"])
-    expect(result.total).toEqual({ plan: 45_000, forecast: 45_000 })
+    expect(result.total).toEqual({ plan: 45_000, paid: 0, forecast: 45_000 })
     expect((await change("DELETE", `${items()}/${bus}`, olga)).status).toBe(403)
   })
 
@@ -451,10 +455,12 @@ describe("planned cost items (integration)", () => {
           quantity: null,
           participantCount: 3,
           plan: 6_270,
+          paid: 0,
           forecast: 6_270,
+          expenses: [],
         },
       ])
-      expect(result.total).toEqual({ plan: 6_270, forecast: 6_270 })
+      expect(result.total).toEqual({ plan: 6_270, paid: 0, forecast: 6_270 })
     })
 
     it("recounts the plan after a confirmation and a cancellation", async () => {
@@ -501,7 +507,7 @@ describe("planned cost items (integration)", () => {
         expect(response.status).toBe(200)
         const result = await listed()
         expect(result.items[0]).toMatchObject({ quantity, plan })
-        expect(result.total).toEqual({ plan, forecast: plan })
+        expect(result.total).toEqual({ plan, paid: 0, forecast: plan })
       }
     })
 

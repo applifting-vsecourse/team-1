@@ -1,6 +1,7 @@
 import {
   CreateTransportRequestDto,
   EventTransportResponseDto,
+  StayChangeResponseDto,
   TransportParticipantsResponseDto,
   UpdateTransportRequestDto,
 } from "@/modules/transport/controllers/dto/transport.dto"
@@ -40,6 +41,18 @@ export class OrganizerTransportController {
     @Param("eventId") eventId: string,
   ): Promise<EventTransportResponseDto> {
     return EventTransportResponseDto.fromDomain(await this.transport.list(user, eventId))
+  }
+
+  @Get("terms/:termId/stay-changes")
+  @ApiOperation({ summary: "Late arrivals and early departures for one term (#661)" })
+  @ApiResponse({ status: 200, type: StayChangeResponseDto, isArray: true })
+  async stayChanges(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+  ): Promise<StayChangeResponseDto[]> {
+    const changes = await this.transport.stayChanges(user, eventId, termId)
+    return changes.map(StayChangeResponseDto.fromDomain)
   }
 
   @Post()

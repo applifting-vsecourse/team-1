@@ -1,0 +1,139 @@
+import { CostCategory } from "./cost-category"
+import { CostItem, costOverview, forecastChange, paidAmount } from "./cost-item"
+import { checkExpense, Expense, MAX_EXPENSE_DESCRIPTION_LENGTH } from "./expense"
+
+const category: CostCategory = { id: "all", defaultKey: null, name: "All", position: 0 }
+
+const item = (
+  id: string,
+  amount: number,
+  calculation: CostItem["calculation"] = "FIXED",
+  quantity: number | null = null,
+): CostItem => ({ id, categoryId: "all", name: id, calculation, amount, quantity })
+
+const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`)
+
+const expense = (costItemId: string, amount: number): Expense => ({
+  id: `${costItemId}-${amount}`,
+  costItemId,
+  amount,
+  date: day("2026-11-20"),
+  description: null,
+})
+
+const countedItem = (planned: number, ...amounts: number[]) =>
+  costOverview(
+    [category],
+    [item("item", planned)],
+    0,
+    amounts.map((amount) => expense("item", amount)),
+  ).categories[0].items[0]
+
+describe("„Zaplaceno“ and „Do výsledku“ of an item with expenses (D-211)", () => {
+  it("keeps the plan while the expenses are lower: 5 000 planned, 4 590 paid → 5 000", () => {
+    expect(countedItem(5_000, 4_590)).toMatchObject({ plan: 5_000, paid: 4_590, forecast: 5_000 })
+  })
+
+  it("counts the expenses once they are higher: 180 000 planned, 186 000 paid → 186 000", () => {
+    expect(countedItem(180_000, 96_000, 90_000)).toMatchObject({
+      paid: 186_000,
+      forecast: 186_000,
+    })
+  })
+
+  it("adds up the control data of the story item by item", () => {
+    const overview = costOverview(
+      [category],
+      [
+        item("venue", 180_000),
+        item("bus", 30_000),
+        item("food", 2_090, "PER_PARTICIPANT"),
+        item("lecturers", 6_000, "PER_COUNT", 8),
+        item("icecream", 10, "PER_PARTICIPANT"),
+      ],
+      96,
+      [
+        expense("venue", 90_000),
+        expense("bus", 10_000),
+        expense("food", 95_000),
+        expense("lecturers", 20_000),
+      ],
+    )
+
+    expect(overview.total).toEqual({ plan: 459_600, paid: 215_000, forecast: 459_600 })
+  })
+
+  it("does not let an overspent item be hidden by another one that is under its plan", () => {
+    const overview = costOverview([category], [item("a", 100), item("b", 100)], 0, [
+      expense("a", 150),
+      expense("b", 10),
+    ])
+
+    expect(overview.categories[0].forecast).toBe(250)
+    expect(overview.total).toEqual({ plan: 200, paid: 160, forecast: 250 })
+  })
+
+  it("sums no expenses to nothing", () => {
+    expect(paidAmount([])).toBe(0)
+  })
+
+  it.each([
+    [180_000, 0, 96_000, 0],
+    [180_000, 96_000, 90_000, 6_000],
+    [180_000, 186_000, 1_000, 1_000],
+    [0, 0, 500, 500],
+  ])(
+    "says how a new expense changes the costs (plan %i, paid %i, new %i → %i)",
+    (plan, paidBefore, amount, change) => {
+      expect(forecastChange(plan, paidBefore, amount)).toBe(change)
+    },
+  )
+})
+
+describe("checkExpense", () => {
+  const today = day("2026-12-01")
+
+  it("takes an amount alone: today's date and no description", () => {
+    expect(checkExpense({ amount: 1 }, today)).toEqual({
+      expense: { amount: 1, date: today, description: null },
+    })
+  })
+
+  it("reads the date and trims the description", () => {
+    expect(checkExpense({ amount: 90_000, date: "2028-02-29", description: "  Záloha " })).toEqual({
+      expense: { amount: 90_000, date: day("2028-02-29"), description: "Záloha" },
+    })
+    expect(checkExpense({ amount: 1, description: "   " }, today)).toMatchObject({
+      expense: { description: null },
+    })
+  })
+
+  it.each([undefined, null, 0, -5, 10.5, "100", Number.NaN])("refuses the amount %s", (amount) => {
+    expect(checkExpense({ amount }, today)).toEqual({ error: "COST_EXPENSE_AMOUNT_INVALID" })
+  })
+
+  it.each(["", "2026-02-29", "2026-13-01", "0000-01-01", "1. 12. 2026", "2026-12-01T10:00:00Z"])(
+    "refuses the date %j",
+    (date) => {
+      expect(checkExpense({ amount: 1, date }, today)).toEqual({
+        error: "COST_EXPENSE_DATE_INVALID",
+      })
+    },
+  )
+
+  it("requires the date when there is no default one, as for a change", () => {
+    expect(checkExpense({ amount: 1 })).toEqual({ error: "COST_EXPENSE_DATE_INVALID" })
+  })
+
+  it("allows an amount of exactly 100 000 000 and refuses a crown more (D-265)", () => {
+    expect(checkExpense({ amount: 100_000_000 }, today)).toHaveProperty("expense")
+    expect(checkExpense({ amount: 100_000_001 }, today)).toEqual({
+      error: "COST_EXPENSE_AMOUNT_TOO_HIGH",
+    })
+  })
+
+  it("refuses a description that is too long", () => {
+    const description = "a".repeat(MAX_EXPENSE_DESCRIPTION_LENGTH + 1)
+    expect(checkExpense({ amount: 1, description }, today)).toEqual({ error: "VALIDATION_FAILED" })
+  })
+})
