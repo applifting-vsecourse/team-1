@@ -1,3 +1,5 @@
+import { isoDate } from "@/shared/utils/iso-date"
+
 export const MEAL_OPTION_NAME_MAX_LENGTH = 100
 export const MEAL_OPTIONS_MAX = 20
 export const ALLERGIES_MAX_LENGTH = 1000
@@ -124,11 +126,19 @@ export type KitchenTermInput = {
   people: KitchenPerson[]
 }
 
+type DailyMeals = {
+  date: string
+  breakfast: number
+  lunch: number
+  dinner: number
+}
+
 export type KitchenTermSummary = {
   termId: string
   name: string | null
   startsOn: Date
   endsOn: Date
+  dailyMeals: DailyMeals[]
   total: number
   /** Confirmed participants without any ticked restriction (includes those who did not fill meals in). */
   regular: number
@@ -141,7 +151,7 @@ export type KitchenTermSummary = {
     lastName: string
     specialRequest: string
   }[]
-  /** Participants who give a later arrival or an earlier departure; information only (US-143). */
+  /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: {
     applicationId: string
     firstName: string
@@ -161,6 +171,7 @@ export function kitchenSummary(
     name: term.name,
     startsOn: term.startsOn,
     endsOn: term.endsOn,
+    dailyMeals: countDailyMeals(term),
     total: term.people.length,
     regular: term.people.filter((person) => person.optionIds.length === 0).length,
     options: options.map((option) => ({
@@ -193,6 +204,32 @@ export function kitchenSummary(
       )
       .sort(byName),
   }))
+}
+
+function countDailyMeals({ startsOn, endsOn, people }: KitchenTermInput): DailyMeals[] {
+  const firstDay = isoDate(startsOn)
+  const lastDay = isoDate(endsOn)
+  const stays = people.map(({ lateArrival, earlyDeparture }) => ({
+    from: lateArrival ?? `${firstDay}T12:00`,
+    until: earlyDeparture ?? `${lastDay}T12:00`,
+  }))
+  const days: DailyMeals[] = []
+
+  for (const day = new Date(startsOn); day <= endsOn; day.setUTCDate(day.getUTCDate() + 1)) {
+    const date = isoDate(day)
+    // Dates are calendar days and stays are Prague wall times in sortable ISO format.
+    const countPresent = (time: string): number => {
+      const meal = `${date}T${time}`
+      return stays.filter(({ from, until }) => from <= meal && meal <= until).length
+    }
+    days.push({
+      date,
+      breakfast: countPresent("08:00"),
+      lunch: countPresent("12:00"),
+      dinner: countPresent("18:00"),
+    })
+  }
+  return days
 }
 
 function identify({ applicationId, firstName, lastName }: KitchenPerson) {
