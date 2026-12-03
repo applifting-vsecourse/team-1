@@ -1,4 +1,5 @@
 import { CostCategory } from "@/modules/economics/domain/cost-category"
+import { Expense } from "@/modules/economics/domain/expense"
 import { ErrorCode } from "@/shared/errors/error-code"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
@@ -28,7 +29,9 @@ export type CostItem = {
 /** What the organizer enters, for a new item and for a change of one. */
 export type CostItemInput = Omit<CostItem, "id">
 
-export type CostAmounts = { plan: number; forecast: number }
+export type CostAmounts = { plan: number; paid: number; forecast: number }
+
+export type CountedCostItem = CostItem & CostAmounts & { expenses: Expense[] }
 
 export type CostOverview = {
   itemCount: number
@@ -38,7 +41,7 @@ export type CostOverview = {
   categories: {
     category: CostCategory
     forecast: number
-    items: (CostItem & CostAmounts)[]
+    items: CountedCostItem[]
   }[]
   total: CostAmounts
 }
@@ -59,22 +62,37 @@ export const forecastAmount = (plan: number, expensesTotal = 0): number =>
 
 const sum = (amounts: CostAmounts[]): CostAmounts =>
   amounts.reduce(
-    (total, { plan, forecast }) => ({
+    (total, { plan, paid, forecast }) => ({
       plan: total.plan + plan,
+      paid: total.paid + paid,
       forecast: total.forecast + forecast,
     }),
-    { plan: 0, forecast: 0 },
+    { plan: 0, paid: 0, forecast: 0 },
   )
 
-/** Groups the items (kept in the given order) by category; every total adds up items (D-211). */
+/** „Zaplaceno“: the sum of the expenses. */
+export const paidAmount = (expenses: Pick<Expense, "amount">[]): number =>
+  expenses.reduce((total, { amount }) => total + amount, 0)
+
+/** How much a new expense of an item adds to the costs of the event (D-211). */
+export const forecastChange = (plan: number, paidBefore: number, amount: number): number =>
+  forecastAmount(plan, paidBefore + amount) - forecastAmount(plan, paidBefore)
+
+/**
+ * Groups the items (kept in the given order) by category; every total adds up items (D-211).
+ * An item keeps its expenses in the given order.
+ */
 export const costOverview = (
   categories: CostCategory[],
   items: CostItem[],
   participantCount: number,
+  expenses: Expense[] = [],
 ): CostOverview => {
   const counted = items.map((item) => {
+    const own = expenses.filter((expense) => expense.costItemId === item.id)
     const plan = plannedAmount(item, participantCount)
-    return { ...item, plan, forecast: forecastAmount(plan) }
+    const paid = paidAmount(own)
+    return { ...item, plan, paid, forecast: forecastAmount(plan, paid), expenses: own }
   })
   return {
     itemCount: counted.length,

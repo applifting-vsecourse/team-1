@@ -79,6 +79,7 @@ export class OrganizerCostItemsController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a planned cost item for good (US-815)" })
   @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "COST_ITEM_HAS_EXPENSES (US-818)" })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,

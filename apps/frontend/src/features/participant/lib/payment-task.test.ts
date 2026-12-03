@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { MyApplication } from "@/features/participant/api/applications"
-import { paymentTask } from "@/features/participant/lib/payment-task"
+import { paymentTask, sortedPaymentReminders } from "@/features/participant/lib/payment-task"
 
 const term = (termId: string) => ({
   termId,
@@ -62,5 +62,31 @@ describe("paymentTask", () => {
     expect(
       paymentTask({ ...application(500, []), paymentDetails: null } as MyApplication),
     ).toBeNull()
+  })
+})
+
+describe("sortedPaymentReminders", () => {
+  it("prioritizes the oldest overdue debt before ongoing and future terms", () => {
+    const reminder = (id: string, startsOn: string, endsOn: string, deadline: string | null) =>
+      ({
+        ...application(500, [payment("t1", 500, deadline)]),
+        id,
+        terms: [{ ...term("t1"), startsOn, endsOn }],
+      }) as MyApplication
+
+    const applications = [
+      reminder("future", "2027-07-10", "2027-07-16", null),
+      reminder("ongoing", "2027-07-01", "2027-07-08", null),
+      reminder("overdue", "2027-08-01", "2027-08-08", "2027-07-02T00:00:00Z"),
+      reminder("oldest", "2027-06-01", "2027-06-08", "2027-06-15T00:00:00Z"),
+    ]
+
+    const ordered = sortedPaymentReminders(applications, new Date("2027-07-04T08:00:00Z"))
+    expect(ordered.map(({ application }) => application.id)).toEqual([
+      "oldest",
+      "overdue",
+      "ongoing",
+      "future",
+    ])
   })
 })

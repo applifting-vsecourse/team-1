@@ -27,6 +27,7 @@ const select = {
 /** What the history says: the screen translates the tokens, the note itself is never stored there. */
 export const HEALTH_WRITTEN = "WRITTEN"
 export const HEALTH_NO_RESTRICTION = "NO_RESTRICTION"
+const HEALTH_UNSET = "UNSET"
 
 /** The only place of the health restriction that touches the database. */
 @Injectable()
@@ -97,6 +98,44 @@ export class HealthRepository {
     })
   }
 
+  /** D-227: withdraws the confirmation while the last open term still allows editing. */
+  async clearOrganizerConfirmation(
+    organizationId: string,
+    applicationId: string,
+    editor: OrganizerEditor,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockApplication(tx, applicationId)
+      const row = await tx.application.findFirst({
+        where: { id: applicationId, organizationId },
+        select: {
+          noHealthRestriction: true,
+          health: { select: { applicationId: true } },
+          terms: select.terms,
+        },
+      })
+      if (!row) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (row.health) throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
+      if (!areTermsEditable(row.terms))
+        throw new AppException(HttpStatus.CONFLICT, "HEALTH_EDIT_CLOSED")
+      if (!row.noHealthRestriction)
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid health input")
+      await tx.application.update({
+        where: { id: applicationId },
+        data: { noHealthRestriction: false },
+      })
+      await logOrganizerEdit(tx, {
+        organizationId,
+        applicationId,
+        editor,
+        field: "health",
+        termId: null,
+        from: HEALTH_NO_RESTRICTION,
+        to: HEALTH_UNSET,
+      })
+    })
+  }
+
   /**
    * Confirms "no restriction" (US-150) only while no note exists. Under the application row lock,
    * so a note saved meanwhile (another tab) wins and the confirmation is refused, never kept
@@ -160,13 +199,22 @@ async function lockApplication(tx: Prisma.TransactionClient, applicationId: stri
   await tx.$queryRaw`SELECT id FROM "application" WHERE id = ${applicationId} FOR UPDATE`
 }
 
+type HealthTerm = { status: string; term: { endsOn: Date; cancelledAt: Date | null } }
+
+function areTermsEditable(terms: HealthTerm[]): boolean {
+  return isMealsEditable(
+    terms.map(({ status, term }) => ({ status, ...term })),
+    todayInPrague(new Date()),
+  )
+}
+
 function toRecord(row: {
   id: string
   firstName: string
   lastName: string
   event: { name: string }
   noHealthRestriction: boolean
-  terms: { status: string; term: { endsOn: Date; cancelledAt: Date | null } }[]
+  terms: HealthTerm[]
   health: { note: string; consentAt: Date } | null
   changeRequests: { healthNote: string | null; createdAt: Date }[]
 }): HealthRecord {
@@ -179,10 +227,7 @@ function toRecord(row: {
     // Never reported next to a note, even if the two were ever stored together.
     noRestriction: row.noHealthRestriction && row.health === null,
     consentAt: row.health?.consentAt ?? null,
-    editable: isMealsEditable(
-      row.terms.map(({ status, term }) => ({ status, ...term })),
-      todayInPrague(new Date()),
-    ),
+    editable: areTermsEditable(row.terms),
     pendingRequest: row.changeRequests[0]
       ? { note: row.changeRequests[0].healthNote ?? "", createdAt: row.changeRequests[0].createdAt }
       : null,

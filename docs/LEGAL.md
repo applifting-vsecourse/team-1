@@ -6,8 +6,8 @@ Tento dokument je konceptuální vrstva ([US-97](https://github.com/applifting-v
 
 | Údaj                                | Hodnota               |
 | ----------------------------------- | --------------------- |
-| Verze                               | 1.0                   |
-| Datum platnosti                     | 6. 11. 2026           |
+| Verze                               | 1.1                   |
+| Datum platnosti                     | 1. 12. 2026           |
 | Kontakt pro dotazy k osobním údajům | support@togena.com    |
 | Provozovatel Togeny                 | Togena Systems s.r.o. |
 
@@ -19,7 +19,7 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 ### Zásady zpracování osobních údajů platformy Togena
 
-Verze 1.0, platné od 6. 11. 2026.
+Verze 1.1, platné od 1. 12. 2026.
 
 #### 1. Kdo je kdo
 
@@ -29,7 +29,7 @@ Verze 1.0, platné od 6. 11. 2026.
 
 #### 2. Čí údaje a k čemu
 
-- **Přihlašovatelé a účastníci:** údaje z formuláře přihlášky se používají k vyřízení přihlášky v termínu akce, k e-mailové komunikaci o přihlášce a k evidenci plateb. Přihlašovat se lze bez uživatelského účtu.
+- **Přihlašovatelé a účastníci:** údaje z formuláře přihlášky se používají k vyřízení přihlášky v termínu akce, k e-mailové komunikaci o přihlášce a k evidenci plateb. Přihlašovat se lze bez uživatelského účtu. Telefon účastníka je nepovinný; pokud ho vyplníte, organizátor ho může použít k telefonickému kontaktu ohledně přihlášky.
 - **Organizátoři:** údaje uživatelského účtu se používají k přihlášení do aplikace a k přístupu k akcím své organizace.
 
 #### 3. Komu se údaje zpřístupňují
@@ -54,7 +54,7 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 
 ### Togena personal data processing policy
 
-Version 1.0, effective 6 Nov 2026.
+Version 1.1, effective 1 Dec 2026.
 
 #### 1. Roles
 
@@ -64,7 +64,7 @@ Version 1.0, effective 6 Nov 2026.
 
 #### 2. Whose data and for what
 
-- **Applicants and participants:** data from the application form is used to handle the application in an event term, to send e-mails about the application and to record payments. Applying does not require a user account.
+- **Applicants and participants:** data from the application form is used to handle the application in an event term, to send e-mails about the application and to record payments. Applying does not require a user account. The participant's phone number is optional; if you provide it, the organizer may use it to call you about the application.
 - **Organizers:** user account data is used for signing in and for access to the events of their organization.
 
 #### 3. Who can see the data
