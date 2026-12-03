@@ -19,7 +19,7 @@ const select = {
 /** The ids an expense is looked up by: all of them have to fit. */
 export type ExpenseKey = {
   id: string
-  costItemId: string
+  costItemId: string | null
   eventId: string
   organizationId: string
 }
@@ -42,25 +42,31 @@ export class ExpensesRepository {
    * after it is stored and make the organizer send it twice.
    *
    * @returns the item as it was before the new expense, with the sum already paid and the
-   * participations its plan is counted from; null when the event has no such item.
+   * participations its plan is counted from; null when the event has no such item; "CLOSED"
+   * when the item is closed.
    */
   create(
     costItemId: string,
     eventId: string,
     organizationId: string,
     expense: ExpenseInput,
-  ): Promise<{
-    id: string
-    item: CostItem
-    paidBefore: number
-    participantCount: number
-  } | null> {
+  ): Promise<
+    | {
+        id: string
+        item: CostItem
+        paidBefore: number
+        participantCount: number
+      }
+    | "CLOSED"
+    | null
+  > {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const row = await tx.costItem.findFirst({
         where: { id: costItemId, eventId, organizationId },
         include: { expenses: { select: { amount: true } } },
       })
       if (!row) return null
+      if (row.closedAt) return "CLOSED"
       const { expenses, ...item } = row
       // Only a PER_PARTICIPANT item has a plan that depends on them.
       const participantCount =
@@ -75,15 +81,48 @@ export class ExpensesRepository {
     })
   }
 
-  /** @returns false when the item of the event has no such expense. */
-  async update(key: ExpenseKey, expense: ExpenseInput): Promise<boolean> {
-    const { count } = await this.prisma.expense.updateMany({ where: key, data: expense })
-    return count > 0
+  createUnassigned(
+    eventId: string,
+    organizationId: string,
+    expense: ExpenseInput,
+  ): Promise<{ id: string }> {
+    return this.prisma.expense.create({
+      data: { ...expense, costItemId: null, eventId, organizationId },
+      select: { id: true },
+    })
   }
 
-  /** @returns false when the item of the event has no such expense. */
-  async delete(key: ExpenseKey): Promise<boolean> {
-    const { count } = await this.prisma.expense.deleteMany({ where: key })
-    return count > 0
+  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
+  update(key: ExpenseKey, expense: ExpenseInput): Promise<"UPDATED" | "MISSING" | "CLOSED"> {
+    return this.whileOpen(key, async (tx) => {
+      const { count } = await tx.expense.updateMany({ where: key, data: expense })
+      return count > 0 ? "UPDATED" : "MISSING"
+    })
+  }
+
+  /** @returns "MISSING" when the item of the event has no such expense, "CLOSED" when it is closed. */
+  delete(key: ExpenseKey): Promise<"DELETED" | "MISSING" | "CLOSED"> {
+    return this.whileOpen(key, async (tx) => {
+      const { count } = await tx.expense.deleteMany({ where: key })
+      return count > 0 ? "DELETED" : "MISSING"
+    })
+  }
+
+  /** Runs the write under the lock of the event, unless its item is closed or the event has no such item. */
+  private whileOpen<T extends string>(
+    { costItemId, eventId, organizationId }: ExpenseKey,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T | "MISSING" | "CLOSED"> {
+    return lockedByEvent(this.prisma, eventId, async (tx) => {
+      // An expense without an item has nothing to close it.
+      if (costItemId === null) return write(tx)
+      const item = await tx.costItem.findFirst({
+        where: { id: costItemId, eventId, organizationId },
+        select: { closedAt: true },
+      })
+      if (!item) return "MISSING"
+      if (item.closedAt) return "CLOSED"
+      return write(tx)
+    })
   }
 }

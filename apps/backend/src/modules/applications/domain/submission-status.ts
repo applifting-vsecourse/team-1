@@ -1,11 +1,6 @@
 import { ApplicationTermStatus } from "./evaluation"
-import {
-  buildPaymentDetails,
-  computeApplicationDue,
-  computeApplicationPaid,
-  PaymentDetails,
-} from "./payment-details"
-import { computePaymentStatus, PaymentStatus } from "./pricing"
+import { buildPaymentDetails, PaymentDetails } from "./payment-details"
+import { computeApplicationPaymentStatus, PaymentStatus } from "./pricing"
 import { variableSymbol as toVariableSymbol } from "./variable-symbol"
 
 /** One application of a submission as stored — what the confirmation page is built from (US-25). */
@@ -101,8 +96,6 @@ export function buildSubmissionStatus(record: SubmissionRecord): SubmissionStatu
     email: record.email,
     isNewAccount: record.mustSetPassword,
     applications: record.applications.map((application) => {
-      const amountDue = computeApplicationDue(application.terms)
-      const amountPaid = computeApplicationPaid(application.terms)
       const details = buildPaymentDetails(application.number, record.bankAccount, application.terms)
 
       return {
@@ -121,7 +114,7 @@ export function buildSubmissionStatus(record: SubmissionRecord): SubmissionStatu
             status: term.status,
             priceCzk: term.priceCzk,
           })),
-        paymentStatus: computePaymentStatus(amountDue, amountPaid),
+        paymentStatus: computeApplicationPaymentStatus(application.terms),
         payment: details,
       }
     }),

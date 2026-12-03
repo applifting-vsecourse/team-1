@@ -1,4 +1,11 @@
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from "react"
 import {
   DndContext,
   PointerSensor,
@@ -13,11 +20,14 @@ import { useTranslation } from "react-i18next"
 import { ActiveCorners } from "@/components/atoms/ActiveCorners"
 import { DateTile } from "@/components/atoms/DateTile"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 import type { ProgramBlock } from "@/features/program/api/program"
+import { useProgramRange, type ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { HOUR_HEIGHT, hourRange, placeBlocks, toMinutes } from "@/features/program/lib/calendar"
 import { calendarDays, formatDay, formatDayHeader, timeRange } from "@/features/program/lib/days"
 
+import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
 import { ProgramDayAgenda } from "./ProgramDayAgenda"
 import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
@@ -36,7 +46,11 @@ const showAgenda = () => window.matchMedia?.(AGENDA_QUERY).matches ?? false
 type CalendarProps = {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: (block: ProgramBlock) => void
+  onAction?: OnBlockAction
+  copyHighlight?: { date: string; id: string } | null
   onMove?: (block: ProgramBlock) => void
+  onCreate?: (range: ProgramRange) => void
+  hasRangeEditor?: boolean
   isSaving?: boolean
   onCopyDay?: CopyDayAction
 }
@@ -53,6 +67,8 @@ export function ProgramCalendar({
       term={props.term}
       onSelect={props.onSelect}
       selectedDay={shownDay ?? selectedDay}
+      onAction={props.onAction}
+      highlightedId={props.copyHighlight?.id}
       onCopyDay={props.onCopyDay}
       onDayChange={(day) => {
         setSelectedDay(day)
@@ -69,10 +85,21 @@ export function ProgramCalendar({
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
  * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
  */
-function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }: CalendarProps) {
+// Figma: #660 · Drag selection and cancellation · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-44849
+function ProgramTimeline({
+  term,
+  onSelect,
+  onAction,
+  onMove,
+  copyHighlight,
+  onCreate,
+  hasRangeEditor,
+  isSaving = false,
+  onCopyDay,
+}: CalendarProps) {
   const { t } = useTranslation("program")
   const days = calendarDays(term)
-  const { from, to } = hourRange(term.blocks)
+  const { from, to } = hourRange(term.blocks, Boolean(onCreate))
   const hours = Array.from({ length: to - from }, (_, index) => from + index)
   // Keep overlapping blocks readable by letting the existing calendar scroll by day.
   const dayLayouts = days.map((day) => {
@@ -101,7 +128,21 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
     .map((end, i) => `minmax(${((end - boundaries[i]!) * HOUR_HEIGHT) / 60}px, auto)`)
     .join(" ")
   const grid = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (copyHighlight?.id) {
+      grid.current
+        ?.querySelector('article[data-highlighted="true"]')
+        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    }
+  }, [copyHighlight])
   const drag = useProgramDrag(term, days, boundaries, grid, onMove)
+  const selection = useProgramRange(
+    boundaries,
+    term,
+    drag.preview || isSaving ? undefined : onCreate,
+  )
+  const rangePreview =
+    selection.preview?.phase === "released" && !hasRangeEditor ? null : selection.preview
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const conflictNames = drag.conflicts
     .map(({ name, minutes }) => t("move.overlap", { name, count: minutes }))
@@ -125,7 +166,8 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
             return (
               <div
                 key={day}
-                className="flex min-h-12 items-center gap-2 border-l px-2 text-sm"
+                data-highlighted={copyHighlight?.date === day}
+                className="flex min-h-12 items-center gap-2 border-l px-2 text-sm data-[highlighted=true]:bg-wash"
               >
                 {onCopyDay && (
                   <DateTile
@@ -159,6 +201,7 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
         </div>
         <div
           ref={grid}
+          {...selection.handlers}
           className="relative grid"
           style={{ gridTemplateColumns: columns, gridTemplateRows: rows }}
         >
@@ -198,11 +241,36 @@ function ProgramTimeline({ term, onSelect, onMove, isSaving = false, onCopyDay }
                   {...item}
                   gridRow={`${line(toMinutes(item.block.startTime))} / ${line(toMinutes(item.block.endTime))}`}
                   onSelect={onSelect}
+                  onAction={onAction}
                   onMoveKeyDown={onMove && drag.keyDown}
+                  isHighlighted={copyHighlight?.id === item.block.id}
                   isSaving={isSaving}
                   isSource={drag.preview?.id === item.block.id}
                 />
               ))}
+              {rangePreview?.range.date === day && (
+                <div
+                  aria-hidden
+                  data-program-range
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15",
+                    rangePreview.phase === "cancelled" &&
+                      "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
+                  )}
+                  style={{ top: rangePreview.top, height: rangePreview.height }}
+                >
+                  {rangePreview.phase !== "cancelled" && (
+                    <span
+                      className={cn(
+                        "absolute left-2 text-sm leading-4 font-semibold whitespace-nowrap text-foreground tabular-nums",
+                        rangePreview.height >= 32 ? "top-2" : "top-1/2 -translate-y-1/2",
+                      )}
+                    >
+                      {timeRange(rangePreview.range)}
+                    </span>
+                  )}
+                </div>
+              )}
               {drag.preview?.date === day && (
                 <div
                   aria-hidden
@@ -269,14 +337,18 @@ function CalendarBlock({
   gridRow,
   onSelect,
   onMoveKeyDown,
+  onAction,
   isSaving,
+  isHighlighted,
   isSource,
 }: {
   block: ProgramBlock
   column: number
   columns: number
+  onAction?: OnBlockAction
   onMoveKeyDown?: (event: KeyboardEvent<HTMLButtonElement>, block: ProgramBlock) => void
   isSaving: boolean
+  isHighlighted: boolean
   isSource?: boolean
   gridRow: string
   onSelect: (block: ProgramBlock) => void
@@ -286,13 +358,49 @@ function CalendarBlock({
     id: block.id,
     disabled: !onMoveKeyDown || isSaving,
   })
-  const start = toMinutes(block.startTime)
-  const minutes = toMinutes(block.endTime) - start
+  const hasControls = Boolean(onAction ?? onMoveKeyDown)
+  const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
+  const place = minutes >= 60 ? block.place : null
+  const contentRef = useRef<HTMLDivElement>(null)
+  const placeRef = useRef<HTMLSpanElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
+  const [placeInset, setPlaceInset] = useState(0)
+
+  useLayoutEffect(() => {
+    const content = contentRef.current
+    const placeRow = placeRef.current
+    const controls = controlsRef.current
+    const card = content?.parentElement
+    if (!content || !placeRow || !controls || !card) return
+
+    // The grid can stretch this block when a different day needs more space.
+    // Reserve room only when the location and the controls share the same height.
+    const updateInset = () => {
+      const locationBounds = placeRow.getBoundingClientRect()
+      const controlBounds = controls.getBoundingClientRect()
+      const hasVerticalOverlap =
+        locationBounds.bottom > controlBounds.top && locationBounds.top < controlBounds.bottom
+      setPlaceInset(hasVerticalOverlap ? controlBounds.width : 0)
+    }
+
+    updateInset()
+    const observer = new ResizeObserver(updateInset)
+    observer.observe(card)
+    observer.observe(content)
+    observer.observe(controls)
+    return () => observer.disconnect()
+  }, [hasControls, place])
+
   return (
     <article
       ref={setNodeRef}
       data-moving={isSource}
-      className="relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary bg-accent text-accent-foreground transition-colors hover:bg-accent/80 data-[moving=true]:opacity-40"
+      data-highlighted={isHighlighted}
+      className={cn(
+        "group/block relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
+        onAction ? "bg-wash" : "bg-accent",
+        isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
+      )}
       style={{
         gridRow,
         marginLeft: `calc(${String((column * 100) / columns)}% + 2px)`,
@@ -306,49 +414,74 @@ function CalendarBlock({
           if (event.pointerType === "mouse") listeners?.onPointerDown?.(event)
         }}
         aria-label={t("info", { name: block.name })}
-        className="absolute inset-0 size-full rounded-checkbox p-0 focus-visible:-outline-offset-2"
+        className="absolute inset-0 size-full rounded-checkbox p-0 hover:bg-foreground/5 focus-visible:-outline-offset-2"
         onClick={() => {
           onSelect(block)
         }}
       />
-      {onMoveKeyDown && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          disabled={isSaving}
-          data-program-move={block.id}
-          aria-label={t("move.label", { name: block.name })}
-          aria-pressed={isSource}
-          onKeyDown={(event) => onMoveKeyDown(event, block)}
-          className="absolute top-0 right-0 z-10 cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing"
-        >
-          <GripVertical
-            aria-hidden
-            className="size-4"
-          />
-        </Button>
-      )}
       <div
-        className={`pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1 ${onMoveKeyDown ? "pr-10" : ""}`}
+        ref={contentRef}
+        className={cn(
+          "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
+          hasControls && place && "pb-1.5",
+          hasControls && !place && (minutes < 90 ? "pr-16" : "pb-6"),
+        )}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
           {block.name}
         </span>
-        {minutes >= 60 && block.place ? (
-          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+        {place && (
+          <span
+            ref={placeRef}
+            style={{ marginInlineEnd: hasControls ? placeInset : 0 }}
+            className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
+          >
             <MapPin
               aria-hidden
               className="size-3 shrink-0"
             />
             <span className="sr-only">{t("placeLabel")}: </span>
-            <span className="truncate">{block.place}</span>
+            <span className="truncate">{place}</span>
           </span>
-        ) : null}
+        )}
       </div>
+      {hasControls && (
+        <div
+          ref={controlsRef}
+          className="pointer-events-none absolute right-0 bottom-0 z-10 flex max-w-full items-center *:pointer-events-auto"
+        >
+          {onMoveKeyDown && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              ref={setActivatorNodeRef}
+              {...attributes}
+              {...listeners}
+              disabled={isSaving}
+              data-program-move={block.id}
+              aria-label={t("move.label", { name: block.name })}
+              aria-pressed={isSource}
+              onKeyDown={(event) => onMoveKeyDown(event, block)}
+              className="min-w-0 shrink cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing"
+            >
+              <GripVertical
+                aria-hidden
+                className="size-4"
+              />
+            </Button>
+          )}
+          {onAction && (
+            <div className="w-8 min-w-0 shrink group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
+              <ProgramBlockMenu
+                block={block}
+                onAction={onAction}
+                isCompact
+              />
+            </div>
+          )}
+        </div>
+      )}
     </article>
   )
 }
