@@ -1,0 +1,49 @@
+import { MAX_COST_AMOUNT_CZK } from "@/modules/economics/domain/cost-item"
+import { ErrorCode } from "@/shared/errors/error-code"
+import { isoDate } from "@/shared/utils/iso-date"
+
+/** The same length as the name of an item (D-265). */
+export const MAX_EXPENSE_DESCRIPTION_LENGTH = 200
+export type Expense = {
+  id: string
+  /** Null stands for an expense without an item. */
+  costItemId: string | null
+  /** Whole CZK. */
+  amount: number
+  /** A calendar day, at midnight UTC. */
+  date: Date
+  description: string | null
+}
+
+/** What the organizer enters, for a new expense and for a change of one. */
+export type ExpenseInput = Pick<Expense, "amount" | "date" | "description">
+
+/** The calendar day written as `yyyy-MM-dd`, or null when it is not a real one. */
+const parseDay = (text: string): Date | null => {
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(text)) return null
+  const day = new Date(`${text}T00:00:00.000Z`)
+  // `2026-02-31` would roll over to March.
+  return Number.isNaN(day.getTime()) || isoDate(day) !== text ? null : day
+}
+
+/**
+ * The input of an expense with the description trimmed, or the code of the first thing wrong.
+ * `defaultDate` is used when no date is sent; without it the date is required.
+ */
+export const checkExpense = (
+  input: { amount?: unknown; date?: string | null; description?: string | null },
+  defaultDate?: Date,
+): { expense: ExpenseInput } | { error: ErrorCode } => {
+  const { amount } = input
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0)
+    return { error: "COST_EXPENSE_AMOUNT_INVALID" }
+  // The limit of an item (D-265).
+  if (amount > MAX_COST_AMOUNT_CZK) return { error: "COST_EXPENSE_AMOUNT_TOO_HIGH" }
+  const date = input.date == null ? defaultDate : parseDay(input.date)
+  if (!date) return { error: "COST_EXPENSE_DATE_INVALID" }
+  const description = input.description?.trim() || null
+  // The form does not let a longer description be typed, so there is no message of its own.
+  if (description && description.length > MAX_EXPENSE_DESCRIPTION_LENGTH)
+    return { error: "VALIDATION_FAILED" }
+  return { expense: { amount, date, description } }
+}
