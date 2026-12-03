@@ -1,5 +1,8 @@
 import { RoomCapacity } from "@/modules/applications/domain/capacity"
-import { ApplicationTermStatus, COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
+import {
+  ApplicationTermStatus,
+  COUNTED_PARTICIPATION_STATUSES,
+} from "@/modules/applications/domain/evaluation"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import {
   computeApplicationDue,

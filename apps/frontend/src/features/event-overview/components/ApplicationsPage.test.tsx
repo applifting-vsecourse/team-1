@@ -173,7 +173,9 @@ describe("ApplicationsPage", () => {
     expect(area).not.toHaveTextContent(/jana@example.com|individual/i)
     expect(get).toHaveBeenCalledWith(
       "organizer/events/e1/applications",
-      expect.objectContaining({ searchParams: new URLSearchParams("termId=t1&status=PARTICIPATING") }),
+      expect.objectContaining({
+        searchParams: new URLSearchParams("termId=t1&status=PARTICIPATING"),
+      }),
     )
     fireEvent(window, new Event("afterprint"))
     expect(document.querySelector("[data-print-area]")).toBeNull()

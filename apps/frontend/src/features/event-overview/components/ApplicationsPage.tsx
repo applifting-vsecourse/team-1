@@ -131,10 +131,10 @@ export function ApplicationsPage({
         detailHeading: t("printChecklist.birthDate"),
         footer: `${eventName} · ${title}`,
         rows: applications.map(({ id, firstName, lastName, birthDate }) => ({
-            id,
-            name: `${firstName} ${lastName}`,
-            detail: formatDate(birthDate),
-          })),
+          id,
+          name: `${firstName} ${lastName}`,
+          detail: formatDate(birthDate),
+        })),
       }
     })
   }
