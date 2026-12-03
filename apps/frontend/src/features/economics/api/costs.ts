@@ -123,16 +123,23 @@ export const deleteCostItem = async (eventId: string, itemId: string) => {
 const expensesPath = (eventId: string, itemId: string) =>
   `organizer/events/${eventId}/cost-items/${itemId}/expenses`
 
+const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
+
 const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
   if (!receipt) return { json: expense }
   const body = new FormData()
   body.set("payload", JSON.stringify(expense))
   body.set("receipt", receipt)
-  return { body }
+  return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
 }
 
 export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  api.get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, { signal }).blob()
+  api
+    .get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, {
+      signal,
+      timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
+    })
+    .blob()
 
 export const createExpense = async (eventId: string, itemId: string, expense: ExpenseInput) =>
   recordedSchema.parse(
