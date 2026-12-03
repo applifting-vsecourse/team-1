@@ -221,13 +221,16 @@ describe("CostsPage · expenses of an item", () => {
     const { user, dialog } = await openRecord()
     const input = dialog.getByLabelText("Receipt", { selector: "input" })
     expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
+    const hint = "JPG or PNG · Maximum size: 5 MB"
+    expect(dialog.getByText(hint)).toBeVisible()
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
     await user.upload(input, oversized)
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "The photo is too large. Choose a photo up to 5 MB.",
+      "The photo is too large. Maximum size: 5 MB.",
     )
+    expect(dialog.queryByText(hint)).not.toBeInTheDocument()
     const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
     await user.upload(input, receipt)
     expect(dialog.queryByRole("alert")).not.toBeInTheDocument()

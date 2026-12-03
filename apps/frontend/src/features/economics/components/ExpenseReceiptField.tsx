@@ -130,7 +130,9 @@ export function ExpenseReceiptField({
             <span className="sm:hidden">{t("receipt.gallery")}</span>
             <span className="hidden sm:inline">{t("receipt.choose")}</span>
           </Button>
-          <p className="text-center text-sm text-muted-foreground">{t("receipt.hint")}</p>
+          {error === "tooLarge" ? null : (
+            <p className="text-center text-sm text-muted-foreground">{t("receipt.hint")}</p>
+          )}
         </div>
       )}
       {error ? (

@@ -100,7 +100,7 @@
     "camera": "Take a photo",
     "choose": "Choose file",
     "gallery": "Choose from gallery",
-    "hint": "JPG or PNG, up to 5 MB",
+    "hint": "JPG or PNG · Maximum size: 5 MB",
     "invalidType": "Choose a JPG or PNG photo.",
     "label": "Receipt",
     "loadFailed": "The receipt could not be loaded.",
@@ -108,7 +108,7 @@
     "replace": "Replace",
     "retry": "Try again",
     "title": "Receipt · {{name}}",
-    "tooLarge": "The photo is too large. Choose a photo up to 5 MB."
+    "tooLarge": "The photo is too large. Maximum size: 5 MB."
   },
   "result": {
     "collected": "Collected",
