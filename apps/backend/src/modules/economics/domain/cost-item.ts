@@ -48,12 +48,8 @@ export type CostOverview = {
   itemCount: number
   /** Participations the PER_PARTICIPANT items are counted from. */
   participantCount: number
-  /** Only categories with an item, in the order of the organization's categories. */
-  categories: {
-    category: CostCategory
-    forecast: number
-    items: CountedCostItem[]
-  }[]
+  /** Categories with items or expenses, in the order of the organization's categories. */
+  categories: (CostAmounts & { category: CostCategory; items: CountedCostItem[] })[]
   unassignedExpenses: {
     /** The default Other category is used in category summaries (D-229). */
     categoryId: string | null
@@ -137,20 +133,26 @@ export const costOverview = (
   })
   const unassigned = expenses.filter((expense) => expense.costItemId === null)
   const unassignedPaid = paidAmount(unassigned)
+  const unassignedAmounts = { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }
+  const unassignedCategoryId =
+    categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null
   return {
     hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
     categories: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
-      return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
+      const includesUnassigned = category.id === unassignedCategoryId && unassigned.length > 0
+      if (!own.length && !includesUnassigned) return []
+      const totals = sum(includesUnassigned ? [...own, unassignedAmounts] : own)
+      return [{ category, ...totals, items: own }]
     }),
     unassignedExpenses: {
-      categoryId: categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null,
+      categoryId: unassignedCategoryId,
       paid: unassignedPaid,
       expenses: unassigned,
     },
-    total: sum([...counted, { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }]),
+    total: sum([...counted, unassignedAmounts]),
   }
 }
 
