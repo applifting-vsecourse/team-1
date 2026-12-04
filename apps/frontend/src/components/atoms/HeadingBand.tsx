@@ -14,16 +14,16 @@ export type HeadingMotif = keyof typeof motifs
 export function HeadingBand({ children, motif }: { children: ReactNode; motif?: HeadingMotif }) {
   const Motif = motif ? motifs[motif] : undefined
   return (
-    <div className="relative -mx-(--workspace-inset) px-(--workspace-inset) pb-11 md:pb-20">
+    <div className="relative -mx-(--workspace-inset) px-(--workspace-inset) pb-band-clearance-mobile md:pb-band-clearance">
       <MobileBand
         aria-hidden
         focusable="false"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[30px] w-full md:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-band-mobile w-full md:hidden"
       />
       <DesktopBand
         aria-hidden
         focusable="false"
-        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[70px] w-full md:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-band w-full md:block"
       />
       <div className={cn("relative z-10 min-w-0", motif && "md:pr-40")}>{children}</div>
       {Motif ? (

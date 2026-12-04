@@ -206,7 +206,7 @@ function CancellationTermsPreview({ text, onEdit }: { text: string; onEdit: () =
   const { t } = useTranslation("events")
 
   return (
-    <div className="flex max-w-196 flex-col gap-6">
+    <div className="flex max-w-form flex-col gap-6">
       <SectionHeader title={t("cancellationTerms.previewTitle")} />
       <CancellationText text={text} />
       <Button

@@ -27,14 +27,14 @@ export function BulkSelectionBar({
         <Button
           size="lg"
           variant="ghost"
-          className="h-auto min-h-11 whitespace-normal max-md:border max-md:border-border-strong max-md:bg-card max-md:hover:bg-secondary"
+          className="h-auto min-h-control whitespace-normal max-md:border max-md:border-border-strong max-md:bg-card max-md:hover:bg-secondary"
           onClick={onReject}
         >
           {t("bulkDecision.reject")}
         </Button>
         <Button
           size="lg"
-          className="h-auto min-h-11 whitespace-normal md:min-h-10"
+          className="h-auto min-h-control whitespace-normal md:min-h-10"
           onClick={onEvaluate}
         >
           {t("bulkEvaluation.action")}

@@ -52,19 +52,19 @@ export function RoomRowMenu({
         }}
       >
         <DropdownMenuItem
-          className="min-h-11 px-3"
+          className="min-h-control px-3"
           onSelect={() => select("edit")}
         >
           {t("rooms.edit")}
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="min-h-11 px-3"
+          className="min-h-control px-3"
           onSelect={() => select("extraBeds")}
         >
           {t("rooms.extraBedsEdit")}
         </DropdownMenuItem>
         <DropdownMenuItem
-          className="min-h-11 px-3"
+          className="min-h-control px-3"
           variant="destructive"
           onSelect={() => select("delete")}
         >

@@ -22,7 +22,7 @@ export function ToolbarSelectTrigger({
   return (
     <SelectTrigger
       aria-labelledby={labelId}
-      className={cn("h-11 w-full py-0 lg:w-auto lg:max-w-80", className)}
+      className={cn("h-control w-full py-0 lg:w-auto lg:max-w-80", className)}
       {...props}
     >
       <span className="flex min-w-0 items-center gap-2">
