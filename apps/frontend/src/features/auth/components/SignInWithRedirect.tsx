@@ -51,6 +51,7 @@ export function SignInWithRedirect({
     <SignInForm
       defaultEmail={defaultEmail}
       onRequestLink={onRequestLink}
+      hasPasswordRecovery={accountType === "ORGANIZER"}
       isLoading={signIn.isPending}
       errorMessage={errorMessage}
       onSubmit={handleSubmit}
