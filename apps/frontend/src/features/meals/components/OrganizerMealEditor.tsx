@@ -51,7 +51,7 @@ export function OrganizerMealEditor({
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0"
+          className="size-control shrink-0"
           title={label}
           aria-label={label}
         >
@@ -60,7 +60,7 @@ export function OrganizerMealEditor({
       </DialogTrigger>
       {isOpen && (
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]"
+          className="max-h-[90dvh] overflow-y-auto sm:max-w-130"
           showCloseButton={!isSaving}
         >
           <DialogHeader>
