@@ -19,6 +19,7 @@ import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   confirmSubstitute,
   substitutesQueryOptions,
@@ -215,13 +216,13 @@ function SubstituteProposal({
   const confirm = useMutation({
     mutationFn: () => confirmSubstitute(eventId, term.id, substitute.applicationId),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       onConfirmed(substitute.applicationId)
     },
     onError: (error) => {
       // Someone took the bed since the proposal was shown: the proposal is stale.
       if (apiErrorCode(error) === "BED_ALREADY_TAKEN") {
-        void client.invalidateQueries({ queryKey: ["eventOverview"] })
+        void client.invalidateQueries({ queryKey: overviewKeys.all() })
         onTaken({ name, range, beds: t(`substitutes.free${kind}`, { count: 0 }) })
       }
     },
@@ -415,13 +416,13 @@ function ConfirmSubstituteDialog({
   const confirm = useMutation({
     mutationFn: () => confirmSubstitute(eventId, term.id, substitute.applicationId),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       onConfirmed(substitute.applicationId)
     },
     onError: (error) => {
       // Someone took the bed since the list was shown: the list is stale, show it as such.
       if (apiErrorCode(error) === "BED_ALREADY_TAKEN") {
-        void client.invalidateQueries({ queryKey: ["eventOverview"] })
+        void client.invalidateQueries({ queryKey: overviewKeys.all() })
         onTaken({ name, range, beds: t(`substitutes.free${kind}`, { count: 0 }) })
       }
     },

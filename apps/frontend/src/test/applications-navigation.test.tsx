@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ROUTES } from "@/app/routes"
+import { eventKeys } from "@/lib/queryKeys"
 import { Route } from "@/routes/organizer/_app/events/$eventId/applications"
 
 import {
@@ -21,7 +22,6 @@ import {
   readApplicationsSearch,
   saveApplicationsSearch,
 } from "@/features/event-overview/lib/applications-search-session"
-import { eventKeys } from "@/features/events/api/events"
 
 vi.mock("@/features/event-overview/components/ApplicationsPage", () => ({
   ApplicationsPage: ({
