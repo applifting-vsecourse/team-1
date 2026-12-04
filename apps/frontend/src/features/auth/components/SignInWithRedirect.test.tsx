@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -28,7 +29,10 @@ const sessionOf = (accountType: string) => ({
   },
   error: null,
 })
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }))
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
+  Link: ({ to, children }: ComponentProps<"a"> & { to: string }) => <a href={to}>{children}</a>,
+}))
 
 const renderForm = (props: { from?: string; accountType?: "ORGANIZER" | "PARTICIPANT" } = {}) =>
   render(
@@ -55,6 +59,21 @@ describe("SignInWithRedirect", () => {
     navigate.mockReset()
     getSession.mockResolvedValue(sessionOf("ORGANIZER"))
     signOut.mockResolvedValue({ error: null })
+  })
+
+  it("offers password recovery to organizers", () => {
+    renderForm()
+
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
+      "href",
+      "/organizer/forgot-password",
+    )
+  })
+
+  it("keeps the existing sign-in options for applicants", () => {
+    renderForm({ accountType: "PARTICIPANT" })
+
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).not.toBeInTheDocument()
   })
 
   it("signs in with e-mail and password and opens the area home", async () => {

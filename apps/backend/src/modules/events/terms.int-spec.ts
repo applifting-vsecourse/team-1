@@ -230,6 +230,164 @@ describe("organizer terms (integration)", () => {
     expect(response.status).toBe(403)
   })
 
+  describe("series, duplication and bulk prices (#735)", () => {
+    const input = { startsOn: "2027-07-12", endsOn: "2027-07-18", priceCzk: 4200 }
+    let batchEventId: string
+    let organizationId: string
+    const path = () => termsPath(batchEventId)
+    const series = (terms: unknown[]) => send(cookieA, "POST", `${path()}/series`, { terms })
+    const priced = (termIds: string[], priceCzk: number) =>
+      send(cookieA, "PATCH", `${path()}/bulk-price`, { termIds, priceCzk })
+
+    beforeAll(async () => {
+      const response = await send(cookieA, "POST", "/organizer/events", {
+        name: "Hromadné termíny",
+      })
+      const event = (await response.json()) as { id: string; organizationId: string }
+      batchEventId = event.id
+      organizationId = event.organizationId
+    })
+
+    it("validates the whole series before creating any terms and permits overlapping dates", async () => {
+      expect((await series([])).status).toBe(400)
+      expect((await series(Array.from({ length: 101 }, () => input))).status).toBe(400)
+      expect(
+        (await series([input, { startsOn: input.startsOn, endsOn: input.endsOn }])).status,
+      ).toBe(400)
+      expect(
+        (await series([input, { endsOn: input.endsOn, priceCzk: input.priceCzk }])).status,
+      ).toBe(400)
+      expect((await series([input, { ...input, endsOn: "2027-07-11" }])).status).toBe(400)
+      expect(await prisma.term.count({ where: { eventId: batchEventId } })).toBe(0)
+      const [batch, single] = await Promise.all([
+        series(Array.from({ length: 100 }, () => input)),
+        send(cookieA, "POST", path(), { ...input, name: "single" }),
+      ])
+      expect(batch.status).toBe(204)
+      expect(single.status).toBe(201)
+      const saved = await prisma.term.findMany({
+        where: { eventId: batchEventId },
+        orderBy: { number: "asc" },
+      })
+      expect(saved.map((term) => term.number)).toEqual(
+        Array.from({ length: 101 }, (_, index) => index + 1),
+      )
+      expect(saved.filter((term) => term.name === null)).toHaveLength(100)
+    })
+
+    it("copies the room mode and rooms with optional extra beds and no activity", async () => {
+      const sourceEvent = await prisma.event.findUniqueOrThrow({
+        where: { publicToken: "demo-rodinny-vikend-2027" },
+        include: { terms: { include: { rooms: true } } },
+      })
+      const [source] = sourceEvent.terms
+      expect(source.roomMode).toBe("SHARED")
+      expect(await prisma.applicationTerm.count({ where: { termId: source.id } })).toBeGreaterThan(
+        0,
+      )
+      source.rooms[0] = await prisma.room.update({
+        where: { id: source.rooms[0].id },
+        data: { extraBeds: 3 },
+      })
+      await prisma.transport.create({
+        data: { termId: source.id, organizationId: source.organizationId, kind: "OWN", name: "" },
+      })
+      await prisma.programBlock.create({
+        data: {
+          termId: source.id,
+          organizationId: source.organizationId,
+          date: source.startsOn,
+          startTime: "10:00",
+          endTime: "11:00",
+          name: "Program",
+        },
+      })
+      const path = `${termsPath(sourceEvent.id)}/${source.id}/duplicate`
+      const values = { ...input, name: " Rodinný kemp " }
+      expect((await send(cookieB, "POST", path, values)).status).toBe(403)
+
+      for (const includeExtraBeds of [undefined, true]) {
+        const response = await send(cookieA, "POST", path, { ...values, includeExtraBeds })
+        expect(response.status).toBe(201)
+        const copy = (await response.json()) as TermBody
+        expect(copy).toMatchObject({
+          ...input,
+          name: "Rodinný kemp",
+          roomMode: source.roomMode,
+          confirmedCount: 0,
+        })
+        const copiedTerm = await prisma.term.findUniqueOrThrow({
+          where: { id: copy.id },
+          include: { rooms: true, applicationTerms: true, programBlocks: true, transports: true },
+        })
+        expect(copiedTerm.rooms).toHaveLength(source.rooms.length)
+        for (const room of source.rooms) {
+          expect(copiedTerm.rooms).toContainEqual(
+            expect.objectContaining({
+              name: room.name,
+              capacity: room.capacity,
+              gender: room.gender,
+              individual: room.individual,
+              extraBeds: includeExtraBeds ? room.extraBeds : 0,
+            }),
+          )
+        }
+        expect(copiedTerm.applicationTerms).toHaveLength(0)
+        expect(copiedTerm.programBlocks).toHaveLength(0)
+        expect(copiedTerm.transports).toHaveLength(0)
+        expect(copiedTerm.roomsPublishedAt).toBeNull()
+      }
+    })
+
+    it("changes terms with applications while preserving application prices and rejects a mixed selection atomically", async () => {
+      const event = await prisma.event.findUniqueOrThrow({
+        where: { publicToken: "demo-letni-kemp-2027" },
+        include: { terms: true },
+      })
+      const activeIds = event.terms.map((term) => term.id)
+      expect(activeIds).toHaveLength(2)
+      const appTerms = () =>
+        prisma.applicationTerm.findMany({
+          where: { termId: { in: activeIds }, status: { in: ["CONFIRMED", "WAITLISTED"] } },
+          select: { id: true, priceCzk: true },
+          orderBy: { id: "asc" },
+        })
+      const snapshots = await appTerms()
+      expect(snapshots.length).toBeGreaterThan(0)
+      const apiPath = `${termsPath(event.id)}/bulk-price`
+      expect(
+        (await send(cookieB, "PATCH", apiPath, { termIds: activeIds, priceCzk: 2100 })).status,
+      ).toBe(403)
+      expect((await priced(activeIds, 2100)).status).toBe(403)
+      expect(
+        (await send(cookieA, "PATCH", apiPath, { termIds: activeIds, priceCzk: 0 })).status,
+      ).toBe(204)
+      expect(await appTerms()).toEqual(snapshots)
+      expect(await prisma.term.count({ where: { id: { in: activeIds }, priceCzk: 0 } })).toBe(2)
+
+      const cancelled = await prisma.term.create({
+        data: {
+          eventId: event.id,
+          organizationId,
+          number: 99,
+          startsOn: new Date(input.startsOn),
+          endsOn: new Date(input.endsOn),
+          cancelledAt: new Date(),
+          priceCzk: 3500,
+        },
+      })
+      expect(
+        (
+          await send(cookieA, "PATCH", apiPath, {
+            termIds: [...activeIds, cancelled.id],
+            priceCzk: 4200,
+          })
+        ).status,
+      ).toBe(409)
+      expect(await prisma.term.count({ where: { id: { in: activeIds }, priceCzk: 0 } })).toBe(2)
+    })
+  })
+
   describe("term number (US-137)", () => {
     let numberedEventId: string
     const body = (name: string) => ({
@@ -382,5 +540,35 @@ describe("organizer terms (integration)", () => {
         [...terms.map((term) => term.startsOn)].sort(),
       )
     })
+  })
+
+  it("allows a term of at most one calendar year on create and edit, with any start (D-297)", async () => {
+    // Its own event, so the terms of the other tests stay as they are.
+    const created = await send(cookieA, "POST", "/organizer/events", { name: "Délka termínu" })
+    const ownEvent = ((await created.json()) as { id: string }).id
+    const add = (startsOn: string, endsOn: string): Promise<Response> =>
+      send(cookieA, "POST", termsPath(ownEvent), { name: null, startsOn, endsOn, priceCzk: 100 })
+
+    const tooLong = await add("2027-07-01", "2028-07-02")
+    expect(tooLong.status).toBe(400)
+    expect(await tooLong.json()).toMatchObject({ statusCode: 400, code: "TERM_TOO_LONG" })
+
+    const exactYear = await add("2027-07-01", "2028-07-01")
+    expect(exactYear.status).toBe(201)
+    const { id } = (await exactYear.json()) as TermBody
+    // The start is not limited: neither in the past nor far in the future.
+    expect((await add("1990-05-01", "1990-05-10")).status).toBe(201)
+    expect((await add("2999-01-01", "2999-12-31")).status).toBe(201)
+
+    const edit = await send(cookieA, "PATCH", `${termsPath(ownEvent)}/${id}`, {
+      name: null,
+      startsOn: "2027-07-01",
+      endsOn: "2028-07-02",
+      priceCzk: 100,
+    })
+    expect(edit.status).toBe(400)
+    expect(await edit.json()).toMatchObject({ code: "TERM_TOO_LONG" })
+    const stored = await prisma.term.findUniqueOrThrow({ where: { id } })
+    expect(stored.endsOn.toISOString().slice(0, 10)).toBe("2028-07-01")
   })
 })

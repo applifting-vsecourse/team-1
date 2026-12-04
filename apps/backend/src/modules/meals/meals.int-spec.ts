@@ -5,7 +5,13 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 type Option = { id: string; name: string }
 type KitchenTerm = {
   termId: string
-  dailyMeals: { date: string; breakfast: number; lunch: number; dinner: number }[]
+  dailyMeals: {
+    date: string
+    breakfast: number
+    lunch: number
+    dinner: number
+    combinations: { optionIds: string[]; breakfast: number; lunch: number; dinner: number }[]
+  }[]
   total: number
   regular: number
   options: (Option & { count: number })[]
@@ -205,6 +211,11 @@ describe("meals (integration)", () => {
     })
     expect(terms.reduce((sum, term) => sum + term.total, 0)).toBe(confirmed)
     for (const term of terms) {
+      for (const day of term.dailyMeals) {
+        for (const meal of ["breakfast", "lunch", "dinner"] as const) {
+          expect(day.combinations.reduce((sum, entry) => sum + entry[meal], 0)).toBe(day[meal])
+        }
+      }
       expect(term.dailyMeals[0]).toMatchObject({ breakfast: 0, lunch: term.total })
       expect(term.dailyMeals[term.dailyMeals.length - 1]).toMatchObject({
         lunch: term.total,
