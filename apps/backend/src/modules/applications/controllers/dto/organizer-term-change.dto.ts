@@ -9,6 +9,7 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   ValidateIf,
@@ -16,7 +17,10 @@ import {
 } from "class-validator"
 
 export class OrganizerTermChangeRequestDto {
-  @ApiProperty({ type: [String], description: "All terms the application should be in" })
+  @ApiProperty({
+    type: [String],
+    description: "Final selection, or only the requested additions when addOnly is true",
+  })
   @IsArray()
   @ArrayMaxSize(999)
   @ArrayUnique()
@@ -29,6 +33,11 @@ export class OrganizerTermChangeRequestDto {
   @IsOptional()
   @IsBoolean()
   confirmOverCapacity?: boolean
+
+  @ApiPropertyOptional({ description: "Add or restore terms without removing any existing term" })
+  @IsOptional()
+  @IsBoolean()
+  addOnly?: boolean
 }
 
 export class OrganizerTermChangePreviewQueryDto {
@@ -41,6 +50,13 @@ export class OrganizerTermChangePreviewQueryDto {
   @ArrayUnique()
   @IsString({ each: true })
   termIds!: string[]
+}
+
+export class OrganizerTermSelectionPreviewQueryDto extends OrganizerTermChangePreviewQueryDto {
+  @ApiPropertyOptional({ enum: ["true"], description: "Preview an addition or restoration" })
+  @IsOptional()
+  @IsIn(["true"])
+  addOnly?: "true"
 }
 
 class AddedTermImpactDto {
@@ -89,6 +105,7 @@ export class OrganizerTermOptionDto {
   @ApiProperty() startsOn!: string
   @ApiProperty() endsOn!: string
   @ApiProperty({ description: "The application is in the term now" }) selected!: boolean
+  @ApiProperty({ description: "The term is eligible to add or restore" }) canAdd!: boolean
 }
 
 class ExpectedSubstituteDto {
