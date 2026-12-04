@@ -17,6 +17,14 @@ test.describe("Catalog of events", { tag: "@mobile" }, () => {
     await expect(page).toHaveURL(/\/catalog$/)
     await expect(page.getByRole("heading", { level: 1, name: "Event catalog" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Letní kemp 2027 – demo" })).toBeVisible()
+    if (testInfo.project.name === "mobile") {
+      const card = page.getByRole("link").filter({
+        has: page.getByRole("heading", { name: "Letní kemp 2027 – demo" }),
+      })
+      const bounds = await card.boundingBox()
+      expect(bounds?.width).toBe(328)
+      expect(bounds?.height).toBeLessThan(200)
+    }
     expect(await scrollsSideways(page)).toBe(false)
     // An event the organizer did not publish is not listed.
     await expect(page.getByRole("heading", { name: "Zimní výjezd 2028" })).toHaveCount(0)

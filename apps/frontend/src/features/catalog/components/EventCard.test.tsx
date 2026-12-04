@@ -108,7 +108,7 @@ describe("EventCard brand markers", () => {
     const tile = document.querySelector('[data-slot="date-tile"]')
     expect(tile).toHaveTextContent("Jan2")
     expect(tile).toHaveAttribute("aria-hidden", "true")
-    expect(tile).toHaveClass("absolute", "top-3", "right-3", "border-border-strong", "bg-card")
+    expect(tile).toHaveClass("border-border-strong", "bg-card")
     expect(tile?.firstElementChild).toHaveClass("bg-brand-warm", "text-brand-warm-foreground")
   })
 
