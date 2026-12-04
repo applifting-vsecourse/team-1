@@ -1,3 +1,4 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   computeIndividualBeds,
   computeRoomBeds,
@@ -9,6 +10,7 @@ import {
   nightlyOccupancy,
   NightlyOccupancy,
 } from "@/modules/events/domain/nightly-occupancy"
+import { planRoomCopy } from "@/modules/events/domain/room-copy"
 import {
   RoomCopyStrategy,
   RoomGenderAssignment,
@@ -27,6 +29,7 @@ export class RoomsService {
   constructor(
     private readonly repository: RoomsRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   private async scope(user: Identity, eventId: string, termId: string) {
@@ -53,7 +56,7 @@ export class RoomsService {
     const scope = await this.scope(user, eventId, termId)
     const term = await this.repository.findNightlyOccupancyInputs(scope)
     if (!isNightlyOccupancyAvailable(term.endsOn, new Date())) {
-      throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
+      throw new AppException(HttpStatus.CONFLICT, "NIGHTLY_OCCUPANCY_TERM_ENDED")
     }
     const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
     const stays = term.rooms.flatMap((room) => room.stays)
@@ -118,7 +121,27 @@ export class RoomsService {
     termId: string,
     sourceTermId: string,
     strategy: RoomCopyStrategy,
+    includeExtraBeds = false,
   ): Promise<void> {
-    await this.repository.copy(await this.scope(user, eventId, termId), sourceTermId, strategy)
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const target = await this.repository.findCopyTerm(scope, tx)
+      const source = await this.repository.findCopyTerm({ ...scope, termId: sourceTermId }, tx)
+      if (!target || !source) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+
+      const plan = planRoomCopy(target, source, strategy, includeExtraBeds)
+      if (plan.kind === "INVALID_SOURCE") {
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+      if (plan.kind === "NAME_COLLISION") {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          "ROOM_COPY_NAMES_TAKEN",
+          "Rooms with these names already exist in the term",
+          { names: plan.names.join(", ") },
+        )
+      }
+      await this.repository.saveCopy(scope, plan, tx)
+    })
   }
 }

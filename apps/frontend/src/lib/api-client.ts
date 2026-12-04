@@ -56,7 +56,7 @@ export const api = ky.create({
           } else if (message) {
             error.message = message
           }
-          Object.assign(error, { code: body.code })
+          Object.assign(error, { code: body.code, params: body.params })
         }
         return error
       },
@@ -78,4 +78,11 @@ export function apiErrorCode(error: unknown): string | undefined {
   if (!(error instanceof HTTPError)) return undefined
   const { code } = error as HTTPError & { code?: unknown }
   return typeof code === "string" ? code : undefined
+}
+
+/** Values the API sent along with the error, e.g. the current count of a changed list. */
+export function apiErrorParams(error: unknown): Record<string, string> | undefined {
+  if (!(error instanceof HTTPError)) return undefined
+  const { params } = error as HTTPError & { params?: Record<string, string> }
+  return params
 }

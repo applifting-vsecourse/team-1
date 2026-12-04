@@ -113,7 +113,7 @@ export function RoomsPage({
   view?: RoomsView
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
-  onSelectView?: (view: RoomsView) => void
+  onSelectView?: (view: RoomsView, termId?: string) => void
   /** Page of the rooms (0-based, #728); without `onPageChange` each list keeps its own. */
   page?: number
   onPageChange?: RoomPaging["onPageChange"]
@@ -145,6 +145,13 @@ export function RoomsPage({
   const today = view === "nightly" ? todayIsoInAppZone() : ""
   const selectableTerms = view === "nightly" ? terms.filter((item) => item.endsOn >= today) : terms
   const selected = selectableTerms.find((item) => item.id === termId) ?? selectableTerms[0]
+  const selectView = (next: RoomsView) => {
+    if (view === "nightly" && selected && selected.id !== termId) {
+      onSelectView(next, selected.id)
+    } else {
+      onSelectView(next)
+    }
+  }
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
     enabled: selected !== undefined && view !== "nightly",
@@ -238,8 +245,7 @@ export function RoomsPage({
       aria-expanded={isAnyBedListOpen}
       onClick={toggleAllBeds}
     >
-      {view === "overview" &&
-        (isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />)}
+      {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
       {toggleAllBedsLabel}
     </Button>
   ) : undefined
@@ -258,7 +264,7 @@ export function RoomsPage({
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
             const selectedView = roomsViews.find((item) => item === next)
-            if (selectedView) onSelectView(selectedView)
+            if (selectedView) selectView(selectedView)
           }}
         >
           {roomsViews.map((item) => (
@@ -369,7 +375,7 @@ export function RoomsPage({
             termId={selected.id}
             termLabel={termDatesLine(selected)}
             hasNights={selected.startsOn < selected.endsOn}
-            onShowAssignment={() => onSelectView("assignment")}
+            onShowAssignment={() => selectView("assignment")}
           />
         ) : (
           <EmptyState
@@ -488,7 +494,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "FEMALE").length,
             }),
-            free: selected.byGender?.FEMALE.free,
+            free: term.capacity.FEMALE > 0 ? selected.byGender?.FEMALE.free : undefined,
           },
           {
             label: t("rooms.maleRooms"),
@@ -496,7 +502,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "MALE").length,
             }),
-            free: selected.byGender?.MALE.free,
+            free: term.capacity.MALE > 0 ? selected.byGender?.MALE.free : undefined,
           },
           {
             label: t("rooms.totalRooms"),

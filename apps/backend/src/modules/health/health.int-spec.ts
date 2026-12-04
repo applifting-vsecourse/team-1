@@ -114,6 +114,40 @@ describe("health restriction (integration)", () => {
     await prisma.applicationHealth.deleteMany({ where: { applicationId } })
   })
 
+  it("keeps a note saved while the participant withdraws the confirmation (#918)", async () => {
+    const { organizationId } = await prisma.application.update({
+      where: { id: applicationId },
+      data: { noHealthRestriction: true },
+    })
+    let withdrawal: Promise<Response> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "application" WHERE id = ${applicationId} FOR UPDATE`
+      withdrawal = save(participant, { note: "", consent: false, noRestriction: false })
+      // Queued on the lock means the withdrawal has already passed its unlocked "no note" check.
+      let waiting = false
+      for (let attempt = 0; attempt < 100 && !waiting; attempt++) {
+        const [state] = await prisma.$queryRaw<{ waiting: boolean }[]>`SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+          AND wait_event_type = 'Lock' AND query LIKE 'SELECT id FROM "application" WHERE id = %'
+        ) AS waiting`
+        waiting = state.waiting
+        if (!waiting) await new Promise((resolve) => setTimeout(resolve, 25))
+      }
+      expect(waiting).toBe(true)
+      await tx.applicationHealth.create({
+        data: { organizationId, applicationId, note: NOTE, consentAt: new Date() },
+      })
+    })
+
+    const response = await withdrawal!
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: "HEALTH_CHANGE_REQUEST_REQUIRED" })
+    expect(
+      await prisma.applicationHealth.findUniqueOrThrow({ where: { applicationId } }),
+    ).toMatchObject({ note: NOTE })
+    await prisma.applicationHealth.deleteMany({ where: { applicationId } })
+  })
+
   it("saves the note with the time of the consent and shows it to the organizer", async () => {
     const saved = await save(participant, { note: `  ${NOTE}  `, consent: true })
     expect(saved.status).toBe(200)

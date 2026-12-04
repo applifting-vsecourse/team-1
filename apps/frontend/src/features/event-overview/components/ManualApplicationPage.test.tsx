@@ -165,6 +165,23 @@ describe("ManualApplicationPage", () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it("checks the contact e-mail as the server does (FE-5)", async () => {
+    const user = userEvent.setup()
+    setup()
+    await fillForm(user)
+    const email = screen.getByLabelText("Contact e-mail *")
+    await user.clear(email)
+    await user.type(email, "eva@example.c")
+    await user.click(
+      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
+    )
+    await user.click(screen.getByRole("button", { name: "Create application" }))
+
+    await waitFor(() => expect(email).toHaveFocus())
+    expect(email).toHaveAccessibleDescription("Enter a valid e-mail address.")
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it("summarises the selected terms and what is due (#653)", async () => {
     const user = userEvent.setup()
     setup()

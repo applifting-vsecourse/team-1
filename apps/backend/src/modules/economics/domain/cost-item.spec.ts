@@ -143,7 +143,7 @@ describe("cost overview", () => {
 
     expect(overview.categories.map((group) => group.category.id)).toEqual(["venue", "transport"])
     expect(overview.categories[1].items.map((row) => row.id)).toEqual(["bus", "train"])
-    expect(overview.categories[1].forecast).toBe(12_000)
+    expect(overview.categories[1]).toMatchObject({ plan: 12_000, paid: 0, forecast: 12_000 })
     expect(overview.itemCount).toBe(3)
     expect(overview.total).toEqual({ plan: 57_000, paid: 0, forecast: 57_000 })
   })
@@ -179,27 +179,42 @@ describe("cost overview", () => {
     expect(overview.total).toEqual({ plan: 45_500, paid: 0, forecast: 45_500 })
   })
 
-  it("shows Other expenses separately and includes them in the event total", () => {
-    const other = { ...category("other", 3), name: "Custom name", defaultKey: "OTHER" } as const
-    const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
-    const unassigned = { ...expense, id: "supplies", costItemId: null }
-    const attached = { ...expense, id: "deposit", costItemId: "rent" }
-    const overview = costOverview([...categories, other], [item("rent", "venue", 5000)], 0, [
-      unassigned,
-      attached,
-    ])
+  it.each([
+    { otherItems: [], otherPlan: 0 },
+    { otherItems: [item("materials", "other", 500)], otherPlan: 500 },
+  ])(
+    "includes unassigned expenses in Other and the event total with a plan of $otherPlan in Other",
+    ({ otherItems, otherPlan }) => {
+      const other = { ...category("other", 3), name: "Custom name", defaultKey: "OTHER" } as const
+      const expense = { amount: 1250, date: new Date("2026-11-22"), description: null }
+      const unassigned = { ...expense, id: "supplies", costItemId: null }
+      const attached = { ...expense, id: "deposit", costItemId: "rent" }
+      const overview = costOverview(
+        [...categories, other],
+        [item("rent", "venue", 5000), ...otherItems],
+        0,
+        [unassigned, attached],
+      )
 
-    expect(overview.unassignedExpenses).toEqual({
-      categoryId: other.id,
-      paid: 1250,
-      expenses: [unassigned],
-    })
-    expect(overview.total).toEqual({
-      plan: 5000,
-      paid: 2500,
-      forecast: 6250,
-    })
-  })
+      expect(overview.unassignedExpenses).toEqual({
+        categoryId: other.id,
+        paid: 1250,
+        expenses: [unassigned],
+      })
+      expect(overview.categories.find(({ category }) => category.id === other.id)).toMatchObject({
+        category: other,
+        plan: otherPlan,
+        paid: 1250,
+        forecast: otherPlan + 1250,
+        items: otherItems,
+      })
+      expect(overview.total).toEqual({
+        plan: 5000 + otherPlan,
+        paid: 2500,
+        forecast: 6250 + otherPlan,
+      })
+    },
+  )
 
   it.each([
     { items: [], plan: 0 },
