@@ -45,7 +45,7 @@ export function EventHeader({ eventId }: { eventId: string }) {
           {event ? (
             <div className="flex min-w-0 flex-col gap-2 wrap-anywhere md:gap-1">
               <div className="flex flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
-                <h1 className="min-w-0 text-2xl font-bold tracking-tight md:text-[32px]/10">
+                <h1 className="min-w-0 text-2xl font-bold tracking-tight md:text-3xl/10">
                   {event.name}
                 </h1>
                 <EventStatusBadge isOpen={event.applicationsOpen} />
