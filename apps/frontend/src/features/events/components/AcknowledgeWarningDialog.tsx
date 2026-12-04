@@ -70,7 +70,7 @@ export function AcknowledgeWarningDialog({
       }}
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] min-h-[min(717px,calc(100dvh-2rem))] overflow-y-auto bg-card max-sm:top-4 max-sm:translate-y-0 sm:min-h-[min(497px,calc(100dvh-2rem))] sm:max-w-160">
-        <DialogTitle className="pr-14 text-2xl leading-8 font-bold">
+        <DialogTitle className="pr-12 text-2xl leading-8 font-bold">
           {t("acknowledgeDialog.title")}
         </DialogTitle>
         <DialogDescription className="text-base">

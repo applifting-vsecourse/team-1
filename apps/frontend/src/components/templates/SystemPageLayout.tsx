@@ -44,7 +44,7 @@ export function SystemPageLayout({ title, illustration, children }: Props) {
         hasSignIn={false}
         contentClassName="max-w-224"
       />
-      <main className="flex-1 px-4 pt-8 pb-12 md:pt-20">{content}</main>
+      <main className="flex-1 px-4 pt-8 pb-12 md:pt-16">{content}</main>
       <PublicFooter isMinimal />
     </div>
   )
