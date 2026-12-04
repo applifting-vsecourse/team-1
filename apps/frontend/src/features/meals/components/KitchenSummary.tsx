@@ -35,6 +35,7 @@ import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
+import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
 
 import { KitchenDailyMeals } from "./KitchenDailyMeals"
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
@@ -203,17 +204,36 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
       const phone = t("spreadsheetExport.phone", { ns: "common" })
       const termHeader = t("kitchen.termLabel")
       const name = t("kitchen.nameColumn")
+      const combinationName = getKitchenCombinationName(
+        term.options,
+        t("kitchen.regularCombination"),
+      )
       return [
         {
-          sheet: t("spreadsheetExport.portions", { ns: "common" }),
-          headers: [termHeader, t("kitchen.optionColumn"), t("kitchen.portions")],
-          rows: [
-            [termLabel, t("kitchen.regular"), term.regular],
-            ...term.options.map((option) => [termLabel, option.name, option.count]),
+          sheet: t("kitchen.dailyMeals"),
+          headers: [
+            t("kitchen.day"),
+            t("kitchen.exportCombination"),
+            t("kitchen.breakfast"),
+            t("kitchen.lunch"),
+            t("kitchen.dinner"),
           ],
+          rows: term.dailyMeals.flatMap((day) => {
+            const date = formatDate(day.date)
+            return [
+              [date, t("kitchen.exportDayTotal"), day.breakfast, day.lunch, day.dinner],
+              ...day.combinations.map(({ optionIds, breakfast, lunch, dinner }) => [
+                date,
+                combinationName(optionIds),
+                breakfast,
+                lunch,
+                dinner,
+              ]),
+            ]
+          }),
         },
         {
-          sheet: t("spreadsheetExport.participants", { ns: "common" }),
+          sheet: t("kitchen.exportParticipantNotes"),
           headers: [
             termHeader,
             name,
@@ -236,21 +256,9 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           ]),
         },
         {
-          sheet: t("kitchen.dailyMeals"),
-          headers: [
-            termHeader,
-            t("kitchen.day"),
-            t("kitchen.breakfast"),
-            t("kitchen.lunch"),
-            t("kitchen.dinner"),
-          ],
-          rows: term.dailyMeals.map((day) => [
-            termLabel,
-            formatDate(day.date),
-            day.breakfast,
-            day.lunch,
-            day.dinner,
-          ]),
+          sheet: termHeader,
+          headers: [termHeader, t("kitchen.exportParticipantCount")],
+          rows: [[termLabel, term.total]],
         },
       ]
     },
@@ -389,30 +397,6 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               view === "edit" && "lg:grid-cols-1",
             )}
           >
-            <KitchenSection title={t("kitchen.countsTitle")}>
-              <KitchenTable
-                head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
-                isLastRight
-              >
-                {[
-                  { id: "regular", name: t("kitchen.regular"), count: term.regular },
-                  ...term.options,
-                ].map((option) => (
-                  <TableRow
-                    key={option.id}
-                    className="md:h-[84px]"
-                  >
-                    <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
-                      {option.name}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
-                      {option.count}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </KitchenTable>
-              <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
-            </KitchenSection>
             {view === "edit" ? (
               <>
                 <OrganizerMealRoster

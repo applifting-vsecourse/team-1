@@ -22,10 +22,14 @@ describe("nightly occupancy", () => {
   it.each([
     ["2027-07-10T03:59Z", null, [1, 1, 1]],
     ["2027-07-10T04:00Z", null, [0, 1, 1]],
-    [null, "2027-07-11T03:59Z", [1, 0, 0]],
+    // Departure on 11 July in Prague, at 00:00, 05:00 and 06:00: the night 10 → 11 counts.
+    [null, "2027-07-10T22:00Z", [1, 1, 0]],
+    [null, "2027-07-11T03:00Z", [1, 1, 0]],
     [null, "2027-07-11T04:00Z", [1, 1, 0]],
+    // 23:59 on 10 July in Prague.
+    [null, "2027-07-10T21:59Z", [1, 0, 0]],
   ] as const)(
-    "uses the Prague 06:00 boundary (arrival %s, departure %s)",
+    "applies the 06:00 boundary to arrivals only, in Prague time (arrival %s, departure %s)",
     (arrival, departure, expected) => {
       const result = nightlyOccupancy(termStart, termEnd, 8, [
         {

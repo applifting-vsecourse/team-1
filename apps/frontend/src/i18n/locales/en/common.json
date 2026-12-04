@@ -159,11 +159,8 @@
     "participants": "Participants",
     "paymentStatus": "Payment status",
     "phone": "Phone",
-    "portions": "Portions",
     "reminders": "Reminders",
-    "stays": "Arrivals and departures",
-    "success": "Export downloaded",
-    "transport": "Transport"
+    "success": "Export downloaded"
   },
   "state": {
     "connectionRestored": "Your device is back online.",

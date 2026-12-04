@@ -125,11 +125,29 @@ class KitchenStayDto extends KitchenContactDto {
   earlyDeparture!: string | null
 }
 
+class KitchenMealCombinationDto {
+  @ApiProperty({
+    type: [String],
+    description:
+      "Options ticked together, in the order of the event's options; empty = regular meal.",
+  })
+  optionIds!: string[]
+  @ApiProperty() breakfast!: number
+  @ApiProperty() lunch!: number
+  @ApiProperty() dinner!: number
+}
+
 class KitchenDailyMealsDto {
   @ApiProperty({ example: "2027-07-13" }) date!: string
   @ApiProperty() breakfast!: number
   @ApiProperty() lunch!: number
   @ApiProperty() dinner!: number
+  @ApiProperty({
+    type: [KitchenMealCombinationDto],
+    description:
+      "Counts per combination of ticked options among those present at the meal; combinations with 0 at every meal of the day are left out.",
+  })
+  combinations!: KitchenMealCombinationDto[]
 }
 
 export class KitchenTermSummaryDto {

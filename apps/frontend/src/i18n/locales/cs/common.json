@@ -159,11 +159,8 @@
     "participants": "Účastníci",
     "paymentStatus": "Stav platby",
     "phone": "Telefon",
-    "portions": "Porce",
     "reminders": "Výzvy",
-    "stays": "Příjezdy a odjezdy",
-    "success": "Export stažen",
-    "transport": "Doprava"
+    "success": "Export stažen"
   },
   "state": {
     "connectionRestored": "Připojení zařízení k síti bylo obnoveno.",
