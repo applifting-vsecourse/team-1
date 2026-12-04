@@ -17,6 +17,7 @@ import { notify } from "@/lib/notify"
 import { boardKeys, deletePost, type OrganizerPostItem } from "@/features/board/api/board"
 
 /** Deleting a post: one confirmation; it is gone for every applicant at once. */
+// The confirmation itself is not drawn: copy and layout follow DeleteProgramBlockDialog.
 export function DeleteBoardPostDialog({
   eventId,
   post,

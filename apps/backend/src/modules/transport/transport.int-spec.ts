@@ -175,6 +175,59 @@ describe("transport (integration)", () => {
     expect(body.participants.map((p) => p.applicationId)).toEqual([applicationId])
   })
 
+  it("prints confirmed passengers through the term and archived passengers afterwards", async () => {
+    const statuses = ["CONFIRMED", "ARCHIVED", "WAITLISTED", "TO_EVALUATE", "CANCELLED"] as const
+    const people = await prisma.application.findMany({
+      where: { eventId },
+      orderBy: { id: "asc" },
+      take: statuses.length,
+      select: { id: true, organizationId: true },
+    })
+    const { organizationId } = people[0]
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 999,
+        priceCzk: 100,
+        startsOn: new Date("2037-07-12"),
+        endsOn: new Date("2037-07-18"),
+        transports: { create: { organizationId, name: "Print test bus" } },
+      },
+      include: { transports: true },
+    })
+    try {
+      const ride = term.transports[0]
+      await prisma.applicationTerm.createMany({
+        data: statuses.map((status, i) => ({
+          status,
+          applicationId: people[i].id,
+          organizationId,
+          termId: term.id,
+          transportId: ride.id,
+          priceCzk: 100,
+        })),
+      })
+      const endpoint = `${base()}/${ride.id}/participants`
+      const ids = async (path: string): Promise<string[]> => {
+        const response = await send(path, organizer)
+        expect(response.status).toBe(200)
+        const body: Participants = await response.json()
+        return body.participants.map((person) => person.applicationId).sort()
+      }
+      expect(await ids(endpoint)).toEqual(people.slice(0, 4).map((person) => person.id))
+      expect(await ids(`${endpoint}?forPrint=true`)).toEqual([people[0].id])
+
+      await prisma.term.update({
+        where: { id: term.id },
+        data: { startsOn: new Date("2022-07-12"), endsOn: new Date("2022-07-18") },
+      })
+      expect(await ids(`${endpoint}?forPrint=true`)).toEqual([people[1].id])
+    } finally {
+      await prisma.term.delete({ where: { id: term.id } })
+    }
+  })
+
   it("adds own transport on request, at most one per term, with instructions only", async () => {
     expect((await inTerm()).transports.some((item) => item.kind === "OWN")).toBe(false)
     const own = {

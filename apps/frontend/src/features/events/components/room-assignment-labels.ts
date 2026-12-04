@@ -52,6 +52,12 @@ export function useAssignmentLabels() {
       .filter(Boolean)
       .join(" · ")
   return {
+    roomCapacityLabel: (room: Pick<AssignmentRoom, "capacity" | "extraBeds">) => {
+      const base = t("roomAssignments.capacityBeds", { count: room.capacity })
+      return room.extraBeds > 0
+        ? `${base} + ${t("rooms.extraBedsCount", { count: room.extraBeds })}`
+        : base
+    },
     genderLabel,
     roomGenderLabel,
     roomTitle,

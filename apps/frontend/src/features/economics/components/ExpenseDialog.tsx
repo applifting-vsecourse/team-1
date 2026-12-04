@@ -1,3 +1,4 @@
+import { useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
@@ -25,7 +26,16 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
+import { apiErrorCode } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -40,25 +50,32 @@ import {
 } from "@/features/economics/api/costs"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
 
+import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
+
+const NO_ITEM = "no-item"
+
 type Values = { amount: string; date: string; description: string }
 
-// An expense of an item, new or being changed (`expense`). A new one starts with today's date.
+// A new expense starts with today's date.
 // Figma (Design system v2): #818 Dialog · Zapsat výdaj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49776 (360 px: node-id=27774-49880)
+// Figma (Design system v2): #820 Dialog · Zapsat výdaj bez položky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-50538 (360 px: node-id=27774-50645)
 // Figma (Design system v2): #819 Dialog · Upravit výdaj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-50148 (360 px: node-id=27774-50260)
 export function ExpenseDialog({
   eventId,
   item,
   expense,
+  availableItems,
   onRecorded,
   onDelete,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
-  item: ListedCostItem
+  item: ListedCostItem | null
   expense?: Expense
   /** Called after a new expense is recorded. */
-  onRecorded?: () => void
+  onRecorded?: (itemId: string | null) => void
+  availableItems?: Pick<ListedCostItem, "id" | "name">[]
   onDelete?: () => void
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
@@ -66,6 +83,12 @@ export function ExpenseDialog({
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
+  const [receipt, setReceipt] = useState<File | null>()
+  const [receiptError, setReceiptError] = useState<ReturnType<typeof receiptFileError>>()
+  const itemFieldId = useId()
+  const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
+  const selectedItemId = itemId === NO_ITEM ? null : itemId
+  const itemOptions = expense ? undefined : availableItems
   const schema = z.object({
     amount: z
       .string()
@@ -87,14 +110,15 @@ export function ExpenseDialog({
   })
   const mutation = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (!expense) return createExpense(eventId, item.id, input)
-      await updateExpense(eventId, item.id, expense.id, input)
+      if (!expense) return createExpense(eventId, selectedItemId, input)
+      await updateExpense(eventId, selectedItemId, expense.id, input)
       return null
     },
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
+    setReceiptError(undefined)
     let recorded
     try {
       recorded = await mutation.mutateAsync({
@@ -102,8 +126,16 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
+        receipt: receipt ?? undefined,
+        removeReceipt: receipt === null && Boolean(expense?.receiptFileName) ? true : undefined,
       })
-    } catch {
+    } catch (error) {
+      const code = apiErrorCode(error)
+      if (code === "COST_RECEIPT_TOO_LARGE" || code === "COST_RECEIPT_INVALID_TYPE") {
+        // Keep the stored receipt, if any, after the server rejects the replacement.
+        setReceipt(undefined)
+        setReceiptError(code === "COST_RECEIPT_TOO_LARGE" ? "tooLarge" : "invalidType")
+      }
       return
     }
     if (!recorded) {
@@ -115,7 +147,7 @@ export function ExpenseDialog({
           ? t("expense.recordedChanged", { change: `+${formatCzk(forecastChange)}` })
           : t("expense.recorded"),
       )
-      onRecorded?.()
+      onRecorded?.(selectedItemId)
     }
     onClose()
   })
@@ -130,16 +162,13 @@ export function ExpenseDialog({
     >
       <DialogContent
         className="gap-4 sm:max-w-120"
+        {...(itemOptions && { "aria-describedby": undefined })}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}
         </DialogTitle>
-        {expense ? (
-          <DialogDescription className="text-sm text-muted-foreground">
-            {item.name}
-          </DialogDescription>
-        ) : (
+        {itemOptions ? null : item ? (
           <DialogDescription asChild>
             <div className="flex flex-col gap-1 rounded-control bg-wash px-4 py-3">
               <span className="font-semibold">{item.name}</span>
@@ -150,6 +179,10 @@ export function ExpenseDialog({
                 })}
               </span>
             </div>
+          </DialogDescription>
+        ) : (
+          <DialogDescription className="text-sm text-muted-foreground">
+            {t("expense.noItem")}
           </DialogDescription>
         )}
         <Form {...form}>
@@ -165,6 +198,34 @@ export function ExpenseDialog({
               inert={isPending}
               className="flex min-w-0 flex-col gap-4"
             >
+              {itemOptions ? (
+                <div className="grid gap-2">
+                  <Label htmlFor={itemFieldId}>{t("expense.itemLabel")}</Label>
+                  <Select
+                    value={itemId}
+                    onValueChange={setItemId}
+                    required
+                  >
+                    <SelectTrigger
+                      id={itemFieldId}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_ITEM}>{t("expense.noItem")}</SelectItem>
+                      {itemOptions.map((option) => (
+                        <SelectItem
+                          key={option.id}
+                          value={option.id}
+                        >
+                          {option.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
               <FormField
                 control={form.control}
                 name="amount"
@@ -226,9 +287,24 @@ export function ExpenseDialog({
                   </FormItem>
                 )}
               />
+              <ExpenseReceiptField
+                fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
+                error={receiptError}
+                onSelect={(file) => {
+                  const error = receiptFileError(file)
+                  setReceiptError(error)
+                  mutation.reset()
+                  if (!error) setReceipt(file)
+                }}
+                onRemove={() => {
+                  setReceipt(null)
+                  setReceiptError(undefined)
+                  mutation.reset()
+                }}
+              />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
-            {mutation.isError ? (
+            {mutation.isError && !receiptError ? (
               <Alert variant="destructive">
                 <AlertTitle>{mutation.error.message}</AlertTitle>
               </Alert>

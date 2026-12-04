@@ -89,6 +89,7 @@ export function RoomWarningMark({ warning }: { warning: RoomWarning }) {
 
 // Under the row of a room, one line per warning: what is wrong and a clear way to confirm it
 // knowingly. Warnings are information only, they block nothing.
+// Improved over the frame after review: icon tile, filled confirm button.
 export function RoomWarningStrip({
   room,
   warning,
@@ -129,6 +130,7 @@ export function RoomWarningStrip({
 
 // Above the rooms: a small summary of the room rules: a quiet green line while none is broken, the
 // warning bar with the count once one is. Before anyone is assigned there is nothing to check, so it says so.
+// Improved over the frame after review: compact, no jump buttons.
 export function RoomWarningsSummary({
   data,
   isSharedMode,

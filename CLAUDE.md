@@ -45,7 +45,7 @@ Everything a user reads — UI copy, e-mails, error messages — is localized En
 
 - **Comment _why_, not _what_.** Names and types already say what code does; a comment earns its place by saying what they can't — a reason, a constraint, a trap („Only the rate limit says to wait instead: retrying would fail again.“). Don't add a comment that restates the line or the function name, and don't comment every function.
 - **No story or issue numbers in comments** (`US-23`, `#294`): the PR links the story and `git blame` finds the PR. A Figma frame name is quoted as Figma spells it.
-- **At most one Figma link per screen or block**, to its frame in the current file ([Design system v2](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2), see [`docs/FIGMA-REMAKE.md`](docs/FIGMA-REMAKE.md)) — never to the previous file `P7CQo6rDSptsyLvCR55b8J`.
+- **Figma links only to the frames of that screen or block** in the current file ([Design system v2](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2), see [`docs/FIGMA-REMAKE.md`](docs/FIGMA-REMAKE.md)): the desktop frame, its 360 px variant and the drawn states it implements, as `.claude/rules/frontend.md` („UI follows Figma“) asks — never to the previous file `P7CQo6rDSptsyLvCR55b8J` and not to frames of other screens.
 
 ### Business rules and acceptance criteria
 

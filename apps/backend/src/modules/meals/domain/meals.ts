@@ -1,3 +1,5 @@
+import { isoDate } from "@/shared/utils/iso-date"
+
 export const MEAL_OPTION_NAME_MAX_LENGTH = 100
 export const MEAL_OPTIONS_MAX = 20
 export const ALLERGIES_MAX_LENGTH = 1000
@@ -124,11 +126,23 @@ export type KitchenTermInput = {
   people: KitchenPerson[]
 }
 
+type MealCounts = { breakfast: number; lunch: number; dinner: number }
+
+/** Participants who tick exactly this set of options (empty = regular meal), counted per meal. */
+export type MealCombinationCounts = MealCounts & { optionIds: string[] }
+
+type DailyMeals = MealCounts & {
+  date: string
+  /** Every participant is in exactly one combination, so the counts sum to the day's totals. */
+  combinations: MealCombinationCounts[]
+}
+
 export type KitchenTermSummary = {
   termId: string
   name: string | null
   startsOn: Date
   endsOn: Date
+  dailyMeals: DailyMeals[]
   total: number
   /** Confirmed participants without any ticked restriction (includes those who did not fill meals in). */
   regular: number
@@ -141,7 +155,7 @@ export type KitchenTermSummary = {
     lastName: string
     specialRequest: string
   }[]
-  /** Participants who give a later arrival or an earlier departure; information only (US-143). */
+  /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: {
     applicationId: string
     firstName: string
@@ -161,6 +175,7 @@ export function kitchenSummary(
     name: term.name,
     startsOn: term.startsOn,
     endsOn: term.endsOn,
+    dailyMeals: countDailyMeals(term, options),
     total: term.people.length,
     regular: term.people.filter((person) => person.optionIds.length === 0).length,
     options: options.map((option) => ({
@@ -193,6 +208,76 @@ export function kitchenSummary(
       )
       .sort(byName),
   }))
+}
+
+const MEALS = [
+  ["breakfast", "08:00"],
+  ["lunch", "12:00"],
+  ["dinner", "18:00"],
+] as const
+
+function countDailyMeals(
+  { startsOn, endsOn, people }: KitchenTermInput,
+  options: MealOption[],
+): DailyMeals[] {
+  const firstDay = isoDate(startsOn)
+  const lastDay = isoDate(endsOn)
+  const order = new Map(options.map((option, index) => [option.id, index]))
+  const stays = people.map(({ lateArrival, earlyDeparture, optionIds }) => ({
+    from: lateArrival ?? `${firstDay}T12:00`,
+    until: earlyDeparture ?? `${lastDay}T12:00`,
+    // The combination: ticked options of the event in the event's order (deleted ones are gone).
+    combination: optionIds
+      .filter((id) => order.has(id))
+      .sort((a, b) => order.get(a)! - order.get(b)!),
+  }))
+  // Only combinations somebody in the term has; regular meal first, then fewer options first.
+  const combinations = [
+    ...new Map(stays.map((s) => [s.combination.join(), s.combination])).values(),
+  ].sort(
+    (a, b) =>
+      a.length - b.length ||
+      compareLists(
+        a.map((id) => order.get(id)!),
+        b.map((id) => order.get(id)!),
+      ),
+  )
+  const days: DailyMeals[] = []
+
+  for (const day = new Date(startsOn); day <= endsOn; day.setUTCDate(day.getUTCDate() + 1)) {
+    const date = isoDate(day)
+    // Dates are calendar days and stays are Prague wall times in sortable ISO format.
+    const present = (time: string) => {
+      const meal = `${date}T${time}`
+      return stays.filter(({ from, until }) => from <= meal && meal <= until)
+    }
+    const [breakfast, lunch, dinner] = MEALS.map(([, time]) => present(time))
+    days.push({
+      date,
+      breakfast: breakfast!.length,
+      lunch: lunch!.length,
+      dinner: dinner!.length,
+      combinations: combinations
+        .map((optionIds) => {
+          const key = optionIds.join()
+          const count = (list: typeof stays) =>
+            list.filter(({ combination }) => combination.join() === key).length
+          return {
+            optionIds,
+            breakfast: count(breakfast!),
+            lunch: count(lunch!),
+            dinner: count(dinner!),
+          }
+        })
+        .filter(({ breakfast, lunch, dinner }) => breakfast + lunch + dinner > 0),
+    })
+  }
+  return days
+}
+
+function compareLists(a: number[], b: number[]) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i]! - b[i]!
+  return 0
 }
 
 function identify({ applicationId, firstName, lastName }: KitchenPerson) {

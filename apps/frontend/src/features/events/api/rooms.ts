@@ -127,8 +127,11 @@ export async function copyRooms(
   termId: string,
   sourceTermId: string,
   strategy: RoomCopyStrategy,
+  shouldIncludeExtraBeds: boolean,
 ): Promise<void> {
-  await api.post(`${base(eventId, termId)}/rooms/copy`, { json: { sourceTermId, strategy } })
+  await api.post(`${base(eventId, termId)}/rooms/copy`, {
+    json: { sourceTermId, strategy, includeExtraBeds: shouldIncludeExtraBeds },
+  })
 }
 /** One bulk create: `count` shared rooms, or `countFemale` + `countMale` in a gendered term; at most 200 in sum. */
 export type BulkRoomsInput = {

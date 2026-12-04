@@ -3,6 +3,7 @@ import {
   CostItemIdResponseDto,
   CostItemRequestDto,
   CostOverviewResponseDto,
+  DeleteCostItemQueryDto,
 } from "@/modules/economics/controllers/dto/cost-item.dto"
 import { CostItemsService } from "@/modules/economics/services/cost-items.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -18,6 +19,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -39,7 +41,7 @@ export class OrganizerCostItemsController {
 
   @Get()
   @ApiOperation({
-    summary: "Planned cost items of the event by category, with the totals (US-814)",
+    summary: "Cost items by category, with totals and the event result (US-814, US-827)",
   })
   @ApiResponse({ status: 200, type: CostOverviewResponseDto })
   async list(
@@ -66,6 +68,7 @@ export class OrganizerCostItemsController {
   @ApiOperation({ summary: "Change a planned cost item (US-815)" })
   @ApiResponse({ status: 200, type: CostItemIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_ITEM })
+  @ApiResponse({ status: 409, description: "COST_ITEM_CLOSED: reopen the item first (US-821)" })
   update(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -79,12 +82,46 @@ export class OrganizerCostItemsController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a planned cost item for good (US-815)" })
   @ApiResponse({ status: 204 })
-  @ApiResponse({ status: 409, description: "COST_ITEM_HAS_EXPENSES (US-818)" })
+  @ApiResponse({
+    status: 409,
+    description:
+      "COST_ITEM_CLOSED (US-821), or COST_ITEM_EXPENSES_CHANGED with the current count and total in params (D-285)",
+  })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
+    @Query() confirmed: DeleteCostItemQueryDto,
   ): Promise<void> {
-    return this.items.delete(user, eventId, itemId)
+    return this.items.delete(user, eventId, itemId, confirmed)
+  }
+
+  @Post(":itemId/close")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Close a cost item: it counts only what was paid; closing a closed one changes nothing (US-821)",
+  })
+  @ApiResponse({ status: 204 })
+  close(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+  ): Promise<void> {
+    return this.items.close(user, eventId, itemId)
+  }
+
+  @Post(":itemId/reopen")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Reopen a closed cost item; reopening an open one changes nothing (US-821)",
+  })
+  @ApiResponse({ status: 204 })
+  reopen(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+  ): Promise<void> {
+    return this.items.reopen(user, eventId, itemId)
   }
 }

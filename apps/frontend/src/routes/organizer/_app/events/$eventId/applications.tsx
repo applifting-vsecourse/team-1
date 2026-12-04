@@ -45,6 +45,7 @@ function EventApplicationsPage() {
   return (
     <ApplicationsPage
       eventId={eventId}
+      eventName={event?.name}
       isAutomatic={event?.evaluationMode === "AUTOMATIC"}
       filters={filters}
       onFiltersChange={(search, options) => {

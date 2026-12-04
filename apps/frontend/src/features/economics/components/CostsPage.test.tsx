@@ -19,13 +19,17 @@ const item = (id: string, name: string, amount: number) => ({
   plan: amount,
   paid: 0,
   forecast: amount,
+  closed: false,
+  saved: 0,
   expenses: [],
 })
 const empty = {
   participantCount: 96,
   itemCount: 0,
   categories: [],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 0, paid: 0, forecast: 0 },
+  result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
 const filled = {
   participantCount: 96,
@@ -34,7 +38,16 @@ const filled = {
     { id: "venue", name: "Venue", forecast: 45_000, items: [item("rent", "Rent", 45_000)] },
     { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
   ],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
+  result: {
+    collected: 0,
+    costs: 57_000,
+    paid: 0,
+    remaining: 57_000,
+    balance: -57_000,
+    overpayments: 0,
+  },
 }
 const categories = [
   { id: "venue", name: "Venue" },
@@ -64,7 +77,10 @@ function renderPage({
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CostsPage eventId="e1" />
+      <CostsPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+      />
     </QueryClientProvider>,
   )
   return fetch
@@ -138,7 +154,9 @@ describe("CostsPage", () => {
       "BusCZK 12,000Plan: CZK 12,000 · Paid: CZK 0",
     ])
     expect(cards.getByText("Plan: CZK 57,000 · Paid: CZK 0")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add item" })).toHaveClass("max-md:w-full")
+    expect(screen.getByRole("button", { name: "Add item" }).parentElement).toHaveClass(
+      "max-lg:flex-1",
+    )
   })
 
   it("speaks Czech with the copy of the design", async () => {
@@ -313,7 +331,16 @@ const moved = {
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
   ],
+  unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
+  result: {
+    collected: 0,
+    costs: 60_000,
+    paid: 0,
+    remaining: 60_000,
+    balance: -60_000,
+    overpayments: 0,
+  },
 }
 
 const writes = (fetch: ReturnType<typeof renderPage>) =>
@@ -324,7 +351,7 @@ const openEdit = async () => {
   const user = userEvent.setup()
   const table = within(await screen.findByRole("table"))
   await user.click(table.getByRole("button", { name: "More actions: Bus" }))
-  expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Edit", "Delete"])
+  expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Edit", "Close item", "Delete"])
   await user.click(screen.getByRole("menuitem", { name: "Edit" }))
   return { user, dialog: within(await screen.findByRole("dialog", { name: "Edit item" })) }
 }
@@ -467,7 +494,16 @@ describe("CostsPage · changing an item", () => {
       participantCount: 96,
       itemCount: 1,
       categories: [filled.categories[0]],
+      unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
       total: { plan: 45_000, paid: 0, forecast: 45_000 },
+      result: {
+        collected: 0,
+        costs: 45_000,
+        paid: 0,
+        remaining: 45_000,
+        balance: -45_000,
+        overpayments: 0,
+      },
     }
     const fetch = renderPage({
       overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
@@ -608,7 +644,16 @@ const calculated = (participantCount: number) => {
     participantCount,
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", forecast: total, items }],
+    unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
     total: { plan: total, paid: 0, forecast: total },
+    result: {
+      collected: 0,
+      costs: total,
+      paid: 0,
+      remaining: total,
+      balance: -total,
+      overpayments: 0,
+    },
   }
 }
 const plain = (element: HTMLElement) => element.textContent?.replaceAll("\u00a0", " ")

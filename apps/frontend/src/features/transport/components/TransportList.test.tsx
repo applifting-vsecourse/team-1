@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -51,10 +51,40 @@ const listing = {
   ],
 }
 
+const busParticipants = {
+  ...listing.terms[0],
+  name: bus.name,
+  kind: bus.kind,
+  participants: [
+    {
+      applicationId: "a1",
+      name: "Jana Test",
+      email: "jana@example.com",
+      phone: "+420 111 222 333",
+    },
+    { applicationId: "a2", name: "Adam Test", email: "adam@example.com", phone: null },
+  ],
+}
+
+const ownParticipants = {
+  ...listing.terms[0],
+  name: "",
+  kind: "OWN",
+  participants: [
+    { applicationId: "a1", name: "Jana Nováková", email: "jana@example.com", phone: null },
+    { applicationId: "a2", name: "Petr Dvořák", email: "petr@example.com", phone: null },
+  ],
+}
+
 function renderList() {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(listing), { headers: { "Content-Type": "application/json" } }),
-  )
+  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
+    const url = request instanceof Request ? request.url : String(request)
+    if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
+    if (url.endsWith("/t1/participants?forPrint=true")) {
+      return Promise.resolve(Response.json(busParticipants))
+    }
+    return Promise.resolve(Response.json(listing))
+  })
   const root = createRootRoute()
   const page = createRoute({
     getParentRoute: () => root,
@@ -70,45 +100,49 @@ function renderList() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return fetchTransport
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("TransportList", () => {
   it("lists the transport of a term, own transport only where it was added", async () => {
-    renderList()
+    const fetchTransport = renderList()
 
-    const user = userEvent.setup()
-    const busDetails = await screen.findByRole("button", { name: /^Autobus z Prahy/ })
+    const busDetails = await screen.findByRole("button", {
+      name: /^Participants: 24.*Autobus z Prahy/,
+    })
     expect(busDetails).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByText("Praha, Černý Most")).not.toBeInTheDocument()
-    await user.click(busDetails)
     expect(screen.getByText("Praha, Černý Most")).toBeVisible()
-    expect(screen.getByRole("link", { name: /Autobus z Prahy/ })).toBeVisible()
-    expect(screen.getAllByText("Own transport").length).toBeGreaterThan(0)
+    expect(screen.getByRole("heading", { name: "Own transport" })).toBeVisible()
+    expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
-  it("shows outlined participant links that can be focused and activated with the keyboard", async () => {
-    renderList()
+  it("opens the preview and allows keyboard access to the applications and full list", async () => {
+    const fetchTransport = renderList()
     const user = userEvent.setup()
-    const details = await screen.findByRole("button", { name: /^Own transport/ })
+    const details = await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ })
+    expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
     details.focus()
     await user.keyboard("{Enter}")
-    const link = screen.getByRole("link", {
-      name: "Show participants of transport Own transport",
-    })
-    expect(link).toHaveAttribute("data-variant", "outline")
-    expect(link).toHaveAttribute("data-size", "lg")
-    expect(link).toHaveClass(
-      "border",
-      "rounded-control",
-      "max-w-full",
-      "whitespace-normal",
-      "focus-visible:outline-2",
-    )
+    expect(details).toHaveAttribute("aria-expanded", "true")
+    expect(fetchTransport).toHaveBeenCalledTimes(2)
+    const jana = await screen.findByRole("link", { name: "Jana Nováková" })
+    expect(jana).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    const petr = screen.getByRole("link", { name: "Petr Dvořák" })
+    const link = screen.getByRole("link", { name: /^Show participants/ })
     expect(link).toHaveAttribute("href", "/organizer/events/e1/transport/own1/participants")
+    expect(screen.queryByText("jana@example.com")).not.toBeInTheDocument()
+    await user.tab()
+    expect(
+      screen.getByRole("button", { name: "Actions for transport Own transport" }),
+    ).toHaveFocus()
+    await user.tab()
+    expect(jana).toHaveFocus()
+    await user.tab()
+    expect(petr).toHaveFocus()
     await user.tab()
     expect(link).toHaveFocus()
     const activated = vi.fn((event: MouseEvent) => event.preventDefault())
@@ -117,14 +151,44 @@ describe("TransportList", () => {
     expect(activated).toHaveBeenCalledOnce()
   })
 
+  it("prints the people for just the scheduled transport with checkboxes and phone numbers", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    renderList()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for transport Own transport" }),
+    )
+    expect(screen.queryByRole("menuitem", { name: "Print list" })).not.toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
+    )
+    await user.click(screen.getByRole("menuitem", { name: "Print list" }))
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+
+    const area = document.querySelector<HTMLElement>("[data-print-area]")!
+    expect(area).toHaveTextContent("Transport participant list")
+    expect(area).toHaveTextContent("Autobus z Prahy")
+    expect(area).toHaveTextContent("Praha, Černý Most")
+    expect(area).toHaveTextContent("Letní týden")
+    expect(area).toHaveTextContent("Jana Test")
+    expect(area).toHaveTextContent("+420 111 222 333")
+    expect(area).toHaveTextContent("Adam Test")
+    expect(area).toHaveTextContent("Participants: 2")
+    expect(area).not.toHaveTextContent(/@example.com|Own transport/)
+    expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(2)
+  })
+
   it("asks for an acknowledgement before deleting a transport that participants chose", async () => {
     renderList()
     const user = userEvent.setup()
 
-    const [deleteButton] = await screen.findAllByRole("button", {
-      name: "Delete transport Autobus z Prahy",
+    const actions = await screen.findByRole("button", {
+      name: "Actions for transport Autobus z Prahy",
     })
-    await user.click(deleteButton!)
+    actions.focus()
+    await user.keyboard("{Enter}")
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
 
     expect(await screen.findByText(/24 participants chose this transport/)).toBeInTheDocument()
     const confirm = screen.getByRole("button", { name: "Delete transport" })

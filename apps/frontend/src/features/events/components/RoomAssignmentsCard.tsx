@@ -44,6 +44,7 @@ function useScrolledOut(element: HTMLElement | null): boolean {
 // Who sleeps where in one term: the unassigned participants (confirmed and to evaluate) and the
 // rooms with their people. A participant is dragged onto a room (mouse, or a long press on touch)
 // or assigned through the "Assign" dialog; people in a room open a menu to move or remove them.
+// Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-147299 (360 px: 27782-147612)
 // Approved pattern (#728, no frame): paged rooms · https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Approved improvements over the frames (review): structured summary, separate name and
 // gender columns, louder count, paged unassigned list, drag on touch, restructured dialog.
@@ -58,7 +59,7 @@ export function RoomAssignmentsCard({
   term: Term
   openRoomIds: ReadonlySet<string>
   onToggleRoom: (roomId: string) => void
-  /** Edit / delete / extra-bed buttons of one room, owned by the rooms page. */
+  /** Edit / delete / extra-bed actions of one room, owned by the rooms page. */
   roomActions: (roomId: string) => ReactNode
   onAddRoom: () => void
   /** The page of the rooms. */
@@ -227,6 +228,7 @@ export function RoomAssignmentsCard({
                       <TableRow>
                         <TableHead className="pl-4">{t("roomAssignments.roomColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.participantsColumn")}</TableHead>
+                        <TableHead>{t("rooms.capacityColumn")}</TableHead>
                         <TableHead>{t("roomAssignments.occupancyColumn")}</TableHead>
                         <TableHead className="w-px pr-4">
                           <span className="sr-only">{t("rooms.actionsColumn")}</span>

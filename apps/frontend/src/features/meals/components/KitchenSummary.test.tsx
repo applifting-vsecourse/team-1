@@ -20,6 +20,30 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    dailyMeals: [
+      {
+        date: "2027-07-12",
+        breakfast: 0,
+        lunch: 9,
+        dinner: 9,
+        combinations: [
+          { optionIds: [], breakfast: 0, lunch: 5, dinner: 5 },
+          { optionIds: ["veg"], breakfast: 0, lunch: 3, dinner: 3 },
+          { optionIds: ["veg", "gf"], breakfast: 0, lunch: 1, dinner: 1 },
+        ],
+      },
+      {
+        date: "2027-07-13",
+        breakfast: 9,
+        lunch: 10,
+        dinner: 10,
+        combinations: [
+          { optionIds: [], breakfast: 6, lunch: 6, dinner: 6 },
+          { optionIds: ["veg"], breakfast: 3, lunch: 3, dinner: 3 },
+          { optionIds: ["gf"], breakfast: 0, lunch: 1, dinner: 1 },
+        ],
+      },
+    ],
     regular: 6,
     options: [
       { id: "veg", name: "Vegetarian", count: 3 },
@@ -60,6 +84,15 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
     total: 1,
+    dailyMeals: [
+      {
+        date: "2027-08-02",
+        breakfast: 0,
+        lunch: 1,
+        dinner: 1,
+        combinations: [{ optionIds: [], breakfast: 0, lunch: 1, dinner: 1 }],
+      },
+    ],
     regular: 1,
     options: [
       { id: "veg", name: "Vegetarian", count: 0 },
@@ -82,7 +115,12 @@ function renderPage(data: KitchenTerm[] = terms) {
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <KitchenSummary eventId="e1" />,
+    component: () => (
+      <KitchenSummary
+        eventId="e1"
+        eventName="Summer camp"
+      />
+    ),
   })
   const router = createRouter({
     routeTree: root.addChildren([page]),
@@ -130,10 +168,12 @@ describe("KitchenSummary", () => {
         .map((radio) => radio.textContent),
     ).toEqual(["Kitchen summary", "Edit meal preferences"])
     expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
-    expect(screen.getByRole("button", { name: "Portions by diet" })).toBeVisible()
+    // The overlapping counts are gone: the kitchen sees the combinations only.
+    expect(screen.queryByRole("button", { name: "Portions by diet" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
     expect(screen.getByRole("columnheader", { name: "Participant / diet" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Portions" })).toBeInTheDocument()
+    expect(screen.queryByRole("columnheader", { name: "Portions" })).not.toBeInTheDocument()
   })
 
   it("shows the counts and the allergies of the first term", async () => {
@@ -141,40 +181,120 @@ describe("KitchenSummary", () => {
     await showByCategory()
     // The selected tab names the section: its h2 is only for screen readers (DESIGN.md, event header).
     expect(await screen.findByRole("heading", { level: 2, name: "Meals" })).toHaveClass("sr-only")
-    expect(screen.getByRole("heading", { name: "10 confirmed participants" })).toBeVisible()
-    // F9: the count heads the cards on the subhead scale, not a card of its own.
-    const count = screen.getByRole("heading", { name: "10 confirmed participants" })
-    expect(count).toHaveClass("text-lg")
-    expect(count.closest("[data-slot=card]")).toBeNull()
+    expect(screen.getAllByText("Participants: 10", { exact: true })[0]).toBeVisible()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
-    expectRow("Regular meal", "6")
-    expectRow("Vegetarian", "3")
-    expectRow("Gluten-free", "2")
-    expect(screen.getByText("Restrictions may overlap.")).toBeVisible()
     expectRow("Adam Dvořák", "Peanuts")
     expectRow("Jana Nováková", "Milk protein")
     expect(screen.getByRole("button", { name: "Special requests · 1" })).toBeVisible()
     expectRow("Adam Dvořák", "Early dinner")
   })
 
-  it("shows the arrival and departure of the participants who gave them (US-143)", async () => {
+  it("shows later arrivals and earlier departures independently of the dietary grouping", async () => {
     renderPage()
     await showByCategory()
-    expect(await screen.findByRole("button", { name: "Arrivals and departures · 2" })).toBeVisible()
-    expectRow("Adam Dvořák", "13 Jul 2027 10:30", "18 Jul 2027 16:00")
-    expectRow("Petr Svoboda", "–", "17 Jul 2027 15:00")
+    expect(
+      await screen.findByRole("heading", { name: "Later arrivals and earlier departures" }),
+    ).toBeVisible()
+    expect(screen.getByText("Adam Dvořák · Tue 13 Jul 10:30")).toBeVisible()
+    expect(screen.getByText("Adam Dvořák · Sun 18 Jul 16:00")).toBeVisible()
+    expect(screen.getByText("Petr Svoboda · Sat 17 Jul 15:00")).toBeVisible()
+  })
+
+  it("shows one row per day with the three meals and zero counts", async () => {
+    renderPage()
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Day", "Breakfast", "Lunch", "Dinner"])
+    const rows = within(table).getAllByRole("row")
+    expect(rows).toHaveLength(3)
+    expect(within(rows[1]!).getByRole("rowheader")).toHaveAccessibleName("Mon 12 Jul")
+    expect(
+      within(rows[1]!)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Breakfast0", "Lunch9", "Dinner9"])
+  })
+
+  it("expands a day into its combinations, one row each, and collapses it again", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
+    expect(within(table).getAllByRole("row")).toHaveLength(3)
+    const toggle = within(table).getByRole("button", { name: "Expand Mon 12 Jul" })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await user.click(toggle)
+    expect(within(table).getByRole("button", { name: "Collapse Mon 12 Jul" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+    const rows = within(table)
+      .getAllByRole("row")
+      .flatMap((row) => within(row).queryAllByRole("rowheader"))
+      .map((header) => header.getAttribute("aria-label") ?? header.textContent)
+    // Regular meal first, "A + b" with the second name in lower case, and the other day stays collapsed.
+    expect(rows).toEqual([
+      "Mon 12 Jul",
+      "Regular",
+      "Vegetarian",
+      "Vegetarian + gluten-free",
+      "Tue 13 Jul",
+    ])
+    const combo = within(table).getByRole("rowheader", { name: "Vegetarian + gluten-free" })
+    expect(
+      within(combo.closest("tr")!)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["0", "1", "1"])
+    // Combinations with nothing at any meal of the day are not sent, so nothing hides "gf" here.
+    expect(within(table).queryByRole("rowheader", { name: "Gluten-free" })).not.toBeInTheDocument()
+    await user.click(within(table).getByRole("button", { name: "Collapse Mon 12 Jul" }))
+    expect(within(table).getAllByRole("row")).toHaveLength(3)
+  })
+
+  it("groups the combinations by meal for the mobile layout once a day is expanded", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
+    await user.click(within(table).getByRole("button", { name: "Expand Tue 13 Jul" }))
+    const dinner = within(table)
+      .getAllByRole("term")
+      .filter((term) => term.textContent === "Dinner")
+    expect(dinner).toHaveLength(1)
+    expect(dinner[0]!.nextElementSibling).toHaveTextContent("10")
+    expect(dinner[0]!.closest("dl")).toHaveTextContent("Regular6")
+    expect(dinner[0]!.closest("dl")).toHaveTextContent("Gluten-free1")
+  })
+
+  it("prints every day with all combinations, whatever is expanded on screen", async () => {
+    renderPage()
+    await screen.findByRole("table", { name: "Meal counts by day" })
+    const printed = document
+      .querySelector<HTMLElement>("[data-print-area]")!
+      .querySelector("[data-testid=print-daily-meals]")!
+    const lines = [...printed.querySelectorAll("tr")].map((row) =>
+      [...row.children].map((cell) => cell.textContent).join("|"),
+    )
+    expect(lines).toEqual([
+      "Day|Breakfast|Lunch|Dinner",
+      "Mon 12 Jul|0|9|9",
+      "Regular|0|5|5",
+      "Vegetarian|0|3|3",
+      "Vegetarian + gluten-free|0|1|1",
+      "Tue 13 Jul|9|10|10",
+      "Regular|6|6|6",
+      "Vegetarian|3|3|3",
+      "Gluten-free|0|1|1",
+    ])
   })
 
   it("shows the item count in each section header and starts expanded", async () => {
     renderPage()
     await showByCategory()
-    for (const name of [
-      "Portions by diet",
-      "Allergies · 2",
-      "Special requests · 1",
-      "Arrivals and departures · 2",
-    ]) {
+    for (const name of ["Allergies · 2", "Special requests · 1"]) {
       expect(await screen.findByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
   })
@@ -199,46 +319,12 @@ describe("KitchenSummary", () => {
     expect(allergies).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("groups all notes by application, including namesakes and participants with only a departure", async () => {
-    const user = userEvent.setup()
-    renderPage([
-      {
-        ...terms[0]!,
-        stays: [
-          ...terms[0]!.stays,
-          {
-            applicationId: "a4",
-            firstName: "Adam",
-            lastName: "Dvořák",
-            lateArrival: "2027-07-14T12:00",
-            earlyDeparture: null,
-          },
-        ],
-      },
-      terms[1]!,
-    ])
-    await screen.findByRole("radiogroup", { name: "View" })
-    const people = within(screen.getByRole("table", { name: "Allergies and other requests" }))
-    const firstAdam = within(people.getByRole("row", { name: /Adam Dvořák.*Peanuts/ }))
-    expect(firstAdam.getByText("Early dinner")).toBeVisible()
-    expect(firstAdam.getByText("Arrival 13 Jul 2027 10:30")).toBeVisible()
-    expect(firstAdam.getByText("Departure 18 Jul 2027 16:00")).toBeVisible()
-    expect(firstAdam.queryByText("Arrival 14 Jul 2027 12:00")).not.toBeInTheDocument()
-    expect(
-      people.getByRole("row", { name: /Adam Dvořák.*Arrival 14 Jul 2027 12:00/ }),
-    ).toBeVisible()
-    expect(
-      people.getByRole("row", { name: /Petr Svoboda.*Departure 17 Jul 2027 15:00/ }),
-    ).toBeVisible()
-    expect(
-      screen.queryByRole("button", { name: /^Arrivals and departures/ }),
-    ).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
-    await user.click(screen.getByRole("combobox", { name: "Term" }))
-    await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
-    expect(screen.queryByText("Petr Svoboda")).not.toBeInTheDocument()
-    expectRow("Regular meal", "1")
+  it("keeps all dietary notes for the same application together", async () => {
+    renderPage()
+    const notes = await screen.findByRole("table", { name: "Allergies and other requests" })
+    const adam = within(notes).getByRole("row", { name: /Adam Dvořák.*Peanuts/ })
+    expect(within(adam).getByText("Early dinner")).toBeVisible()
+    expect(within(notes).getAllByRole("row")).toHaveLength(3)
   })
 
   it("switches the term", async () => {
@@ -247,11 +333,13 @@ describe("KitchenSummary", () => {
     await showByCategory()
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    expectRow("Regular meal", "1")
+    const table = screen.getByRole("table", { name: "Meal counts by day" })
+    expect(within(table).getAllByRole("rowheader")).toHaveLength(1)
+    expect(within(table).getByRole("rowheader")).toHaveAccessibleName("Mon 2 Aug")
     expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /^Special requests/ })).not.toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /^Arrivals and departures/ }),
+      screen.queryByRole("heading", { name: "Later arrivals and earlier departures" }),
     ).not.toBeInTheDocument()
   })
 
@@ -261,6 +349,22 @@ describe("KitchenSummary", () => {
     renderPage()
     await user.click(await screen.findByRole("button", { name: "Print summary" }))
     expect(print).toHaveBeenCalledOnce()
+    const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
+    expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
+    // The screen table is hidden in print; the printed one (every day, all combinations) is aria-hidden.
+    expect(
+      within(printArea)
+        .getByRole("table", { name: "Meal counts by day" })
+        .closest("[data-slot=card]"),
+    ).toHaveClass("print:hidden")
+    expect(within(printArea).getByTestId("print-daily-meals")).toHaveClass("print:table")
+    expect(within(printArea).queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
+    expect(
+      within(printArea).getByText("Adam Dvořák · arrival Tue 13 Jul 10:30"),
+    ).toBeInTheDocument()
+    expect(
+      within(printArea).getByText("Adam Dvořák · departure Sun 18 Jul 16:00"),
+    ).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set up meal options" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/meals/options",
