@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const optionSchema = z.object({
   id: z.string(),
   name: z.string().nullable(),
@@ -57,7 +59,7 @@ const path = (applicationId: string) =>
 
 export const termChangeOptionsQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "termChangeOptions", applicationId],
+    queryKey: overviewKeys.termChangeOptions(applicationId),
     queryFn: async () =>
       z.array(optionSchema).parse(await api.get(`${path(applicationId)}/change-options`).json()),
   })
@@ -68,7 +70,7 @@ export const termChangePreviewQueryOptions = (
   isAddOnly: boolean,
 ) =>
   queryOptions({
-    queryKey: ["eventOverview", "termChangePreview", applicationId, termIds, isAddOnly],
+    queryKey: overviewKeys.termChangePreview(applicationId, termIds, isAddOnly),
     queryFn: async () =>
       previewSchema.parse(
         await api

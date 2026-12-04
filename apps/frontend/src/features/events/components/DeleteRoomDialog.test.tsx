@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { footerButtonNames } from "@/test/dialog-footer"
 
-import { roomAssignmentsKey } from "@/features/events/api/room-assignments"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import type { Room, TermRooms } from "@/features/events/api/rooms"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 
@@ -45,7 +45,7 @@ function renderDialog(
     capacity: { FEMALE: before, MALE: before, total: before },
   }
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
-  client.setQueryData(roomAssignmentsKey(term.eventId, term.termId), {
+  client.setQueryData(organizerEventKeys.roomAssignments(term.eventId, term.termId), {
     rooms: [{ id: room.id, participants: isOccupied ? [{ status: "CONFIRMED" }] : [] }],
     unassigned: [],
   })

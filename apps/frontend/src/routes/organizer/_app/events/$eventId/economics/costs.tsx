@@ -13,6 +13,7 @@ function EventCostsPage() {
   const navigate = Route.useNavigate()
   return (
     <CostsPage
+      key={eventId}
       eventId={eventId}
       onShowResult={() =>
         void navigate({ to: ROUTES.organizer.eventEconomics, params: { eventId } })

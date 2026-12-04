@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
+import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
 import { organizerHealthQueryOptions, saveOrganizerHealth } from "@/features/health/api/health"
 
@@ -54,9 +55,9 @@ export function OrganizerHealthForm({
       }),
     onSuccess: async (saved) => {
       client.setQueryData(organizerHealthQueryOptions(applicationId).queryKey, saved)
-      void client.invalidateQueries({ queryKey: ["participant", "applications"] })
-      void client.invalidateQueries({ queryKey: ["organizer", "applications", applicationId] })
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: participantKeys.applications() })
+      void client.invalidateQueries({ queryKey: organizerKeys.application(applicationId) })
+      void client.invalidateQueries({ queryKey: eventOverviewKeys.all() })
       notify.success(t("organizerSaved"))
       await navigate({ to: ROUTES.organizer.application, params: { eventId, applicationId } })
     },

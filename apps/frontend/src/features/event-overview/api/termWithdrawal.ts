@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const previewSchema = z.object({
   terms: z.array(
     z.object({
@@ -36,7 +38,7 @@ const path = (applicationId: string) =>
 
 export const withdrawalPreviewQueryOptions = (applicationId: string, termIds: string[]) =>
   queryOptions({
-    queryKey: ["eventOverview", "withdrawalPreview", applicationId, termIds],
+    queryKey: overviewKeys.withdrawalPreview(applicationId, termIds),
     queryFn: async () =>
       previewSchema.parse(
         await api

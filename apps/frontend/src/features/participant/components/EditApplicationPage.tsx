@@ -40,6 +40,7 @@ import {
 } from "@/lib/participant-schema"
 import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
   applicationEditQueryOptions,
@@ -157,7 +158,7 @@ function EditForm({
       notify.success(t("edit.toast.saved"), t("edit.toast.organizerNotified"))
       // The save is done, so leaving the form must not ask to discard the changes.
       await navigate({ ...detail, ignoreBlocker: true })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
   const isAccommodationChanged =

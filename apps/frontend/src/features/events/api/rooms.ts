@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 export const roomModeSchema = z.enum(["GENDERED", "SHARED"])
 const roomSchema = z.object({
   id: z.string(),
@@ -51,7 +53,7 @@ const base = (eventId: string, termId: string) =>
 
 export const roomsQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "rooms", termId],
+    queryKey: organizerEventKeys.rooms(eventId, termId),
     queryFn: async () =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
@@ -69,7 +71,7 @@ const nightlyOccupancySchema = z.object({
 
 export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "nightly-occupancy", termId],
+    queryKey: organizerEventKeys.nightlyOccupancy(eventId, termId),
     queryFn: async () =>
       nightlyOccupancySchema.parse(
         await api.get(`${base(eventId, termId)}/rooms/nightly-occupancy`).json(),
