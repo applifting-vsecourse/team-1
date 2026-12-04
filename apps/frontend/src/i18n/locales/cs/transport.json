@@ -67,6 +67,11 @@
   "participants_other": "Přihlášení účastníci · {{count}}",
   "placeColumn": "Místo odjezdu",
   "placeLabel": "Místo srazu *",
+  "printChecklist": {
+    "action": "Vytisknout seznam",
+    "phone": "Telefon účastníka",
+    "title": "Seznam pro spoj"
+  },
   "required": "Vyplňte toto pole.",
   "save": "Uložit dopravu",
   "saveFailed": "Dopravu se nepodařilo uložit",

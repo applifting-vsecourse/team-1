@@ -571,7 +571,9 @@ export class TermStatusRepository {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
 
-      const isOrganizerAddition = Boolean(organizer && removed.length === 0)
+      // The organizer's addition, restoration or swap of terms: the e-mail covers the changed terms
+      // and asks for what is still owed (D-104, D-228); a withdrawal asks for nothing.
+      const isOrganizerChange = Boolean(organizer && !organizer.withdrawnIds)
       const today = todayInPrague(new Date())
       const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
       const replacesStartedTerm =
@@ -835,7 +837,7 @@ export class TermStatusRepository {
             .filter(
               (row) =>
                 (!organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId)) &&
-                (!isOrganizerAddition || changedIds.has(row.termId)),
+                (!isOrganizerChange || changedIds.has(row.termId)),
             )
             .map((row) => ({
               name: termLabel(row.term, locale),
@@ -844,7 +846,7 @@ export class TermStatusRepository {
               termNumber: row.term.number,
               status: row.status,
               priceCzk: row.priceCzk,
-              ...(isOrganizerAddition
+              ...(isOrganizerChange
                 ? {
                     owedCzk: computeTermOwed(
                       row,

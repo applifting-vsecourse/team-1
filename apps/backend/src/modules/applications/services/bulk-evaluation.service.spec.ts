@@ -40,8 +40,7 @@ describe("BulkEvaluationService", () => {
   let statuses: { applyChange: jest.Mock }
   let service: BulkEvaluationService
 
-  // One man and one woman fit into the free beds.
-  const BOTH = { FEMALE: 1, MALE: 1 }
+  const PLAN = { confirm: ["adam", "jana"], rest: ["petr", "eva"] }
   const calls = () =>
     statuses.applyChange.mock.calls.map(([command]) => [command.applicationId, command.to])
 
@@ -60,8 +59,22 @@ describe("BulkEvaluationService", () => {
     const preview = await service.preview(user, "e1", "t1", ["adam", "petr", "jana", "eva"])
 
     expect(preview.selected).toEqual({ total: 4, byGender: { FEMALE: 2, MALE: 2 } })
-    expect(preview.confirm).toEqual({ total: 2, byGender: { FEMALE: 1, MALE: 1 } })
-    expect(preview.rest).toEqual({ total: 2, byGender: { FEMALE: 1, MALE: 1 } })
+    expect(preview.confirm).toEqual({
+      total: 2,
+      byGender: { FEMALE: 1, MALE: 1 },
+      applications: [
+        { applicationId: "adam", name: "adam X" },
+        { applicationId: "jana", name: "jana X" },
+      ],
+    })
+    expect(preview.rest).toEqual({
+      total: 2,
+      byGender: { FEMALE: 1, MALE: 1 },
+      applications: [
+        { applicationId: "petr", name: "petr X" },
+        { applicationId: "eva", name: "eva X" },
+      ],
+    })
     expect(preview.freePlaces).toEqual({ FEMALE: 1, MALE: 1 })
     expect(preview.isShared).toBe(false)
     expect(statuses.applyChange).not.toHaveBeenCalled()
@@ -73,7 +86,7 @@ describe("BulkEvaluationService", () => {
       "e1",
       "t1",
       ["adam", "petr", "jana", "eva", "gone"],
-      BOTH,
+      PLAN,
       "WAITLIST",
     )
 
@@ -107,7 +120,7 @@ describe("BulkEvaluationService", () => {
       "e1",
       "t1",
       ["adam", "petr", "jana", "eva"],
-      BOTH,
+      PLAN,
       "REJECT",
     )
 
@@ -134,7 +147,7 @@ describe("BulkEvaluationService", () => {
 
   it("changes nothing and answers 400 when some do not fit and the organizer did not choose", async () => {
     await expect(
-      service.evaluate(user, "e1", "t1", ["adam", "petr", "jana", "eva"], BOTH),
+      service.evaluate(user, "e1", "t1", ["adam", "petr", "jana", "eva"], PLAN),
     ).rejects.toMatchObject({
       status: HttpStatus.BAD_REQUEST,
       code: "EVALUATION_REST_REQUIRED",
@@ -147,7 +160,10 @@ describe("BulkEvaluationService", () => {
       ...state,
       candidates: [person("adam", "MALE", 1), person("jana", "FEMALE", 3)],
     })
-    const result = await service.evaluate(user, "e1", "t1", ["adam", "jana"], BOTH)
+    const result = await service.evaluate(user, "e1", "t1", ["adam", "jana"], {
+      confirm: ["adam", "jana"],
+      rest: [],
+    })
     expect(calls()).toEqual([
       ["adam", "CONFIRMED"],
       ["jana", "CONFIRMED"],
@@ -157,7 +173,7 @@ describe("BulkEvaluationService", () => {
 
   it("changes nothing and answers 409 when the capacity changed since the preview", async () => {
     await expect(
-      service.evaluate(user, "e1", "t1", ["adam"], { FEMALE: 2, MALE: 2 }),
+      service.evaluate(user, "e1", "t1", ["adam"], { confirm: [], rest: ["adam"] }),
     ).rejects.toMatchObject({
       status: HttpStatus.CONFLICT,
       code: "EVALUATION_PLAN_CHANGED",
@@ -165,21 +181,21 @@ describe("BulkEvaluationService", () => {
     expect(statuses.applyChange).not.toHaveBeenCalled()
   })
 
-  it("answers 409 when the total is the same but the split by gender changed since the preview", async () => {
+  it("answers 409 when a different applicant of the same gender would be confirmed", async () => {
     await expect(
       service.evaluate(
         user,
         "e1",
         "t1",
         ["adam", "petr", "jana", "eva"],
-        { FEMALE: 2, MALE: 0 },
+        { confirm: ["petr", "jana"], rest: ["adam", "eva"] },
         "WAITLIST",
       ),
     ).rejects.toMatchObject({ status: HttpStatus.CONFLICT, code: "EVALUATION_PLAN_CHANGED" })
     expect(statuses.applyChange).not.toHaveBeenCalled()
   })
 
-  it("waitlists an application whose bed was taken meanwhile, and leaves one decided meanwhile", async () => {
+  it("leaves applications whose bed was taken or whose status changed during evaluation", async () => {
     statuses.applyChange.mockImplementation(
       async (command: { applicationId: string; to: string }) => {
         if (command.applicationId === "adam" && command.to === "CONFIRMED")
@@ -194,23 +210,23 @@ describe("BulkEvaluationService", () => {
       "e1",
       "t1",
       ["adam", "petr", "jana", "eva"],
-      BOTH,
+      PLAN,
       "WAITLIST",
     )
 
     expect(result).toEqual({
       confirmed: ["jana"],
-      waitlisted: ["adam", "eva"],
+      waitlisted: ["eva"],
       rejected: [],
-      unchanged: ["petr"],
+      unchanged: ["adam", "petr"],
     })
   })
 
   it("does not swallow errors other than a refused change", async () => {
     statuses.applyChange.mockRejectedValue(new Error("db down"))
-    await expect(service.evaluate(user, "e1", "t1", ["adam"], BOTH, "WAITLIST")).rejects.toThrow(
-      "db down",
-    )
+    await expect(
+      service.evaluate(user, "e1", "t1", ["adam", "petr", "jana", "eva"], PLAN, "WAITLIST"),
+    ).rejects.toThrow("db down")
   })
 
   it("answers 403 for a foreign event and 404 for a term of another event", async () => {
@@ -221,7 +237,7 @@ describe("BulkEvaluationService", () => {
     access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org" })
     repository.findTermState.mockResolvedValue(null)
     await expect(
-      service.evaluate(user, "e1", "t9", ["adam"], { FEMALE: 0, MALE: 0 }),
+      service.evaluate(user, "e1", "t9", ["adam"], { confirm: [], rest: [] }),
     ).rejects.toMatchObject({
       status: HttpStatus.NOT_FOUND,
     })

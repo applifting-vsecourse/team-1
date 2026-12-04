@@ -1,4 +1,7 @@
-import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import {
+  ApplicationTermStatus,
+  COUNTED_PARTICIPATION_STATUSES,
+} from "@/modules/applications/domain/evaluation"
 import { CostCategory } from "@/modules/economics/domain/cost-category"
 import { Expense } from "@/modules/economics/domain/expense"
 import { ErrorCode } from "@/shared/errors/error-code"
@@ -6,10 +9,8 @@ import { ErrorCode } from "@/shared/errors/error-code"
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 
-/** An application in a term counts as a participation in these statuses, in every term (D-215). */
-export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
 export const countsParticipation = (status: ApplicationTermStatus): boolean =>
-  COUNTED_PARTICIPATION_STATUSES.some((counted) => counted === status)
+  COUNTED_PARTICIPATION_STATUSES.includes(status)
 
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
