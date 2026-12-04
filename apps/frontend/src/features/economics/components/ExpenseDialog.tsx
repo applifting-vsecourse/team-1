@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
+import { apiErrorCode } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -48,6 +49,8 @@ import {
   type ListedCostItem,
 } from "@/features/economics/api/costs"
 import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
+
+import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
 
 const NO_ITEM = "no-item"
 
@@ -80,6 +83,8 @@ export function ExpenseDialog({
   const { t } = useTranslation("economics")
   const language = currentLanguage()
   const client = useQueryClient()
+  const [receipt, setReceipt] = useState<File | null>()
+  const [receiptError, setReceiptError] = useState<ReturnType<typeof receiptFileError>>()
   const itemFieldId = useId()
   const [itemId, setItemId] = useState(item?.id ?? NO_ITEM)
   const selectedItemId = itemId === NO_ITEM ? null : itemId
@@ -113,6 +118,7 @@ export function ExpenseDialog({
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const submit = form.handleSubmit(async (values) => {
+    setReceiptError(undefined)
     let recorded
     try {
       recorded = await mutation.mutateAsync({
@@ -120,8 +126,16 @@ export function ExpenseDialog({
         amount: parseAmount(values.amount, language)!,
         date: values.date,
         description: values.description.trim() || null,
+        receipt: receipt ?? undefined,
+        removeReceipt: receipt === null && Boolean(expense?.receiptFileName) ? true : undefined,
       })
-    } catch {
+    } catch (error) {
+      const code = apiErrorCode(error)
+      if (code === "COST_RECEIPT_TOO_LARGE" || code === "COST_RECEIPT_INVALID_TYPE") {
+        // Keep the stored receipt, if any, after the server rejects the replacement.
+        setReceipt(undefined)
+        setReceiptError(code === "COST_RECEIPT_TOO_LARGE" ? "tooLarge" : "invalidType")
+      }
       return
     }
     if (!recorded) {
@@ -154,7 +168,7 @@ export function ExpenseDialog({
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}
         </DialogTitle>
-        {itemOptions ? null : item && !expense ? (
+        {itemOptions ? null : item ? (
           <DialogDescription asChild>
             <div className="flex flex-col gap-1 rounded-control bg-wash px-4 py-3">
               <span className="font-semibold">{item.name}</span>
@@ -168,7 +182,7 @@ export function ExpenseDialog({
           </DialogDescription>
         ) : (
           <DialogDescription className="text-sm text-muted-foreground">
-            {item?.name ?? t("expense.noItem")}
+            {t("expense.noItem")}
           </DialogDescription>
         )}
         <Form {...form}>
@@ -273,9 +287,24 @@ export function ExpenseDialog({
                   </FormItem>
                 )}
               />
+              <ExpenseReceiptField
+                fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
+                error={receiptError}
+                onSelect={(file) => {
+                  const error = receiptFileError(file)
+                  setReceiptError(error)
+                  mutation.reset()
+                  if (!error) setReceipt(file)
+                }}
+                onRemove={() => {
+                  setReceipt(null)
+                  setReceiptError(undefined)
+                  mutation.reset()
+                }}
+              />
             </fieldset>
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
-            {mutation.isError ? (
+            {mutation.isError && !receiptError ? (
               <Alert variant="destructive">
                 <AlertTitle>{mutation.error.message}</AlertTitle>
               </Alert>

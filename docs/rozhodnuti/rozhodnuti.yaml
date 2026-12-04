@@ -3014,6 +3014,7 @@ rozhodnuti:
   - pm
   stav: platne
   zmeneno_v:
+  - D-249
   - D-168
   z_otazek: []
   dokumentace: []
@@ -3084,6 +3085,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-249
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit s rozhodl: po.'
@@ -3347,6 +3350,8 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Rozhodl PM za PO 14. 11.'
+  zmeneno_v:
+  - D-249
 - id: D-158
   nazev: 'Storno podmínky vidí přihlašovatel před odhláškou a změnou termínu'
   text: 'Přihlašovatel vidí text storno podmínek akce v Moje přihláška a před potvrzením odhlášky i změny termínu, jen u přihlášek v termínu, které jde odhlásit nebo změnit (ne u zrušené a archivované). Bez vyplněného textu se nic nezobrazí.'
@@ -3610,6 +3615,7 @@ rozhodnuti:
   dokumentace: []
   poznamka: 'Mění větu D-142 „Zbytek organizátor zařadí mezi náhradníky druhou hromadnou akcí; jeden krok „potvrdit, kdo se vejde, zbytek mezi náhradníky“ je požadavek PO pro Sprint 4“: v jednom kroku se zbylé podle volby organizátora zařadí mezi náhradníky, nebo zamítnou. Zbytek D-142 (jeden termín, potvrzení v pořadí přijetí jen těch, kdo se vejdou, nad kapacitu jen jednotlivě podle D-059, dvoukroková varianta US-107/US-108 zůstává) platí. Procesní a stavový diagram ručního vyhodnocování už přechod K vyhodnocení → Zrušená zamítnutím obsahují, beze změny.'
   zmeneno_v:
+  - D-249
   - D-292
 - id: D-169
   nazev: 'E-mail o doplacení z importu výpisu chodí jednou za přihlášku'
@@ -5097,6 +5103,31 @@ rozhodnuti:
   - soubor: docs/FIGMA-REMAKE.md
     popis: místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871)
     stav: ceka
+- id: D-249
+  nazev: 'Hromadné vyhodnocení: náhled před potvrzením'
+  text: Při výběru přihlášek k vyhodnocení v jednom termínu jsou na desktopu i mobilu jen hromadné akce Vyhodnotit a Zamítnout. Vyhodnotit otevře náhled konkrétních přihlášek, které se potvrdí v pořadí přijetí podle volných lůžek, a těch, které se nevejdou. Stavy se změní až po potvrzení náhledu.
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-11-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4'
+    url: https://github.com/applifting-vsecourse/team-1/issues/872
+  - popis: 'odpovědi PM na otázky z #872'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891
+  - popis: 'upřesnění PM k obsazení lůžka během vyhodnocení'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677
+  us:
+  - label: '#872'
+    url: https://github.com/applifting-vsecourse/team-1/issues/872
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-142
+  - D-145
+  - D-157
+  - D-168
+  poznamka: 'PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.'
 - id: D-250
   nazev: 'Nákladové kategorie patří organizaci'
   text: 'Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.'

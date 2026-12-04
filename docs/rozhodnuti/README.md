@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**290 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**291 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -62,6 +62,7 @@ _Nic._
 | [D-243](#d-243) | Lhůta na zaplacení: počet dní, nebo pevné datum u termínu | 2026-11-28 | mění [D-099](#d-099) |
 | [D-245](#d-245) | Kopírování pokojů: přistýlky jen na volbu | 2026-11-28 | nahrazuje [D-179](#d-179)mění [D-115](#d-115), mění [D-139](#d-139) |
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | 2026-11-28 | mění [D-038](#d-038), mění [D-042](#d-042), mění [D-147](#d-147) |
+| [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | mění [D-142](#d-142), mění [D-145](#d-145), mění [D-157](#d-157), mění [D-168](#d-168) |
 | [D-252](#d-252) | Hláška po vratce z přehledu nevrácených přeplatků | 2026-11-29 | mění [D-149](#d-149) |
 | [D-255](#d-255) | Ubytování „Po nocích“: výběr termínu smí být za záložkami | 2026-11-29 | mění [D-197](#d-197) |
 | [D-266](#d-266) | Ponechaná částka při odhlášení jako příjem „Storno poplatky“ | 2026-12-01 | mění [D-051](#d-051), mění [D-113](#d-113), mění [D-119](#d-119), mění [D-234](#d-234), mění [D-088](#d-088) |
@@ -287,6 +288,7 @@ _Nic._
 | [D-261](#d-261) | Běžící akce od začátku posledního termínu zmizí z katalogu i ze své stránky | 2026-12-01 | `pm` | produkt |
 | [D-257](#d-257) | Organizátor smí výměnou zrušit i skončený nezaplacený termín | 2026-11-29 | `pm` | produkt |
 | [D-256](#d-256) | Včas podanou žádost o změnu termínu smí organizátor schválit do posledního dne termínu | 2026-11-29 | `pm` | produkt |
+| [D-249](#d-249) | Hromadné vyhodnocení: náhled před potvrzením | 2026-11-28 | `pm` | produkt |
 | [D-228](#d-228) | Organizátor přidá termín a obnoví zrušený v téže přihlášce | 2026-11-28 | `pm` | produkt |
 | [D-226](#d-226) | Organizátor zadá odhlášku i u náhradníka a u přihlášky K vyhodnocení | 2026-11-28 | `pm` | produkt |
 | [D-205](#d-205) | Katalog ukazuje jen akce s funkčním přihlašováním | 2026-11-26 | `pm` | produkt |
@@ -2039,7 +2041,7 @@ _Nic._
 - **Text:** Hromadný výběr, potvrzení, zařazení mezi náhradníky a zamítnutí platí vždy pro jeden termín. Hromadné potvrzení potvrdí v pořadí přijetí jen ty, kdo se vejdou do volných lůžek, ostatní nechá beze změny; nad kapacitu se potvrzuje jen jednotlivě (D-059). Zbytek organizátor zařadí mezi náhradníky druhou hromadnou akcí; jeden krok „potvrdit, kdo se vejde, zbytek mezi náhradníky“ je požadavek PO pro Sprint 4.
 - **Dotčené US:** [US-107](https://github.com/applifting-vsecourse/team-1/issues/200), [US-108](https://github.com/applifting-vsecourse/team-1/issues/201)
 - **Zdroj:** [status s PO 11. 11., §3](../../docs/zapisy/2026-11-11-status-s-po.md); [async status s PO 4. 11.: fronta a hromadné vyhodnocení](../../docs/zapisy/2026-11-04-async-status-s-po.md); [PR #287 (US-108)](https://github.com/applifting-vsecourse/team-1/pull/287)
-- **Změněno v:** [D-168](#d-168)
+- **Změněno v:** [D-249](#d-249), [D-168](#d-168)
 - **Poznámka:** Doporučení: schválit, ukázat dvoukrokovou variantu PO na stagingu a jednokrokovou akci založit jako ticket Sprintu 4.
 
 <a id="d-143"></a>
@@ -2073,6 +2075,7 @@ _Nic._
 - **Text:** Kanban přihlášek je možný, ale nesmí nahradit hromadné operace nad přihláškami (hromadné potvrzení, zařazení mezi náhradníky, zamítnutí).
 - **Dotčené US:** [US-107](https://github.com/applifting-vsecourse/team-1/issues/200)
 - **Zdroj:** [status s PO 28. 10.](../../docs/zapisy/2026-10-28-status-s-po.md)
+- **Změněno v:** [D-249](#d-249)
 - **Poznámka:** Doporučení: schválit s rozhodl: po.
 
 <a id="d-146"></a>
@@ -2211,6 +2214,7 @@ _Nic._
 - **Text:** Organizátor jednou akcí vyhodnotí vybrané přihlášky ve stavu K vyhodnocení v jednom termínu: v pořadí přijetí potvrdí ty, kdo se vejdou, ostatní zařadí mezi náhradníky. U lůžek rozdělených podle pohlaví se počítá volné lůžko ve skupině dané přihlášky. Akce nenahrazuje hromadné potvrzení ani hromadné zařazení mezi náhradníky (US-107, US-108).
 - **Dotčené US:** [US-140](https://github.com/applifting-vsecourse/team-1/issues/484)
 - **Zdroj:** [US-140, rozhodnutí PM 14. 11.](https://github.com/applifting-vsecourse/team-1/issues/484)
+- **Změněno v:** [D-249](#d-249)
 - **Poznámka:** Rozhodl PM za PO 14. 11.
 
 <a id="d-158"></a>
@@ -2344,7 +2348,7 @@ _Nic._
 - **Dotčené US:** [US-140](https://github.com/applifting-vsecourse/team-1/issues/484)
 - **Zdroj:** [issue #484 (US-140), sekce „Změna rozsahu 18. 11. 2026 (PM)“ a poznámka PM 19. 11. po review PR #591](https://github.com/applifting-vsecourse/team-1/issues/484)
 - **Mění:** [D-142](#d-142)
-- **Změněno v:** [D-292](#d-292)
+- **Změněno v:** [D-249](#d-249), [D-292](#d-292)
 - **Poznámka:** Mění větu D-142 „Zbytek organizátor zařadí mezi náhradníky druhou hromadnou akcí; jeden krok „potvrdit, kdo se vejde, zbytek mezi náhradníky“ je požadavek PO pro Sprint 4“: v jednom kroku se zbylé podle volby organizátora zařadí mezi náhradníky, nebo zamítnou. Zbytek D-142 (jeden termín, potvrzení v pořadí přijetí jen těch, kdo se vejdou, nad kapacitu jen jednotlivě podle D-059, dvoukroková varianta US-107/US-108 zůstává) platí. Procesní a stavový diagram ručního vyhodnocování už přechod K vyhodnocení → Zrušená zamítnutím obsahují, beze změny.
 
 <a id="d-169"></a>
@@ -3191,6 +3195,18 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026, PR #871](https://github.com/applifting-vsecourse/team-1/pull/871#issuecomment-7243349749)
 - **Mění:** [D-038](#d-038), [D-042](#d-042), [D-147](#d-147)
 - **Dokumentace:** `docs/FIGMA-REMAKE.md`: ceka, místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871)
+
+<a id="d-249"></a>
+
+### D-249 – Hromadné vyhodnocení: náhled před potvrzením
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** přihlašování na akce
+- **Datum:** 2026-11-28 · **Rozhodl:** `pm`
+- **Text:** Při výběru přihlášek k vyhodnocení v jednom termínu jsou na desktopu i mobilu jen hromadné akce Vyhodnotit a Zamítnout. Vyhodnotit otevře náhled konkrétních přihlášek, které se potvrdí v pořadí přijetí podle volných lůžek, a těch, které se nevejdou. Stavy se změní až po potvrzení náhledu.
+- **Dotčené US:** [#872](https://github.com/applifting-vsecourse/team-1/issues/872)
+- **Zdroj:** [rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4](https://github.com/applifting-vsecourse/team-1/issues/872); [odpovědi PM na otázky z #872](https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891); [upřesnění PM k obsazení lůžka během vyhodnocení](https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677)
+- **Mění:** [D-142](#d-142), [D-145](#d-145), [D-157](#d-157), [D-168](#d-168)
+- **Poznámka:** PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.
 
 <a id="d-250"></a>
 

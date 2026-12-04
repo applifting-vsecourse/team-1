@@ -1,13 +1,14 @@
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { forecastChange, plannedAmount } from "@/modules/economics/domain/cost-item"
 import { checkExpense, ExpenseInput } from "@/modules/economics/domain/expense"
+import { receiptChange, UploadedReceipt } from "@/modules/economics/domain/expense-receipt"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-type Input = Parameters<typeof checkExpense>[0]
+type Input = Parameters<typeof checkExpense>[0] & { removeReceipt?: boolean }
 
 @Injectable()
 export class ExpensesService {
@@ -22,14 +23,16 @@ export class ExpensesService {
     eventId: string,
     itemId: string | null,
     input: Input,
+    file?: UploadedReceipt,
   ): Promise<{ id: string; forecastChange: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const expense = this.checked(input, todayInPrague(new Date()))
+    const receipt = receiptChange(file, input.removeReceipt)
     if (itemId === null) {
-      const { id } = await this.expenses.createUnassigned(eventId, organizationId, expense)
+      const { id } = await this.expenses.createUnassigned(eventId, organizationId, expense, receipt)
       return { id, forecastChange: expense.amount }
     }
-    const created = await this.expenses.create(itemId, eventId, organizationId, expense)
+    const created = await this.expenses.create(itemId, eventId, organizationId, expense, receipt)
     if (!created) throw this.forbidden()
     if (created === "CLOSED") throw this.closed()
     return {
@@ -48,13 +51,23 @@ export class ExpensesService {
     costItemId: string | null,
     id: string,
     input: Input,
+    file?: UploadedReceipt,
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
-    const result = await this.expenses.update(key, this.checked(input))
+    const receipt = receiptChange(file, input.removeReceipt)
+    const result = await this.expenses.update(key, this.checked(input), receipt)
     if (result === "MISSING") throw this.forbidden()
     if (result === "CLOSED") throw this.closed()
     return { id }
+  }
+
+  async getReceipt(user: Identity, eventId: string, id: string) {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const expense = await this.expenses.findReceipt({ id, eventId, organizationId })
+    if (!expense) throw this.forbidden()
+    if (!expense.receipt) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    return expense.receipt
   }
 
   async delete(

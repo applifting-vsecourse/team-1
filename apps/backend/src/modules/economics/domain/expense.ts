@@ -13,6 +13,7 @@ export type Expense = {
   /** A calendar day, at midnight UTC. */
   date: Date
   description: string | null
+  receiptFileName?: string
 }
 
 /** What the organizer enters, for a new expense and for a change of one. */
