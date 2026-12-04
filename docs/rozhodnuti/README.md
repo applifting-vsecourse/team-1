@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**297 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**299 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -21,6 +21,7 @@ _Nic._
 | [D-248](#d-248) | Navigace A: sekce akce ve skupinách v sidebaru, na menších šířkách spodní panel | `docs/FIGMA-REMAKE.md` | místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871) |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/SLOVNIK.md` | Zmrazená cena: platí i po návratu dříve zrušeného termínu do přihlášky; u termínu zrušeného před vyhodnocením je to cena uložená od podání |
 | [D-258](#d-258) | Dříve zrušený termín se do přihlášky vrací za původní cenu | `docs/PROJEKT.md` | sekce 7: cena je u přihlášky v termínu uložená už od podání, nejen po vyhodnocení |
+| [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | `docs/emaily/TEXTY.md` | schválené texty CS/EN v PR #1025 |
 
 ## Změny dřívějších rozhodnutí
 
@@ -78,6 +79,12 @@ _Nic._
 | [D-296](#d-296) | „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění | 2026-12-03 | mění [D-171](#d-171) |
 
 ## Platná rozhodnutí podle oblasti
+
+### bezpečnost
+
+| ID | Rozhodnutí | Datum | Rozhodl | Typ |
+| --- | --- | --- | --- | --- |
+| [D-316](#d-316) | Dokumentaci API vidí pouze admin | 2026-12-03 | `pm` | technicke |
 
 ### design
 
@@ -139,6 +146,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | 2026-12-03 | `pm` | produkt |
 | [D-286](#d-286) | Nedoručené e-maily: 30 dní, upozornění samostatně | 2026-12-03 | `pm` | produkt |
 | [D-219](#d-219) | E-maily z hromadných akcí jdou přes frontu | 2026-11-28 | `pm` | produkt |
 | [D-195](#d-195) | Štítek potvrzeného termínu v e-mailech je „Potvrzeno / Confirmed“ | 2026-11-25 | `pm` | produkt |
@@ -2024,7 +2032,7 @@ _Nic._
 - **Zdroj:** [PR #337 (US-114)](https://github.com/applifting-vsecourse/team-1/pull/337)
 - **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (991a0edd), dvě zprávy: žádost čeká na schválení, žádost zamítnuta
 - **Dokumentace:** `docs/emaily/TEXTY.md`: ceka, texty obou zpráv CS/EN
-- **Poznámka:** Doporučení: schválit se stávajícím zněním; rámec ve Figmě dodá design.
+- **Poznámka:** Doporučení: schválit se stávajícím zněním; rámec ve Figmě dodá design. Znění e-mailů nahrazuje D-317.
 
 <a id="d-141"></a>
 
@@ -3085,9 +3093,9 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** logistika
 - **Datum:** 2026-11-28 · **Rozhodl:** `pm`
-- **Text:** Sloupce souhrnu pro kuchyni jsou jídla akce seřazená podle času; nová akce má snídani 8:00, oběd 12:00 a večeři 18:00. Bez nastavení je první jídlo termínu oběd prvního dne a poslední oběd posledního dne; když oběd chybí, bere se jídlo nejblíž 12:00. „Jídla a časy“ jsou druhý pohled záložky Stravování.
+- **Text:** Sloupce souhrnu pro kuchyni jsou jídla akce seřazená podle času; nová akce má snídani 8:00, oběd 12:00 a večeři 18:00. Bez nastavení je první jídlo termínu oběd prvního dne a poslední oběd posledního dne; když oběd chybí, bere se jídlo nejblíž 12:00. Při stejné vzdálenosti od 12:00 se vybere dřívější jídlo. Po odebrání jídla zvoleného jako první nebo poslední jídlo termínu se příslušná hranice vrátí na výchozí hodnotu. Při výslovně nastavených hranicích se počítají jen jídla v průniku s individuálním příjezdem a odjezdem účastníka. „Jídla a časy“ jsou druhý pohled záložky Stravování.
 - **Dotčené US:** [#805](https://github.com/applifting-vsecourse/team-1/issues/805)
-- **Zdroj:** [rozhodnutí PM 28. 11. 2026 k otázkám designu, #805](https://github.com/applifting-vsecourse/team-1/issues/805)
+- **Zdroj:** [rozhodnutí PM 28. 11. 2026 k otázkám designu, #805](https://github.com/applifting-vsecourse/team-1/issues/805); [upřesnění PM 4. 12. 2026, PR #1055](https://github.com/applifting-vsecourse/team-1/pull/1055#issuecomment-7416816618)
 - **Poznámka:** Doplňuje D-207.
 
 <a id="d-239"></a>
@@ -3388,6 +3396,7 @@ _Nic._
 - **Text:** Datum výdaje není omezené. Částka je v celých korunách vyšší než 0 a nejvýš 100 000 000 Kč („Zadejte částku nejvýše 100 000 000 Kč.“). Popis má nejvýš 200 znaků. Chyba při mazání položky s výdaji zůstává podle Figmy. U neplatného data platí stejné znění jako ve formuláři přihlášky („Zadejte datum ve formátu dd. mm. rrrr, např. 4. 5. 2011.“ / „Enter the date as DD/MM/YYYY, e.g. 04/05/2011.“).
 - **Dotčené US:** [#818](https://github.com/applifting-vsecourse/team-1/issues/818), [#819](https://github.com/applifting-vsecourse/team-1/issues/819)
 - **Zdroj:** [rozhodnutí PM 1. 12. 2026, #818](https://github.com/applifting-vsecourse/team-1/issues/818#issuecomment-7313299358)
+- **Poznámka:** D-285 ruší pravidlo o chybě při mazání položky s výdaji.
 
 <a id="d-266"></a>
 
@@ -3619,9 +3628,9 @@ _Nic._
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-03 · **Rozhodl:** `pm`
-- **Text:** Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít.
+- **Text:** Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít. Text dialogu je „Smažou se i její výdaje: 3 (celkem 90 000 Kč). Nejde to vrátit.“ s tlačítky „Zrušit“ a „Smazat i s výdaji“. Počet a součet v ukázce se nahradí skutečnými hodnotami.
 - **Dotčené US:** [#818](https://github.com/applifting-vsecourse/team-1/issues/818), [#1009](https://github.com/applifting-vsecourse/team-1/issues/1009)
-- **Zdroj:** [rozhodnutí PM 3. 12. 2026, #1009](https://github.com/applifting-vsecourse/team-1/issues/1009)
+- **Zdroj:** [rozhodnutí PM 3. 12. 2026, #1009](https://github.com/applifting-vsecourse/team-1/issues/1009); [potvrzení textu PM 4. 12. 2026, PR #1040](https://github.com/applifting-vsecourse/team-1/pull/1040#issuecomment-7416817359)
 - **Poznámka:** Mění kritérium „Položku s výdaji nejde smazat“ z
 
 <a id="d-286"></a>
@@ -3818,3 +3827,24 @@ _Nic._
 - **Dotčené US:** [#829](https://github.com/applifting-vsecourse/team-1/issues/829), [#827](https://github.com/applifting-vsecourse/team-1/issues/827)
 - **Zdroj:** [rozhodnutí PM, PR #1029](https://github.com/applifting-vsecourse/team-1/pull/1029)
 - **Poznámka:** Vědomá odchylka od Figmy. Netýká se „Zbývá zaplatit“ v pohledu přihlašovatele (docs/SLOVNIK.md).
+
+<a id="d-316"></a>
+
+### D-316 – Dokumentaci API vidí pouze admin
+
+- **Stav:** platné · **Typ:** technicke · **Oblast:** bezpečnost
+- **Datum:** 2026-12-03 · **Rozhodl:** `pm`
+- **Text:** Swagger na `/api/docs` i referenci přihlašování na `/api/auth/reference` lze zobrazit pouze po přihlášení účtem admin. Přihlášení účtem admin nahrazuje přepínač v proměnné prostředí.
+- **Dotčené US:** [#295](https://github.com/applifting-vsecourse/team-1/issues/295)
+- **Zdroj:** [rozhodnutí PM 3. 12. 2026, PR #1000](https://github.com/applifting-vsecourse/team-1/pull/1000#issuecomment-7387054868); [upřesnění PM 4. 12. 2026, PR #1000](https://github.com/applifting-vsecourse/team-1/pull/1000#issuecomment-7416817959)
+
+<a id="d-317"></a>
+
+### D-317 – Nové znění e-mailů o žádosti o změnu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** komunikace
+- **Datum:** 2026-12-03 · **Rozhodl:** `pm`
+- **Text:** České i anglické znění e-mailů o žádosti o změnu schválené v PR
+- **Dotčené US:** [#649](https://github.com/applifting-vsecourse/team-1/issues/649)
+- **Zdroj:** [schválení PM 3. 12. 2026, #649](https://github.com/applifting-vsecourse/team-1/issues/649#issuecomment-7387012345); [schválené znění, PR #1025](https://github.com/applifting-vsecourse/team-1/pull/1025)
+- **Dokumentace:** `docs/emaily/TEXTY.md`: ceka, schválené texty CS/EN v PR #1025
