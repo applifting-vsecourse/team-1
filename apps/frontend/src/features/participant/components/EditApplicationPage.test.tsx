@@ -179,6 +179,18 @@ describe("EditApplicationPage", () => {
     },
   )
 
+  it("rejects a date of birth in the future, as the server does (FE-5)", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const birthDate = await screen.findByLabelText("Date of birth *")
+    fireEvent.change(birthDate, { target: { value: "01/01/2999" } })
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a valid date of birth.")
+    expect(birthDate).toHaveFocus()
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it("keeps entered values on a failed save so the participant can retry", async () => {
     const user = userEvent.setup()
     put.mockReturnValue({ json: () => Promise.reject(new Error("failed")) })

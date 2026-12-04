@@ -224,12 +224,23 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(dialog).toBeHidden()
   })
 
-  test(`room copy preview fits and replaces rooms at ${width} px`, async ({ page }) => {
-    // Use separate target terms and leave the common source term untouched.
+  test(`room copy preview fits, scrolls and replaces rooms at ${width} px`, async ({ page }) => {
+    // Use separate targets and set the source to the same capacity before each copy.
     await openEventSection(page, "Accommodation", width, 480, {
       account: MOUNTAIN_ORGANIZER,
       name: /Zimní kurz 2027/,
     })
+    const editExtraBeds = async () => {
+      await page.getByRole("button", { name: "Room actions – A", exact: true }).click()
+      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      return page.getByRole("dialog", { name: "Extra beds in room A" })
+    }
+    await selectTerm(page, /Třetí týden/)
+    const sourceExtraBeds = await editExtraBeds()
+    await sourceExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" }).fill("2")
+    await sourceExtraBeds.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(sourceExtraBeds).toBeHidden()
+
     await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
     const launch = async () => {
       await page.getByRole("button", { name: "More actions" }).click()
@@ -251,11 +262,32 @@ for (const [index, width] of [360, 1280].entries()) {
     await page.getByRole("option", { name: /Třetí týden/ }).click()
     await expect(dialog.getByText("Copied source")).toBeVisible()
     await expectDialogToFit(dialog, width, 480)
+    if (width === 360) await expectScrollable(dialog)
     await expectActionOrder(back, dialog.getByRole("button", { name: "Add 2 rooms" }), direction)
+    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
+    await expect(extraBeds).not.toBeChecked()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 16")
+    await extraBeds.check()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 18 (extra beds: 2)")
     await dialog.getByRole("radio", { name: "Replace the existing rooms" }).click()
+    await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 10 (extra beds: 2)")
+    if (width === 360) {
+      await extraBeds.uncheck()
+      await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 8.")
+    }
     await dialog.getByRole("button", { name: "Replace rooms" }).click()
     await expect(dialog).toBeHidden()
     await expect(page.getByText("2 rooms copied", { exact: true })).toBeVisible()
+    const copiedExtraBeds = await editExtraBeds()
+    const removeExtraBeds = copiedExtraBeds.getByRole("button", { name: "Remove extra beds" })
+    if (width === 360) {
+      await expect(removeExtraBeds).toBeHidden()
+    } else {
+      await expect(removeExtraBeds).toBeVisible()
+      await expect(
+        copiedExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" }),
+      ).toHaveValue("2")
+    }
   })
 
   test(`room proposal dialogs can edit, discard and save at ${width} px`, async ({ page }) => {
@@ -346,8 +378,11 @@ for (const [index, width] of [360, 1280].entries()) {
     await openEventSection(page, "Transport", width, 800)
     await selectTerm(page, new RegExp(`${index + 1}\\. týden`))
     const menu = page.getByRole("button", { name: "Actions for transport Own transport" })
+    const add = page.getByRole("button", { name: "Add transport", exact: true })
+    // isVisible() does not wait: a retry must see the loaded list first.
+    await expect(add).toBeVisible()
     if (!(await menu.isVisible())) {
-      await page.getByRole("button", { name: "Add transport", exact: true }).click()
+      await add.click()
       const editor = page.getByRole("dialog", { name: "Add transport" })
       await editor.getByRole("radio", { name: "Own transport" }).click()
       await editor.getByRole("button", { name: "Add transport" }).click()
@@ -355,9 +390,13 @@ for (const [index, width] of [360, 1280].entries()) {
       await closeSavedToast(page, "Transport details saved.")
     }
 
+    const item = page.getByRole("menuitem", { name: "Delete", exact: true })
+    // The closed dialog restores focus late, which can dismiss a menu opened right after it.
     const open = async () => {
-      await menu.click()
-      await page.getByRole("menuitem", { name: "Delete", exact: true }).click()
+      await expect(async () => {
+        if (!(await item.isVisible())) await menu.click()
+        await item.click({ timeout: 2000 })
+      }).toPass()
     }
     await open()
     const dialog = page.getByRole("dialog", { name: "Delete transport option?" })

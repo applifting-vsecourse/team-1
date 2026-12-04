@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useMemo, useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { format } from "date-fns"
+import type { TFunction } from "i18next"
+import { Controller, useForm, useWatch, type FieldError, type Resolver } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { TermPrice } from "@/components/atoms/MoneyAmount"
@@ -26,10 +29,17 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { formatDateRange } from "@/lib/date"
-import { parseDateInput } from "@/lib/date-input"
-import { focusFirstInvalidField } from "@/lib/focus-first-invalid"
 import { formatCzk } from "@/lib/money"
-import { isValidPhone, MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
+import {
+  contactEmailSchema,
+  createParticipantSchema,
+  EARLIEST_BIRTH_DATE,
+  genderSchema,
+  latestBirthDate,
+  MAX_NAME_LENGTH,
+  phoneSchema,
+} from "@/lib/participant-schema"
+import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 import { termTitle } from "@/lib/term-label"
 
@@ -40,22 +50,29 @@ import {
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 
-/** Longest note about the individual accommodation (the server holds the same limit). */
-const MAX_ACCOMMODATION_NOTE_LENGTH = 2000
+const STATUSES = ["CONFIRMED", "WAITLISTED"] as const
+type Status = (typeof STATUSES)[number]
 
-type Status = "CONFIRMED" | "WAITLISTED"
-type Draft = {
-  firstName: string
-  lastName: string
-  pronouns: string
-  birthDate: string
-  gender: "" | "FEMALE" | "MALE"
-  individualAccommodation: boolean
-  accommodationRequest: string
-  email: string
-  phone: string
-  consent: boolean
-  statuses: Record<string, Status | undefined>
+const createManualApplicationSchema = (t: TFunction<["eventOverview", "common"]>) =>
+  createParticipantSchema({
+    firstNameRequired: t("manual.nameRequired"),
+    lastNameRequired: t("manual.nameRequired"),
+    birthDateInvalid: t("manual.invalidDate"),
+    accommodationRequestTooLong: t("manual.noteTooLong"),
+  }).safeExtend({
+    gender: genderSchema(t("manual.chooseGender")),
+    phone: phoneSchema(t("manual.invalidPhone")),
+    email: contactEmailSchema(t("manual.invalidEmail")),
+    consent: z.boolean().refine((isConsented) => isConsented, t("manual.consentRequired")),
+    statuses: z
+      .record(z.string(), z.enum(STATUSES).optional())
+      .refine((statuses) => Object.values(statuses).some(Boolean), t("manual.selectTerms")),
+  })
+
+type ManualApplicationValues = z.output<ReturnType<typeof createManualApplicationSchema>>
+/** What the organizer is still filling in: no gender is chosen yet. */
+type Draft = Omit<z.input<ReturnType<typeof createManualApplicationSchema>>, "gender"> & {
+  gender?: ManualApplicationValues["gender"]
 }
 
 const emptyDraft: Draft = {
@@ -63,7 +80,6 @@ const emptyDraft: Draft = {
   lastName: "",
   pronouns: "",
   birthDate: "",
-  gender: "",
   individualAccommodation: false,
   accommodationRequest: "",
   email: "",
@@ -104,29 +120,21 @@ export function ManualApplicationPage({
   const { t } = useTranslation(["eventOverview", "common"])
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
-  const [draft, setDraft] = useState<Draft>(emptyDraft)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const schema = useMemo(() => createManualApplicationSchema(t), [t])
+  const form = useForm<Draft, unknown, ManualApplicationValues>({
+    // The schema is the stricter twin of the draft: it also demands a gender.
+    resolver: zodResolver(schema) as Resolver<Draft, unknown, ManualApplicationValues>,
+    defaultValues: emptyDraft,
+  })
+  const { errors } = form.formState
+  const [firstName, lastName, gender, hasAccommodation, statuses] = useWatch({
+    control: form.control,
+    name: ["firstName", "lastName", "gender", "individualAccommodation", "statuses"],
+  })
   const [step, setStep] = useState<"FORM" | "CAPACITY" | "CREATED">("FORM")
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
   const [payload, setPayload] = useState<ManualApplicationInput | null>(null)
   const [created, setCreated] = useState<{ id: string; name: string } | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-  const [invalidSubmitCount, setInvalidSubmitCount] = useState(0)
-  // After a failed submission has rendered its errors, the first invalid control is in the DOM.
-  useEffect(() => {
-    const element = formRef.current
-    if (!element || invalidSubmitCount === 0 || focusFirstInvalidField(element)) return
-    const frame = requestAnimationFrame(() => {
-      if (!focusFirstInvalidField(element)) {
-        element.querySelector<HTMLElement>('[role="alert"]')?.focus()
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [invalidSubmitCount])
-  const update = (key: keyof Draft, value: Draft[keyof Draft]) => {
-    setDraft((current) => ({ ...current, [key]: value }))
-    setErrors((current) => ({ ...current, [key]: "" }))
-  }
   const mutation = useMutation({
     mutationFn: (input: ManualApplicationInput) => createManualApplication(eventId, input),
     onSuccess: (saved, input) => {
@@ -175,12 +183,12 @@ export function ManualApplicationPage({
   const capacityStatuses =
     step === "CAPACITY" && payload
       ? Object.fromEntries(payload.terms.map(({ termId, status }) => [termId, status]))
-      : draft.statuses
-  const capacityGender = step === "CAPACITY" && payload ? payload.gender : draft.gender
+      : statuses
+  const capacityGender = step === "CAPACITY" && payload ? payload.gender : gender
   const overCapacity = terms.filter((term) => {
     if (capacityStatuses[term.id] !== "CONFIRMED") return false
     const row = occupancy.data?.terms.find((item) => item.id === term.id)
-    if (!row || capacityGender === "") return false
+    if (!row || !capacityGender) return false
     return (row.byGender?.[capacityGender].free ?? row.free) < 1
   })
   const warnedTerms =
@@ -188,54 +196,27 @@ export function ManualApplicationPage({
       ? overCapacity
       : terms.filter((term) => capacityStatuses[term.id] === "CONFIRMED")
 
-  const submit = (formEvent: FormEvent) => {
-    formEvent.preventDefault()
-    if (mutation.isPending) return
-    const nextErrors: Record<string, string> = {}
-    if (!draft.firstName.trim() || !draft.lastName.trim()) {
-      if (!draft.firstName.trim()) nextErrors.firstName = t("manual.nameRequired")
-      if (!draft.lastName.trim()) nextErrors.lastName = t("manual.nameRequired")
-    }
-    const birthDate = parseDateInput(draft.birthDate)
-    if (!birthDate || birthDate < "1900-01-01" || birthDate > format(new Date(), "yyyy-MM-dd")) {
-      nextErrors.birthDate = t("manual.invalidDate")
-    }
-    if (draft.gender === "") nextErrors.gender = t("manual.chooseGender")
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) nextErrors.email = t("manual.invalidEmail")
-    const phone = normalizePhone(draft.phone)
-    if (!isValidPhone(phone)) nextErrors.phone = t("manual.invalidPhone")
-    if (
-      draft.individualAccommodation &&
-      draft.accommodationRequest.length > MAX_ACCOMMODATION_NOTE_LENGTH
-    ) {
-      nextErrors.accommodationRequest = t("manual.noteTooLong")
-    }
-    if (!draft.consent) nextErrors.consent = t("manual.consentRequired")
-    const selectedTerms = terms.flatMap((term) => {
-      const status = draft.statuses[term.id]
-      return status ? [{ termId: term.id, status }] : []
-    })
-    if (selectedTerms.length === 0) nextErrors.terms = t("manual.selectTerms")
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) setInvalidSubmitCount((count) => count + 1)
-    if (Object.keys(nextErrors).length > 0 || !birthDate || draft.gender === "") return
+  const submit = form.handleSubmit((values) => {
     const input: ManualApplicationInput = {
-      firstName: draft.firstName.trim(),
-      lastName: draft.lastName.trim(),
-      ...(draft.pronouns.trim() ? { pronouns: draft.pronouns.trim() } : {}),
-      birthDate,
-      gender: draft.gender,
-      email: draft.email.trim(),
-      phone,
+      firstName: values.firstName,
+      lastName: values.lastName,
+      ...(values.pronouns ? { pronouns: values.pronouns } : {}),
+      birthDate: values.birthDate,
+      gender: values.gender,
+      email: values.email,
+      phone: normalizePhone(values.phone),
       consent: true,
       // The note belongs to the request: without it none is sent.
-      ...(draft.individualAccommodation
+      ...(values.individualAccommodation
         ? {
             individualAccommodation: true,
-            accommodationRequest: draft.accommodationRequest.trim() || null,
+            accommodationRequest: values.accommodationRequest.trim() || null,
           }
         : {}),
-      terms: selectedTerms,
+      terms: terms.flatMap((term) => {
+        const status = values.statuses[term.id]
+        return status ? [{ termId: term.id, status }] : []
+      }),
     }
     setPayload(input)
     if (overCapacity.length > 0) {
@@ -244,16 +225,18 @@ export function ManualApplicationPage({
     } else {
       mutation.mutate(input)
     }
-  }
+  })
 
-  const fieldA11y = (name: string) => ({
+  // The record of statuses is one field; its error is the record's own, not one of a term.
+  const termsError = (errors.statuses as FieldError | undefined)?.message
+  const fieldA11y = (name: keyof Draft, errorId: string = name) => ({
     "aria-invalid": errors[name] ? true : undefined,
     "aria-describedby": errors[name]
-      ? `manual-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-error`
+      ? `manual-${errorId.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-error`
       : undefined,
   })
   const summaryTerms = terms.flatMap((term) => {
-    const status = draft.statuses[term.id]
+    const status = statuses[term.id]
     return status ? [{ term, status }] : []
   })
   const summaryTotal = summaryTerms.reduce(
@@ -358,15 +341,15 @@ export function ManualApplicationPage({
             size="lg"
             disabled={mutation.isPending}
             onClick={() => {
-              setDraft((current) => ({
-                ...current,
-                statuses: Object.fromEntries(
-                  Object.entries(current.statuses).map(([id, status]) => [
+              form.setValue(
+                "statuses",
+                Object.fromEntries(
+                  Object.entries(form.getValues("statuses")).map(([id, status]) => [
                     id,
                     warnedTerms.some((term) => term.id === id) ? "WAITLISTED" : status,
                   ]),
                 ),
-              }))
+              )
               setStep("FORM")
             }}
           >
@@ -378,8 +361,10 @@ export function ManualApplicationPage({
           <h2 className="text-2xl font-bold tracking-tight">{t("manual.title")}</h2>
           <p>{eventName}</p>
           <form
-            ref={formRef}
-            onSubmit={submit}
+            onSubmit={(formEvent) => {
+              if (mutation.isPending) formEvent.preventDefault()
+              else void submit(formEvent)
+            }}
             className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
             noValidate
           >
@@ -394,13 +379,13 @@ export function ManualApplicationPage({
                     <Label htmlFor="manual-first-name">{t("manual.firstName")}</Label>
                     <Input
                       id="manual-first-name"
-                      value={draft.firstName}
-                      onChange={(e) => update("firstName", e.target.value)}
+                      maxLength={MAX_NAME_LENGTH}
                       {...fieldA11y("firstName")}
+                      {...form.register("firstName")}
                     />
                     <FieldError
                       id="manual-first-name-error"
-                      message={errors.firstName}
+                      message={errors.firstName?.message}
                     />
                   </div>
                   <div
@@ -410,13 +395,13 @@ export function ManualApplicationPage({
                     <Label htmlFor="manual-last-name">{t("manual.lastName")}</Label>
                     <Input
                       id="manual-last-name"
-                      value={draft.lastName}
-                      onChange={(e) => update("lastName", e.target.value)}
+                      maxLength={MAX_NAME_LENGTH}
                       {...fieldA11y("lastName")}
+                      {...form.register("lastName")}
                     />
                     <FieldError
                       id="manual-last-name-error"
-                      message={errors.lastName}
+                      message={errors.lastName?.message}
                     />
                   </div>
                   <div
@@ -426,9 +411,8 @@ export function ManualApplicationPage({
                     <Label htmlFor="manual-pronouns">{t("participant.pronouns")}</Label>
                     <Input
                       id="manual-pronouns"
-                      value={draft.pronouns}
                       maxLength={MAX_PRONOUNS_LENGTH}
-                      onChange={(event) => update("pronouns", event.target.value)}
+                      {...form.register("pronouns")}
                     />
                   </div>
                   <div
@@ -436,17 +420,22 @@ export function ManualApplicationPage({
                     className="space-y-2"
                   >
                     <Label htmlFor="manual-birth-date">{t("manual.birthDate")}</Label>
-                    <DateField
-                      id="manual-birth-date"
-                      min="1900-01-01"
-                      max={format(new Date(), "yyyy-MM-dd")}
-                      value={draft.birthDate}
-                      onChange={(value) => update("birthDate", value)}
-                      {...fieldA11y("birthDate")}
+                    <Controller
+                      control={form.control}
+                      name="birthDate"
+                      render={({ field }) => (
+                        <DateField
+                          id="manual-birth-date"
+                          min={EARLIEST_BIRTH_DATE}
+                          max={latestBirthDate()}
+                          {...fieldA11y("birthDate")}
+                          {...field}
+                        />
+                      )}
                     />
                     <FieldError
                       id="manual-birth-date-error"
-                      message={errors.birthDate}
+                      message={errors.birthDate?.message}
                     />
                   </div>
                   <div
@@ -454,42 +443,56 @@ export function ManualApplicationPage({
                     className="space-y-2"
                   >
                     <Label htmlFor="manual-gender">{t("manual.gender")}</Label>
-                    <Select
-                      value={draft.gender}
-                      onValueChange={(value) => update("gender", value)}
-                    >
-                      <SelectTrigger
-                        id="manual-gender"
-                        className="w-full"
-                        {...fieldA11y("gender")}
-                      >
-                        <SelectValue placeholder={t("manual.chooseGender")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="FEMALE">{t("manual.genderFemale")}</SelectItem>
-                        <SelectItem value="MALE">{t("manual.genderMale")}</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={form.control}
+                      name="gender"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value ?? ""}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger
+                            id="manual-gender"
+                            ref={field.ref}
+                            className="w-full"
+                            onBlur={field.onBlur}
+                            {...fieldA11y("gender")}
+                          >
+                            <SelectValue placeholder={t("manual.chooseGender")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="FEMALE">{t("manual.genderFemale")}</SelectItem>
+                            <SelectItem value="MALE">{t("manual.genderMale")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                     <FieldError
                       id="manual-gender-error"
-                      message={errors.gender}
+                      message={errors.gender?.message}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
-                    <Checkbox
-                      id="manual-individual-accommodation"
-                      checked={draft.individualAccommodation}
-                      onCheckedChange={(checked) =>
-                        update("individualAccommodation", checked === true)
-                      }
+                    <Controller
+                      control={form.control}
+                      name="individualAccommodation"
+                      render={({ field }) => (
+                        <Checkbox
+                          id="manual-individual-accommodation"
+                          ref={field.ref}
+                          checked={field.value}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                          onBlur={field.onBlur}
+                        />
+                      )}
                     />
                     <Label htmlFor="manual-individual-accommodation">
                       {t("manual.individualAccommodation")}
                     </Label>
                   </div>
-                  {draft.individualAccommodation ? (
+                  {hasAccommodation ? (
                     <div
                       data-slot="form-item"
                       className="space-y-2"
@@ -500,13 +503,12 @@ export function ManualApplicationPage({
                       <Textarea
                         id="manual-accommodation-note"
                         className="min-h-32"
-                        value={draft.accommodationRequest}
-                        onChange={(e) => update("accommodationRequest", e.target.value)}
                         {...fieldA11y("accommodationRequest")}
+                        {...form.register("accommodationRequest")}
                       />
                       <FieldError
                         id="manual-accommodation-request-error"
-                        message={errors.accommodationRequest}
+                        message={errors.accommodationRequest?.message}
                       />
                     </div>
                   ) : null}
@@ -520,61 +522,72 @@ export function ManualApplicationPage({
                     id="manual-phone"
                     type="tel"
                     maxLength={MAX_PHONE_INPUT_LENGTH}
-                    value={draft.phone}
-                    onChange={(e) => update("phone", e.target.value)}
                     {...fieldA11y("phone")}
+                    {...form.register("phone")}
                   />
                   <FieldError
                     id="manual-phone-error"
-                    message={errors.phone}
+                    message={errors.phone?.message}
                   />
                 </div>
               </Card>
               <Card className="gap-4 p-4 md:p-6">
                 <h3 className="text-2xl font-bold tracking-tight">{t("manual.terms")}</h3>
                 <p className="text-muted-foreground">{t("manual.termsHint")}</p>
-                {terms.map((term, index) => (
-                  <div
-                    key={term.id}
-                    data-slot="form-item"
-                    className="space-y-2"
-                  >
-                    <Label htmlFor={`manual-term-${term.id}`}>
-                      {termTitle(term)} ·{" "}
-                      {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })} ·{" "}
-                      <TermPrice amountCzk={term.priceCzk} />
-                    </Label>
-                    <Select
-                      value={draft.statuses[term.id] ?? "UNSELECTED"}
-                      onValueChange={(value) => {
-                        setDraft((current) => ({
-                          ...current,
-                          statuses: {
-                            ...current.statuses,
-                            [term.id]: value === "UNSELECTED" ? undefined : (value as Status),
-                          },
-                        }))
-                        setErrors((current) => ({ ...current, terms: "" }))
-                      }}
-                    >
-                      <SelectTrigger
-                        id={`manual-term-${term.id}`}
-                        className="w-full"
-                        {...(index === 0 ? fieldA11y("terms") : {})}
-                      >
-                        <SelectValue placeholder={t("manual.chooseStatus")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="UNSELECTED">{t("manual.termNotSelected")}</SelectItem>
-                        <SelectItem value="CONFIRMED">{t("manual.statusConfirmed")}</SelectItem>
-                        <SelectItem value="WAITLISTED">{t("manual.statusWaitlisted")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ))}
+                <Controller
+                  control={form.control}
+                  name="statuses"
+                  render={({ field }) => (
+                    <>
+                      {terms.map((term, index) => (
+                        <div
+                          key={term.id}
+                          data-slot="form-item"
+                          className="space-y-2"
+                        >
+                          <Label htmlFor={`manual-term-${term.id}`}>
+                            {termTitle(term)} ·{" "}
+                            {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}{" "}
+                            · <TermPrice amountCzk={term.priceCzk} />
+                          </Label>
+                          <Select
+                            value={field.value[term.id] ?? "UNSELECTED"}
+                            onValueChange={(value) =>
+                              field.onChange({
+                                ...field.value,
+                                [term.id]: value === "UNSELECTED" ? undefined : (value as Status),
+                              })
+                            }
+                          >
+                            <SelectTrigger
+                              id={`manual-term-${term.id}`}
+                              className="w-full"
+                              {...(index === 0
+                                ? { ref: field.ref, ...fieldA11y("statuses", "terms") }
+                                : {})}
+                            >
+                              <SelectValue placeholder={t("manual.chooseStatus")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="UNSELECTED">
+                                {t("manual.termNotSelected")}
+                              </SelectItem>
+                              <SelectItem value="CONFIRMED">
+                                {t("manual.statusConfirmed")}
+                              </SelectItem>
+                              <SelectItem value="WAITLISTED">
+                                {t("manual.statusWaitlisted")}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                />
                 <FieldError
                   id="manual-terms-error"
-                  message={errors.terms}
+                  message={termsError}
                 />
               </Card>
               <Card className="gap-4 p-4 md:p-6">
@@ -587,13 +600,12 @@ export function ManualApplicationPage({
                   <Input
                     id="manual-email"
                     type="email"
-                    value={draft.email}
-                    onChange={(e) => update("email", e.target.value)}
                     {...fieldA11y("email")}
+                    {...form.register("email")}
                   />
                   <FieldError
                     id="manual-email-error"
-                    message={errors.email}
+                    message={errors.email?.message}
                   />
                 </div>
                 <div
@@ -601,17 +613,25 @@ export function ManualApplicationPage({
                   className="space-y-2"
                 >
                   <div className="flex items-center gap-3">
-                    <Checkbox
-                      id="manual-consent"
-                      checked={draft.consent}
-                      onCheckedChange={(checked) => update("consent", checked === true)}
-                      {...fieldA11y("consent")}
+                    <Controller
+                      control={form.control}
+                      name="consent"
+                      render={({ field }) => (
+                        <Checkbox
+                          id="manual-consent"
+                          ref={field.ref}
+                          checked={field.value}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                          onBlur={field.onBlur}
+                          {...fieldA11y("consent")}
+                        />
+                      )}
                     />
                     <Label htmlFor="manual-consent">{t("manual.consent")}</Label>
                   </div>
                   <FieldError
                     id="manual-consent-error"
-                    message={errors.consent}
+                    message={errors.consent?.message}
                   />
                 </div>
               </Card>
@@ -620,7 +640,7 @@ export function ManualApplicationPage({
               <h3 className="text-2xl font-bold tracking-tight">{t("manual.summary")}</h3>
               <p>
                 {[
-                  `${draft.firstName} ${draft.lastName}`.trim(),
+                  `${firstName} ${lastName}`.trim(),
                   t("manual.summaryTerms", { count: summaryTerms.length }),
                 ]
                   .filter(Boolean)
