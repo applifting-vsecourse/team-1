@@ -739,7 +739,8 @@
       "save": "Save changes",
       "saving": "Saving…",
       "startsOn": "Start date *",
-      "submitAdd": "Add term"
+      "submitAdd": "Add term",
+      "tooLong": "A term can last at most one year. Choose an earlier end date."
     },
     "listHelper": "Sorted by start date. Each term is evaluated separately.",
     "listTitle": "Terms, prices and occupancy",

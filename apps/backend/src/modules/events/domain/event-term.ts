@@ -37,6 +37,20 @@ export function isValidTermPeriod(startsOn: string, endsOn: string): boolean {
   return isDate(startsOn) && isDate(endsOn) && endsOn >= startsOn
 }
 
+/**
+ * D-297: a term lasts at most one calendar year — the end is at the latest the same day a year after
+ * the start (2027-07-01 → 2028-07-01); a start on 29 February may end on 28 February. Expects dates
+ * that passed `isValidTermPeriod`. The start itself is not limited.
+ */
+export function isWithinMaxTermLength(startsOn: string, endsOn: string): boolean {
+  const [year, month, day] = startsOn.split("-").map(Number)
+  const isLeap = (y: number): boolean => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
+  const lastDay = month === 2 && !isLeap(year + 1) ? 28 : day
+  const latest = (year + 1) * 10_000 + month * 100 + Math.min(day, lastDay)
+  // Compared as numbers: the year after 9999 has five digits and text comparison would fail.
+  return Number(endsOn.replace(/-/g, "")) <= latest
+}
+
 /** Chronological order: by start, then end, then id — never by name, which a term may not have. */
 export function sortTerms<T extends Pick<EventTerm, "id" | "startsOn" | "endsOn">>(
   terms: T[],
