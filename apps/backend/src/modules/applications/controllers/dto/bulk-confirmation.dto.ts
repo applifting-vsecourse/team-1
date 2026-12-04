@@ -16,7 +16,7 @@ export class BulkConfirmationRequestDto {
   applicationIds!: string[]
 }
 
-class BulkApplicationDto {
+export class BulkApplicationDto {
   @ApiProperty() applicationId!: string
   @ApiProperty() name!: string
 }

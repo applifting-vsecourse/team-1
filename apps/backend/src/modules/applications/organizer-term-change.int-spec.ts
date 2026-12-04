@@ -482,4 +482,78 @@ describe("organizer changes the terms of an application (integration)", () => {
     }
     expect((await add(target.id, open.id)).status).toBe(200)
   })
+
+  it.each([
+    { paidCzk: 2000, owed: null },
+    { paidCzk: 500, owed: ">CZK 1,500</" },
+    { paidCzk: 0, owed: ">CZK 2,000</" },
+  ])(
+    "asks only for the remaining debt when swapping back into a restored term paid $paidCzk CZK",
+    async ({ paidCzk, owed }) => {
+      const number = 20 + paidCzk / 100
+      const restored = await prisma.term.create({
+        data: { ...term(number, 2000, 3, "2027-08-01"), eventId, name: `Restored ${paidCzk}` },
+      })
+      const suffix = randomUUID()
+      const target = await prisma.application.create({
+        data: {
+          organizationId,
+          eventId,
+          accessToken: suffix,
+          firstName: "Cyril",
+          lastName: suffix,
+          birthDate: new Date("2010-01-03"),
+          gender: "MALE",
+          email: `organizer-swap-${suffix}@example.com`,
+          consentAt: new Date(),
+          terms: {
+            create: [
+              { organizationId, termId: firstId, status: "CONFIRMED", priceCzk: 1000 },
+              { organizationId, termId: restored.id, status: "CANCELLED", priceCzk: 2000 },
+            ],
+          },
+        },
+        include: { terms: true },
+      })
+      if (paidCzk > 0) {
+        await prisma.payment.create({
+          data: {
+            organizationId,
+            applicationTermId: target.terms.find((row) => row.termId === restored.id)!.id,
+            receiptId: randomUUID(),
+            amountCzk: paidCzk,
+            recordedById: organizerId,
+          },
+        })
+      }
+      const repository = new TermStatusRepository(
+        prisma,
+        new NotificationsRepository(prisma),
+        new PrismaEmailJobRepository(prisma),
+      )
+
+      const message = await repository.changeTermsByOrganizer(
+        organizationId,
+        target.id,
+        [restored.id],
+        organizerId,
+        false,
+        false,
+      )
+      if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
+      const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
+      const { prelude } = await prerender(createElement(ApplicationChange, props))
+      const html = (await new Response(prelude).text()).replace(/[\u00a0\u202f]/g, " ")
+
+      expect(html).toContain(`>Restored ${paidCzk}</`)
+      if (owed) {
+        expect(html).toContain(owed)
+        expect(html).toContain(`>${variableSymbol(target.number, number)}</`)
+      } else {
+        expect(props.payment).toBeNull()
+        expect(html).not.toContain(variableSymbol(target.number, number))
+        expect(html).not.toContain(">CZK 2,000</")
+      }
+    },
+  )
 })
