@@ -95,6 +95,17 @@ describe("ScenariosPage", () => {
     expect(count()).toHaveValue("120")
   })
 
+  it.each([
+    [80, true],
+    [0, false],
+  ])("warns about a break-even point above the capacity of %i", (capacity, isShown) => {
+    renderPage({ ...summerCamp, estimate: { ...summerCamp.estimate, capacity } })
+    expect(
+      screen.queryByText(`Break-even point: 84 is above the capacity of ${String(capacity)}.`) !==
+        null,
+    ).toBe(isShown)
+  })
+
   it("shows the empty state without any cost", async () => {
     const { onShowCosts } = renderPage({ ...summerCamp, itemCount: 0, categories: [] })
     expect(screen.queryByRole("slider")).not.toBeInTheDocument()

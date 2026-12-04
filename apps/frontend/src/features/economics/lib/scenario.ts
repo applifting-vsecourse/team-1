@@ -1,5 +1,5 @@
 import type { CostOverview } from "@/features/economics/api/costs"
-import { breakEvenCount, costsAt } from "@/features/economics/lib/break-even"
+import { breakEvenCount, costsAt, isOverCapacity } from "@/features/economics/lib/break-even"
 
 /** What the organizer tries out in „Co kdyby“; nothing of it is stored. */
 export type Scenario = { count: number; price: number }
@@ -24,6 +24,11 @@ export function evaluateScenario(overview: CostOverview, scenario: Scenario) {
   return {
     result,
     breakEven,
+    /** The capacity the break-even point does not fit in, else null. */
+    exceededCapacity:
+      breakEven !== null && isOverCapacity(breakEven, overview.estimate.capacity)
+        ? overview.estimate.capacity
+        : null,
     /** Reserve when 0 or more, otherwise how many are missing; null when it never pays. */
     margin: breakEven === null ? null : scenario.count - breakEven,
     expected,

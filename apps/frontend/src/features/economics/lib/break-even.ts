@@ -18,6 +18,10 @@ export const costsAt = (costs: Costs, count: number): number =>
     costs.total.forecast,
   )
 
+/** No rooms set up = no capacity to compare with. */
+export const isOverCapacity = (count: number, capacity: number): boolean =>
+  capacity > 0 && count > capacity
+
 /** The smallest count with count × price ≥ costs at that count; null when there is none. */
 export function breakEvenCount(costs: Costs, price: number): number | null {
   const items = perParticipant(costs)
