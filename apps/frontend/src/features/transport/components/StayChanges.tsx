@@ -52,7 +52,7 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
     <Link
       to={ROUTES.organizer.application}
       params={{ eventId, applicationId: change.applicationId }}
-      className="inline-flex min-h-11 min-w-0 items-center rounded-sm wrap-anywhere text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex min-h-control min-w-0 items-center rounded-sm wrap-anywhere text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {change.name}
     </Link>

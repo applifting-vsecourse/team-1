@@ -270,7 +270,7 @@ function EditForm({
           </p>
         )}
       </HeadingBand>
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-180 flex-col gap-6">
         {mutation.isError ? (
           <Alert variant="destructive">
             <TriangleAlert aria-hidden="true" />
@@ -360,7 +360,7 @@ function EditForm({
         {!mutation.isError || visibleFields.accommodationRequest ? (
           <Card className="gap-4 p-4">
             <h2 className="text-2xl font-bold tracking-tight">{t("edit.accommodationHeading")}</h2>
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="flex min-h-control items-center gap-3">
               <Controller
                 control={form.control}
                 name="individualAccommodation"

@@ -235,7 +235,7 @@ export function PaymentEditor({
               }
             }}
           >
-            <div className="flex min-h-11 items-center gap-2 p-2">
+            <div className="flex min-h-control items-center gap-2 p-2">
               <RadioGroupItem
                 value="payment"
                 id="payment-type-payment"
@@ -243,7 +243,7 @@ export function PaymentEditor({
               />
               <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
             </div>
-            <div className="flex min-h-11 items-center gap-2 p-2">
+            <div className="flex min-h-control items-center gap-2 p-2">
               <RadioGroupItem
                 value="refund"
                 id="payment-type-refund"
@@ -339,7 +339,7 @@ export function PaymentEditor({
               }}
             >
               {remaining > 0 ? (
-                <div className="flex min-h-11 items-center gap-2 p-2">
+                <div className="flex min-h-control items-center gap-2 p-2">
                   <RadioGroupItem
                     value="remaining"
                     id="payment-remaining"
@@ -350,7 +350,7 @@ export function PaymentEditor({
                   </Label>
                 </div>
               ) : null}
-              <div className="flex min-h-11 items-center gap-2 p-2">
+              <div className="flex min-h-control items-center gap-2 p-2">
                 <RadioGroupItem
                   value="custom"
                   id="payment-custom"
@@ -371,7 +371,7 @@ export function PaymentEditor({
                   value={amount}
                   disabled={mutation.isPending}
                   placeholder={t("payment.placeholder")}
-                  className="pr-14"
+                  className="pr-12"
                   aria-invalid={isInvalid && !isValid}
                   aria-describedby={
                     isInvalid && !isValid

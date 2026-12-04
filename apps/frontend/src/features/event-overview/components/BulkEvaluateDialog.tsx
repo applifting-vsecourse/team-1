@@ -216,7 +216,7 @@ function RestChoice({
         {(["WAITLIST", "REJECT"] as const).map((option) => (
           <Label
             key={option}
-            className="min-h-11 gap-3 text-base font-normal"
+            className="min-h-control gap-3 text-base font-normal"
             htmlFor={`bulk-evaluation-rest-${option}`}
           >
             <RadioGroupItem
