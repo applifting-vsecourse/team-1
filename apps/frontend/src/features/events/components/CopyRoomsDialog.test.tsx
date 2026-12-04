@@ -210,9 +210,9 @@ describe("copying rooms into a term", () => {
       { id: "a", name: "A", capacity: 4, extraBeds: 2, beds: 6, gender: "FEMALE" as const },
       { id: "b", name: "B", capacity: 6, extraBeds: 0, beds: 6, gender: "MALE" as const },
     ]
-    const ownWithExtras = [
-      { id: "o", name: "Own", capacity: 3, extraBeds: 2, beds: 5, gender: "MALE" as const },
-    ]
+    const ownRoomWithExtras = {
+      id: "o", name: "Own", capacity: 3, extraBeds: 2, beds: 5, gender: "MALE" as const,
+    }
 
     it("omits extra beds by default and includes them on request in an empty term", async () => {
       const { user } = renderDialog(termRooms("t1", []), withExtras)
@@ -233,7 +233,7 @@ describe("copying rooms into a term", () => {
     })
 
     it("includes the target's physical beds in individual rooms and updates the total on toggle", async () => {
-      const target = termRooms("t1", [{ ...ownWithExtras[0], individual: true }])
+      const target = termRooms("t1", [{ ...ownRoomWithExtras, individual: true }])
       const { user } = renderDialog(
         { ...target, capacity: { FEMALE: 0, MALE: 0, total: 0, individualBeds: 0 } },
         withExtras,
@@ -254,7 +254,7 @@ describe("copying rooms into a term", () => {
     })
 
     it("drops the target beds when replacing and updates the total on toggle", async () => {
-      const { user } = renderDialog(termRooms("t1", ownWithExtras), withExtras)
+      const { user } = renderDialog(termRooms("t1", [ownRoomWithExtras]), withExtras)
       await pickSource(user)
       await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
       expect(screen.getByText(/After the copy · Rooms: 2 · Beds: 10\./)).toBeInTheDocument()
