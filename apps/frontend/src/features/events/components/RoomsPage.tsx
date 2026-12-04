@@ -507,14 +507,20 @@ export function RoomsPage({
       <RoomProposal
         key={term.termId}
         term={term}
+        view={view}
         draft={proposal?.termId === term.termId ? proposal.draft : null}
-        onDraftChange={(draft) => setProposal(draft ? { termId: term.termId, draft } : null)}
+        onDraftChange={(draft) =>
+          setProposal((current) =>
+            current === proposal ? (draft ? { termId: term.termId, draft } : null) : current,
+          )
+        }
       >
         {({ action, notices, draftView }) => (
           <>
             <RoomWishesOverview
               eventId={term.eventId}
               termId={term.termId}
+              hasProposalAction={Boolean(action)}
             >
               {(wishesAction) => (
                 <Card className="gap-3 p-4 print:hidden">

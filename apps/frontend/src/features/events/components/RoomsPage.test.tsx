@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -189,18 +189,22 @@ function renderRooms(
   const root = createRootRoute({
     component: function TestRoomsPage() {
       const [selectedTerm, selectTerm] = useState(termId)
+      const [selectedView, selectView] = useState(view)
       return (
         <QueryClientProvider client={client}>
           <RoomsPage
             eventId="e1"
             termId={selectedTerm}
-            view={view}
+            view={selectedView}
             terms={terms}
             onSelectTerm={(next) => {
               onSelectTerm(next)
               selectTerm(next)
             }}
-            onSelectView={onSelectView}
+            onSelectView={(next) => {
+              onSelectView(next)
+              selectView(next)
+            }}
           />
         </QueryClientProvider>
       )
@@ -268,17 +272,17 @@ describe("accommodation by term", () => {
   it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
-    const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
+    const views = () => screen.getByRole("radiogroup", { name: "Accommodation view" })
     expect(
-      within(views)
+      within(views())
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
     ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
-    await user.click(within(views).getByRole("radio", { name: "Wishes" }))
+    await user.click(within(views()).getByRole("radio", { name: "Wishes" }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
-    await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
+    await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
-    await user.click(within(views).getByRole("radio", { name: "By night" }))
+    await user.click(within(views()).getByRole("radio", { name: "By night" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
@@ -338,6 +342,56 @@ describe("accommodation by term", () => {
     expect(screen.getByRole("combobox", { name: "Term" })).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
+
+  it.each(["term", "view", "standalone wishes"] as const)(
+    "drops the old response and prevents another proposal while switching %s",
+    async (destination) => {
+      const oldDraft = {
+        placements: [{ applicationTermId: "p1", roomId: "r1" }],
+        unplaced: [],
+        wishes: [],
+      }
+      const firstProposal = Promise.withResolvers<typeof oldDraft>()
+      post.mockImplementationOnce(() => ({ json: () => firstProposal.promise }))
+      const { user } = renderRooms("t1", "assignment", { withWish: true })
+      const launch = () => screen.getByRole("button", { name: "Propose distribution" })
+      await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+      await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+
+      const selectTerm = async (option: string) => {
+        await user.click(screen.getByRole("combobox", { name: "Term" }))
+        await user.click(screen.getByRole("option", { name: new RegExp(option) }))
+      }
+      if (destination === "term") {
+        await selectTerm("Week 2")
+        await screen.findByText("Shared rooms")
+      } else {
+        if (destination === "standalone wishes") {
+          await user.click(screen.getByRole("radio", { name: "Wishes" }))
+          expect(screen.queryByRole("button", { name: "Propose distribution" })).toBeNull()
+        }
+        await user.click(screen.getByRole("radio", { name: "Rooms" }))
+      }
+
+      await waitFor(() => expect(launch()).toBeDisabled())
+      await user.click(launch())
+      expect(post).toHaveBeenCalledTimes(1)
+      if (destination === "term") {
+        await selectTerm("Week 1")
+        await waitFor(() => expect(launch()).toBeDisabled())
+      }
+      await act(async () => {
+        firstProposal.resolve(oldDraft)
+        await firstProposal.promise
+      })
+      await waitFor(() => expect(launch()).toBeEnabled())
+      expect(screen.queryByRole("heading", { name: "Proposed distribution" })).toBeNull()
+
+      post.mockImplementationOnce(() => ({ json: () => Promise.resolve(oldDraft) }))
+      await user.click(launch())
+      expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+    },
+  )
 
   it("accepts wishes in a deep link with the chosen term", () => {
     expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({
