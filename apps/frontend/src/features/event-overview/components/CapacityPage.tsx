@@ -158,9 +158,10 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
   const { t } = useTranslation("eventOverview")
   // The room mode belongs to the term; the women / men columns are there when any term is gendered.
   const isGendered = terms.some((term) => term.byGender !== null)
+  // The figure columns shrink so the table fits next to the sidebar at 1024 px; the term keeps 10rem.
   const columns = isGendered
-    ? "lg:grid-cols-[minmax(0,1fr)_15rem_15rem_7.5rem_3.5rem]"
-    : "lg:grid-cols-[minmax(0,1fr)_15rem_7.5rem_7.5rem_3.5rem]"
+    ? "lg:grid-cols-[minmax(10rem,1fr)_minmax(0,15rem)_minmax(0,15rem)_minmax(0,7.5rem)_3.5rem]"
+    : "lg:grid-cols-[minmax(10rem,1fr)_minmax(0,15rem)_minmax(0,7.5rem)_minmax(0,7.5rem)_3.5rem]"
 
   return (
     <Card className="gap-4 p-6">
@@ -174,7 +175,7 @@ export function TermList({ eventId, terms }: { eventId: string; terms: TermOccup
       <div>
         <div
           className={cn(
-            "hidden h-10 items-center rounded-md bg-muted px-3 text-xs font-medium text-muted-foreground lg:grid",
+            "hidden h-10 items-center gap-x-4 rounded-md bg-muted px-3 text-xs font-medium text-muted-foreground lg:grid",
             columns,
           )}
         >
