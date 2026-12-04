@@ -168,10 +168,12 @@ describe("KitchenSummary", () => {
         .map((radio) => radio.textContent),
     ).toEqual(["Kitchen summary", "Edit meal preferences"])
     expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
-    expect(screen.getByRole("button", { name: "Portions by diet" })).toBeVisible()
+    // The overlapping counts are gone: the kitchen sees the combinations only (#804).
+    expect(screen.queryByRole("button", { name: "Portions by diet" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()
     expect(screen.getByRole("columnheader", { name: "Participant / diet" })).toBeInTheDocument()
-    expect(screen.getByRole("columnheader", { name: "Portions" })).toBeInTheDocument()
+    expect(screen.queryByRole("columnheader", { name: "Portions" })).not.toBeInTheDocument()
   })
 
   it("shows the counts and the allergies of the first term", async () => {
@@ -182,10 +184,6 @@ describe("KitchenSummary", () => {
     expect(screen.getAllByText("Participants: 10", { exact: true })[0]).toBeVisible()
     expect(screen.queryByText("Each participant is counted once.")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Back to event overview" })).not.toBeInTheDocument()
-    expectRow("Regular meal", "6")
-    expectRow("Vegetarian", "3")
-    expectRow("Gluten-free", "2")
-    expect(screen.getByText("Restrictions may overlap.")).toBeVisible()
     expectRow("Adam Dvořák", "Peanuts")
     expectRow("Jana Nováková", "Milk protein")
     expect(screen.getByRole("button", { name: "Special requests · 1" })).toBeVisible()
@@ -296,7 +294,7 @@ describe("KitchenSummary", () => {
   it("shows the item count in each section header and starts expanded", async () => {
     renderPage()
     await showByCategory()
-    for (const name of ["Portions by diet", "Allergies · 2", "Special requests · 1"]) {
+    for (const name of ["Allergies · 2", "Special requests · 1"]) {
       expect(await screen.findByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
   })
@@ -335,7 +333,6 @@ describe("KitchenSummary", () => {
     await showByCategory()
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    expectRow("Regular meal", "1")
     const table = screen.getByRole("table", { name: "Meal counts by day" })
     expect(within(table).getAllByRole("rowheader")).toHaveLength(1)
     expect(within(table).getByRole("rowheader")).toHaveAccessibleName("Mon 2 Aug")
@@ -354,7 +351,14 @@ describe("KitchenSummary", () => {
     expect(print).toHaveBeenCalledOnce()
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
-    expect(within(printArea).getByRole("table", { name: "Meal counts by day" })).toBeVisible()
+    // The screen table is hidden in print; the printed one (every day, all combinations) is aria-hidden.
+    expect(
+      within(printArea)
+        .getByRole("table", { name: "Meal counts by day" })
+        .closest("[data-slot=card]"),
+    ).toHaveClass("print:hidden")
+    expect(within(printArea).getByTestId("print-daily-meals")).toHaveClass("print:table")
+    expect(within(printArea).queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
     expect(
       within(printArea).getByText("Adam Dvořák · arrival Tue 13 Jul 10:30"),
     ).toBeInTheDocument()

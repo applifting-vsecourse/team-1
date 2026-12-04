@@ -165,7 +165,11 @@ function useCombinationName(options: KitchenTerm["options"]): NameOf {
       : optionIds
           .map((id, index) => {
             const name = names.get(id) ?? ""
-            return index === 0 ? name : name.charAt(0).toLocaleLowerCase() + name.slice(1)
+            // Keep abbreviations ("BLP") intact: only a capitalised word loses its capital.
+            const isWord = name.length > 1 && name[1] === name[1].toLocaleLowerCase()
+            return index === 0 || !isWord
+              ? name
+              : name.charAt(0).toLocaleLowerCase() + name.slice(1)
           })
           .join(" + ")
 }
@@ -174,6 +178,7 @@ function useCombinationName(options: KitchenTerm["options"]): NameOf {
 function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
   const { t } = useTranslation("meals")
   const [isOpen, setIsOpen] = useState(false)
+  const hasCombinations = day.combinations.length > 0
   const label = formatWeekdayDate(day.date)
 
   return (
@@ -193,6 +198,7 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
               type="button"
               variant="ghost"
               size="icon-lg"
+              disabled={!hasCombinations}
               aria-expanded={isOpen}
               aria-label={t(isOpen ? "kitchen.collapseDay" : "kitchen.expandDay", { day: label })}
               onClick={() => setIsOpen(!isOpen)}
@@ -231,14 +237,14 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
           const name = nameOf(combination.optionIds)
           return (
             <TableRow
-              key={name}
+              key={combination.optionIds.join()}
               role="row"
               className="bg-wash text-sm hover:bg-wash max-sm:hidden"
             >
               <th
                 scope="row"
                 role="rowheader"
-                className="py-3 pr-4 pl-[72px] text-left font-normal text-muted-foreground"
+                className="py-3 pr-4 pl-[72px] text-left font-normal wrap-anywhere whitespace-normal text-muted-foreground"
               >
                 {name}
               </th>
@@ -254,12 +260,12 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
             </TableRow>
           )
         })}
-      {isOpen && (
+      {isOpen && hasCombinations && (
         <TableRow
           role="row"
           className="block bg-wash hover:bg-wash sm:hidden"
         >
-          <TableCell className="block p-0">
+          <TableCell className="block p-0 whitespace-normal">
             {mealColumns.map((meal) => (
               <dl key={meal}>
                 <div className="flex gap-3 border-b px-4 py-2.5 text-sm font-semibold">
@@ -271,7 +277,7 @@ function DayRows({ day, nameOf }: { day: Day; nameOf: NameOf }) {
                     key={combination.optionIds.join()}
                     className="flex gap-3 border-b py-2 pr-4 pl-7 text-sm"
                   >
-                    <dt className="flex-1 text-muted-foreground">
+                    <dt className="flex-1 wrap-anywhere text-muted-foreground">
                       {nameOf(combination.optionIds)}
                     </dt>
                     <dd className="tabular-nums">{combination[meal]}</dd>
