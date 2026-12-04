@@ -71,6 +71,10 @@ import {
 } from "@/modules/applications/domain/waitlist"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
+import {
+  SubstitutesRepository,
+  SubstituteTermState,
+} from "@/modules/applications/repositories/substitutes.repository"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
@@ -84,6 +88,21 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 /** What a change of terms leaves behind: the e-mail and the confirmed beds it gave up (US-31). */
 export type TermsChange = ApplicationChange &
   ParticipantTermChangeResult & { freedBeds: FreedBed[] }
+
+/** Reads and writes on the transaction that has just freed a bed, still under its event lock. */
+export type FreedBedsTransaction = {
+  findTermState(termId: string): Promise<SubstituteTermState | null>
+  changeStatus(
+    command: StatusChangeCommand,
+    decide: (snapshot: StatusChangeSnapshot) => void,
+  ): Promise<StatusChangeResult | null>
+}
+
+/**
+ * Fills the confirmed beds a change gave up, in the transaction of that change (US-31): the bed is
+ * never visible as free to a submission waiting for the event lock (D-108).
+ */
+export type FillFreedBeds = (beds: FreedBed[], within: FreedBedsTransaction) => Promise<void>
 
 const recordInclude = {
   changedBy: { select: { name: true } },
@@ -138,7 +157,15 @@ export class TermStatusRepository {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsRepository,
     private readonly emailJobs: PrismaEmailJobRepository,
+    private readonly substitutes: SubstitutesRepository,
   ) {}
+
+  private freedBedsTransaction(tx: Prisma.TransactionClient): FreedBedsTransaction {
+    return {
+      findTermState: (termId) => this.substitutes.findTermStateById(termId, tx),
+      changeStatus: (command, decide) => this.changeStatus(command, decide, { tx }),
+    }
+  }
 
   /** The terms the owner can choose, and the current approval boundary (US-113). */
   participantChangeOptions(
@@ -276,13 +303,15 @@ export class TermStatusRepository {
     userId: string,
     applicationId: string,
     selectedIds: string[],
-    approvedRequest?: { id: string; reviewerId: string },
+    approvedRequest: { id: string; reviewerId: string } | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, userId },
       applicationId,
       selectedIds,
       approvedRequest,
+      fillFreedBeds,
     })
   }
 
@@ -383,12 +412,14 @@ export class TermStatusRepository {
     actorId: string,
     isOverCapacityConfirmed: boolean,
     addOnly: boolean,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds,
       organizer: { actorId, isOverCapacityConfirmed, addOnly },
+      fillFreedBeds,
     })
   }
 
@@ -402,13 +433,15 @@ export class TermStatusRepository {
     applicationId: string,
     withdrawnIds: string[],
     actorId: string,
-    beforeWrite?: () => Promise<void>,
+    beforeWrite: (() => Promise<void>) | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds: [],
       organizer: { actorId, isOverCapacityConfirmed: false, withdrawnIds, beforeWrite },
+      fillFreedBeds,
     })
   }
 
@@ -456,6 +489,7 @@ export class TermStatusRepository {
     selectedIds,
     approvedRequest,
     organizer,
+    fillFreedBeds,
   }: {
     where: Prisma.ApplicationWhereInput
     applicationId: string
@@ -469,6 +503,8 @@ export class TermStatusRepository {
       /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
       beforeWrite?: () => Promise<void>
     }
+    /** Required: a change that frees a bed hands it to the next substitute (D-108). */
+    fillFreedBeds: FillFreedBeds
   }): Promise<TermsChange | null | undefined> {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.application.findFirst({
@@ -811,12 +847,16 @@ export class TermStatusRepository {
           )
         }
       }
+      // A confirmed participant leaving a term frees a bed for the waitlist (US-31).
+      const freedBeds = removed
+        .filter((row) => row.status === "CONFIRMED")
+        .map((row) => ({ termId: row.termId, gender: application.gender }))
+      if (freedBeds.length > 0) {
+        await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
+      }
       return {
         addedTerms,
-        // A confirmed participant leaving a term frees a bed for the waitlist (US-31).
-        freedBeds: removed
-          .filter((row) => row.status === "CONFIRMED")
-          .map((row) => ({ termId: row.termId, gender: application.gender })),
+        freedBeds,
         email: application.email,
         locale,
         eventName: application.event.name,
@@ -999,13 +1039,17 @@ export class TermStatusRepository {
    * "Souběh"), reads what the decision needs and hands it to `decide`, which
    * throws to reject; so the capacity check and the write cannot race a
    * submission for the last bed. Returns null when the application or its term
-   * is not there.
+   * is not there. `fillFreedBeds` fills the bed a confirmed application gives up in
+   * the same transaction (US-31, D-108); `tx` joins the transaction that freed it.
    */
   async changeStatus(
     command: StatusChangeCommand,
     decide: (snapshot: StatusChangeSnapshot) => void,
+    options: { fillFreedBeds?: FillFreedBeds; tx?: Prisma.TransactionClient } = {},
   ): Promise<StatusChangeResult | null> {
-    return this.prisma.$transaction(async (tx) => {
+    const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
+      options.tx ? work(options.tx) : this.prisma.$transaction(work)
+    return run(async (tx) => {
       const application = await tx.application.findFirst({
         where: { id: command.applicationId, organizationId: command.organizationId },
         include: {
@@ -1170,6 +1214,13 @@ export class TermStatusRepository {
             },
           ),
         ])
+      }
+      // A confirmed participant giving up the bed (cancelled, put on the waitlist) frees it.
+      if (options.fillFreedBeds && current.status === "CONFIRMED") {
+        await options.fillFreedBeds(
+          [{ termId: command.termId, gender: application.gender }],
+          this.freedBedsTransaction(tx),
+        )
       }
       return result
     })
