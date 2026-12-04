@@ -13,10 +13,10 @@ import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   CANCELLATION_TERMS_MAX_LENGTH,
-  eventKeys,
   eventQueryOptions,
   setCancellationTerms,
   type OrganizerEvent,
@@ -206,7 +206,7 @@ function CancellationTermsPreview({ text, onEdit }: { text: string; onEdit: () =
   const { t } = useTranslation("events")
 
   return (
-    <div className="flex max-w-196 flex-col gap-6">
+    <div className="flex max-w-form flex-col gap-6">
       <SectionHeader title={t("cancellationTerms.previewTitle")} />
       <CancellationText text={text} />
       <Button

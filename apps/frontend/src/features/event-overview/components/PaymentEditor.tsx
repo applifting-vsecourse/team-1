@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -34,6 +35,7 @@ import {
   type PaymentApplication,
   type PaymentTerm,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
@@ -165,8 +167,8 @@ export function PaymentEditor({
           : recordPayment(application.id, requestId, receipt),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["eventOverview"] }),
-        client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
       onRecorded?.(type, term?.termId)
       onClose()
@@ -233,7 +235,7 @@ export function PaymentEditor({
               }
             }}
           >
-            <div className="flex min-h-11 items-center gap-2 p-2">
+            <div className="flex min-h-control items-center gap-2 p-2">
               <RadioGroupItem
                 value="payment"
                 id="payment-type-payment"
@@ -241,7 +243,7 @@ export function PaymentEditor({
               />
               <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
             </div>
-            <div className="flex min-h-11 items-center gap-2 p-2">
+            <div className="flex min-h-control items-center gap-2 p-2">
               <RadioGroupItem
                 value="refund"
                 id="payment-type-refund"
@@ -337,7 +339,7 @@ export function PaymentEditor({
               }}
             >
               {remaining > 0 ? (
-                <div className="flex min-h-11 items-center gap-2 p-2">
+                <div className="flex min-h-control items-center gap-2 p-2">
                   <RadioGroupItem
                     value="remaining"
                     id="payment-remaining"
@@ -348,7 +350,7 @@ export function PaymentEditor({
                   </Label>
                 </div>
               ) : null}
-              <div className="flex min-h-11 items-center gap-2 p-2">
+              <div className="flex min-h-control items-center gap-2 p-2">
                 <RadioGroupItem
                   value="custom"
                   id="payment-custom"
@@ -369,7 +371,7 @@ export function PaymentEditor({
                   value={amount}
                   disabled={mutation.isPending}
                   placeholder={t("payment.placeholder")}
-                  className="pr-14"
+                  className="pr-12"
                   aria-invalid={isInvalid && !isValid}
                   aria-describedby={
                     isInvalid && !isValid

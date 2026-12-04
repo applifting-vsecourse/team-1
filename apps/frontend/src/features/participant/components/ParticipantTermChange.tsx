@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -39,6 +40,7 @@ import {
   participantChangeRequestsQueryOptions,
   submitChangeRequest,
 } from "@/features/participant/api/changeRequests"
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
 import type { ChangeMode } from "@/features/participant/components/change-impact"
 import { impactWarning, termImpact } from "@/features/participant/components/change-impact"
 
@@ -168,8 +170,10 @@ export function ParticipantTermChange({
               : "change.toast.changed",
         ),
       )
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
-      await client.invalidateQueries({ queryKey: ["participant", "change-request-notifications"] })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
+      await client.invalidateQueries({
+        queryKey: participantApplicationKeys.changeRequestNotifications(),
+      })
     },
   })
 

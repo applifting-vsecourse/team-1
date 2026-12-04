@@ -88,7 +88,7 @@ export function CategoryNameForm({
                   autoComplete="off"
                   maxLength={200}
                   placeholder={placeholder}
-                  className="h-11 py-0"
+                  className="h-control py-0"
                 />
               </FormControl>
               <FormMessage />
@@ -100,7 +100,7 @@ export function CategoryNameForm({
           variant={isInRow ? "ghost" : "default"}
           size={isInRow ? "default" : "lg"}
           // Beside the field, under its label.
-          className={cn("font-semibold", isInRow ? "h-9 px-3" : "mt-7 text-base")}
+          className={cn("font-semibold", isInRow ? "h-9 px-3" : "mt-6 text-base")}
           isPending={isPending}
         >
           {submitLabel}

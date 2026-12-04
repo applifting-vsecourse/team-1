@@ -40,7 +40,7 @@ export function CopyStrategy({
           />
           <Label
             htmlFor={`${id}-${option}`}
-            className="min-h-11 flex-1 text-base font-normal"
+            className="min-h-control flex-1 text-base font-normal"
           >
             {option === "ADD" ? add : replace}
           </Label>

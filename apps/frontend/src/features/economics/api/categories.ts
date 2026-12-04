@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 const categoriesPath = (eventId: string) => `organizer/events/${eventId}/cost-categories`
 
@@ -19,6 +20,10 @@ export const deleteCostCategory = async (eventId: string, categoryId: string) =>
 /** Categories belong to the organization, so the lists and overviews of every event may differ. */
 export const refreshCostCategories = (client: QueryClient) =>
   client.invalidateQueries({
-    predicate: ({ queryKey: [scope, , part] }) =>
-      scope === "events" && (part === "cost-categories" || part === "cost-items"),
+    queryKey: eventKeys.all(),
+    // The part after the event id, see `costKeys`.
+    predicate: ({ queryKey }) => {
+      const part = queryKey[eventKeys.all().length + 1]
+      return part === "cost-categories" || part === "cost-items"
+    },
   })

@@ -33,6 +33,7 @@ import { isIsoDate } from "@/lib/date-input"
 import type { EventTerm } from "@/features/events/api/terms"
 import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
+import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
 
 const createSchema = (t: TFunction<"events">) =>
   z
@@ -56,6 +57,17 @@ const createSchema = (t: TFunction<"events">) =>
       {
         path: ["endsOn"],
         message: t("terms.form.endBeforeStart"),
+      },
+    )
+    .refine(
+      (values) =>
+        !isIsoDate(values.startsOn) ||
+        !isIsoDate(values.endsOn) ||
+        values.endsOn < values.startsOn ||
+        isWithinMaxTermLength(values.startsOn, values.endsOn),
+      {
+        path: ["endsOn"],
+        message: t("terms.form.tooLong"),
       },
     )
 
@@ -183,7 +195,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -201,7 +213,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -224,9 +236,9 @@ export function TermFormDialog({
                         />
                       </FormControl>
                       {form.formState.errors.priceCzk ? (
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       ) : (
-                        <FormDescription className="text-xs leading-[18px] font-medium">
+                        <FormDescription className="text-xs leading-4.5 font-medium">
                           {t("terms.form.priceHelper")}
                         </FormDescription>
                       )}

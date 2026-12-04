@@ -120,7 +120,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-control items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -318,30 +318,6 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               view === "edit" && "lg:grid-cols-1",
             )}
           >
-            <KitchenSection title={t("kitchen.countsTitle")}>
-              <KitchenTable
-                head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
-                isLastRight
-              >
-                {[
-                  { id: "regular", name: t("kitchen.regular"), count: term.regular },
-                  ...term.options,
-                ].map((option) => (
-                  <TableRow
-                    key={option.id}
-                    className="md:h-[84px]"
-                  >
-                    <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
-                      {option.name}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
-                      {option.count}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </KitchenTable>
-              <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
-            </KitchenSection>
             {view === "edit" ? (
               <>
                 <OrganizerMealRoster

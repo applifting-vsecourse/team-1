@@ -89,13 +89,24 @@ export class CostItemsService {
     if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
   }
 
-  async delete(user: Identity, eventId: string, id: string): Promise<void> {
+  async delete(
+    user: Identity,
+    eventId: string,
+    id: string,
+    confirmed: { expenseCount: number; expenseTotal: number },
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.items.delete(id, eventId, organizationId)
+    const result = await this.items.delete(id, eventId, organizationId, {
+      count: confirmed.expenseCount,
+      total: confirmed.expenseTotal,
+    })
     if (result === "MISSING") throw this.forbidden()
     if (result === "CLOSED") throw this.closed()
-    if (result === "HAS_EXPENSES")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
+    if (typeof result === "object")
+      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
+        count: String(result.count),
+        total: String(result.total),
+      })
   }
 
   /** The rules a new and a changed item share. */

@@ -26,10 +26,12 @@ import {
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   changeTerms,
   termChangeOptionsQueryOptions,
@@ -119,8 +121,8 @@ export function OrganizerTermChange({
       } else {
         notify.success(t("termChange.done.title"), t("termChange.done.description"))
       }
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
     onError: async (error) => {
       if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
@@ -179,7 +181,7 @@ export function OrganizerTermChange({
           className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
           closeButtonDisabled={mutation.isPending}
         >
-          <DialogHeader className="min-h-11 justify-center">
+          <DialogHeader className="min-h-control justify-center">
             <DialogTitle>{actionLabel}</DialogTitle>
           </DialogHeader>
           <DialogDescription className="flex flex-col gap-1">
@@ -323,7 +325,7 @@ export function OrganizerTermChange({
           </DialogFooter>
         </DialogContent>
       ) : (
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]">
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-190">
           <div className="flex [scrollbar-width:thin] flex-col gap-6 overflow-y-auto p-6">
             {isFullStep && next && added ? (
               <>

@@ -277,7 +277,7 @@ function ProgramTimeline({
                   data-program-preview
                   data-status="active"
                   style={drag.previewStyle()}
-                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-11 flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
+                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
                 >
                   <span className="truncate font-medium">{drag.preview.name}</span>
                   <span className="text-xs">{timeRange(drag.preview)}</span>
@@ -397,7 +397,7 @@ function CalendarBlock({
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block relative col-start-1 my-px min-h-11 min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
+        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
         onAction ? "bg-wash" : "bg-accent",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+
 export const changeRequestSchema = z.object({
   id: z.string(),
   applicationId: z.string(),
@@ -29,7 +31,7 @@ export type ChangeRequest = z.infer<typeof changeRequestSchema>
 
 export const participantChangeRequestsQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", applicationId, "change-requests"],
+    queryKey: participantApplicationKeys.changeRequests(applicationId),
     queryFn: async () =>
       z
         .array(changeRequestSchema)

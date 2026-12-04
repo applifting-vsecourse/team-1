@@ -17,6 +17,7 @@ function EventCostsPage() {
   const event = useQuery(eventQueryOptions(eventId))
   return (
     <CostsPage
+      key={eventId}
       eventId={eventId}
       organizationName={event.data?.organizationName}
       onShowResult={() =>

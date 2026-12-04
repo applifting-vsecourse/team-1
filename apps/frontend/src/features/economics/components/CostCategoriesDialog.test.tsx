@@ -29,6 +29,8 @@ const overview = {
     {
       id: "venue",
       name: "Venue",
+      plan: 1000,
+      paid: 0,
       forecast: 1000,
       items: [
         {

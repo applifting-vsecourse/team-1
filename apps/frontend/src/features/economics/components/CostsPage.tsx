@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CircleX } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -8,9 +8,11 @@ import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
+import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 import { notify } from "@/lib/notify"
 
@@ -32,6 +34,8 @@ import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
 import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
+
+const ALL_CATEGORIES = "all"
 
 type OpenDialog =
   | { kind: "add" }
@@ -61,6 +65,7 @@ const openers = (dialog: OpenDialog): string[] => {
 }
 
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
+// Figma (Design system v2): #825 Náklady · filtr podle kategorie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-153140 (360 px: node-id=27782-155840)
 // Figma (Design system v2): #820 nabídka v mobilní liště · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28021-33367
 export function CostsPage({
   eventId,
@@ -79,6 +84,8 @@ export function CostsPage({
     setIsManagingCategories(true)
   }
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
+  const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
+  const filterTrigger = useRef<HTMLButtonElement>(null)
   const client = useQueryClient()
   const closing = useMutation({
     mutationFn: ({ item, isClosed }: { item: ListedCostItem; isClosed: boolean }) =>
@@ -98,6 +105,18 @@ export function CostsPage({
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
   const overview = query.data
+  const selectedCategory = overview?.categories.find((category) => category.id === categoryId)
+  // Reset when the selected category no longer has items or expenses.
+  if (overview && categoryId !== ALL_CATEGORIES && !selectedCategory) {
+    setCategoryId(ALL_CATEGORIES)
+  }
+  const selectedTotal = selectedCategory
+    ? {
+        plan: selectedCategory.plan,
+        paid: selectedCategory.paid,
+        forecast: selectedCategory.forecast,
+      }
+    : undefined
   const isEmpty = overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0
   const hasFailed = !overview && query.isError
   const open = () => {
@@ -265,23 +284,69 @@ export function CostsPage({
                 {t("add")}
               </Button>
             }
-            // The section and the component each have their inset (24 px; vertically 64 / 32 + 24).
-            className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
+            // The section and the component each have their inset (24 px; vertically 64 + 24 on desktop).
+            className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"
           />
         </>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-3">
+            <Select
+              value={selectedCategory?.id ?? ALL_CATEGORIES}
+              onValueChange={setCategoryId}
+            >
+              <ToolbarSelectTrigger
+                ref={filterTrigger}
+                label={t("categoryFilter.label")}
+                isAll={!selectedCategory}
+              />
+              <SelectContent>
+                <SelectItem value={ALL_CATEGORIES}>
+                  {t("toolbarSelect.all", { ns: "common" })}
+                </SelectItem>
+                {overview.categories.map((category) => (
+                  <SelectItem
+                    key={category.id}
+                    value={category.id}
+                  >
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedCategory ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-9 font-semibold"
+                onClick={() => {
+                  setCategoryId(ALL_CATEGORIES)
+                  filterTrigger.current?.focus()
+                }}
+              >
+                {t("categoryFilter.clear")}
+              </Button>
+            ) : null}
+            {categoriesButton}
+          </div>
+          {selectedCategory ? null : (
             <p className="text-sm text-muted-foreground">
               {t("itemCount", { total: overview.itemCount })}
             </p>
-            {categoriesButton}
-          </div>
+          )}
           <CostList
-            overview={overview}
+            categories={selectedCategory ? [selectedCategory] : overview.categories}
+            unassignedExpenses={
+              !selectedCategory || selectedCategory.id === overview.unassignedExpenses.categoryId
+                ? overview.unassignedExpenses
+                : undefined
+            }
+            total={selectedTotal ?? overview.total}
+            isFiltered={Boolean(selectedCategory)}
             openIds={openIds}
             onOpenChange={setItemOpen}
             actions={{
+              eventId,
               onRecord: (item) => {
                 setDialog({ kind: "record", item })
               },

@@ -112,6 +112,27 @@
   --radius-xl: 20px;
 }
 
+/* Sizes that repeat across screens or follow an asset (DESIGN.md, Layout, Spacing and Forms). */
+@theme {
+  /* max-w-form: the column of forms and settings. */
+  --container-form: 784px;
+  /* max-w-reading: the application form in PublicLayout and the reading width of AreaLayout. */
+  --container-reading: 800px;
+  /* @min-pagination: seven 40 px pagination buttons with 8 px gaps fit, so every page number shows. */
+  --container-pagination: 328px;
+  /* h-control, min-h-control, size-control: a control and its touch target (Input, Select, Button lg). */
+  --spacing-control: 44px;
+  /* h-band(-mobile): the height of assets/headers/band.svg and band-mobile.svg;
+     pb-band-clearance(-mobile): the space that keeps the heading above the band. */
+  --spacing-band: 70px;
+  --spacing-band-mobile: 30px;
+  --spacing-band-clearance: 80px;
+  --spacing-band-clearance-mobile: 44px;
+  /* pr-dialog-close: keeps a title in a dialog without padding clear of its close button
+     (right-6 + size-11 in components/ui/dialog.tsx, plus a 4 px gap). */
+  --spacing-dialog-close: 72px;
+}
+
 /*
  * Values come from the Figma design system (DS / Semantic Light and Dark,
  * DS / Metrics, effect styles shadows/*); each comment names the source.
@@ -354,12 +375,18 @@
   }
 }
 
-/* A page with a block marked `data-print-area` (the kitchen summary, US-64, the accommodation
-   overview, US-36) prints only that block, on A4 with 15 mm margins. */
+/* Print only the report marked with `data-print-area`, on A4 with 15 mm margins. */
 @media print {
   @page {
     size: A4;
     margin: 15mm;
+  }
+  @page checklist {
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      color: #666;
+      font-size: 9pt;
+    }
   }
   /* White paper even with "print backgrounds" on (#861). `.dark` sits on <html>, so these win in
      the dark theme too, where the text has to turn dark with the surfaces. */
@@ -372,6 +399,7 @@
     --card: #fff;
     --card-foreground: #031a1e;
     --muted-foreground: #50686d;
+    --logo-symbol: #007f72;
   }
   /* Everything outside the block is removed from the layout (`display: none`), not just hidden:
      hidden content still takes its height and pushed the block onto blank pages. The block's
@@ -664,17 +692,6 @@ body:has([data-price-bar]) {
     }
     40% {
       opacity: 0.45;
-    }
-  }
-  .selection-count-dot {
-    animation: selection-arrival 440ms ease-out;
-  }
-  @keyframes selection-arrival {
-    from {
-      transform: translateX(-0.5rem) scale(0.6);
-    }
-    to {
-      transform: translateX(0) scale(1);
     }
   }
 }
