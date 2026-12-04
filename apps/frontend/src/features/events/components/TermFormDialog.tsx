@@ -201,7 +201,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -219,7 +219,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -242,9 +242,9 @@ export function TermFormDialog({
                         />
                       </FormControl>
                       {form.formState.errors.priceCzk ? (
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       ) : (
-                        <FormDescription className="text-xs leading-[18px] font-medium">
+                        <FormDescription className="text-xs leading-4.5 font-medium">
                           {t("terms.form.priceHelper")}
                         </FormDescription>
                       )}
