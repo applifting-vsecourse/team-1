@@ -25,7 +25,9 @@ import {
 } from "@/components/ui/select"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   changeTermStatus,
   type TermStatus,
@@ -58,8 +60,8 @@ export function TermStatusChange({
     mutationFn: () =>
       changeTermStatus(applicationId, term.termId, to, isOverCapacity && isOverCapacityConfirmed),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
       onClose()
     },
     onError: (error) => {

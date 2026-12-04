@@ -2,6 +2,14 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { organizerKeys, participantKeys } from "@/lib/queryKeys"
+
+export const healthKeys = {
+  own: (applicationId: string) =>
+    [...participantKeys.application(applicationId), "health"] as const,
+  organizer: (applicationId: string) =>
+    [...organizerKeys.application(applicationId), "health"] as const,
+}
 
 export const healthSchema = z.object({
   applicationId: z.string(),
@@ -27,7 +35,7 @@ const ownPath = (applicationId: string) =>
 /** `GET /api/participant/applications/:id/health` — the participant's own restriction (US-68). */
 export const ownHealthQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", applicationId, "health"],
+    queryKey: healthKeys.own(applicationId),
     queryFn: async (): Promise<Health> =>
       healthSchema.parse(await api.get(ownPath(applicationId)).json()),
   })
@@ -56,7 +64,7 @@ export async function requestHealthChange(
 /** `GET /api/organizer/applications/:id/health` — organizers of the organization only. */
 export const organizerHealthQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["organizer", "applications", applicationId, "health"],
+    queryKey: healthKeys.organizer(applicationId),
     queryFn: async (): Promise<Health> =>
       healthSchema.parse(
         await api.get(`organizer/applications/${encodeURIComponent(applicationId)}/health`).json(),
