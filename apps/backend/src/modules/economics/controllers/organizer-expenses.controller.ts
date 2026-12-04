@@ -3,6 +3,8 @@ import {
   ExpenseIdResponseDto,
   ExpenseRequestDto,
 } from "@/modules/economics/controllers/dto/expense.dto"
+import { ExpenseUploadInterceptor } from "@/modules/economics/controllers/expense-upload.interceptor"
+import { UploadedReceipt } from "@/modules/economics/domain/expense-receipt"
 import { ExpensesService } from "@/modules/economics/services/expenses.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -15,6 +17,8 @@ import {
   Param,
   Post,
   Put,
+  UploadedFile,
+  UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -34,6 +38,7 @@ export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 
   @Post("cost-items/:itemId/expenses")
+  @UseInterceptors(ExpenseUploadInterceptor)
   @ApiOperation({ summary: "Record an expense of a cost item (US-818)" })
   @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -42,11 +47,13 @@ export class OrganizerExpensesController {
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
     @Body() body: ExpenseRequestDto,
+    @UploadedFile() file?: UploadedReceipt,
   ): Promise<CreatedExpenseResponseDto> {
-    return this.expenses.create(user, eventId, itemId, body)
+    return this.expenses.create(user, eventId, itemId, body, file)
   }
 
   @Put("cost-items/:itemId/expenses/:expenseId")
+  @UseInterceptors(ExpenseUploadInterceptor)
   @ApiOperation({ summary: "Change a recorded expense (US-819)" })
   @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -56,8 +63,9 @@ export class OrganizerExpensesController {
     @Param("itemId") itemId: string,
     @Param("expenseId") expenseId: string,
     @Body() body: ExpenseRequestDto,
+    @UploadedFile() file?: UploadedReceipt,
   ): Promise<ExpenseIdResponseDto> {
-    return this.expenses.update(user, eventId, itemId, expenseId, body)
+    return this.expenses.update(user, eventId, itemId, expenseId, body, file)
   }
 
   @Delete("cost-items/:itemId/expenses/:expenseId")
@@ -74,6 +82,7 @@ export class OrganizerExpensesController {
   }
 
   @Post("expenses")
+  @UseInterceptors(ExpenseUploadInterceptor)
   @ApiOperation({ summary: "Record an expense without a cost item (US-820)" })
   @ApiResponse({ status: 201, type: CreatedExpenseResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -81,11 +90,13 @@ export class OrganizerExpensesController {
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Body() body: ExpenseRequestDto,
+    @UploadedFile() file?: UploadedReceipt,
   ): Promise<CreatedExpenseResponseDto> {
-    return this.expenses.create(user, eventId, null, body)
+    return this.expenses.create(user, eventId, null, body, file)
   }
 
   @Put("expenses/:expenseId")
+  @UseInterceptors(ExpenseUploadInterceptor)
   @ApiOperation({ summary: "Change an expense without a cost item (US-820)" })
   @ApiResponse({ status: 200, type: ExpenseIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_EXPENSE })
@@ -94,8 +105,9 @@ export class OrganizerExpensesController {
     @Param("eventId") eventId: string,
     @Param("expenseId") expenseId: string,
     @Body() body: ExpenseRequestDto,
+    @UploadedFile() file?: UploadedReceipt,
   ): Promise<ExpenseIdResponseDto> {
-    return this.expenses.update(user, eventId, null, expenseId, body)
+    return this.expenses.update(user, eventId, null, expenseId, body, file)
   }
 
   @Delete("expenses/:expenseId")
