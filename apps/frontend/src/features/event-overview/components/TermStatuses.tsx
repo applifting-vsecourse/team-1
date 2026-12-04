@@ -8,7 +8,6 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
@@ -24,7 +23,7 @@ const NEGATIVE = "transition-colors hover:bg-destructive/75"
 // Figma (Design system v2): #869 Stav v termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26710 (360 px: 28030-27277)
 // Figma (Design system): #244 Stav v termínech · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-67758 (mobile: 19799-67905)
 // Figma (Design system): #364 Detail přihlášky · pořadí u termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=22642-89925 (360 px: 22642-90090)
-// Empty: 19799-67980 / 19799-68116. Existing withdrawal, term change and audit history remain available.
+// Empty: 19799-67980 / 19799-68116. Existing withdrawal and term change remain available.
 const statusTone = {
   CONFIRMED: "positive",
   WAITLISTED: "waitlist",
@@ -198,19 +197,6 @@ export function TermStatuses({
                     ) : null}
                   </div>
                 ) : null}
-                {term.history
-                  .filter((entry) => entry.kind === "CREATED_BY_ORGANIZER")
-                  .map((entry) => (
-                    <p
-                      key={entry.id}
-                      className="text-sm text-muted-foreground"
-                    >
-                      {t("manual.historyEntry", {
-                        date: formatDateTime(entry.changedAt),
-                        name: entry.changedByName,
-                      })}
-                    </p>
-                  ))}
               </li>
             )
           })}

@@ -17,7 +17,11 @@ export const EDITABLE_FIELDS = [
 ] as const
 
 const historyEntrySchema = z.discriminatedUnion("kind", [
-  z.object({ ...base, kind: z.literal("APPLICATION_CREATED") }),
+  z.object({
+    ...base,
+    kind: z.literal("APPLICATION_CREATED"),
+    createdByOrganizer: z.boolean().optional(),
+  }),
   z.object({
     ...base,
     kind: z.literal("STATUS_CHANGE"),
