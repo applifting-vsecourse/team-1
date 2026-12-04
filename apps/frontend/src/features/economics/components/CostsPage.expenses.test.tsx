@@ -42,6 +42,7 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
         ],
       },
     ],
+    categorySummaries: [],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     total: amounts,
     result: {
@@ -514,6 +515,7 @@ describe("CostsPage · unassigned expenses", () => {
       ...overview(),
       itemCount: 0,
       categories: [],
+      categorySummaries: [],
       unassignedExpenses: { categoryId: "other", paid, expenses },
       total: { plan: 0, paid, forecast: paid },
     }

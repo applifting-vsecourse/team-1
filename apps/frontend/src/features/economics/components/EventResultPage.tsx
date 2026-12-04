@@ -57,7 +57,7 @@ export function EventResultPage({
       {query.data ? (
         <>
           <EventResultSummary result={query.data.result} />
-          <CostCategoriesChart categories={query.data.categorySummaries ?? []} />
+          <CostCategoriesChart categories={query.data.categorySummaries} />
           {query.data.itemCount === 0 && !query.data.hasUnassignedExpenses ? (
             <EmptyState
               title={t("result.emptyTitle")}

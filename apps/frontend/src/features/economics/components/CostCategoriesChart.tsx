@@ -5,7 +5,7 @@ import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
 
-type Categories = NonNullable<CostOverview["categorySummaries"]>
+type Categories = CostOverview["categorySummaries"]
 
 // Figma (Design system v2): Náklady podle kategorií · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-145862
 export function CostCategoriesChart({ categories }: { categories: Categories }) {

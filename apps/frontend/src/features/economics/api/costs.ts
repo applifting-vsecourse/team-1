@@ -51,16 +51,14 @@ const overviewSchema = z.object({
     expenses: z.array(expenseSchema),
   }),
   /** Categories with costs, unassigned expenses included in Other (D-229). */
-  categorySummaries: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        forecast: z.number().int(),
-        paid: z.number().int(),
-      }),
-    )
-    .optional(),
+  categorySummaries: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      forecast: z.number().int(),
+      paid: z.number().int(),
+    }),
+  ),
   result: z.object({
     collected: z.number().int(),
     costs: z.number().int(),
