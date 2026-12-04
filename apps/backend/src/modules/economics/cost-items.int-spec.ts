@@ -312,14 +312,16 @@ describe("planned cost items (integration)", () => {
     await add("Pronájem areálu", category.VENUE, 45_000)
     const bus = await add("Autobus", category.TRANSPORT, 12_000)
 
-    const response = await change("DELETE", `${items()}/${bus}`, olga)
+    const response = await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, olga)
 
     expect(response.status).toBe(204)
     const result = await overview()
     expect(result.itemCount).toBe(1)
     expect(result.categories.map((group) => group.name)).toEqual(["Prostory"])
     expect(result.total).toEqual({ plan: 45_000, paid: 0, forecast: 45_000 })
-    expect((await change("DELETE", `${items()}/${bus}`, olga)).status).toBe(403)
+    expect(
+      (await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, olga)).status,
+    ).toBe(403)
   })
 
   it("answers 403 for an unknown item and for an item of another event", async () => {
@@ -330,7 +332,7 @@ describe("planned cost items (integration)", () => {
     for (const path of [`${items()}/unknown-item`, `${items(second.id)}/${bus}`]) {
       for (const response of [
         await change("PUT", path, olga, body),
-        await change("DELETE", path, olga),
+        await change("DELETE", `${path}?expenseCount=0&expenseTotal=0`, olga),
       ]) {
         expect(response.status).toBe(403)
         expect(await response.json()).toEqual({
@@ -355,12 +357,17 @@ describe("planned cost items (integration)", () => {
       [undefined, 401],
     ] as const) {
       expect((await change("PUT", `${items()}/${bus}`, cookie, body)).status).toBe(status)
-      expect((await change("DELETE", `${items()}/${bus}`, cookie)).status).toBe(status)
+      expect(
+        (await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, cookie)).status,
+      ).toBe(status)
     }
     // A foreign item under the organizer's own event is refused too.
     const own = { ...body, categoryId: foreignCategory, calculation: "FIXED" }
     expect((await change("PUT", `${items(foreign.id)}/${bus}`, ondrej, own)).status).toBe(403)
-    expect((await change("DELETE", `${items(foreign.id)}/${bus}`, ondrej)).status).toBe(403)
+    expect(
+      (await change("DELETE", `${items(foreign.id)}/${bus}?expenseCount=0&expenseTotal=0`, ondrej))
+        .status,
+    ).toBe(403)
     expect(await prisma.costItem.findMany()).toMatchObject([{ id: bus, name: "Autobus" }])
   })
 
