@@ -282,6 +282,66 @@ describe("cost categories dialog (US-823)", () => {
     expect(dialog.getByLabelText("Category name: Insurance")).toHaveFocus()
   })
 
+  it("leaves a row opened again alone when its earlier save ends", async () => {
+    let answer: (response: Response) => void = () => undefined
+    const { reads } = renderPage({
+      change: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    })
+    const { user, dialog } = await openCategories()
+
+    await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
+    await user.type(dialog.getByLabelText("Category name: Food"), "s{Enter}")
+    await user.keyboard("{Escape}")
+    await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
+    await user.type(dialog.getByLabelText("Category name: Food"), " draft")
+    reads.length = 0
+    answer(json({ id: "food" }))
+
+    await waitFor(() => expect(reads).toContain("cost-categories"))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(dialog.getByLabelText("Category name: Food")).toHaveValue("Food draft")
+  })
+
+  it("keeps a typed rename over the cancelled removal of another category", async () => {
+    renderPage()
+    const { user, dialog } = await openCategories()
+
+    await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
+    await user.type(dialog.getByLabelText("Category name: Food"), " draft")
+    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Remove category?" }))
+    await user.click(confirm.getByRole("button", { name: "Cancel" }))
+
+    const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
+    expect(back.getByLabelText("Category name: Food")).toHaveValue("Food draft")
+  })
+
+  it("shows how an add ended while a removal was being confirmed", async () => {
+    let answer: (response: Response) => void = () => undefined
+    renderPage({
+      change: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    })
+    const { user, dialog } = await openCategories()
+
+    await user.type(dialog.getByLabelText("New category"), "Food{Enter}")
+    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Remove category?" }))
+    answer(json({ code: "COST_CATEGORY_NAME_TAKEN" }, 409))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await user.click(confirm.getByRole("button", { name: "Cancel" }))
+
+    const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
+    const field = back.getByLabelText("New category")
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"))
+    expect(field).toHaveValue("Food")
+  })
+
   it("asks to confirm a category whose item is gone since the list loaded", async () => {
     let calls = 0
     renderPage({

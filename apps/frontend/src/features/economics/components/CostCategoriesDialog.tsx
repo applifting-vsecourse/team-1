@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { Activity, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CircleX, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -57,14 +57,14 @@ export function CostCategoriesDialog({
   const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
   const [removing, setRemoving] = useState<CostCategory>()
   const [refusal, setRefusal] = useState<string>()
-  // Kept here, because the removal confirmation unmounts the form.
-  const [newName, setNewName] = useState("")
   // The renamed row, and the control that gets the focus when its row or this dialog comes back.
   const [row, setRow] = useState<{
     editingId?: string
+    /** Tells one opening of a row from a later one of the same category. */
+    opening?: number
     focus?: { id: string; action: "edit" | "remove" }
   }>({})
-  const { editingId, focus } = row
+  const { editingId, opening, focus } = row
   // Counts what the organizer does, so a late answer does not act over a newer action.
   const lastAction = useRef(0)
 
@@ -78,13 +78,17 @@ export function CostCategoriesDialog({
       await refreshCostCategories(client)
     }
   }
-  // A save that ends after another row was opened leaves that row alone.
-  const stopEditing = (id: string) => {
-    setRow((current) => (current.editingId === id ? { focus: { id, action: "edit" } } : current))
+  // A save that ends after a row was opened again, this or another, leaves that opening alone.
+  const stopEditing = (ended: number | undefined) => {
+    setRow((current) =>
+      current.editingId && current.opening === ended
+        ? { focus: { id: current.editingId, action: "edit" } }
+        : current,
+    )
   }
   const remove = async ({ id, usedBy }: CostCategory) => {
     const action = ++lastAction.current
-    setRow({ focus: { id, action: "remove" } })
+    setRow((current) => ({ ...current, focus: { id, action: "remove" } }))
     setRefusal(undefined)
     let category = query.data?.find((candidate) => candidate.id === id)
     if (usedBy) {
@@ -101,164 +105,162 @@ export function CostCategoriesDialog({
     setRemoving(category)
   }
 
-  if (removing) {
-    return (
-      <DeleteCostCategoryDialog
-        eventId={eventId}
-        category={removing}
-        onClose={(reason) => {
-          setRefusal(reason)
-          setRemoving(undefined)
-        }}
-      />
-    )
-  }
-
   return (
-    <Dialog
-      open
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
-      }}
-    >
-      <DialogContent
-        aria-describedby={undefined}
-        className="gap-4 sm:max-w-120"
-        onCloseAutoFocus={onCloseAutoFocus}
-        onEscapeKeyDown={(event) => {
-          // Escape leaves the renamed row first.
-          if (!editingId) return
-          event.preventDefault()
-          stopEditing(editingId)
-        }}
-      >
-        <DialogTitle className="text-xl/7">{t("categories.title")}</DialogTitle>
-        {refusal ? (
-          <Alert
-            key={refusal}
-            ref={showInView}
-            variant="destructive"
+    <>
+      {removing ? (
+        <DeleteCostCategoryDialog
+          eventId={eventId}
+          category={removing}
+          onClose={(reason) => {
+            setRefusal(reason)
+            setRemoving(undefined)
+          }}
+        />
+      ) : null}
+      {/* Hidden, not unmounted, under the confirmation: drafts and a pending save stay. */}
+      <Activity mode={removing ? "hidden" : "visible"}>
+        <Dialog
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) onClose()
+          }}
+        >
+          <DialogContent
+            aria-describedby={undefined}
+            className="gap-4 sm:max-w-120"
+            onCloseAutoFocus={onCloseAutoFocus}
+            onEscapeKeyDown={(event) => {
+              // Escape leaves the renamed row first.
+              if (!editingId) return
+              event.preventDefault()
+              stopEditing(opening)
+            }}
           >
-            <CircleX aria-hidden />
-            <AlertTitle className="font-normal">{refusal}</AlertTitle>
-          </Alert>
-        ) : null}
-        {query.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Alert variant="destructive">
-              <CircleX aria-hidden />
-              <AlertTitle>{t("categories.loadFailed")}</AlertTitle>
-            </Alert>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                void query.refetch()
-              }}
-            >
-              {t("common:state.retry")}
-            </Button>
-          </div>
-        ) : null}
-        {query.data ? (
-          <>
-            <ul className="flex flex-col gap-1">
-              {query.data.map((category) => (
-                <li key={category.id}>
-                  {category.id === editingId ? (
-                    <CategoryNameForm
-                      isInRow
-                      label={t("categories.editLabel", { name: category.name })}
-                      submitLabel={t("categories.save")}
-                      initialName={category.name}
-                      onSubmit={async (name) => {
-                        if (name !== category.name) {
-                          await save(renameCostCategory(eventId, category.id, name))
-                        }
-                        stopEditing(category.id)
-                      }}
-                    />
-                  ) : (
-                    <div className="flex min-h-9 items-center gap-2">
-                      <span className="min-w-0 flex-1 text-sm wrap-anywhere">{category.name}</span>
-                      {category.defaultKey === "OTHER" ? null : (
-                        <div className="flex">
-                          <Button
-                            ref={
-                              focus?.id === category.id && focus.action === "edit"
-                                ? takeFocus
-                                : undefined
+            <DialogTitle className="text-xl/7">{t("categories.title")}</DialogTitle>
+            {refusal ? (
+              <Alert
+                key={refusal}
+                ref={showInView}
+                variant="destructive"
+              >
+                <CircleX aria-hidden />
+                <AlertTitle className="font-normal">{refusal}</AlertTitle>
+              </Alert>
+            ) : null}
+            {query.isError ? (
+              <div className="flex flex-col items-start gap-3">
+                <Alert variant="destructive">
+                  <CircleX aria-hidden />
+                  <AlertTitle>{t("categories.loadFailed")}</AlertTitle>
+                </Alert>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    void query.refetch()
+                  }}
+                >
+                  {t("common:state.retry")}
+                </Button>
+              </div>
+            ) : null}
+            {query.data ? (
+              <>
+                <ul className="flex flex-col gap-1">
+                  {query.data.map((category) => (
+                    <li key={category.id}>
+                      {category.id === editingId ? (
+                        <CategoryNameForm
+                          isInRow
+                          label={t("categories.editLabel", { name: category.name })}
+                          submitLabel={t("categories.save")}
+                          initialName={category.name}
+                          onSubmit={async (name) => {
+                            if (name !== category.name) {
+                              await save(renameCostCategory(eventId, category.id, name))
                             }
-                            variant="ghost"
-                            size="icon"
-                            className={rowAction}
-                            aria-label={t("categories.edit", { name: category.name })}
-                            title={t("categories.edit", { name: category.name })}
-                            onClick={() => {
-                              lastAction.current++
-                              setRefusal(undefined)
-                              setRow({ editingId: category.id })
-                            }}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            ref={
-                              focus?.id === category.id && focus.action === "remove"
-                                ? takeFocus
-                                : undefined
-                            }
-                            variant="ghost"
-                            size="icon"
-                            className={rowAction}
-                            aria-label={t("categories.remove", { name: category.name })}
-                            title={t("categories.remove", { name: category.name })}
-                            onClick={() => {
-                              void remove(category)
-                            }}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
+                            stopEditing(opening)
+                          }}
+                        />
+                      ) : (
+                        <div className="flex min-h-9 items-center gap-2">
+                          <span className="min-w-0 flex-1 text-sm wrap-anywhere">
+                            {category.name}
+                          </span>
+                          {category.defaultKey === "OTHER" ? null : (
+                            <div className="flex">
+                              <Button
+                                ref={
+                                  focus?.id === category.id && focus.action === "edit"
+                                    ? takeFocus
+                                    : undefined
+                                }
+                                variant="ghost"
+                                size="icon"
+                                className={rowAction}
+                                aria-label={t("categories.edit", { name: category.name })}
+                                title={t("categories.edit", { name: category.name })}
+                                onClick={() => {
+                                  setRefusal(undefined)
+                                  setRow({ editingId: category.id, opening: ++lastAction.current })
+                                }}
+                              >
+                                <Pencil aria-hidden />
+                              </Button>
+                              <Button
+                                ref={
+                                  focus?.id === category.id && focus.action === "remove"
+                                    ? takeFocus
+                                    : undefined
+                                }
+                                variant="ghost"
+                                size="icon"
+                                className={rowAction}
+                                aria-label={t("categories.remove", { name: category.name })}
+                                title={t("categories.remove", { name: category.name })}
+                                onClick={() => {
+                                  void remove(category)
+                                }}
+                              >
+                                <Trash2 aria-hidden />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <CategoryNameForm
-              label={t("categories.newLabel")}
-              placeholder={t("categories.newPlaceholder")}
-              submitLabel={t("categories.add")}
-              initialName={newName}
-              onNameChange={setNewName}
-              onSubmit={async (name) => {
-                await save(createCostCategory(eventId, name))
-                setNewName("")
-              }}
-            />
-          </>
-        ) : query.isError ? null : (
-          <ListSkeleton label={t("loading")} />
-        )}
-        {organizationName ? (
-          <p className="text-xs font-medium text-muted-foreground">
-            {/* A name such as „z. s.“ brings the full stop of the sentence with it. */}
-            {t("categories.scope", { organization: organizationName.replace(/\.$/, "") })}
-          </p>
-        ) : null}
-        <DialogFooter className="sm:*:flex-none">
-          <DialogClose asChild>
-            <Button
-              variant="outline"
-              size="lg"
-              className="text-base font-semibold"
-            >
-              {t("common:close")}
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+                    </li>
+                  ))}
+                </ul>
+                <CategoryNameForm
+                  label={t("categories.newLabel")}
+                  placeholder={t("categories.newPlaceholder")}
+                  submitLabel={t("categories.add")}
+                  onSubmit={(name) => save(createCostCategory(eventId, name))}
+                />
+              </>
+            ) : query.isError ? null : (
+              <ListSkeleton label={t("loading")} />
+            )}
+            {organizationName ? (
+              <p className="text-xs font-medium text-muted-foreground">
+                {/* A name such as „z. s.“ brings the full stop of the sentence with it. */}
+                {t("categories.scope", { organization: organizationName.replace(/\.$/, "") })}
+              </p>
+            ) : null}
+            <DialogFooter className="sm:*:flex-none">
+              <DialogClose asChild>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="text-base font-semibold"
+                >
+                  {t("common:close")}
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </Activity>
+    </>
   )
 }

@@ -26,7 +26,6 @@ export function CategoryNameForm({
   initialName = "",
   placeholder,
   isInRow = false,
-  onNameChange,
   onSubmit,
 }: {
   label: string
@@ -34,8 +33,6 @@ export function CategoryNameForm({
   initialName?: string
   placeholder?: string
   isInRow?: boolean
-  /** Lets the caller keep what was typed over an unmount of the form. */
-  onNameChange?: (name: string) => void
   onSubmit: (name: string) => Promise<void>
 }) {
   const { t } = useTranslation("errors")
@@ -57,8 +54,7 @@ export function CategoryNameForm({
       form.setError("name", { message: (error as Error).message }, { shouldFocus: true })
       return
     }
-    // The initial name of a new category may be a kept draft; it is added now.
-    form.reset(isInRow ? undefined : { name: "" })
+    form.reset()
   })
   const isPending = form.formState.isSubmitting
 
@@ -80,10 +76,6 @@ export function CategoryNameForm({
               <FormControl>
                 <Input
                   {...field}
-                  onChange={(event) => {
-                    field.onChange(event)
-                    onNameChange?.(event.target.value)
-                  }}
                   readOnly={isPending}
                   autoComplete="off"
                   maxLength={200}
