@@ -196,6 +196,15 @@ export function CopyRoomsDialog({
                     : `${termDates(target)} · ${t("rooms.copy.targetEmpty")}`}
                 </DialogSummaryItem>
               </DialogSummary>
+              {!hasTargetRooms ? (
+                <p>
+                  {t(
+                    sourceExtraBeds > 0
+                      ? "rooms.copy.emptyBodyWithExtraBeds"
+                      : "rooms.copy.emptyBody",
+                  )}
+                </p>
+              ) : null}
               {hasTargetRooms ? (
                 <CopyStrategy
                   label={t("rooms.copy.strategy")}

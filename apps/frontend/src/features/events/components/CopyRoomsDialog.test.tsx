@@ -132,6 +132,7 @@ describe("copying rooms into a term", () => {
     expect(screen.getByRole("button", { name: "Copy rooms" })).toBeDisabled()
     await pickSource(user)
     expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
+    expect(screen.getByText("Room names and capacities will be copied.")).toBeVisible()
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Copy rooms" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
@@ -219,6 +220,9 @@ describe("copying rooms into a term", () => {
       await pickSource(user)
       expect(screen.getByText("Rooms: 2 · Beds: 12")).toBeInTheDocument()
       expect(screen.getByText("Of which extra beds: 2")).toBeInTheDocument()
+      expect(
+        screen.getByText("Room names, capacities and extra beds will be copied."),
+      ).toBeVisible()
       expect(screen.queryByText(/without/)).not.toBeInTheDocument()
     })
 

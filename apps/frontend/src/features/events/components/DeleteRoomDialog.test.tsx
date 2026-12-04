@@ -85,8 +85,8 @@ describe("DeleteRoomDialog capacity impact", () => {
   )
 
   it.each([
-    { gender: "FEMALE", english: "Women", czech: "Ženy" },
-    { gender: "MALE", english: "Men", czech: "Muži" },
+    { gender: "FEMALE", english: "Women’s capacity", czech: "Kapacita žen" },
+    { gender: "MALE", english: "Men’s capacity", czech: "Kapacita mužů" },
   ] as const)(
     "labels the capacity change for $english in both languages",
     async ({ gender, english, czech }) => {
@@ -101,21 +101,24 @@ describe("DeleteRoomDialog capacity impact", () => {
   it("keeps only the capacity warning, without repeated rows", async () => {
     await act(() => i18n.changeLanguage("cs"))
     renderDialog("GENDERED", "FEMALE", 7, 5)
-    expect(screen.getByText("Ženy: 7 → 2")).toBeVisible()
+    expect(screen.getByText("Kapacita žen: 7 → 2")).toBeVisible()
     expect(screen.queryByText(/má 5 míst/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Room 1 · Dámský/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Pokoj zmizí/)).not.toBeInTheDocument()
   })
 
   // US-145: the beds of an individual room are in the capacity only while occupied.
-  it("tells how the capacity of each gender drops when an occupied individual room goes", () => {
+  it("tells how the capacity of each gender drops when an occupied individual room goes", async () => {
     renderDialog("GENDERED", null, 10, 4, true, { FEMALE: 2, MALE: 1 })
-    expect(screen.getByText("Women: 10 → 8 · Men: 10 → 9")).toBeInTheDocument()
+    expect(screen.getByText("Women’s capacity: 10 → 8 · Men’s capacity: 10 → 9")).toBeVisible()
     expect(
       screen.getByText(
         "Its beds counted towards the capacity only while occupied. The people in the room (3) are left without a bed.",
       ),
     ).toBeInTheDocument()
+
+    await act(() => i18n.changeLanguage("cs"))
+    expect(screen.getByText("Kapacita žen: 10 → 8 · Kapacita mužů: 10 → 9")).toBeVisible()
   })
 
   it("says the capacity stays the same when an empty individual room goes", () => {
