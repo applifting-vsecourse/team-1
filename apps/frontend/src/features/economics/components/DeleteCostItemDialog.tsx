@@ -43,8 +43,9 @@ export function DeleteCostItemDialog({
     mutationFn: () => deleteCostItem(eventId, item.id, confirmed),
     onError: (error) => {
       const params = apiErrorParams(error)
-      if (apiErrorCode(error) === "COST_ITEM_EXPENSES_CHANGED" && params)
-        {setConfirmed({ count: Number(params.count), total: Number(params.total) })}
+      if (apiErrorCode(error) === "COST_ITEM_EXPENSES_CHANGED" && params) {
+        setConfirmed({ count: Number(params.count), total: Number(params.total) })
+      }
     },
     onSuccess: () => {
       notify.success(t("delete.deleted"))
