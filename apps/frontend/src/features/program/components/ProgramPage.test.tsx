@@ -47,13 +47,11 @@ function renderPage(
   data: unknown,
   { onPost, onPut }: { onPost?: (body: unknown) => void; onPut?: (body: unknown) => void } = {},
 ) {
-  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const method = input instanceof Request ? input.method : (init?.method ?? "GET")
-    if (method === "POST" && input instanceof Request && onPost) {
-      void input.clone().json().then(onPost)
-    }
     if (method === "PUT" && input instanceof Request && onPut) void input.clone().json().then(onPut)
     if (method === "POST") {
+      if (input instanceof Request && onPost) onPost(await input.clone().json())
       return Promise.resolve(Response.json({ id: "created-block" }, { status: 201 }))
     }
     return Promise.resolve(
@@ -92,13 +90,13 @@ async function mockCalendarLayout() {
   )
   const gridTop = 80
   const gridRect = vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(0, gridTop))
-  const elementFromPoint = vi.fn<() => Element | null>().mockReturnValue(tuesday)
-  Object.defineProperty(document, "elementFromPoint", {
-    value: elementFromPoint,
+  const elementsFromPoint = vi.fn<() => Element[]>().mockReturnValue([tuesday, grid])
+  Object.defineProperty(document, "elementsFromPoint", {
+    value: elementsFromPoint,
     configurable: true,
   })
   onTestFinished(() => {
-    Reflect.deleteProperty(document, "elementFromPoint")
+    Reflect.deleteProperty(document, "elementsFromPoint")
   })
   const mouseAt = (time: string, offset = 0) => ({
     pointerId: 1,
@@ -106,7 +104,7 @@ async function mockCalendarLayout() {
     button: 0,
     clientY: gridTop + (toMinutes(time) * HOUR_HEIGHT) / 60 + offset,
   })
-  return { calendar, grid, monday, tuesday, gridRect, elementFromPoint, mouseAt }
+  return { calendar, grid, monday, tuesday, gridRect, elementsFromPoint, mouseAt }
 }
 
 let isCompact = false
@@ -135,10 +133,10 @@ describe("ProgramPage", () => {
   it("prefills a reverse drag on its starting day and saves only on submit", async () => {
     const onPost = vi.fn()
     const fetchMock = renderPage(program([term]), { onPost })
-    const { calendar, grid, monday, tuesday, elementFromPoint, mouseAt } =
+    const { calendar, grid, monday, tuesday, elementsFromPoint, mouseAt } =
       await mockCalendarLayout()
     fireEvent.pointerDown(tuesday, mouseAt("12:30"))
-    elementFromPoint.mockReturnValue(monday)
+    elementsFromPoint.mockReturnValue([monday, grid])
     fireEvent.pointerMove(grid, mouseAt("11:15"))
     expect(within(tuesday).getByText("11:15–12:30")).toBeVisible()
     expect(within(monday).queryByText("11:15–12:30")).not.toBeInTheDocument()
@@ -198,8 +196,12 @@ describe("ProgramPage", () => {
     renderPage(program([term]))
     const { grid, tuesday, gridRect, mouseAt } = await mockCalendarLayout()
     fireEvent.pointerDown(tuesday, mouseAt("09:00"))
-    gridRect.mockReturnValue(new DOMRect(0, 8)) // Scroll down 90 minutes.
-    fireEvent.pointerUp(grid, mouseAt("09:00"))
+    fireEvent.pointerMove(grid, mouseAt("09:30"))
+    expect(within(tuesday).getByText("09:00–09:30")).toBeVisible()
+    gridRect.mockReturnValue(new DOMRect(0, 32)) // Scroll down 60 minutes.
+    fireEvent.scroll(document)
+    expect(within(tuesday).getByText("09:00–10:30")).toBeVisible()
+    fireEvent.pointerUp(grid, mouseAt("09:30"))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
     const start = dialog.getByRole("textbox", { name: /^From/ })
@@ -216,9 +218,50 @@ describe("ProgramPage", () => {
     expect(end).toHaveValue("12:00")
   })
 
+  it("keeps the selection over the hour axis and beneath a toast", async () => {
+    renderPage(program([term]))
+    const { grid, tuesday, elementsFromPoint, mouseAt } = await mockCalendarLayout()
+    const hourLabel = within(grid).getByText("09:00")
+    const toast = document.createElement("div")
+
+    fireEvent.pointerDown(tuesday, mouseAt("09:00"))
+    elementsFromPoint.mockReturnValue([hourLabel, grid])
+    fireEvent.pointerMove(grid, mouseAt("09:30"))
+    expect(within(tuesday).getByText("09:00–09:30")).toBeVisible()
+    elementsFromPoint.mockReturnValue([toast, tuesday, grid])
+    fireEvent.pointerMove(grid, mouseAt("10:00"))
+    expect(within(tuesday).getByText("09:00–10:00")).toBeVisible()
+    fireEvent.pointerUp(grid, mouseAt("10:00"))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+    expect(dialog.getByLabelText(/^From/)).toHaveValue("09:00")
+    expect(dialog.getByLabelText(/^To/)).toHaveValue("10:00")
+  })
+
+  it("checks a bare hour for clashes only when the field is left", async () => {
+    const morningBlock = { ...term.blocks[0]!, startTime: "07:00", endTime: "08:00" }
+    renderPage(program([{ ...term, blocks: [morningBlock] }]))
+    const { grid, tuesday, mouseAt } = await mockCalendarLayout()
+    fireEvent.pointerDown(tuesday, mouseAt("09:00"))
+    fireEvent.pointerUp(grid, mouseAt("10:30"))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Add block" }))
+    const start = dialog.getByLabelText(/^From/)
+    fireEvent.change(start, { target: { value: "1" } })
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+    fireEvent.change(start, { target: { value: "11:00" } })
+    expect(dialog.getByLabelText(/^To/)).toHaveValue("12:00")
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+
+    fireEvent.change(start, { target: { value: "1" } })
+    fireEvent.blur(start)
+    expect(start).toHaveValue("01:00")
+    expect(dialog.getByRole("alert")).toHaveTextContent("Dílny")
+  })
+
   it("ignores clicks and cancels the drag on Escape or release outside the calendar", async () => {
     renderPage(program([term]))
-    const { calendar, grid, tuesday, elementFromPoint, mouseAt } = await mockCalendarLayout()
+    const { calendar, grid, tuesday, elementsFromPoint, mouseAt } = await mockCalendarLayout()
     const start = mouseAt("09:00")
     const end = mouseAt("10:00")
     const preview = () => calendar.querySelector("[data-program-range]")
@@ -238,7 +281,7 @@ describe("ProgramPage", () => {
     fireEvent.pointerDown(tuesday, start)
     fireEvent.pointerMove(grid, end)
     expect(preview()).toBeVisible()
-    elementFromPoint.mockReturnValue(null)
+    elementsFromPoint.mockReturnValue([calendar])
     fireEvent.pointerMove(grid, end)
     fireEvent.pointerUp(grid, end)
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -416,40 +459,72 @@ describe("ProgramPage", () => {
     await waitFor(() => expect(trigger).toHaveFocus())
   })
 
-  it("copies a block into a different term and day using its original details", async () => {
-    const onPost = vi.fn()
-    const requests = renderPage(
-      program([term, { ...term, termId: "t2", termName: "Autumn", blocks: [] }]),
-      { onPost },
-    )
-    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
-    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
-    const dialog = within(await screen.findByRole("dialog"))
-    expect(dialog.getByRole("alert")).toHaveTextContent("Dílny")
-    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
-    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
-    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
-    await userEvent.click(screen.getAllByRole("option").at(-1)!)
-    expect(dialog.queryByRole("alert")).toBeNull()
-    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
-    const { id: _id, ...original } = term.blocks[0]!
-    await waitFor(() =>
-      expect(onPost).toHaveBeenCalledExactlyOnceWith({ ...original, date: "2027-07-14" }),
-    )
-    expect(
-      requests.mock.calls.some(
-        ([request]) =>
-          request instanceof Request &&
-          request.method === "POST" &&
-          request.url.endsWith("/terms/t2/blocks"),
-      ),
-    ).toBe(true)
-    expect(
-      requests.mock.calls.some(
-        ([request]) => request instanceof Request && request.method === "PUT",
-      ),
-    ).toBe(false)
-  })
+  it.each([false, true])(
+    "copies the original block details and highlights the copy on the target day (compact: %s)",
+    async (compact) => {
+      isCompact = compact
+      const { id: _id, ...original } = term.blocks[0]!
+      const copiedBlock = { ...original, id: "created-block", date: "2027-07-14" }
+      const target: typeof term = {
+        ...term,
+        termId: "t2",
+        termName: "Autumn",
+        blocks: [],
+      }
+      const onPost = vi.fn(() => {
+        target.blocks = [copiedBlock]
+      })
+      const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
+      scrollIntoView.mockClear()
+      const requests = renderPage(program([term, target]), { onPost })
+      if (compact) {
+        await userEvent.click(await screen.findByRole("combobox", { name: "Day", exact: true }))
+        await userEvent.click(screen.getByRole("option", { name: /Tuesday/ }))
+      }
+      await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+      await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      expect(dialog.getByRole("alert")).toHaveTextContent("Dílny")
+      await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+      await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+      await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+      await userEvent.click(screen.getByRole("option", { name: /Wed/ }))
+      expect(dialog.queryByRole("alert")).toBeNull()
+      await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+
+      expect(onPost).toHaveBeenCalledExactlyOnceWith({ ...original, date: copiedBlock.date })
+      expect(
+        requests.mock.calls.some(
+          ([request]) =>
+            request instanceof Request &&
+            request.method === "POST" &&
+            request.url.endsWith("/terms/t2/blocks"),
+        ),
+      ).toBe(true)
+      expect(
+        requests.mock.calls.some(
+          ([request]) => request instanceof Request && request.method === "PUT",
+        ),
+      ).toBe(false)
+      expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Autumn")
+      const copy = await screen.findByRole("button", { name: /^Show details of Dílny/ })
+      if (compact) {
+        expect(screen.getByRole("combobox", { name: "Day", exact: true })).toHaveTextContent(
+          "Wednesday",
+        )
+        expect(copy.closest("li")).toHaveAttribute("data-highlighted", "true")
+      } else {
+        const card = copy.closest("article")
+        expect(card).toHaveAttribute("data-highlighted", "true")
+        expect(card?.closest("[data-program-day]")).toHaveAttribute(
+          "data-program-day",
+          copiedBlock.date,
+        )
+        expect(scrollIntoView.mock.contexts).toContain(card)
+      }
+    },
+  )
 
   it("opens the add dialog from the keyboard and closes it after saving", async () => {
     const fetchMock = renderPage(program([term]))

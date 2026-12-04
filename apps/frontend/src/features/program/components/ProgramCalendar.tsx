@@ -150,10 +150,9 @@ function ProgramTimeline({
   const calendar = (
     <section
       aria-label={t("calendarLabel")}
-      className="overflow-x-auto rounded-lg border border-border-strong bg-card nested:border-border"
+      className="overflow-x-auto rounded-lg border border-border-strong bg-card scroll-pl-(--time-column) [--time-column:3rem] nested:border-border md:[--time-column:3.5rem]"
     >
       <div
-        className="[--time-column:3rem] md:[--time-column:3.5rem]"
         style={{ minWidth: `calc(var(--time-column) + ${String(daysMinWidth)}px)` }}
       >
         <div
@@ -424,7 +423,7 @@ function CalendarBlock({
         className={cn(
           "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
           hasControls && place && "pb-1.5",
-          hasControls && !place && (minutes < 90 ? "pr-16" : "pb-6"),
+          hasControls && !place && "pb-8",
         )}
       >
         <span className="text-sm leading-tight font-medium break-words text-foreground">
