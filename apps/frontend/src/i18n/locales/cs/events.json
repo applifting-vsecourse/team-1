@@ -538,6 +538,7 @@
       "open": "Zkopírovat pokoje z termínu…",
       "replaceConfirm": "Nahradit pokoje",
       "replaceHeading": "Nahradit stávající pokoje?",
+      "replaceUnpublishWarning": "Zveřejnění rozdělení do pokojů se zruší. Účastníci ho znovu uvidí, až ho zveřejníte.",
       "replaceWarning": "Stávající pokoje se smažou včetně přistýlek, přiřazení účastníků a potvrzených varování.",
       "sourceHeading": "Kopírovaný zdroj",
       "sourceLabel": "Zdrojový termín",

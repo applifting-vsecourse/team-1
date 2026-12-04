@@ -221,6 +221,10 @@ export function CopyRoomsDialog({
                   </AlertTitle>
                   <AlertDescription className="text-base text-foreground">
                     {isReplacing ? <div>{t("rooms.copy.replaceWarning")}</div> : null}
+                    {/* PM decision in #935: a replace takes back the publication of the room assignment. */}
+                    {isReplacing && target.roomsPublished ? (
+                      <div>{t("rooms.copy.replaceUnpublishWarning")}</div>
+                    ) : null}
                     {!isReplacing ? (
                       <div>
                         {t("rooms.copy.afterCopy")} ·{" "}
