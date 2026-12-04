@@ -251,7 +251,12 @@ for (const viewport of [
       await expect(row.getByText("Nobody has chosen this transport yet.")).toBeVisible()
       if (touch) await actions.tap()
       else await actions.press("Enter")
-      await expectFitsViewport(page, page.getByRole("menuitem", { name: "Edit", exact: true }))
+      await expectFitsViewport(
+        page,
+        page.getByRole("menuitem", { name: "Edit", exact: true }),
+        page.getByRole("menuitem", { name: "Print list", exact: true }),
+      )
+      await page.keyboard.press("Escape")
 
       const baseURL = new URL(page.url()).origin
       const guest = await browser.newContext({ baseURL, locale: "en-GB" })
