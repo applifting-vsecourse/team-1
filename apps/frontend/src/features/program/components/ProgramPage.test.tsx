@@ -22,7 +22,8 @@ vi.stubGlobal(
   },
 )
 Element.prototype.hasPointerCapture = () => false
-Element.prototype.scrollIntoView = vi.fn()
+const scrollIntoView = vi.fn()
+Element.prototype.scrollIntoView = scrollIntoView
 
 const program = (terms: unknown[]) => ({ eventName: "Letní kemp", terms })
 const term = {
@@ -461,8 +462,8 @@ describe("ProgramPage", () => {
 
   it.each([false, true])(
     "copies the original block details and highlights the copy on the target day (compact: %s)",
-    async (compact) => {
-      isCompact = compact
+    async (isCompactViewport) => {
+      isCompact = isCompactViewport
       const { id: _id, ...original } = term.blocks[0]!
       const copiedBlock = { ...original, id: "created-block", date: "2027-07-14" }
       const target: typeof term = {
@@ -474,10 +475,9 @@ describe("ProgramPage", () => {
       const onPost = vi.fn(() => {
         target.blocks = [copiedBlock]
       })
-      const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
       scrollIntoView.mockClear()
       const requests = renderPage(program([term, target]), { onPost })
-      if (compact) {
+      if (isCompactViewport) {
         await userEvent.click(await screen.findByRole("combobox", { name: "Day", exact: true }))
         await userEvent.click(screen.getByRole("option", { name: /Tuesday/ }))
       }
@@ -509,7 +509,7 @@ describe("ProgramPage", () => {
       ).toBe(false)
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Autumn")
       const copy = await screen.findByRole("button", { name: /^Show details of Dílny/ })
-      if (compact) {
+      if (isCompactViewport) {
         expect(screen.getByRole("combobox", { name: "Day", exact: true })).toHaveTextContent(
           "Wednesday",
         )
