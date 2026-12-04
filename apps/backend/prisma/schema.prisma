@@ -255,6 +255,9 @@ model CostItem {
   amount         Int
   // Only of a PER_COUNT item, otherwise null.
   quantity       Int?
+  // Filled when the item is closed (US-821): it then counts only what was paid (D-212).
+  // Reopening sets it back to null.
+  closedAt       DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @default(now()) @updatedAt
   expenses       Expense[]

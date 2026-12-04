@@ -33,6 +33,7 @@ const INVALID_EXPENSE =
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
 @ApiResponse({ status: 403, description: "Unknown or foreign event, item or expense." })
+@ApiResponse({ status: 409, description: "COST_ITEM_CLOSED: reopen the item first (US-821)" })
 export class OrganizerExpensesController {
   constructor(private readonly expenses: ExpensesService) {}
 

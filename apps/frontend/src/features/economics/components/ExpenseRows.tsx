@@ -141,6 +141,9 @@ function ExpenseButtons({
   const { t } = useTranslation("economics")
   const name = expenseName(expense)
 
+  const canChangeExpense = !item?.closed
+  if (!canChangeExpense && !expense.receiptFileName) return null
+
   return (
     <div className="flex shrink-0 justify-end">
       {expense.receiptFileName ? (
@@ -152,32 +155,36 @@ function ExpenseButtons({
           fileName={expense.receiptFileName}
         />
       ) : null}
-      <Button
-        data-cost-expense={expense.id}
-        variant="ghost"
-        size="icon"
-        className={iconButton}
-        aria-label={t("expense.editNamed", { name })}
-        title={t("expense.editNamed", { name })}
-        onClick={() => {
-          actions.onEditExpense(item, expense)
-        }}
-      >
-        <Pencil aria-hidden />
-      </Button>
-      <Button
-        data-cost-expense-delete={expense.id}
-        variant="ghost"
-        size="icon"
-        className={iconButton}
-        aria-label={t("expense.deleteNamed", { name })}
-        title={t("expense.deleteNamed", { name })}
-        onClick={() => {
-          actions.onDeleteExpense(item, expense)
-        }}
-      >
-        <Trash2 aria-hidden />
-      </Button>
+      {canChangeExpense ? (
+        <>
+          <Button
+            data-cost-expense={expense.id}
+            variant="ghost"
+            size="icon"
+            className={iconButton}
+            aria-label={t("expense.editNamed", { name })}
+            title={t("expense.editNamed", { name })}
+            onClick={() => {
+              actions.onEditExpense(item, expense)
+            }}
+          >
+            <Pencil aria-hidden />
+          </Button>
+          <Button
+            data-cost-expense-delete={expense.id}
+            variant="ghost"
+            size="icon"
+            className={iconButton}
+            aria-label={t("expense.deleteNamed", { name })}
+            title={t("expense.deleteNamed", { name })}
+            onClick={() => {
+              actions.onDeleteExpense(item, expense)
+            }}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </>
+      ) : null}
     </div>
   )
 }

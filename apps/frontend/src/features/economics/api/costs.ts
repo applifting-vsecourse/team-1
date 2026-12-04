@@ -29,6 +29,10 @@ const itemSchema = z.object({
   paid: z.number().int(),
   /** „Do výsledku“: the amount counted into the result (D-211). */
   forecast: z.number().int(),
+  /** Closed (D-212): counts only what was paid and cannot be changed until it is reopened. */
+  closed: z.boolean(),
+  /** „Ušetřeno“: how much a closed item came under its plan, else 0. */
+  saved: z.number().int(),
   /** Oldest day first. */
   expenses: z.array(expenseSchema),
 })
@@ -123,6 +127,12 @@ export const updateCostItem = async (eventId: string, itemId: string, item: Cost
 
 export const deleteCostItem = async (eventId: string, itemId: string) => {
   await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+}
+
+export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {
+  await api.post(
+    `organizer/events/${eventId}/cost-items/${itemId}/${isClosed ? "close" : "reopen"}`,
+  )
 }
 
 const expensesPath = (eventId: string, itemId: string | null) => {

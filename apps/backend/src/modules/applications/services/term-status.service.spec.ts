@@ -1,3 +1,5 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { TermCancellationState } from "@/modules/applications/domain/term-cancellation"
 import { StatusChangeResult } from "@/modules/applications/domain/term-status"
 import {
   SubstituteApplication,
@@ -56,6 +58,7 @@ describe("TermStatusService", () => {
       access as unknown as OrganizationAccessService,
       mailer as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
+      {} as UnitOfWork,
     )
   })
 
@@ -279,6 +282,7 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
       {} as unknown as OrganizationAccessService,
       mailer as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
+      {} as UnitOfWork,
     )
   })
 
@@ -420,5 +424,88 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
 
     expect(logged).toHaveBeenCalledTimes(2)
     logged.mockRestore()
+  })
+})
+
+describe("TermStatusService.cancelTerm (US-131)", () => {
+  const user = { id: "u1", accountType: "ORGANIZER" } as Identity
+  const tx = {} as Transaction
+  const state: TermCancellationState = {
+    organizationId: "org",
+    eventId: "e1",
+    eventName: "Kemp",
+    organizationName: "Alpine Collective",
+    term: {
+      id: "t1",
+      name: "T1",
+      startsOn: new Date("2027-07-12"),
+      endsOn: new Date("2027-07-19"),
+      cancelledAt: null,
+    },
+    applications: [],
+  }
+  let repository: { findTermCancellationState: jest.Mock; saveTermCancellation: jest.Mock }
+  let emailQueue: { kick: jest.Mock }
+  let service: TermStatusService
+
+  beforeEach(() => {
+    repository = {
+      findTermCancellationState: jest.fn().mockResolvedValue(state),
+      saveTermCancellation: jest.fn().mockResolvedValue(undefined),
+    }
+    emailQueue = { kick: jest.fn() }
+    const unitOfWork = {
+      forEvent: jest.fn((_eventId: string, work: (tx: Transaction) => Promise<unknown>) =>
+        work(tx),
+      ),
+    }
+    service = new TermStatusService(
+      repository as unknown as TermStatusRepository,
+      {} as SubstitutesRepository,
+      {
+        assertCanAccessEvent: jest.fn().mockResolvedValue({ organizationId: "org" }),
+      } as unknown as OrganizationAccessService,
+      {} as ApplicationConfirmationMailer,
+      emailQueue as unknown as QueuedEmailDispatcher,
+      unitOfWork as unknown as UnitOfWork,
+    )
+  })
+
+  it("loads, decides and saves in one unit of work, then wakes the e-mail queue", async () => {
+    await expect(service.cancelTerm(user, "e1", "t1", "Areál nedostupný")).resolves.toBe(0)
+
+    expect(repository.findTermCancellationState).toHaveBeenCalledWith(tx, {
+      organizationId: "org",
+      eventId: "e1",
+      termId: "t1",
+    })
+    expect(repository.saveTermCancellation).toHaveBeenCalledWith(
+      tx,
+      "org",
+      expect.objectContaining({ termId: "t1", reason: "Areál nedostupný" }),
+    )
+    expect(emailQueue.kick).toHaveBeenCalled()
+  })
+
+  it("refuses a term cancelled before and saves nothing", async () => {
+    repository.findTermCancellationState.mockResolvedValue({
+      ...state,
+      term: { ...state.term, cancelledAt: new Date() },
+    })
+
+    await expect(service.cancelTerm(user, "e1", "t1", null)).rejects.toMatchObject({
+      code: "TERM_CANCELLED",
+    })
+    expect(repository.saveTermCancellation).not.toHaveBeenCalled()
+    expect(emailQueue.kick).not.toHaveBeenCalled()
+  })
+
+  it("answers 403 for a term outside the event", async () => {
+    repository.findTermCancellationState.mockResolvedValue(null)
+
+    await expect(service.cancelTerm(user, "e1", "t1", null)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+    expect(repository.saveTermCancellation).not.toHaveBeenCalled()
   })
 })

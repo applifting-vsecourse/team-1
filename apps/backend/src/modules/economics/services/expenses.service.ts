@@ -34,6 +34,7 @@ export class ExpensesService {
     }
     const created = await this.expenses.create(itemId, eventId, organizationId, expense, receipt)
     if (!created) throw this.forbidden()
+    if (created === "CLOSED") throw this.closed()
     return {
       id: created.id,
       forecastChange: forecastChange(
@@ -55,7 +56,9 @@ export class ExpensesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
     const receipt = receiptChange(file, input.removeReceipt)
-    if (!(await this.expenses.update(key, this.checked(input), receipt))) throw this.forbidden()
+    const result = await this.expenses.update(key, this.checked(input), receipt)
+    if (result === "MISSING") throw this.forbidden()
+    if (result === "CLOSED") throw this.closed()
     return { id }
   }
 
@@ -75,7 +78,9 @@ export class ExpensesService {
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const key = { id, costItemId, eventId, organizationId }
-    if (!(await this.expenses.delete(key))) throw this.forbidden()
+    const result = await this.expenses.delete(key)
+    if (result === "MISSING") throw this.forbidden()
+    if (result === "CLOSED") throw this.closed()
   }
 
   /** The rules a new and a changed expense share. */
@@ -83,6 +88,11 @@ export class ExpensesService {
     const checked = checkExpense(input, defaultDate)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
     return checked.expense
+  }
+
+  /** The item has to be reopened before its expenses change (D-212). */
+  private closed(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_ITEM_CLOSED")
   }
 
   /** A record the organizer may not touch and an unknown one answer alike: 403, no content. */

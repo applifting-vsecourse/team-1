@@ -24,6 +24,7 @@ export const ROUTES = {
     events: "/organizer/events",
     newEvent: "/organizer/events/new",
     event: "/organizer/events/$eventId",
+    eventEmailDeliveryIssues: "/organizer/events/$eventId/email-delivery-issues",
     eventTerms: "/organizer/events/$eventId/terms",
     eventRooms: "/organizer/events/$eventId/rooms",
     eventSettings: "/organizer/events/$eventId/settings",

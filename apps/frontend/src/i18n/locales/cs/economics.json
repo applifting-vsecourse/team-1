@@ -1,17 +1,27 @@
 {
   "actions": {
+    "close": "Uzavřít položku",
     "collapse": "Sbalit výdaje: {{name}}",
     "delete": "Smazat",
     "edit": "Upravit",
     "expand": "Rozbalit výdaje: {{name}}",
     "menu": "Další akce: {{name}}",
-    "record": "Zapsat výdaj: {{name}}"
+    "record": "Zapsat výdaj: {{name}}",
+    "reopen": "Otevřít položku"
   },
   "add": "Přidat položku",
   "calculation": {
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
+  },
+  "closed": {
+    "badge": "Uzavřeno",
+    "closed": "Položka uzavřena · Náklady akce {{change}}",
+    "closedSame": "Položka uzavřena · Náklady akce beze změny",
+    "reopened": "Položka otevřena · Náklady akce {{change}}",
+    "reopenedSame": "Položka otevřena · Náklady akce beze změny",
+    "saved": "Ušetřeno: {{amount}}"
   },
   "columns": {
     "calculation": "Výpočet",
