@@ -166,7 +166,7 @@ function useCombinationName(options: KitchenTerm["options"]): NameOf {
           .map((id, index) => {
             const name = names.get(id) ?? ""
             // Keep abbreviations ("BLP") intact: only a capitalised word loses its capital.
-            const isWord = name.length > 1 && name[1] === name[1].toLocaleLowerCase()
+            const isWord = name.length > 1 && name.charAt(1) === name.charAt(1).toLocaleLowerCase()
             return index === 0 || !isWord
               ? name
               : name.charAt(0).toLocaleLowerCase() + name.slice(1)
