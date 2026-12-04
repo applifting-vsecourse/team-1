@@ -3,6 +3,7 @@ import {
   CostItemIdResponseDto,
   CostItemRequestDto,
   CostOverviewResponseDto,
+  DeleteCostItemQueryDto,
 } from "@/modules/economics/controllers/dto/cost-item.dto"
 import { CostItemsService } from "@/modules/economics/services/cost-items.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -18,6 +19,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -82,14 +84,16 @@ export class OrganizerCostItemsController {
   @ApiResponse({ status: 204 })
   @ApiResponse({
     status: 409,
-    description: "COST_ITEM_CLOSED (US-821)",
+    description:
+      "COST_ITEM_CLOSED (US-821), or COST_ITEM_EXPENSES_CHANGED with the current count and total in params (D-285)",
   })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
+    @Query() confirmed: DeleteCostItemQueryDto,
   ): Promise<void> {
-    return this.items.delete(user, eventId, itemId)
+    return this.items.delete(user, eventId, itemId, confirmed)
   }
 
   @Post(":itemId/close")

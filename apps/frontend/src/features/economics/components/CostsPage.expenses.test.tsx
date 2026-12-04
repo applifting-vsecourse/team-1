@@ -463,6 +463,48 @@ describe("CostsPage · expenses of an item", () => {
     expect(footerButtonNames()).toEqual(["Cancel", "Delete"])
   })
 
+  it("sends what the dialog showed, so the server can tell when it is out of date", async () => {
+    const urls: string[] = []
+    renderPage(overview(deposit, unnamed), (request) => {
+      urls.push(new URL(request.url).search)
+      return Promise.resolve(new Response(null, { status: 204 }))
+    })
+    const { user, dialog } = await openItemDelete()
+    await user.click(dialog.getByRole("button", { name: "Delete with expenses" }))
+
+    await waitFor(() => expect(urls).toEqual(["?expenseCount=2&expenseTotal=96000"]))
+  })
+
+  it("shows the current expenses and asks again when they changed since the list was loaded", async () => {
+    const urls: string[] = []
+    renderPage(overview(), (request) => {
+      urls.push(new URL(request.url).search)
+      return Promise.resolve(
+        urls.length === 1
+          ? json(
+              { code: "COST_ITEM_EXPENSES_CHANGED", params: { count: "3", total: "90000" } },
+              409,
+            )
+          : new Response(null, { status: 204 }),
+      )
+    })
+    const { user, dialog } = await openItemDelete()
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete"])
+    await user.click(dialog.getByRole("button", { name: "Delete" }))
+
+    expect(await dialog.findByText(/changed in the meantime/)).toBeInTheDocument()
+    expect(
+      dialog.getByText(/^Its expenses will be deleted too: 3 \(total CZK\s90,000\)/),
+    ).toBeInTheDocument()
+    expect(footerButtonNames()).toEqual(["Cancel", "Delete with expenses"])
+    // Nothing was deleted yet: it takes a new confirmation with the current numbers.
+    expect(urls).toEqual(["?expenseCount=0&expenseTotal=0"])
+
+    await user.click(dialog.getByRole("button", { name: "Delete with expenses" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(urls).toEqual(["?expenseCount=0&expenseTotal=0", "?expenseCount=3&expenseTotal=90000"])
+  })
+
   it("says why a closed item cannot be deleted", async () => {
     renderPage(overview(deposit), () => Promise.resolve(json({ code: "COST_ITEM_CLOSED" }, 409)))
     const { user, dialog } = await openItemDelete()

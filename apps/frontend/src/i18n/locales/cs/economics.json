@@ -36,6 +36,7 @@
     "value": "Zaplaceno z plánu: {{paid}} / {{plan}}"
   },
   "delete": {
+    "close": "Zavřít",
     "confirm": "Smazat",
     "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",

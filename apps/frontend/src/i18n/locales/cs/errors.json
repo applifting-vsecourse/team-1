@@ -21,6 +21,7 @@
   "COST_ITEM_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
   "COST_ITEM_CATEGORY_REQUIRED": "Vyberte kategorii.",
   "COST_ITEM_CLOSED": "Položka je uzavřená, a proto ji nejde měnit. Nejdřív ji otevřete.",
+  "COST_ITEM_EXPENSES_CHANGED": "Výdaje položky se mezitím změnily. Zkontrolujte nový počet a součet a potvrďte znovu.",
   "COST_ITEM_NAME_REQUIRED": "Vyplňte název.",
   "COST_ITEM_QUANTITY_INVALID": "Zadejte počet jako celé číslo, 0 nebo vyšší.",
   "COST_ITEM_QUANTITY_TOO_HIGH": "Zadejte počet nejvýše 100 000.",

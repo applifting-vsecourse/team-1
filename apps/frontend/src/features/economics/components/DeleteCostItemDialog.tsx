@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -11,6 +12,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { apiErrorCode, apiErrorParams } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
@@ -31,8 +33,19 @@ export function DeleteCostItemDialog({
 }) {
   const { t } = useTranslation("economics")
   const client = useQueryClient()
+  // What the organizer is shown and confirms; replaced by the current numbers when the expenses
+  // changed since the list was loaded (D-285), so they confirm again.
+  const [confirmed, setConfirmed] = useState({
+    count: item.expenses.length,
+    total: item.expenses.reduce((sum, expense) => sum + expense.amount, 0),
+  })
   const mutation = useMutation({
-    mutationFn: () => deleteCostItem(eventId, item.id),
+    mutationFn: () => deleteCostItem(eventId, item.id, confirmed),
+    onError: (error) => {
+      const params = apiErrorParams(error)
+      if (apiErrorCode(error) === "COST_ITEM_EXPENSES_CHANGED" && params)
+        {setConfirmed({ count: Number(params.count), total: Number(params.total) })}
+    },
     onSuccess: () => {
       notify.success(t("delete.deleted"))
     },
@@ -47,8 +60,7 @@ export function DeleteCostItemDialog({
     }
     onClose()
   }
-  const hasExpenses = item.expenses.length > 0
-  const expensesTotal = item.expenses.reduce((sum, expense) => sum + expense.amount, 0)
+  const hasExpenses = confirmed.count > 0
 
   return (
     <Dialog
@@ -65,8 +77,8 @@ export function DeleteCostItemDialog({
         <DialogDescription className="text-sm text-muted-foreground">
           {hasExpenses
             ? t("delete.descriptionWithExpenses", {
-                expenseCount: item.expenses.length,
-                total: formatCzk(expensesTotal),
+                expenseCount: confirmed.count,
+                total: formatCzk(confirmed.total),
               })
             : t("delete.description", { name: item.name })}
         </DialogDescription>

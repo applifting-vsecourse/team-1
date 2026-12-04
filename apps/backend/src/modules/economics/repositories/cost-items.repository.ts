@@ -112,16 +112,19 @@ export class CostItemsRepository {
   }
 
   /**
-   * Deletes the item together with its expenses (D-285), in one transaction.
+   * Deletes the item together with its expenses (D-285), in one transaction, but only while they
+   * are still the ones the organizer confirmed.
    *
    * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
-   * be reopened first). A new expense takes the same lock, so none can arrive in between.
+   * be reopened first), the current count and total when the expenses are not what was confirmed.
+   * A new expense takes the same lock, so none can arrive in between.
    */
   delete(
     id: string,
     eventId: string,
     organizationId: string,
-  ): Promise<"DELETED" | "MISSING" | "CLOSED"> {
+    confirmed: { count: number; total: number },
+  ): Promise<"DELETED" | "MISSING" | "CLOSED" | { count: number; total: number }> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const item = await tx.costItem.findFirst({
         where: { id, eventId, organizationId },
@@ -129,8 +132,16 @@ export class CostItemsRepository {
       })
       if (!item) return "MISSING"
       if (item.closedAt) return "CLOSED"
+      const where = { costItemId: id, eventId, organizationId }
+      const { _count, _sum } = await tx.expense.aggregate({
+        where,
+        _count: true,
+        _sum: { amount: true },
+      })
+      const current = { count: _count, total: _sum.amount ?? 0 }
+      if (current.count !== confirmed.count || current.total !== confirmed.total) return current
       // The foreign key is NoAction, so the expenses go first.
-      await tx.expense.deleteMany({ where: { costItemId: id, eventId, organizationId } })
+      await tx.expense.deleteMany({ where })
       await tx.costItem.deleteMany({ where: { id, eventId, organizationId } })
       return "DELETED"
     })

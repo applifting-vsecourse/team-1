@@ -36,6 +36,7 @@
     "value": "Paid from plan: {{paid}} / {{plan}}"
   },
   "delete": {
+    "close": "Close",
     "confirm": "Delete",
     "confirmWithExpenses": "Delete with expenses",
     "deleted": "Item deleted",

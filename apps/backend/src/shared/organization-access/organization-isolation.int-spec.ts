@@ -96,7 +96,7 @@ describe("organization isolation of organizer endpoints (integration)", () => {
         path: `${e}/cost-items/unknown`,
         body: { name: "X", categoryId: "unknown", calculation: "FIXED", amount: 1 },
       },
-      { method: "DELETE", path: `${e}/cost-items/unknown` },
+      { method: "DELETE", path: `${e}/cost-items/unknown?expenseCount=0&expenseTotal=0` },
       {
         method: "POST",
         path: `${e}/cost-items/unknown/expenses`,
