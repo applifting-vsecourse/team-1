@@ -35,6 +35,7 @@ import {
   saveApplicationDetails,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 type ParticipantEditDialogProps = {
   application: Pick<
@@ -105,7 +106,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
           : null,
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       notify.success(t("editDetails.saved"))
       onClose()
     },
