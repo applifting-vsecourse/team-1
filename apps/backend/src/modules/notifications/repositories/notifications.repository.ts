@@ -67,6 +67,18 @@ export class NotificationsRepository {
     })
   }
 
+  /** The same for many recipients in one statement (a board post, US-118). */
+  async createMany(
+    tx: Prisma.TransactionClient,
+    notifications: (NewNotification | null)[],
+  ): Promise<void> {
+    const rows = notifications.filter((row): row is NewNotification => row !== null)
+    if (rows.length === 0) return
+    await tx.notification.createMany({
+      data: rows.map((notification) => ({ ...notification, params: notification.params })),
+    })
+  }
+
   /** Writes the organizer's application-edit notification for the shared bell. */
   async notifyOrganizersOfApplicationEdit(
     tx: Prisma.TransactionClient,

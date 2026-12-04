@@ -4,6 +4,7 @@ import { ApplicationChange } from "@/core/email/templates/application-change"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { SubstitutesRepository } from "@/modules/applications/repositories/substitutes.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { buildChangeProps } from "@/modules/participants/domain/confirmation-email"
@@ -16,6 +17,9 @@ import {
 } from "@/test/integration/test-api"
 import { createElement } from "react"
 import { prerender } from "react-dom/static"
+
+// These tests render the e-mail of a change straight from the repository; no bed they free is filled.
+const skipFilling = async (): Promise<void> => {}
 
 describe("organizer changes the terms of an application (integration)", () => {
   let prisma: PrismaService
@@ -290,6 +294,30 @@ describe("organizer changes the terms of an application (integration)", () => {
     ).toBe(2)
   })
 
+  it("does not put the application back into a cancelled term that ended yesterday (D-137)", async () => {
+    const original = await prisma.term.findUniqueOrThrow({ where: { id: firstId } })
+    const yesterday = new Date(todayInPrague(new Date()).getTime() - 86_400_000)
+    try {
+      await prisma.term.update({
+        where: { id: firstId },
+        data: { startsOn: yesterday, endsOn: yesterday },
+      })
+      const response = await change([fullId, firstId])
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: "TERM_ENDED" })
+      expect(
+        await prisma.applicationTerm.findFirstOrThrow({
+          where: { applicationId, termId: firstId },
+        }),
+      ).toMatchObject({ status: "CANCELLED" })
+    } finally {
+      await prisma.term.update({
+        where: { id: firstId },
+        data: { startsOn: original.startsOn, endsOn: original.endsOn },
+      })
+    }
+  })
+
   const addOnlyFixture = async () => {
     const suffix = randomUUID()
     return prisma.application.create({
@@ -390,6 +418,7 @@ describe("organizer changes the terms of an application (integration)", () => {
       prisma,
       new NotificationsRepository(prisma),
       new PrismaEmailJobRepository(prisma),
+      new SubstitutesRepository(prisma),
     )
 
     // The console mailer logs links only, so render the message returned by the real write.
@@ -400,6 +429,7 @@ describe("organizer changes the terms of an application (integration)", () => {
       organizerId,
       false,
       true,
+      skipFilling,
     )
     if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
     const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
@@ -530,6 +560,7 @@ describe("organizer changes the terms of an application (integration)", () => {
         prisma,
         new NotificationsRepository(prisma),
         new PrismaEmailJobRepository(prisma),
+        new SubstitutesRepository(prisma),
       )
 
       const message = await repository.changeTermsByOrganizer(
@@ -539,6 +570,7 @@ describe("organizer changes the terms of an application (integration)", () => {
         organizerId,
         false,
         false,
+        skipFilling,
       )
       if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
       const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
