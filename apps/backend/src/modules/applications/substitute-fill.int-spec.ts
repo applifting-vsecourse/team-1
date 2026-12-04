@@ -445,6 +445,94 @@ describe("filling a freed bed with a substitute (integration)", () => {
     })
   })
 
+  describe("a term change that gives up a confirmed bed (D-108)", () => {
+    let participantCookie: string
+    let participantId: string
+
+    beforeAll(async () => {
+      participantCookie = await signIn("ucastnik@example.com", "password4")
+      participantId = (
+        await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
+      ).id
+    })
+
+    /** An automatic event with T1 (taken by the participant, a substitute waits) and a free T2. */
+    const moveSetup = async (cancellationStartsOn: Date | null = null) => {
+      const event = await createEvent("AUTOMATIC")
+      await prisma.event.update({ where: { id: event.eventId }, data: { cancellationStartsOn } })
+      const second = await prisma.term.create({
+        data: {
+          organizationId,
+          eventId: event.eventId,
+          number: 2,
+          name: "T2",
+          roomMode: "GENDERED",
+          rooms: { create: [{ organizationId, name: "R0", gender: "MALE", capacity: 1 }] },
+          startsOn: new Date("2027-07-10"),
+          endsOn: new Date("2027-07-17"),
+          priceCzk: 4900,
+        },
+      })
+      const moving = await addApplication(event, "MALE", 0, "CONFIRMED")
+      await prisma.application.update({ where: { id: moving.id }, data: { userId: participantId } })
+      const substitute = await addApplication(event, "MALE", 1, "WAITLISTED")
+      return { event, secondId: second.id, moving, substitute }
+    }
+
+    it("fills the bed when the organizer changes the term", async () => {
+      const { secondId, moving, substitute } = await moveSetup()
+
+      const response = await fetch(api(`/organizer/applications/${moving.id}/terms`), {
+        method: "PUT",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+
+      expect(response.status).toBe(200)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+      expect(await latestEmailTo(substitute.email)).toBeDefined()
+    })
+
+    it("fills the bed when the applicant changes the term before the cancellation start", async () => {
+      const { secondId, moving, substitute } = await moveSetup()
+
+      const response = await fetch(api(`/participant/applications/${moving.id}/terms`), {
+        method: "PUT",
+        headers: { Cookie: participantCookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+
+      expect(response.status).toBeLessThan(300)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+    })
+
+    it("fills the bed when the organizer approves the applicant's change request", async () => {
+      const { event, secondId, moving, substitute } = await moveSetup(new Date("2020-01-01"))
+      const requested = await fetch(api(`/participant/applications/${moving.id}/change-requests`), {
+        method: "POST",
+        headers: { Cookie: participantCookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+      expect(requested.status).toBe(201)
+      const request = await prisma.changeRequest.findFirstOrThrow({
+        where: { applicationId: moving.id },
+      })
+      expect(await statusOf(substitute.id)).toBe("WAITLISTED")
+
+      const approved = await fetch(
+        api(`/organizer/events/${event.eventId}/change-requests/${request.id}/approve`),
+        {
+          method: "PATCH",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: "{}",
+        },
+      )
+
+      expect(approved.status).toBe(204)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+    })
+  })
+
   describe("manual evaluation mode", () => {
     it("confirms nobody by itself and proposes the first substitute of each gender with a free bed", async () => {
       const event = await createEvent("MANUAL", [

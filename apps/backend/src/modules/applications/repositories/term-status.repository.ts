@@ -303,8 +303,8 @@ export class TermStatusRepository {
     userId: string,
     applicationId: string,
     selectedIds: string[],
-    approvedRequest?: { id: string; reviewerId: string },
-    fillFreedBeds?: FillFreedBeds,
+    approvedRequest: { id: string; reviewerId: string } | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, userId },
@@ -412,7 +412,7 @@ export class TermStatusRepository {
     actorId: string,
     isOverCapacityConfirmed: boolean,
     addOnly: boolean,
-    fillFreedBeds?: FillFreedBeds,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
@@ -433,8 +433,8 @@ export class TermStatusRepository {
     applicationId: string,
     withdrawnIds: string[],
     actorId: string,
-    beforeWrite?: () => Promise<void>,
-    fillFreedBeds?: FillFreedBeds,
+    beforeWrite: (() => Promise<void>) | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
@@ -503,7 +503,8 @@ export class TermStatusRepository {
       /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
       beforeWrite?: () => Promise<void>
     }
-    fillFreedBeds?: FillFreedBeds
+    /** Required: a change that frees a bed hands it to the next substitute (D-108). */
+    fillFreedBeds: FillFreedBeds
   }): Promise<TermsChange | null | undefined> {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.application.findFirst({
@@ -850,7 +851,7 @@ export class TermStatusRepository {
       const freedBeds = removed
         .filter((row) => row.status === "CONFIRMED")
         .map((row) => ({ termId: row.termId, gender: application.gender }))
-      if (fillFreedBeds && freedBeds.length > 0) {
+      if (freedBeds.length > 0) {
         await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
       }
       return {
