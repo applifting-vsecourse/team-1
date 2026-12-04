@@ -217,6 +217,8 @@ describe.each(["meals", "health"] as const)("the %s dialog over the application"
         .findAll()
         .some((query) => query.state.error),
     ).toBe(true)
+    // The query notifies its observers in a later task.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(screen.getAllByRole("textbox")[0]).toBeInTheDocument()
 
     act(() => request.resolve({ ...data, noRestrictions: true, noRestriction: true }))
