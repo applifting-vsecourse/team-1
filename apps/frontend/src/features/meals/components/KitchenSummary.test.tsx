@@ -20,27 +20,28 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    meals: [
+      { id: "breakfast", name: null, time: "08:00" },
+      { id: "lunch", name: null, time: "12:00" },
+      { id: "dinner", name: null, time: "18:00" },
+    ],
     dailyMeals: [
       {
         date: "2027-07-12",
-        breakfast: 0,
-        lunch: 9,
-        dinner: 9,
+        counts: { breakfast: 0, lunch: 9, dinner: 9 },
         combinations: [
-          { optionIds: [], breakfast: 0, lunch: 5, dinner: 5 },
-          { optionIds: ["veg"], breakfast: 0, lunch: 3, dinner: 3 },
-          { optionIds: ["veg", "gf"], breakfast: 0, lunch: 1, dinner: 1 },
+          { optionIds: [], counts: { breakfast: 0, lunch: 5, dinner: 5 } },
+          { optionIds: ["veg"], counts: { breakfast: 0, lunch: 3, dinner: 3 } },
+          { optionIds: ["veg", "gf"], counts: { breakfast: 0, lunch: 1, dinner: 1 } },
         ],
       },
       {
         date: "2027-07-13",
-        breakfast: 9,
-        lunch: 10,
-        dinner: 10,
+        counts: { breakfast: 9, lunch: 10, dinner: 10 },
         combinations: [
-          { optionIds: [], breakfast: 6, lunch: 6, dinner: 6 },
-          { optionIds: ["veg"], breakfast: 3, lunch: 3, dinner: 3 },
-          { optionIds: ["gf"], breakfast: 0, lunch: 1, dinner: 1 },
+          { optionIds: [], counts: { breakfast: 6, lunch: 6, dinner: 6 } },
+          { optionIds: ["veg"], counts: { breakfast: 3, lunch: 3, dinner: 3 } },
+          { optionIds: ["gf"], counts: { breakfast: 0, lunch: 1, dinner: 1 } },
         ],
       },
     ],
@@ -84,13 +85,16 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
     total: 1,
+    meals: [
+      { id: "breakfast", name: null, time: "08:00" },
+      { id: "lunch", name: null, time: "12:00" },
+      { id: "dinner", name: null, time: "18:00" },
+    ],
     dailyMeals: [
       {
         date: "2027-08-02",
-        breakfast: 0,
-        lunch: 1,
-        dinner: 1,
-        combinations: [{ optionIds: [], breakfast: 0, lunch: 1, dinner: 1 }],
+        counts: { breakfast: 0, lunch: 1, dinner: 1 },
+        combinations: [{ optionIds: [], counts: { breakfast: 0, lunch: 1, dinner: 1 } }],
       },
     ],
     regular: 1,
@@ -157,7 +161,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe("KitchenSummary", () => {
   // F6: the view is a segment in the toolbar row with the actions, the term a prefixed select below it.
-  // Two views (summary, editing); the grouping of the summary is a prefixed select next to the term.
+  // The grouping of the summary is a prefixed select next to the term.
   it("starts with the merged table per participant, as drawn", async () => {
     renderPage()
     const views = await screen.findByRole("radiogroup", { name: "View" })
@@ -166,8 +170,10 @@ describe("KitchenSummary", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Kitchen summary", "Edit meal preferences"])
-    expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
+    ).toEqual(["Kitchen summary", "Meals and times", "Edit meal preferences"])
+    expect(await screen.findByRole("combobox", { name: "Grouping" })).toHaveTextContent(
+      "By participant",
+    )
     // The overlapping counts are gone: the kitchen sees the combinations only (#804).
     expect(screen.queryByRole("button", { name: "Portions by diet" })).not.toBeInTheDocument()
     expect(screen.queryByText("Restrictions may overlap.")).not.toBeInTheDocument()

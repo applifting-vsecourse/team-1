@@ -1,3 +1,4 @@
+import { MealChange, MealSchedule, TermMealBounds } from "@/modules/meals/domain/meal-schedule"
 import {
   decideOptions,
   decideSelection,
@@ -46,13 +47,34 @@ export class MealsService {
     return this.meals.listOptions(eventId)
   }
 
+  async mealSchedule(user: Identity, eventId: string): Promise<MealSchedule> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    return this.meals.mealSchedule(organizationId, eventId)
+  }
+
+  async changeScheduledMeal(user: Identity, eventId: string, change: MealChange): Promise<void> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.meals.changeScheduledMeal(organizationId, eventId, change)
+  }
+
+  async saveTermMealBounds(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    bounds: TermMealBounds,
+  ) {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.meals.saveTermMealBounds(organizationId, eventId, termId, bounds)
+  }
+
   async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const [terms, options] = await Promise.all([
+    const [terms, options, schedule] = await Promise.all([
       this.meals.kitchenTerms(organizationId, eventId),
       this.meals.listOptions(eventId),
+      this.meals.listSchedule(organizationId, eventId),
     ])
-    return kitchenSummary(terms, options)
+    return kitchenSummary(terms, options, schedule)
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {
