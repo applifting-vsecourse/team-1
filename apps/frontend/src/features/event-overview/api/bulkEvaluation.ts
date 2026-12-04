@@ -4,6 +4,7 @@ import { z } from "zod"
 import { api } from "@/lib/api-client"
 
 import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const genderCountsSchema = z.object({ FEMALE: z.number().int(), MALE: z.number().int() })
 const breakdownSchema = z.object({ total: z.number().int(), byGender: genderCountsSchema })
@@ -41,7 +42,7 @@ export const bulkEvaluationPreviewQueryOptions = (
   applicationIds: string[],
 ) =>
   queryOptions({
-    queryKey: ["eventOverview", "bulkEvaluationPreview", eventId, termId, applicationIds],
+    queryKey: overviewKeys.bulkEvaluationPreview(eventId, termId, applicationIds),
     // Keep the displayed plan until the organizer reopens it or the server detects a conflict.
     gcTime: 0,
     staleTime: "static",

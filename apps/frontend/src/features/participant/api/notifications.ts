@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+
 const notificationSchema = z.object({
   id: z.string(),
   applicationId: z.string(),
@@ -15,7 +17,7 @@ const notificationSchema = z.object({
 
 export const participantNotificationsQueryOptions = () =>
   queryOptions({
-    queryKey: ["participant", "change-request-notifications"],
+    queryKey: participantApplicationKeys.changeRequestNotifications(),
     queryFn: async () =>
       z
         .array(notificationSchema)
