@@ -8,6 +8,7 @@ import { DialogSummary, DialogSummaryItem } from "@/components/molecules/DialogS
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,7 @@ import {
 export type CopyTerm = { id: string; name: string | null; startsOn: string; endsOn: string }
 
 // Figma: #621 Zkopírovat pokoje do termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19138
-// Mobile: 28041-19616. The optional extra-bed checkbox is implemented in #875.
+// Figma: #875 Optional extra beds · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28027-9029
 export function CopyRoomsDialog({
   target,
   sourceTerms,
@@ -53,6 +54,7 @@ export function CopyRoomsDialog({
   const { t } = useTranslation(["events", "common"])
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [sourceId, setSourceId] = useState<string>("")
+  const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [strategy, setStrategy] = useState<RoomCopyStrategy>("ADD")
   const source = useQuery({
     ...roomsQueryOptions(target.eventId, sourceId),
@@ -61,13 +63,16 @@ export function CopyRoomsDialog({
   const sourceRooms = source.data?.rooms ?? []
   const hasTargetRooms = target.rooms.length > 0
   const isReplacing = hasTargetRooms && strategy === "REPLACE"
-  // Extra beds (přistýlky) are copied with their room (#623), so the source counts its beds with them (Σ capacity + extraBeds).
-  // The target keeps its own extra beds on an add and loses them on a replace.
-  const sourceExtraBeds = sourceRooms.reduce((sum, room) => sum + room.extraBeds, 0)
+  const sourceExtraBeds = shouldIncludeExtraBeds
+    ? sourceRooms.reduce((sum, room) => sum + room.extraBeds, 0)
+    : 0
   const sourceBeds = sourceRooms.reduce((sum, room) => sum + room.capacity, 0) + sourceExtraBeds
+  // The copy preview counts physical beds, including unoccupied beds in individual rooms.
+  const targetBeds = target.rooms.reduce((sum, room) => sum + room.beds, 0)
   const targetExtraBeds = target.rooms.reduce((sum, room) => sum + room.extraBeds, 0)
-  const resultRooms = target.rooms.length + sourceRooms.length
-  const resultBeds = target.capacity.total + sourceBeds
+  const resultRooms = (isReplacing ? 0 : target.rooms.length) + sourceRooms.length
+  const resultBeds = (isReplacing ? 0 : targetBeds) + sourceBeds
+  const resultExtraBeds = (isReplacing ? 0 : targetExtraBeds) + sourceExtraBeds
   // The server compares names case-insensitively and refuses an ADD with a collision.
   const takenNames = new Set(target.rooms.map((room) => room.name.toLowerCase()))
   const collidingNames =
@@ -77,11 +82,21 @@ export function CopyRoomsDialog({
           .map((room) => room.name)
       : []
   const summary = (rooms: number, beds: number) => t("rooms.copy.summary", { rooms, beds })
-  const resultExtraBeds = targetExtraBeds + sourceExtraBeds
-  const resultSummary = summary(resultRooms, resultBeds)
+  const resultSummary = resultExtraBeds
+    ? t("rooms.copy.summaryWithExtraBeds", {
+        summary: summary(resultRooms, resultBeds),
+        extraBeds: resultExtraBeds,
+      })
+    : summary(resultRooms, resultBeds)
   const mutation = useMutation({
     mutationFn: () =>
-      copyRooms(target.eventId, target.termId, sourceId, hasTargetRooms ? strategy : "ADD"),
+      copyRooms(
+        target.eventId,
+        target.termId,
+        sourceId,
+        hasTargetRooms ? strategy : "ADD",
+        shouldIncludeExtraBeds,
+      ),
     onSuccess: async () => {
       await onCopied(sourceRooms.map((room) => room.name))
       onClose()
@@ -121,6 +136,7 @@ export function CopyRoomsDialog({
               onValueChange={(id) => {
                 setSourceId(id)
                 setStrategy("ADD")
+                setIncludeExtraBeds(false)
                 mutation.reset()
               }}
             >
@@ -174,7 +190,7 @@ export function CopyRoomsDialog({
             <>
               <DialogSummary>
                 <DialogSummaryItem
-                  label={t("rooms.copy.sourceHeading")}
+                  label={t(hasTargetRooms ? "rooms.copy.sourceHeading" : "rooms.copy.source")}
                   note={
                     sourceExtraBeds > 0
                       ? t("rooms.copy.extraBedsNote", { count: sourceExtraBeds })
@@ -184,7 +200,7 @@ export function CopyRoomsDialog({
                   {summary(sourceRooms.length, sourceBeds)}
                 </DialogSummaryItem>
                 <DialogSummaryItem
-                  label={t("rooms.copy.targetHeading")}
+                  label={t(hasTargetRooms ? "rooms.copy.targetHeading" : "rooms.copy.target")}
                   note={
                     targetExtraBeds > 0
                       ? t("rooms.copy.extraBedsNote", { count: targetExtraBeds })
@@ -192,7 +208,7 @@ export function CopyRoomsDialog({
                   }
                 >
                   {hasTargetRooms
-                    ? summary(target.rooms.length, target.capacity.total)
+                    ? summary(target.rooms.length, targetBeds)
                     : `${termDates(target)} · ${t("rooms.copy.targetEmpty")}`}
                 </DialogSummaryItem>
               </DialogSummary>
@@ -209,6 +225,23 @@ export function CopyRoomsDialog({
                   disabled={mutation.isPending}
                 />
               ) : null}
+              <div className="flex items-center gap-3 py-2">
+                <Checkbox
+                  id="copy-room-extra-beds"
+                  checked={shouldIncludeExtraBeds}
+                  onCheckedChange={(checked) => {
+                    setIncludeExtraBeds(checked === true)
+                    mutation.reset()
+                  }}
+                  disabled={mutation.isPending}
+                />
+                <Label
+                  htmlFor="copy-room-extra-beds"
+                  className="text-base font-normal"
+                >
+                  {t("rooms.copy.includeExtraBeds")}
+                </Label>
+              </div>
               {hasTargetRooms ? (
                 <Alert
                   role="status"
@@ -220,21 +253,14 @@ export function CopyRoomsDialog({
                     {t(isReplacing ? "rooms.copy.replaceHeading" : "rooms.copy.addHeading")}
                   </AlertTitle>
                   <AlertDescription className="text-base text-foreground">
-                    {isReplacing ? <div>{t("rooms.copy.replaceWarning")}</div> : null}
+                    <div>
+                      {isReplacing
+                        ? t("rooms.copy.replaceBody", { summary: resultSummary })
+                        : t("rooms.copy.addBody", { summary: resultSummary })}
+                    </div>
                     {/* PM decision in #935: a replace takes back the publication of the room assignment. */}
                     {isReplacing && target.roomsPublished ? (
                       <div>{t("rooms.copy.replaceUnpublishWarning")}</div>
-                    ) : null}
-                    {!isReplacing ? (
-                      <div>
-                        {t("rooms.copy.afterCopy")} ·{" "}
-                        {resultExtraBeds > 0
-                          ? t("rooms.copy.summaryWithExtraBeds", {
-                              summary: resultSummary,
-                              extraBeds: resultExtraBeds,
-                            })
-                          : resultSummary}
-                      </div>
                     ) : null}
                     {collidingNames.length > 0 ? (
                       <div className="text-field-error">
@@ -243,7 +269,24 @@ export function CopyRoomsDialog({
                     ) : null}
                   </AlertDescription>
                 </Alert>
-              ) : null}
+              ) : (
+                <dl className="flex min-w-0 flex-col gap-1 rounded-lg bg-wash p-4">
+                  <dt className="text-sm text-muted-foreground">{t("rooms.copy.copiedHeading")}</dt>
+                  <dd>
+                    {target.roomMode === "SHARED"
+                      ? t(
+                          shouldIncludeExtraBeds
+                            ? "rooms.copy.copiedBodySharedWithExtraBeds"
+                            : "rooms.copy.copiedBodyShared",
+                        )
+                      : t(
+                          shouldIncludeExtraBeds
+                            ? "rooms.copy.copiedBodyWithExtraBeds"
+                            : "rooms.copy.copiedBody",
+                        )}
+                  </dd>
+                </dl>
+              )}
             </>
           ) : null}
         </div>
