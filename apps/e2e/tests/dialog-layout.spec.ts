@@ -378,8 +378,11 @@ for (const [index, width] of [360, 1280].entries()) {
     await openEventSection(page, "Transport", width, 800)
     await selectTerm(page, new RegExp(`${index + 1}\\. týden`))
     const menu = page.getByRole("button", { name: "Actions for transport Own transport" })
+    const add = page.getByRole("button", { name: "Add transport", exact: true })
+    // isVisible() does not wait: a retry must see the loaded list first.
+    await expect(add).toBeVisible()
     if (!(await menu.isVisible())) {
-      await page.getByRole("button", { name: "Add transport", exact: true }).click()
+      await add.click()
       const editor = page.getByRole("dialog", { name: "Add transport" })
       await editor.getByRole("radio", { name: "Own transport" }).click()
       await editor.getByRole("button", { name: "Add transport" }).click()
@@ -387,9 +390,13 @@ for (const [index, width] of [360, 1280].entries()) {
       await closeSavedToast(page, "Transport details saved.")
     }
 
+    const item = page.getByRole("menuitem", { name: "Delete", exact: true })
+    // The closed dialog restores focus late, which can dismiss a menu opened right after it.
     const open = async () => {
-      await menu.click()
-      await page.getByRole("menuitem", { name: "Delete", exact: true }).click()
+      await expect(async () => {
+        if (!(await item.isVisible())) await menu.click()
+        await item.click({ timeout: 2000 })
+      }).toPass()
     }
     await open()
     const dialog = page.getByRole("dialog", { name: "Delete transport option?" })
