@@ -116,6 +116,12 @@ export function TermFormDialog({
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
+  const hasChangedDates =
+    term &&
+    isIsoDate(startsOn) &&
+    isIsoDate(endsOn) &&
+    startsOn <= endsOn &&
+    (startsOn !== term.startsOn || endsOn !== term.endsOn)
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
@@ -257,6 +263,12 @@ export function TermFormDialog({
                 }}
               />
             </div>
+            {hasChangedDates ? (
+              <Alert variant="warning">
+                <CircleAlert />
+                <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
+              </Alert>
+            ) : null}
             {mutation.isError ? (
               <Alert variant="destructive">
                 <CircleAlert />

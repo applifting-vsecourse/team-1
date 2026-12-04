@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { StayService } from "@/modules/participants/services/stay.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { mock, MockProxy } from "jest-mock-extended"
@@ -32,6 +33,7 @@ describe("TermsService", () => {
   let repository: MockProxy<TermsRepository>
   let access: MockProxy<OrganizationAccessService>
   let termStatus: MockProxy<TermStatusService>
+  let stays: MockProxy<StayService>
   let service: TermsService
 
   beforeEach(() => {
@@ -42,7 +44,8 @@ describe("TermsService", () => {
     const unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
     repository.findLastNumber.mockResolvedValue(0)
-    service = new TermsService(repository, access, termStatus, unitOfWork)
+    stays = mock<StayService>()
+    service = new TermsService(repository, access, termStatus, unitOfWork, stays)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -109,7 +112,7 @@ describe("TermsService", () => {
       response: { statusCode: 400, code: "TERM_TOO_LONG" },
     })
     expect(repository.create).not.toHaveBeenCalled()
-    repository.findById.mockResolvedValue(term({}))
+    repository.findForUpdate.mockResolvedValue(term({}))
     await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
       response: { code: "TERM_TOO_LONG" },
     })
@@ -117,7 +120,7 @@ describe("TermsService", () => {
   })
 
   it("treats a term of another event as forbidden", async () => {
-    repository.findById.mockResolvedValue(term({ eventId: "other" }))
+    repository.findForUpdate.mockResolvedValue(null)
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { statusCode: 403, code: "FORBIDDEN" },
     })
@@ -125,12 +128,28 @@ describe("TermsService", () => {
 
   it("does not change a cancelled term", async () => {
     repository.findById.mockResolvedValue(term({ cancelledAt: new Date() }))
+    repository.findForUpdate.mockResolvedValue(term({ cancelledAt: new Date() }))
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
     await expect(service.cancel(organizer, "e1", "t1", "důvod")).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
+  })
+
+  it("only clears stays when a date changes and writes through the same transaction", async () => {
+    repository.findForUpdate.mockResolvedValue(term({}))
+    await service.update(organizer, "e1", "t1", { ...input, priceCzk: 9000 })
+    expect(stays.clearOutsideTerm).not.toHaveBeenCalled()
+
+    const changed = { ...input, startsOn: "2027-07-14" }
+    await service.update(organizer, "e1", "t1", changed)
+    const saved = { ...changed, name: "Turnus" }
+    expect(stays.clearOutsideTerm).toHaveBeenCalledWith(tx, "org-a", "t1", saved, {
+      id: organizer.id,
+      name: organizer.name,
+    })
+    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "t1", saved)
   })
 
   it("cancels the term with its applications and trims the reason", async () => {

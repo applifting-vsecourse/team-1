@@ -156,9 +156,27 @@ export class TermsRepository {
     })
   }
 
-  async update(termId: string, input: TermInput): Promise<EventTerm> {
-    const row = await this.prisma.term.update({
-      where: { id: termId },
+  async findForUpdate(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+  ): Promise<Pick<EventTerm, "startsOn" | "endsOn" | "cancelledAt"> | null> {
+    const term = await prismaTransaction(tx).term.findUnique({
+      where: { id: termId, organizationId, eventId },
+      select: { startsOn: true, endsOn: true, cancelledAt: true },
+    })
+    return term && { ...term, startsOn: isoDate(term.startsOn), endsOn: isoDate(term.endsOn) }
+  }
+
+  async update(
+    tx: Transaction,
+    organizationId: string,
+    termId: string,
+    input: TermInput,
+  ): Promise<EventTerm> {
+    const row = await prismaTransaction(tx).term.update({
+      where: { id: termId, organizationId },
       data: this.toData(input),
       include,
     })
