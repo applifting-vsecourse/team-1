@@ -653,7 +653,10 @@ describe("CostsPage · closing an item (D-212)", () => {
     await user.click(rows.getByRole("button", { name: "Receipt · Print" }))
 
     const dialog = within(await screen.findByRole("dialog", { name: "Receipt · Print" }))
-    expect(await dialog.findByRole("img", { name: "receipt.png" })).toHaveAttribute("src", receiptUrl)
+    expect(await dialog.findByRole("img", { name: "receipt.png" })).toHaveAttribute(
+      "src",
+      receiptUrl,
+    )
     await user.keyboard("{Escape}")
   })
 
