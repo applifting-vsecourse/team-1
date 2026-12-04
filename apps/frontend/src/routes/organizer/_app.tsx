@@ -45,7 +45,7 @@ function OrganizerLayout() {
   const { t } = useTranslation()
   const matchRoute = useMatchRoute()
   // Figma F5: the sidebar has only „Akce“; creating an event is the page's primary button, and the
-  // „Přehled“ item stays out (#394). „Akce“ stays marked in the phone's account menu on an event's pages.
+  // „Přehled“ item stays out. „Akce“ stays marked in the phone's account menu on an event's pages.
   const nav: AccountMenuItem[] = [
     { to: ROUTES.organizer.events, icon: Calendar, label: t("nav.events") },
   ]

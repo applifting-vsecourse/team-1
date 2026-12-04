@@ -11,7 +11,7 @@ export const Route = createFileRoute("/organizer/_app/account")({
   component: OrganizerAccountPage,
 })
 
-// US-124 (O30): name, language and password of the signed-in account.
+// O30: name, language and password of the signed-in account.
 function OrganizerAccountPage() {
   const { t } = useTranslation("auth")
   const { emailChanged: isEmailChanged } = Route.useSearch()

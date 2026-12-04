@@ -45,8 +45,6 @@ import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
  */
 // Figma (Design system v2): #869 Přidat termín a obnovit zrušený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26709
 // Figma (Design system v2): #33 Změna termínu organizátorem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20484-40880 (mobile: 20484-41073)
-// Figma (Design system): #33 Nový termín je plně obsazený · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35958 (mobile: 19786-36117)
-// Figma (Design system): #33 Termín byl změněn · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36200 (mobile: 19786-36336)
 export function OrganizerTermChange({
   applicationId,
   application,
