@@ -3,6 +3,8 @@ import { HTTPError, NetworkError, TimeoutError } from "ky"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 /** A timeout, lost response or server error can follow a committed write. */
 export function hasUncertainOutcome(error: unknown): boolean {
   return (
@@ -24,8 +26,8 @@ export function RefreshAfterWrite({
     mutationFn: () =>
       client.invalidateQueries(
         {
-          queryKey: ["eventOverview"],
-          predicate: (query) => query.queryKey[1] !== "correctionPreview",
+          queryKey: overviewKeys.all(),
+          predicate: (query) => query.queryKey[1] !== overviewKeys.correctionPreviewSegment,
         },
         { throwOnError: true },
       ),

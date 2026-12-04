@@ -40,6 +40,7 @@ import {
 } from "@/lib/participant-schema"
 import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
   applicationEditQueryOptions,
@@ -157,7 +158,7 @@ function EditForm({
       notify.success(t("edit.toast.saved"), t("edit.toast.organizerNotified"))
       // The save is done, so leaving the form must not ask to discard the changes.
       await navigate({ ...detail, ignoreBlocker: true })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
   const isAccommodationChanged =
@@ -269,7 +270,7 @@ function EditForm({
           </p>
         )}
       </HeadingBand>
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-180 flex-col gap-6">
         {mutation.isError ? (
           <Alert variant="destructive">
             <TriangleAlert aria-hidden="true" />
@@ -359,7 +360,7 @@ function EditForm({
         {!mutation.isError || visibleFields.accommodationRequest ? (
           <Card className="gap-4 p-4">
             <h2 className="text-2xl font-bold tracking-tight">{t("edit.accommodationHeading")}</h2>
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="flex min-h-control items-center gap-3">
               <Controller
                 control={form.control}
                 name="individualAccommodation"

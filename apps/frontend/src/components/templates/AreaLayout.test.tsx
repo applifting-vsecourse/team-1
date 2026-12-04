@@ -98,7 +98,7 @@ describe("AreaLayout without a top bar (Figma F4 and F5)", () => {
   it("centres the content in one column, 800 px for reading and 1200 px for organizer tables", async () => {
     const { unmount } = renderLayout("reading")
     const heading = await screen.findByRole("heading", { name: "Event overview" })
-    expect(heading.parentElement).toHaveClass("mx-auto", "max-w-200")
+    expect(heading.parentElement).toHaveClass("mx-auto", "max-w-reading")
     unmount()
 
     renderLayout("wide")
