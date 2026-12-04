@@ -2,10 +2,10 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   CatalogEvent,
   CatalogEventDetail,
+  offeredTerms,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
-import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
@@ -44,11 +44,6 @@ function hasWorkingApplicationForm(
   )
 }
 
-/** Started terms are neither listed nor priced on public pages (D-271). */
-function notStarted<T extends { startsOn: Date; endsOn: Date }>(terms: T[], today: Date): T[] {
-  return terms.filter((term) => termAcceptsSelection(term, today, false))
-}
-
 @Injectable()
 export class PublicCatalogRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -70,7 +65,7 @@ export class PublicCatalogRepository {
     const today = todayInPrague(new Date())
     return events
       .filter((event) => hasWorkingApplicationForm(event, today))
-      .map((event) => ({ ...event, terms: notStarted(event.terms, today) }))
+      .map((event) => ({ ...event, terms: offeredTerms(event.terms, today) }))
       .map((event) => ({
         publicToken: event.publicToken,
         name: event.name,
@@ -125,7 +120,7 @@ export class PublicCatalogRepository {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
-      terms: notStarted(event.terms, today).map((term) => ({
+      terms: offeredTerms(event.terms, today).map((term) => ({
         id: term.id,
         name: term.name,
         startsOn: isoDate(term.startsOn),
