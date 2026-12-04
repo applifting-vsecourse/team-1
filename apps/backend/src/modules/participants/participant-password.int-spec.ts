@@ -1,7 +1,12 @@
 // US-04: a participant who entered by magic link chooses their own password.
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { magicLinkIdentifier } from "@/shared/auth/magic-link/magic-link.shared"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  latestMagicLinkToken,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
 
 const frontend = process.env.FRONTEND_URL ?? "http://localhost:3050"
 const json = { "Content-Type": "application/json", Origin: frontend }
@@ -29,11 +34,8 @@ describe("participant password (integration)", () => {
       headers: json,
       body: JSON.stringify({ email }),
     })
-    const { identifier } = await prisma.verification.findFirstOrThrow({
-      orderBy: { createdAt: "desc" },
-    })
     const url = new URL(api("/auth/magic-link/verify"))
-    url.searchParams.set("token", identifier.replace(magicLinkIdentifier(""), ""))
+    url.searchParams.set("token", await latestMagicLinkToken(prisma, email))
     url.searchParams.set("callbackURL", `${frontend}/participant/set-password`)
     const response = await fetch(url, { redirect: "manual", headers: { Origin: frontend } })
     return response.headers
