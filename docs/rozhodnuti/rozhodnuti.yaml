@@ -3014,6 +3014,7 @@ rozhodnuti:
   - pm
   stav: platne
   zmeneno_v:
+  - D-249
   - D-168
   z_otazek: []
   dokumentace: []
@@ -3084,6 +3085,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-249
   z_otazek: []
   dokumentace: []
   poznamka: 'Doporučení: schválit s rozhodl: po.'
@@ -3347,6 +3350,8 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Rozhodl PM za PO 14. 11.'
+  zmeneno_v:
+  - D-249
 - id: D-158
   nazev: 'Storno podmínky vidí přihlašovatel před odhláškou a změnou termínu'
   text: 'Přihlašovatel vidí text storno podmínek akce v Moje přihláška a před potvrzením odhlášky i změny termínu, jen u přihlášek v termínu, které jde odhlásit nebo změnit (ne u zrušené a archivované). Bez vyplněného textu se nic nezobrazí.'
@@ -3609,6 +3614,8 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Mění větu D-142 „Zbytek organizátor zařadí mezi náhradníky druhou hromadnou akcí; jeden krok „potvrdit, kdo se vejde, zbytek mezi náhradníky“ je požadavek PO pro Sprint 4“: v jednom kroku se zbylé podle volby organizátora zařadí mezi náhradníky, nebo zamítnou. Zbytek D-142 (jeden termín, potvrzení v pořadí přijetí jen těch, kdo se vejdou, nad kapacitu jen jednotlivě podle D-059, dvoukroková varianta US-107/US-108 zůstává) platí. Procesní a stavový diagram ručního vyhodnocování už přechod K vyhodnocení → Zrušená zamítnutím obsahují, beze změny.'
+  zmeneno_v:
+  - D-249
 - id: D-169
   nazev: 'E-mail o doplacení z importu výpisu chodí jednou za přihlášku'
   text: 'E-mail č. 8 (PAYMENT_SETTLED) po souhrnné platbě odejde jednou za přihlášku a obsahuje všechny termíny, které platba doplatila. Neodesílá se zvlášť za každý termín. Platí znění v katalogu e-mailů.'
@@ -5093,6 +5100,31 @@ rozhodnuti:
   - soubor: docs/FIGMA-REMAKE.md
     popis: místo záložek akce popsat kontextový sidebar a spodní panel sekcí (po merge PR 871)
     stav: ceka
+- id: D-249
+  nazev: 'Hromadné vyhodnocení: náhled před potvrzením'
+  text: Při výběru přihlášek k vyhodnocení v jednom termínu jsou na desktopu i mobilu jen hromadné akce Vyhodnotit a Zamítnout. Vyhodnotit otevře náhled konkrétních přihlášek, které se potvrdí v pořadí přijetí podle volných lůžek, a těch, které se nevejdou. Stavy se změní až po potvrzení náhledu.
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-11-28'
+  zdroj:
+  - popis: 'rozhodnutí PM 28. 11. 2026 po business review #669, blok 4.4'
+    url: https://github.com/applifting-vsecourse/team-1/issues/872
+  - popis: 'odpovědi PM na otázky z #872'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#issuecomment-7259656891
+  - popis: 'upřesnění PM k obsazení lůžka během vyhodnocení'
+    url: https://github.com/applifting-vsecourse/team-1/pull/903#pullrequestreview-6104006677
+  us:
+  - label: '#872'
+    url: https://github.com/applifting-vsecourse/team-1/issues/872
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-142
+  - D-145
+  - D-157
+  - D-168
+  poznamka: 'PM uzavřel obě otázky z #872. U přihlášek nad volnou kapacitou organizátor podle D-168 volí mezi zařazením mezi náhradníky a zamítnutím, bez předvolby. Přihlášku, která se vejde, lze zařadit mezi náhradníky pouze jednotlivě v detailu přihlášky. Pokud se lůžko mezi náhledem a zápisem obsadí, dotčená přihláška zůstane ve stavu K vyhodnocení. Jde o vědomou výjimku z akceptačního kritéria US-140, podle kterého po akci žádná vybraná přihláška v tomto stavu nezůstane.'
 - id: D-250
   nazev: 'Nákladové kategorie patří organizaci'
   text: 'Nákladové kategorie patří organizaci a jsou společné pro všechny její akce. Výchozí kategorie se zobrazují v jazyce rozhraní; anglické názvy jsou Venue, Transport, Food, Staff, Program & Entertainment a Other.'
@@ -5867,3 +5899,114 @@ rozhodnuti:
   - popis: 'Náklady: smazání položky i s jejími výdaji po potvrzení'
     url: https://github.com/applifting-vsecourse/team-1/issues/1009
   poznamka: Mění kritérium „Položku s výdaji nejde smazat“ z #818.
+- id: D-310
+  nazev: 'Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy'
+  text: 'Kapacita akce je pro bod zvratu součet lůžek všech nezrušených termínů. Je-li bod zvratu nad ní, ukáže se „Bod zvratu: N je nad kapacitou C.“, a to ve Výsledku i ve scénáři Co kdyby (v Co kdyby vědomá odchylka od Figmy). U akce bez pokojů se hláška o překročení kapacity neukazuje, jen bod zvratu. Průměr cen termínů (bez potvrzených a archivovaných přihlášek v termínu) nezahrnuje zrušené termíny, zaokrouhluje se na celé koruny a počítá se se zaokrouhlenou cenou. Bez nákladových položek a výdajů se karta „Bod zvratu“ neukazuje. Stavy „nad kapacitou“ a „nezaplatí se“ před přihláškami mají popisek „Odhad z průměrné ceny termínů“ bez částky.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM 4. 12. 2026, PR #1032'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1032#issuecomment-7413415289
+  us:
+  - label: '#828'
+    url: https://github.com/applifting-vsecourse/team-1/issues/828
+  - label: '#832'
+    url: https://github.com/applifting-vsecourse/team-1/issues/832
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-215 a D-216. Upozornění v Co kdyby: PR #1035, https://github.com/applifting-vsecourse/team-1/pull/1035#issuecomment-7413758792'
+- id: D-311
+  nazev: 'Další příjmy snižují bod zvratu'
+  text: 'Po zavedení příjmových položek („Další příjmy“) snižují bod zvratu. Dodá se v rámci #835.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM 4. 12. 2026, PR #1032'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1032#issuecomment-7413415289
+  us:
+  - label: '#835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-210, D-216 a D-232.'
+- id: D-312
+  nazev: 'Karta „Na účastníka“: akce bez pokojů a bez průměrné ceny'
+  text: 'U akce bez pokojů ukazuje řádek „Potvrzení“ jen počet, bez kapacity. Když nejde spočítat průměrnou cenu (akce bez termínů), karta se neukazuje, stejně jako „Bod zvratu“.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM 4. 12. 2026, PR #1036'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1036#issuecomment-7413565353
+  us:
+  - label: '#830'
+    url: https://github.com/applifting-vsecourse/team-1/issues/830
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-216.'
+- id: D-313
+  nazev: 'Scénář Co kdyby: posuvníky, výchozí hodnoty, rozdíl a stavy'
+  text: 'Posuvník ceny má rozsah 0–10 000 Kč; je-li průměrná cena vyšší než 10 000 Kč, končí na jejím dvojnásobku zaokrouhleném na tisíce nahoru. Posuvník počtu účastníků končí na kapacitě akce; číslem jde zadat i víc a jezdec zůstane na konci. U akce bez pokojů končí na vyšší z hodnot výchozí počet a 100. Akce bez termínů má výchozí cenu 0 Kč. „Rozdíl proti očekávání“ je výsledek scénáře minus (výchozí počet × výchozí cena − náklady při výchozím počtu), ve výchozím stavu tedy 0 Kč. Bez nákladů se ukáže stejný prázdný stav jako ve Výsledku („Zatím žádné náklady“, „Přejít na Náklady“); načítání a chyba jsou také stejné jako ve Výsledku.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM 4. 12. 2026, PR #1035'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1035#issuecomment-7413758792
+  us:
+  - label: '#832'
+    url: https://github.com/applifting-vsecourse/team-1/issues/832
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-216 a D-233. Upozornění na bod zvratu nad kapacitou je v D-310.'
+- id: D-314
+  nazev: 'Graf „Kdy se akce zaplatí“: nad kapacitou a bez bodu zvratu'
+  text: 'Je-li bod zvratu nebo zvolený počet nad kapacitou, osa počtu účastníků se protáhne, aby byly vidět obě značky. U ceny, při které se akce nezaplatí, stačí souhrn nad grafem; pod grafem nic dalšího není.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM 4. 12. 2026, PR #1038'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1038#issuecomment-7413759385
+  us:
+  - label: '#833'
+    url: https://github.com/applifting-vsecourse/team-1/issues/833
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-315
+  nazev: 'Ekonomika: nezaplacená část nákladů se jmenuje „Plán“'
+  text: 'Na obrazovce Výsledek v Ekonomice nahrazuje „Plán“ (anglicky „Plan“) text „Zbývá zaplatit“. Jde o plánovanou částku organizátora, ne o povinnost zaplatit, a odpovídá sloupci „Plán“ na obrazovce Náklady. Platí pro legendu a řádky grafu nákladů podle kategorií i pro souhrn výsledku, který se ukazuje i na Nákladech. Výpočty se nemění.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-04'
+  zdroj:
+  - popis: 'rozhodnutí PM, PR #1029'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1029
+  us:
+  - label: '#829'
+    url: https://github.com/applifting-vsecourse/team-1/issues/829
+  - label: '#827'
+    url: https://github.com/applifting-vsecourse/team-1/issues/827
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Vědomá odchylka od Figmy. Netýká se „Zbývá zaplatit“ v pohledu přihlašovatele (docs/SLOVNIK.md).'

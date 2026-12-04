@@ -32,6 +32,23 @@ const kitchenTermSchema = z.object({
   /** ISO date, `2027-07-04`. */
   startsOn: z.string(),
   endsOn: z.string(),
+  dailyMeals: z.array(
+    z.object({
+      date: z.iso.date(),
+      breakfast: z.number().int().nonnegative(),
+      lunch: z.number().int().nonnegative(),
+      dinner: z.number().int().nonnegative(),
+      /** Counts per combination of ticked options among those present; regular meal has no option ids. */
+      combinations: z.array(
+        z.object({
+          optionIds: z.array(z.string()),
+          breakfast: z.number().int().nonnegative(),
+          lunch: z.number().int().nonnegative(),
+          dinner: z.number().int().nonnegative(),
+        }),
+      ),
+    }),
+  ),
   total: z.number().int(),
   /** Confirmed participants without any ticked restriction. */
   regular: z.number().int(),
