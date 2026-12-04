@@ -38,4 +38,15 @@ export class UnitOfWork {
       return work(tx as unknown as Transaction)
     })
   }
+
+  /**
+   * The same boundary for what all events of an organization share. NO KEY: rows that only refer to
+   * the organization can still be written.
+   */
+  forOrganization<T>(organizationId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR NO KEY UPDATE`
+      return work(tx as unknown as Transaction)
+    })
+  }
 }

@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   CostCategory,
   costCategoryName,
@@ -6,6 +7,7 @@ import {
   isCostCategoryRemovable,
   isFixedCostCategory,
   ListedCostCategory,
+  newCostCategoryPosition,
   renamedCostCategory,
 } from "@/modules/economics/domain/cost-category"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
@@ -23,6 +25,7 @@ export class CostCategoriesService {
   constructor(
     private readonly repository: CostCategoriesRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async listForEvent(user: Identity, eventId: string): Promise<ListedCostCategory[]> {
@@ -33,8 +36,15 @@ export class CostCategoriesService {
   async create(user: Identity, eventId: string, input?: string): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const name = this.requiredName(input)
-    return this.repository.create(organizationId, name, (categories) => {
+    // One change of an organization's categories at a time, so two cannot pass the same check.
+    return this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      const categories = await this.repository.findByOrganization(organizationId, tx)
       this.assertNameFree({ name, defaultKey: null }, categories)
+      const { position, last } = newCostCategoryPosition(categories)
+      if (last) {
+        await this.repository.update(last.id, organizationId, { position: last.position }, tx)
+      }
+      return this.repository.insert(organizationId, name, position, tx)
     })
   }
 
@@ -46,7 +56,8 @@ export class CostCategoriesService {
     locale: Locale,
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.repository.rename(id, organizationId, (categories) => {
+    await this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      const categories = await this.repository.findByOrganization(organizationId, tx)
       const category = this.changeable(id, categories)
       const name = this.requiredName(input)
       const stored = renamedCostCategory(category, name, locale)
@@ -58,14 +69,16 @@ export class CostCategoriesService {
           categories.filter((other) => other.id !== id),
         )
       }
-      return stored
+      await this.repository.update(id, organizationId, { name: stored }, tx)
     })
     return { id }
   }
 
   async delete(user: Identity, eventId: string, id: string, locale: Locale): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.repository.delete(id, organizationId, (categories, use) => {
+    await this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      const categories = await this.repository.findByOrganization(organizationId, tx)
+      const use = await this.repository.lockAndFindUse(id, organizationId, tx)
       const category = costCategoryName(this.changeable(id, categories), locale)
       if (!isCostCategoryRemovable(use))
         throw new AppException(
@@ -74,6 +87,7 @@ export class CostCategoriesService {
           "A cost item uses the category",
           { category, ...use },
         )
+      await this.repository.delete(id, organizationId, tx)
     })
   }
 

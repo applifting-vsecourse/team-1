@@ -1,10 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   CostCategory,
   CostCategoryUse,
   ListedCostCategory,
-  newCostCategoryPosition,
 } from "@/modules/economics/domain/cost-category"
 import { Injectable } from "@nestjs/common"
 
@@ -36,8 +36,9 @@ const toUse = ([item]: { name: string; event: { name: string } }[]): CostCategor
 export class CostCategoriesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByOrganization(organizationId: string): Promise<CostCategory[]> {
-    return this.prisma.costCategory.findMany({ where: { organizationId }, select, orderBy })
+  findByOrganization(organizationId: string, tx?: Transaction): Promise<CostCategory[]> {
+    const client = tx ? prismaTransaction(tx) : this.prisma
+    return client.costCategory.findMany({ where: { organizationId }, select, orderBy })
   }
 
   async findWithUse(organizationId: string): Promise<ListedCostCategory[]> {
@@ -50,74 +51,45 @@ export class CostCategoriesRepository {
   }
 
   /**
-   * Adds a category after the others, before „Ostatní“, which stays last. `check` throws when the
-   * others do not allow it.
+   * The first item using the category. Locks the category first, so it waits for an item just being
+   * saved into it: that item's foreign key holds the row.
    */
-  create(
+  async lockAndFindUse(
+    id: string,
+    organizationId: string,
+    tx: Transaction,
+  ): Promise<CostCategoryUse | null> {
+    const client = prismaTransaction(tx)
+    await client.$queryRaw`SELECT id FROM cost_category WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
+    const category = await client.costCategory.findUnique({
+      where: { id, organizationId },
+      select: { items: firstUse(organizationId) },
+    })
+    return toUse(category?.items ?? [])
+  }
+
+  insert(
     organizationId: string,
     name: string,
-    check: (categories: CostCategory[]) => void,
+    position: number,
+    tx: Transaction,
   ): Promise<{ id: string }> {
-    return this.locked(organizationId, async (tx, categories) => {
-      check(categories)
-      const { position, last } = newCostCategoryPosition(categories)
-      if (last) {
-        await tx.costCategory.update({
-          where: { id: last.id, organizationId },
-          data: { position: last.position },
-        })
-      }
-      return tx.costCategory.create({
-        data: { organizationId, name, position },
-        select: { id: true },
-      })
+    return prismaTransaction(tx).costCategory.create({
+      data: { organizationId, name, position },
+      select: { id: true },
     })
   }
 
-  /** `nameFrom` answers the name to store, or throws when the change is not allowed. */
-  rename(
+  async update(
     id: string,
     organizationId: string,
-    nameFrom: (categories: CostCategory[]) => string | null,
+    data: { name?: string | null; position?: number },
+    tx: Transaction,
   ): Promise<void> {
-    return this.locked(organizationId, async (tx, categories) => {
-      const name = nameFrom(categories)
-      await tx.costCategory.updateMany({ where: { id, organizationId }, data: { name } })
-    })
+    await prismaTransaction(tx).costCategory.updateMany({ where: { id, organizationId }, data })
   }
 
-  /**
-   * Removes the category. `check` gets the first item using it and throws when it has to stay.
-   */
-  delete(
-    id: string,
-    organizationId: string,
-    check: (categories: CostCategory[], use: CostCategoryUse | null) => void,
-  ): Promise<void> {
-    return this.locked(organizationId, async (tx, categories) => {
-      // Waits for an item just being saved into the category: its foreign key holds the row.
-      await tx.$queryRaw`SELECT id FROM cost_category WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
-      const category = await tx.costCategory.findUnique({
-        where: { id, organizationId },
-        select: { items: firstUse(organizationId) },
-      })
-      check(categories, toUse(category?.items ?? []))
-      await tx.costCategory.deleteMany({ where: { id, organizationId } })
-    })
-  }
-
-  /** One change of an organization's categories at a time, so two cannot pass the same check. */
-  private locked<T>(
-    organizationId: string,
-    write: (tx: Prisma.TransactionClient, categories: CostCategory[]) => Promise<T>,
-  ): Promise<T> {
-    return this.prisma.$transaction(async (tx) => {
-      // NO KEY: rows that only refer to the organization can still be written.
-      await tx.$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR NO KEY UPDATE`
-      return write(
-        tx,
-        await tx.costCategory.findMany({ where: { organizationId }, select, orderBy }),
-      )
-    })
+  async delete(id: string, organizationId: string, tx: Transaction): Promise<void> {
+    await prismaTransaction(tx).costCategory.deleteMany({ where: { id, organizationId } })
   }
 }
