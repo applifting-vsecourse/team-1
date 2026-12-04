@@ -2,8 +2,10 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 import { photoUploadTransport } from "@/features/events/api/photo-upload"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
 
 export const eventTermSummarySchema = z.object({
   id: z.string(),
@@ -60,11 +62,6 @@ export const organizerEventSchema = z.object({
   terms: z.array(eventTermSummarySchema),
 })
 export type OrganizerEvent = z.infer<typeof organizerEventSchema>
-
-export const eventKeys = {
-  all: () => ["organizer", "events"] as const,
-  detail: (eventId: string) => [...eventKeys.all(), eventId] as const,
-}
 
 /** `GET /api/organizer/events` — events of the organizer's organizations. */
 export const eventsQueryOptions = () =>
@@ -190,12 +187,10 @@ export async function deleteEventPhoto(eventId: string): Promise<OrganizerEvent>
   )
 }
 
-export const eventPhotoKey = (eventId: string) => [...eventKeys.detail(eventId), "photo"] as const
-
 /** `GET /api/organizer/events/:eventId/photo` — the image for the preview in the form. */
 export const eventPhotoQueryOptions = (eventId: string, isEnabled: boolean) =>
   queryOptions({
-    queryKey: eventPhotoKey(eventId),
+    queryKey: organizerEventKeys.photo(eventId),
     // A data URL, so the preview needs no object URL to release.
     queryFn: async (): Promise<string> => {
       const blob = await api.get(`organizer/events/${encodeURIComponent(eventId)}/photo`).blob()

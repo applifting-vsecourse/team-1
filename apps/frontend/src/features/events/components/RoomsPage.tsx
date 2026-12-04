@@ -29,11 +29,11 @@ import {
 } from "@/components/ui/select"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-capacity-increase"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import { eventKeys } from "@/features/events/api/events"
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import {
   roomModeSchema,
@@ -202,11 +202,8 @@ export function RoomsPage({
   const paging = onPageChange && { page: page ?? 0, onPageChange }
   const refresh = async () => {
     if (selected) client.removeQueries({ queryKey: roomCapacityIncreaseKey(eventId, selected.id) })
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ["events", eventId] }),
-      client.invalidateQueries({ queryKey: eventKeys.detail(eventId) }),
-      client.invalidateQueries({ queryKey: eventKeys.all() }),
-    ])
+    // The list, the event and everything loaded for it (rooms, capacity, occupancy).
+    await client.invalidateQueries({ queryKey: eventKeys.all() })
   }
   const termSelect = selected && (
     <Select
