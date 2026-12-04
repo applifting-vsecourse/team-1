@@ -143,11 +143,24 @@
     "split": "Paid {{paid}} · left to pay {{remaining}}",
     "title": "Event result"
   },
+  "scenarios": {
+    "capacity": "Capacity: {{total}}",
+    "count": "Participants",
+    "difference": "Difference from expectation",
+    "expectation": "Expectation: {{participants}} × {{price}}",
+    "never": "Never pays",
+    "neverDetail": "At any number",
+    "price": "Price per participant",
+    "reset": "Reset to expectation",
+    "result": "Scenario result",
+    "title": "Try another number and price"
+  },
   "title": "Costs",
   "total": "Total",
   "views": {
     "costs": "Costs",
     "label": "Economics views",
-    "result": "Result"
+    "result": "Result",
+    "scenarios": "What if"
   }
 }

@@ -6,9 +6,9 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-import { breakEvenCount } from "@/features/economics/lib/break-even"
+import { breakEvenCount, isOverCapacity } from "@/features/economics/lib/break-even"
 
-function Warning({ children }: { children: ReactNode }) {
+export function Warning({ children }: { children: ReactNode }) {
   return (
     <p className="flex items-start gap-2 text-sm">
       <TriangleAlert
@@ -29,9 +29,8 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
   const price = formatCzk(averagePrice)
   const count = breakEvenCount(overview, averagePrice)
   const isFromTerms = priceSource === "TERMS"
-  // No rooms set up = no capacity to compare with.
-  const isOverCapacity = count !== null && capacity > 0 && count > capacity
-  const isWarning = count === null || isOverCapacity
+  const isOver = count !== null && isOverCapacity(count, capacity)
+  const isWarning = count === null || isOver
   const reserve = overview.participantCount - (count ?? 0)
 
   return (
@@ -41,7 +40,7 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
           <h3 className="text-base font-semibold">{t("breakEven.title")}</h3>
           <Warning>{t("breakEven.never", { price })}</Warning>
         </>
-      ) : isOverCapacity ? (
+      ) : isOver ? (
         <Warning>{t("breakEven.overCapacity", { total: count, capacity })}</Warning>
       ) : (
         <>
