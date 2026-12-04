@@ -62,16 +62,18 @@ function renderPage({
   overview,
   create = () => Promise.resolve(json({ id: "bus" }, 201)),
   change = () => Promise.resolve(json({ id: "bus" })),
+  list = () => categories,
 }: {
   overview: () => Promise<Response>
   create?: (body: unknown) => Promise<Response>
   change?: (request: Request) => Promise<Response>
+  list?: () => unknown
 }) {
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "POST") return create(await request.json())
     if (request.method !== "GET") return change(request)
-    return request.url.endsWith("/cost-categories") ? json(categories) : overview()
+    return request.url.endsWith("/cost-categories") ? json(list()) : overview()
   })
   render(
     <QueryClientProvider
@@ -316,6 +318,27 @@ describe("CostsPage", () => {
 
     expect(await form.dialog.findByRole("alert")).not.toBeEmptyDOMElement()
     expect(form.dialog.getByLabelText("Name *")).toHaveValue("Bus")
+  })
+
+  it("asks for another category when the chosen one is gone, keeping the rest", async () => {
+    let isRemoved = false
+    const create = vi.fn(() => {
+      isRemoved = true
+      return Promise.resolve(json({ code: "FORBIDDEN" }, 403))
+    })
+    renderPage({
+      overview: answering(empty),
+      create,
+      list: () => (isRemoved ? categories.slice(0, 1) : categories),
+    })
+    const form = await openDialog()
+    await fill(form)
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+
+    expect(await form.dialog.findByText("Choose a category.")).toBeInTheDocument()
+    expect(form.dialog.getByLabelText("Name *")).toHaveValue("Bus")
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })
 

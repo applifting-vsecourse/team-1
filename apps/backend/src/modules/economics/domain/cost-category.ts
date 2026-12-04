@@ -44,6 +44,9 @@ export const MAX_COST_CATEGORY_NAME = 200
 export const isFixedCostCategory = ({ defaultKey }: Pick<CostCategory, "defaultKey">): boolean =>
   defaultKey === "OTHER"
 
+/** A category used by a cost item of any event stays (D-250). */
+export const isCostCategoryRemovable = (use: CostCategoryUse | null): use is null => use === null
+
 /**
  * Where a new category goes: after the others, gaps left by removed ones included, and before
  * „Ostatní“, which moves after it to stay last (D-277).

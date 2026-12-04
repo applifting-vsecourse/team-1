@@ -87,28 +87,22 @@ export class CostCategoriesRepository {
   }
 
   /**
-   * Removes the category unless a cost item of any event uses it. `check` throws when it may not
-   * be removed at all.
-   *
-   * @returns the first item using it, or null when the category is gone.
+   * Removes the category. `check` gets the first item using it and throws when it has to stay.
    */
   delete(
     id: string,
     organizationId: string,
-    check: (categories: CostCategory[]) => void,
-  ): Promise<CostCategoryUse | null> {
+    check: (categories: CostCategory[], use: CostCategoryUse | null) => void,
+  ): Promise<void> {
     return this.locked(organizationId, async (tx, categories) => {
-      check(categories)
       // Waits for an item just being saved into the category: its foreign key holds the row.
       await tx.$queryRaw`SELECT id FROM cost_category WHERE id = ${id} AND "organizationId" = ${organizationId} FOR UPDATE`
-      const { items } = await tx.costCategory.findUniqueOrThrow({
+      const category = await tx.costCategory.findUnique({
         where: { id, organizationId },
         select: { items: firstUse(organizationId) },
       })
-      const use = toUse(items)
-      if (use) return use
+      check(categories, toUse(category?.items ?? []))
       await tx.costCategory.deleteMany({ where: { id, organizationId } })
-      return null
     })
   }
 

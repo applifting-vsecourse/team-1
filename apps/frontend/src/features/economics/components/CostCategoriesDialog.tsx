@@ -57,6 +57,8 @@ export function CostCategoriesDialog({
   const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
   const [removing, setRemoving] = useState<CostCategory>()
   const [refusal, setRefusal] = useState<string>()
+  // Kept here, because the removal confirmation unmounts the form.
+  const [newName, setNewName] = useState("")
   // The renamed row, and the control that gets the focus when its row or this dialog comes back.
   const [row, setRow] = useState<{
     editingId?: string
@@ -228,7 +230,12 @@ export function CostCategoriesDialog({
               label={t("categories.newLabel")}
               placeholder={t("categories.newPlaceholder")}
               submitLabel={t("categories.add")}
-              onSubmit={(name) => save(createCostCategory(eventId, name))}
+              initialName={newName}
+              onNameChange={setNewName}
+              onSubmit={async (name) => {
+                await save(createCostCategory(eventId, name))
+                setNewName("")
+              }}
             />
           </>
         ) : query.isError ? null : (

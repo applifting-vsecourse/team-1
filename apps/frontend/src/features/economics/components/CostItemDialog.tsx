@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
@@ -128,6 +129,17 @@ export function CostItemDialog({
     },
   })
   const calculation = useWatch({ control: form.control, name: "calculation" })
+  const categoryId = useWatch({ control: form.control, name: "categoryId" })
+  // A chosen category gone from the reloaded list has to be chosen again.
+  const isCategoryGone =
+    categoryId !== "" && categories.data?.every(({ id }) => id !== categoryId) === true
+  const { setValue, setError } = form
+  const categoryRequired = t("dialog.categoryRequired")
+  useEffect(() => {
+    if (!isCategoryGone) return
+    setValue("categoryId", "")
+    setError("categoryId", { message: categoryRequired })
+  }, [isCategoryGone, setValue, setError, categoryRequired])
   const mutation = useMutation({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
@@ -214,7 +226,10 @@ export function CostItemDialog({
                     <Select
                       name={field.name}
                       value={field.value}
-                      onValueChange={field.onChange}
+                      onValueChange={(value) => {
+                        form.clearErrors("categoryId")
+                        field.onChange(value)
+                      }}
                     >
                       <FormControl>
                         <SelectTrigger

@@ -325,6 +325,19 @@ describe("cost categories dialog (US-823)", () => {
     expect(writes).toEqual([])
   })
 
+  it("keeps the typed new name over a cancelled removal", async () => {
+    renderPage()
+    const { user, dialog } = await openCategories()
+
+    await user.type(dialog.getByLabelText("New category"), "Gifts")
+    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Remove category?" }))
+    await user.click(confirm.getByRole("button", { name: "Cancel" }))
+
+    const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
+    expect(back.getByLabelText("New category")).toHaveValue("Gifts")
+  })
+
   it("removes the confirmed category and returns to the list", async () => {
     let isRemoved = false
     const { writes } = renderPage({

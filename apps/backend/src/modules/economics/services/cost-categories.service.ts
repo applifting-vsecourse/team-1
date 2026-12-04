@@ -3,6 +3,7 @@ import {
   CostCategory,
   costCategoryName,
   isCostCategoryNameTaken,
+  isCostCategoryRemovable,
   isFixedCostCategory,
   ListedCostCategory,
   renamedCostCategory,
@@ -64,17 +65,16 @@ export class CostCategoriesService {
 
   async delete(user: Identity, eventId: string, id: string, locale: Locale): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    let category = ""
-    const use = await this.repository.delete(id, organizationId, (categories) => {
-      category = costCategoryName(this.changeable(id, categories), locale)
+    await this.repository.delete(id, organizationId, (categories, use) => {
+      const category = costCategoryName(this.changeable(id, categories), locale)
+      if (!isCostCategoryRemovable(use))
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          "COST_CATEGORY_IN_USE",
+          "A cost item uses the category",
+          { category, ...use },
+        )
     })
-    if (use)
-      throw new AppException(
-        HttpStatus.CONFLICT,
-        "COST_CATEGORY_IN_USE",
-        "A cost item uses the category",
-        { category, ...use },
-      )
   }
 
   /** A category the organizer may rename or remove. */

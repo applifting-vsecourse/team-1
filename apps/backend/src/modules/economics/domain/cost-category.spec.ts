@@ -3,6 +3,7 @@ import {
   costCategoryName,
   defaultCostCategories,
   isCostCategoryNameTaken,
+  isCostCategoryRemovable,
   isFixedCostCategory,
   newCostCategoryPosition,
   renamedCostCategory,
@@ -95,5 +96,12 @@ describe("newCostCategoryPosition (D-277)", () => {
 
   it("starts at 0 in an empty list", () => {
     expect(newCostCategoryPosition([])).toEqual({ position: 0, last: null })
+  })
+})
+
+describe("removing a cost category", () => {
+  it("is allowed only without a cost item (D-250)", () => {
+    expect(isCostCategoryRemovable(null)).toBe(true)
+    expect(isCostCategoryRemovable({ item: "Rent", event: "Camp" })).toBe(false)
   })
 })
