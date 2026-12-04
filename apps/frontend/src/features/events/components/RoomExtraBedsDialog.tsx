@@ -76,7 +76,7 @@ export function RoomExtraBedsDialog({
         aria-describedby={hintId}
         closeButtonDisabled={isPending}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="max-sm:top-[calc(var(--dialog-viewport-top,0px)+var(--dialog-viewport-height,100dvh))] max-sm:max-w-full max-sm:-translate-y-full max-sm:rounded-b-none max-sm:px-6 max-sm:pt-11 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:shadow-none max-sm:[&>[data-slot=dialog-close]]:top-8"
+        className="max-sm:top-[calc(var(--dialog-viewport-top,0px)+var(--dialog-viewport-height,100dvh))] max-sm:max-w-full max-sm:-translate-y-full max-sm:rounded-b-none max-sm:px-6 max-sm:pt-12 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:shadow-none max-sm:[&>[data-slot=dialog-close]]:top-8"
       >
         <span
           aria-hidden
