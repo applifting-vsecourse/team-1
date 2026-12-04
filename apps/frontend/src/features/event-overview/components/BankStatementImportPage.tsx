@@ -26,11 +26,11 @@ import { formatCurrencyAmount } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import {
-  unmatchedTransactionsKey,
   unmatchedTransactionsQueryOptions,
   uploadBankStatement,
   type StatementImportResult,
 } from "@/features/event-overview/api/bankStatements"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { UnmatchedTransactionPanel } from "@/features/event-overview/components/UnmatchedTransactionPanel"
 import { downloadCsv, resultFileName } from "@/features/event-overview/lib/download-csv"
 
@@ -54,8 +54,8 @@ export function BankStatementImportPage({ eventId }: { eventId: string }) {
       setUploadError(null)
       setResult({ data, fileName: resultFileName(file.name) })
       notify.success(t("bankStatement.done"))
-      await queryClient.invalidateQueries({ queryKey: unmatchedTransactionsKey(eventId) })
-      await queryClient.invalidateQueries({ queryKey: ["eventOverview", "payments"] })
+      await queryClient.invalidateQueries({ queryKey: overviewKeys.unmatchedTransactions(eventId) })
+      await queryClient.invalidateQueries({ queryKey: overviewKeys.payments() })
     },
     onError: (error) => setUploadError(error.message),
   })

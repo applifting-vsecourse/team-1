@@ -13,10 +13,10 @@ import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   CANCELLATION_TERMS_MAX_LENGTH,
-  eventKeys,
   eventQueryOptions,
   setCancellationTerms,
   type OrganizerEvent,

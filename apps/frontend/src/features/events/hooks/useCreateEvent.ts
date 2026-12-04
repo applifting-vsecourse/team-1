@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { createEvent, eventKeys } from "@/features/events/api/events"
+import { eventKeys } from "@/lib/queryKeys"
+
+import { createEvent } from "@/features/events/api/events"
 
 export function useCreateEvent() {
   const queryClient = useQueryClient()

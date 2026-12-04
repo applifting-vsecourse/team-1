@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 const individualRequestsSchema = z.object({
   requests: z.array(
     z.object({
@@ -18,12 +20,9 @@ const individualRequestsSchema = z.object({
 })
 export type IndividualRequest = z.infer<typeof individualRequestsSchema>["requests"][number]
 
-export const individualRequestsKey = (eventId: string, termId: string) =>
-  ["events", eventId, "individual-requests", termId] as const
-
 export const individualRequestsQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: individualRequestsKey(eventId, termId),
+    queryKey: organizerEventKeys.individualRequests(eventId, termId),
     queryFn: async () =>
       individualRequestsSchema.parse(
         await api
