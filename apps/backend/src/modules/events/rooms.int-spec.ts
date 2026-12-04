@@ -147,7 +147,7 @@ describe("term rooms (integration)", () => {
       ])
       await prisma.applicationTerm.update({
         where: { id: assigned.id },
-        // 06:00 and 05:59 in Prague: leave out the first night and both nights before the end.
+        // 06:00 and 05:59 in Prague: leave out the first night and the night after the departure.
         data: {
           lateArrivalAt: new Date("2027-06-09T04:00Z"),
           earlyDepartureAt: new Date("2027-06-13T03:59Z"),
@@ -156,7 +156,7 @@ describe("term rooms (integration)", () => {
       const updated = await (await get()).json()
       expect(updated.beds).toBe(snapshot.beds)
       expect(updated.nights.map((night: { occupied: number }) => night.occupied)).toEqual([
-        0, 1, 1, 1, 0, 0,
+        0, 1, 1, 1, 1, 0,
       ])
       expect(await prisma.roomAssignment.findUnique({ where: { id: assignment.id } })).toEqual(
         assignment,
