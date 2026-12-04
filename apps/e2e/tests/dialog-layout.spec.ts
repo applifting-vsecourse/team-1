@@ -146,6 +146,24 @@ async function confirmRoomProposal(page: Page, width: number, title: string, act
   await expect(dialog).toBeHidden()
 }
 
+test("room proposal heading clears the sticky navigation at tablet width", async ({ page }) => {
+  await openEventSection(page, "Accommodation", 900, 600)
+  await selectTerm(page, /1\. týden/)
+  const navigation = page.getByRole("navigation", { name: "Event sections" })
+  const title = page.getByRole("heading", { name: "Proposed distribution" })
+
+  await page.getByRole("button", { name: "Propose distribution" }).click()
+
+  await expect(title).toBeFocused()
+  await expect(title).toBeInViewport({ ratio: 1 })
+  await expect
+    .poll(async () => {
+      const [heading, nav] = await Promise.all([title.boundingBox(), navigation.boundingBox()])
+      return heading !== null && nav !== null && heading.y >= nav.y + nav.height
+    })
+    .toBe(true)
+})
+
 for (const [index, width] of [360, 1280].entries()) {
   const direction = width === 360 ? "column" : "row"
   test(`short confirmation fits and can be closed or completed at ${width} px`, async ({

@@ -52,7 +52,7 @@ export function RoomProposalDraftView({
         <h3
           ref={headingRef}
           tabIndex={-1}
-          className="scroll-mt-32 text-xl font-semibold md:scroll-mt-24"
+          className="scroll-mt-32 text-xl font-semibold lg:scroll-mt-24"
         >
           {t("roomProposal.title")}
         </h3>
