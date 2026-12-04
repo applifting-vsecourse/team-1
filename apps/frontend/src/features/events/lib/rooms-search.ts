@@ -1,10 +1,13 @@
 import { z } from "zod"
 
+export const roomsViews = ["assignment", "overview", "wishes", "requests", "nightly"] as const
+export type RoomsView = (typeof roomsViews)[number]
+
 /** The search params of the accommodation page. */
 export const roomsSearchSchema = z.object({
   termId: z.string().optional().catch(undefined),
-  /** The room assignment is the page itself; only the other views (US-36, #514) are named in the link. */
-  view: z.enum(["overview", "requests", "nightly"]).optional().catch(undefined),
+  /** The room assignment is the page itself; only the other views are named in the link. */
+  view: z.enum(roomsViews).exclude(["assignment"]).optional().catch(undefined),
   /** Page of the rooms (#728), 1-based; absent means the first. */
   page: z.coerce.number().int().min(1).max(10000).optional().catch(undefined),
 })

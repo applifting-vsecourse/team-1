@@ -1,48 +1,44 @@
 import {
   BulkEvaluationPreview,
   BulkEvaluationResult,
-  GenderBreakdown,
 } from "@/modules/applications/services/bulk-evaluation.service"
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsIn,
-  IsInt,
   IsObject,
   IsOptional,
   IsString,
-  Min,
   ValidateNested,
 } from "class-validator"
+import { BulkApplicationDto, BulkConfirmationRequestDto } from "./bulk-confirmation.dto"
 import { GenderCapacityDto } from "./term-capacity.response.dto"
 
-class ExpectedConfirmedDto {
-  @ApiProperty() @IsInt() @Min(0) FEMALE!: number
-  @ApiProperty() @IsInt() @Min(0) MALE!: number
-}
-
-export class BulkEvaluationRequestDto {
-  @ApiProperty({ type: [String], description: "Applications selected in the term" })
+class ExpectedPlanDto {
+  @ApiProperty({ type: [String], description: "Applications to confirm, in order of receipt" })
   @IsArray()
-  @ArrayMinSize(1)
   @ArrayMaxSize(1000)
   @ArrayUnique()
   @IsString({ each: true })
-  applicationIds!: string[]
+  confirm!: string[]
 
-  @ApiProperty({
-    description:
-      "How many applications of each gender the organizer saw confirmed in the preview; another number now means the capacity changed and nothing is evaluated (409 EVALUATION_PLAN_CHANGED)",
-    type: ExpectedConfirmedDto,
-  })
+  @ApiProperty({ type: [String], description: "Applications that do not fit, in order of receipt" })
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @ArrayUnique()
+  @IsString({ each: true })
+  rest!: string[]
+}
+
+export class BulkEvaluationRequestDto extends BulkConfirmationRequestDto {
+  @ApiProperty({ type: ExpectedPlanDto })
   @IsObject()
   @ValidateNested()
-  @Type(() => ExpectedConfirmedDto)
-  expectedConfirmed!: ExpectedConfirmedDto
+  @Type(() => ExpectedPlanDto)
+  expectedPlan!: ExpectedPlanDto
 
   @ApiProperty({
     enum: ["WAITLIST", "REJECT"],
@@ -60,28 +56,23 @@ class GenderBreakdownDto {
   @ApiProperty({ type: GenderCapacityDto }) byGender!: GenderCapacityDto
 }
 
+class EvaluationGroupDto extends GenderBreakdownDto {
+  @ApiProperty({ type: [BulkApplicationDto], description: "In order of receipt" })
+  applications!: BulkApplicationDto[]
+}
+
 export class BulkEvaluationPreviewResponseDto {
   @ApiProperty({ type: GenderBreakdownDto, description: "Still waiting for evaluation" })
   selected!: GenderBreakdownDto
-  @ApiProperty({ type: GenderBreakdownDto, description: "Fit into the free beds" })
-  confirm!: GenderBreakdownDto
-  @ApiProperty({ type: GenderBreakdownDto, description: "Do not fit: the organizer chooses" })
-  rest!: GenderBreakdownDto
+  @ApiProperty({ type: EvaluationGroupDto, description: "Fit into the free beds" })
+  confirm!: EvaluationGroupDto
+  @ApiProperty({ type: EvaluationGroupDto, description: "Do not fit: the organizer chooses" })
+  rest!: EvaluationGroupDto
   @ApiProperty({ type: GenderCapacityDto }) freePlaces!: GenderCapacityDto
   @ApiProperty({ description: "Shared rooms: one pool for both genders" }) isShared!: boolean
 
   static fromDomain(preview: BulkEvaluationPreview): BulkEvaluationPreviewResponseDto {
-    const dto = (value: GenderBreakdown): GenderBreakdownDto => ({
-      total: value.total,
-      byGender: value.byGender,
-    })
-    return {
-      selected: dto(preview.selected),
-      confirm: dto(preview.confirm),
-      rest: dto(preview.rest),
-      freePlaces: preview.freePlaces,
-      isShared: preview.isShared,
-    }
+    return preview
   }
 }
 
@@ -92,7 +83,8 @@ export class BulkEvaluationResponseDto {
   rejected!: string[]
   @ApiProperty({
     type: [String],
-    description: "Left as they were: not waiting for evaluation in the term, or not of the event",
+    description:
+      "Left as they were: no free bed, not waiting for evaluation in the term, or not of the event",
   })
   unchanged!: string[]
 

@@ -1,11 +1,13 @@
 {
   "actions": {
+    "close": "Close item",
     "collapse": "Hide expenses: {{name}}",
     "delete": "Delete",
     "edit": "Edit",
     "expand": "Show expenses: {{name}}",
     "menu": "More actions: {{name}}",
-    "record": "Record expense: {{name}}"
+    "record": "Record expense: {{name}}",
+    "reopen": "Reopen item"
   },
   "add": "Add item",
   "breakEven": {
@@ -24,6 +26,14 @@
     "FIXED": "Fixed amount",
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
+  },
+  "closed": {
+    "badge": "Closed",
+    "closed": "Item closed · Event costs {{change}}",
+    "closedSame": "Item closed · Event costs unchanged",
+    "reopened": "Item reopened · Event costs {{change}}",
+    "reopenedSame": "Item reopened · Event costs unchanged",
+    "saved": "Saved: {{amount}}"
   },
   "columns": {
     "calculation": "Calculation",

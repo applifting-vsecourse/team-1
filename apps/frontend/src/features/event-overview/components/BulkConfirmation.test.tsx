@@ -51,7 +51,6 @@ const rows = [
   row("a2", "Petr", "MALE", 2),
   row("a3", "Jana", "FEMALE", 3),
 ]
-const named = (id: string, name: string) => ({ applicationId: id, name })
 
 const onFiltersChange = vi.fn()
 
@@ -79,23 +78,9 @@ function setup(filters: ApplicationsSearch = { status: "TO_EVALUATE", term: "t1"
           : rows,
       ),
   }))
-  post.mockImplementation((path: string) => ({
-    json: () =>
-      Promise.resolve(
-        path.endsWith("bulk-decision")
-          ? { changed: ["a1", "a3"], unchanged: ["a2"] }
-          : path.endsWith("preview")
-            ? {
-                selectedCount: 3,
-                freePlaces: { FEMALE: 1, MALE: 1 },
-                freePlacesAfter: { FEMALE: 0, MALE: 0 },
-                isShared: false,
-                confirmable: [named("a1", "Adam Test"), named("a3", "Jana Test")],
-                skipped: [named("a2", "Petr Test")],
-              }
-            : { confirmed: ["a1", "a3"], unchanged: ["a2"] },
-      ),
-  }))
+  post.mockReturnValue({
+    json: () => Promise.resolve({ changed: ["a1", "a3"], unchanged: ["a2"] }),
+  })
   function Page() {
     const [current, setCurrent] = useState(filters)
     return (
@@ -128,7 +113,7 @@ beforeEach(() => vi.clearAllMocks())
 const selectAll = async (user: ReturnType<typeof userEvent.setup>) =>
   user.click(await screen.findByRole("checkbox", { name: /Select all in the filter/ }))
 
-describe("bulk decisions on the queue (US-107, US-108)", () => {
+describe("bulk rejection on the queue", () => {
   it("has no selection with several terms until one is chosen, and asks to choose it", async () => {
     setup({ status: "TO_EVALUATE" }, 2)
     await screen.findAllByText(/Adam Test/)
@@ -142,7 +127,7 @@ describe("bulk decisions on the queue (US-107, US-108)", () => {
     setup({ status: "TO_EVALUATE", term: "t1" }, 2)
     const user = userEvent.setup()
     await selectAll(user)
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument()
 
     await user.click(screen.getByRole("combobox", { name: "Term" }))
     const terms = await screen.findAllByRole("option")
@@ -152,7 +137,7 @@ describe("bulk decisions on the queue (US-107, US-108)", () => {
     expect(
       await screen.findByRole("checkbox", { name: /Select all in the filter/ }),
     ).not.toBeChecked()
-    expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument()
   })
 
   it("lets the only term be decided on without choosing it", async () => {
@@ -163,115 +148,30 @@ describe("bulk decisions on the queue (US-107, US-108)", () => {
     expect(screen.queryByText(/choose a term/)).toBeNull()
   })
 
-  it("offers three differently coloured actions, and no way to clear the selection", async () => {
-    setup()
-    const user = userEvent.setup()
-    await user.click(
-      (await screen.findAllByRole("checkbox", { name: "Select application: Jana Test" }))[0]!,
-    )
-    expect(screen.getByText("1 application")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Move to waitlist" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /Clear selection/ })).toBeNull()
-  })
-
-  it("confirms those that fit after a dialog that shows the free beds before and after", async () => {
+  it("previews the selected names before rejecting the applications", async () => {
     setup()
     const user = userEvent.setup()
     await selectAll(user)
-    await user.click(screen.getByRole("button", { name: "Confirm" }))
-    const dialog = await screen.findByRole("dialog", { name: "Confirm selected applications" })
-    expect(await within(dialog).findByText("Will be confirmed")).toBeInTheDocument()
-    expect(
-      within(within(dialog).getByRole("list"))
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["Adam Test", "Jana Test"])
-    expect(within(dialog).getByText("Free beds after the confirmation")).toBeInTheDocument()
-    expect(within(dialog).getByText("Men: 1 → 0 · Women: 1 → 0")).toBeInTheDocument()
-    expect(within(dialog).getByText("Selected: 3 · to confirm: 2")).toBeInTheDocument()
-    expect(within(dialog).queryByText("3 applications")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Reject" }))
 
-    await user.click(within(dialog).getByRole("button", { name: "Confirm applications" }))
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Reject selected applications" }),
+    )
+    expect(dialog.getByText("Will be rejected")).toBeInTheDocument()
+    expect(dialog.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Adam Test",
+      "Petr Test",
+      "Jana Test",
+    ])
+    expect(post).not.toHaveBeenCalled()
+
+    await user.click(dialog.getByRole("button", { name: "Reject applications" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-    expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/bulk-confirmation", {
-      json: { applicationIds: ["a1", "a3"] },
+    expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/bulk-decision", {
+      json: { decision: "REJECT", applicationIds: ["a1", "a2", "a3"] },
     })
-    // Back on the list of all applications.
     expect(onFiltersChange).toHaveBeenLastCalledWith({ term: "t1" })
   })
-
-  it("asks for confirmation again if the capacity preview changed", async () => {
-    setup()
-    const user = userEvent.setup()
-    await selectAll(user)
-    await user.click(screen.getByRole("button", { name: "Confirm" }))
-    const dialog = within(await screen.findByRole("dialog"))
-    await dialog.findByText("Will be confirmed")
-    const changed = {
-      selectedCount: 3,
-      freePlaces: { FEMALE: 1, MALE: 0 },
-      freePlacesAfter: { FEMALE: 0, MALE: 0 },
-      isShared: false,
-      confirmable: [named("a3", "Jana Test")],
-      skipped: [named("a1", "Adam Test"), named("a2", "Petr Test")],
-    }
-    post.mockImplementation((path: string) => ({
-      json: () =>
-        Promise.resolve(path.endsWith("preview") ? changed : { confirmed: ["a3"], unchanged: [] }),
-    }))
-    const submit = dialog.getByRole("button", { name: "Confirm applications" })
-    await user.click(submit)
-    await dialog.findByText("The evaluation result has changed")
-    expect(post).not.toHaveBeenCalledWith(
-      "organizer/events/e1/terms/t1/bulk-confirmation",
-      expect.anything(),
-    )
-    await user.click(submit)
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/bulk-confirmation", {
-        json: { applicationIds: ["a3"] },
-      }),
-    )
-  })
-
-  it.each([
-    [
-      "Move to waitlist",
-      "Move selected to the waitlist",
-      "Will be moved to the waitlist",
-      "Move to the waitlist",
-      "WAITLIST",
-    ],
-    ["Reject", "Reject selected applications", "Will be rejected", "Reject applications", "REJECT"],
-  ])(
-    "asks before %s, with the same labelled details, then goes back to all applications",
-    async (action, title, namesLabel, submit, decision) => {
-      setup()
-      const user = userEvent.setup()
-      await selectAll(user)
-      await user.click(screen.getByRole("button", { name: action }))
-      const dialog = await screen.findByRole("dialog", { name: title })
-      expect(within(dialog).getByText("Selected")).toBeInTheDocument()
-      expect(within(dialog).getByText("3 applications")).toBeInTheDocument()
-      expect(within(dialog).getByText(namesLabel)).toBeInTheDocument()
-      expect(
-        within(within(dialog).getByRole("list"))
-          .getAllByRole("listitem")
-          .map((li) => li.textContent),
-      ).toEqual(["Adam Test", "Petr Test", "Jana Test"])
-      expect(within(dialog).getByText(/Applies to this term only/)).toBeInTheDocument()
-      expect(post).not.toHaveBeenCalled()
-
-      await user.click(within(dialog).getByRole("button", { name: submit }))
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-      expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/bulk-decision", {
-        json: { decision, applicationIds: ["a1", "a2", "a3"] },
-      })
-      expect(onFiltersChange).toHaveBeenLastCalledWith({ term: "t1" })
-    },
-  )
 
   it("changes nothing when the dialog is cancelled", async () => {
     setup()

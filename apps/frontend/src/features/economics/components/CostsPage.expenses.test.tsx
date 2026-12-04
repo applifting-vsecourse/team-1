@@ -37,6 +37,8 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
             quantity: null,
             participantCount: null,
             ...amounts,
+            closed: false,
+            saved: 0,
             expenses,
           },
         ],
@@ -75,7 +77,10 @@ function renderPage(
     writes.push([
       request.method,
       new URL(request.url).pathname.replace(/^.*\/events\/e1\//, ""),
-      request.method === "DELETE" ? undefined : await request.clone().json(),
+      await request
+        .clone()
+        .json()
+        .catch(() => undefined),
     ])
     return write(request, state)
   })
@@ -467,6 +472,7 @@ describe("CostsPage · expenses of an item", () => {
     expect(texts(await screen.findAllByRole("menuitem"))).toEqual([
       "Record expense",
       "Edit",
+      "Close item",
       "Delete",
     ])
     await user.click(screen.getByRole("menuitem", { name: "Record expense" }))
@@ -499,6 +505,81 @@ describe("CostsPage · expenses of an item", () => {
       await screen.findByRole("dialog", { name: "Smazat výdaj?" }),
     ).toHaveAccessibleDescription(/^Výdaj Deposit \(90\s000\sKč\) bude trvale smazán\.$/)
     expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
+
+describe("CostsPage · closing an item (D-212)", () => {
+  /** Plan 5 000, paid 4 590, closed: counts 4 590 and saved 410. */
+  const closedList = () => {
+    const list = overview({ id: "print", amount: 4_590, date: "2026-11-25", description: "Print" })
+    const item = list.categories[0]!.items[0]!
+    Object.assign(item, {
+      plan: 5_000,
+      amount: 5_000,
+      paid: 4_590,
+      forecast: 4_590,
+      closed: true,
+      saved: 410,
+    })
+    return list
+  }
+
+  it("shows the badge and the saving, takes the record button and the expense actions away", async () => {
+    renderPage(closedList())
+    const { table } = await expand()
+    expect(table.getByText("Closed")).toBeInTheDocument()
+    expect(table.getByText("Saved: CZK 410")).toBeInTheDocument()
+    expect(table.queryByRole("button", { name: "Record expense: Venue rental" })).toBeNull()
+    expect(table.queryByRole("button", { name: "Edit expense: Print" })).toBeNull()
+    expect(table.queryByRole("button", { name: "Delete expense: Print" })).toBeNull()
+  })
+
+  it("lets the phone's card toggle describe the closed state and the saving", async () => {
+    renderPage(closedList())
+    await findTable()
+    const described = Array.from(document.querySelectorAll("[aria-describedby]")).map((toggle) =>
+      toggle
+        .getAttribute("aria-describedby")!
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" | "),
+    )
+    expect(described).toContainEqual(
+      expect.stringMatching(/^Closed \| .*Plan.* \| Saved: CZK.410$/),
+    )
+  })
+
+  it("offers only „Reopen item“ and reopens", async () => {
+    const writes = renderPage(closedList())
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Reopen item"])
+    const success = vi.spyOn(notify, "success")
+    await user.click(screen.getByRole("menuitem", { name: "Reopen item" }))
+    await waitFor(() => {
+      expect(writes).toEqual([["POST", "cost-items/rent/reopen", undefined]])
+    })
+    await waitFor(() => {
+      expect(success).toHaveBeenCalledWith("Item reopened · Event costs +CZK 410")
+    })
+  })
+
+  it("closes an open item and says how much the costs changed", async () => {
+    const list = overview({ id: "print", amount: 4_590, date: "2026-11-25", description: "Print" })
+    Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
+    const writes = renderPage(list)
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    const success = vi.spyOn(notify, "success")
+    await user.click(await screen.findByRole("menuitem", { name: "Close item" }))
+    await waitFor(() => {
+      expect(writes).toEqual([["POST", "cost-items/rent/close", undefined]])
+    })
+    await waitFor(() => {
+      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 410")
+    })
   })
 })
 
@@ -588,6 +669,17 @@ describe("CostsPage · unassigned expenses", () => {
     expect(
       (await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }),
     ).toHaveAttribute("aria-expanded", "true")
+  })
+
+  it("does not offer a closed item in the toolbar dialog", async () => {
+    const list = overview()
+    Object.assign(list.categories[0]!.items[0]!, { closed: true, saved: 0 })
+    renderPage(list)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Cost item *" }))
+    expect(screen.queryByRole("option", { name: "Venue rental" })).not.toBeInTheDocument()
   })
 
   it("edits and deletes an unassigned expense without offering a category", async () => {
