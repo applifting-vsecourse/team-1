@@ -177,7 +177,7 @@ function ApplicationLink({ issue, eventId }: { issue: EmailDeliveryIssue; eventI
     <Button
       asChild
       variant="outline"
-      className="min-h-11"
+      className="min-h-control"
     >
       <Link
         to={ROUTES.organizer.application}

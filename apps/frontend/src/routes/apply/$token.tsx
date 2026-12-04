@@ -41,7 +41,7 @@ function ApplicationFormPage() {
         {...publicHeader}
         headerContentClassName="max-w-288"
       >
-        <div className="mx-auto w-full max-w-[1248px] px-4 py-4 md:p-12">
+        <div className="mx-auto w-full max-w-312 px-4 py-4 md:p-12">
           <ApplicationFormContainer
             token={token}
             event={event}

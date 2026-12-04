@@ -181,7 +181,7 @@ export function OrganizerTermChange({
           className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
           closeButtonDisabled={mutation.isPending}
         >
-          <DialogHeader className="min-h-11 justify-center">
+          <DialogHeader className="min-h-control justify-center">
             <DialogTitle>{actionLabel}</DialogTitle>
           </DialogHeader>
           <DialogDescription className="flex flex-col gap-1">
@@ -325,7 +325,7 @@ export function OrganizerTermChange({
           </DialogFooter>
         </DialogContent>
       ) : (
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]">
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-190">
           <div className="flex [scrollbar-width:thin] flex-col gap-6 overflow-y-auto p-6">
             {isFullStep && next && added ? (
               <>
