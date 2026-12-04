@@ -140,7 +140,7 @@ export function UnmatchedTransactionPanel({
           />
           <Input
             id={searchId}
-            className="h-11 pl-10"
+            className="h-control pl-10"
             value={text}
             placeholder={t("bankStatement.unmatchedList.searchPlaceholder")}
             onChange={(event) => {
