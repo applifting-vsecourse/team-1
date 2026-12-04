@@ -15,6 +15,11 @@
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
   },
+  "categoryFilter": {
+    "clear": "Clear filter",
+    "label": "Category",
+    "total": "Total in selection"
+  },
   "closed": {
     "badge": "Closed",
     "closed": "Item closed · Event costs {{change}}",
@@ -38,8 +43,10 @@
   "delete": {
     "close": "Close",
     "confirm": "Delete",
+    "confirmWithExpenses": "Delete with expenses",
     "deleted": "Item deleted",
     "description": "The item {{name}} will be permanently deleted.",
+    "descriptionWithExpenses": "Its expenses will be deleted too: {{expenseCount}} (total {{total}}). This can't be undone.",
     "title": "Delete item?"
   },
   "dialog": {
