@@ -407,14 +407,14 @@ describe("KitchenSummary", () => {
     expect(first).toHaveTextContent("Default · Mon 12 Jul · Lunch")
     await user.click(first)
     await user.click(await screen.findByRole("option", { name: "Mon 12 Jul · Lunch" }))
-    await user.click(screen.getByRole("button", { name: "Save", exact: true }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(save).toHaveBeenLastCalledWith({ firstMealId: "lunch", lastMealId: null })
 
     await user.click(edit)
     await user.click(await screen.findByRole("combobox", { name: "First meal" }))
     await user.click(await screen.findByRole("option", { name: "Default · Mon 12 Jul · Lunch" }))
-    await user.click(screen.getByRole("button", { name: "Save", exact: true }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
     await vi.waitFor(() => {
       expect(save).toHaveBeenLastCalledWith({ firstMealId: null, lastMealId: null })
     })
