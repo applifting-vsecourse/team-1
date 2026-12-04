@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
+import { organizerKeys, participantKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
 import {
@@ -105,8 +106,8 @@ export function ApplicationTransport({
       setChanges({})
       notify.success(t("saved"))
       void client.invalidateQueries({ queryKey: transportKeys.application(applicationId, writer) })
-      void client.invalidateQueries({ queryKey: ["participant"] })
-      void client.invalidateQueries({ queryKey: ["organizer"] })
+      void client.invalidateQueries({ queryKey: participantKeys.all() })
+      void client.invalidateQueries({ queryKey: organizerKeys.all() })
       // Saved and confirmed: back to the application, there is nothing more to do here.
       await close()
     },

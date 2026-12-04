@@ -76,14 +76,26 @@ type ListProps = {
 // Figma (Design system v2): #816 Náklady · Strava bez potvrzených · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-32810 (360 px: node-id=27774-33426); výpočet na mobilní kartě podle #814 27769-124291
 // Figma (Design system v2): #818 Náklady · rozbalená položka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-33748 (360 px: node-id=27774-34402)
 // Figma (Design system v2): #820 Výdaje bez položky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-36862 (360 px: node-id=27774-37545)
-export function CostList({ overview, ...props }: ListProps & { overview: CostOverview }) {
+export function CostList({
+  categories: categoryGroups,
+  unassignedExpenses,
+  total,
+  isFiltered,
+  ...props
+}: ListProps &
+  Pick<CostOverview, "categories" | "total"> & {
+    isFiltered: boolean
+    unassignedExpenses?: CostOverview["unassignedExpenses"]
+  }) {
   const { t } = useTranslation("economics")
   const { openIds, onOpenChange, actions } = props
-  const { categories, unassignedExpenses, total } = overview
+  const categories = categoryGroups.filter(({ items }) => items.length > 0)
+  const totalLabel = t(isFiltered ? "categoryFilter.total" : "total")
   const unassignedLabel = t("expense.unassigned")
-  const unassignedAmount = formatCzk(unassignedExpenses.paid)
+  const unassignedAmount = formatCzk(unassignedExpenses?.paid ?? 0)
+  const unassigned = unassignedExpenses?.expenses ?? []
   const isUnassignedOpen = openIds.has(UNASSIGNED_EXPENSES)
-  const hasUnassignedExpenses = unassignedExpenses.expenses.length > 0
+  const hasUnassignedExpenses = unassigned.length > 0
 
   return (
     <div className="@container">
@@ -267,7 +279,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
               {isUnassignedOpen ? (
                 <ExpenseTableRows
                   item={null}
-                  expenses={unassignedExpenses.expenses}
+                  expenses={unassigned}
                   actions={actions}
                 />
               ) : null}
@@ -279,7 +291,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
                 colSpan={2}
                 className="pr-2 pl-4 text-base font-semibold"
               >
-                {t("total")}
+                {totalLabel}
               </TableCell>
               <TableCell className={amountCell}>{formatCzk(total.plan)}</TableCell>
               <TableCell className={amountCell}>{formatCzk(total.paid)}</TableCell>
@@ -340,7 +352,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
             <CollapsibleContent>
               <ExpenseCardRows
                 item={null}
-                expenses={unassignedExpenses.expenses}
+                expenses={unassigned}
                 actions={actions}
               />
             </CollapsibleContent>
@@ -348,7 +360,7 @@ export function CostList({ overview, ...props }: ListProps & { overview: CostOve
         ) : null}
         <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="flex-1 text-base font-semibold">{t("total")}</span>
+            <span className="flex-1 text-base font-semibold">{totalLabel}</span>
             <span className="font-medium tabular-nums">{formatCzk(total.forecast)}</span>
           </div>
           <p className="text-muted-foreground">

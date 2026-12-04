@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label"
 import { formatDate, formatDateRange, formatTime } from "@/lib/date"
 import { isIsoDate, parseTimeInput, splitDateTime } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
+import { applicationsKeyOf } from "@/lib/queryKeys"
 import { termLine } from "@/lib/term-label"
 
 import {
@@ -236,7 +237,7 @@ function StayDialog({
             : "stay.toast.saved",
         ),
       )
-      await client.invalidateQueries({ queryKey: [writer, "applications"] })
+      await client.invalidateQueries({ queryKey: applicationsKeyOf(writer) })
     },
   })
 
