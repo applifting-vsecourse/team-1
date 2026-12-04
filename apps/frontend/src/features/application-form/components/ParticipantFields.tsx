@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { format } from "date-fns"
 import { Info, X } from "lucide-react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -31,16 +30,19 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { COMPACT_LIMITS, compactList, FORM_SINGLE_COLUMN_TERMS } from "@/lib/compact-list"
 import { formatDateRange } from "@/lib/date"
+import {
+  EARLIEST_BIRTH_DATE,
+  GENDERS,
+  latestBirthDate,
+  MAX_ACCOMMODATION_NOTE_LENGTH,
+  MAX_NAME_LENGTH,
+} from "@/lib/participant-schema"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 import { termName } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PublicTerm } from "@/features/application-form/api/publicEvent"
-import {
-  GENDERS,
-  MAX_ACCOMMODATION_NOTE_LENGTH,
-  type ApplicationFormDraft,
-} from "@/features/application-form/lib/application-form-schema"
+import type { ApplicationFormDraft } from "@/features/application-form/lib/application-form-schema"
 
 // Figma (Design system): "DS / Registration participant"
 // V07 https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033)
@@ -110,6 +112,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
               <FormControl>
                 <Input
                   autoComplete="off"
+                  maxLength={MAX_NAME_LENGTH}
                   {...field}
                 />
               </FormControl>
@@ -126,6 +129,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
               <FormControl>
                 <Input
                   autoComplete="off"
+                  maxLength={MAX_NAME_LENGTH}
                   {...field}
                 />
               </FormControl>
@@ -143,8 +147,8 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
               </FormLabel>
               <FormControl>
                 <DateField
-                  min="1900-01-01"
-                  max={format(new Date(), "yyyy-MM-dd")}
+                  min={EARLIEST_BIRTH_DATE}
+                  max={latestBirthDate()}
                   {...field}
                 />
               </FormControl>
