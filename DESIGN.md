@@ -70,7 +70,7 @@ Two layers ([Figma Komponenty, brand](https://www.figma.com/design/6MuZPIqmrziZo
 
 Use the scale only: `1, 2, 3, 4, 5, 6, 8, 10, 12, 16` (Tailwind units — 4px…64px). No arbitrary values like `p-[13px]`. Related things get `gap-2`/`gap-3`; separate blocks get `gap-6`/`gap-8`. `5` (20px) is for compact padding and gaps (list items, cards and gaps at 360 px), `10` (40px) for the gap under a section heading on public pages. Page sections are at most `16` (64px) apart.
 
-A size that repeats or follows an asset is a token in `@theme` in `global.css`, never a number written by hand: `max-w-form`, `max-w-reading`, `control` (44 px: `h-control`, `min-h-control`, `size-control`) and the heading band. ESLint flags arbitrary sizes (`-[13px]`) and spacing off this scale (`p-7`, `pl-11`, `gap-14`…).
+A size that repeats or follows an asset is a token in `@theme` in `global.css`, never a number written by hand: `max-w-form`, `max-w-reading`, `control` (44 px: `h-control`, `min-h-control`, `size-control`), the heading band and `pr-dialog-close` (a title clear of the close button in a dialog without padding). ESLint flags arbitrary sizes (`-[13px]`), a hand-written `min-h-11` / `h-11` / `size-11` and spacing off this scale (`p-7`, `pl-11`, `gap-x-14`…).
 
 ## Type
 

@@ -6,7 +6,14 @@ import { extendTailwindMerge } from "tailwind-merge"
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      spacing: ["control", "band", "band-mobile", "band-clearance", "band-clearance-mobile"],
+      spacing: [
+        "control",
+        "band",
+        "band-mobile",
+        "band-clearance",
+        "band-clearance-mobile",
+        "dialog-close",
+      ],
       container: ["form", "reading", "pagination"],
     },
   },

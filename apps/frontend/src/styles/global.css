@@ -128,6 +128,9 @@
   --spacing-band-mobile: 30px;
   --spacing-band-clearance: 80px;
   --spacing-band-clearance-mobile: 44px;
+  /* pr-dialog-close: keeps a title in a dialog without padding clear of its close button
+     (right-6 + size-11 in components/ui/dialog.tsx, plus a 4 px gap). */
+  --spacing-dialog-close: 72px;
 }
 
 /*
