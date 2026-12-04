@@ -55,13 +55,18 @@ type StayChangeSource = {
   earlyDepartureAt: Date | null
 }
 
+/** Transport reports count confirmed applications through the last day in Prague, then archived ones. */
+export function transportReportStatus(endsOn: Date, today: Date): "CONFIRMED" | "ARCHIVED" {
+  return isEditWindowOpen(endsOn, today) ? "CONFIRMED" : "ARCHIVED"
+}
+
 /** D-239: confirmed through the last day in Prague, archived on later days. */
 export function stayChangesForTerm(
   rows: StayChangeSource[],
   endsOn: Date,
   today: Date,
 ): StayChange[] {
-  const status = isEditWindowOpen(endsOn, today) ? "CONFIRMED" : "ARCHIVED"
+  const status = transportReportStatus(endsOn, today)
   return rows
     .filter((row) => row.status === status)
     .flatMap(({ applicationId, application, lateArrivalAt, earlyDepartureAt }) => {
