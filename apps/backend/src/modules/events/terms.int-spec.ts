@@ -541,4 +541,34 @@ describe("organizer terms (integration)", () => {
       )
     })
   })
+
+  it("allows a term of at most one calendar year on create and edit, with any start (D-297)", async () => {
+    // Its own event, so the terms of the other tests stay as they are.
+    const created = await send(cookieA, "POST", "/organizer/events", { name: "Délka termínu" })
+    const ownEvent = ((await created.json()) as { id: string }).id
+    const add = (startsOn: string, endsOn: string): Promise<Response> =>
+      send(cookieA, "POST", termsPath(ownEvent), { name: null, startsOn, endsOn, priceCzk: 100 })
+
+    const tooLong = await add("2027-07-01", "2028-07-02")
+    expect(tooLong.status).toBe(400)
+    expect(await tooLong.json()).toMatchObject({ statusCode: 400, code: "TERM_TOO_LONG" })
+
+    const exactYear = await add("2027-07-01", "2028-07-01")
+    expect(exactYear.status).toBe(201)
+    const { id } = (await exactYear.json()) as TermBody
+    // The start is not limited: neither in the past nor far in the future.
+    expect((await add("1990-05-01", "1990-05-10")).status).toBe(201)
+    expect((await add("2999-01-01", "2999-12-31")).status).toBe(201)
+
+    const edit = await send(cookieA, "PATCH", `${termsPath(ownEvent)}/${id}`, {
+      name: null,
+      startsOn: "2027-07-01",
+      endsOn: "2028-07-02",
+      priceCzk: 100,
+    })
+    expect(edit.status).toBe(400)
+    expect(await edit.json()).toMatchObject({ code: "TERM_TOO_LONG" })
+    const stored = await prisma.term.findUniqueOrThrow({ where: { id } })
+    expect(stored.endsOn.toISOString().slice(0, 10)).toBe("2028-07-01")
+  })
 })

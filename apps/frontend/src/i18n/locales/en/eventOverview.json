@@ -103,6 +103,10 @@
       "body": "{{overdue}} overdue · Total debt {{total}}",
       "title": "Participants with a debt · {{count}}"
     },
+    "emailDeliveryIssues": {
+      "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
+      "title": "Undelivered emails: {{count}}"
+    },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
     "requests": {
@@ -204,33 +208,14 @@
     }
   },
   "bulk": {
-    "alertTitle": "Selected: {{selected}} · to confirm: {{confirmed}}",
     "cancel": "Cancel",
-    "changedDescription": "Capacity or application status has changed. Review the new result and confirm it again.",
-    "changedTitle": "The evaluation result has changed",
     "chooseTerm": "To evaluate applications in bulk, choose a term in the filter first.",
     "close": "Close and go back",
-    "confirm": "Confirm",
-    "confirmSubmit": "Confirm applications",
-    "dialogTitle": "Confirm selected applications",
-    "doneConfirmed_few": "{{count}} applications confirmed",
-    "doneConfirmed_many": "{{count}} applications confirmed",
-    "doneConfirmed_one": "{{count}} application confirmed",
-    "doneConfirmed_other": "{{count}} applications confirmed",
     "doneRejected_few": "{{count}} applications rejected",
     "doneRejected_many": "{{count}} applications rejected",
     "doneRejected_one": "{{count}} application rejected",
     "doneRejected_other": "{{count}} applications rejected",
     "doneUnchanged": "Unchanged: {{count}}",
-    "doneWaitlisted_few": "{{count}} applications moved to the waitlist",
-    "doneWaitlisted_many": "{{count}} applications moved to the waitlist",
-    "doneWaitlisted_one": "{{count}} application moved to the waitlist",
-    "doneWaitlisted_other": "{{count}} applications moved to the waitlist",
-    "freeBedsAfter": "Free beds after the confirmation",
-    "freeBedsByGender": "Men: {{menBefore}} → {{menAfter}} · Women: {{womenBefore}} → {{womenAfter}}",
-    "freeBedsChange": "{{before}} → {{after}}",
-    "onOtherPages": "On other pages",
-    "onThisPage": "On this page",
     "selectAll_few": "Select all in the filter ({{count}} applications)",
     "selectAll_many": "Select all in the filter ({{count}} applications)",
     "selectAll_one": "Select all in the filter ({{count}} application)",
@@ -241,11 +226,6 @@
     "selectedApplications_many": "{{count}} applications",
     "selectedApplications_one": "{{count}} application",
     "selectedApplications_other": "{{count}} applications",
-    "skippedStays_few": "{{names}} do not fit into the capacity and keep awaiting evaluation.",
-    "skippedStays_many": "{{names}} do not fit into the capacity and keep awaiting evaluation.",
-    "skippedStays_one": "{{names}} does not fit into the capacity and keeps awaiting evaluation.",
-    "skippedStays_other": "{{names}} do not fit into the capacity and keep awaiting evaluation.",
-    "statusConfirmed": "Participation confirmed",
     "willConfirm": "Will be confirmed"
   },
   "bulkDecision": {
@@ -257,17 +237,12 @@
     "rejectTitle": "Reject selected applications",
     "uncertain": "Some applications may have been processed. Refresh the list and check their status before trying again.",
     "uncertainTitle": "The result could not be verified",
-    "waitlist": "Move to waitlist",
-    "waitlistNames": "Will be moved to the waitlist",
-    "waitlistScope": "Applies to this term only: the applications become waitlisted in it.",
-    "waitlistSubmit": "Move to the waitlist",
-    "waitlistTitle": "Move selected to the waitlist"
+    "waitlist": "Move to waitlist"
   },
   "bulkEvaluation": {
-    "action": "Evaluate applications",
-    "changed": "The free beds changed meanwhile. Check the new numbers.",
-    "confirmAll": "All will be confirmed.",
-    "confirmNone": "None will be confirmed.",
+    "action": "Evaluate",
+    "changed": "The evaluation result changed. Review the updated preview.",
+    "doesNotFit": "Do not fit: {{count}}",
     "doneConfirmed_few": "{{count}} confirmed",
     "doneConfirmed_many": "{{count}} confirmed",
     "doneConfirmed_one": "{{count}} confirmed",
@@ -285,17 +260,11 @@
     "doneTitle_many": "{{count}} applications evaluated",
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
-    "restQuestion_few": "Remaining {{count}}:",
-    "restQuestion_many": "Remaining {{count}}:",
-    "restQuestion_one": "Remaining {{count}}:",
-    "restQuestion_other": "Remaining {{count}}:",
-    "restWaitlist": "Waitlist",
-    "restWarning": "To confirm: {{confirmed}} / {{selected}} (by order received)",
-    "submit": "Evaluate",
-    "title_few": "Evaluate {{count}} applications",
-    "title_many": "Evaluate {{count}} applications",
-    "title_one": "Evaluate {{count}} application",
-    "title_other": "Evaluate {{count}} applications"
+    "empty": "None of the selected applications are awaiting evaluation.",
+    "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
+    "restQuestion": "What should happen to them? *",
+    "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",
+    "selectedCount": "Selected: {{count}}"
   },
   "capacity": {
     "addRoom": "Add room",
@@ -426,6 +395,30 @@
     "saved": "Participant details saved.",
     "saving": "Saving…",
     "title": "Edit participant details"
+  },
+  "emailDeliveryIssues": {
+    "application": "Application details",
+    "back": "Back to overview",
+    "empty": "No undelivered emails",
+    "lastAttempt": "Last attempt",
+    "loadFailed": "Could not load undelivered emails",
+    "message": "Message",
+    "messages": {
+      "applicationChange": "Application change",
+      "confirmed": "Participation confirmed",
+      "noBedFreed": "No bed freed up",
+      "paymentReceived": "Payment confirmation",
+      "rejected": "Application rejected",
+      "termCancelled": "Event term cancelled",
+      "waitlisted": "Added to the waitlist"
+    },
+    "recipient": "Recipient",
+    "status": "Status",
+    "statuses": {
+      "FAILED": "Not sent",
+      "UNCERTAIN": "Delivery unconfirmed"
+    },
+    "title": "Undelivered emails"
   },
   "freedBeds": {
     "bedFEMALE": "women's bed",
@@ -762,6 +755,11 @@
     "totalDebt": "Debt across the event",
     "uploadStatement": "Upload bank statement"
   },
+  "printChecklist": {
+    "action": "Print",
+    "birthDate": "Date of birth",
+    "title": "Term participant list"
+  },
   "queue": {
     "empty": "All applications are evaluated.",
     "emptyHint": "New applications in manual mode will appear in this queue.",
@@ -830,6 +828,12 @@
     "title": "Filling freed beds"
   },
   "termChange": {
+    "add": {
+      "capacityError": "Confirm that you are adding the application over capacity.",
+      "done": "Term added",
+      "label": "Add term",
+      "term": "Term *"
+    },
     "cancel": "Cancel",
     "done": {
       "description": "The applicant will get an e-mail about the change.",
@@ -841,11 +845,16 @@
       "alertTitle": "The change exceeds the capacity",
       "back": "Choose another term",
       "confirm": "I confirm exceeding the capacity of the term",
+      "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
       "submit": "Confirm the change",
       "title": "The new term is full"
     },
     "impact": {
       "errorTitle": "The impact of the change could not be loaded",
+      "freeBeds": {
+        "FEMALE": "Free beds · women",
+        "MALE": "Free beds · men"
+      },
       "noTransfer": "Payments are not transferred between terms.",
       "overpayment": "Overpayment",
       "paid": "Paid",
@@ -862,6 +871,11 @@
     "original": "Original term",
     "participant": "Participant",
     "pick": "Choose a term",
+    "restore": {
+      "capacityError": "Confirm that you are restoring the application over capacity.",
+      "done": "Term restored",
+      "label": "Restore term"
+    },
     "submit": "Confirm the term change",
     "title": "Change term",
     "trigger": "Change term"
@@ -925,6 +939,9 @@
       "WAITLISTED": "Waitlisted"
     },
     "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
+    "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
+    "summaryPriceOnly": "Price: {{price}}",
+    "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
     "system": "System",
     "title": "Status by term",

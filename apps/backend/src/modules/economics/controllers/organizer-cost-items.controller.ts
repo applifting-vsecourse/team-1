@@ -66,6 +66,7 @@ export class OrganizerCostItemsController {
   @ApiOperation({ summary: "Change a planned cost item (US-815)" })
   @ApiResponse({ status: 200, type: CostItemIdResponseDto })
   @ApiResponse({ status: 400, description: INVALID_ITEM })
+  @ApiResponse({ status: 409, description: "COST_ITEM_CLOSED: reopen the item first (US-821)" })
   update(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -79,12 +80,44 @@ export class OrganizerCostItemsController {
   @HttpCode(204)
   @ApiOperation({ summary: "Delete a planned cost item for good (US-815)" })
   @ApiResponse({ status: 204 })
-  @ApiResponse({ status: 409, description: "COST_ITEM_HAS_EXPENSES (US-818)" })
+  @ApiResponse({
+    status: 409,
+    description: "COST_ITEM_HAS_EXPENSES (US-818) or COST_ITEM_CLOSED (US-821)",
+  })
   delete(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("itemId") itemId: string,
   ): Promise<void> {
     return this.items.delete(user, eventId, itemId)
+  }
+
+  @Post(":itemId/close")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Close a cost item: it counts only what was paid; closing a closed one changes nothing (US-821)",
+  })
+  @ApiResponse({ status: 204 })
+  close(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+  ): Promise<void> {
+    return this.items.close(user, eventId, itemId)
+  }
+
+  @Post(":itemId/reopen")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Reopen a closed cost item; reopening an open one changes nothing (US-821)",
+  })
+  @ApiResponse({ status: 204 })
+  reopen(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("itemId") itemId: string,
+  ): Promise<void> {
+    return this.items.reopen(user, eventId, itemId)
   }
 }

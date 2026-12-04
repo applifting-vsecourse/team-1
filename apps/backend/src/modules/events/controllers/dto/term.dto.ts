@@ -42,7 +42,10 @@ export class TermDto extends TermPriceDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   startsOn!: string
 
-  @ApiProperty({ example: "2027-07-18", description: "ISO date, not before `startsOn`." })
+  @ApiProperty({
+    example: "2027-07-18",
+    description: "ISO date, not before `startsOn` and at most one calendar year after it.",
+  })
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   endsOn!: string
 }

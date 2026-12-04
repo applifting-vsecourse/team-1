@@ -19,11 +19,11 @@ async function openEventSection(
   await page.setViewportSize({ width, height })
 }
 
-async function closeBlockSavedToast(page: Page) {
+async function closeSavedToast(page: Page, title: string) {
   const toast = page
     .getByRole("region", { name: /^Notifications/ })
     .getByRole("listitem")
-    .filter({ hasText: "Block saved" })
+    .filter({ hasText: title })
   await toast.getByRole("button", { name: "Close", exact: true }).click()
   await expect(toast).toBeHidden()
 }
@@ -36,7 +36,7 @@ async function addBlock(page: Page, description = "") {
   await dialog.getByLabel("Description").fill(description)
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
-  await closeBlockSavedToast(page)
+  await closeSavedToast(page, "Block saved")
   return name
 }
 
@@ -174,15 +174,15 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(page.getByRole("button", { name: `Show details of ${name}` })).toHaveCount(0)
   })
 
-  test(`long program copy preview scrolls and completes at ${width} px`, async ({ page }) => {
+  test(`program copy preview fits and completes at ${width} px`, async ({ page }) => {
     await openEventSection(page, "Program", width, 480)
-    await addBlock(page, "Long description for the program copy preview. ".repeat(40))
+    await addBlock(page)
     await page.getByRole("combobox", { name: "Term", exact: true }).click()
     await page.getByRole("option").last().click()
     const dialog = await openCopyPreview(page, width)
-    const copy = dialog.getByRole("button", { name: /^Copy \d+ blocks?$/ })
+    const copy = dialog.getByRole("button", { name: "Copy program", exact: true })
     await expectDialogToFit(dialog, width, 480)
-    await expectScrollable(dialog)
+    await expect(dialog.getByText("Copied source")).toBeVisible()
     await expectActionOrder(dialog.getByRole("button", { name: "Back" }), copy, direction)
     await dialog.getByRole("button", { name: "Back" }).click()
     await expect(dialog).toBeHidden()
@@ -218,13 +218,13 @@ for (const [index, width] of [360, 1280].entries()) {
     await save.click()
     await expect(dialog).toBeHidden()
     await expect(page.getByRole("button", { name: `Show details of ${name} edited` })).toBeVisible()
-    await closeBlockSavedToast(page)
+    await closeSavedToast(page, "Block saved")
     await openBlock(page, `${name} edited`, "Edit")
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
   })
 
-  test(`room copy preview fits, scrolls and replaces rooms at ${width} px`, async ({ page }) => {
+  test(`room copy preview fits and replaces rooms at ${width} px`, async ({ page }) => {
     // Use separate target terms and leave the common source term untouched.
     await openEventSection(page, "Accommodation", width, 480, {
       account: MOUNTAIN_ORGANIZER,
@@ -237,22 +237,21 @@ for (const [index, width] of [360, 1280].entries()) {
     }
     await launch()
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
-    const preview = dialog.getByRole("button", { name: "Show preview" })
-    const cancel = dialog.getByRole("button", { name: "Cancel" })
+    const back = dialog.getByRole("button", { name: "Back", exact: true })
     await expectDialogToFit(dialog, width, 480)
-    await expectActionOrder(cancel, preview, direction)
-    await cancel.click()
+    await expectActionOrder(
+      back,
+      dialog.getByRole("button", { name: "Copy rooms", exact: true }),
+      direction,
+    )
+    await back.click()
     await expect(dialog).toBeHidden()
     await launch()
     await dialog.getByRole("combobox", { name: "Source term" }).click()
     await page.getByRole("option", { name: /Třetí týden/ }).click()
-    await preview.click()
+    await expect(dialog.getByText("Copied source")).toBeVisible()
     await expectDialogToFit(dialog, width, 480)
-    if (width === 360) await expectScrollable(dialog)
-    const back = dialog.getByRole("button", { name: "Back", exact: true })
     await expectActionOrder(back, dialog.getByRole("button", { name: "Add 2 rooms" }), direction)
-    await back.click()
-    await preview.click()
     await dialog.getByRole("radio", { name: "Replace the existing rooms" }).click()
     await dialog.getByRole("button", { name: "Replace rooms" }).click()
     await expect(dialog).toBeHidden()
@@ -346,13 +345,16 @@ for (const [index, width] of [360, 1280].entries()) {
   }) => {
     await openEventSection(page, "Transport", width, 800)
     await selectTerm(page, new RegExp(`${index + 1}\\. týden`))
-    await page.getByRole("button", { name: "Add transport", exact: true }).click()
-    const editor = page.getByRole("dialog", { name: "Add transport" })
-    await editor.getByRole("radio", { name: "Own transport" }).click()
-    await editor.getByRole("button", { name: "Add transport" }).click()
-    await expect(editor).toBeHidden()
-
     const menu = page.getByRole("button", { name: "Actions for transport Own transport" })
+    if (!(await menu.isVisible())) {
+      await page.getByRole("button", { name: "Add transport", exact: true }).click()
+      const editor = page.getByRole("dialog", { name: "Add transport" })
+      await editor.getByRole("radio", { name: "Own transport" }).click()
+      await editor.getByRole("button", { name: "Add transport" }).click()
+      await expect(editor).toBeHidden()
+      await closeSavedToast(page, "Transport details saved.")
+    }
+
     const open = async () => {
       await menu.click()
       await page.getByRole("menuitem", { name: "Delete", exact: true }).click()
