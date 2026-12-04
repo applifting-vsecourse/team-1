@@ -136,9 +136,9 @@ export class BoardRepository {
           `${row.application.firstName} ${row.application.lastName}`,
         ]),
       )
-      for (const { userId, applicationId } of pickRecipients(recipientRows)) {
-        await this.notifications.create(
-          tx,
+      await this.notifications.createMany(
+        tx,
+        pickRecipients(recipientRows).map(({ userId, applicationId }) =>
           buildNotification({
             userId,
             applicationId,
@@ -152,8 +152,8 @@ export class BoardRepository {
               postTitle: post.title,
             },
           }),
-        )
-      }
+        ),
+      )
       return post.id
     })
   }
