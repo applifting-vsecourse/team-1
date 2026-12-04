@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 const lastOpenedEventSchema = z.object({ eventId: z.string().nullable() })
 
 /**
@@ -12,7 +14,7 @@ const lastOpenedEventSchema = z.object({ eventId: z.string().nullable() })
  */
 export const lastOpenedEventQueryOptions = () =>
   queryOptions({
-    queryKey: ["organizer", "lastOpenedEvent"],
+    queryKey: organizerEventKeys.lastOpenedEvent(),
     staleTime: 0,
     queryFn: async ({ signal }) =>
       lastOpenedEventSchema.parse(await api.get("organizer/last-opened-event", { signal }).json())

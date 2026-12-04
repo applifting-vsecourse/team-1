@@ -133,7 +133,7 @@ function PostForm({
   })
   const mutation = useMutation({
     mutationFn: (values: PostInput) => savePost(eventId, values, post?.id),
-    onSuccess: () => client.invalidateQueries({ queryKey: boardKeys.all }),
+    onSuccess: () => client.invalidateQueries({ queryKey: boardKeys.all() }),
   })
   const submit = form.handleSubmit(async (values) => {
     try {

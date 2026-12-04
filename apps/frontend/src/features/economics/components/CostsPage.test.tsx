@@ -35,8 +35,22 @@ const filled = {
   participantCount: 96,
   itemCount: 2,
   categories: [
-    { id: "venue", name: "Venue", forecast: 45_000, items: [item("rent", "Rent", 45_000)] },
-    { id: "transport", name: "Transport", forecast: 12_000, items: [item("bus", "Bus", 12_000)] },
+    {
+      id: "venue",
+      name: "Venue",
+      plan: 45_000,
+      paid: 0,
+      forecast: 45_000,
+      items: [item("rent", "Rent", 45_000)],
+    },
+    {
+      id: "transport",
+      name: "Transport",
+      plan: 12_000,
+      paid: 0,
+      forecast: 12_000,
+      items: [item("bus", "Bus", 12_000)],
+    },
   ],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
@@ -140,6 +154,146 @@ describe("CostsPage", () => {
     expect(screen.getByRole("button", { name: "Add item" })).toBeEnabled()
   })
 
+  it("filters items and their expenses and totals in the table and cards", async () => {
+    const rent = {
+      ...item("rent", "Rent", 45_000),
+      paid: 50_000,
+      forecast: 50_000,
+      expenses: [
+        { id: "rent-expense", amount: 50_000, date: "2026-11-20", description: "Rental bill" },
+      ],
+    }
+    const bus = {
+      ...item("bus", "Bus", 12_000),
+      paid: 6_000,
+      expenses: [{ id: "bus-expense", amount: 6_000, date: "2026-11-20", description: "Bus bill" }],
+    }
+    const overview = {
+      ...filled,
+      itemCount: 3,
+      categories: [
+        {
+          id: "venue",
+          name: "Venue",
+          plan: 50_000,
+          paid: 50_000,
+          forecast: 55_000,
+          items: [rent, item("hall", "Hall", 5_000)],
+        },
+        {
+          id: "transport",
+          name: "Transport",
+          plan: 12_000,
+          paid: 6_000,
+          forecast: 12_000,
+          items: [bus],
+        },
+      ],
+      total: { plan: 62_000, paid: 56_000, forecast: 67_000 },
+      result: {
+        ...filled.result,
+        costs: 67_000,
+        paid: 56_000,
+        remaining: 11_000,
+        balance: -67_000,
+      },
+    }
+    renderPage({ overview: answering(overview) })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    const cards = within(screen.getByRole("group", { name: "Costs" }))
+    const filter = screen.getByRole("combobox", { name: "Category" })
+    const choose = async (name: string) => {
+      await user.click(filter)
+      await user.click(await screen.findByRole("option", { name }))
+    }
+
+    await user.click(table.getByRole("button", { name: "Show expenses: Rent" }))
+    await user.click(table.getByRole("button", { name: "Show expenses: Bus" }))
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+
+    await choose("Venue")
+    expect(filter).toHaveTextContent("Venue")
+    expect(table.getByText("Rental bill")).toBeInTheDocument()
+    expect(table.getByText("Hall")).toBeInTheDocument()
+    expect(table.queryByText("Bus")).not.toBeInTheDocument()
+    expect(table.queryByText("Bus bill")).not.toBeInTheDocument()
+    expect(texts([table.getByText("Total in selection").closest("tr")!])).toEqual([
+      "Total in selectionCZK 50,000CZK 50,000CZK 55,000",
+    ])
+    expect(cards.getByText("Total in selection")).toBeInTheDocument()
+    expect(cards.getByText("Plan: CZK 50,000 · Paid: CZK 50,000")).toBeInTheDocument()
+    expect(cards.queryByText("Bus")).not.toBeInTheDocument()
+    expect(screen.getByText("Paid CZK 56,000 · left to pay CZK 11,000")).toBeInTheDocument()
+
+    await choose("Transport")
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.queryByText("Rental bill")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Clear filter" }))
+    expect(filter).toHaveFocus()
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.getByText("Rental bill")).toBeInTheDocument()
+    expect(texts([table.getByText("Total").closest("tr")!])).toEqual([
+      "TotalCZK 62,000CZK 56,000CZK 67,000",
+    ])
+    expect(screen.queryByRole("button", { name: "Clear filter" })).not.toBeInTheDocument()
+
+    await choose("Venue")
+    await choose("All")
+    expect(table.getByText("Bus bill")).toBeInTheDocument()
+    expect(table.getByText("Total")).toBeInTheDocument()
+  })
+
+  it("filters expenses without a cost item under Other even when Other has no items", async () => {
+    const expense = {
+      id: "supplies",
+      amount: 1_250,
+      date: "2026-11-20",
+      description: "First aid kit",
+    }
+    renderPage({
+      overview: answering({
+        ...filled,
+        categories: [
+          ...filled.categories,
+          { id: "other", name: "Other", plan: 0, paid: 1_250, forecast: 1_250, items: [] },
+        ],
+        unassignedExpenses: { categoryId: "other", paid: 1_250, expenses: [expense] },
+        total: { plan: 57_000, paid: 1_250, forecast: 58_250 },
+        result: { ...filled.result, costs: 58_250, paid: 1_250, balance: -58_250 },
+      }),
+    })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    const cards = within(screen.getByRole("group", { name: "Costs" }))
+    const filter = screen.getByRole("combobox", { name: "Category" })
+
+    await user.click(
+      table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }),
+    )
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Other" }))
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+    expect(table.queryByText("Rent")).not.toBeInTheDocument()
+    expect(texts(table.getAllByRole("row")).at(-1)).toBe(
+      "Total in selectionCZK 0CZK 1,250CZK 1,250",
+    )
+    expect(cards.getByText("Total in selection")).toBeInTheDocument()
+    expect(cards.getByText("Plan: CZK 0 · Paid: CZK 1,250")).toBeInTheDocument()
+    expect(cards.getByText("First aid kit")).toBeInTheDocument()
+
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Venue" }))
+    expect(table.getByText("Rent")).toBeInTheDocument()
+    expect(table.queryByText("First aid kit")).not.toBeInTheDocument()
+    expect(cards.queryByText("First aid kit")).not.toBeInTheDocument()
+    expect(texts(table.getAllByRole("row")).at(-1)).toBe(
+      "Total in selectionCZK 45,000CZK 0CZK 45,000",
+    )
+  })
+
   it("lists the same on a 360 px phone as cards with the plan and the total", async () => {
     window.innerWidth = 360
     renderPage({ overview: answering(filled) })
@@ -177,12 +331,14 @@ describe("CostsPage", () => {
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByText(/Items:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
   it("shows the skeleton with the add button while loading", async () => {
     renderPage({ overview: () => new Promise<Response>(() => undefined) })
 
     expect(await screen.findByRole("status")).toHaveTextContent("Loading…")
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add item" })).toBeEnabled()
   })
 
@@ -193,6 +349,7 @@ describe("CostsPage", () => {
     })
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The costs could not be loaded.")
+    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Add item" })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Try again" }))
 
@@ -327,6 +484,8 @@ const moved = {
     {
       id: "venue",
       name: "Venue",
+      plan: 60_000,
+      paid: 0,
       forecast: 60_000,
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
@@ -363,6 +522,14 @@ const openDelete = async () => {
 }
 
 describe("CostsPage · changing an item", () => {
+  const withoutBus = {
+    ...filled,
+    itemCount: 1,
+    categories: filled.categories.filter(({ id }) => id !== "transport"),
+    total: { plan: 45_000, paid: 0, forecast: 45_000 },
+    result: { ...filled.result, costs: 45_000, remaining: 45_000, balance: -45_000 },
+  }
+
   it("fills the edit dialog with the item, also before the categories arrive", async () => {
     renderPage({ overview: answering(filled) })
     const { dialog } = await openEdit()
@@ -490,23 +657,8 @@ describe("CostsPage · changing an item", () => {
   it("deletes the item once confirmed and recounts the totals", async () => {
     const success = vi.spyOn(notify, "success")
     let isDeleted = false
-    const rest = {
-      participantCount: 96,
-      itemCount: 1,
-      categories: [filled.categories[0]],
-      unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
-      total: { plan: 45_000, paid: 0, forecast: 45_000 },
-      result: {
-        collected: 0,
-        costs: 45_000,
-        paid: 0,
-        remaining: 45_000,
-        balance: -45_000,
-        overpayments: 0,
-      },
-    }
     const fetch = renderPage({
-      overview: () => Promise.resolve(json(isDeleted ? rest : filled)),
+      overview: () => Promise.resolve(json(isDeleted ? withoutBus : filled)),
       change: () => {
         isDeleted = true
         return Promise.resolve(new Response(null, { status: 204 }))
@@ -522,6 +674,49 @@ describe("CostsPage · changing an item", () => {
     expect(texts(within(screen.getByRole("table")).getAllByRole("row")).at(-1)).toBe(
       "TotalCZK 45,000CZK 0CZK 45,000",
     )
+  })
+
+  it("keeps all categories selected after deleting and re-adding the last item in a category", async () => {
+    let overview = filled
+    renderPage({
+      overview: () => Promise.resolve(json(overview)),
+      change: () => {
+        overview = withoutBus
+        return Promise.resolve(new Response(null, { status: 204 }))
+      },
+      create: () => {
+        overview = filled
+        return Promise.resolve(json({ id: "bus" }, 201))
+      },
+    })
+    const user = userEvent.setup()
+    const filter = await screen.findByRole("combobox", { name: "Category" })
+    const table = within(screen.getByRole("table"))
+    await user.click(filter)
+    await user.click(await screen.findByRole("option", { name: "Transport" }))
+    expect(filter).toHaveTextContent("Transport")
+    expect(table.queryByText("Rent")).not.toBeInTheDocument()
+
+    await user.click(table.getByRole("button", { name: "More actions: Bus" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    const confirmation = await screen.findByRole("dialog", { name: "Delete item?" })
+    await user.click(within(confirmation).getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => expect(confirmation).not.toBeInTheDocument())
+    expect(filter).toHaveTextContent("All")
+    expect(table.getByText("Rent")).toBeInTheDocument()
+    expect(table.queryByText("Bus")).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole("button", { name: "Add item" }))
+    const form = await screen.findByRole("dialog", { name: "Add item" })
+    const dialog = within(form)
+    await fill({ user, dialog })
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+
+    await waitFor(() => expect(form).not.toBeInTheDocument())
+    expect(table.getByText("Bus")).toBeInTheDocument()
+    expect(filter).toHaveTextContent("All")
+    expect(table.getByText("Rent")).toBeInTheDocument()
   })
 
   it("asks for the same confirmation from the row menu", async () => {
@@ -643,7 +838,7 @@ const calculated = (participantCount: number) => {
   return {
     participantCount,
     itemCount: 2,
-    categories: [{ id: "venue", name: "Venue", forecast: total, items }],
+    categories: [{ id: "venue", name: "Venue", plan: total, paid: 0, forecast: total, items }],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
     total: { plan: total, paid: 0, forecast: total },
     result: {
@@ -814,6 +1009,80 @@ describe("CostsPage · calculated items", () => {
     await waitFor(() =>
       expect(sent).toMatchObject({ calculation: "FIXED", amount: 6_000, quantity: null }),
     )
+  })
+
+  it("remembers the price and quantity of each calculation and sends only the chosen one", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(calculated(96)),
+      change: async (request) => {
+        sent = await request.json()
+        return json({ id: "lecturers" })
+      },
+    })
+    const user = userEvent.setup()
+    const table = within(await screen.findByRole("table"))
+    await user.click(table.getByRole("button", { name: "More actions: Lecturers" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit item" }))
+    const choose = (name: string) => user.click(dialog.getByRole("radio", { name }))
+    const retype = async (label: string, text: string) => {
+      await user.clear(dialog.getByLabelText(label))
+      await user.type(dialog.getByLabelText(label), text)
+    }
+
+    // A calculation with no price of its own keeps the one in the field (D-262).
+    await choose("Fixed amount")
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("6,000")
+    await retype("Amount (CZK) *", "50000")
+    await choose("Price × participants")
+    expect(dialog.getByLabelText("Price per participant (CZK) *")).toHaveValue("50,000")
+    await retype("Price per participant (CZK) *", "2090")
+
+    await choose("Price × quantity")
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("6,000")
+    expect(dialog.getByLabelText("Quantity *")).toHaveValue("8")
+    await retype("Price per unit (CZK) *", "7000")
+    await retype("Quantity *", "10")
+
+    await choose("Fixed amount")
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("50,000")
+    await choose("Price × quantity")
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("7,000")
+    expect(dialog.getByLabelText("Quantity *")).toHaveValue("10")
+    await choose("Price × participants")
+    expect(dialog.getByLabelText("Price per participant (CZK) *")).toHaveValue("2,090")
+    expect(plain(dialog.getByRole("status"))).toBe(
+      "Confirmed participations: 96 · Plan: CZK 200,640",
+    )
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ calculation: "PER_PARTICIPANT", amount: 2_090, quantity: null }),
+    )
+  })
+
+  it("checks the price again when a switch shows another one", async () => {
+    renderPage({ overview: answering(empty) })
+    const { user, dialog } = await openDialog()
+    const invalid = "Enter the amount in whole crowns, 0 or more."
+    await user.click(dialog.getByRole("radio", { name: "Price × quantity" }))
+    await user.type(dialog.getByLabelText("Price per unit (CZK) *"), "100")
+    await user.click(dialog.getByRole("radio", { name: "Fixed amount" }))
+    await user.clear(dialog.getByLabelText("Amount (CZK) *"))
+    await user.click(dialog.getByRole("button", { name: "Add item" }))
+    expect(await dialog.findByText(invalid)).toBeInTheDocument()
+
+    await user.click(dialog.getByRole("radio", { name: "Price × quantity" }))
+
+    expect(dialog.getByLabelText("Price per unit (CZK) *")).toHaveValue("100")
+    await waitFor(() => expect(dialog.queryByText(invalid)).not.toBeInTheDocument())
+
+    // The empty price comes back with its error, without another attempt to save.
+    await user.click(dialog.getByRole("radio", { name: "Fixed amount" }))
+
+    expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("")
+    expect(await dialog.findByText(invalid)).toBeInTheDocument()
   })
 
   it("speaks Czech with the copy of the design", async () => {

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const attentionSchema = z.object({
   toEvaluateCount: z.number().int(),
   substituteCount: z.number().int(),
@@ -19,7 +21,7 @@ export type Attention = z.infer<typeof attentionSchema>
 /** `GET /api/organizer/events/:eventId/attention` — counts of the overview cards. */
 export const attentionQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "attention", eventId],
+    queryKey: overviewKeys.attention(eventId),
     queryFn: async ({ signal }) =>
       attentionSchema.parse(
         await api

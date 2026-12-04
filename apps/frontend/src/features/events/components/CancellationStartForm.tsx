@@ -14,8 +14,9 @@ import { Switch } from "@/components/ui/switch"
 import { formatDate } from "@/lib/date"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
-import { eventKeys, setCancellationStart, type OrganizerEvent } from "@/features/events/api/events"
+import { setCancellationStart, type OrganizerEvent } from "@/features/events/api/events"
 
 export function CancellationStartForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")

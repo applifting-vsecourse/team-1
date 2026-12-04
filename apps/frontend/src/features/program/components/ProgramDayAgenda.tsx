@@ -108,7 +108,7 @@ export function ProgramDayAgenda({
               <button
                 type="button"
                 aria-label={`${t("info", { name: block.name })} · ${timeRange(block)}${block.place ? ` · ${block.place}` : ""}`}
-                className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-checkbox px-3 py-2 text-left text-sm text-accent-foreground transition-colors outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+                className="flex min-h-control w-full min-w-0 flex-col items-start gap-1 rounded-checkbox px-3 py-2 text-left text-sm text-accent-foreground transition-colors outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
                 onClick={() => onSelect(block)}
               >
                 <span className="text-xs text-muted-foreground tabular-nums">

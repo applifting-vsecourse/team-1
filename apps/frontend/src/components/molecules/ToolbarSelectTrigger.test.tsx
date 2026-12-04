@@ -18,7 +18,7 @@ describe("ToolbarSelectTrigger", () => {
 
     const select = screen.getByRole("combobox", { name: "Term" })
     expect(select).toHaveTextContent("TermWeek 1 · 4–10 Jul 2027")
-    expect(select).toHaveClass("h-11", "w-full", "lg:w-auto")
+    expect(select).toHaveClass("h-control", "w-full", "lg:w-auto")
     expect(screen.getByText("Term")).toHaveClass("text-muted-foreground")
     expect(document.querySelector("label")).toBeNull()
   })

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const changeRequestSchema = z.object({
   id: z.string(),
   applicationId: z.string(),
@@ -35,7 +37,7 @@ export type EventChangeRequest = z.infer<typeof changeRequestSchema>
 
 export const eventChangeRequestsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "change-requests", eventId],
+    queryKey: overviewKeys.changeRequests(eventId),
     queryFn: async () =>
       z
         .array(changeRequestSchema)
@@ -46,7 +48,7 @@ export const eventChangeRequestsQueryOptions = (eventId: string) =>
 
 export const eventChangeRequestQueryOptions = (eventId: string, requestId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "change-request", eventId, requestId],
+    queryKey: overviewKeys.changeRequest(eventId, requestId),
     queryFn: async () =>
       changeRequestSchema.parse(
         await api

@@ -19,8 +19,9 @@ import {
 } from "@/components/ui/dialog"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
-import { deleteEvent, eventKeys, type OrganizerEvent } from "@/features/events/api/events"
+import { deleteEvent, type OrganizerEvent } from "@/features/events/api/events"
 
 /**
  * Confirms deleting an event with its terms and rooms. The API refuses an event with

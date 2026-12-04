@@ -255,7 +255,7 @@ export function BatchTermDialog({
                         onChange={(event) => setCountText(event.target.value)}
                         aria-invalid={hasCountError}
                         aria-describedby={`${id}-count-hint`}
-                        className="pr-24"
+                        className="pr-22"
                       />
                       <div className="absolute inset-y-0 right-1 flex items-center gap-1">
                         <Button

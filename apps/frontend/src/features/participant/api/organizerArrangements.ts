@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+
 const termSchema = z.object({
   termId: z.string(),
   name: z.string().nullable(),
@@ -38,7 +40,7 @@ export type Arrangements = z.infer<typeof arrangementsSchema>
 /** `GET /api/organizer/applications/:id/arrangements` — what the participant writes per term (D-191). */
 export const organizerArrangementsQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["organizer", "applications", applicationId, "arrangements"],
+    queryKey: participantApplicationKeys.arrangements(applicationId),
     queryFn: async (): Promise<Arrangements> =>
       arrangementsSchema.parse(
         await api

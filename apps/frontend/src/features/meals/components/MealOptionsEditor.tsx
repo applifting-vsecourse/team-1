@@ -12,8 +12,10 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
+  mealKeys,
   mealOptionsQueryOptions,
   saveMealOptions,
   type MealOption,
@@ -64,8 +66,8 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
     onSuccess: (saved) => {
       client.setQueryData(mealOptionsQueryOptions(eventId).queryKey, saved)
       setRows(saved.map((option) => ({ key: option.id, id: option.id, name: option.name })))
-      void client.invalidateQueries({ queryKey: ["organizer", "events", eventId, "meals"] })
-      void client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      void client.invalidateQueries({ queryKey: mealKeys.event(eventId) })
+      void client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
 
@@ -87,7 +89,7 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
           {rows.map((row, index) => (
             <div
               key={row.key}
-              className="grid max-w-[540px] gap-2"
+              className="grid max-w-135 gap-2"
             >
               <Label htmlFor={`meal-name-${row.key}`}>
                 {t("options.nameLabel", { number: index + 1 })}
@@ -146,7 +148,7 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
             .map((row) => (
               <label
                 key={row.key}
-                className="flex min-h-11 items-center gap-3 break-words"
+                className="flex min-h-control items-center gap-3 break-words"
               >
                 <Checkbox
                   disabled
