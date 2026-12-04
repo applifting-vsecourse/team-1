@@ -125,8 +125,15 @@ export const updateCostItem = async (eventId: string, itemId: string, item: Cost
     await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
   )
 
-export const deleteCostItem = async (eventId: string, itemId: string) => {
-  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+/** `confirmed` is what the organizer saw in the dialog; the API refuses when it no longer holds. */
+export const deleteCostItem = async (
+  eventId: string,
+  itemId: string,
+  confirmed: { count: number; total: number },
+) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`, {
+    searchParams: { expenseCount: confirmed.count, expenseTotal: confirmed.total },
+  })
 }
 
 export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {
