@@ -359,7 +359,7 @@ function EditForm({
         {!mutation.isError || visibleFields.accommodationRequest ? (
           <Card className="gap-4 p-4">
             <h2 className="text-2xl font-bold tracking-tight">{t("edit.accommodationHeading")}</h2>
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="flex min-h-control items-center gap-3">
               <Controller
                 control={form.control}
                 name="individualAccommodation"

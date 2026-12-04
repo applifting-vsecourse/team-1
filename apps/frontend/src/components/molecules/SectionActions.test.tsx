@@ -33,6 +33,7 @@ describe("SectionActions", () => {
     expect(secondaryCell).toHaveClass("max-lg:hidden")
     expect(secondaryCell.nextElementSibling).toBe(primaryCell)
     const more = screen.getByRole("button", { name: "More actions" })
+    // eslint-disable-next-line no-restricted-syntax -- size-11 is the icon-lg size of the button in components/ui
     expect(more).toHaveClass("lg:hidden", "size-11", "shrink-0")
     expect(row.lastElementChild).toBe(more)
 
