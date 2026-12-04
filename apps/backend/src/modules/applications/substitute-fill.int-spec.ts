@@ -362,6 +362,67 @@ describe("filling a freed bed with a substitute (integration)", () => {
       expect(allEmailsTo(waiting[0].email).length).toBeLessThanOrEqual(1)
     })
 
+    it("fills the freed bed before a submission waiting for the event lock can take it (D-108)", async () => {
+      const event = await createEvent("AUTOMATIC")
+      const confirmed = await addApplication(event, "MALE", 0, "CONFIRMED")
+      const substitute = await addApplication(event, "MALE", 1, "WAITLISTED")
+      const { publicToken } = await prisma.event.findUniqueOrThrow({
+        where: { id: event.eventId },
+      })
+      const newcomerEmail = `us31-newcomer-${randomUUID()}@example.com`
+      const waitingForEventLock = async (count: number): Promise<void> => {
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+            SELECT count(*)::int AS waiting FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+            AND query LIKE '%FROM event WHERE id = %FOR UPDATE%'`
+          if (waiting >= count) return
+          await new Promise((resolve) => setTimeout(resolve, 25))
+        }
+        throw new Error(`Fewer than ${count} requests are waiting for the event lock`)
+      }
+      let cancellation: Promise<Response> | undefined
+      let submission: Promise<Response> | undefined
+
+      // Holding the event lock queues the cancellation first and a new submission right behind
+      // it; the submission gets the lock the moment the cancellation commits.
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM event WHERE id = ${event.eventId} FOR UPDATE`
+          cancellation = cancel(confirmed.id, event.termId)
+          await waitingForEventLock(1)
+          submission = fetch(api(`/public/events/${publicToken}/applications`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: newcomerEmail,
+              consent: true,
+              participants: [
+                {
+                  firstName: "New",
+                  lastName: "Comer",
+                  birthDate: "2012-04-01",
+                  gender: "MALE",
+                  termIds: [event.termId],
+                },
+              ],
+            }),
+          })
+          await waitingForEventLock(2)
+        },
+        { timeout: 20_000 },
+      )
+
+      expect((await cancellation!).status).toBe(204)
+      expect((await submission!).status).toBe(201)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+      const newcomer = await prisma.applicationTerm.findFirstOrThrow({
+        where: { termId: event.termId, application: { email: newcomerEmail } },
+      })
+      expect(newcomer.status).toBe("WAITLISTED")
+      expect(await latestEmailTo(substitute.email)).toBeDefined()
+    })
+
     it("never exceeds the capacity when the organizer confirms by hand while the system fills", async () => {
       const event = await createEvent("AUTOMATIC", [{ gender: "MALE", capacity: 2 }])
       const a = await addApplication(event, "MALE", 0, "CONFIRMED")
@@ -381,6 +442,94 @@ describe("filling a freed bed with a substitute (integration)", () => {
           where: { termId: event.termId, status: "CONFIRMED" },
         }),
       ).toBe(2)
+    })
+  })
+
+  describe("a term change that gives up a confirmed bed (D-108)", () => {
+    let participantCookie: string
+    let participantId: string
+
+    beforeAll(async () => {
+      participantCookie = await signIn("ucastnik@example.com", "password4")
+      participantId = (
+        await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
+      ).id
+    })
+
+    /** An automatic event with T1 (taken by the participant, a substitute waits) and a free T2. */
+    const moveSetup = async (cancellationStartsOn: Date | null = null) => {
+      const event = await createEvent("AUTOMATIC")
+      await prisma.event.update({ where: { id: event.eventId }, data: { cancellationStartsOn } })
+      const second = await prisma.term.create({
+        data: {
+          organizationId,
+          eventId: event.eventId,
+          number: 2,
+          name: "T2",
+          roomMode: "GENDERED",
+          rooms: { create: [{ organizationId, name: "R0", gender: "MALE", capacity: 1 }] },
+          startsOn: new Date("2027-07-10"),
+          endsOn: new Date("2027-07-17"),
+          priceCzk: 4900,
+        },
+      })
+      const moving = await addApplication(event, "MALE", 0, "CONFIRMED")
+      await prisma.application.update({ where: { id: moving.id }, data: { userId: participantId } })
+      const substitute = await addApplication(event, "MALE", 1, "WAITLISTED")
+      return { event, secondId: second.id, moving, substitute }
+    }
+
+    it("fills the bed when the organizer changes the term", async () => {
+      const { secondId, moving, substitute } = await moveSetup()
+
+      const response = await fetch(api(`/organizer/applications/${moving.id}/terms`), {
+        method: "PUT",
+        headers: { Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+
+      expect(response.status).toBe(200)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+      expect(await latestEmailTo(substitute.email)).toBeDefined()
+    })
+
+    it("fills the bed when the applicant changes the term before the cancellation start", async () => {
+      const { secondId, moving, substitute } = await moveSetup()
+
+      const response = await fetch(api(`/participant/applications/${moving.id}/terms`), {
+        method: "PUT",
+        headers: { Cookie: participantCookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+
+      expect(response.status).toBeLessThan(300)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
+    })
+
+    it("fills the bed when the organizer approves the applicant's change request", async () => {
+      const { event, secondId, moving, substitute } = await moveSetup(new Date("2020-01-01"))
+      const requested = await fetch(api(`/participant/applications/${moving.id}/change-requests`), {
+        method: "POST",
+        headers: { Cookie: participantCookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ termIds: [secondId] }),
+      })
+      expect(requested.status).toBe(201)
+      const request = await prisma.changeRequest.findFirstOrThrow({
+        where: { applicationId: moving.id },
+      })
+      expect(await statusOf(substitute.id)).toBe("WAITLISTED")
+
+      const approved = await fetch(
+        api(`/organizer/events/${event.eventId}/change-requests/${request.id}/approve`),
+        {
+          method: "PATCH",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: "{}",
+        },
+      )
+
+      expect(approved.status).toBe(204)
+      expect(await statusOf(substitute.id)).toBe("CONFIRMED")
     })
   })
 

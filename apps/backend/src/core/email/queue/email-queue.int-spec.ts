@@ -4,6 +4,7 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { LEASE_MS, PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { SubstitutesRepository } from "@/modules/applications/repositories/substitutes.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
@@ -239,7 +240,12 @@ describe("e-mail queue (integration)", () => {
     // The real repositories in this process: the server does not look at the queue by itself.
     const jobs = () => new PrismaEmailJobRepository(prisma)
     const statuses = () =>
-      new TermStatusRepository(prisma, new NotificationsRepository(prisma), jobs())
+      new TermStatusRepository(
+        prisma,
+        new NotificationsRepository(prisma),
+        jobs(),
+        new SubstitutesRepository(prisma),
+      )
     const payments = () =>
       new PaymentsRepository(prisma, new NotificationsRepository(prisma), jobs())
     const drain = async () => {
