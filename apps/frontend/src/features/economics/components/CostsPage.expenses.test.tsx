@@ -27,7 +27,7 @@ const overview = (...expenses: Expense[]) => {
       {
         id: "venue",
         name: "Venue",
-        forecast: amounts.forecast,
+        ...amounts,
         items: [
           {
             id: "rent",
@@ -793,7 +793,9 @@ describe("CostsPage · unassigned expenses", () => {
     return {
       ...overview(),
       itemCount: 0,
-      categories: [],
+      categories: expenses.length
+        ? [{ id: "other", name: "Other", plan: 0, paid, forecast: paid, items: [] }]
+        : [],
       unassignedExpenses: { categoryId: "other", paid, expenses },
       total: { plan: 0, paid, forecast: paid },
     }
