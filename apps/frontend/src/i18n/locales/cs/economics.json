@@ -9,9 +9,9 @@
   },
   "add": "Přidat položku",
   "byCategory": {
-    "left": "Zbývá zaplatit",
+    "left": "Plán",
     "paid": "Zaplaceno",
-    "split": "Zaplaceno: {{paid}} · Zbývá: {{remaining}}",
+    "split": "Zaplaceno: {{paid}} · Plán: {{remaining}}",
     "title": "Náklady podle kategorií"
   },
   "calculation": {
@@ -110,7 +110,7 @@
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
     "showCosts": "Přejít na Náklady",
-    "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
+    "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"
   },
   "title": "Náklady",

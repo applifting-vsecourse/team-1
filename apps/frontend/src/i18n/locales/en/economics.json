@@ -9,9 +9,9 @@
   },
   "add": "Add item",
   "byCategory": {
-    "left": "Left to pay",
+    "left": "Plan",
     "paid": "Paid",
-    "split": "Paid: {{paid}} · Left: {{remaining}}",
+    "split": "Paid: {{paid}} · Plan: {{remaining}}",
     "title": "Costs by category"
   },
   "calculation": {
@@ -110,7 +110,7 @@
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
     "showCosts": "Go to Costs",
-    "split": "Paid {{paid}} · left to pay {{remaining}}",
+    "split": "Paid {{paid}} · plan {{remaining}}",
     "title": "Event result"
   },
   "title": "Costs",
