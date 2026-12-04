@@ -10,7 +10,10 @@ import { formatCzk } from "@/lib/money"
 import type { Expense, ListedCostItem } from "@/features/economics/api/costs"
 import { expenseName } from "@/features/economics/lib/expense"
 
+import { ExpenseReceiptDialog } from "./ExpenseReceiptDialog"
+
 export type ExpenseActions = {
+  eventId: string
   onEditExpense: (item: ListedCostItem | null, expense: Expense) => void
   onDeleteExpense: (item: ListedCostItem | null, expense: Expense) => void
 }
@@ -125,6 +128,7 @@ export function ExpenseCardRows({ item, expenses, actions }: Props) {
   )
 }
 
+// Figma (Design system v2): #824 Výdaj s fotkou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152277 (360 px: 27782-155356)
 function ExpenseButtons({
   item,
   expense,
@@ -137,37 +141,50 @@ function ExpenseButtons({
   const { t } = useTranslation("economics")
   const name = expenseName(expense)
 
-  // The expenses of a closed item cannot be changed until the item is reopened (D-212); one without an item has none to close.
-  if (item?.closed) return null
+  const canChangeExpense = !item?.closed
+  if (!canChangeExpense && !expense.receiptFileName) return null
 
   return (
     <div className="flex shrink-0 justify-end">
-      <Button
-        data-cost-expense={expense.id}
-        variant="ghost"
-        size="icon"
-        className={iconButton}
-        aria-label={t("expense.editNamed", { name })}
-        title={t("expense.editNamed", { name })}
-        onClick={() => {
-          actions.onEditExpense(item, expense)
-        }}
-      >
-        <Pencil aria-hidden />
-      </Button>
-      <Button
-        data-cost-expense-delete={expense.id}
-        variant="ghost"
-        size="icon"
-        className={iconButton}
-        aria-label={t("expense.deleteNamed", { name })}
-        title={t("expense.deleteNamed", { name })}
-        onClick={() => {
-          actions.onDeleteExpense(item, expense)
-        }}
-      >
-        <Trash2 aria-hidden />
-      </Button>
+      {expense.receiptFileName ? (
+        <ExpenseReceiptDialog
+          className={iconButton}
+          eventId={actions.eventId}
+          expenseId={expense.id}
+          name={name}
+          fileName={expense.receiptFileName}
+        />
+      ) : null}
+      {canChangeExpense ? (
+        <>
+          <Button
+            data-cost-expense={expense.id}
+            variant="ghost"
+            size="icon"
+            className={iconButton}
+            aria-label={t("expense.editNamed", { name })}
+            title={t("expense.editNamed", { name })}
+            onClick={() => {
+              actions.onEditExpense(item, expense)
+            }}
+          >
+            <Pencil aria-hidden />
+          </Button>
+          <Button
+            data-cost-expense-delete={expense.id}
+            variant="ghost"
+            size="icon"
+            className={iconButton}
+            aria-label={t("expense.deleteNamed", { name })}
+            title={t("expense.deleteNamed", { name })}
+            onClick={() => {
+              actions.onDeleteExpense(item, expense)
+            }}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </>
+      ) : null}
     </div>
   )
 }
