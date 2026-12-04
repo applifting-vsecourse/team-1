@@ -34,6 +34,21 @@ describe("scenario", () => {
     expect(evaluateScenario(before, defaultScenario(before)).difference).toBe(0)
   })
 
+  it("keeps what was paid for a closed item whatever the count (D-212)", () => {
+    const closed: CostOverview = {
+      ...summerCamp,
+      categories: summerCamp.categories.map((category) => ({
+        ...category,
+        items: category.items.map((item) =>
+          item.id === "food" ? { ...item, closed: true, forecast: item.paid } : item,
+        ),
+      })),
+      total: { ...summerCamp.total, forecast: 459_600 - 200_640 + 95_000 },
+    }
+    // 76 × 5 200 − (180 000 + 30 000 + 95 000 + 48 000 + 760)
+    expect(evaluateScenario(closed, { count: 76, price: 5200 }).result).toBe(41_440)
+  })
+
   it("starts at price 0 without any term", () => {
     const estimate = { ...summerCamp.estimate, averagePrice: null, capacity: 0 }
     expect(defaultScenario({ ...summerCamp, participantCount: 0, estimate })).toEqual({
@@ -63,5 +78,23 @@ describe("scenario", () => {
     const late = breakEvenChart(summerCamp, { count: 76, price: 2200 }, 120)
     expect(late.xMax).toBe(late.breakEven)
     expect(breakEvenChart(summerCamp, { count: 76, price: 0 }, 120).breakEven).toBeNull()
+  })
+
+  it("draws a closed item as a constant, without a bend", () => {
+    const closed: CostOverview = {
+      ...summerCamp,
+      categories: summerCamp.categories.map((category) => ({
+        ...category,
+        items: category.items.map((item) =>
+          item.id === "food" ? { ...item, closed: true, forecast: item.paid } : item,
+        ),
+      })),
+      total: { ...summerCamp.total, forecast: 353_960 },
+    }
+    // Only the 10 CZK ice cream still grows with the count.
+    expect(breakEvenChart(closed, { count: 76, price: 5200 }, 120).costs).toEqual([
+      [0, 353_000],
+      [120, 354_200],
+    ])
   })
 })

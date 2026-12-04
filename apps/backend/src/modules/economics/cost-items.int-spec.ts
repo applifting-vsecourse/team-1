@@ -152,6 +152,8 @@ describe("planned cost items (integration)", () => {
         plan: 45_000,
         paid: 0,
         forecast: 45_000,
+        closed: false,
+        saved: 0,
         expenses: [],
       },
     ])
@@ -477,6 +479,8 @@ describe("planned cost items (integration)", () => {
           plan: 6_270,
           paid: 0,
           forecast: 6_270,
+          closed: false,
+          saved: 0,
           expenses: [],
         },
       ])

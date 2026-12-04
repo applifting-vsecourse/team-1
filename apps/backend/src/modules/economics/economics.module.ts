@@ -4,6 +4,7 @@ import { OrganizationAccessModule } from "@/shared/organization-access/organizat
 import { Module } from "@nestjs/common"
 import { OrganizerCostCategoriesController } from "./controllers/organizer-cost-categories.controller"
 import { OrganizerCostItemsController } from "./controllers/organizer-cost-items.controller"
+import { OrganizerExpenseReceiptsController } from "./controllers/organizer-expense-receipts.controller"
 import { OrganizerExpensesController } from "./controllers/organizer-expenses.controller"
 import { CostCategoriesRepository } from "./repositories/cost-categories.repository"
 import { CostItemsRepository } from "./repositories/cost-items.repository"
@@ -18,6 +19,7 @@ import { ExpensesService } from "./services/expenses.service"
     OrganizerCostCategoriesController,
     OrganizerCostItemsController,
     OrganizerExpensesController,
+    OrganizerExpenseReceiptsController,
   ],
   providers: [
     CostCategoriesRepository,

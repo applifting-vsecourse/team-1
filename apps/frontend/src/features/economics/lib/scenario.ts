@@ -1,5 +1,10 @@
 import type { CostOverview } from "@/features/economics/api/costs"
-import { breakEvenCount, costsAt } from "@/features/economics/lib/break-even"
+import {
+  breakEvenCount,
+  costsAt,
+  isOverCapacity,
+  perParticipant,
+} from "@/features/economics/lib/break-even"
 
 /** What the organizer tries out in „Co kdyby“; nothing of it is stored. */
 export type Scenario = { count: number; price: number }
@@ -24,6 +29,11 @@ export function evaluateScenario(overview: CostOverview, scenario: Scenario) {
   return {
     result,
     breakEven,
+    /** The capacity the break-even point does not fit in, else null. */
+    exceededCapacity:
+      breakEven !== null && isOverCapacity(breakEven, overview.estimate.capacity)
+        ? overview.estimate.capacity
+        : null,
     /** Reserve when 0 or more, otherwise how many are missing; null when it never pays. */
     margin: breakEven === null ? null : scenario.count - breakEven,
     expected,
@@ -47,9 +57,7 @@ export function breakEvenChart(overview: CostOverview, scenario: Scenario, count
   // The chosen count and the break-even point are always on the chart.
   const xMax = Math.max(countMax, scenario.count, breakEven ?? 0)
   // Costs bend where a „price × participants“ item outgrows what is already paid.
-  const bends = overview.categories
-    .flatMap((category) => category.items)
-    .filter((item) => item.calculation === "PER_PARTICIPANT")
+  const bends = perParticipant(overview)
     .map((item) => item.paid / item.amount)
     .filter((count) => count > 0 && count < xMax)
   const costs = [0, ...bends.sort((a, b) => a - b), xMax].map(

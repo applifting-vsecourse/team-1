@@ -17,6 +17,8 @@ const item = (
   plan,
   paid,
   forecast: Math.max(plan, paid),
+  closed: false,
+  saved: 0,
   expenses: [],
 })
 

@@ -5,13 +5,14 @@ import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
+import { Warning } from "@/features/economics/components/BreakEvenCard"
 import { amountClass, Metric, SignedAmount } from "@/features/economics/components/Metric"
 import type { evaluateScenario } from "@/features/economics/lib/scenario"
 
 // Figma (Design system v2): Co kdyby · souhrn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143017; ztráta 27782-143254, nezaplatí se 27782-143491
 export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evaluateScenario> }) {
   const { t } = useTranslation("economics")
-  const { result, breakEven, margin, expected, difference } = outcome
+  const { result, breakEven, exceededCapacity, margin, expected, difference } = outcome
 
   return (
     <Card className="p-0">
@@ -49,6 +50,11 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
                   ? t("breakEven.shortfall", { total: -margin })
                   : t("breakEven.reserve", { total: margin })}
               </span>
+              {exceededCapacity === null ? null : (
+                <Warning>
+                  {t("breakEven.overCapacity", { total: breakEven, capacity: exceededCapacity })}
+                </Warning>
+              )}
             </>
           )}
         </Metric>

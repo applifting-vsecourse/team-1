@@ -2,14 +2,21 @@ import { describe, expect, it } from "vitest"
 
 import { breakEvenCount, costsAt } from "./break-even"
 
-type Item = [calculation: "FIXED" | "PER_PARTICIPANT", amount: number, plan: number, paid?: number]
+type Item = [
+  calculation: "FIXED" | "PER_PARTICIPANT",
+  amount: number,
+  plan: number,
+  paid?: number,
+  closed?: boolean,
+]
 
 const costs = (...rows: Item[]) => {
-  const items = rows.map(([calculation, amount, plan, paid = 0]) => ({
+  const items = rows.map(([calculation, amount, plan, paid = 0, isClosed = false]) => ({
     calculation,
     amount,
     paid,
-    forecast: Math.max(plan, paid),
+    closed: isClosed,
+    forecast: isClosed ? paid : Math.max(plan, paid),
   }))
   return {
     categories: [{ items }],
@@ -55,6 +62,15 @@ describe("break-even", () => {
     const even = costs(["FIXED", 1, 1], ["PER_PARTICIPANT", 10_000, 0])
     expect(breakEvenCount(even, 10_000)).toBeNull()
     expect(breakEvenCount(even, 10_001)).toBe(1)
+  })
+
+  it("keeps what a closed price × participants item paid, whatever the count (D-212)", () => {
+    const closed = costs(["FIXED", 1000, 1000], ["PER_PARTICIPANT", 500, 5000, 600, true])
+
+    expect(costsAt(closed, 0)).toBe(1600)
+    expect(costsAt(closed, 100)).toBe(1600)
+    // Its unit price above the price does not keep the event from paying for itself.
+    expect(breakEvenCount(closed, 400)).toBe(4)
   })
 
   it("is 0 without costs", () => {

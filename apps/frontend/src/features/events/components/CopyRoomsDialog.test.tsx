@@ -168,6 +168,22 @@ describe("copying rooms into a term", () => {
     expect(onCopied).toHaveBeenCalled()
   })
 
+  it("warns that a replace unpublishes a published room assignment, only when it is published (#935)", async () => {
+    const unpublishWarning = /The room assignment will be unpublished/
+    const { user } = renderDialog({ ...termRooms("t1", ownRoom), roomsPublished: true })
+    await pickSource(user)
+    expect(screen.queryByText(unpublishWarning)).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
+    expect(screen.getByText(unpublishWarning)).toBeInTheDocument()
+  })
+
+  it("says nothing about the publication when the room assignment is not published", async () => {
+    const { user } = renderDialog(termRooms("t1", ownRoom))
+    await pickSource(user)
+    await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
+    expect(screen.queryByText(/The room assignment will be unpublished/)).not.toBeInTheDocument()
+  })
+
   it("warns about names that already exist in the target before an add, and not for a replace", async () => {
     const { user } = renderDialog(
       termRooms("t1", [
