@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -48,7 +48,6 @@ export function CancelTermDialog({
   onCancelled,
 }: CancelTermDialogProps) {
   const { t } = useTranslation("events")
-  const queryClient = useQueryClient()
   const [reason, setReason] = useState("")
   // The number the organizer agreed to; a different one (applications came meanwhile) voids it.
   const [agreedCount, setAgreedCount] = useState<number | null>(null)
@@ -56,7 +55,11 @@ export function CancelTermDialog({
   const cancel = useCancelTerm(eventId, listedTerm.id)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
-  const terms = useQuery({ ...termsQueryOptions(eventId), refetchOnMount: "always" })
+  const terms = useQuery({
+    ...termsQueryOptions(eventId),
+    networkMode: "always",
+    refetchOnMount: "always",
+  })
   const term = terms.data?.find(({ id }) => id === listedTerm.id) ?? listedTerm
   const affected = term.confirmedCount + term.waitlistedCount + term.toEvaluateCount
   const isAgreed = agreedCount === affected
@@ -78,8 +81,8 @@ export function CancelTermDialog({
   const verify = async () => {
     setIsVerifying(true)
     try {
-      const terms = await queryClient.fetchQuery({ ...termsQueryOptions(eventId), staleTime: 0 })
-      const current = terms.find(({ id }) => id === term.id)
+      const { data } = await terms.refetch({ throwOnError: true })
+      const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
     } catch {
@@ -211,7 +214,7 @@ export function CancelTermDialog({
               type="button"
               variant="destructive"
               size="lg"
-              disabled={!isAgreed || cancel.isPending || terms.isFetching || isStale}
+              disabled={!isAgreed || cancel.isPending || terms.fetchStatus !== "idle" || isStale}
               onClick={submit}
             >
               {t("terms.cancelDialog.confirm")}

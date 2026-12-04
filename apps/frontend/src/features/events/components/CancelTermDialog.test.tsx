@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -49,7 +49,10 @@ const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
 
 describe("CancelTermDialog", () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    onlineManager.setOnline(true)
+    vi.restoreAllMocks()
+  })
 
   it("ignores outside clicks and blocks closing while cancellation is pending", async () => {
     const { promise, resolve } = Promise.withResolvers<Response>()
@@ -66,7 +69,46 @@ describe("CancelTermDialog", () => {
     await userEvent.keyboard("{Escape}")
     expect(onClose).not.toHaveBeenCalled()
     resolve(new Response("{}", { status: 400 }))
-    expect(await screen.findByRole("alert", { name: "" })).toBeVisible()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeEnabled())
+    expect(screen.getByRole("button", { name: "Close" })).toBeEnabled()
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it("releases closing after offline cancellation and blocks it only while checking the result", async () => {
+    const user = userEvent.setup()
+    const verification = Promise.withResolvers<Response>()
+    const { fetchMock, onClose } = renderDialog((input, init) => {
+      const method = input instanceof Request ? input.method : init?.method
+      if (method === "POST") return Promise.reject(new TypeError("Failed to fetch"))
+      return onlineManager.isOnline() ? json([term]) : verification.promise
+    })
+    await user.click(await screen.findByRole("checkbox"))
+    const confirm = screen.getByRole("button", { name: "Cancel term" })
+    const back = screen.getByRole("button", { name: "Back" })
+    const close = screen.getByRole("button", { name: "Close" })
+    await waitFor(() => expect(confirm).toBeEnabled())
+
+    onlineManager.setOnline(false)
+    await user.click(confirm)
+    const verify = await screen.findByRole("button", { name: "Check term status" })
+    expect(back).toBeEnabled()
+    expect(close).toBeEnabled()
+
+    await user.click(verify)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    expect(back).toBeDisabled()
+    expect(close).toBeDisabled()
+    expect(verify).toBeDisabled()
+    await user.keyboard("{Escape}")
+    expect(onClose).not.toHaveBeenCalled()
+
+    verification.reject(new TypeError("Failed to fetch"))
+    await waitFor(() => expect(back).toBeEnabled())
+    expect(close).toBeEnabled()
+    expect(verify).toBeEnabled()
+    await user.keyboard("{Escape}")
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it("blocks the cancellation while the counts cannot be refreshed, until a retry succeeds", async () => {

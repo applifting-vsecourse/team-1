@@ -60,7 +60,7 @@ export function EventSettings({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("settings.title")}
       />
-      <CardGrid className="items-start">
+      <CardGrid>
         {event.evaluationModeLocked ? (
           <LockedMode mode={event.evaluationMode} />
         ) : (
