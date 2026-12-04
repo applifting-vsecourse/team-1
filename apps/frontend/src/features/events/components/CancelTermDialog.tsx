@@ -21,7 +21,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import { termKeys, termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import {
+  termCancellationStatusQueryOptions,
+  termKeys,
+  type EventTerm,
+} from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
@@ -56,13 +60,7 @@ export function CancelTermDialog({
   const cancel = useCancelTerm(eventId, listedTerm.id)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
-  // Keep failed dialog requests from replacing the terms page with its list error state.
-  const terms = useQuery({
-    ...termsQueryOptions(eventId),
-    queryKey: termKeys.cancellationStatus(eventId),
-    networkMode: "always",
-    refetchOnMount: "always",
-  })
+  const terms = useQuery(termCancellationStatusQueryOptions(eventId))
   const term = terms.data?.find(({ id }) => id === listedTerm.id) ?? listedTerm
   const affected = term.confirmedCount + term.waitlistedCount + term.toEvaluateCount
   const isAgreed = agreedCount === affected
