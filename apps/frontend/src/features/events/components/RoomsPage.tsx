@@ -224,8 +224,7 @@ export function RoomsPage({
       aria-expanded={isAnyBedListOpen}
       onClick={toggleAllBeds}
     >
-      {view === "overview" &&
-        (isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />)}
+      {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
       {toggleAllBedsLabel}
     </Button>
   ) : undefined
