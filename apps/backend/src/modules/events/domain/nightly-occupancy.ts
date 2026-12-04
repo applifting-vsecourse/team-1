@@ -11,11 +11,16 @@ export type NightlyOccupancy = {
 const DAY_MS = 86_400_000
 
 // Term dates encode calendar days at UTC midnight. Stay instants first need conversion to Prague
-// wall time. Before 06:00 the boundary is the previous day (D-235).
-function nightBoundary(instant: Date): number {
+// wall time. An arrival before 06:00 still belongs to the previous night (D-235).
+function arrivalDay(instant: Date): number {
   const wallTime = toPragueWallTime(instant)
   const day = Date.parse(wallTime.slice(0, 10))
   return wallTime.slice(11) < "06:00" ? day - DAY_MS : day
+}
+
+// The night before the departure day always counts, whatever the hour (D-298).
+function departureDay(instant: Date): number {
+  return Date.parse(toPragueWallTime(instant).slice(0, 10))
 }
 
 export function nightlyOccupancy(
@@ -31,9 +36,9 @@ export function nightlyOccupancy(
   // Record changes at the ends of each stay, then sweep the term once.
   const changes = new Array<number>(count + 1).fill(0)
   for (const { lateArrivalAt, earlyDepartureAt } of stays) {
-    const from = lateArrivalAt ? Math.max(0, (nightBoundary(lateArrivalAt) - start) / DAY_MS) : 0
+    const from = lateArrivalAt ? Math.max(0, (arrivalDay(lateArrivalAt) - start) / DAY_MS) : 0
     const until = earlyDepartureAt
-      ? Math.min(count, (nightBoundary(earlyDepartureAt) - start) / DAY_MS)
+      ? Math.min(count, (departureDay(earlyDepartureAt) - start) / DAY_MS)
       : count
     if (from < until) {
       changes[from]++
