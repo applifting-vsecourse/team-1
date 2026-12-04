@@ -138,7 +138,12 @@ const requestsByTerm: Record<string, unknown[]> = {
 function renderRooms(
   termId: string,
   view: RoomsView = "assignment",
-  options: { failRooms?: boolean; failRequests?: boolean; withWish?: boolean } = {},
+  options: {
+    failRooms?: boolean
+    failRequests?: boolean
+    withWish?: boolean
+    termRooms?: TermRooms
+  } = {},
 ) {
   const onSelectTerm = vi.fn()
   const onSelectView = vi.fn()
@@ -153,7 +158,9 @@ function renderRooms(
       if (options.failRooms && path.includes("/rooms")) {
         return Promise.reject(new Error("rooms down"))
       }
-      const roomTerm = byTerm[/terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""]
+      const roomTermId = /terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""
+      const roomTerm =
+        options.termRooms?.termId === roomTermId ? options.termRooms : byTerm[roomTermId]
       const assignmentTerm = byTerm[/terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""]
       return Promise.resolve(
         assignmentTerm
@@ -247,6 +254,26 @@ describe("accommodation by term", () => {
     expect(within(table).getByText("Women's")).toBeInTheDocument()
     expect(within(table).getByText("5000 beds + 2 extra beds")).toBeInTheDocument()
   })
+
+  it.each([
+    { genders: [], exhausted: 0, available: 0, termId: "t1" },
+    { genders: ["FEMALE"], exhausted: 1, available: 0, termId: "t1" },
+    { genders: ["MALE"], exhausted: 0, available: 1, termId: "t1" },
+    { genders: [], exhausted: 0, available: 0, termId: "t2" },
+  ])(
+    "shows badges for configured capacity only ($termId, $genders)",
+    async ({ genders, exhausted, available, termId }) => {
+      const original = byTerm[termId]!
+      const rooms = original.rooms.filter((room) => room.gender && genders.includes(room.gender))
+      renderRooms(termId, "assignment", { termRooms: termRooms(termId, rooms, original.roomMode) })
+
+      await screen.findByRole("heading", {
+        name: original.roomMode === "GENDERED" ? "Total rooms" : "Room capacity",
+      })
+      expect(screen.queryAllByText("Capacity exhausted")).toHaveLength(exhausted)
+      expect(screen.queryAllByText("Beds available")).toHaveLength(available)
+    },
+  )
 
   it("switches between Assignment and Rooms with a switcher above the term (#542, F6)", async () => {
     const { user, onSelectView } = renderRooms("t1")
