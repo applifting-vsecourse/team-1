@@ -4,6 +4,16 @@ import { isoDate } from "@/shared/utils/iso-date"
 
 type Stay = { lateArrivalAt: Date | null; earlyDepartureAt: Date | null }
 
+export type NightlyOccupancyInputs = {
+  startsOn: Date
+  endsOn: Date
+  rooms: {
+    capacity: number
+    extraBeds: number
+    stays: Stay[]
+  }[]
+}
+
 export type NightlyOccupancy = {
   beds: number
   nights: { startsOn: string; endsOn: string; occupied: number }[]

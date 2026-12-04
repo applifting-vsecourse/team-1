@@ -56,9 +56,7 @@ export class RoomsService {
       throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
     }
     const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
-    const stays = term.rooms.flatMap((room) =>
-      room.assignments.map(({ applicationTerm }) => applicationTerm),
-    )
+    const stays = term.rooms.flatMap((room) => room.stays)
     return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
   }
 
