@@ -510,9 +510,7 @@ describe("ProgramPage", () => {
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Autumn")
       const copy = await screen.findByRole("button", { name: /^Show details of Dílny/ })
       if (isCompactViewport) {
-        expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent(
-          "Wednesday",
-        )
+        expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Wednesday")
         expect(copy.closest("li")).toHaveAttribute("data-highlighted", "true")
       } else {
         const card = copy.closest("article")

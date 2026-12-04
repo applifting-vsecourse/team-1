@@ -150,11 +150,9 @@ function ProgramTimeline({
   const calendar = (
     <section
       aria-label={t("calendarLabel")}
-      className="overflow-x-auto rounded-lg border border-border-strong bg-card scroll-pl-(--time-column) [--time-column:3rem] nested:border-border md:[--time-column:3.5rem]"
+      className="scroll-pl-(--time-column) overflow-x-auto rounded-lg border border-border-strong bg-card [--time-column:3rem] md:[--time-column:3.5rem] nested:border-border"
     >
-      <div
-        style={{ minWidth: `calc(var(--time-column) + ${String(daysMinWidth)}px)` }}
-      >
+      <div style={{ minWidth: `calc(var(--time-column) + ${String(daysMinWidth)}px)` }}>
         <div
           className="grid border-b"
           style={{ gridTemplateColumns: columns }}

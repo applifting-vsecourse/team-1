@@ -97,7 +97,8 @@ export function parseTimeInput(
   { canAcceptBareHour = true }: { canAcceptBareHour?: boolean } = {},
 ): string | null {
   const value = text.trim()
-  const match = TIME.exec(value) ?? FOUR_DIGITS.exec(value) ?? (canAcceptBareHour ? HOUR.exec(value) : null)
+  const match =
+    TIME.exec(value) ?? FOUR_DIGITS.exec(value) ?? (canAcceptBareHour ? HOUR.exec(value) : null)
   if (!match) return null
   const [hours, minutes] = [Number(match[1]), Number(match[2] ?? 0)]
   return hours < 24 && minutes < 60
