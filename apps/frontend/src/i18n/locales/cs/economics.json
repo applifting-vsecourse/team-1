@@ -15,13 +15,12 @@
     "basisParticipationsPrice": "Odhad z potvrzených účastí a průměrné ceny {{price}}",
     "basisTerms": "Odhad z průměrné ceny termínů",
     "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
-    "countLabel": "Bod zvratu (účastníci)",
     "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
-    "overCapacity": "Bod zvratu (účastníci): {{total}} je nad kapacitou {{capacity}}.",
+    "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
     "reserve": "Rezerva: {{total}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
-    "value": "Bod zvratu (účastníci): {{total}}"
+    "value": "Bod zvratu: {{total}}"
   },
   "calculation": {
     "FIXED": "Pevná částka",
