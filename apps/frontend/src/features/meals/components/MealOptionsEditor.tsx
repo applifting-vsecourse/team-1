@@ -12,8 +12,10 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
+  mealKeys,
   mealOptionsQueryOptions,
   saveMealOptions,
   type MealOption,
@@ -64,8 +66,8 @@ function OptionsForm({ eventId, options }: { eventId: string; options: MealOptio
     onSuccess: (saved) => {
       client.setQueryData(mealOptionsQueryOptions(eventId).queryKey, saved)
       setRows(saved.map((option) => ({ key: option.id, id: option.id, name: option.name })))
-      void client.invalidateQueries({ queryKey: ["organizer", "events", eventId, "meals"] })
-      void client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      void client.invalidateQueries({ queryKey: mealKeys.event(eventId) })
+      void client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
 
