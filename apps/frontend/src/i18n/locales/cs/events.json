@@ -709,6 +709,7 @@
       "more": "Další termíny: {{count}}",
       "priceChanged": "Cena změněna · Termíny: {{count}}",
       "priceColumn": "Cena",
+      "priceCurrency": "Kč",
       "repeat": "Opakovat",
       "selectAll": "Vybrat všechny na stránce",
       "selectPeriod": "Vyberte období",

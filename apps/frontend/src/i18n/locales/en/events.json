@@ -709,6 +709,7 @@
       "more": "More terms: {{count}}",
       "priceChanged": "Price changed · Terms: {{count}}",
       "priceColumn": "Price",
+      "priceCurrency": "CZK",
       "repeat": "Repeat",
       "selectAll": "Select all on this page",
       "selectPeriod": "Select a period",
