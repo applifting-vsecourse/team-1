@@ -228,7 +228,7 @@ export function ApplicationFilters({
           role="group"
           aria-label={t("applications.activeFilters")}
         >
-          {active.map((filter) => chip(filter.key, filter.name, "h-auto min-h-11 max-w-full"))}
+          {active.map((filter) => chip(filter.key, filter.name, "h-auto min-h-control max-w-full"))}
           {gender && chip("gender", gender)}
         </div>
       )}

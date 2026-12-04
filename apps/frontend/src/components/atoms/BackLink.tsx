@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
  */
 // Figma (Design system v2): Odkaz zpět · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27907-215430
 export const BACK_LINK_CLASS =
-  "-my-3 inline-flex min-h-11 items-center gap-1.5 self-start rounded-control text-sm text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+  "-my-3 inline-flex min-h-control items-center gap-1.5 self-start rounded-control text-sm text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
 
 function Arrow() {
   return (
