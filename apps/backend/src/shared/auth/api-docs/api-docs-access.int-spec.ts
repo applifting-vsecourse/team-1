@@ -1,4 +1,5 @@
 // The maps of the API (Swagger and BetterAuth's reference) are for the admin account only (PM in #1000).
+import { request as httpRequest } from "node:http"
 import { api, signIn } from "@/test/integration/test-api"
 
 // The seed creates the admin from SUPERADMIN_* in apps/backend/.env (.env.example in CI).
@@ -7,12 +8,39 @@ const adminPassword = process.env.SUPERADMIN_PASSWORD ?? "adminpassword"
 
 const docs = ["/docs", "/docs/", "/docs-json", "/docs-yaml", "/auth/reference"]
 
+// Paths that BetterAuth resolves to its reference. `fetch` would resolve the dot segments before
+// sending, so these go out raw through node:http.
+const disguisedDocs = [
+  "/api/auth/./reference",
+  "/api/auth/x/../reference",
+  "/api/auth/x/%2e%2e/reference",
+  "/api/auth/x\\..\\reference",
+  "/api/auth/%2e/open-api/generate-schema",
+  "/API/AUTH/REFERENCE",
+]
+
+function rawGet(path: string): Promise<number> {
+  const { hostname, port } = new URL(api(""))
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ hostname, port, path, method: "GET" }, (response) => {
+      response.resume()
+      resolve(response.statusCode ?? 0)
+    })
+    req.on("error", reject)
+    req.end()
+  })
+}
+
 describe("API documentation access (integration)", () => {
   it.each(docs)("answers %s without a session with 401 and no content", async (path) => {
     const response = await fetch(api(path))
 
     expect(response.status).toBe(401)
     expect(await response.json()).toMatchObject({ statusCode: 401, code: "UNAUTHORIZED" })
+  })
+
+  it.each(disguisedDocs)("answers the raw path %s without a session with 401", async (path) => {
+    expect(await rawGet(path)).toBe(401)
   })
 
   it("answers the schema of BetterAuth's endpoints without a session with 401", async () => {

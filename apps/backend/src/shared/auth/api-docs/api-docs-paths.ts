@@ -1,0 +1,44 @@
+/**
+ * The maps of the whole API: Swagger (`main.ts`) with its JSON and YAML, and BetterAuth's own
+ * reference (`openAPI` plugin). Only an admin account sees them (PM in #1000): nobody else gets
+ * the list of endpoints, not even a signed-in organizer or participant.
+ */
+export const API_DOCS_PATHS = [
+  "/api/docs",
+  "/api/docs-json",
+  "/api/docs-yaml",
+  "/api/auth/reference",
+  "/api/auth/open-api",
+]
+
+/**
+ * The paths the handlers behind the guard may see. BetterAuth turns the raw URL into a `Request`,
+ * which resolves `.`/`..` (also as `%2e`), reads `\` as `/` and so on, so `/api/auth/x/../reference`
+ * reaches its reference: comparing the raw URL would let such a path past the guard. The second
+ * candidate is decoded once more, in case a handler decodes `%2f` itself.
+ */
+export function candidatePaths(rawUrl: string): string[] {
+  const resolved = resolvePath(rawUrl)
+  return [resolved, resolvePath(decodeSafe(resolved))].map((path) =>
+    path.replace(/\/{2,}/g, "/").toLowerCase(),
+  )
+}
+
+function resolvePath(url: string): string {
+  // Leading slashes stripped first: `//host/x` would otherwise be read as another host.
+  return new URL(`http://localhost/${url.replace(/^[/\\]+/, "")}`).pathname
+}
+
+function decodeSafe(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+export function isApiDocsPath(rawUrl: string): boolean {
+  return candidatePaths(rawUrl).some((path) =>
+    API_DOCS_PATHS.some((docs) => path === docs || path.startsWith(`${docs}/`)),
+  )
+}
