@@ -50,6 +50,15 @@ const kitchenTermSchema = z.object({
       breakfast: z.number().int().nonnegative(),
       lunch: z.number().int().nonnegative(),
       dinner: z.number().int().nonnegative(),
+      /** Counts per combination of ticked options among those present; regular meal has no option ids. */
+      combinations: z.array(
+        z.object({
+          optionIds: z.array(z.string()),
+          breakfast: z.number().int().nonnegative(),
+          lunch: z.number().int().nonnegative(),
+          dinner: z.number().int().nonnegative(),
+        }),
+      ),
     }),
   ),
   total: z.number().int(),

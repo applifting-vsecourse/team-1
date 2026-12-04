@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
@@ -12,8 +13,22 @@ vi.mock("@/lib/api-client", async () => ({
 }))
 
 const options = [
-  { id: "t1", name: "First", startsOn: "2027-07-12", endsOn: "2027-07-18", selected: true },
-  { id: "t2", name: "Second", startsOn: "2027-07-19", endsOn: "2027-07-25", selected: false },
+  {
+    id: "t1",
+    name: "First",
+    startsOn: "2027-07-12",
+    endsOn: "2027-07-18",
+    selected: true,
+    canAdd: false,
+  },
+  {
+    id: "t2",
+    name: "Second",
+    startsOn: "2027-07-19",
+    endsOn: "2027-07-25",
+    selected: false,
+    canAdd: true,
+  },
 ]
 const application = {
   firstName: "Adam",
@@ -53,7 +68,15 @@ function mockApi(isFitting: boolean, paidCzk = 0) {
   }))
 }
 
-function setup(isEmpty = false) {
+const original = {
+  termId: "t1",
+  name: "First",
+  startsOn: "2027-07-12",
+  endsOn: "2027-07-18",
+  status: "CONFIRMED",
+} as TermStatusDetail
+
+function setup(term: TermStatusDetail | null = original) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -61,16 +84,7 @@ function setup(isEmpty = false) {
       <OrganizerTermChange
         applicationId="a1"
         application={application}
-        term={
-          isEmpty
-            ? null
-            : ({
-                termId: "t1",
-                name: "First",
-                startsOn: "2027-07-12",
-                endsOn: "2027-07-18",
-              } as never)
-        }
+        term={term}
       />
     </QueryClientProvider>,
   )
@@ -147,31 +161,87 @@ describe("OrganizerTermChange", () => {
   })
 })
 
-it("adds a term from the empty status block using the existing preview and change flow", async () => {
+it("previews and adds a term without replacing the active term", async () => {
+  mockApi(true)
+  put.mockReturnValue({
+    json: () =>
+      Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
+  })
+  setup(null)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Add term" }))
+  const dialog = screen.getByRole("dialog")
+  await user.click(within(dialog).getByRole("combobox"))
+  await user.click(await screen.findByRole("option", { name: /Second/ }))
+  expect(await within(dialog).findByText(/Free beds · men/)).toBeVisible()
+  expect(within(dialog).queryByText("Original term")).not.toBeInTheDocument()
+  await user.click(within(dialog).getByRole("button", { name: "Add term" }))
+  expect(get).toHaveBeenCalledWith("organizer/applications/a1/terms/change-preview", {
+    searchParams: { termIds: "t2", addOnly: "true" },
+  })
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
+      json: { termIds: ["t2"], addOnly: true },
+    }),
+  )
+})
+
+it("restores the selected cancelled term without requiring an active term", async () => {
   get.mockImplementation((path: string) => ({
     json: () =>
-      Promise.resolve(
-        path.endsWith("change-options")
-          ? options.map((option) => ({ ...option, selected: false }))
-          : path.endsWith("change-preview")
-            ? { ...preview(true), removed: [] }
-            : application,
-      ),
+      Promise.resolve(path.endsWith("change-options") ? [options[1]] : preview(true, 5600)),
   }))
   put.mockReturnValue({
     json: () =>
       Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
   })
-  setup(true)
+  setup({ ...original, ...options[1], termId: "t2", status: "CANCELLED" })
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Change terms" }))
-  await user.click(screen.getByRole("combobox"))
-  await user.click(await screen.findByRole("option", { name: /Second/ }))
-  expect(await screen.findByText(/Capacity for men/)).toBeVisible()
-  await user.click(screen.getByRole("button", { name: "Confirm the term change" }))
+  await user.click(await screen.findByRole("button", { name: "Restore term" }))
+  const dialog = screen.getByRole("dialog")
+  expect(await within(dialog).findByText(/Second/)).toBeVisible()
+  expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument()
+  expect(within(dialog).getByText("To pay").parentElement).toHaveTextContent(/CZK 0$/)
+  await user.click(within(dialog).getByRole("button", { name: "Restore term" }))
   await waitFor(() =>
     expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
-      json: { termIds: ["t2"] },
+      json: { termIds: ["t2"], addOnly: true },
+    }),
+  )
+})
+
+it("requires confirmation in the same add dialog when there is no free bed", async () => {
+  mockApi(false)
+  put.mockReturnValue({
+    json: () =>
+      Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
+  })
+  setup(null)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Add term" }))
+  const dialog = within(screen.getByRole("dialog"))
+  await user.click(dialog.getByRole("combobox", { name: "Term *" }))
+  await user.click(await screen.findByRole("option", { name: /Second/ }))
+
+  const consent = await dialog.findByRole("checkbox", {
+    name: "I knowingly confirm the application over capacity.",
+  })
+  expect(dialog.getByText("Occupancy: 50 / 50 → 51 / 50")).toBeVisible()
+  expect(dialog.getByRole("heading", { name: "Impact of the change" })).toBeVisible()
+  const submit = dialog.getByRole("button", { name: "Add term" })
+  await user.click(submit)
+  expect(consent).toHaveAttribute("aria-invalid", "true")
+  expect(
+    dialog.getByText("Confirm that you are adding the application over capacity."),
+  ).toBeVisible()
+  expect(put).not.toHaveBeenCalled()
+
+  await user.click(consent)
+  expect(consent).not.toHaveAttribute("aria-invalid")
+  await user.click(submit)
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
+      json: { termIds: ["t2"], addOnly: true, confirmOverCapacity: true },
     }),
   )
 })

@@ -1,6 +1,6 @@
 import { eventKeys, eventOverviewKeys } from "@/lib/queryKeys"
 
-import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
+import type { ApplicationListFilters } from "@/features/event-overview/api/applications"
 
 const all = eventOverviewKeys.all
 
@@ -10,15 +10,17 @@ export const overviewKeys = {
   /** Under the event, not the overview: the rooms pages refresh it with the event. */
   occupancy: (eventId: string) => [...eventKeys.detail(eventId), "occupancy"] as const,
   attention: (eventId: string) => [...all(), "attention", eventId] as const,
-  applications: (eventId: string, filters: ApplicationsSearch) =>
+  emailDeliveryIssues: (eventId: string) => [...all(), "emailDeliveryIssues", eventId] as const,
+  applications: (eventId: string, filters: ApplicationListFilters) =>
     [...all(), "applications", eventId, filters] as const,
   applicationHistory: (applicationId: string) =>
     [...all(), "applicationHistory", applicationId] as const,
   termStatuses: (applicationId: string) => [...all(), "termStatuses", applicationId] as const,
   termChangeOptions: (applicationId: string) =>
     [...all(), "termChangeOptions", applicationId] as const,
-  termChangePreview: (applicationId: string, termIds: readonly string[]) =>
-    [...all(), "termChangePreview", applicationId, termIds] as const,
+  /** `isAddOnly`: the "add a term" preview and the plain change preview must not share a cache. */
+  termChangePreview: (applicationId: string, termIds: readonly string[], isAddOnly: boolean) =>
+    [...all(), "termChangePreview", applicationId, termIds, isAddOnly] as const,
   withdrawalPreviews: () => [...all(), "withdrawalPreview"] as const,
   withdrawalPreview: (applicationId: string, termIds: readonly string[]) =>
     [...overviewKeys.withdrawalPreviews(), applicationId, termIds] as const,
@@ -41,8 +43,6 @@ export const overviewKeys = {
     amountCents: number,
     query: string,
   ) => [...all(), "applicationCandidates", eventId, transactionId, amountCents, query] as const,
-  bulkConfirmationPreview: (eventId: string, termId: string, applicationIds: readonly string[]) =>
-    [...all(), "bulkConfirmationPreview", eventId, termId, applicationIds] as const,
   bulkEvaluationPreview: (eventId: string, termId: string, applicationIds: readonly string[]) =>
     [...all(), "bulkEvaluationPreview", eventId, termId, applicationIds] as const,
   substitutes: (eventId: string, termId: string) =>

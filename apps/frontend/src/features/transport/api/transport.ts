@@ -87,8 +87,8 @@ const ofApplication = (applicationId: string, writer: TransportRole = "participa
 
 export const transportKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "transport"] as const,
-  participants: (eventId: string, id: string) =>
-    [...transportKeys.event(eventId), id, "participants"] as const,
+  participants: (eventId: string, id: string, isForPrint: boolean) =>
+    [...transportKeys.event(eventId), id, "participants", isForPrint] as const,
   stayChanges: (eventId: string, termId: string) =>
     [...transportKeys.event(eventId), "stay-changes", termId] as const,
   application: (applicationId: string, writer: TransportRole = "participant") =>
@@ -114,12 +114,20 @@ export const stayChangesQueryOptions = (eventId: string, termId: string) =>
         ),
   })
 
-export const transportParticipantsQueryOptions = (eventId: string, id: string) =>
+export const transportParticipantsQueryOptions = (
+  eventId: string,
+  id: string,
+  isForPrint = false,
+) =>
   queryOptions({
-    queryKey: transportKeys.participants(eventId, id),
+    queryKey: transportKeys.participants(eventId, id, isForPrint),
     queryFn: async () =>
       participantsSchema.parse(
-        await api.get(`${base(eventId)}/${encodeURIComponent(id)}/participants`).json(),
+        await api
+          .get(`${base(eventId)}/${encodeURIComponent(id)}/participants`, {
+            searchParams: isForPrint ? { forPrint: true } : undefined,
+          })
+          .json(),
       ),
   })
 

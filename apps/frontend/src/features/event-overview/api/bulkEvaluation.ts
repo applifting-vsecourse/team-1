@@ -8,12 +8,15 @@ import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 const genderCountsSchema = z.object({ FEMALE: z.number().int(), MALE: z.number().int() })
 const breakdownSchema = z.object({ total: z.number().int(), byGender: genderCountsSchema })
+const groupSchema = breakdownSchema.extend({
+  applications: z.array(z.object({ applicationId: z.string(), name: z.string() })),
+})
 const previewSchema = z.object({
   /** Selected applications still waiting for evaluation. */
   selected: breakdownSchema,
-  confirm: breakdownSchema,
+  confirm: groupSchema,
   /** Do not fit: the organizer chooses what happens to them. */
-  rest: breakdownSchema,
+  rest: groupSchema,
   freePlaces: genderCountsSchema,
   isShared: z.boolean(),
 })
@@ -40,8 +43,9 @@ export const bulkEvaluationPreviewQueryOptions = (
 ) =>
   queryOptions({
     queryKey: overviewKeys.bulkEvaluationPreview(eventId, termId, applicationIds),
-    // A preview is a snapshot of the free beds: never reuse an old one.
+    // Keep the displayed plan until the organizer reopens it or the server detects a conflict.
     gcTime: 0,
+    staleTime: "static",
     queryFn: async ({ signal }) =>
       previewSchema.parse(
         await api
@@ -54,12 +58,10 @@ export async function evaluateSelected(
   eventId: string,
   termId: string,
   applicationIds: string[],
-  expectedConfirmed: BulkEvaluationPreview["confirm"]["byGender"],
+  expectedPlan: { confirm: string[]; rest: string[] },
   rest: BulkDecision | undefined,
 ): Promise<BulkEvaluationResult> {
   return resultSchema.parse(
-    await api
-      .post(path(eventId, termId), { json: { applicationIds, expectedConfirmed, rest } })
-      .json(),
+    await api.post(path(eventId, termId), { json: { applicationIds, expectedPlan, rest } }).json(),
   )
 }

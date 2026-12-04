@@ -32,7 +32,11 @@ const applicationSchema = z.object({
   ),
 })
 export type ListedApplication = z.infer<typeof applicationSchema>
-export const applicationsQueryOptions = (eventId: string, filters: ApplicationsSearch) =>
+export type ApplicationListFilters = Omit<ApplicationsSearch, "status"> & {
+  status?: ApplicationsSearch["status"] | "PARTICIPATING"
+}
+
+export const applicationsQueryOptions = (eventId: string, filters: ApplicationListFilters) =>
   queryOptions({
     queryKey: overviewKeys.applications(eventId, filters),
     placeholderData: keepPreviousData,
