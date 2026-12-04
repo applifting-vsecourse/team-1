@@ -21,11 +21,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import {
-  termCancellationStatusQueryOptions,
-  termKeys,
-  type EventTerm,
-} from "@/features/events/api/terms"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { termCancellationStatusQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
@@ -84,7 +81,7 @@ export function CancelTermDialog({
     try {
       const { data } = await terms.refetch({ throwOnError: true })
       if (data) {
-        const queryKey = termKeys.list(eventId)
+        const queryKey = organizerEventKeys.terms(eventId)
         // A refresh started before verification could overwrite the verified list.
         await queryClient.cancelQueries({ queryKey, exact: true })
         queryClient.setQueryData(queryKey, data)

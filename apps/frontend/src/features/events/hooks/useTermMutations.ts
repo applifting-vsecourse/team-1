@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { eventKeys } from "@/features/events/api/events"
+import { eventKeys } from "@/lib/queryKeys"
+
 import {
   cancelTerm,
   createTerm,

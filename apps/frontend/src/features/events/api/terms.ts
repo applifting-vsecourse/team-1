@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
-import { eventKeys } from "@/features/events/api/events"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
 
 export const termSchema = z.object({
   id: z.string(),
@@ -40,12 +40,6 @@ export type TermInput = {
   priceCzk: number
 }
 
-export const termKeys = {
-  list: (eventId: string) => [...eventKeys.detail(eventId), "terms"] as const,
-  cancellationStatus: (eventId: string) =>
-    [...termKeys.list(eventId), "cancellation-status"] as const,
-}
-
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
 
 async function fetchTerms(eventId: string): Promise<EventTerm[]> {
@@ -55,14 +49,14 @@ async function fetchTerms(eventId: string): Promise<EventTerm[]> {
 /** `GET /api/organizer/events/:eventId/terms` — active terms by date, then cancelled ones. */
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: termKeys.list(eventId),
+    queryKey: organizerEventKeys.terms(eventId),
     queryFn: () => fetchTerms(eventId),
   })
 
 // Keep failed dialog requests from replacing the terms page with its list error state.
 export const termCancellationStatusQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: termKeys.cancellationStatus(eventId),
+    queryKey: organizerEventKeys.termCancellationStatus(eventId),
     queryFn: () => fetchTerms(eventId),
     networkMode: "always",
     refetchOnMount: "always",

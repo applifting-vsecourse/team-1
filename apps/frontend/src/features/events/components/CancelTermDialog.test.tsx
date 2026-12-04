@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { termKeys, termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
 
 const term = {
@@ -23,6 +24,8 @@ const term = {
   cancelReason: null,
 }
 
+const termListKey = organizerEventKeys.terms(term.eventId)
+
 function renderDialog(
   answer: (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>,
 ) {
@@ -32,7 +35,7 @@ function renderDialog(
     .spyOn(globalThis, "fetch")
     .mockImplementation((input, init) => Promise.resolve(answer(input, init)))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(termKeys.list(term.eventId), [term])
+  client.setQueryData(termListKey, [term])
   render(
     <QueryClientProvider client={client}>
       <CancelTermDialog
@@ -109,7 +112,7 @@ describe("CancelTermDialog", () => {
     await waitFor(() => expect(back).toBeEnabled())
     expect(close).toBeEnabled()
     expect(verify).toBeEnabled()
-    expect(client.getQueryState(termKeys.list(term.eventId))?.status).toBe("success")
+    expect(client.getQueryState(termListKey)?.status).toBe("success")
     await user.keyboard("{Escape}")
     expect(onClose).toHaveBeenCalledOnce()
   })
@@ -139,11 +142,11 @@ describe("CancelTermDialog", () => {
     await user.click(await screen.findByRole("button", { name: "Check term status" }))
 
     await waitFor(() => expect(onCancelled).toHaveBeenCalledWith(cancelled, 19))
-    expect(client.getQueryData(termKeys.list(term.eventId))).toEqual([cancelled])
+    expect(client.getQueryData(termListKey)).toEqual([cancelled])
 
     staleList.resolve([term])
     await backgroundRefresh
-    expect(client.getQueryData(termKeys.list(term.eventId))).toEqual([cancelled])
+    expect(client.getQueryData(termListKey)).toEqual([cancelled])
   })
 
   it("blocks the cancellation while the counts cannot be refreshed, until a retry succeeds", async () => {
