@@ -28,14 +28,27 @@ function distanceFromNoon({ time }: ScheduledMeal): number {
 
 /** A named lunch takes precedence over distance. Equal distances favor the earlier meal. */
 export function defaultTermMeal(meals: ScheduledMeal[]): ScheduledMeal | undefined {
+  const ordered = orderedMeals(meals)
   return (
-    meals.find(({ id, name }) =>
+    ordered.find(({ id, name }) =>
       name === null ? id === "lunch" : ["oběd", "lunch"].includes(name.toLowerCase()),
     ) ??
-    orderedMeals(meals).reduce<ScheduledMeal | undefined>(
+    ordered.reduce<ScheduledMeal | undefined>(
       (closest, meal) =>
         !closest || distanceFromNoon(meal) < distanceFromNoon(closest) ? meal : closest,
       undefined,
     )
   )
+}
+
+export function isValidMealInterval(
+  meals: ScheduledMeal[],
+  { firstMealId, lastMealId }: TermMealBounds,
+  isSameDay: boolean,
+): boolean {
+  const fallback = defaultTermMeal(meals)
+  const first = firstMealId === null ? fallback : meals.find(({ id }) => id === firstMealId)
+  const last = lastMealId === null ? fallback : meals.find(({ id }) => id === lastMealId)
+  if ((!first && firstMealId !== null) || (!last && lastMealId !== null)) return false
+  return !isSameDay || !first || !last || first.time <= last.time
 }

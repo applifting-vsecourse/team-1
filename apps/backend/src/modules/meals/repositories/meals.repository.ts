@@ -5,6 +5,7 @@ import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   defaultTermMeal,
+  isValidMealInterval,
   MealChange,
   MealSchedule,
   orderedMeals,
@@ -110,8 +111,18 @@ const organizerRecord = mealRecord
 export class MealsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listSchedule(organizationId: string, eventId: string): Promise<ScheduledMeal[]> {
-    return readSchedule(await scopedEvent(this.prisma, organizationId, eventId))
+  async kitchenData(
+    organizationId: string,
+    eventId: string,
+  ): Promise<{ meals: ScheduledMeal[]; terms: KitchenTermInput[]; options: MealOption[] }> {
+    return this.prisma.$transaction(
+      async (tx) => ({
+        meals: readSchedule(await scopedEvent(tx, organizationId, eventId)),
+        terms: await this.kitchenTerms(tx, organizationId, eventId),
+        options: await this.listOptions(eventId, tx),
+      }),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
   }
 
   async mealSchedule(organizationId: string, eventId: string): Promise<MealSchedule> {
@@ -151,14 +162,18 @@ export class MealsRepository {
       if (change.id && !existing) {
         throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       }
-      const remaining = meals.filter(({ id }) => id !== change.id)
+      let nextMeals: ScheduledMeal[]
       if (change.kind === "save") {
         const name = change.name === null ? existing?.name : change.name.trim()
         if (name === undefined || name === "") {
           throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
         }
-        remaining.push({ id: existing?.id ?? randomUUID(), name, time: change.time })
+        const meal = { id: existing?.id ?? randomUUID(), name, time: change.time }
+        nextMeals = existing
+          ? meals.map((entry) => (entry.id === meal.id ? meal : entry))
+          : [...meals, meal]
       } else {
+        nextMeals = meals.filter(({ id }) => id !== change.id)
         const where = { organizationId, eventId }
         await tx.term.updateMany({
           where: { ...where, firstMealId: change.id },
@@ -169,9 +184,21 @@ export class MealsRepository {
           data: { lastMealId: null },
         })
       }
+      const singleDayTerms = await tx.term.findMany({
+        where: {
+          organizationId,
+          eventId,
+          cancelledAt: null,
+          startsOn: { equals: tx.term.fields.endsOn },
+        },
+        select: { firstMealId: true, lastMealId: true },
+      })
+      if (singleDayTerms.some((bounds) => !isValidMealInterval(nextMeals, bounds, true))) {
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
       await tx.event.update({
         where: { id: eventId, organizationId },
-        data: { mealSchedule: remaining },
+        data: { mealSchedule: nextMeals },
       })
     })
   }
@@ -187,24 +214,18 @@ export class MealsRepository {
       const where = { id: termId, organizationId, eventId, cancelledAt: null }
       const term = await tx.term.findUnique({ where, select: termMealSelect })
       if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const fallback = defaultTermMeal(meals)
-      const first =
-        bounds.firstMealId === null ? fallback : meals.find(({ id }) => id === bounds.firstMealId)
-      const last =
-        bounds.lastMealId === null ? fallback : meals.find(({ id }) => id === bounds.lastMealId)
-      if (
-        (!first && bounds.firstMealId !== null) ||
-        (!last && bounds.lastMealId !== null) ||
-        (first && last && +term.startsOn === +term.endsOn && first.time > last.time)
-      ) {
+      if (!isValidMealInterval(meals, bounds, +term.startsOn === +term.endsOn)) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
       await tx.term.update({ where, data: bounds })
     })
   }
 
-  async listOptions(eventId: string): Promise<MealOption[]> {
-    return this.prisma.mealOption.findMany({
+  async listOptions(
+    eventId: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<MealOption[]> {
+    return tx.mealOption.findMany({
       where: { eventId },
       orderBy: { position: "asc" },
       select: { id: true, name: true },
@@ -353,8 +374,12 @@ export class MealsRepository {
   }
 
   /** Active terms of the event with the applications confirmed in them. */
-  async kitchenTerms(organizationId: string, eventId: string): Promise<KitchenTermInput[]> {
-    const terms = await this.prisma.term.findMany({
+  private async kitchenTerms(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    eventId: string,
+  ): Promise<KitchenTermInput[]> {
+    const terms = await tx.term.findMany({
       where: { organizationId, eventId, cancelledAt: null },
       orderBy: [{ startsOn: "asc" }, { number: "asc" }],
       select: {

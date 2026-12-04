@@ -69,12 +69,8 @@ export class MealsService {
 
   async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const [terms, options, schedule] = await Promise.all([
-      this.meals.kitchenTerms(organizationId, eventId),
-      this.meals.listOptions(eventId),
-      this.meals.listSchedule(organizationId, eventId),
-    ])
-    return kitchenSummary(terms, options, schedule)
+    const { terms, options, meals } = await this.meals.kitchenData(organizationId, eventId)
+    return kitchenSummary(terms, options, meals)
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {

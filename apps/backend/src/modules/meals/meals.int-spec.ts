@@ -98,7 +98,7 @@ describe("meals (integration)", () => {
         number: 1,
         priceCzk: 0,
         startsOn: sourceTerm.startsOn,
-        endsOn: sourceTerm.endsOn,
+        endsOn: sourceTerm.startsOn,
       },
     })
     const getSchedule = async () =>
@@ -145,6 +145,14 @@ describe("meals (integration)", () => {
     ).toBe(204)
     expect((await request("DELETE", `${root}/schedule/lunch`, organizer)).status).toBe(204)
     expect((await getSchedule()).defaultMealId).toBe(brunch.id)
+    expect(
+      (
+        await request("PUT", `${root}/schedule/${brunch.id}`, organizer, {
+          name: "Brunch",
+          time: "19:00",
+        })
+      ).status,
+    ).toBe(400)
     const report = await request("GET", `${root}/summary`, organizer)
     expect(report.status).toBe(200)
     expect(await report.json()).toMatchObject([
