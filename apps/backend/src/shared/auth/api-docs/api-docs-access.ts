@@ -4,12 +4,15 @@ import { AppException } from "@/shared/errors/app.exception"
 import { toErrorBody } from "@/shared/errors/http-error.filter"
 import { HttpStatus } from "@nestjs/common"
 import { NextFunction, Request, RequestHandler, Response } from "express"
-import { isApiDocsPath } from "./api-docs-paths"
+import { handlerUrl, isApiDocsPath } from "./api-docs-paths"
 
 /** Lets an admin's request through; 401 without a session, 403 for any other account. */
 export function requireAdminForApiDocs(betterAuth: BetterAuth): RequestHandler {
   return async (request: Request, response: Response, next: NextFunction): Promise<void> => {
-    if (!isApiDocsPath(request.originalUrl)) return next()
+    const url = request.originalUrl
+    if (!isApiDocsPath(url, handlerUrl(url, request.headers))) {
+      return next()
+    }
     try {
       const session = await getSessionFromRequest(request, betterAuth)
       if (session?.user?.accountType === "ADMIN") return next()

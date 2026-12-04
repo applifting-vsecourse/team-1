@@ -20,10 +20,10 @@ const disguisedDocs = [
   "http://localhost/api/docs-json",
 ]
 
-function rawGet(path: string): Promise<number> {
+function rawGet(path: string, headers: Record<string, string> = {}): Promise<number> {
   const { hostname, port } = new URL(api(""))
   return new Promise((resolve, reject) => {
-    const req = httpRequest({ hostname, port, path, method: "GET" }, (response) => {
+    const req = httpRequest({ hostname, port, path, method: "GET", headers }, (response) => {
       response.resume()
       resolve(response.statusCode ?? 0)
     })
@@ -43,6 +43,17 @@ describe("API documentation access (integration)", () => {
   it.each(disguisedDocs)("answers the raw path %s without a session with 401", async (path) => {
     expect(await rawGet(path)).toBe(401)
   })
+
+  it.each<Record<string, string>>([
+    { host: "localhost/api/auth/reference?" },
+    { "x-forwarded-proto": "http://a/api/auth/reference?" },
+    { host: "localhost/api/auth/open-api/generate-schema?" },
+  ])(
+    "answers a docs path moved into the headers %j without a session with 401",
+    async (headers) => {
+      expect(await rawGet("/api/auth/ok", headers)).toBe(401)
+    },
+  )
 
   it("answers the schema of BetterAuth's endpoints without a session with 401", async () => {
     expect((await fetch(api("/auth/open-api/generate-schema"))).status).toBe(401)

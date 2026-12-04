@@ -1,4 +1,4 @@
-import { isApiDocsPath } from "./api-docs-paths"
+import { handlerUrl, isApiDocsPath } from "./api-docs-paths"
 
 describe("isApiDocsPath", () => {
   it.each([
@@ -33,5 +33,25 @@ describe("isApiDocsPath", () => {
     "/api/auth/x/%",
   ])("lets %s through", (url) => {
     expect(isApiDocsPath(url)).toBe(false)
+  })
+
+  it.each([
+    [{ host: "localhost/api/auth/reference?" }],
+    [{ host: "localhost", "x-forwarded-proto": "http://a/api/auth/reference?" }],
+    [{ host: "localhost/api/auth/open-api/generate-schema#" }],
+  ])("guards a path moved into the headers %j", (headers) => {
+    const url = "/api/auth/ok"
+    expect(isApiDocsPath(url, handlerUrl(url, headers))).toBe(true)
+  })
+
+  it("lets an ordinary host through", () => {
+    const url = "/api/auth/ok"
+    expect(isApiDocsPath(url, handlerUrl(url, { host: "localhost:4050" }))).toBe(false)
+    expect(
+      isApiDocsPath(
+        url,
+        handlerUrl(url, { host: "api.example.com", "x-forwarded-proto": "https" }),
+      ),
+    ).toBe(false)
   })
 })

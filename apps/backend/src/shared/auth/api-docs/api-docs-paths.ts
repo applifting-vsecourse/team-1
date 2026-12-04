@@ -1,3 +1,5 @@
+import type { IncomingHttpHeaders } from "node:http"
+
 /**
  * The maps of the whole API: Swagger (`main.ts`) with its JSON and YAML, and BetterAuth's own
  * reference (`openAPI` plugin). Only an admin account sees them (PM in #1000): nobody else gets
@@ -39,8 +41,22 @@ function decodeSafe(value: string): string {
   }
 }
 
-export function isApiDocsPath(rawUrl: string): boolean {
-  return candidatePaths(rawUrl).some((path) =>
+/**
+ * The URL BetterAuth's handler builds (`better-call/node`): `<X-Forwarded-Proto>://<Host>` + the
+ * path. Both headers come from the client, so `Host: x/api/auth/reference?` moves the path the
+ * handler routes by; the guard checks the path of that URL too. Null when it isn't a URL at all
+ * (the handler then fails to build its `Request` as well).
+ */
+export function handlerUrl(rawUrl: string, headers: IncomingHttpHeaders): string | null {
+  const proto = headers["x-forwarded-proto"] || "http"
+  const url = `${String(proto)}://${String(headers[":authority"] || headers.host)}${rawUrl}`
+  return URL.canParse(url) ? url : null
+}
+
+export function isApiDocsPath(rawUrl: string, handlerUrlOrNull: string | null = null): boolean {
+  const paths = candidatePaths(rawUrl)
+  if (handlerUrlOrNull) paths.push(...candidatePaths(new URL(handlerUrlOrNull).pathname))
+  return paths.some((path) =>
     API_DOCS_PATHS.some((docs) => path === docs || path.startsWith(`${docs}/`)),
   )
 }
