@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { Language } from "@/i18n"
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 
@@ -12,6 +13,7 @@ const expenseSchema = z.object({
   /** `yyyy-MM-dd`. */
   date: z.string(),
   description: z.string().nullable(),
+  receiptFileName: z.string().optional(),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -40,11 +42,13 @@ const overviewSchema = z.object({
   hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
-  /** Only categories with an item, in their order. */
+  /** Categories with items or expenses, in their order. */
   categories: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
+      plan: z.number().int(),
+      paid: z.number().int(),
       forecast: z.number().int(),
       items: z.array(itemSchema),
     }),
@@ -92,23 +96,30 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 }
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id">
+export type ExpenseInput = Omit<Expense, "id" | "receiptFileName"> & {
+  receipt?: File
+  removeReceipt?: boolean
+}
 
 export const costKeys = {
-  items: (eventId: string) => ["events", eventId, "cost-items"] as const,
+  items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
+  overview: (eventId: string, language: Language) =>
+    [...costKeys.items(eventId), language] as const,
+  categories: (eventId: string, language: Language) =>
+    [...eventKeys.detail(eventId), "cost-categories", language] as const,
 }
 
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
 export const costOverviewQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: [...costKeys.items(eventId), language],
+    queryKey: costKeys.overview(eventId, language),
     queryFn: async () =>
       overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
   })
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: ["events", eventId, "cost-categories", language],
+    queryKey: costKeys.categories(eventId, language),
     queryFn: async () =>
       categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
   })
@@ -121,8 +132,15 @@ export const updateCostItem = async (eventId: string, itemId: string, item: Cost
     await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
   )
 
-export const deleteCostItem = async (eventId: string, itemId: string) => {
-  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+/** `confirmed` is what the organizer saw in the dialog; the API refuses when it no longer holds. */
+export const deleteCostItem = async (
+  eventId: string,
+  itemId: string,
+  confirmed: { count: number; total: number },
+) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`, {
+    searchParams: { expenseCount: confirmed.count, expenseTotal: confirmed.total },
+  })
 }
 
 export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {
@@ -136,11 +154,32 @@ const expensesPath = (eventId: string, itemId: string | null) => {
   return itemId === null ? `${event}/expenses` : `${event}/cost-items/${itemId}/expenses`
 }
 
+const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
+
+const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
+  if (!receipt) return { json: expense }
+  const body = new FormData()
+  body.set("payload", JSON.stringify(expense))
+  body.set("receipt", receipt)
+  return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
+}
+
+export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
+  api
+    .get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, {
+      signal,
+      timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
+    })
+    .blob()
+
 export const createExpense = async (
   eventId: string,
   itemId: string | null,
   expense: ExpenseInput,
-) => recordedSchema.parse(await api.post(expensesPath(eventId, itemId), { json: expense }).json())
+) =>
+  recordedSchema.parse(
+    await api.post(expensesPath(eventId, itemId), expenseRequest(expense)).json(),
+  )
 
 export const updateExpense = async (
   eventId: string,
@@ -149,7 +188,7 @@ export const updateExpense = async (
   expense: ExpenseInput,
 ) =>
   savedSchema.parse(
-    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, { json: expense }).json(),
+    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(expense)).json(),
   )
 
 export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {

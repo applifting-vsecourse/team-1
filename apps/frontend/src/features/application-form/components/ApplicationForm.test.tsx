@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -50,9 +50,9 @@ async function fillParticipant(
   data: { first: string; last: string; birth: string; gender: "Woman" | "Man"; term: RegExp },
 ) {
   const card = within(participantCard(number))
-  await userEvent.type(card.getByLabelText("First name *"), data.first)
-  await userEvent.type(card.getByLabelText("Last name *"), data.last)
-  await userEvent.type(card.getByLabelText("Date of birth *"), data.birth)
+  fireEvent.change(card.getByLabelText("First name *"), { target: { value: data.first } })
+  fireEvent.change(card.getByLabelText("Last name *"), { target: { value: data.last } })
+  fireEvent.change(card.getByLabelText("Date of birth *"), { target: { value: data.birth } })
   await userEvent.click(card.getByRole("combobox", { name: "Gender *" }))
   await userEvent.click(await screen.findByRole("option", { name: data.gender }))
   await userEvent.click(card.getByRole("checkbox", { name: data.term }))
@@ -84,7 +84,9 @@ describe("ApplicationForm", () => {
     expect(first).toHaveAttribute("placeholder", "E.g. she/her")
     expect(second).toHaveValue("")
     await user.type(first, "  she/her  ")
-    await user.type(screen.getByLabelText("Contact e-mail *"), "anna@example.com")
+    fireEvent.change(screen.getByLabelText("Contact e-mail *"), {
+      target: { value: "anna@example.com" },
+    })
     await user.click(screen.getByRole("checkbox", { name: /agree to the processing/ }))
     await user.click(screen.getByRole("button", { name: "Continue to review" }))
     expect(screen.getAllByText("Pronouns")).toHaveLength(1)
@@ -107,10 +109,13 @@ describe("ApplicationForm", () => {
     expect(birthDate).toHaveAttribute("type", "text")
     expect(birthDate).toHaveAttribute("placeholder", "DD/MM/YYYY")
 
-    await userEvent.type(birthDate, "31/12/1899")
-    await userEvent.click(screen.getByRole("button", { name: "Continue to review" }))
+    fireEvent.change(birthDate, { target: { value: "31/12/1899" } })
+    await act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Continue to review" }))
+      return Promise.resolve()
+    })
 
-    expect(await screen.findByText("Enter a valid date of birth.")).toBeInTheDocument()
+    expect(screen.getByText("Enter a valid date of birth.")).toBeInTheDocument()
     expect(birthDate).toHaveAccessibleDescription("Enter a valid date of birth.")
     expect(birthDate).toHaveValue("31/12/1899")
   })

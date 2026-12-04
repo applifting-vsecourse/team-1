@@ -40,7 +40,7 @@ Jen cesty, bez kterých produkt nefunguje a které ukazujeme na demu. Jedna cest
 | Organizátor zvolí režim vyhodnocování do první přihlášky; s přihláškou je zamčený       | `evaluation-mode.spec.ts`    | ✅   |
 | Organizátor nastaví začátek storno podmínek na obrazovce široké 360 px                  | `cancellation-start.spec.ts` | ✅   |
 | Účastník požádá o odhlášení po začátku storna → organizátor žádost na 360 px zamítne    | `change-request.spec.ts`     | ✅   |
-| Účastník odešle přihlášku v ručním režimu → organizátor ji vidí ve frontě K vyhodnocení | `queue.spec.ts`              | ✅   |
+| Účastník odešle přihlášku v ručním režimu → organizátor ji vyhodnotí z náhledu fronty   | `queue.spec.ts`              | ✅   |
 | Návštěvník: landing → katalog → organizace → akce → přihláška (i na mobilu)             | `catalog.spec.ts`            | ✅   |
 | Organizátor zavře a dokončí tři typy dialogů programu (360 px i desktop)                | `dialog-layout.spec.ts`      | ✅   |
 | Organizátor zavře a dokončí kopírování pokojů a návrh rozdělení (360 px i desktop)      | `dialog-layout.spec.ts`      | ✅   |

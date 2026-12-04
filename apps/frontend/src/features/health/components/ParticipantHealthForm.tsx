@@ -17,8 +17,10 @@ import { useLeftForm } from "@/hooks/useLeftForm"
 import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
+  healthKeys,
   ownHealthQueryOptions,
   requestHealthChange,
   saveHealth,
@@ -46,7 +48,8 @@ export function ParticipantHealthForm({
   const isEarlierSaveRunning = useEarlierSave(ownHealthQueryOptions(applicationId).queryKey)
 
   if (isPending || isEarlierSaveRunning) return <LoadingState />
-  if (error) {
+  // A failed background refetch keeps the form: its draft and a running save belong to it.
+  if (!data) {
     return (
       <ErrorState
         title={t("errorTitle")}
@@ -104,9 +107,9 @@ function HealthFields({
         setIsEditing(false)
       }
       // The overview of the application shows the health step as done (US-149).
-      void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
+      void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
       void client.invalidateQueries({
-        queryKey: ["organizer", "applications", applicationId, "health"],
+        queryKey: healthKeys.organizer(applicationId),
       })
       notify.success(i18n.t(isStored ? "health:requestSent" : "health:saved"))
       // Browser Back during the save: don't pull the applicant off the screen they went to.

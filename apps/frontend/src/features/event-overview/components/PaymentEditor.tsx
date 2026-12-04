@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -34,6 +35,7 @@ import {
   type PaymentApplication,
   type PaymentTerm,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
@@ -165,8 +167,8 @@ export function PaymentEditor({
           : recordPayment(application.id, requestId, receipt),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["eventOverview"] }),
-        client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
       onRecorded?.(type, term?.termId)
       onClose()

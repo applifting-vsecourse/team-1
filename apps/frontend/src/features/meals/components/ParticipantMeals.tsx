@@ -10,6 +10,7 @@ import { useLeftForm } from "@/hooks/useLeftForm"
 import { i18n } from "@/i18n"
 import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { eventKeys, participantKeys } from "@/lib/queryKeys"
 
 import { ownMealsQueryOptions, saveOwnMeals, type OwnMeals } from "@/features/meals/api/meals"
 
@@ -29,7 +30,8 @@ export function ParticipantMeals({
   const isEarlierSaveRunning = useEarlierSave(ownMealsQueryOptions(applicationId).queryKey)
 
   if (isPending || isEarlierSaveRunning) return <LoadingState />
-  if (error) {
+  // A failed background refetch keeps the form: its draft and a running save belong to it.
+  if (!data) {
     return (
       <ErrorState
         title={t("own.pageTitle")}
@@ -66,8 +68,8 @@ function MealsForm({
     onSuccess: async (saved) => {
       client.setQueryData(ownMealsQueryOptions(applicationId).queryKey, saved)
       // The overview of the application shows the meals step as done (US-149).
-      void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
-      void client.invalidateQueries({ queryKey: ["organizer", "events"] })
+      void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
+      void client.invalidateQueries({ queryKey: eventKeys.all() })
       notify.success(i18n.t("meals:own.saved"))
       // Browser Back during the save: don't pull the applicant off the screen they went to.
       if (!hasLeft()) await onClose()

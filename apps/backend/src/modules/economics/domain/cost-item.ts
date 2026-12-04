@@ -1,4 +1,7 @@
-import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import {
+  ApplicationTermStatus,
+  COUNTED_PARTICIPATION_STATUSES,
+} from "@/modules/applications/domain/evaluation"
 import { CostCategory } from "@/modules/economics/domain/cost-category"
 import { Expense } from "@/modules/economics/domain/expense"
 import { ErrorCode } from "@/shared/errors/error-code"
@@ -6,10 +9,8 @@ import { ErrorCode } from "@/shared/errors/error-code"
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 
-/** An application in a term counts as a participation in these statuses, in every term (D-215). */
-export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
 export const countsParticipation = (status: ApplicationTermStatus): boolean =>
-  COUNTED_PARTICIPATION_STATUSES.some((counted) => counted === status)
+  COUNTED_PARTICIPATION_STATUSES.includes(status)
 
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
@@ -47,12 +48,8 @@ export type CostOverview = {
   itemCount: number
   /** Participations the PER_PARTICIPANT items are counted from. */
   participantCount: number
-  /** Only categories with an item, in the order of the organization's categories. */
-  categories: {
-    category: CostCategory
-    forecast: number
-    items: CountedCostItem[]
-  }[]
+  /** Categories with items or expenses, in the order of the organization's categories. */
+  categories: (CostAmounts & { category: CostCategory; items: CountedCostItem[] })[]
   unassignedExpenses: {
     /** The default Other category is used in category summaries (D-229). */
     categoryId: string | null
@@ -136,20 +133,26 @@ export const costOverview = (
   })
   const unassigned = expenses.filter((expense) => expense.costItemId === null)
   const unassignedPaid = paidAmount(unassigned)
+  const unassignedAmounts = { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }
+  const unassignedCategoryId =
+    categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null
   return {
     hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
     categories: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
-      return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
+      const includesUnassigned = category.id === unassignedCategoryId && unassigned.length > 0
+      if (!own.length && !includesUnassigned) return []
+      const totals = sum(includesUnassigned ? [...own, unassignedAmounts] : own)
+      return [{ category, ...totals, items: own }]
     }),
     unassignedExpenses: {
-      categoryId: categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null,
+      categoryId: unassignedCategoryId,
       paid: unassignedPaid,
       expenses: unassigned,
     },
-    total: sum([...counted, { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }]),
+    total: sum([...counted, unassignedAmounts]),
   }
 }
 

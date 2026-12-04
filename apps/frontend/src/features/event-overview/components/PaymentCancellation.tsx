@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
 import {
@@ -22,6 +23,7 @@ import {
   type Payment,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 /** Confirmation to cancel a payment or refund record with all its receipt rows. */
 // Figma v2: US-44 Zrušit zápis platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22479-86873
@@ -41,8 +43,8 @@ export function PaymentCancellation({
     mutationFn: () => cancelPayment(application.id, payment),
     onSuccess: async () => {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["eventOverview"] }),
-        client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
       onClose()
     },

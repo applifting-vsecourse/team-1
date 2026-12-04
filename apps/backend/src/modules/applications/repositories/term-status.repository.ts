@@ -1,6 +1,7 @@
-import { NewEmailJob } from "@/core/email/queue/email-job.repository"
+import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   computeAvailablePlaces,
@@ -48,6 +49,10 @@ import {
 } from "@/modules/applications/domain/status-transition"
 import { skippedSubstitutes } from "@/modules/applications/domain/substitute-skips"
 import { FreedBed } from "@/modules/applications/domain/substitutes"
+import {
+  TermCancellation,
+  TermCancellationState,
+} from "@/modules/applications/domain/term-cancellation"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import {
@@ -66,14 +71,15 @@ import {
 } from "@/modules/applications/domain/waitlist"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
+import {
+  SubstitutesRepository,
+  SubstituteTermState,
+} from "@/modules/applications/repositories/substitutes.repository"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
-import {
-  ApplicationChange,
-  TermCancelledNotice,
-} from "@/modules/participants/domain/submission-confirmation"
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 import { Gender } from "@/shared/domain/gender"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
@@ -82,6 +88,21 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 /** What a change of terms leaves behind: the e-mail and the confirmed beds it gave up (US-31). */
 export type TermsChange = ApplicationChange &
   ParticipantTermChangeResult & { freedBeds: FreedBed[] }
+
+/** Reads and writes on the transaction that has just freed a bed, still under its event lock. */
+export type FreedBedsTransaction = {
+  findTermState(termId: string): Promise<SubstituteTermState | null>
+  changeStatus(
+    command: StatusChangeCommand,
+    decide: (snapshot: StatusChangeSnapshot) => void,
+  ): Promise<StatusChangeResult | null>
+}
+
+/**
+ * Fills the confirmed beds a change gave up, in the transaction of that change (US-31): the bed is
+ * never visible as free to a submission waiting for the event lock (D-108).
+ */
+export type FillFreedBeds = (beds: FreedBed[], within: FreedBedsTransaction) => Promise<void>
 
 const recordInclude = {
   changedBy: { select: { name: true } },
@@ -136,7 +157,15 @@ export class TermStatusRepository {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsRepository,
     private readonly emailJobs: PrismaEmailJobRepository,
+    private readonly substitutes: SubstitutesRepository,
   ) {}
+
+  private freedBedsTransaction(tx: Prisma.TransactionClient): FreedBedsTransaction {
+    return {
+      findTermState: (termId) => this.substitutes.findTermStateById(termId, tx),
+      changeStatus: (command, decide) => this.changeStatus(command, decide, { tx }),
+    }
+  }
 
   /** The terms the owner can choose, and the current approval boundary (US-113). */
   participantChangeOptions(
@@ -274,13 +303,15 @@ export class TermStatusRepository {
     userId: string,
     applicationId: string,
     selectedIds: string[],
-    approvedRequest?: { id: string; reviewerId: string },
+    approvedRequest: { id: string; reviewerId: string } | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, userId },
       applicationId,
       selectedIds,
       approvedRequest,
+      fillFreedBeds,
     })
   }
 
@@ -381,12 +412,14 @@ export class TermStatusRepository {
     actorId: string,
     isOverCapacityConfirmed: boolean,
     addOnly: boolean,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds,
       organizer: { actorId, isOverCapacityConfirmed, addOnly },
+      fillFreedBeds,
     })
   }
 
@@ -400,13 +433,15 @@ export class TermStatusRepository {
     applicationId: string,
     withdrawnIds: string[],
     actorId: string,
-    beforeWrite?: () => Promise<void>,
+    beforeWrite: (() => Promise<void>) | undefined,
+    fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, organizationId },
       applicationId,
       selectedIds: [],
       organizer: { actorId, isOverCapacityConfirmed: false, withdrawnIds, beforeWrite },
+      fillFreedBeds,
     })
   }
 
@@ -454,6 +489,7 @@ export class TermStatusRepository {
     selectedIds,
     approvedRequest,
     organizer,
+    fillFreedBeds,
   }: {
     where: Prisma.ApplicationWhereInput
     applicationId: string
@@ -467,6 +503,8 @@ export class TermStatusRepository {
       /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
       beforeWrite?: () => Promise<void>
     }
+    /** Required: a change that frees a bed hands it to the next substitute (D-108). */
+    fillFreedBeds: FillFreedBeds
   }): Promise<TermsChange | null | undefined> {
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.application.findFirst({
@@ -569,7 +607,9 @@ export class TermStatusRepository {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
 
-      const isOrganizerAddition = Boolean(organizer && removed.length === 0)
+      // The organizer's addition, restoration or swap of terms: the e-mail covers the changed terms
+      // and asks for what is still owed (D-104, D-228); a withdrawal asks for nothing.
+      const isOrganizerChange = Boolean(organizer && !organizer.withdrawnIds)
       const today = todayInPrague(new Date())
       const usesOrganizerDeadline = organizer !== undefined || approvedRequest !== undefined
       const replacesStartedTerm =
@@ -807,12 +847,16 @@ export class TermStatusRepository {
           )
         }
       }
+      // A confirmed participant leaving a term frees a bed for the waitlist (US-31).
+      const freedBeds = removed
+        .filter((row) => row.status === "CONFIRMED")
+        .map((row) => ({ termId: row.termId, gender: application.gender }))
+      if (freedBeds.length > 0) {
+        await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
+      }
       return {
         addedTerms,
-        // A confirmed participant leaving a term frees a bed for the waitlist (US-31).
-        freedBeds: removed
-          .filter((row) => row.status === "CONFIRMED")
-          .map((row) => ({ termId: row.termId, gender: application.gender })),
+        freedBeds,
         email: application.email,
         locale,
         eventName: application.event.name,
@@ -833,7 +877,7 @@ export class TermStatusRepository {
             .filter(
               (row) =>
                 (!organizer?.withdrawnIds || organizer.withdrawnIds.includes(row.termId)) &&
-                (!isOrganizerAddition || changedIds.has(row.termId)),
+                (!isOrganizerChange || changedIds.has(row.termId)),
             )
             .map((row) => ({
               name: termLabel(row.term, locale),
@@ -842,7 +886,7 @@ export class TermStatusRepository {
               termNumber: row.term.number,
               status: row.status,
               priceCzk: row.priceCzk,
-              ...(isOrganizerAddition
+              ...(isOrganizerChange
                 ? {
                     owedCzk: computeTermOwed(
                       row,
@@ -995,13 +1039,17 @@ export class TermStatusRepository {
    * "Souběh"), reads what the decision needs and hands it to `decide`, which
    * throws to reject; so the capacity check and the write cannot race a
    * submission for the last bed. Returns null when the application or its term
-   * is not there.
+   * is not there. `fillFreedBeds` fills the bed a confirmed application gives up in
+   * the same transaction (US-31, D-108); `tx` joins the transaction that freed it.
    */
   async changeStatus(
     command: StatusChangeCommand,
     decide: (snapshot: StatusChangeSnapshot) => void,
+    options: { fillFreedBeds?: FillFreedBeds; tx?: Prisma.TransactionClient } = {},
   ): Promise<StatusChangeResult | null> {
-    return this.prisma.$transaction(async (tx) => {
+    const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
+      options.tx ? work(options.tx) : this.prisma.$transaction(work)
+    return run(async (tx) => {
       const application = await tx.application.findFirst({
         where: { id: command.applicationId, organizationId: command.organizationId },
         include: {
@@ -1167,119 +1215,113 @@ export class TermStatusRepository {
           ),
         ])
       }
+      // A confirmed participant giving up the bed (cancelled, put on the waitlist) frees it.
+      if (options.fillFreedBeds && current.status === "CONFIRMED") {
+        await options.fillFreedBeds(
+          [{ termId: command.termId, gender: application.gender }],
+          this.freedBedsTransaction(tx),
+        )
+      }
       return result
     })
   }
 
   /**
-   * US-131: cancels the term and, in the same transaction, the application in it in every status
-   * except archived (already cancelled ones stay as they are). Each one is a status change in the
-   * log of US-28 by the organizer and queues e-mail no. 15. The event is locked like
-   * in every other change, so no application lands in the term after the cancellation.
+   * US-131: what cancelling a term decides on (`decideTermCancellation`), read inside the caller's
+   * unit of work, which holds the event lock. Null when the term is not in the event.
    */
-  async cancelTerm(
-    organizationId: string,
-    eventId: string,
-    termId: string,
-    reason: string | null,
-    actorId: string,
-  ): Promise<{ cancelledCount: number } | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const term = await tx.term.findFirst({
-        where: { id: termId, eventId, organizationId },
-        select: { eventId: true },
-      })
-      if (!term) return null
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${term.eventId} FOR UPDATE`
-      const locked = await tx.term.findUniqueOrThrow({
-        where: { id: termId },
-        include: { event: { include: { organization: { select: { name: true } } } } },
-      })
-      if (locked.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
-
-      const affected = await tx.applicationTerm.findMany({
-        where: { termId, organizationId, status: { notIn: ["CANCELLED", "ARCHIVED"] } },
-        include: { application: true },
-        orderBy: { application: { number: "asc" } },
-      })
-      // Nobody sleeps in the rooms of a cancelled term.
-      await releaseAssignments(tx, { termId })
-      await tx.term.update({
-        where: { id: termId },
-        data: { cancelledAt: new Date(), cancelReason: reason },
-      })
-      await tx.applicationTerm.updateMany({
-        where: { id: { in: affected.map((row) => row.id) } },
-        // US-146: room wishes lapse together with the confirmation.
-        data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
-      })
-      await tx.applicationTermStatusChange.createMany({
-        data: affected.map((row) => ({
-          organizationId,
-          applicationTermId: row.id,
-          fromStatus: row.status,
-          toStatus: "CANCELLED" as const,
-          changedById: actorId,
-        })),
-      })
-
-      const jobs: NewEmailJob[] = []
-      for (const { application, status } of affected) {
-        // D-078: the user's preferred language, else the language of their first application.
-        const [user, first] = application.userId
-          ? await Promise.all([
-              tx.user.findUnique({ where: { id: application.userId }, select: { locale: true } }),
-              tx.application.findFirst({
-                where: { userId: application.userId },
-                orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
-                select: { locale: true },
-              }),
-            ])
-          : [null, null]
-        const locale = resolveChangeEmailLocale({
-          userLocale: user?.locale ?? null,
-          firstApplicationLocale: first?.locale ?? application.locale,
-        })
-        // The bell of the applicant: the same event as e-mail no. 15, in this transaction.
-        await this.notifications.create(
-          tx,
-          buildNotification({
-            userId: application.userId,
-            applicationId: application.id,
-            kind: "TERM_CANCELLED",
-            params: {
-              eventName: locked.event.name,
-              participantName: `${application.firstName} ${application.lastName}`,
-              termStartsOn: isoDay(locked.startsOn),
-              termEndsOn: isoDay(locked.endsOn),
-              fromStatus: status,
-              toStatus: "CANCELLED",
-            },
-          }),
-        )
-        const notice: TermCancelledNotice = {
-          email: application.email,
-          locale,
-          eventName: locked.event.name,
-          organizationName: locked.event.organization.name,
-          termName: termLabel(locked, locale),
-          gender: application.gender,
-          firstName: application.firstName,
-          lastName: application.lastName,
-          accessToken: application.accessToken,
-        }
-        // A term is cancelled once, so one key per term and application.
-        jobs.push(
-          queuedEmailJob(
-            { organizationId, eventId, applicationId: application.id },
-            `term-cancelled:${termId}:${application.id}`,
-            { template: "TERM_CANCELLED", data: notice },
-          ),
-        )
-      }
-      await this.emailJobs.enqueue(tx, jobs)
-      return { cancelledCount: affected.length }
+  async findTermCancellationState(
+    transaction: Transaction,
+    scope: { organizationId: string; eventId: string; termId: string },
+  ): Promise<TermCancellationState | null> {
+    const tx = prismaTransaction(transaction)
+    const { organizationId, eventId, termId } = scope
+    const term = await tx.term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      include: { event: { include: { organization: { select: { name: true } } } } },
     })
+    if (!term) return null
+    const rows = await tx.applicationTerm.findMany({
+      where: { termId, organizationId },
+      include: { application: true },
+      orderBy: { application: { number: "asc" } },
+    })
+    // D-078 reads the account's language and the language of its oldest application.
+    const userIds = [
+      ...new Set(
+        rows.flatMap(({ application }) => (application.userId ? [application.userId] : [])),
+      ),
+    ]
+    const [users, applicationsOfUsers] = await Promise.all([
+      tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, locale: true } }),
+      tx.application.findMany({
+        where: { userId: { in: userIds } },
+        orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+        select: { userId: true, locale: true },
+      }),
+    ])
+    const userLocale = new Map(users.map((user) => [user.id, user.locale]))
+    const firstApplicationLocale = new Map<string, Locale>()
+    for (const { userId, locale } of applicationsOfUsers) {
+      if (userId && !firstApplicationLocale.has(userId)) firstApplicationLocale.set(userId, locale)
+    }
+    return {
+      organizationId,
+      eventId,
+      eventName: term.event.name,
+      organizationName: term.event.organization.name,
+      term: {
+        id: term.id,
+        name: term.name,
+        startsOn: term.startsOn,
+        endsOn: term.endsOn,
+        cancelledAt: term.cancelledAt,
+      },
+      applications: rows.map(({ id, status, application }) => ({
+        applicationTermId: id,
+        status,
+        applicationId: application.id,
+        userId: application.userId,
+        email: application.email,
+        firstName: application.firstName,
+        lastName: application.lastName,
+        gender: application.gender,
+        accessToken: application.accessToken,
+        locale: application.locale,
+        userLocale: application.userId ? (userLocale.get(application.userId) ?? null) : null,
+        firstApplicationLocale: application.userId
+          ? (firstApplicationLocale.get(application.userId) ?? null)
+          : null,
+      })),
+    }
+  }
+
+  /** US-131: writes a cancellation decided by `decideTermCancellation`, in the caller's transaction. */
+  async saveTermCancellation(
+    transaction: Transaction,
+    organizationId: string,
+    cancellation: TermCancellation,
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    const { termId, statusChanges } = cancellation
+    // Nobody sleeps in the rooms of a cancelled term.
+    await releaseAssignments(tx, { termId })
+    await tx.term.update({
+      where: { id: termId },
+      data: { cancelledAt: cancellation.cancelledAt, cancelReason: cancellation.reason },
+    })
+    await tx.applicationTerm.updateMany({
+      where: { id: { in: statusChanges.map((change) => change.applicationTermId) } },
+      // US-146: room wishes lapse together with the confirmation.
+      data: { status: "CANCELLED", roomWishes: [], noRoomWishes: false },
+    })
+    await tx.applicationTermStatusChange.createMany({
+      data: statusChanges.map((change) => ({ organizationId, ...change })),
+    })
+    for (const notification of cancellation.notifications) {
+      await this.notifications.create(tx, notification)
+    }
+    await this.emailJobs.enqueue(tx, cancellation.emails)
   }
 
   /** Ids of the application terms skipped by confirming `applicationId` from the waitlist. */

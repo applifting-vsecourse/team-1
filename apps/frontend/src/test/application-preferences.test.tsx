@@ -203,6 +203,26 @@ describe.each(["meals", "health"] as const)("the %s dialog over the application"
     expect(notify.error).not.toHaveBeenCalled()
   })
 
+  it("closes after a save during which a background refetch failed", async () => {
+    const { user, client } = await openDialog(editor)
+    const request = await startSaving(user, editor)
+    get.mockReturnValue({ json: () => Promise.reject(new Error("Offline")) })
+    // Only the stored values of the form, as a refetch on window focus would.
+    await act(() =>
+      client.refetchQueries({ predicate: (query) => query.queryKey.includes(editor) }),
+    )
+    expect(
+      client
+        .getQueryCache()
+        .findAll()
+        .some((query) => query.state.error),
+    ).toBe(true)
+    expect(screen.getAllByRole("textbox")[0]).toBeInTheDocument()
+
+    act(() => request.resolve({ ...data, noRestrictions: true, noRestriction: true }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
   it("reports a late failure in the language chosen after the form was left", async () => {
     const { user, router } = await openDialog(editor)
     const request = await startSaving(user, editor)

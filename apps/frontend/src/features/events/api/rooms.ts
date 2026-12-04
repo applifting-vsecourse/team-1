@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 export const roomModeSchema = z.enum(["GENDERED", "SHARED"])
 const roomSchema = z.object({
   id: z.string(),
@@ -51,7 +53,7 @@ const base = (eventId: string, termId: string) =>
 
 export const roomsQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "rooms", termId],
+    queryKey: organizerEventKeys.rooms(eventId, termId),
     queryFn: async () =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
@@ -69,7 +71,7 @@ const nightlyOccupancySchema = z.object({
 
 export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "nightly-occupancy", termId],
+    queryKey: organizerEventKeys.nightlyOccupancy(eventId, termId),
     queryFn: async () =>
       nightlyOccupancySchema.parse(
         await api.get(`${base(eventId, termId)}/rooms/nightly-occupancy`).json(),
@@ -127,8 +129,11 @@ export async function copyRooms(
   termId: string,
   sourceTermId: string,
   strategy: RoomCopyStrategy,
+  shouldIncludeExtraBeds: boolean,
 ): Promise<void> {
-  await api.post(`${base(eventId, termId)}/rooms/copy`, { json: { sourceTermId, strategy } })
+  await api.post(`${base(eventId, termId)}/rooms/copy`, {
+    json: { sourceTermId, strategy, includeExtraBeds: shouldIncludeExtraBeds },
+  })
 }
 /** One bulk create: `count` shared rooms, or `countFemale` + `countMale` in a gendered term; at most 200 in sum. */
 export type BulkRoomsInput = {
