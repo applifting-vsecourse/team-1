@@ -37,3 +37,9 @@ Screens are designed before they are built, and the frames are linked in the sto
 - **Check before the PR.** Run `@design-reviewer US-<n>` (Claude Code, needs the Figma MCP) on the branch, fix every `MISMATCH`, `EXTRA` and `MISSING`, and paste what remains — plus every `CONFLICT` — into the PR under "Odchylky od Figmy". No Figma access? Say so in the PR instead of guessing the design.
 
 The AI review (`@reviewer`) can't open Figma; it only checks that new UI carries the `Figma:` comment and reminds you to run `@design-reviewer`.
+
+## Query keys
+
+- Every feature builds its TanStack Query keys with a key factory in its `api/` folder (`<name>Keys`, e.g. `overviewKeys` in `features/event-overview/api/queryKeys.ts`): functions returning `as const` arrays, each level spreading its parent. `queryOptions`, `invalidateQueries`, `setQueryData` and `removeQueries` take keys only from a factory — never a hand-written array like `["eventOverview"]` (a test may spell a key out to check what the code invalidates).
+- Keys that more than one feature reads or invalidates live in [`apps/frontend/src/lib/queryKeys.ts`](../../apps/frontend/src/lib/queryKeys.ts) (features may not import each other): `eventKeys`, `participantKeys`, `organizerKeys`, `applicationKeys`, `eventOverviewKeys`, `notificationKeys`; the session key is in `lib/auth-keys.ts`. A feature's factory extends these roots.
+- Everything loaded for one organizer event sits under `eventKeys.detail(eventId)`, so one invalidation refreshes the event, its rooms, occupancy, program, transport, costs and meals. Don't start a second root for event data.
