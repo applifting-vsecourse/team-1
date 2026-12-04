@@ -1,4 +1,10 @@
-import { CancelTermDto, TermDto } from "@/modules/events/controllers/dto/term.dto"
+import {
+  BulkTermPriceDto,
+  CancelTermDto,
+  DuplicateTermDto,
+  TermDto,
+  TermSeriesDto,
+} from "@/modules/events/controllers/dto/term.dto"
 import {
   CancelTermResponseDto,
   TermResponseDto,
@@ -7,7 +13,18 @@ import { TermsService } from "@/modules/events/services/terms.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
-import { Body, Controller, Get, Param, Patch, Post, UsePipes, ValidationPipe } from "@nestjs/common"
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("events")
@@ -34,7 +51,10 @@ export class OrganizerTermsController {
   @Post()
   @ApiOperation({ summary: "Add a term to the event" })
   @ApiResponse({ status: 201, type: TermResponseDto })
-  @ApiResponse({ status: 400, description: "TERM_END_BEFORE_START or invalid input." })
+  @ApiResponse({
+    status: 400,
+    description: "TERM_END_BEFORE_START, TERM_TOO_LONG (longer than one year) or invalid input.",
+  })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async create(
     @User() user: Identity,
@@ -44,10 +64,60 @@ export class OrganizerTermsController {
     return TermResponseDto.fromDomain(await this.terms.create(user, eventId, dto))
   }
 
+  @Post("series")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Add up to 100 terms to the event atomically" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Invalid term input." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "TERM_LIMIT_REACHED." })
+  createSeries(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: TermSeriesDto,
+  ): Promise<void> {
+    return this.terms.createSeries(user, eventId, dto.terms)
+  }
+
+  @Post(":termId/duplicate")
+  @ApiOperation({ summary: "Duplicate a term with its accommodation" })
+  @ApiResponse({ status: 201, type: TermResponseDto })
+  @ApiResponse({ status: 400, description: "Invalid term input." })
+  @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
+  @ApiResponse({ status: 409, description: "TERM_CANCELLED or TERM_LIMIT_REACHED." })
+  async duplicate(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() { includeExtraBeds, ...input }: DuplicateTermDto,
+  ): Promise<TermResponseDto> {
+    return TermResponseDto.fromDomain(
+      await this.terms.duplicate(user, eventId, termId, input, includeExtraBeds ?? false),
+    )
+  }
+
+  @Patch("bulk-price")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Set the price of selected active terms of the event (D-244)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Invalid price or selection." })
+  @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
+  @ApiResponse({ status: 409, description: "TERM_CANCELLED." })
+  updatePrices(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: BulkTermPriceDto,
+  ): Promise<void> {
+    return this.terms.updatePrices(user, eventId, dto.termIds, dto.priceCzk)
+  }
+
   @Patch(":termId")
   @ApiOperation({ summary: "Edit a term" })
   @ApiResponse({ status: 200, type: TermResponseDto })
-  @ApiResponse({ status: 400, description: "TERM_END_BEFORE_START or invalid input." })
+  @ApiResponse({
+    status: 400,
+    description: "TERM_END_BEFORE_START, TERM_TOO_LONG (longer than one year) or invalid input.",
+  })
   @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
   @ApiResponse({ status: 409, description: "TERM_CANCELLED." })
   async update(

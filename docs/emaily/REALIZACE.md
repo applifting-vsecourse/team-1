@@ -8,7 +8,7 @@ Aktuální mapu rámců E01–E20, šablon a odesílatelů uvádí [katalog](KAT
 
 ## Fronta e-mailů z hromadných akcí (27. 11. 2026, #737)
 
-- Úloha v tabulce `email_job` vzniká v transakci se změnou (`TermStatusRepository.changeStatus` a `cancelTerm`, `PaymentsRepository.record` u importu z banky). Klíč `dedupeKey` je jedinečný pro událost a zprávu a slouží i jako idempotenční klíč pro Resend.
+- Úloha v tabulce `email_job` vzniká v transakci se změnou (`TermStatusRepository.changeStatus` a `saveTermCancellation`, `PaymentsRepository.record` u importu z banky). Klíč `dedupeKey` je jedinečný pro událost a zprávu a slouží i jako idempotenční klíč pro Resend.
 - Do fronty jde i potvrzení náhradníka E05, když systém obsadí uvolněné lůžko (`TermStatusService.fillFreedBeds`): úloha vzniká ve stejné transakci a pod stejným zámkem akce, které lůžko uvolnily.
 - Odesílá `QueuedEmailDispatcher` hned po akci a každých `EMAIL_QUEUE_INTERVAL_MS` (výchozí 30 s), jednu zprávu po druhé.
 - Nejvýš 5 pokusů (po 1 min, 15 min, 2 h a 12 h). Stav `FAILED` = jistě nedoručeno, `UNCERTAIN` = mohlo být doručeno, proto se neopakuje. Po odeslání se z úlohy mažou data i obsah zprávy; u nedoručených zůstávají.
@@ -47,6 +47,8 @@ Stav k 5. 11. 2026, větev `t3/email-template-system`. Vše, co jde udělat bez 
 
 US-83: Ruční vytvoření přihlášky organizátorem odesílá existující potvrzení `APP_RECEIVED` přes `ApplicationsService.submitByOrganizer` → `ApplicationConfirmationMailer.sendSubmissionConfirmation`. Jde o jednu zprávu za vytvoření, se stavy vybraných termínů a při založení účtu s přístupovým odkazem; pokryto `applications.service.spec.ts`.
 
+US-153: E18 (`AUTH_RESET_PASSWORD`) odesílá odkaz po žádosti z přihlášení organizátora. BetterAuth ověřuje platnost odkazu před přesměrováním do formuláře pro nové heslo. Tok odeslání a jednorázovost pokrývá `password-reset.int-spec.ts`.
+
 ## Co musí počkat na jiné tickety
 
 Pro každou položku: co už je připravené a co udělat, až spouštěč vznikne. Odesílání se vždy napojí přes existující místo, ne novou cestou.
@@ -78,7 +80,7 @@ Podmínka „zaplaceno“ pro větu o vrácení platby: **E07** zobrazuje větu 
 - **Logo a ikona upozornění:** zatím textové logo a upozornění bez ikony; hostovaný PNG se rozhodne později.
 - **Název termínu v identifikaci změnových e-mailů:** je-li termín pojmenovaný, zobrazuje se „datum · název“. Schváleno.
 - **Anglické štítky stavů** v E01–E04 (Awaiting review, Place confirmed, Waitlisted): schváleno, doplněno do TEXTY.md.
-- **E13:** je zatím jednotermínová zpráva typu `TERMS_CHANGED`; sloučení více termínů je úkol 7.
+- **E13:** je zatím jednotermínová zpráva typu `TERMS_CHANGED`; sloučení více termínů je úkol 7. Přidání nebo obnovení přihlášky v termínu organizátorem používá `TERMS_CHANGED` přes `TermStatusService.changeTermsByOrganizer`. Zpráva uvádí dotčený termín a jeho případný nedoplatek (#869).
 
 ## Pro designéra
 

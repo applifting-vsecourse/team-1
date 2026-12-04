@@ -5,12 +5,14 @@ import {
   COST_CALCULATIONS,
   CostCalculation,
   CostOverview,
+  isClosed,
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsIn, IsOptional, IsString } from "class-validator"
+import { Type } from "class-transformer"
+import { Allow, IsIn, IsInt, IsOptional, IsString, Min } from "class-validator"
 
 /**
  * The shape only; the rules are in `checkCostItem`, so every broken one answers
@@ -73,7 +75,11 @@ export class CostItemDto {
   participantCount!: number | null
   @ApiProperty({ description: "Counted on read, not stored" }) plan!: number
   @ApiProperty({ description: "Sum of the expenses" }) paid!: number
-  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty({ description: "Amount counted into the result (D-211, D-212)" }) forecast!: number
+  @ApiProperty({ description: "Closed: counts only what was paid; nothing can be changed" })
+  closed!: boolean
+  @ApiProperty({ description: "„Ušetřeno“: how much a closed item came under its plan, else 0" })
+  saved!: number
   @ApiProperty({ type: [ExpenseDto], description: "Oldest day first" }) expenses!: ExpenseDto[]
 }
 
@@ -135,6 +141,8 @@ export class CostOverviewResponseDto {
           plan: item.plan,
           paid: item.paid,
           forecast: item.forecast,
+          closed: isClosed(item),
+          saved: item.saved,
           expenses: item.expenses.map(ExpenseDto.fromDomain),
         })),
       })),
@@ -146,4 +154,19 @@ export class CostOverviewResponseDto {
       result: overview.result,
     }
   }
+}
+
+/** What the organizer saw in the dialog; the item is deleted only while it still holds (D-285). */
+export class DeleteCostItemQueryDto {
+  @ApiProperty({ example: 3, description: "Number of the item's expenses the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseCount!: number
+
+  @ApiProperty({ example: 90000, description: "Their total in CZK the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseTotal!: number
 }

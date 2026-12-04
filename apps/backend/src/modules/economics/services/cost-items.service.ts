@@ -63,16 +63,48 @@ export class CostItemsService {
       hasExactTotals([...others, item]),
     )
     if (result === "MISSING") throw this.forbidden()
+    if (result === "CLOSED") throw this.closed()
     if (result === "REFUSED") throw this.totalsTooHigh()
     return { id }
   }
 
-  async delete(user: Identity, eventId: string, id: string): Promise<void> {
+  /** Closes the item: it counts only what was paid, until it is reopened (D-212). */
+  async close(user: Identity, eventId: string, id: string): Promise<void> {
+    await this.setClosed(user, eventId, id, true)
+  }
+
+  async reopen(user: Identity, eventId: string, id: string): Promise<void> {
+    await this.setClosed(user, eventId, id, false)
+  }
+
+  private async setClosed(
+    user: Identity,
+    eventId: string,
+    id: string,
+    closed: boolean,
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.items.delete(id, eventId, organizationId)
+    if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
+  }
+
+  async delete(
+    user: Identity,
+    eventId: string,
+    id: string,
+    confirmed: { expenseCount: number; expenseTotal: number },
+  ): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const result = await this.items.delete(id, eventId, organizationId, {
+      count: confirmed.expenseCount,
+      total: confirmed.expenseTotal,
+    })
     if (result === "MISSING") throw this.forbidden()
-    if (result === "HAS_EXPENSES")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
+    if (result === "CLOSED") throw this.closed()
+    if (typeof result === "object")
+      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
+        count: String(result.count),
+        total: String(result.total),
+      })
   }
 
   /** The rules a new and a changed item share. */
@@ -92,6 +124,11 @@ export class CostItemsService {
   // Only reachable with dozens of items at their technical maximum, so no message of its own.
   private totalsTooHigh(): AppException {
     return new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+  }
+
+  /** The item has to be reopened before it is changed (D-212). */
+  private closed(): AppException {
+    return new AppException(HttpStatus.CONFLICT, "COST_ITEM_CLOSED")
   }
 
   /** A record the organizer may not touch and an unknown one answer alike: 403, no content. */

@@ -17,11 +17,11 @@ export class ApplicationListQueryDto {
   q?: string
   @ApiPropertyOptional() @IsOptional() @IsString() termId?: string
   @ApiPropertyOptional({
-    enum: ["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"],
+    enum: ["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED", "PARTICIPATING"],
   })
   @IsOptional()
-  @IsIn(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"])
-  status?: "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ARCHIVED"
+  @IsIn(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED", "PARTICIPATING"])
+  status?: "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ARCHIVED" | "PARTICIPATING"
   @ApiPropertyOptional({ enum: ["FEMALE", "MALE"] })
   @IsOptional()
   @IsIn(["FEMALE", "MALE"])

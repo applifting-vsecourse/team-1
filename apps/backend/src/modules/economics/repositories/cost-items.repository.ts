@@ -1,10 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
-import {
-  CostItem,
-  CostItemInput,
-  COUNTED_PARTICIPATION_STATUSES,
-} from "@/modules/economics/domain/cost-item"
+import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
+import { CostItem, CostItemInput } from "@/modules/economics/domain/cost-item"
 import { EventResultTerm } from "@/modules/economics/domain/event-result"
 import { Injectable } from "@nestjs/common"
 
@@ -15,6 +12,7 @@ const select = {
   calculation: true,
   amount: true,
   quantity: true,
+  closedAt: true,
 } satisfies Prisma.CostItemSelect
 
 /** One write at a time per event, so two of them cannot pass the same check. */
@@ -88,17 +86,22 @@ export class CostItemsRepository {
     })
   }
 
-  /** @returns "MISSING" when the event has no such item, "REFUSED" when the others do not allow it. */
+  /**
+   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
+   * be reopened first), "REFUSED" when the others do not allow it.
+   */
   update(
     id: string,
     eventId: string,
     organizationId: string,
     item: CostItemInput,
     allows: Allows,
-  ): Promise<"UPDATED" | "MISSING" | "REFUSED"> {
+  ): Promise<"UPDATED" | "MISSING" | "CLOSED" | "REFUSED"> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const items = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
-      if (!items.some((row) => row.id === id)) return "MISSING"
+      const current = items.find((row) => row.id === id)
+      if (!current) return "MISSING"
+      if (current.closedAt) return "CLOSED"
       if (!allows(items.filter((row) => row.id !== id))) return "REFUSED"
       const { count } = await tx.costItem.updateMany({
         where: { id, eventId, organizationId },
@@ -109,23 +112,65 @@ export class CostItemsRepository {
   }
 
   /**
-   * @returns "MISSING" when the event has no such item, "HAS_EXPENSES" when expenses are
-   * recorded on it. A new expense takes the same lock, so none can arrive in between.
+   * Deletes the item together with its expenses (D-285), in one transaction, but only while they
+   * are still the ones the organizer confirmed.
+   *
+   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
+   * be reopened first), the current count and total when the expenses are not what was confirmed.
+   * A new expense takes the same lock, so none can arrive in between.
    */
   delete(
     id: string,
     eventId: string,
     organizationId: string,
-  ): Promise<"DELETED" | "MISSING" | "HAS_EXPENSES"> {
+    confirmed: { count: number; total: number },
+  ): Promise<"DELETED" | "MISSING" | "CLOSED" | { count: number; total: number }> {
     return lockedByEvent(this.prisma, eventId, async (tx) => {
       const item = await tx.costItem.findFirst({
         where: { id, eventId, organizationId },
-        select: { _count: { select: { expenses: true } } },
+        select: { closedAt: true },
       })
       if (!item) return "MISSING"
-      if (item._count.expenses > 0) return "HAS_EXPENSES"
+      if (item.closedAt) return "CLOSED"
+      const where = { costItemId: id, eventId, organizationId }
+      const { _count, _sum } = await tx.expense.aggregate({
+        where,
+        _count: true,
+        _sum: { amount: true },
+      })
+      const current = { count: _count, total: _sum.amount ?? 0 }
+      if (current.count !== confirmed.count || current.total !== confirmed.total) return current
+      // The foreign key is NoAction, so the expenses go first.
+      await tx.expense.deleteMany({ where })
       await tx.costItem.deleteMany({ where: { id, eventId, organizationId } })
       return "DELETED"
+    })
+  }
+
+  /**
+   * Closes the item, or reopens it; doing it twice changes nothing. Takes the lock of the
+   * expenses, so none is recorded while the item is being closed.
+   *
+   * @returns false when the event has no such item.
+   */
+  setClosed(
+    id: string,
+    eventId: string,
+    organizationId: string,
+    closed: boolean,
+  ): Promise<boolean> {
+    return lockedByEvent(this.prisma, eventId, async (tx) => {
+      const item = await tx.costItem.findFirst({
+        where: { id, eventId, organizationId },
+        select: { closedAt: true },
+      })
+      if (!item) return false
+      if (Boolean(item.closedAt) !== closed)
+        await tx.costItem.updateMany({
+          where: { id, eventId, organizationId },
+          data: { closedAt: closed ? new Date() : null },
+        })
+      return true
     })
   }
 }

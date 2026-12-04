@@ -1,8 +1,10 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermChangeImpact } from "@/modules/applications/domain/organizer-term-change"
 import { WithdrawalImpact } from "@/modules/applications/domain/organizer-withdrawal"
 import {
   ParticipantChangeOptions,
   ParticipantTermChangeResult,
+  ParticipantTermOption,
 } from "@/modules/applications/domain/participant-term-change"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import {
@@ -14,6 +16,7 @@ import {
   substituteAfterWithdrawal,
   substituteForFreedBed,
 } from "@/modules/applications/domain/substitutes"
+import { decideTermCancellation } from "@/modules/applications/domain/term-cancellation"
 import {
   StatusChangeCommand,
   StatusChangeResult,
@@ -85,6 +88,7 @@ export class TermStatusService {
     private readonly access: OrganizationAccessService,
     private readonly mailer: ApplicationConfirmationMailer,
     private readonly emailQueue: QueuedEmailDispatcher,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async participantChangeOptions(
@@ -119,11 +123,12 @@ export class TermStatusService {
   async changeOptionsForOrganizer(
     user: Identity,
     applicationId: string,
-  ): Promise<ParticipantChangeOptions> {
+  ): Promise<(ParticipantTermOption & { canAdd: boolean })[]> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const options = await this.repository.organizerChangeOptions(organizationId, applicationId)
     if (!options) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return options
+    // The repository only offers unselected terms that can still be added.
+    return options.terms.map((term) => ({ ...term, canAdd: !term.selected }))
   }
 
   /** What an organizer's change of terms would do, before it is saved (US-33). */
@@ -131,9 +136,15 @@ export class TermStatusService {
     user: Identity,
     applicationId: string,
     termIds: string[],
+    addOnly: boolean,
   ): Promise<TermChangeImpact> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    const impact = await this.repository.previewTermChange(organizationId, applicationId, termIds)
+    const impact = await this.repository.previewTermChange(
+      organizationId,
+      applicationId,
+      termIds,
+      addOnly,
+    )
     if (!impact) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     return impact
   }
@@ -148,6 +159,7 @@ export class TermStatusService {
     applicationId: string,
     termIds: string[],
     isOverCapacityConfirmed: boolean,
+    addOnly: boolean,
   ): Promise<{ changed: boolean; changedAt: Date; changedByName: string | null }> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const change = await this.repository.changeTermsByOrganizer(
@@ -156,6 +168,7 @@ export class TermStatusService {
       termIds,
       user.id,
       isOverCapacityConfirmed,
+      addOnly,
       (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
@@ -259,16 +272,21 @@ export class TermStatusService {
     reason: string | null,
   ): Promise<number> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.repository.cancelTerm(
-      organizationId,
-      eventId,
-      termId,
-      reason,
-      user.id,
-    )
-    if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    // Under the event lock like every other change, so no application lands in the term meanwhile.
+    const cancelledCount = await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const state = await this.repository.findTermCancellationState(tx, {
+        organizationId,
+        eventId,
+        termId,
+      })
+      if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const decision = decideTermCancellation(state, { reason, actorId: user.id, now: new Date() })
+      if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
+      await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
+      return decision.cancellation.statusChanges.length
+    })
     this.emailQueue.kick()
-    return result.cancelledCount
+    return cancelledCount
   }
 
   async getTerms(user: Identity, applicationId: string): Promise<TermStatusDetail[]> {
