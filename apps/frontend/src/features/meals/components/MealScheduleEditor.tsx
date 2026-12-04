@@ -61,16 +61,13 @@ function useScheduleMutation(eventId: string, onSuccess?: () => void) {
   })
 }
 
-export function AddScheduledMeal({ eventId, className }: { eventId: string; className?: string }) {
+export function AddScheduledMeal({ eventId }: { eventId: string }) {
   const { t } = useTranslation("meals")
   return (
     <MealDialog
       eventId={eventId}
       trigger={
-        <Button
-          size="lg"
-          className={className}
-        >
+        <Button size="lg">
           <Plus />
           {t("schedule.add")}
         </Button>
@@ -195,10 +192,6 @@ export function MealScheduleEditor({ eventId }: { eventId: string }) {
           )
         })}
       </Card>
-      <AddScheduledMeal
-        eventId={eventId}
-        className="w-full lg:hidden"
-      />
     </div>
   )
 }
