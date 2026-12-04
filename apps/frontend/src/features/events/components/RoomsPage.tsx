@@ -454,7 +454,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "FEMALE").length,
             }),
-            free: selected.byGender?.FEMALE.free,
+            free: term.capacity.FEMALE > 0 ? selected.byGender?.FEMALE.free : undefined,
           },
           {
             label: t("rooms.maleRooms"),
@@ -462,7 +462,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "MALE").length,
             }),
-            free: selected.byGender?.MALE.free,
+            free: term.capacity.MALE > 0 ? selected.byGender?.MALE.free : undefined,
           },
           {
             label: t("rooms.totalRooms"),
