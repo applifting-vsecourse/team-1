@@ -19,6 +19,8 @@ const item = (id: string, name: string, amount: number) => ({
   plan: amount,
   paid: 0,
   forecast: amount,
+  closed: false,
+  saved: 0,
   expenses: [],
 })
 const empty = {
@@ -508,7 +510,7 @@ const openEdit = async () => {
   const user = userEvent.setup()
   const table = within(await screen.findByRole("table"))
   await user.click(table.getByRole("button", { name: "More actions: Bus" }))
-  expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Edit", "Delete"])
+  expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Edit", "Close item", "Delete"])
   await user.click(screen.getByRole("menuitem", { name: "Edit" }))
   return { user, dialog: within(await screen.findByRole("dialog", { name: "Edit item" })) }
 }

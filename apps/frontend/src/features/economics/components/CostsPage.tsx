@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CircleX } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -14,9 +14,12 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
+import { notify } from "@/lib/notify"
 
 import {
+  costKeys,
   costOverviewQueryOptions,
+  setCostItemClosed,
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
@@ -27,6 +30,7 @@ import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpen
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
+import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
@@ -75,6 +79,24 @@ export function CostsPage({
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
   const filterTrigger = useRef<HTMLButtonElement>(null)
+  const client = useQueryClient()
+  const closing = useMutation({
+    mutationFn: ({ item, isClosed }: { item: ListedCostItem; isClosed: boolean }) =>
+      setCostItemClosed(eventId, item.id, isClosed),
+    onSuccess: (_, { item, isClosed }) => {
+      // Closing leaves only what was paid in the result, reopening gives the plan back (D-212).
+      const change = isClosed ? closingChange(item) : -closingChange(item)
+      const key = isClosed ? "closed" : "reopened"
+      notify.success(
+        change ? t(`closed.${key}`, { change: signedCzk(change) }) : t(`closed.${key}Same`),
+      )
+    },
+    onError: (error) => {
+      notify.error(error.message)
+    },
+    // Also after a failure: the item may have been closed or changed elsewhere since the list loaded.
+    onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
+  })
   const overview = query.data
   const selectedCategory = overview?.categories.find((category) => category.id === categoryId)
   // Reset when the selected category no longer has items or expenses.
@@ -267,6 +289,7 @@ export function CostsPage({
             openIds={openIds}
             onOpenChange={setItemOpen}
             actions={{
+              eventId,
               onRecord: (item) => {
                 setDialog({ kind: "record", item })
               },
@@ -275,6 +298,9 @@ export function CostsPage({
               },
               onDelete: (item) => {
                 setDialog({ kind: "delete", item })
+              },
+              onSetClosed: (item, isClosed) => {
+                closing.mutate({ item, isClosed })
               },
               onEditExpense: (item, expense) => {
                 setDialog({ kind: "editExpense", item, expense })
@@ -300,7 +326,8 @@ export function CostsPage({
           expense={dialog.kind === "editExpense" ? dialog.expense : undefined}
           availableItems={
             dialog.kind === "record" && dialog.isFromToolbar
-              ? overview?.categories.flatMap(({ items }) => items)
+              ? // A closed item takes no expense until it is reopened (D-212).
+                overview?.categories.flatMap(({ items }) => items.filter((item) => !item.closed))
               : undefined
           }
           onRecorded={(itemId) => {

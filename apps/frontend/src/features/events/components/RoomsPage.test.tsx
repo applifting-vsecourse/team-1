@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
@@ -6,18 +7,15 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import {
-  RoomsPage,
-  type AccommodationTerm,
-  type RoomsView,
-} from "@/features/events/components/RoomsPage"
+import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
+import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
 
 // CI runners take over 5 s for these accommodation renders.
 vi.setConfig({ testTimeout: 20_000 })
@@ -140,7 +138,12 @@ const requestsByTerm: Record<string, unknown[]> = {
 function renderRooms(
   termId: string,
   view: RoomsView = "assignment",
-  options: { failRooms?: boolean; failRequests?: boolean; withWish?: boolean } = {},
+  options: {
+    failRooms?: boolean
+    failRequests?: boolean
+    withWish?: boolean
+    termRooms?: TermRooms
+  } = {},
 ) {
   const onSelectTerm = vi.fn()
   const onSelectView = vi.fn()
@@ -155,7 +158,9 @@ function renderRooms(
       if (options.failRooms && path.includes("/rooms")) {
         return Promise.reject(new Error("rooms down"))
       }
-      const roomTerm = byTerm[/terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""]
+      const roomTermId = /terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""
+      const roomTerm =
+        options.termRooms?.termId === roomTermId ? options.termRooms : byTerm[roomTermId]
       const assignmentTerm = byTerm[/terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""]
       return Promise.resolve(
         assignmentTerm
@@ -189,18 +194,24 @@ function renderRooms(
   }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const root = createRootRoute({
-    component: () => (
-      <QueryClientProvider client={client}>
-        <RoomsPage
-          eventId="e1"
-          termId={termId}
-          view={view}
-          terms={terms}
-          onSelectTerm={onSelectTerm}
-          onSelectView={onSelectView}
-        />
-      </QueryClientProvider>
-    ),
+    component: function TestRoomsPage() {
+      const [selectedTerm, selectTerm] = useState(termId)
+      return (
+        <QueryClientProvider client={client}>
+          <RoomsPage
+            eventId="e1"
+            termId={selectedTerm}
+            view={view}
+            terms={terms}
+            onSelectTerm={(next) => {
+              onSelectTerm(next)
+              selectTerm(next)
+            }}
+            onSelectView={onSelectView}
+          />
+        </QueryClientProvider>
+      )
+    },
   })
   const termsRoute = createRoute({
     getParentRoute: () => root,
@@ -241,8 +252,28 @@ describe("accommodation by term", () => {
     expect(screen.getByText("Beds available")).toBeInTheDocument()
     expect(within(table).getByText("Gendered room")).toBeInTheDocument()
     expect(within(table).getByText("Women's")).toBeInTheDocument()
-    expect(within(table).getByText("Extra bed +2")).toBeInTheDocument()
+    expect(within(table).getByText("5000 beds + 2 extra beds")).toBeInTheDocument()
   })
+
+  it.each([
+    { genders: [], exhausted: 0, available: 0, termId: "t1" },
+    { genders: ["FEMALE"], exhausted: 1, available: 0, termId: "t1" },
+    { genders: ["MALE"], exhausted: 0, available: 1, termId: "t1" },
+    { genders: [], exhausted: 0, available: 0, termId: "t2" },
+  ])(
+    "shows badges for configured capacity only ($termId, $genders)",
+    async ({ genders, exhausted, available, termId }) => {
+      const original = byTerm[termId]!
+      const rooms = original.rooms.filter((room) => room.gender && genders.includes(room.gender))
+      renderRooms(termId, "assignment", { termRooms: termRooms(termId, rooms, original.roomMode) })
+
+      await screen.findByRole("heading", {
+        name: original.roomMode === "GENDERED" ? "Total rooms" : "Room capacity",
+      })
+      expect(screen.queryAllByText("Capacity exhausted")).toHaveLength(exhausted)
+      expect(screen.queryAllByText("Beds available")).toHaveLength(available)
+    },
+  )
 
   it("switches between Assignment and Rooms with a switcher above the term (#542, F6)", async () => {
     const { user, onSelectView } = renderRooms("t1")
@@ -269,7 +300,9 @@ describe("accommodation by term", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Individual requests", "By night"])
+    ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
+    await user.click(within(views).getByRole("radio", { name: "Wishes" }))
+    expect(onSelectView).toHaveBeenCalledWith("wishes")
     await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
     await user.click(within(views).getByRole("radio", { name: "By night" }))
@@ -333,26 +366,81 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
 
-  it("opens the wishes from the Rooms view with impossible wishes counted", async () => {
-    const { user } = renderRooms("t1", "overview", { withWish: true })
-    await user.click(await screen.findByRole("button", { name: "Unfulfilled wishes (1)" }))
-    expect(screen.getByRole("button", { name: "All · 1" })).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByText("Cannot be fulfilled")).toBeVisible()
+  it("accepts wishes in a deep link with the chosen term", () => {
+    expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({
+      view: "wishes",
+      termId: "t2",
+    })
+  })
+
+  it("keeps wishes, filters and application links available when the rooms for printing fail", async () => {
+    const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
+    expect(await screen.findByText("Tereza Malá")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Print overview" })).toBeDisabled()
+    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "All: 1" })).toBeChecked()
+    await user.click(screen.getByRole("radio", { name: "Fulfilled: 0" }))
+    expect(screen.queryByText("Tereza Malá")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Cannot be fulfilled: 1" }))
+    expect(screen.getByRole("link", { name: "Open application: Jana Nováková" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1",
+    )
+  })
+
+  it("keeps the term selector focused while loading wishes for another term", async () => {
+    const { user, onSelectTerm } = renderRooms("t1", "wishes", { withWish: true })
+    await screen.findByText("Tereza Malá")
+    const selector = screen.getByRole("combobox", { name: "Term" })
+    selector.focus()
+    await user.keyboard("{Enter}")
+    const option = await screen.findByRole("option", { name: /Week 2/ })
+    option.focus()
+    await user.keyboard("{Enter}")
+
+    expect(onSelectTerm).toHaveBeenCalledWith("t2")
+    expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t2/room-assignments")
+    await waitFor(() => expect(selector).toHaveFocus())
+  })
+
+  it("shows the empty wishes state without the filters or the count", async () => {
+    renderRooms("t2", "wishes")
+    expect(
+      await screen.findByRole("heading", { name: "Participants have no roommate wishes yet." }),
+    ).toBeVisible()
+    expect(screen.getByRole("radio", { name: "Wishes" })).toBeChecked()
+    expect(screen.queryByRole("radiogroup", { name: "Status" })).not.toBeInTheDocument()
   })
 
   it.each(["assignment", "overview"] as const)(
+    "opens the original wishes block in the %s view",
+    async (view) => {
+      const { user } = renderRooms("t1", view, { withWish: true })
+      await user.click(await screen.findByRole("button", { name: "Unfulfilled wishes (1)" }))
+      expect(screen.getByRole("button", { name: "All · 1" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      )
+      expect(screen.getByText("Cannot be fulfilled")).toBeVisible()
+    },
+  )
+
+  it.each(["assignment", "overview", "wishes"] as const)(
     "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
-      const { user } = renderRooms("t1", view)
+      const { user } = renderRooms("t2", view)
       await screen.findByRole("radiogroup", { name: "Accommodation view" })
       const trigger = screen.getByRole("button", {
         name: view === "assignment" ? "More actions" : "Print overview",
       })
       const row = trigger.closest(".lg\\:flex-row")
-      expect(row).toContainElement(screen.getByRole("radiogroup"))
+      expect(row).toContainElement(screen.getByRole("radiogroup", { name: "Accommodation view" }))
       expect(trigger.closest(".print\\:hidden")).not.toBeNull()
       await vi.waitFor(() => expect(document.querySelectorAll("[data-print-area]")).toHaveLength(1))
+      expect(document.querySelector("[data-print-area]")).toHaveTextContent("Shared room")
       await user.click(trigger)
       if (view === "assignment") {
         await user.click(await screen.findByRole("menuitem", { name: "Print overview" }))
@@ -383,73 +471,54 @@ describe("accommodation by term", () => {
     expect(screen.getByRole("radiogroup")).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
   })
 
-  it("shows the extra beds in the title only when a room has some, without a +0", async () => {
+  it("shows the base capacity and extra-bed counts separately from occupancy", async () => {
     renderRooms("t1")
-    const table = await screen.findByRole("table")
-    expect(within(table).getByText(/Extra bed \+2/)).toBeInTheDocument()
-    expect(within(table).queryByText(/Extra bed \+0/)).not.toBeInTheDocument()
-    expect(
-      within(table).getByRole("button", { name: "Edit extra beds (2) – Gendered room" }),
-    ).toBeInTheDocument()
-    expect(
-      within(table).getByRole("button", { name: "Add an extra bed – Men's room" }),
-    ).toBeInTheDocument()
+    const table = within(await screen.findByRole("table"))
+    expect(table.getByRole("columnheader", { name: "Capacity" })).toBeVisible()
+    expect(table.getByRole("columnheader", { name: "Occupancy" })).toBeVisible()
+    expect(table.getByText("5000 beds + 2 extra beds")).toBeVisible()
+    expect(table.getByText("4 beds", { exact: true })).toBeVisible()
+    expect(table.queryByText(/0 extra beds/)).not.toBeInTheDocument()
   })
 
-  it("renders icon-only extra bed actions named for the room and the existing extra bed count", async () => {
-    renderRooms("t1")
+  async function selectRoomAction(
+    user: ReturnType<typeof userEvent.setup>,
+    room: string,
+    action: string,
+  ) {
     const table = await screen.findByRole("table")
-    const edit = within(table).getByRole("button", { name: "Edit extra beds (2) – Gendered room" })
-    const add = within(table).getByRole("button", { name: "Add an extra bed – Men's room" })
-    expect(edit.textContent).toBe("")
-    expect(add.textContent).toBe("")
-    expect(edit.querySelector("svg")).not.toBeNull()
-    expect(add.querySelector("svg")).not.toBeNull()
-  })
-
-  it("explains the extra beds icon in a tooltip on hover and on focus", async () => {
-    const { user } = renderRooms("t1")
-    const table = await screen.findByRole("table")
-    const add = within(table).getByRole("button", { name: "Add an extra bed – Men's room" })
-    await user.hover(add)
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Add an extra bed – Men's room")
-    await user.unhover(add)
-    act(() =>
-      within(table).getByRole("button", { name: "Edit extra beds (2) – Gendered room" }).focus(),
-    )
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Edit extra beds (2) – Gendered room",
-    )
-  })
-
-  it("has no extra bed note in the title while no room has extra beds", async () => {
-    renderRooms("t2")
-    const table = await screen.findByRole("table")
-    expect(within(table).queryByText(/Extra bed \+/)).toBeNull()
-  })
+    const menu = within(table).getByRole("button", { name: `Room actions – ${room}` })
+    await user.click(menu)
+    await user.click(await screen.findByRole("menuitem", { name: action }))
+    return menu
+  }
 
   it("adds extra beds in a dialog that saves and closes", async () => {
     patch.mockResolvedValue(undefined)
     const { user } = renderRooms("t1")
-    const table = await screen.findByRole("table")
-    await user.click(within(table).getByRole("button", { name: "Add an extra bed – Men's room" }))
-    const dialog = await screen.findByRole("dialog")
-    await user.type(within(dialog).getByLabelText("Number of extra beds"), "3")
-    await user.click(within(dialog).getByRole("button", { name: "Save extra beds" }))
+    const trigger = await selectRoomAction(user, "Men's room", "Edit extra beds")
+    const dialog = await screen.findByRole("dialog", { name: "Extra beds in room Men's room" })
+    const field = within(dialog).getByLabelText("Number of extra beds")
+    expect(field).toHaveValue(1)
+    await user.clear(field)
+    await user.type(field, "3")
+    await user.click(within(dialog).getByRole("button", { name: "Save" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/r2/extra-beds", {
       json: { extraBeds: 3 },
     })
     expect(success).toHaveBeenCalledWith("Extra beds saved")
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it("explains an invalid number in the dialog instead of saving it", async () => {
     const { user } = renderRooms("t1")
-    const table = await screen.findByRole("table")
-    await user.click(within(table).getByRole("button", { name: "Add an extra bed – Men's room" }))
+    await selectRoomAction(user, "Men's room", "Edit extra beds")
     const dialog = await screen.findByRole("dialog")
-    await user.type(within(dialog).getByLabelText("Number of extra beds"), "0")
-    await user.click(within(dialog).getByRole("button", { name: "Save extra beds" }))
+    const field = within(dialog).getByLabelText("Number of extra beds")
+    await user.clear(field)
+    await user.type(field, "0")
+    await user.click(within(dialog).getByRole("button", { name: "Save" }))
     expect(await within(dialog).findByText("Enter a whole number, at least 1.")).toBeInTheDocument()
     expect(patch).not.toHaveBeenCalled()
   })
@@ -457,28 +526,14 @@ describe("accommodation by term", () => {
   it("removes the extra beds of a room with a button instead of entering 0", async () => {
     patch.mockResolvedValue(undefined)
     const { user } = renderRooms("t1")
-    const table = await screen.findByRole("table")
-    await user.click(
-      within(table).getByRole("button", { name: "Edit extra beds (2) – Gendered room" }),
-    )
-    const dialog = await screen.findByRole("dialog")
+    await selectRoomAction(user, "Gendered room", "Edit extra beds")
+    const dialog = await screen.findByRole("dialog", { name: "Extra beds in room Gendered room" })
     expect(within(dialog).getByLabelText("Number of extra beds")).toHaveValue(2)
-    expect(within(dialog).getByText("5002")).toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Remove extra beds" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/r1/extra-beds", {
       json: { extraBeds: 0 },
     })
-  })
-
-  it("lists the rooms with their actions below at 360 px", async () => {
-    window.innerWidth = 360
-    renderRooms("t1")
-    await screen.findByRole("table")
-    expect(screen.getAllByText(/Extra bed \+2/).length).toBeGreaterThan(0)
-    expect(
-      screen.getAllByRole("button", { name: "Edit extra beds (2) – Gendered room" }).length,
-    ).toBe(2)
   })
 
   it("shows a shared term with its shared capacity and no gender in the room title", async () => {
@@ -488,20 +543,6 @@ describe("accommodation by term", () => {
     expect(screen.getByText("Room capacity")).toBeInTheDocument()
     expect(within(table).queryByText(/Women's|Men's/)).not.toBeInTheDocument()
     expect(screen.queryByText("Capacity exhausted")).not.toBeInTheDocument()
-  })
-
-  it("labels each room action when hovered or focused", async () => {
-    const { user } = renderRooms("t1")
-    const table = await screen.findByRole("table")
-    const edit = within(table).getByRole("button", { name: "Edit room Gendered room" })
-    const remove = within(table).getByRole("button", { name: "Delete room Gendered room" })
-    await user.hover(edit)
-    expect(await screen.findByRole("tooltip", { name: "Edit room" })).toBeVisible()
-    await user.unhover(edit)
-    edit.focus()
-    await user.tab()
-    expect(remove).toHaveFocus()
-    expect(await screen.findByRole("tooltip", { name: "Delete room" })).toBeVisible()
   })
 
   // F6: the room actions sit in the section toolbar, Přidat pokoj as its one primary, not in the card header.
@@ -524,8 +565,10 @@ describe("accommodation by term", () => {
     const { user } = renderRooms("t1")
     const table = await screen.findByRole("table")
     expect(screen.getByRole("button", { name: "Add room" })).toBeEnabled()
-    expect(within(table).getByRole("button", { name: "Delete room Gendered room" })).toBeEnabled()
-    await user.click(within(table).getByRole("button", { name: "Edit room Gendered room" }))
+    const menu = within(table).getByRole("button", { name: "Room actions – Gendered room" })
+    await user.click(menu)
+    expect(await screen.findByRole("menuitem", { name: "Delete room" })).toBeEnabled()
+    await user.click(screen.getByRole("menuitem", { name: "Edit room" }))
     expect(await screen.findByRole("spinbutton", { name: "Capacity *" })).toHaveValue(5000)
   })
 
@@ -600,11 +643,10 @@ describe("accommodation by term", () => {
     const dialog = await screen.findByRole("dialog")
     await user.click(within(dialog).getByRole("combobox", { name: "Source term" }))
     await user.click(await screen.findByRole("option", { name: /Week 3/ }))
-    await user.click(await within(dialog).findByRole("button", { name: "Show preview" }))
     await user.click(await within(dialog).findByRole("button", { name: "Add 1 room" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
-      json: { sourceTermId: "t3", strategy: "ADD" },
+      json: { sourceTermId: "t3", strategy: "ADD", includeExtraBeds: false },
     })
     expect(success).toHaveBeenCalledWith("1 room copied")
     byTerm.t1 = original

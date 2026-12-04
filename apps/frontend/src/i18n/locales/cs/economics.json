@@ -1,11 +1,13 @@
 {
   "actions": {
+    "close": "Uzavřít položku",
     "collapse": "Sbalit výdaje: {{name}}",
     "delete": "Smazat",
     "edit": "Upravit",
     "expand": "Rozbalit výdaje: {{name}}",
     "menu": "Další akce: {{name}}",
-    "record": "Zapsat výdaj: {{name}}"
+    "record": "Zapsat výdaj: {{name}}",
+    "reopen": "Otevřít položku"
   },
   "add": "Přidat položku",
   "calculation": {
@@ -17,6 +19,14 @@
     "clear": "Vymazat filtr",
     "label": "Kategorie",
     "total": "Celkem ve výběru"
+  },
+  "closed": {
+    "badge": "Uzavřeno",
+    "closed": "Položka uzavřena · Náklady akce {{change}}",
+    "closedSame": "Položka uzavřena · Náklady akce beze změny",
+    "reopened": "Položka otevřena · Náklady akce {{change}}",
+    "reopenedSame": "Položka otevřena · Náklady akce beze změny",
+    "saved": "Ušetřeno: {{amount}}"
   },
   "columns": {
     "calculation": "Výpočet",
@@ -33,8 +43,10 @@
   "delete": {
     "close": "Zavřít",
     "confirm": "Smazat",
+    "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
+    "descriptionWithExpenses": "Smažou se i její výdaje: {{expenseCount}} (celkem {{total}}). Nejde to vrátit.",
     "title": "Smazat položku?"
   },
   "dialog": {
@@ -101,6 +113,20 @@
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
+  "receipt": {
+    "camera": "Vyfotit",
+    "choose": "Vybrat soubor",
+    "gallery": "Vybrat z galerie",
+    "hint": "JPG nebo PNG · Maximální velikost: 5 MB",
+    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "label": "Účtenka",
+    "loadFailed": "Účtenku se nepodařilo načíst.",
+    "remove": "Odebrat",
+    "replace": "Nahradit",
+    "retry": "Zkusit znovu",
+    "title": "Účtenka · {{name}}",
+    "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
+  },
   "result": {
     "collected": "Vybráno",
     "costs": "Náklady akce",

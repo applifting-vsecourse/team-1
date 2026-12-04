@@ -1,13 +1,25 @@
 import { Fragment, useId } from "react"
-import { ChevronDown, Ellipsis, Plus, TriangleAlert } from "lucide-react"
+import {
+  ChevronDown,
+  Ellipsis,
+  Lock,
+  Pencil,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Progress } from "@/components/ui/progress"
@@ -43,6 +55,8 @@ type Actions = ExpenseActions & {
   onRecord: (item: ListedCostItem | null) => void
   onEdit: (item: ListedCostItem) => void
   onDelete: (item: ListedCostItem) => void
+  /** Closes the item, or reopens it (D-212). */
+  onSetClosed: (item: ListedCostItem, isClosed: boolean) => void
 }
 
 type ListProps = {
@@ -133,7 +147,10 @@ export function CostList({
                     {/* Mint while pointed at or while its menu is open, not just for being opened. */}
                     <TableRow className="group h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
-                        {item.name}
+                        <span className="flex flex-wrap items-center gap-2">
+                          {item.name}
+                          {item.closed ? <ClosedBadge /> : null}
+                        </span>
                       </TableCell>
                       <TableCell className="px-2 text-muted-foreground">
                         {calculationText(item, t, currentLanguage())}
@@ -147,22 +164,26 @@ export function CostList({
                       </TableCell>
                       <TableCell className={cn(amountCell, "font-medium")}>
                         {formatCzk(item.forecast)}
+                        <Saved item={item} />
                       </TableCell>
                       <TableCell className="pr-4 pl-2">
                         <div className="flex justify-end">
-                          <Button
-                            data-cost-record={item.id}
-                            variant="ghost"
-                            size="icon"
-                            className={rowButton}
-                            aria-label={t("actions.record", { name: item.name })}
-                            title={t("actions.record", { name: item.name })}
-                            onClick={() => {
-                              actions.onRecord(item)
-                            }}
-                          >
-                            <Plus aria-hidden />
-                          </Button>
+                          {/* A closed item takes no new expense until it is reopened. */}
+                          {item.closed ? null : (
+                            <Button
+                              data-cost-record={item.id}
+                              variant="ghost"
+                              size="icon"
+                              className={rowButton}
+                              aria-label={t("actions.record", { name: item.name })}
+                              title={t("actions.record", { name: item.name })}
+                              onClick={() => {
+                                actions.onRecord(item)
+                              }}
+                            >
+                              <Plus aria-hidden />
+                            </Button>
+                          )}
                           <ItemMenu
                             item={item}
                             actions={actions}
@@ -423,35 +444,68 @@ function ItemMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {hasRecord ? (
+        {/* The frames name the item above its actions; the closed one's desktop menu has no header. */}
+        {item.closed && !hasRecord ? null : (
+          <DropdownMenuLabel className="px-3 py-1.5 text-xs/4.5 font-medium text-muted-foreground">
+            {item.name}
+          </DropdownMenuLabel>
+        )}
+        {item.closed ? (
           <DropdownMenuItem
-            data-cost-record={item.id}
-            className="px-3 py-2"
+            className="gap-3 px-3 py-2"
             onSelect={() => {
-              actions.onRecord(item)
+              actions.onSetClosed(item, false)
             }}
           >
-            {t("expense.record")}
+            <Undo2 aria-hidden />
+            {t("actions.reopen")}
           </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem
-          className="px-3 py-2"
-          onSelect={() => {
-            actions.onEdit(item)
-          }}
-        >
-          {t("actions.edit")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          variant="destructive"
-          // The frames' „danger“ red, as the other delete controls.
-          className="px-3 py-2 data-[variant=destructive]:text-field-error data-[variant=destructive]:focus:text-field-error"
-          onSelect={() => {
-            actions.onDelete(item)
-          }}
-        >
-          {t("actions.delete")}
-        </DropdownMenuItem>
+        ) : (
+          <>
+            {hasRecord ? (
+              <DropdownMenuItem
+                data-cost-record={item.id}
+                className="gap-3 px-3 py-2"
+                onSelect={() => {
+                  actions.onRecord(item)
+                }}
+              >
+                <Plus aria-hidden />
+                {t("expense.record")}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem
+              className="gap-3 px-3 py-2"
+              onSelect={() => {
+                actions.onEdit(item)
+              }}
+            >
+              <Pencil aria-hidden />
+              {t("actions.edit")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="gap-3 px-3 py-2"
+              onSelect={() => {
+                actions.onSetClosed(item, true)
+              }}
+            >
+              <Lock aria-hidden />
+              {t("actions.close")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              // The frames' „danger“ red, as the other delete controls.
+              className="gap-3 px-3 py-2 data-[variant=destructive]:text-field-error data-[variant=destructive]:focus:text-field-error"
+              onSelect={() => {
+                actions.onDelete(item)
+              }}
+            >
+              <Trash2 aria-hidden />
+              {t("actions.delete")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -463,7 +517,17 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
   const id = useId()
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
   const warningId = `${id}-warning`
-  const description = `${id}-amounts${item.paid > item.plan ? ` ${warningId}` : ""}`
+  const savedId = `${id}-saved`
+  const closedId = `${id}-closed`
+  // The phone reads the state of a closed item and its saving with the amounts, as the toggle's description.
+  const description = [
+    item.closed ? closedId : null,
+    `${id}-amounts`,
+    item.paid > item.plan ? warningId : null,
+    item.closed && item.saved > 0 ? savedId : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
 
   return (
     <li className="border-b border-border">
@@ -506,6 +570,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
                 )}
               />
             </span>
+            {item.closed ? <ClosedBadge id={closedId} /> : null}
             <span className="flex w-full flex-col gap-1">
               <span
                 id={`${id}-amounts`}
@@ -518,6 +583,10 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
               <CostConsumption
                 item={item}
                 warningId={warningId}
+              />
+              <Saved
+                item={item}
+                id={savedId}
               />
             </span>
           </div>
@@ -539,5 +608,32 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
         </CollapsibleContent>
       </Collapsible>
     </li>
+  )
+}
+
+/** The pill next to the name of a closed item. */
+function ClosedBadge({ id }: { id?: string }) {
+  const { t } = useTranslation("economics")
+  return (
+    <Badge
+      id={id}
+      className="bg-wash"
+    >
+      {t("closed.badge")}
+    </Badge>
+  )
+}
+
+/** „Ušetřeno: X“ under the amount that counts into the result, when a closed item came under its plan. */
+function Saved({ item, id }: { item: ListedCostItem; id?: string }) {
+  const { t } = useTranslation("economics")
+  if (!item.closed || item.saved <= 0) return null
+  return (
+    <span
+      id={id}
+      className="block text-xs/4.5 font-medium text-muted-foreground"
+    >
+      {t("closed.saved", { amount: formatCzk(item.saved) })}
+    </span>
   )
 }
