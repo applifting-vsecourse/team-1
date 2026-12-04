@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
+import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
 import { UploadField } from "@/components/molecules/UploadField"
 import {
   Accordion,
@@ -72,6 +71,7 @@ const isAcceptedType = (file: File): boolean =>
  */
 // Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
+// Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
@@ -86,6 +86,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   // The catalog lists a published event only while its registration works (#803).
   const isListed = event.publishedInCatalog && event.applicationsOpen
 
+  const publicationReason = event.publishedInCatalog
+    ? "publicPage.catalogAwaitingRegistration"
+    : event.applicationsOpen
+      ? "publicPage.catalogDirectApplication"
+      : "publicPage.catalogUnpublished"
+  // Started terms outrank every other reason (D-284).
+  const catalogReason = event.allTermsStarted ? "publicPage.allTermsStarted" : publicationReason
+
   // Errors show after the first try to save and then follow the fields as they are fixed.
   const errors = hasSubmitted ? validatePublicPage(values) : {}
 
@@ -98,18 +106,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const save = useMutation({
     mutationFn: () => savePublicPage(event.id, values),
     onSuccess: async (saved) => {
-      const publishedMessage = saved.applicationsOpen
-        ? "publicPage.savedPublished"
-        : "publicPage.savedAwaitingRegistration"
-      const unpublishedMessage = event.applicationsOpen
-        ? "publicPage.savedDirectLink"
-        : "publicPage.savedUnpublished"
-      const message = saved.publishedInCatalog ? publishedMessage : unpublishedMessage
-      notify.success(
-        t("publicPage.saved"),
-        // Started terms outrank every other reason the event is not in the catalog (D-284).
-        t(saved.allTermsStarted ? "publicPage.allTermsStarted" : message),
-      )
+      // Started terms outrank every other reason the event is not in the catalog (D-284).
+      if (saved.allTermsStarted) {
+        notify.success(t("publicPage.saved"), t("publicPage.allTermsStarted"))
+      } else if (saved.publishedInCatalog && saved.applicationsOpen) {
+        notify.success(t("publicPage.saved"), t("publicPage.savedPublished"))
+      } else {
+        notify.success(t("publicPage.saved"))
+      }
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -171,32 +175,33 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         <AccordionTrigger
           aria-label={t("publicPage.title")}
           aria-describedby={
-            event.allTermsStarted ? "public-page-summary public-page-closed" : "public-page-summary"
+            isListed ? "public-page-summary" : "public-page-summary public-page-catalog-reason"
           }
-          className="items-center rounded-md py-4 hover:no-underline sm:py-6 [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 rounded-md hover:no-underline [&>svg]:col-start-2 [&>svg]:row-start-1 [&>svg]:size-5 [&>svg]:translate-y-0"
         >
-          <SettingsCardHeader
-            icon={Globe}
-            as="span"
-            title={t("publicPage.title")}
-            description={t("publicPage.sectionDescription")}
-            descriptionId="public-page-summary"
-            note={
-              event.allTermsStarted ? (
-                <p
-                  id="public-page-closed"
-                  className="text-sm font-medium text-foreground"
-                >
-                  {t("publicPage.allTermsStarted")}
-                </p>
-              ) : null
-            }
-            aside={
-              <Badge variant={isListed ? "success" : "secondary"}>
-                {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
-              </Badge>
-            }
-          />
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="font-semibold">{t("publicPage.title")}</span>
+            <Badge
+              variant={isListed ? "success" : "default"}
+              className={isListed ? undefined : "bg-wash"}
+            >
+              {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
+            </Badge>
+          </span>
+          <span
+            id="public-page-summary"
+            className="col-span-2 font-normal text-muted-foreground"
+          >
+            {t("publicPage.sectionDescription")}
+          </span>
+          {!isListed && (
+            <span
+              id="public-page-catalog-reason"
+              className="col-span-2 text-foreground"
+            >
+              {t(catalogReason)}
+            </span>
+          )}
         </AccordionTrigger>
         {/* The padding keeps the focus ring of the fields from being cut off by the collapsing box. */}
         <AccordionContent className="px-1 pt-1 pb-4 sm:pb-6">

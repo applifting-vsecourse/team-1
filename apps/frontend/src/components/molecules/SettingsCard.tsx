@@ -19,7 +19,6 @@ export function SettingsCardHeader({
   tone = "default",
   as: Title = "h3",
   aside,
-  note,
 }: {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>
   title: string
@@ -28,8 +27,6 @@ export function SettingsCardHeader({
   tone?: Tone
   as?: "h3" | "span"
   aside?: ReactNode
-  /** A state of the setting the user has to know, in ink under the description. */
-  note?: ReactNode
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -66,7 +63,6 @@ export function SettingsCardHeader({
             {description}
           </p>
         ) : null}
-        {note}
       </div>
     </div>
   )
