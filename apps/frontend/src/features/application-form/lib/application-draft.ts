@@ -1,9 +1,8 @@
 import { z } from "zod"
 
-import {
-  GENDERS,
-  type ApplicationFormDraft,
-} from "@/features/application-form/lib/application-form-schema"
+import { GENDERS } from "@/lib/participant-schema"
+
+import type { ApplicationFormDraft } from "@/features/application-form/lib/application-form-schema"
 
 // The unsent application survives a page reload. It lives in sessionStorage — gone when the tab
 // closes, which matters on shared computers — under a key per application link, so two events

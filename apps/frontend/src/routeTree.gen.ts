@@ -11,10 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailChangeRouteImport } from './routes/email-change'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as EventsPublicTokenRouteImport } from './routes/events/$publicToken'
 import { Route as OrganizerAppRouteImport } from './routes/organizer/_app'
+import { Route as OrganizerForgotPasswordRouteImport } from './routes/organizer/forgot-password'
 import { Route as OrganizerLoginRouteImport } from './routes/organizer/login'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer/onboarding'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer/register'
@@ -74,6 +76,11 @@ const EmailChangeRoute = EmailChangeRouteImport.update({
   path: '/email-change',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
   id: '/apply/$token',
   path: '/apply/$token',
@@ -92,6 +99,11 @@ const EventsPublicTokenRoute = EventsPublicTokenRouteImport.update({
 const OrganizerAppRoute = OrganizerAppRouteImport.update({
   id: '/organizer/_app',
   path: '/organizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerForgotPasswordRoute = OrganizerForgotPasswordRouteImport.update({
+  id: '/organizer/forgot-password',
+  path: '/organizer/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerLoginRoute = OrganizerLoginRouteImport.update({
@@ -375,9 +387,11 @@ const OrganizerAppEventsEventIdTransportTransportIdParticipantsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer': typeof OrganizerAppRouteWithChildren
+  '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/login': typeof OrganizerLoginRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
@@ -431,8 +445,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
+  '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/login': typeof OrganizerLoginRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
@@ -485,9 +501,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/_app': typeof OrganizerAppRouteWithChildren
+  '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/login': typeof OrganizerLoginRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
@@ -543,9 +561,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/email-change'
+    | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer'
+    | '/organizer/forgot-password'
     | '/organizer/login'
     | '/organizer/onboarding'
     | '/organizer/register'
@@ -599,8 +619,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/email-change'
+    | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
+    | '/organizer/forgot-password'
     | '/organizer/login'
     | '/organizer/onboarding'
     | '/organizer/register'
@@ -652,9 +674,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/email-change'
+    | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer/_app'
+    | '/organizer/forgot-password'
     | '/organizer/login'
     | '/organizer/onboarding'
     | '/organizer/register'
@@ -709,9 +733,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EmailChangeRoute: typeof EmailChangeRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApplyTokenRoute: typeof ApplyTokenRoute
   EventsPublicTokenRoute: typeof EventsPublicTokenRoute
   OrganizerAppRoute: typeof OrganizerAppRouteWithChildren
+  OrganizerForgotPasswordRoute: typeof OrganizerForgotPasswordRoute
   OrganizerLoginRoute: typeof OrganizerLoginRoute
   OrganizerOnboardingRoute: typeof OrganizerOnboardingRoute
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
@@ -740,6 +766,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmailChangeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apply/$token': {
       id: '/apply/$token'
       path: '/apply/$token'
@@ -766,6 +799,13 @@ declare module '@tanstack/react-router' {
       path: '/organizer'
       fullPath: '/organizer'
       preLoaderRoute: typeof OrganizerAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/forgot-password': {
+      id: '/organizer/forgot-password'
+      path: '/organizer/forgot-password'
+      fullPath: '/organizer/forgot-password'
+      preLoaderRoute: typeof OrganizerForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/login': {
@@ -1246,9 +1286,11 @@ const ParticipantAppRouteWithChildren = ParticipantAppRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmailChangeRoute: EmailChangeRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApplyTokenRoute: ApplyTokenRoute,
   EventsPublicTokenRoute: EventsPublicTokenRoute,
   OrganizerAppRoute: OrganizerAppRouteWithChildren,
+  OrganizerForgotPasswordRoute: OrganizerForgotPasswordRoute,
   OrganizerLoginRoute: OrganizerLoginRoute,
   OrganizerOnboardingRoute: OrganizerOnboardingRoute,
   OrganizerRegisterRoute: OrganizerRegisterRoute,

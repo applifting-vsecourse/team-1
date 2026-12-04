@@ -2,15 +2,15 @@ import type { CostOverview } from "@/features/economics/api/costs"
 
 type Costs = Pick<CostOverview, "categories" | "total">
 
+// A closed item counts what was paid whatever the count (D-212), so it is not recalculated.
 const perParticipant = ({ categories }: Costs) =>
   categories
     .flatMap((category) => category.items)
-    .filter((item) => item.calculation === "PER_PARTICIPANT")
+    .filter((item) => item.calculation === "PER_PARTICIPANT" && !item.closed)
 
 /**
  * „Náklady akce“ with `count` participants: only „price × participants“ items change, each still
  * counted by the higher of its plan and what is paid (D-211).
- * A closed item (D-212, US-821) must keep its `forecast` here once items can be closed.
  */
 export const costsAt = (costs: Costs, count: number): number =>
   perParticipant(costs).reduce(
