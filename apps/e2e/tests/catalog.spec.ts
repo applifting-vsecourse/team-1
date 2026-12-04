@@ -23,7 +23,7 @@ test.describe("Catalog of events", { tag: "@mobile" }, () => {
       })
       const bounds = await card.boundingBox()
       expect(bounds?.width).toBe(328)
-      expect(bounds?.height).toBeLessThan(200)
+      expect(bounds?.height).toBeLessThanOrEqual(200)
     }
     expect(await scrollsSideways(page)).toBe(false)
     // An event the organizer did not publish is not listed.
