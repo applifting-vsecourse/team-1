@@ -1,16 +1,12 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeRoomBeds, countByGender } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
 import { nightlyOccupancy, NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
-import {
-  RoomCopyStrategy,
-  RoomGenderAssignment,
-  RoomInput,
-  RoomMode,
-  TermRooms,
-} from "@/modules/events/domain/rooms"
+import { RoomCopyPlan, RoomCopyTerm } from "@/modules/events/domain/room-copy"
+import { RoomGenderAssignment, RoomInput, RoomMode, TermRooms } from "@/modules/events/domain/rooms"
 import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -240,58 +236,41 @@ export class RoomsRepository {
     })
   }
 
-  /**
-   * One-off copy from another term of the same event, with extra beds on request.
-   * Terms with different room modes cannot be copied: a gendered room needs a gender.
-   * REPLACE is a deliberate exception to D-171 (PM decision in #935): it deletes the target's rooms
-   * with their assignments and takes back the publication of the room assignment.
-   */
-  async copy(
-    scope: TermScope,
-    sourceTermId: string,
-    strategy: RoomCopyStrategy,
-    includeExtraBeds: boolean,
-  ): Promise<void> {
-    const { eventId, termId, organizationId } = scope
-    await this.write(scope, async (tx, mode) => {
-      const source = await tx.term.findFirst({
-        where: { id: sourceTermId, eventId, organizationId },
-        include: { rooms: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
-      })
-      if (!source) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      if (source.id === termId || source.roomMode !== mode || !source.rooms.length) {
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      }
-      if (strategy === "REPLACE") {
-        await tx.room.deleteMany({ where: { termId, organizationId } })
-        await tx.term.update({ where: { id: termId }, data: { roomsPublishedAt: null } })
-      } else {
-        const taken = new Set(
-          (await tx.room.findMany({ where: { termId, organizationId } })).map((room) =>
-            room.name.toLowerCase(),
-          ),
-        )
-        const colliding = source.rooms.filter((room) => taken.has(room.name.toLowerCase()))
-        if (colliding.length) {
-          throw new AppException(
-            HttpStatus.CONFLICT,
-            "ROOM_COPY_NAMES_TAKEN",
-            "Rooms with these names already exist in the term",
-            { names: colliding.map((room) => room.name).join(", ") },
-          )
-        }
-      }
-      await tx.room.createMany({
-        data: source.rooms.map(({ name, capacity, extraBeds, gender, individual }) => ({
-          name,
-          capacity,
-          extraBeds: includeExtraBeds ? extraBeds : 0,
-          gender,
-          individual,
-          termId,
-          organizationId,
-        })),
-      })
+  async findCopyTerm(
+    { eventId, termId, organizationId }: TermScope,
+    transaction: Transaction,
+  ): Promise<RoomCopyTerm | null> {
+    return prismaTransaction(transaction).term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      select: {
+        id: true,
+        roomMode: true,
+        rooms: {
+          where: { organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { name: true, capacity: true, extraBeds: true, gender: true, individual: true },
+        },
+      },
     })
+  }
+
+  async saveCopy(
+    { eventId, termId, organizationId }: TermScope,
+    plan: RoomCopyPlan,
+    transaction: Transaction,
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    if (plan.replaceExisting) {
+      // REPLACE deletes the assignments with the rooms and takes back their publication (#935).
+      await tx.room.deleteMany({ where: { termId, organizationId } })
+      await tx.term.update({
+        where: { id: termId, eventId, organizationId },
+        data: { roomsPublishedAt: null },
+      })
+    }
+    await tx.room.createMany({
+      data: plan.rooms.map((room) => ({ ...room, termId, organizationId })),
+    })
+    await pruneAcknowledgements(tx, { termId, organizationId })
   }
 }

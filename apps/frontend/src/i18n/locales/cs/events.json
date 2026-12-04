@@ -547,7 +547,7 @@
       "noSourceHelp": "Žádný jiný termín této akce nemá připravené pokoje. Přidejte pokoje ručně nebo je nejprve nastavte v jiném termínu.",
       "noSourceTitle": "Není odkud kopírovat",
       "open": "Zkopírovat pokoje z termínu…",
-      "replaceBody": "Odstraní se stávající pokoje ({{count}}) včetně přistýlek, rozdělení účastníků do pokojů a potvrzených varování. Po kopii · {{summary}}.",
+      "replaceBody": "Odstraní se stávající pokoje včetně přistýlek, rozdělení účastníků do pokojů a potvrzených varování. Po kopii · {{summary}}.",
       "replaceConfirm": "Nahradit pokoje",
       "replaceHeading": "Nahradit stávající pokoje?",
       "replaceUnpublishWarning": "Zveřejnění rozdělení do pokojů se zruší. Účastníci ho znovu uvidí, až ho zveřejníte.",

@@ -160,7 +160,7 @@ describe("copying rooms into a term", () => {
     await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
     expect(screen.getByText("Replace the existing rooms?")).toBeInTheDocument()
     expect(
-      screen.getByText(/The existing rooms \(1\) will be removed, including their extra beds/),
+      screen.getByText(/The existing rooms will be removed, including their extra beds/),
     ).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Replace rooms" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
@@ -211,7 +211,12 @@ describe("copying rooms into a term", () => {
       { id: "b", name: "B", capacity: 6, extraBeds: 0, beds: 6, gender: "MALE" as const },
     ]
     const ownRoomWithExtras = {
-      id: "o", name: "Own", capacity: 3, extraBeds: 2, beds: 5, gender: "MALE" as const,
+      id: "o",
+      name: "Own",
+      capacity: 3,
+      extraBeds: 2,
+      beds: 5,
+      gender: "MALE" as const,
     }
 
     it("omits extra beds by default and includes them on request in an empty term", async () => {

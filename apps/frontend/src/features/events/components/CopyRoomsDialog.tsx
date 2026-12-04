@@ -255,10 +255,7 @@ export function CopyRoomsDialog({
                   <AlertDescription className="text-base text-foreground">
                     <div>
                       {isReplacing
-                        ? t("rooms.copy.replaceBody", {
-                            count: target.rooms.length,
-                            summary: resultSummary,
-                          })
+                        ? t("rooms.copy.replaceBody", { summary: resultSummary })
                         : t("rooms.copy.addBody", { summary: resultSummary })}
                     </div>
                     {/* PM decision in #935: a replace takes back the publication of the room assignment. */}

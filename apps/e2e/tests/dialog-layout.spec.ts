@@ -284,7 +284,9 @@ for (const [index, width] of [360, 1280].entries()) {
       await expect(removeExtraBeds).toBeHidden()
     } else {
       await expect(removeExtraBeds).toBeVisible()
-      await expect(copiedExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" })).toHaveValue("2")
+      await expect(
+        copiedExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" }),
+      ).toHaveValue("2")
     }
   })
 
