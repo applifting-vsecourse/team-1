@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
@@ -120,6 +120,7 @@ function setup(
         <Outlet />
         <ApplicationsPage
           eventId="e1"
+          eventName="Summer camp"
           isAutomatic={isAutomatic}
           filters={filters}
           onFiltersChange={(next, options) => {
@@ -155,6 +156,47 @@ function setup(
 }
 beforeEach(() => vi.clearAllMocks())
 describe("ApplicationsPage", () => {
+  it("prints the selected term across all pages without carrying screen filters or private fields", async () => {
+    const user = userEvent.setup()
+    const rows = Array.from({ length: 22 }, (_, index) => ({
+      ...application,
+      id: `print-${index}`,
+      firstName: `Participant ${index + 1}`,
+      individualAccommodation: true,
+      terms: [{ ...application.terms[0], status: index === 0 ? "ARCHIVED" : "CONFIRMED" }],
+    }))
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup(rows, false, undefined, null, { term: "t1", q: "Participant", page: 2 })
+
+    const button = await screen.findByRole("button", { name: "Print" })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(document.querySelector("[data-print-area]")).toBeNull()
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    const [exportItem, printItem] = screen.getAllByRole("menuitem")
+    expect(exportItem).toHaveAccessibleName("Export")
+    expect(printItem).toHaveAccessibleName("Print")
+    await user.click(printItem!)
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+
+    const area = document.querySelector<HTMLElement>("[data-print-area]")!
+    expect(area).toHaveTextContent("Term participant list")
+    expect(area).toHaveTextContent("Participants: 22")
+    expect(area).toHaveTextContent("Participant 1 Test")
+    expect(area).toHaveTextContent("Participant 22 Test")
+    expect(area).toHaveTextContent(formatDate(application.birthDate))
+    expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(22)
+    expect(area).not.toHaveTextContent(/jana@example.com|individual/i)
+    expect(get).toHaveBeenCalledWith(
+      "organizer/events/e1/applications",
+      expect.objectContaining({
+        searchParams: new URLSearchParams("termId=t1&status=PARTICIPATING"),
+      }),
+    )
+    fireEvent(window, new Event("afterprint"))
+    expect(document.querySelector("[data-print-area]")).toBeNull()
+    print.mockRestore()
+  })
+
   describe("automatic capacity for a selected term (US-27)", () => {
     const figures = (capacity: number, confirmed: number) => ({
       capacity,
@@ -807,14 +849,21 @@ it("exports every filtered application across pages with the allowed fields", as
     ...application,
     id: `a${index}`,
     firstName: `Applicant ${index}`,
+    terms: application.terms.map((term) =>
+      term.id === "t2" ? { ...term, status: "CANCELLED" } : term,
+    ),
     individualAccommodation: true,
     healthNotes: "private health note",
     allergies: "private allergy",
   }))
-  setup(apps, false, undefined, null, { term: "t1", status: "CONFIRMED", page: 2 })
+  setup(apps, false, undefined, null, { term: "t2", status: "CANCELLED", page: 2 })
   await userEvent.click(await screen.findByRole("button", { name: "Export" }))
 
   await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Applications.xlsx"))
+  expect(get).toHaveBeenCalledWith(
+    "organizer/events/e1/applications",
+    expect.objectContaining({ searchParams: new URLSearchParams("termId=t2&status=CANCELLED") }),
+  )
   const data = writeXlsxFile.mock.calls[0]?.[0]?.[0]?.data
   expect(data).toHaveLength(43)
   expect(data?.[0]).toEqual(
@@ -836,7 +885,7 @@ it("exports every filtered application across pages with the allowed fields", as
     "Applicant 0 Test",
     expect.any(String),
     expect.objectContaining({ wrap: true }),
-    expect.objectContaining({ value: "Confirmed" }),
+    { value: "Confirmed\nCancelled", wrap: true },
     "Partly paid",
     1000,
     600,
@@ -845,7 +894,7 @@ it("exports every filtered application across pages with the allowed fields", as
     "jana@example.com",
     "+420 123 456 789",
   ])
-  expect(data?.[1]?.[2]).toHaveProperty("value", expect.stringContaining("First"))
+  expect(data?.[1]?.[2]).toHaveProperty("value", expect.stringMatching(/^First[^\n]*\nSecond/))
   expect(data?.at(-1)?.[0]).toBe("Applicant 41 Test")
-  expect(JSON.stringify(data)).not.toMatch(/Second|private|individualAccommodation/)
+  expect(JSON.stringify(data)).not.toMatch(/private|individualAccommodation/)
 })

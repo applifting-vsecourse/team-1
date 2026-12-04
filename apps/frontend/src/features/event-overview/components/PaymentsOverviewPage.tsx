@@ -121,7 +121,7 @@ export function PaymentsOverviewPage({
           entry.variableSymbol,
           termLine({ ...entry, name: entry.termName }),
           entry.overdue ? `${statusText} · ${t("paymentsOverview.statuses.OVERDUE")}` : statusText,
-          entry.amountOwedCzk,
+          entry.payableCzk,
           formatDate(entry.paymentDueAt),
           entry.reminderCount,
           entry.lastReminderAt ? formatDate(entry.lastReminderAt) : null,

@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A PR that touches only docs/ skips the check jobs and `e2e` entirely.
+  # A PR that touches only docs/ skips the check jobs and `e2e`; only the
+  # root format check (`docs-format`) runs for it.
   # `verify` and `e2e` are required checks on main, so they can't be left out with
   # `paths-ignore` (the PR would wait for them forever); a skipped job counts
   # as passed. Pushes to main always run everything.
@@ -147,8 +148,22 @@ jobs:
       - name: Test frontend (shard ${{ matrix.shard }}/2)
         run: pnpm frontend test:ci --shard=${{ matrix.shard }}/2
 
+  # `main` runs the root format check in `static` on every push, so a docs-only
+  # PR runs it too: otherwise its Markdown turns `main` red after the merge.
+  docs-format:
+    needs: changes
+    if: needs.changes.outputs.code != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Format check (root)
+        run: pnpm format:root:check
+
   verify:
-    needs: [changes, static, backend-int, frontend-test]
+    needs: [changes, static, backend-int, frontend-test, docs-format]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -62,6 +62,10 @@ export class ProgramBlockRequestDto {
   }
 }
 
+export class CreatedProgramBlockDto {
+  @ApiProperty() id!: string
+}
+
 export class ProgramBlockDto {
   @ApiProperty() id!: string
   @ApiProperty({ example: "2027-07-13" }) date!: string

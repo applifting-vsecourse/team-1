@@ -33,6 +33,12 @@
     }
   },
   "characterCounter": "{{count}} / {{max}}",
+  "checklist": {
+    "failed": "Tiskovou sestavu se nepodařilo připravit",
+    "name": "Jméno",
+    "participants": "Účastníci: {{count}}",
+    "printed": "Vytištěno {{date}}"
+  },
   "clipboard": {
     "copied": "Zkopírováno do schránky",
     "copyAccount": "Zkopírovat číslo účtu",

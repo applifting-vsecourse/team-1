@@ -33,6 +33,12 @@
     }
   },
   "characterCounter": "{{count}} / {{max}}",
+  "checklist": {
+    "failed": "Could not prepare the checklist for printing",
+    "name": "Name",
+    "participants": "Participants: {{count}}",
+    "printed": "Printed on {{date}}"
+  },
   "clipboard": {
     "copied": "Copied to the clipboard",
     "copyAccount": "Copy account number",

@@ -2,6 +2,8 @@ import { Locale } from "@/core/email/locale"
 
 export type EmailContent = { subject: string; html: string }
 
+export const EMAIL_JOB_OUTDATED = "Outdated: a newer change overtook the message"
+
 export type NewEmailJob = {
   organizationId: string
   eventId: string
