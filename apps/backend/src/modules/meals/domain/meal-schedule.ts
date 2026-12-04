@@ -52,3 +52,22 @@ export function isValidMealInterval(
   if ((!first && firstMealId !== null) || (!last && lastMealId !== null)) return false
   return !isSameDay || !first || !last || first.time <= last.time
 }
+
+export function planMealChange(
+  meals: ScheduledMeal[],
+  change: MealChange,
+  newId: () => string,
+): { kind: "ok"; meals: ScheduledMeal[] } | { kind: "missing" } | { kind: "invalid" } {
+  const existing = meals.find(({ id }) => id === change.id)
+  if (change.id && !existing) return { kind: "missing" }
+  if (change.kind === "delete") {
+    return { kind: "ok", meals: meals.filter(({ id }) => id !== change.id) }
+  }
+  const name = change.name === null ? existing?.name : change.name.trim()
+  if (name === undefined || name === "") return { kind: "invalid" }
+  const meal = { id: existing?.id ?? newId(), name, time: change.time }
+  const next = existing
+    ? meals.map((entry) => (entry.id === meal.id ? meal : entry))
+    : [...meals, meal]
+  return { kind: "ok", meals: next }
+}

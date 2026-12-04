@@ -1,4 +1,13 @@
-import { MealChange, MealSchedule, TermMealBounds } from "@/modules/meals/domain/meal-schedule"
+import { randomUUID } from "node:crypto"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import {
+  defaultTermMeal,
+  isValidMealInterval,
+  MealChange,
+  MealSchedule,
+  planMealChange,
+  TermMealBounds,
+} from "@/modules/meals/domain/meal-schedule"
 import {
   decideOptions,
   decideSelection,
@@ -26,6 +35,7 @@ export class MealsService {
   constructor(
     private readonly meals: MealsRepository,
     private readonly organizationAccess: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async listOptions(user: Identity, eventId: string): Promise<MealOption[]> {
@@ -49,12 +59,29 @@ export class MealsService {
 
   async mealSchedule(user: Identity, eventId: string): Promise<MealSchedule> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.mealSchedule(organizationId, eventId)
+    const schedule = await this.meals.mealSchedule(organizationId, eventId)
+    if (!schedule) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return { ...schedule, defaultMealId: defaultTermMeal(schedule.meals)?.id ?? null }
   }
 
   async changeScheduledMeal(user: Identity, eventId: string, change: MealChange): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    await this.meals.changeScheduledMeal(organizationId, eventId, change)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.meals.scheduledMeals(tx, organizationId, eventId)
+      if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const plan = planMealChange(current, change, randomUUID)
+      if (plan.kind === "missing") throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (plan.kind === "invalid")
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      if (change.kind === "delete") {
+        await this.meals.clearTermMealReferences(tx, organizationId, eventId, change.id)
+      }
+      const bounds = await this.meals.singleDayMealBounds(tx, organizationId, eventId)
+      if (bounds.some((entry) => !isValidMealInterval(plan.meals, entry, true))) {
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+      await this.meals.writeSchedule(tx, organizationId, eventId, plan.meals)
+    })
   }
 
   async saveTermMealBounds(
@@ -62,15 +89,24 @@ export class MealsService {
     eventId: string,
     termId: string,
     bounds: TermMealBounds,
-  ) {
+  ): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    await this.meals.saveTermMealBounds(organizationId, eventId, termId, bounds)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const meals = await this.meals.scheduledMeals(tx, organizationId, eventId)
+      const term = await this.meals.termMealDates(tx, organizationId, eventId, termId)
+      if (!meals || !term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (!isValidMealInterval(meals, bounds, +term.startsOn === +term.endsOn)) {
+        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      }
+      await this.meals.saveTermMealBounds(tx, organizationId, eventId, termId, bounds)
+    })
   }
 
   async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const { terms, options, meals } = await this.meals.kitchenData(organizationId, eventId)
-    return kitchenSummary(terms, options, meals)
+    const data = await this.meals.kitchenData(organizationId, eventId)
+    if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return kitchenSummary(data.terms, data.options, data.meals)
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {

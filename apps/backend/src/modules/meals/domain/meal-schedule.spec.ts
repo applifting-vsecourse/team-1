@@ -1,4 +1,4 @@
-import { defaultTermMeal, isValidMealInterval } from "./meal-schedule"
+import { defaultTermMeal, isValidMealInterval, planMealChange } from "./meal-schedule"
 
 const breakfast = { id: "breakfast", name: null, time: "08:00" }
 const lunch = { id: "lunch", name: null, time: "12:00" }
@@ -14,6 +14,19 @@ describe("meal schedule", () => {
   it("uses the nearest to noon without lunch, picking the earlier meal if tied", () => {
     const snack = { id: "snack", name: "Snack", time: "16:00" }
     expect(defaultTermMeal([dinner, snack, breakfast])).toEqual(breakfast)
+  })
+
+  it("keeps the existing id and localized label when moving a built-in meal", () => {
+    expect(
+      planMealChange(
+        [breakfast],
+        { kind: "save", id: breakfast.id, name: null, time: "07:30" },
+        () => "unused",
+      ),
+    ).toEqual({
+      kind: "ok",
+      meals: [{ ...breakfast, time: "07:30" }],
+    })
   })
 
   it("refuses reversed meal times within a single-day term", () => {

@@ -16,6 +16,7 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  Length,
   Matches,
   MaxLength,
   ValidateIf,
@@ -167,6 +168,7 @@ export class SaveScheduledMealDto {
   name!: string | null
 
   @ApiProperty({ example: "12:00" })
+  @Length(5, 5)
   @Matches(MEAL_TIME_PATTERN)
   time!: string
 }

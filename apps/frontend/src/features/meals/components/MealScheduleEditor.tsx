@@ -86,14 +86,15 @@ export function MealScheduleEditor({ eventId }: { eventId: string }) {
   const query = useQuery(mealScheduleQueryOptions(eventId))
   const remove = useScheduleMutation(eventId, () => notify.success(t("schedule.deleted")))
   if (query.isPending) return <LoadingState />
-  if (query.error)
-    {return (
+  if (query.error) {
+    return (
       <ErrorState
         title={t("schedule.view")}
         error={query.error}
         onRetry={() => void query.refetch()}
       />
-    )}
+    )
+  }
 
   const schedule = query.data
   return (
@@ -407,10 +408,11 @@ function TermMealDialog({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (!mutation.isPending)
-              {mutation.mutate(() =>
+            if (!mutation.isPending) {
+              mutation.mutate(() =>
                 saveTermMealBounds(eventId, term.termId, { firstMealId, lastMealId }),
-              )}
+              )
+            }
           }}
         >
           <DialogDescription className="order-2 text-sm text-muted-foreground sm:order-1 sm:text-center">

@@ -216,9 +216,9 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
         </ViewToggleGroup>
         {view === "schedule" ? (
-          <AddScheduledMeal
-            eventId={eventId}
-            className="hidden lg:ml-auto lg:inline-flex"
+          <SectionActions
+            className="hidden lg:flex"
+            primary={<AddScheduledMeal eventId={eventId} />}
           />
         ) : (
           <SectionActions
