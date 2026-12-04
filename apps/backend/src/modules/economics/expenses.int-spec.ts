@@ -236,7 +236,10 @@ describe("expenses of cost items (integration)", () => {
     })
 
     expect(await overview()).toMatchObject({
-      categories: [{ forecast: 185_000 }],
+      categories: [
+        { plan: 185_000, paid: 10_000, forecast: 185_000 },
+        { id: otherCategoryId, plan: 0, paid: 1_250, forecast: 1_250, items: [] },
+      ],
       unassignedExpenses: {
         categoryId: otherCategoryId,
         paid: 1_250,
@@ -250,6 +253,7 @@ describe("expenses of cost items (integration)", () => {
     expect((await overview()).total).toEqual({ plan: 185_000, paid: 12_500, forecast: 187_500 })
     expect((await send("DELETE", path, olga)).status).toBe(204)
     expect(await overview()).toMatchObject({
+      categories: [{ forecast: 185_000 }],
       unassignedExpenses: { categoryId: otherCategoryId, paid: 0, expenses: [] },
       total: { plan: 185_000, paid: 10_000, forecast: 185_000 },
     })
@@ -485,6 +489,16 @@ describe("expenses of cost items (integration)", () => {
       expect((await send(method, path, undefined, sent)).status).toBe(401)
     }
     expect(await listed()).toMatchObject({ paid: 100 })
+  })
+
+  it("only exposes the cost overview with expenses to the event's organization", async () => {
+    const { id } = await record({ amount: 100 })
+    const participant = await signIn("ucastnik@example.com", "password4")
+
+    expect(await listed()).toMatchObject({ expenses: [{ id, amount: 100 }] })
+    expect((await send("GET", items(), ondrej)).status).toBe(403)
+    expect((await send("GET", items(), participant)).status).toBe(403)
+    expect((await send("GET", items())).status).toBe(401)
   })
 
   describe("closing an item (US-821, D-212)", () => {
