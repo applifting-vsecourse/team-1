@@ -16,7 +16,7 @@ type ApplicationDto = {
   amountOwedCzk: number
   paymentDetails: {
     bankAccount: string
-    summary: { variableSymbol: string }
+    summary: { variableSymbol: string; payableCzk: number }
     terms: {
       termId: string
       variableSymbol: string
@@ -245,8 +245,9 @@ describe("participant applications (integration)", () => {
   it.each([
     ["nothing paid", "unpaid@example.com", [], 0, 9400],
     ["partly paid", "partly@example.com", [2000], 2000, 7400],
-    ["paid in full", "full@example.com", [4000, 5400], 9400, 0],
-    ["overpaid", "over@example.com", [10000], 10000, -600],
+    ["first term paid in two parts", "full@example.com", [2000, 2500], 4500, 4900],
+    // Everything lands on the first term: its overpayment does not cover the second one (D-088).
+    ["overpaid on one term", "over@example.com", [10000], 10000, 4900],
   ])("computes what is paid and owed: %s", async (_name, email, payments, paid, owed) => {
     await addApplication(email, payments)
     // These accounts have no password; sign in as the participant through a session row instead.
@@ -277,6 +278,54 @@ describe("participant applications (integration)", () => {
       amountPaidCzk: paid,
       amountOwedCzk: owed,
     })
+  })
+
+  it("shows the same debt as the organizer when a cancelled term is overpaid (D-088)", async () => {
+    const email = "d088-cancelled@example.com"
+    const { id } = await addApplication(email, [])
+    const [debtTerm, cancelledTerm] = await prisma.applicationTerm.findMany({
+      where: { applicationId: id },
+      orderBy: { term: { startsOn: "asc" } },
+    })
+    const organizer = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    await prisma.applicationTerm.update({
+      where: { id: cancelledTerm.id },
+      data: { status: "CANCELLED" },
+    })
+    await prisma.payment.create({
+      data: {
+        organizationId: cancelledTerm.organizationId,
+        applicationTermId: cancelledTerm.id,
+        receiptId: randomUUID(),
+        amountCzk: cancelledTerm.priceCzk + 1100,
+        recordedById: organizer.id,
+      },
+    })
+
+    const participant: ApplicationDto = await (
+      await get(`/participant/applications/${id}`, await sessionCookie(email))
+    ).json()
+    const organizerCookie = await signIn("organizator@example.com", "password1")
+    const application = await prisma.application.findUniqueOrThrow({ where: { id } })
+    const rows: { id: string; amountOwedCzk: number; paymentStatus: string }[] = await (
+      await get(`/organizer/events/${application.eventId}/applications`, organizerCookie)
+    ).json()
+    const organizerRow = rows.find((row) => row.id === id)!
+    const organizerDetail: { payableCzk: number } = await (
+      await get(`/organizer/applications/${id}/payments`, organizerCookie)
+    ).json()
+
+    // The debt of the confirmed term stays whole; the cancelled term's overpayment is refunded.
+    expect(participant.amountOwedCzk).toBe(debtTerm.priceCzk)
+    expect(participant.paymentStatus).not.toBe("OVERPAID")
+    expect(participant.paymentDetails?.summary).toMatchObject({ payableCzk: debtTerm.priceCzk })
+    expect(organizerRow).toMatchObject({
+      amountOwedCzk: participant.amountOwedCzk,
+      paymentStatus: participant.paymentStatus,
+    })
+    expect(organizerDetail.payableCzk).toBe(participant.amountOwedCzk)
   })
 
   it("shows the organization contact of the event in the list and in the detail (US-121)", async () => {

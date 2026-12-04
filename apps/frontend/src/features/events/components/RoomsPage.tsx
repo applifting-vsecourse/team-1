@@ -54,14 +54,12 @@ import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
+import { roomsViews, type RoomsView } from "@/features/events/lib/rooms-search"
 
-/** The views of the accommodation: Rozřazování, from the people (US-35), Pokoje, from the rooms (US-36, #542), Individuální požadavky (#514), and Po nocích (#658). */
-export type RoomsView = "assignment" | "overview" | "requests" | "nightly"
-
-const VIEWS = ["assignment", "overview", "requests", "nightly"] as const
 const VIEW_LABELS = {
   assignment: "roomOverview.viewAssignment",
   overview: "roomOverview.viewOverview",
+  wishes: "roomOverview.viewWishes",
   requests: "roomOverview.viewRequests",
   nightly: "roomOverview.viewNightly",
 } as const
@@ -134,7 +132,9 @@ export function RoomsPage({
   const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
   const assignments = useQuery({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view === "assignment" && proposal?.termId !== selected.id,
+    enabled:
+      selected !== undefined &&
+      (view === "wishes" || (view === "assignment" && proposal?.termId !== selected.id)),
   })
   // Shared by the toolbar and room lists across pages; another term or view starts collapsed.
   const bedsKey = `${view}:${selected?.id}`
@@ -215,7 +215,8 @@ export function RoomsPage({
   const canPrint = view !== "requests"
   const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
   const canCopyRooms = canEditRooms && terms.length > 1
-  const isPrintDisabled = view !== "nightly" && roomIds.length === 0
+  const isPrintDisabled =
+    (view !== "nightly" && roomIds.length === 0) || (view === "wishes" && !assignments.data)
   const toggleBedsAction = canToggleBeds ? (
     <Button
       variant="outline"
@@ -223,12 +224,11 @@ export function RoomsPage({
       aria-expanded={isAnyBedListOpen}
       onClick={toggleAllBeds}
     >
-      {view === "overview" &&
-        (isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />)}
+      {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
       {toggleAllBedsLabel}
     </Button>
   ) : undefined
-  const viewBar = (
+  const renderViewBar = (wishCount = 0) => (
     <div className="flex flex-col gap-3 print:hidden">
       <div
         className={cn(
@@ -242,22 +242,24 @@ export function RoomsPage({
           value={view}
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
-            if (
-              next === "assignment" ||
-              next === "overview" ||
-              next === "requests" ||
-              next === "nightly"
-            ) {
-              onSelectView(next)
-            }
+            const selectedView = roomsViews.find((item) => item === next)
+            if (selectedView) onSelectView(selectedView)
           }}
         >
-          {VIEWS.map((item) => (
+          {roomsViews.map((item) => (
             <ViewToggleGroupItem
               key={item}
               value={item}
             >
               {t(VIEW_LABELS[item])}
+              {item === "wishes" && wishCount > 0 ? (
+                <Badge className="min-w-5 bg-brand-warm px-1 py-0 text-xs text-brand-warm-foreground tabular-nums">
+                  <span aria-hidden>{wishCount}</span>
+                  <span className="sr-only">
+                    {t("roomWishes.showUnfulfilled", { count: wishCount })}
+                  </span>
+                </Badge>
+              ) : null}
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
@@ -345,7 +347,7 @@ export function RoomsPage({
           isTitleHidden
           title={t("rooms.title")}
         />
-        {viewBar}
+        {renderViewBar()}
         <NightlyOccupancyPanel
           eventId={eventId}
           termId={selected.id}
@@ -353,6 +355,38 @@ export function RoomsPage({
           hasNights={selected.startsOn < selected.endsOn}
           onShowAssignment={() => onSelectView("assignment")}
         />
+      </div>
+    )
+  }
+  const term = query.data
+  const printView = term && (
+    <RoomsOverview
+      term={term}
+      isPrintOnly
+      onShowAssignment={() => onSelectView("assignment")}
+    />
+  )
+  if (view === "wishes") {
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("roomWishes.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
+        />
+        <RoomWishesOverview
+          eventId={eventId}
+          termId={selected.id}
+          renderToolbar={renderViewBar}
+        />
+        {query.isError ? (
+          <ErrorState
+            title={t("rooms.loadFailed")}
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : null}
+        {assignments.data && roomIds.length > 0 ? printView : null}
       </div>
     )
   }
@@ -365,7 +399,7 @@ export function RoomsPage({
           isTitleHidden
           title={t("rooms.title")}
         />
-        {viewBar}
+        {renderViewBar()}
         <IndividualRequestsCard
           key={selected.id}
           eventId={eventId}
@@ -374,7 +408,6 @@ export function RoomsPage({
       </div>
     )
   }
-  const term = query.data
   if (!term) {
     return query.isError ? (
       <ErrorState
@@ -421,7 +454,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "FEMALE").length,
             }),
-            free: selected.byGender?.FEMALE.free,
+            free: term.capacity.FEMALE > 0 ? selected.byGender?.FEMALE.free : undefined,
           },
           {
             label: t("rooms.maleRooms"),
@@ -429,7 +462,7 @@ export function RoomsPage({
             helper: t("rooms.roomCount", {
               count: term.rooms.filter((room) => room.gender === "MALE").length,
             }),
-            free: selected.byGender?.MALE.free,
+            free: term.capacity.MALE > 0 ? selected.byGender?.MALE.free : undefined,
           },
           {
             label: t("rooms.totalRooms"),
@@ -452,13 +485,6 @@ export function RoomsPage({
             helper: t("rooms.sharedRooms"),
           },
         ]
-  const printView = (
-    <RoomsOverview
-      term={term}
-      isPrintOnly
-      onShowAssignment={() => onSelectView("assignment")}
-    />
-  )
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("rooms.title")} />
@@ -475,7 +501,7 @@ export function RoomsPage({
           }}
         />
       ) : null}
-      {viewBar}
+      {renderViewBar()}
       {view === "assignment" ? printView : null}
       <RoomProposal
         key={term.termId}
