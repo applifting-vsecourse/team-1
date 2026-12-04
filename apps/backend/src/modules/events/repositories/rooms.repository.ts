@@ -243,6 +243,8 @@ export class RoomsRepository {
   /**
    * One-off copy of name, capacity, extra beds and gender from another term of the same event; the copies are
    * independent rows. Terms with different room modes cannot be copied: a gendered room needs a gender.
+   * REPLACE is a deliberate exception to D-171 (PM decision in #935): it deletes the target's rooms
+   * with their assignments and takes back the publication of the room assignment.
    */
   async copy(scope: TermScope, sourceTermId: string, strategy: RoomCopyStrategy): Promise<void> {
     const { eventId, termId, organizationId } = scope
@@ -255,8 +257,10 @@ export class RoomsRepository {
       if (source.id === termId || source.roomMode !== mode || !source.rooms.length) {
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
       }
-      if (strategy === "REPLACE") await tx.room.deleteMany({ where: { termId, organizationId } })
-      else {
+      if (strategy === "REPLACE") {
+        await tx.room.deleteMany({ where: { termId, organizationId } })
+        await tx.term.update({ where: { id: termId }, data: { roomsPublishedAt: null } })
+      } else {
         const taken = new Set(
           (await tx.room.findMany({ where: { termId, organizationId } })).map((room) =>
             room.name.toLowerCase(),

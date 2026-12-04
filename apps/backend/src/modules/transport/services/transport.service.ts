@@ -101,8 +101,9 @@ export class TransportService {
     user: Identity,
     eventId: string,
     transportId: string,
+    forPrint: boolean,
   ): Promise<TransportParticipants> {
-    return this.repository.participants(await this.scope(user, eventId), transportId)
+    return this.repository.participants(await this.scope(user, eventId), transportId, forPrint)
   }
 
   /** Someone else's application and a missing one look the same: 403 with no content. */

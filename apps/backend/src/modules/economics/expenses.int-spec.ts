@@ -11,6 +11,8 @@ type Overview = {
     forecast: number
     items: (Amounts & {
       id: string
+      closed: boolean
+      saved: number
       expenses: ListedExpense[]
     })[]
   }[]
@@ -100,6 +102,92 @@ describe("expenses of cost items (integration)", () => {
 
   afterAll(async () => {
     await prisma.$disconnect()
+  })
+
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8kAAAAASUVORK5CYII=",
+    "base64",
+  )
+
+  const attach = (
+    method: "PUT" | "POST",
+    path: string,
+    data: Uint8Array<ArrayBuffer>,
+    name: string,
+    type = "image/png",
+    cookie = olga,
+  ) => {
+    const body = new FormData()
+    body.set("payload", JSON.stringify({ amount: 120, date: "2026-11-20" }))
+    body.set("receipt", new Blob([data], { type }), name)
+    return fetch(api(path), { method, headers: { Cookie: cookie }, body })
+  }
+
+  it.each([
+    { scope: "with a cost item", hasItem: true },
+    { scope: "without a cost item", hasItem: false },
+  ])("manages one private receipt for an expense $scope", async ({ hasItem }) => {
+    const path = hasItem ? expenses() : unassigned()
+    const listedExpenses = async () =>
+      hasItem ? (await listed()).expenses : (await overview()).unassignedExpenses.expenses
+    const create = await attach("POST", path, Uint8Array.from(png), "účtenka.png")
+    expect(create.status).toBe(201)
+    const { id, forecastChange } = (await create.json()) as { id: string; forecastChange: number }
+    expect(forecastChange).toBe(hasItem ? 0 : 120)
+    const photo = `/organizer/events/${eventId}/expenses/${id}/receipt`
+    const edit = `${path}/${id}`
+    expect(await listedExpenses()).toEqual([
+      { id, amount: 120, date: "2026-11-20", description: null, receiptFileName: "účtenka.png" },
+    ])
+    const received = await send("GET", photo, olga)
+    expect(received.status).toBe(200)
+    expect(received.headers.get("content-type")).toContain("image/png")
+    expect(received.headers.get("cache-control")).toBe("private, no-store")
+    expect(Buffer.from(await received.arrayBuffer())).toEqual(png)
+    expect((await send("GET", photo)).status).toBe(401)
+    expect((await send("GET", photo, ondrej)).status).toBe(403)
+    expect(
+      (await send("GET", `/organizer/events/${foreignEventId}/expenses/${id}/receipt`, ondrej))
+        .status,
+    ).toBe(403)
+    expect(
+      (await attach("PUT", edit, Uint8Array.from(png), "foreign.png", "image/png", ondrej)).status,
+    ).toBe(403)
+    expect((await send("PUT", edit, olga, { amount: 121, date: "2026-11-20" })).status).toBe(200)
+    expect((await send("GET", photo, olga)).status).toBe(200)
+
+    expect((await attach("PUT", edit, Uint8Array.from(png), "replacement.png")).status).toBe(200)
+    expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(1)
+    expect((await listedExpenses())[0]).toMatchObject({ receiptFileName: "replacement.png" })
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(
+        (await send("PUT", edit, olga, { amount: 120, date: "2026-11-20", removeReceipt: true }))
+          .status,
+      ).toBe(200)
+    }
+    expect((await send("GET", photo, olga)).status).toBe(404)
+    expect((await listedExpenses())[0]).not.toHaveProperty("receiptFileName")
+
+    expect((await attach("PUT", edit, Uint8Array.from(png), "again.png")).status).toBe(200)
+    expect((await send("DELETE", edit, olga)).status).toBe(204)
+    expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(0)
+    expect((await send("GET", photo, olga)).status).toBe(403)
+  })
+
+  it("rejects oversized and wrongly typed receipt bytes without saving the expense", async () => {
+    const atLimit = new Uint8Array(5 * 1024 * 1024)
+    atLimit.set(png)
+    expect((await attach("POST", expenses(), atLimit, "valid.png")).status).toBe(201)
+    const tooBig = new Uint8Array(atLimit.length + 1)
+    tooBig.set(png)
+    const oversized = await attach("POST", expenses(), tooBig, "large.png")
+    expect(oversized.status).toBe(400)
+    expect(await code(oversized)).toBe("COST_RECEIPT_TOO_LARGE")
+    const disguised = await attach("POST", expenses(), new Uint8Array([0x41]), "text.png")
+    expect(disguised.status).toBe(400)
+    expect(await code(disguised)).toBe("COST_RECEIPT_INVALID_TYPE")
+    expect((await listed()).expenses).toHaveLength(1)
   })
 
   it("records expenses and recounts the item, the category and the totals", async () => {
@@ -322,6 +410,111 @@ describe("expenses of cost items (integration)", () => {
       expect((await send(method, path, undefined, sent)).status).toBe(401)
     }
     expect(await listed()).toMatchObject({ paid: 100 })
+  })
+
+  describe("closing an item (US-821, D-212)", () => {
+    const close = (item = venue, cookie = olga, event = eventId) =>
+      send("POST", `${items(event)}/${item}/close`, cookie)
+    const reopen = (item = venue, cookie = olga, event = eventId) =>
+      send("POST", `${items(event)}/${item}/reopen`, cookie)
+
+    it("counts only what was paid after closing, shows the saving and counts 0 CZK", async () => {
+      const item = await addItem("Autobus", 5000)
+      await record({ amount: 4590 }, item)
+      const before = (await overview()).total.forecast
+      expect((await close(item)).status).toBe(204)
+      expect(await listed(item)).toMatchObject({
+        plan: 5000,
+        paid: 4590,
+        forecast: 4590,
+        closed: true,
+        saved: 410,
+      })
+      // The plan of 5 000 is replaced by the 4 590 paid.
+      expect((await overview()).total.forecast).toBe(before - 410)
+
+      const unused = await addItem("Zmrzlina", 800)
+      await close(unused)
+      expect(await listed(unused)).toMatchObject({ forecast: 0, closed: true, saved: 800 })
+    })
+
+    it("reopens an item and counts the higher of the plan and the payments again", async () => {
+      const item = await addItem("Autobus", 5000)
+      await record({ amount: 4590 }, item)
+      await close(item)
+      expect((await reopen(item)).status).toBe(204)
+      expect(await listed(item)).toMatchObject({ forecast: 5000, closed: false, saved: 0 })
+    })
+
+    it("closing a closed item and reopening an open one change nothing", async () => {
+      expect((await reopen()).status).toBe(204)
+      expect((await close()).status).toBe(204)
+      const closedAt = (await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt
+      expect((await close()).status).toBe(204)
+      expect((await prisma.costItem.findUniqueOrThrow({ where: { id: venue } })).closedAt).toEqual(
+        closedAt,
+      )
+    })
+
+    it("refuses to change or delete a closed item and its expenses until it is reopened", async () => {
+      const { id } = await record({ amount: 1000 })
+      await close()
+      const body = { name: "Nový název", categoryId, calculation: "FIXED", amount: 1 }
+      const refused = [
+        await send("PUT", `${items()}/${venue}`, olga, body),
+        await send("DELETE", `${items()}/${venue}`, olga),
+        await send("POST", expenses(), olga, { amount: 5 }),
+        await send("PUT", `${expenses()}/${id}`, olga, { amount: 5, date: "2026-11-20" }),
+        await send("DELETE", `${expenses()}/${id}`, olga),
+      ]
+      for (const response of refused) {
+        expect(response.status).toBe(409)
+        expect(await code(response)).toBe("COST_ITEM_CLOSED")
+      }
+      expect(await listed()).toMatchObject({ paid: 1000, expenses: [{ id, amount: 1000 }] })
+
+      await reopen()
+      expect((await send("PUT", `${items()}/${venue}`, olga, body)).status).toBe(200)
+      expect(
+        (await send("PUT", `${expenses()}/${id}`, olga, { amount: 5, date: "2026-11-20" })).status,
+      ).toBe(200)
+    })
+
+    it("keeps the existing receipt readable and refuses receipt writes on a closed item", async () => {
+      const created = await attach("POST", expenses(), Uint8Array.from(png), "original.png")
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const edit = `${expenses()}/${id}`
+      const photo = `${unassigned()}/${id}/receipt`
+      expect((await close()).status).toBe(204)
+
+      const refused = [
+        await attach("POST", expenses(), Uint8Array.from(png), "new.png"),
+        await attach("PUT", edit, Uint8Array.from(png), "replacement.png"),
+        await send("PUT", edit, olga, { amount: 999, date: "2026-11-20", removeReceipt: true }),
+      ]
+      for (const response of refused) {
+        expect(response.status).toBe(409)
+        expect(await code(response)).toBe("COST_ITEM_CLOSED")
+      }
+      expect((await listed()).expenses).toEqual([
+        { id, amount: 120, date: "2026-11-20", description: null, receiptFileName: "original.png" },
+      ])
+      const received = await send("GET", photo, olga)
+      expect(received.status).toBe(200)
+      expect(Buffer.from(await received.arrayBuffer())).toEqual(png)
+    })
+
+    it("answers 403 for an unknown or foreign item and to another organization, 401 without a session", async () => {
+      expect((await close("unknown")).status).toBe(403)
+      expect((await reopen("unknown")).status).toBe(403)
+      expect((await close(venue, ondrej)).status).toBe(403)
+      expect((await reopen(venue, ondrej)).status).toBe(403)
+      expect((await close(venue, olga, foreignEventId)).status).toBe(403)
+      expect((await send("POST", `${items()}/${venue}/close`)).status).toBe(401)
+      expect((await send("POST", `${items()}/${venue}/reopen`)).status).toBe(401)
+      expect(await listed()).toMatchObject({ closed: false })
+    })
   })
 
   it("deletes the expenses together with their event", async () => {
