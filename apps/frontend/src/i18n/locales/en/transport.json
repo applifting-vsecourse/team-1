@@ -67,6 +67,11 @@
   "participants_other": "Registered participants · {{count}}",
   "placeColumn": "Departure place",
   "placeLabel": "Meeting point *",
+  "printChecklist": {
+    "action": "Print list",
+    "phone": "Participant phone",
+    "title": "Transport participant list"
+  },
   "required": "Fill in this field.",
   "save": "Save transport",
   "saveFailed": "Couldn't save the transport",

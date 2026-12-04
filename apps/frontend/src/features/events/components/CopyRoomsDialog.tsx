@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { CopyStrategy } from "@/components/molecules/CopyStrategy"
+import { DialogSummary, DialogSummaryItem } from "@/components/molecules/DialogSummary"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -15,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -36,7 +37,8 @@ import {
 /** What the dialog needs to know about a term it can copy from. */
 export type CopyTerm = { id: string; name: string | null; startsOn: string; endsOn: string }
 
-// Figma (Design system v2): #875 Kopírování pokojů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28027-9029
+// Figma: #621 Zkopírovat pokoje do termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19138
+// Figma: #875 Optional extra beds · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28027-9029
 export function CopyRoomsDialog({
   target,
   sourceTerms,
@@ -49,9 +51,8 @@ export function CopyRoomsDialog({
   onClose: () => void
   onCopied: (sourceNames: string[]) => Promise<void>
 }) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const [isPreview, setPreview] = useState(false)
   const [sourceId, setSourceId] = useState<string>("")
   const [shouldIncludeExtraBeds, setIncludeExtraBeds] = useState(false)
   const [strategy, setStrategy] = useState<RoomCopyStrategy>("ADD")
@@ -134,7 +135,6 @@ export function CopyRoomsDialog({
               disabled={mutation.isPending || !hasSource}
               onValueChange={(id) => {
                 setSourceId(id)
-                setPreview(false)
                 setStrategy("ADD")
                 setIncludeExtraBeds(false)
                 mutation.reset()
@@ -170,84 +170,69 @@ export function CopyRoomsDialog({
               <AlertDescription>{t("rooms.copy.noSourceHelp")}</AlertDescription>
             </Alert>
           )}
+          {sourceId && source.isPending ? (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              {t("common:state.loading")}
+            </p>
+          ) : null}
           {source.isError ? (
             <ErrorState
               title={t("rooms.loadFailed")}
               error={source.error}
+              onRetry={() => void source.refetch()}
             />
           ) : null}
           {source.data && sourceRooms.length === 0 ? <p>{t("rooms.copy.emptySource")}</p> : null}
-          {isPreview && isReady ? (
-            <div className="flex min-w-0 flex-col gap-4">
-              <dl
-                className="grid gap-4 sm:grid-cols-2"
-                aria-live="polite"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <dt className="text-sm text-muted-foreground">
-                    {t(hasTargetRooms ? "rooms.copy.sourceHeading" : "rooms.copy.source")}
-                  </dt>
-                  <dd>
-                    {summary(sourceRooms.length, sourceBeds)}
-                    {sourceExtraBeds > 0 && (
-                      <span className="block text-sm text-muted-foreground">
-                        {t("rooms.copy.extraBedsNote", { count: sourceExtraBeds })}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <dt className="text-sm text-muted-foreground">
-                    {t(hasTargetRooms ? "rooms.copy.targetHeading" : "rooms.copy.target")}
-                  </dt>
-                  <dd>
-                    {hasTargetRooms
-                      ? summary(target.rooms.length, targetBeds)
-                      : `${termDates(target)} · ${t("rooms.copy.targetEmpty")}`}
-                    {targetExtraBeds > 0 && (
-                      <span className="block text-sm text-muted-foreground">
-                        {t("rooms.copy.extraBedsNote", { count: targetExtraBeds })}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-              {hasTargetRooms && (
-                <RadioGroup
-                  value={strategy}
-                  onValueChange={(value) => setStrategy(value as RoomCopyStrategy)}
-                  aria-label={t("rooms.copy.strategy")}
-                  className="gap-1"
-                  disabled={mutation.isPending}
+          {isReady ? (
+            <>
+              <DialogSummary>
+                <DialogSummaryItem
+                  label={t(hasTargetRooms ? "rooms.copy.sourceHeading" : "rooms.copy.source")}
+                  note={
+                    sourceExtraBeds > 0
+                      ? t("rooms.copy.extraBedsNote", { count: sourceExtraBeds })
+                      : undefined
+                  }
                 >
-                  {(["ADD", "REPLACE"] as const).map((option) => (
-                    <div
-                      key={option}
-                      className="flex items-center gap-3 py-2"
-                    >
-                      <RadioGroupItem
-                        id={`copy-strategy-${option}`}
-                        value={option}
-                      />
-                      <Label
-                        htmlFor={`copy-strategy-${option}`}
-                        className="text-base font-normal"
-                      >
-                        {t(
-                          option === "ADD"
-                            ? "rooms.copy.strategyAdd"
-                            : "rooms.copy.strategyReplace",
-                        )}
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              )}
+                  {summary(sourceRooms.length, sourceBeds)}
+                </DialogSummaryItem>
+                <DialogSummaryItem
+                  label={t(hasTargetRooms ? "rooms.copy.targetHeading" : "rooms.copy.target")}
+                  note={
+                    targetExtraBeds > 0
+                      ? t("rooms.copy.extraBedsNote", { count: targetExtraBeds })
+                      : undefined
+                  }
+                >
+                  {hasTargetRooms
+                    ? summary(target.rooms.length, targetBeds)
+                    : `${termDates(target)} · ${t("rooms.copy.targetEmpty")}`}
+                </DialogSummaryItem>
+              </DialogSummary>
+              {hasTargetRooms ? (
+                <CopyStrategy
+                  label={t("rooms.copy.strategy")}
+                  add={t("rooms.copy.strategyAdd")}
+                  replace={t("rooms.copy.strategyReplace")}
+                  value={strategy}
+                  onChange={(option) => {
+                    setStrategy(option)
+                    mutation.reset()
+                  }}
+                  disabled={mutation.isPending}
+                />
+              ) : null}
               <div className="flex items-center gap-3 py-2">
                 <Checkbox
                   id="copy-room-extra-beds"
                   checked={shouldIncludeExtraBeds}
-                  onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
+                  onCheckedChange={(checked) => {
+                    setIncludeExtraBeds(checked === true)
+                    mutation.reset()
+                  }}
                   disabled={mutation.isPending}
                 />
                 <Label
@@ -258,33 +243,35 @@ export function CopyRoomsDialog({
                 </Label>
               </div>
               {hasTargetRooms ? (
-                <>
-                  <Alert
-                    variant={isReplacing ? "destructive" : "default"}
-                    role="status"
-                    className="text-base"
+                <Alert
+                  role="status"
+                  variant={isReplacing ? "destructive" : "default"}
+                >
+                  <AlertTitle
+                    className={isReplacing ? "font-semibold text-field-error" : "font-semibold"}
                   >
-                    <AlertTitle
-                      className={isReplacing ? "font-semibold text-field-error" : "font-semibold"}
-                    >
-                      {t(isReplacing ? "rooms.copy.replaceHeading" : "rooms.copy.addHeading")}
-                    </AlertTitle>
-                    <AlertDescription className="text-base text-foreground">
-                      {t(isReplacing ? "rooms.copy.replaceBody" : "rooms.copy.addBody", {
-                        count: target.rooms.length,
-                        summary: resultSummary,
-                      })}
-                    </AlertDescription>
-                  </Alert>
-                  {collidingNames.length ? (
-                    <Alert variant="destructive">
-                      <AlertTitle>{t("rooms.copy.collisionHeading")}</AlertTitle>
-                      <AlertDescription>
+                    {t(isReplacing ? "rooms.copy.replaceHeading" : "rooms.copy.addHeading")}
+                  </AlertTitle>
+                  <AlertDescription className="text-base text-foreground">
+                    <div>
+                      {isReplacing
+                        ? t("rooms.copy.replaceBody", {
+                            count: target.rooms.length,
+                            summary: resultSummary,
+                          })
+                        : t("rooms.copy.addBody", { summary: resultSummary })}
+                    </div>
+                    {/* PM decision in #935: a replace takes back the publication of the room assignment. */}
+                    {isReplacing && target.roomsPublished ? (
+                      <div>{t("rooms.copy.replaceUnpublishWarning")}</div>
+                    ) : null}
+                    {collidingNames.length > 0 ? (
+                      <div className="text-field-error">
                         {t("rooms.copy.collisionBody", { names: collidingNames.join(", ") })}
-                      </AlertDescription>
-                    </Alert>
-                  ) : null}
-                </>
+                      </div>
+                    ) : null}
+                  </AlertDescription>
+                </Alert>
               ) : (
                 <dl className="flex min-w-0 flex-col gap-1 rounded-lg bg-wash p-4">
                   <dt className="text-sm text-muted-foreground">{t("rooms.copy.copiedHeading")}</dt>
@@ -303,7 +290,7 @@ export function CopyRoomsDialog({
                   </dd>
                 </dl>
               )}
-            </div>
+            </>
           ) : null}
         </div>
         {mutation.isError ? (
@@ -313,49 +300,28 @@ export function CopyRoomsDialog({
           />
         ) : null}
         <DialogFooter>
-          {isPreview ? (
-            <Button
-              variant="outline"
-              size="lg"
-              ref={cancelRef}
-              disabled={mutation.isPending}
-              onClick={() => {
-                setPreview(false)
-                mutation.reset()
-              }}
-            >
-              {t("rooms.copy.back")}
-            </Button>
-          ) : (
-            <Button
-              ref={cancelRef}
-              onClick={onClose}
-              variant="outline"
-              size="lg"
-              className="sm:w-38"
-              disabled={mutation.isPending}
-            >
-              {t("rooms.copy.cancel")}
-            </Button>
-          )}
-
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            ref={cancelRef}
+            disabled={mutation.isPending}
+            onClick={onClose}
+          >
+            {t("rooms.copy.back")}
+          </Button>
           <PendingButton
             isPending={mutation.isPending}
             size="lg"
-            className="sm:w-auto"
-            disabled={!isReady || mutation.isPending}
-            onClick={() => {
-              if (isPreview) mutation.mutate()
-              else setPreview(true)
-            }}
+            variant={isReplacing ? "destructive" : "default"}
+            disabled={!isReady || source.isError || collidingNames.length > 0}
+            onClick={() => mutation.mutate()}
           >
-            {!isPreview
-              ? t("rooms.copy.preview")
-              : !hasTargetRooms
-                ? t("rooms.copy.emptyConfirm")
-                : isReplacing
-                  ? t("rooms.copy.replaceConfirm")
-                  : t("rooms.copy.addConfirm", { count: sourceRooms.length })}
+            {!isReady || !hasTargetRooms
+              ? t("rooms.copy.emptyConfirm")
+              : isReplacing
+                ? t("rooms.copy.replaceConfirm")
+                : t("rooms.copy.addConfirm", { count: sourceRooms.length })}
           </PendingButton>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { TermRooms } from "@/modules/events/domain/rooms"
 import {
@@ -180,6 +181,72 @@ describe("copying rooms between terms (integration)", () => {
     const replaced = await rooms(target)
     expect(replaced.rooms.map((room) => room.name)).toEqual(["A", "B"])
     expect(replaced.capacity).toEqual({ FEMALE: 4, MALE: 6, total: 10, individualBeds: 0 })
+  })
+
+  it("replaces even rooms with assigned participants and takes back the publication; an add keeps it (#935)", async () => {
+    const publish = (termId: string): Promise<Response> =>
+      call(termId, "/rooms-published", "PATCH", { published: true })
+    /** Assigns a new confirmed participant to room "A" of the term; returns the assignment id. */
+    const assign = async (termId: string): Promise<string> => {
+      const application = await prisma.application.create({
+        data: {
+          eventId,
+          organizationId,
+          accessToken: randomUUID(),
+          firstName: "Replace",
+          lastName: "Test",
+          birthDate: new Date("2010-01-01"),
+          gender: "FEMALE",
+          email: "replace@example.com",
+          consentAt: new Date(),
+        },
+      })
+      const applicationTerm = await prisma.applicationTerm.create({
+        data: {
+          organizationId,
+          applicationId: application.id,
+          termId,
+          priceCzk: 1000,
+          status: "CONFIRMED",
+        },
+      })
+      const room = await prisma.room.findFirstOrThrow({ where: { termId, name: "A" } })
+      const assignment = await prisma.roomAssignment.create({
+        data: { organizationId, roomId: room.id, applicationTermId: applicationTerm.id },
+      })
+      return assignment.id
+    }
+
+    const assignmentId = await assign(target)
+    expect((await publish(target)).status).toBe(204)
+    expect((await rooms(target)).roomsPublished).toBe(true)
+
+    expect((await copy(target, source, "REPLACE")).status).toBe(204)
+    const replaced = await rooms(target)
+    expect(replaced.rooms.map((room) => room.name)).toEqual(["A", "B"])
+    expect(replaced.rooms.every((room) => !room.assignments?.length)).toBe(true)
+    expect(await prisma.roomAssignment.findUnique({ where: { id: assignmentId } })).toBeNull()
+    expect(replaced.roomsPublished).toBe(false)
+
+    // Adding rooms deletes nothing, so the publication stays.
+    const added = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: await nextTermNumber(prisma, eventId),
+        name: "Published add",
+        roomMode: "GENDERED",
+        startsOn: new Date("2027-08-01"),
+        endsOn: new Date("2027-08-06"),
+        priceCzk: 1000,
+      },
+    })
+    await prisma.room.create({
+      data: { organizationId, termId: added.id, name: "Own", capacity: 2, gender: "MALE" },
+    })
+    expect((await publish(added.id)).status).toBe(204)
+    expect((await copy(added.id, source, "ADD")).status).toBe(204)
+    expect((await rooms(added.id)).roomsPublished).toBe(true)
   })
 
   it("copies shared rooms with their extra beds on request", async () => {

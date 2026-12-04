@@ -237,6 +237,25 @@ describe("EventTerms", () => {
     expect(posts(fetchMock)).toHaveLength(0)
   })
 
+  it("shows the error and sends nothing when the term is longer than one year (D-297)", async () => {
+    const fetchMock = renderTerms()
+    await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = await screen.findByRole("dialog")
+
+    await userEvent.type(within(dialog).getByLabelText("Start date *"), "01/07/2027")
+    await userEvent.type(within(dialog).getByLabelText("End date *"), "02/07/2028")
+    await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "7600")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add term" }))
+
+    expect(
+      await within(dialog).findByText(
+        "A term can last at most one year. Choose an earlier end date.",
+      ),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByLabelText("End date *")).toHaveAttribute("aria-invalid", "true")
+    expect(posts(fetchMock)).toHaveLength(0)
+  })
+
   it("keeps a date that is not a day in the field, asks for the format and sends nothing", async () => {
     const fetchMock = renderTerms()
     await userEvent.click(await screen.findByRole("button", { name: "Add term" }))

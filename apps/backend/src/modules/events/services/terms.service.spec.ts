@@ -80,6 +80,19 @@ describe("TermsService", () => {
     expect(repository.create).not.toHaveBeenCalled()
   })
 
+  it("rejects a term longer than one year on create and update without touching the database (D-297)", async () => {
+    const tooLong = { ...input, startsOn: "2027-07-01", endsOn: "2028-07-02" }
+    await expect(service.create(organizer, "e1", tooLong)).rejects.toMatchObject({
+      response: { statusCode: 400, code: "TERM_TOO_LONG" },
+    })
+    expect(repository.create).not.toHaveBeenCalled()
+    repository.findById.mockResolvedValue(term({}))
+    await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
+      response: { code: "TERM_TOO_LONG" },
+    })
+    expect(repository.update).not.toHaveBeenCalled()
+  })
+
   it("treats a term of another event as forbidden", async () => {
     repository.findById.mockResolvedValue(term({ eventId: "other" }))
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({

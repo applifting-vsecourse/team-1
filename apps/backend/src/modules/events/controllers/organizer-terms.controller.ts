@@ -34,7 +34,10 @@ export class OrganizerTermsController {
   @Post()
   @ApiOperation({ summary: "Add a term to the event" })
   @ApiResponse({ status: 201, type: TermResponseDto })
-  @ApiResponse({ status: 400, description: "TERM_END_BEFORE_START or invalid input." })
+  @ApiResponse({
+    status: 400,
+    description: "TERM_END_BEFORE_START, TERM_TOO_LONG (longer than one year) or invalid input.",
+  })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async create(
     @User() user: Identity,
@@ -47,7 +50,10 @@ export class OrganizerTermsController {
   @Patch(":termId")
   @ApiOperation({ summary: "Edit a term" })
   @ApiResponse({ status: 200, type: TermResponseDto })
-  @ApiResponse({ status: 400, description: "TERM_END_BEFORE_START or invalid input." })
+  @ApiResponse({
+    status: 400,
+    description: "TERM_END_BEFORE_START, TERM_TOO_LONG (longer than one year) or invalid input.",
+  })
   @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
   @ApiResponse({ status: 409, description: "TERM_CANCELLED." })
   async update(
