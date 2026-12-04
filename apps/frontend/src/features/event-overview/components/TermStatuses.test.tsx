@@ -120,7 +120,7 @@ describe("TermStatuses", () => {
     expect(await screen.findByText(/Added by organiser · Eva/)).toBeInTheDocument()
   })
 
-  it("offers only the changes the server allows and shows the log", async () => {
+  it("offers only the changes the server allows for a cancelled term", async () => {
     get.mockReturnValue({
       json: () =>
         Promise.resolve([
@@ -142,17 +142,17 @@ describe("TermStatuses", () => {
     })
     setup()
 
-    expect(await screen.findByText(/Eva: Confirmed → Cancelled/)).toBeInTheDocument()
+    expect(await screen.findByText("Cancelled")).toBeVisible()
     expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Cancel in term" })).not.toBeInTheDocument()
   })
 
-  it("shows Change status as a readable outlined button (#754)", async () => {
+  it("shows Change status as a quiet action in the term row", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
     setup()
     expect(await screen.findByRole("button", { name: "Change status" })).toHaveAttribute(
       "data-variant",
-      "outline",
+      "ghost",
     )
   })
 
@@ -228,12 +228,13 @@ describe("TermStatuses", () => {
                     startsOn: "2027-07-19",
                     endsOn: "2027-07-25",
                     selected: false,
+                    canAdd: true,
                   },
                 ])
               : new Promise<never>(() => undefined),
     }))
     setup()
-    expect(await screen.findByRole("heading", { name: "T1 · Archived" })).toBeVisible()
+    expect(await screen.findByText("Archived")).toBeVisible()
     expect(await screen.findAllByRole("button", { name: "Change term" })).toHaveLength(2)
     expect(screen.getAllByRole("button", { name: "Withdraw" })).toHaveLength(2)
     await user.click(screen.getByRole("button", { name: "Withdraw the whole application" }))
@@ -277,14 +278,39 @@ describe("TermStatuses", () => {
     },
   )
 
-  it("offers no withdrawal from a cancelled term", async () => {
-    get.mockReturnValue({
-      json: () => Promise.resolve([term({ status: "CANCELLED", allowedStatuses: [] })]),
-    })
+  it("offers restoration and no withdrawal for an eligible cancelled term", async () => {
+    const cancelled = term({ status: "CANCELLED", allowedStatuses: [] })
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/terms")
+          ? Promise.resolve([cancelled])
+          : Promise.resolve([
+              {
+                id: cancelled.termId,
+                name: cancelled.name,
+                startsOn: cancelled.startsOn,
+                endsOn: cancelled.endsOn,
+                selected: false,
+                canAdd: true,
+              },
+            ]),
+    }))
     setup()
 
-    await screen.findByRole("heading", { name: "T1 · Cancelled" })
+    expect(await screen.findByRole("button", { name: "Restore term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Withdraw" })).not.toBeInTheDocument()
+  })
+
+  it("omits restoration for a cancelled term absent from the available options", async () => {
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("/terms") ? [term({ status: "CANCELLED", allowedStatuses: [] })] : [],
+        ),
+    }))
+    setup()
+    expect(await screen.findByText("Cancelled")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Restore term" })).not.toBeInTheDocument()
   })
 })
 
@@ -303,7 +329,7 @@ describe("designed status states", () => {
         ]),
     })
     setup()
-    expect(await screen.findByText("T1 · Confirmed and paid")).toBeVisible()
+    expect(await screen.findByText("Confirmed and paid")).toBeVisible()
     expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Withdraw" })).toBeVisible()
   })

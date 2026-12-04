@@ -2,6 +2,7 @@ import { TermStatusService } from "@/modules/applications/services/term-status.s
 import {
   EventTerm,
   isValidTermPeriod,
+  isWithinMaxTermLength,
   sortTerms,
   TermInput,
 } from "@/modules/events/domain/event-term"
@@ -64,6 +65,9 @@ export class TermsService {
     const name = input.name?.trim() || null
     if (!isValidTermPeriod(input.startsOn, input.endsOn)) {
       throw new AppException(HttpStatus.BAD_REQUEST, "TERM_END_BEFORE_START")
+    }
+    if (!isWithinMaxTermLength(input.startsOn, input.endsOn)) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "TERM_TOO_LONG")
     }
     return { ...input, name }
   }

@@ -103,6 +103,10 @@
       "body": "Z toho {{overdue}} po lhůtě · Dluh celkem {{total}}",
       "title": "Účastníci s dluhem · {{count}}"
     },
+    "emailDeliveryIssues": {
+      "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
+      "title": "Nedoručené e-maily: {{count}}"
+    },
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
     "requests": {
@@ -391,6 +395,30 @@
     "saved": "Údaje účastníka uloženy.",
     "saving": "Ukládám…",
     "title": "Upravit údaje účastníka"
+  },
+  "emailDeliveryIssues": {
+    "application": "Detail přihlášky",
+    "back": "Zpět na přehled",
+    "empty": "Žádné nedoručené e-maily",
+    "lastAttempt": "Čas posledního pokusu",
+    "loadFailed": "Nedoručené e-maily se nepodařilo načíst",
+    "message": "Zpráva",
+    "messages": {
+      "applicationChange": "Změna přihlášky",
+      "confirmed": "Potvrzení účasti",
+      "noBedFreed": "Neuvolnění lůžka",
+      "paymentReceived": "Potvrzení zaplacení",
+      "rejected": "Zamítnutí přihlášky",
+      "termCancelled": "Zrušení termínu akce",
+      "waitlisted": "Zařazení mezi náhradníky"
+    },
+    "recipient": "Příjemce",
+    "status": "Stav",
+    "statuses": {
+      "FAILED": "Neodesláno",
+      "UNCERTAIN": "Doručení nepotvrzeno"
+    },
+    "title": "Nedoručené e-maily"
   },
   "freedBeds": {
     "bedFEMALE": "dámské lůžko",
@@ -727,6 +755,11 @@
     "totalDebt": "Dluhy celé akce",
     "uploadStatement": "Nahrát výpis"
   },
+  "printChecklist": {
+    "action": "Vytisknout",
+    "birthDate": "Datum narození",
+    "title": "Seznam účastníků termínu"
+  },
   "queue": {
     "empty": "Všechny přihlášky jsou vyhodnocené.",
     "emptyHint": "Nové přihlášky v ručním režimu se objeví v této frontě.",
@@ -795,6 +828,12 @@
     "title": "Obsazení uvolněných lůžek"
   },
   "termChange": {
+    "add": {
+      "capacityError": "Potvrďte, že přihlášku přidáváte nad kapacitu.",
+      "done": "Termín byl přidán",
+      "label": "Přidat termín",
+      "term": "Termín *"
+    },
     "cancel": "Zrušit",
     "done": {
       "description": "Přihlašovatel dostane e-mail o změně.",
@@ -806,11 +845,16 @@
       "alertTitle": "Změna překročí kapacitu",
       "back": "Vybrat jiný termín",
       "confirm": "Potvrzuji překročení kapacity termínu",
+      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
       "submit": "Potvrdit změnu",
       "title": "Nový termín je plně obsazený"
     },
     "impact": {
       "errorTitle": "Dopad změny se nepodařilo načíst",
+      "freeBeds": {
+        "FEMALE": "Volná lůžka · ženy",
+        "MALE": "Volná lůžka · muži"
+      },
       "noTransfer": "Platby se mezi termíny nepřevádějí.",
       "overpayment": "Přeplatek",
       "paid": "Zaplaceno",
@@ -827,6 +871,11 @@
     "original": "Původní termín",
     "participant": "Účastník",
     "pick": "Vyberte termín",
+    "restore": {
+      "capacityError": "Potvrďte, že přihlášku obnovujete nad kapacitu.",
+      "done": "Termín byl obnoven",
+      "label": "Obnovit termín"
+    },
     "submit": "Potvrdit změnu termínu",
     "title": "Změnit termín",
     "trigger": "Změnit termín"
@@ -890,6 +939,9 @@
       "WAITLISTED": "Náhradník"
     },
     "summary": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Dluh: {{debt}}",
+    "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
+    "summaryPriceOnly": "Cena: {{price}}",
+    "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
     "system": "Systém",
     "title": "Stav v termínech",

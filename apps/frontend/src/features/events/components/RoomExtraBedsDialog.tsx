@@ -1,11 +1,9 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
 
 import { setExtraBeds, type Room, type TermRooms } from "@/features/events/api/rooms"
@@ -26,25 +23,29 @@ const MAX_EXTRA_BEDS = 2147483647
 // Characters a number input accepts besides digits that never make a valid count here.
 const BLOCKED_KEYS = ["-", "+", "e", "E"]
 
-// Extra beds (přistýlky) of one room in one term, in a dialog over the list of rooms (approved
-// improvement of the separate screen drawn in Figma: it saves and closes in place).
-// Figma (Design system): Přistýlky v pokoji · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36832 (mobile 19786-36991)
+// Figma (Design system v2): #632 · Přistýlky v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-149614 (mobile 27782-149969)
 export function RoomExtraBedsDialog({
   term,
   room,
   onClose,
+  onCloseAutoFocus,
   onSaved,
 }: {
   term: TermRooms
   room: Room
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onSaved: () => Promise<void>
 }) {
   const { t } = useTranslation("events")
-  const [value, setValue] = useState(room.extraBeds ? String(room.extraBeds) : "")
+  const fieldId = useId()
+  const hintId = `${fieldId}-hint`
+  const errorId = `${fieldId}-error`
+  const [value, setValue] = useState(String(room.extraBeds || 1))
   const [error, setError] = useState<string | null>(null)
   const mutation = useMutation({
     mutationFn: (extraBeds: number) => setExtraBeds(term.eventId, term.termId, room.id, extraBeds),
+    onSuccess: onSaved,
   })
   const save = async (extraBeds: number) => {
     try {
@@ -52,7 +53,6 @@ export function RoomExtraBedsDialog({
     } catch {
       return
     }
-    await onSaved()
     notify.success(t("rooms.extraBedsSaved"))
     onClose()
   }
@@ -72,48 +72,38 @@ export function RoomExtraBedsDialog({
         if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-170">
-        <DialogTitle>{t("rooms.extraBedsTitle")}</DialogTitle>
-        <DialogDescription className="text-base">
-          {t("rooms.extraBedsContext", {
-            room: room.name,
-            term: formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true }),
-          })}
-        </DialogDescription>
+      <DialogContent
+        aria-describedby={hintId}
+        closeButtonDisabled={isPending}
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="max-sm:top-[calc(var(--dialog-viewport-top,0px)+var(--dialog-viewport-height,100dvh))] max-sm:max-w-full max-sm:-translate-y-full max-sm:rounded-b-none max-sm:px-6 max-sm:pt-11 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:shadow-none max-sm:[&>[data-slot=dialog-close]]:top-8"
+      >
+        <span
+          aria-hidden
+          className="absolute top-5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-border sm:hidden"
+        />
+        <DialogTitle className="max-sm:text-xl">
+          {t("rooms.extraBedsTitle", { room: room.name })}
+        </DialogTitle>
         <form
           noValidate
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault()
             if (!isPending) submit()
           }}
         >
-          <dl className="grid grid-cols-3 gap-4 text-sm">
-            {[
-              [t("rooms.extraBedsBaseLabel"), String(room.capacity)],
-              [t("rooms.extraBedsCountLabel"), `+${room.extraBeds}`],
-              [t("rooms.extraBedsTotalLabel"), String(room.beds)],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="flex flex-col gap-1"
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="text-2xl font-bold">{value}</dd>
-              </div>
-            ))}
-          </dl>
           <fieldset
             disabled={isPending}
             className="flex flex-col gap-2"
           >
-            <Label htmlFor="extra-beds">{t("rooms.extraBedsLabel")}</Label>
+            <Label htmlFor={fieldId}>{t("rooms.extraBedsLabel")}</Label>
             <RoomBedCountField
-              id="extra-beds"
+              id={fieldId}
               max={MAX_EXTRA_BEDS}
               value={value}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "extra-beds-error" : undefined}
+              aria-describedby={error ? `${hintId} ${errorId}` : hintId}
               onKeyDown={(event) => {
                 if (BLOCKED_KEYS.includes(event.key)) event.preventDefault()
               }}
@@ -127,9 +117,15 @@ export function RoomExtraBedsDialog({
                 setError(null)
               }}
             />
+            <DialogDescription
+              id={hintId}
+              className="text-sm text-muted-foreground"
+            >
+              {t("rooms.extraBedsHint")}
+            </DialogDescription>
             {error ? (
               <p
-                id="extra-beds-error"
+                id={errorId}
                 role="alert"
                 className="text-sm text-destructive"
               >
@@ -137,24 +133,19 @@ export function RoomExtraBedsDialog({
               </p>
             ) : null}
           </fieldset>
-          <Alert>
-            <TriangleAlert />
-            <AlertTitle>{t("rooms.extraBedsNoteTitle")}</AlertTitle>
-            <AlertDescription>{t("rooms.extraBedsNoteBody")}</AlertDescription>
-          </Alert>
           {mutation.isError ? (
             <ErrorState
               title={t("rooms.saveFailed")}
               error={mutation.error}
             />
           ) : null}
-          <DialogFooter className="gap-4">
+          <DialogFooter className="sm:*:flex-none">
             {room.extraBeds ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="lg"
-                className="sm:mr-auto"
+                className="text-destructive sm:mr-auto"
                 disabled={isPending}
                 onClick={() => {
                   void save(0)
@@ -170,7 +161,7 @@ export function RoomExtraBedsDialog({
                 size="lg"
                 disabled={isPending}
               >
-                {t("rooms.close")}
+                {t("rooms.extraBedsCancel")}
               </Button>
             </DialogClose>
             <PendingButton
