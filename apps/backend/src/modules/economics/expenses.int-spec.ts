@@ -369,10 +369,18 @@ describe("expenses of cost items (integration)", () => {
   })
 
   it("deletes an item together with its expenses and recounts the totals (D-285)", async () => {
-    await record({ amount: 30_000 })
+    const first = await record({ amount: 30_000 })
     await record({ amount: 30_000 })
     await record({ amount: 30_000 })
     const other = await record({ amount: 700 }, bus)
+    await prisma.expenseReceipt.create({
+      data: {
+        expenseId: first.id,
+        fileName: "receipt.pdf",
+        contentType: "application/pdf",
+        data: Buffer.from("x"),
+      },
+    })
     expect((await overview()).total).toMatchObject({ paid: 90_700 })
 
     expect((await send("DELETE", `${items()}/${venue}${confirmed(3, 90_000)}`, olga)).status).toBe(
@@ -381,6 +389,7 @@ describe("expenses of cost items (integration)", () => {
 
     expect(await prisma.costItem.count({ where: { id: venue } })).toBe(0)
     expect(await prisma.expense.count({ where: { costItemId: venue } })).toBe(0)
+    expect(await prisma.expenseReceipt.count()).toBe(0)
     expect(await listed(bus)).toMatchObject({ paid: 700, expenses: [{ id: other.id }] })
     expect((await overview()).total).toEqual({ plan: 5_000, paid: 700, forecast: 5_000 })
   })
