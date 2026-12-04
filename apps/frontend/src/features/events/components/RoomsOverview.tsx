@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { useQuery } from "@tanstack/react-query"
-import { BedSingle, ChevronDown, GripVertical, MoreHorizontal } from "lucide-react"
+import { ChevronDown, GripVertical, MoreHorizontal } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -30,7 +30,7 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
-import { ExtraBeds, type DragData } from "@/features/events/components/AssignmentParts"
+import type { DragData } from "@/features/events/components/AssignmentParts"
 import {
   participantName,
   useAssignmentLabels,
@@ -60,10 +60,11 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system): #36 / Přehled ubytování · výchozí · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25846-112117 (mobile 25846-112551, print A4 25847-112218 · 25847-112433)
 // Figma (Design system v2): #542 / Pokoje · výchozí s ovládáním · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-3956 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-4515)
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
+// Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
 export function RoomsOverview({
   term,
   onShowAssignment,
-  onEditExtraBeds,
+  roomActions,
   isPrintOnly = false,
   draftView,
   openRoomIds,
@@ -73,8 +74,8 @@ export function RoomsOverview({
   term: TermRooms
   /** To the room assignment (Rozřazování): from a term without rooms. */
   onShowAssignment: () => void
-  /** Opens the extra-beds dialog of the rooms page for one room. */
-  onEditExtraBeds: (roomId: string) => void
+  /** Room settings actions, owned by the rooms page. */
+  roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
   isPrintOnly?: boolean
   draftView?: ReactNode
@@ -213,7 +214,7 @@ export function RoomsOverview({
                           onToggleBedList: () => onToggleRoom?.(room.id),
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
-                          onEditExtraBeds: () => onEditExtraBeds(room.id),
+                          actions: roomActions?.(room.id),
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: (participant) =>
                             actions.removeFromRoom(
@@ -304,14 +305,14 @@ type RoomControls = {
   onToggleBedList: () => void
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
-  onEditExtraBeds: () => void
+  actions: ReactNode
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
 }
 
 function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?: RoomControls }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel, freeBedsLabel } = useAssignmentLabels()
+  const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const count = room.participants.length
   const isFull = count >= room.beds
   const share = Math.min(100, Math.round((count / Math.max(1, room.beds)) * 100))
@@ -343,31 +344,41 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
         >
           {chunkIndex === 0 ? (
             <div className="flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2">
-              <div className="flex flex-wrap items-center justify-start gap-2">
-                <h3 className="font-semibold break-words">{room.name}</h3>
-                <Badge
-                  variant="secondary"
-                  className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
-                >
-                  {room.individual
-                    ? t("rooms.individual")
-                    : room.gender
-                      ? roomGenderLabel(room.gender)
-                      : t("roomOverview.mixed")}
-                </Badge>
-                <ExtraBeds room={room} />
-                {controls?.warnings
-                  .filter((warning) => warning.acknowledged)
-                  .map((warning) => (
-                    <RoomWarningMark
-                      key={warning.kind}
-                      warning={warning}
-                    />
-                  ))}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
+                  <Badge
+                    variant="secondary"
+                    className="print:border-0 print:bg-transparent print:p-0 print:font-normal print:text-black/70 print:lowercase"
+                  >
+                    {room.individual
+                      ? t("rooms.individual")
+                      : room.gender
+                        ? roomGenderLabel(room.gender)
+                        : t("roomOverview.mixed")}
+                  </Badge>
+                  {controls?.warnings
+                    .filter((warning) => warning.acknowledged)
+                    .map((warning) => (
+                      <RoomWarningMark
+                        key={warning.kind}
+                        warning={warning}
+                      />
+                    ))}
+                </div>
+                {controls?.actions}
               </div>
+              {controls ? (
+                <span className="text-sm print:hidden">{roomCapacityLabel(room)}</span>
+              ) : null}
               <div className="flex items-center gap-3">
                 <span className="text-sm font-semibold whitespace-nowrap">
-                  {count} / {room.beds}
+                  <span className="font-normal print:hidden">
+                    {t("roomAssignments.occupancyColumn")}:{" "}
+                  </span>
+                  <span>
+                    {count} / {room.beds}
+                  </span>
                   {room.extraBeds > 0 ? (
                     <span className="hidden print:inline">
                       {" · "}
@@ -393,20 +404,6 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
                 >
                   {freeBedsLabel(room)}
                 </Badge>
-                {controls ? (
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    className="print:hidden"
-                    aria-label={t(
-                      room.extraBeds > 0 ? "rooms.extraBedsEditRoom" : "rooms.extraBedsAddRoom",
-                      { count: room.extraBeds, name: room.name },
-                    )}
-                    onClick={controls.onEditExtraBeds}
-                  >
-                    <BedSingle />
-                  </Button>
-                ) : null}
               </div>
             </div>
           ) : (

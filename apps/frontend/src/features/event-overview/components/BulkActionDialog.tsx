@@ -24,9 +24,17 @@ export function BulkNames({ names }: { names: string[] }) {
 }
 
 /** One labelled fact of a bulk dialog: a small muted label above its value. */
-export function BulkDetail({ label, value }: { label: string; value: ReactNode }) {
+export function BulkDetail({
+  label,
+  value,
+  className,
+}: {
+  label: string
+  value: ReactNode
+  className?: string
+}) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("flex flex-col gap-2", className)}>
       <p className="text-sm text-muted-foreground">{label}</p>
       <div>{value}</div>
     </div>
@@ -44,6 +52,7 @@ export function BulkActionDialog({
   submit,
   onClose,
   isFullScreenOnMobile = true,
+  className,
   children,
 }: {
   title: string
@@ -52,6 +61,7 @@ export function BulkActionDialog({
   onClose: () => void
   /** On a phone the dialog fills the screen; false keeps it a centered modal (US-140). */
   isFullScreenOnMobile?: boolean
+  className?: string
   children: ReactNode
 }) {
   const { t } = useTranslation("eventOverview")
@@ -68,6 +78,7 @@ export function BulkActionDialog({
           "max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto p-6 sm:max-w-160",
           isFullScreenOnMobile &&
             "max-sm:top-0 max-sm:left-0 max-sm:flex max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:gap-4 max-sm:rounded-none max-sm:p-4 max-sm:shadow-none",
+          className,
         )}
       >
         <DialogHeader className="flex-row items-start gap-4 text-left">

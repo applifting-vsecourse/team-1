@@ -1,11 +1,13 @@
 {
   "actions": {
+    "close": "Uzavřít položku",
     "collapse": "Sbalit výdaje: {{name}}",
     "delete": "Smazat",
     "edit": "Upravit",
     "expand": "Rozbalit výdaje: {{name}}",
     "menu": "Další akce: {{name}}",
-    "record": "Zapsat výdaj: {{name}}"
+    "record": "Zapsat výdaj: {{name}}",
+    "reopen": "Otevřít položku"
   },
   "add": "Přidat položku",
   "calculation": {
@@ -13,12 +15,25 @@
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
   },
+  "closed": {
+    "badge": "Uzavřeno",
+    "closed": "Položka uzavřena · Náklady akce {{change}}",
+    "closedSame": "Položka uzavřena · Náklady akce beze změny",
+    "reopened": "Položka otevřena · Náklady akce {{change}}",
+    "reopenedSame": "Položka otevřena · Náklady akce beze změny",
+    "saved": "Ušetřeno: {{amount}}"
+  },
   "columns": {
     "calculation": "Výpočet",
     "forecast": "Do výsledku",
     "item": "Položka",
     "paid": "Zaplaceno",
     "plan": "Plán"
+  },
+  "consumption": {
+    "label": "Čerpání plánu",
+    "overPlan": "Nad plán: {{amount}}",
+    "value": "Zaplaceno z plánu: {{paid}} / {{plan}}"
   },
   "delete": {
     "close": "Zavřít",
@@ -76,21 +91,51 @@
     "descriptionPlaceholder": "Např. Záloha",
     "editNamed": "Upravit výdaj: {{name}}",
     "editTitle": "Upravit výdaj",
+    "itemLabel": "Nákladová položka *",
+    "noItem": "Bez položky",
     "none": "Bez výdajů",
     "noneYet": "Zatím bez výdajů",
+    "paid": "Zaplaceno: {{amount}}",
     "record": "Zapsat výdaj",
     "recorded": "Výdaj zapsán · Náklady akce beze změny",
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
-    "saved": "Výdaj uložen"
+    "saved": "Výdaj uložen",
+    "unassigned": "Výdaje bez položky"
   },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
+  "receipt": {
+    "camera": "Vyfotit",
+    "choose": "Vybrat soubor",
+    "gallery": "Vybrat z galerie",
+    "hint": "JPG nebo PNG · Maximální velikost: 5 MB",
+    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "label": "Účtenka",
+    "loadFailed": "Účtenku se nepodařilo načíst.",
+    "remove": "Odebrat",
+    "replace": "Nahradit",
+    "retry": "Zkusit znovu",
+    "title": "Účtenka · {{name}}",
+    "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
+  },
+  "result": {
+    "collected": "Vybráno",
+    "costs": "Náklady akce",
+    "emptyMessage": "Zapište náklady akce a uvidíte, jak akce vychází.",
+    "emptyTitle": "Zatím žádné náklady",
+    "loadFailed": "Výsledek se nepodařilo načíst.",
+    "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
+    "showCosts": "Přejít na Náklady",
+    "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
+    "title": "Výsledek akce"
+  },
   "title": "Náklady",
   "total": "Celkem",
   "views": {
     "costs": "Náklady",
-    "label": "Pohledy ekonomiky"
+    "label": "Pohledy ekonomiky",
+    "result": "Výsledek"
   }
 }

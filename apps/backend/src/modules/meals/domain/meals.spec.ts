@@ -142,7 +142,7 @@ describe("kitchenSummary", () => {
     expect(summary).toMatchObject({ total: 4, regular: 3 })
   })
 
-  it("lists participants with a later arrival or earlier departure by name, without counting them", () => {
+  it("lists participants with a later arrival or earlier departure by name without changing the term headcount", () => {
     const [summary] = kitchenSummary(
       [
         term([
@@ -169,8 +169,63 @@ describe("kitchenSummary", () => {
     ])
   })
 
+  it("counts every meal between inclusive Prague wall-time boundaries", () => {
+    const [summary] = kitchenSummary(
+      [
+        {
+          ...term([
+            person({}),
+            person({ lateArrival: "2027-10-30T12:01", earlyDeparture: "2027-10-31T12:00" }),
+            person({ lateArrival: "2027-10-31T08:00", earlyDeparture: "2027-10-31T17:59" }),
+            person({ lateArrival: "2027-10-31T18:00" }),
+            person({ earlyDeparture: "2027-10-30T18:00" }),
+          ]),
+          startsOn: new Date("2027-10-30"),
+          endsOn: new Date("2027-11-01"),
+        },
+      ],
+      [],
+    )
+    expect(
+      summary!.dailyMeals.map(({ date, breakfast, lunch, dinner }) => ({
+        date,
+        breakfast,
+        lunch,
+        dinner,
+      })),
+    ).toEqual([
+      { date: "2027-10-30", breakfast: 0, lunch: 2, dinner: 3 },
+      { date: "2027-10-31", breakfast: 3, lunch: 3, dinner: 2 },
+      { date: "2027-11-01", breakfast: 2, lunch: 2, dinner: 0 },
+    ])
+  })
+
+  it("counts only lunch for a single day with no explicit stay boundaries", () => {
+    const [summary] = kitchenSummary(
+      [{ ...term([person({})]), endsOn: new Date("2027-07-12") }],
+      [],
+    )
+    expect(summary!.dailyMeals).toEqual([
+      {
+        date: "2027-07-12",
+        breakfast: 0,
+        lunch: 1,
+        dinner: 0,
+        combinations: [{ optionIds: [], breakfast: 0, lunch: 1, dinner: 0 }],
+      },
+    ])
+  })
+
   it("is empty for a term without confirmed participants", () => {
     const [summary] = kitchenSummary([term([])], [veg])
+    expect(summary!.dailyMeals).toHaveLength(8)
+    expect(summary!.dailyMeals[7]).toEqual({
+      date: "2027-07-19",
+      breakfast: 0,
+      lunch: 0,
+      dinner: 0,
+      combinations: [],
+    })
     expect(summary).toMatchObject({
       total: 0,
       regular: 0,
@@ -178,6 +233,96 @@ describe("kitchenSummary", () => {
       specialRequests: [],
       stays: [],
     })
+  })
+})
+
+describe("kitchenSummary combinations", () => {
+  const day = (people: KitchenPerson[], options = [veg, gf], index = 1) =>
+    kitchenSummary([term(people)], options)[0]!.dailyMeals[index]!
+  const many = (count: number, over: Partial<KitchenPerson>) =>
+    Array.from({ length: count }, (_, i) =>
+      person({ ...over, applicationId: `${i}-${over.optionIds}` }),
+    )
+
+  it("counts everybody in exactly one combination (3 vegetarians, 1 gluten-free, 1 both)", () => {
+    const { combinations, breakfast, lunch, dinner } = day([
+      ...many(3, { optionIds: ["veg"] }),
+      person({ applicationId: "gf", optionIds: ["gf"] }),
+      person({ applicationId: "both", optionIds: ["gf", "veg"] }),
+    ])
+    expect(combinations).toEqual([
+      { optionIds: ["veg"], breakfast: 3, lunch: 3, dinner: 3 },
+      { optionIds: ["gf"], breakfast: 1, lunch: 1, dinner: 1 },
+      { optionIds: ["veg", "gf"], breakfast: 1, lunch: 1, dinner: 1 },
+    ])
+    expect([breakfast, lunch, dinner]).toEqual([5, 5, 5])
+  })
+
+  it("puts nobody with a restriction into regular meal and lists regular meal first", () => {
+    const { combinations } = day([
+      person({ applicationId: "1", optionIds: ["gf"] }),
+      person({ applicationId: "2" }),
+      person({ applicationId: "3", noRestrictions: true }),
+    ])
+    expect(combinations.map(({ optionIds, lunch }) => [optionIds, lunch])).toEqual([
+      [[], 2],
+      [["gf"], 1],
+    ])
+  })
+
+  it("sums combinations to the portions of every meal, counting only those present", () => {
+    const [summary] = kitchenSummary(
+      [
+        term([
+          person({ applicationId: "1" }),
+          person({ applicationId: "2", optionIds: ["veg"], lateArrival: "2027-07-13T14:00" }),
+          person({ applicationId: "3", optionIds: ["veg"], earlyDeparture: "2027-07-13T12:00" }),
+          person({
+            applicationId: "4",
+            optionIds: ["gf", "veg"],
+            earlyDeparture: "2027-07-13T07:59",
+          }),
+        ]),
+      ],
+      [veg, gf],
+    )
+    for (const entry of summary!.dailyMeals) {
+      for (const meal of ["breakfast", "lunch", "dinner"] as const) {
+        expect(entry.combinations.reduce((sum, c) => sum + c[meal], 0)).toBe(entry[meal])
+      }
+    }
+    // 13 July: 2 arrives 14:00 (dinner only), 3 leaves at 12:00 (no dinner), 4 left before breakfast
+    expect(summary!.dailyMeals[1]!.combinations).toEqual([
+      { optionIds: [], breakfast: 1, lunch: 1, dinner: 1 },
+      { optionIds: ["veg"], breakfast: 1, lunch: 1, dinner: 1 },
+    ])
+  })
+
+  it("hides a combination that has 0 at every meal of the day but keeps it on other days", () => {
+    const [summary] = kitchenSummary(
+      [
+        term([
+          person({ applicationId: "1" }),
+          person({ applicationId: "2", optionIds: ["gf"], earlyDeparture: "2027-07-12T12:00" }),
+        ]),
+      ],
+      [veg, gf],
+    )
+    expect(summary!.dailyMeals[0]!.combinations.map((c) => c.optionIds)).toEqual([[], ["gf"]])
+    expect(summary!.dailyMeals[1]!.combinations.map((c) => c.optionIds)).toEqual([[]])
+  })
+
+  it("lists only combinations that somebody in the term has, in a stable order", () => {
+    const { combinations } = day([
+      person({ applicationId: "1", optionIds: ["veg", "gf"] }),
+      person({ applicationId: "2", optionIds: ["gf"] }),
+    ])
+    expect(combinations.map((c) => c.optionIds)).toEqual([["gf"], ["veg", "gf"]])
+  })
+
+  it("ignores ticked options that are no longer offered", () => {
+    const { combinations } = day([person({ optionIds: ["deleted"] })])
+    expect(combinations).toEqual([{ optionIds: [], breakfast: 1, lunch: 1, dinner: 1 }])
   })
 })
 

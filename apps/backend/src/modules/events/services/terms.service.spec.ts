@@ -1,3 +1,4 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
@@ -27,6 +28,7 @@ const term = (overrides: Partial<EventTerm>): EventTerm => ({
 const input = { name: " Turnus ", startsOn: "2027-07-12", endsOn: "2027-07-18", priceCzk: 6900 }
 
 describe("TermsService", () => {
+  const tx = {} as Transaction
   let repository: MockProxy<TermsRepository>
   let access: MockProxy<OrganizationAccessService>
   let termStatus: MockProxy<TermStatusService>
@@ -37,7 +39,10 @@ describe("TermsService", () => {
     access = mock<OrganizationAccessService>()
     access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
     termStatus = mock<TermStatusService>()
-    service = new TermsService(repository, access, termStatus)
+    const unitOfWork = mock<UnitOfWork>()
+    unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
+    repository.findLastNumber.mockResolvedValue(0)
+    service = new TermsService(repository, access, termStatus, unitOfWork)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -53,19 +58,29 @@ describe("TermsService", () => {
   it("trims the name and stores the term in the event's organization", async () => {
     repository.create.mockResolvedValue(term({}))
     await service.create(organizer, "e1", input)
-    expect(repository.create).toHaveBeenCalledWith("org-a", "e1", { ...input, name: "Turnus" })
+    expect(repository.findLastNumber).toHaveBeenCalledWith(tx, "org-a", "e1")
+    expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
+      ...input,
+      name: "Turnus",
+      number: 1,
+    })
   })
 
   it("stores a blank name as no name", async () => {
     repository.create.mockResolvedValue(term({ name: null }))
     await service.create(organizer, "e1", { ...input, name: "   " })
-    expect(repository.create).toHaveBeenCalledWith("org-a", "e1", { ...input, name: null })
+    expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
+      ...input,
+      name: null,
+      number: 1,
+    })
     await service.create(organizer, "e1", {
       startsOn: input.startsOn,
       endsOn: input.endsOn,
       priceCzk: 1,
     })
-    expect(repository.create).toHaveBeenLastCalledWith("org-a", "e1", {
+    expect(repository.create).toHaveBeenLastCalledWith(tx, "org-a", "e1", {
+      number: 1,
       startsOn: input.startsOn,
       endsOn: input.endsOn,
       priceCzk: 1,
@@ -73,11 +88,32 @@ describe("TermsService", () => {
     })
   })
 
+  it("does not create terms if the event is gone when the transaction reads it", async () => {
+    repository.findLastNumber.mockResolvedValue(null)
+    await expect(service.createSeries(organizer, "e1", [input])).rejects.toMatchObject({
+      response: { statusCode: 403, code: "FORBIDDEN" },
+    })
+    expect(repository.createSeries).not.toHaveBeenCalled()
+  })
+
   it("rejects an end before the start without touching the database", async () => {
     await expect(
       service.create(organizer, "e1", { ...input, endsOn: "2027-07-01" }),
     ).rejects.toMatchObject({ response: { code: "TERM_END_BEFORE_START" } })
     expect(repository.create).not.toHaveBeenCalled()
+  })
+
+  it("rejects a term longer than one year on create and update without touching the database (D-297)", async () => {
+    const tooLong = { ...input, startsOn: "2027-07-01", endsOn: "2028-07-02" }
+    await expect(service.create(organizer, "e1", tooLong)).rejects.toMatchObject({
+      response: { statusCode: 400, code: "TERM_TOO_LONG" },
+    })
+    expect(repository.create).not.toHaveBeenCalled()
+    repository.findById.mockResolvedValue(term({}))
+    await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
+      response: { code: "TERM_TOO_LONG" },
+    })
+    expect(repository.update).not.toHaveBeenCalled()
   })
 
   it("treats a term of another event as forbidden", async () => {

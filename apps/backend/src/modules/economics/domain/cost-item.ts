@@ -1,3 +1,7 @@
+import {
+  ApplicationTermStatus,
+  COUNTED_PARTICIPATION_STATUSES,
+} from "@/modules/applications/domain/evaluation"
 import { CostCategory } from "@/modules/economics/domain/cost-category"
 import { Expense } from "@/modules/economics/domain/expense"
 import { ErrorCode } from "@/shared/errors/error-code"
@@ -5,8 +9,8 @@ import { ErrorCode } from "@/shared/errors/error-code"
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 
-/** An application in a term counts as a participation in these statuses, in every term (D-215). */
-export const COUNTED_PARTICIPATION_STATUSES = ["CONFIRMED", "ARCHIVED"] as const
+export const countsParticipation = (status: ApplicationTermStatus): boolean =>
+  COUNTED_PARTICIPATION_STATUSES.includes(status)
 
 /** Limits decided by the product manager (issue #814). */
 export const MAX_COST_AMOUNT_CZK = 100_000_000
@@ -24,14 +28,21 @@ export type CostItem = {
   amount: number
   /** Only of a PER_COUNT item. */
   quantity: number | null
+  /** When the item was closed; null while it is open (D-212). */
+  closedAt: Date | null
 }
 
 /** What the organizer enters, for a new item and for a change of one. */
-export type CostItemInput = Omit<CostItem, "id">
+export type CostItemInput = Omit<CostItem, "id" | "closedAt">
 
 export type CostAmounts = { plan: number; paid: number; forecast: number }
 
-export type CountedCostItem = CostItem & CostAmounts & { expenses: Expense[] }
+export type CountedCostItem = CostItem &
+  CostAmounts & {
+    expenses: Expense[]
+    /** What a closed item saved against its plan; 0 for an open one and for one not under plan. */
+    saved: number
+  }
 
 export type CostOverview = {
   itemCount: number
@@ -43,7 +54,14 @@ export type CostOverview = {
     forecast: number
     items: CountedCostItem[]
   }[]
+  unassignedExpenses: {
+    /** The default Other category is used in category summaries (D-229). */
+    categoryId: string | null
+    paid: number
+    expenses: Expense[]
+  }
   total: CostAmounts
+  hasUnassignedExpenses: boolean
 }
 
 /** Planned amount of an item (D-211): its amount, or its unit price × what it is counted by. */
@@ -56,9 +74,18 @@ export const plannedAmount = (
   return amount
 }
 
-/** „Do výsledku“ of an open item: the higher of the plan and the sum of its expenses (D-211). */
-export const forecastAmount = (plan: number, expensesTotal = 0): number =>
-  Math.max(plan, expensesTotal)
+export const isClosed = ({ closedAt }: Pick<CostItem, "closedAt">): boolean => closedAt !== null
+
+/**
+ * „Do výsledku“ of an item: the higher of the plan and the sum of its expenses while it is open
+ * (D-211); only the sum of its expenses once it is closed, even 0 CZK (D-212).
+ */
+export const forecastAmount = (plan: number, expensesTotal = 0, closed = false): number =>
+  closed ? expensesTotal : Math.max(plan, expensesTotal)
+
+/** „Ušetřeno“: how much a closed item came under its plan. */
+export const savedAmount = (plan: number, paid: number, closed: boolean): number =>
+  closed ? Math.max(plan - paid, 0) : 0
 
 const sum = (amounts: CostAmounts[]): CostAmounts =>
   amounts.reduce(
@@ -75,11 +102,17 @@ export const paidAmount = (expenses: Pick<Expense, "amount">[]): number =>
   expenses.reduce((total, { amount }) => total + amount, 0)
 
 /** How much a new expense of an item adds to the costs of the event (D-211). */
-export const forecastChange = (plan: number, paidBefore: number, amount: number): number =>
-  forecastAmount(plan, paidBefore + amount) - forecastAmount(plan, paidBefore)
+export const forecastChange = (
+  plan: number,
+  paidBefore: number,
+  amount: number,
+  closed = false,
+): number =>
+  forecastAmount(plan, paidBefore + amount, closed) - forecastAmount(plan, paidBefore, closed)
 
 /**
- * Groups the items (kept in the given order) by category; every total adds up items (D-211).
+ * Groups the items (kept in the given order) by category, with their totals.
+ * Unassigned expenses are available separately for consumers that need their own row (D-211).
  * An item keeps its expenses in the given order.
  */
 export const costOverview = (
@@ -92,16 +125,32 @@ export const costOverview = (
     const own = expenses.filter((expense) => expense.costItemId === item.id)
     const plan = plannedAmount(item, participantCount)
     const paid = paidAmount(own)
-    return { ...item, plan, paid, forecast: forecastAmount(plan, paid), expenses: own }
+    const closed = isClosed(item)
+    return {
+      ...item,
+      plan,
+      paid,
+      forecast: forecastAmount(plan, paid, closed),
+      saved: savedAmount(plan, paid, closed),
+      expenses: own,
+    }
   })
+  const unassigned = expenses.filter((expense) => expense.costItemId === null)
+  const unassignedPaid = paidAmount(unassigned)
   return {
+    hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
     categories: categories.flatMap((category) => {
       const own = counted.filter((item) => item.categoryId === category.id)
       return own.length ? [{ category, forecast: sum(own).forecast, items: own }] : []
     }),
-    total: sum(counted),
+    unassignedExpenses: {
+      categoryId: categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null,
+      paid: unassignedPaid,
+      expenses: unassigned,
+    },
+    total: sum([...counted, { plan: 0, paid: unassignedPaid, forecast: unassignedPaid }]),
   }
 }
 

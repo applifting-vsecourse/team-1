@@ -1,6 +1,5 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRightLeft } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
@@ -15,6 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import {
@@ -39,19 +39,17 @@ import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
 
 /**
- * US-33: an organizer swaps one term of an application for another, from the "Status in terms"
- * block. The impact is shown before saving; a term without a free bed needs a conscious
- * confirmation (as in US-28). Room lines of the frames are left out: beds come with US-35.
- * The layout of the dialog follows the product owner's review of the first version, not the
- * frame (see the PR).
+ * Organizer changes share a preview and mutation. Adding and restoring confirm capacity in place.
  */
-// Figma (Design system): #33 Změnit termíny · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35702 (mobile: 19786-35866)
+// Figma (Design system v2): #869 Přidat termín a obnovit zrušený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26709
+// Figma (Design system v2): #33 Změna termínu organizátorem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20484-40880 (mobile: 20484-41073)
 // Figma (Design system): #33 Nový termín je plně obsazený · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35958 (mobile: 19786-36117)
 // Figma (Design system): #33 Termín byl změněn · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36200 (mobile: 19786-36336)
 export function OrganizerTermChange({
   applicationId,
   application,
   term,
+  existingTermIds = [],
   triggerClassName,
 }: {
   applicationId: string
@@ -60,30 +58,48 @@ export function OrganizerTermChange({
         terms: Pick<PaymentTerm, "termId" | "priceCzk">[]
       })
     | undefined
-  /** The term of the application that is swapped for another one. */
+  /** A current term to swap, a cancelled term to restore, or null to add a new term. */
   term: TermStatusDetail | null
+  existingTermIds?: string[]
   triggerClassName?: string
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
   const options = useQuery(termChangeOptionsQueryOptions(applicationId))
+  const isRestore = term?.status === "CANCELLED"
+  const isAddOnly = !term || isRestore
+  const action = isRestore ? "restore" : "add"
+  const actionLabel = t(isAddOnly ? `termChange.${action}.label` : "termChange.trigger")
   const [isOpen, setIsOpen] = useState(false)
   const [nextId, setNextId] = useState("")
   const [isFullStep, setIsFullStep] = useState(false)
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
+  const [shouldShowCapacityError, setShowCapacityError] = useState(false)
+  const selectId = useId()
+  const capacityId = useId()
+  const capacityErrorId = useId()
 
   const current = options.data?.filter((row) => row.selected) ?? []
-  const candidates = options.data?.filter((row) => !row.selected) ?? []
-  const original = term
-  const next = candidates.find((row) => row.id === nextId)
-  const termIds = next
-    ? [...current.filter((row) => row.id !== term?.termId).map((row) => row.id), next.id]
-    : []
+  const candidates =
+    options.data?.filter((row) => {
+      if (row.selected) return false
+      if (!isAddOnly) return true
+      return row.canAdd && (isRestore ? row.id === term.termId : !existingTermIds.includes(row.id))
+    }) ?? []
+  const original = isAddOnly ? null : term
+  const next = candidates.find((row) => row.id === (isRestore ? term.termId : nextId))
+  const keptIds = isAddOnly
+    ? []
+    : current.filter((row) => row.id !== term?.termId).map((row) => row.id)
+  const termIds = next ? [...keptIds, next.id] : []
   const preview = useQuery({
-    ...termChangePreviewQueryOptions(applicationId, termIds),
+    ...termChangePreviewQueryOptions(applicationId, termIds, isAddOnly),
     enabled: isOpen && termIds.length > 0,
   })
   const added = preview.data?.added[0]
+  const shouldConfirmCapacity = added?.fits === false
+  const isMissingCapacityConfirmation =
+    shouldConfirmCapacity && shouldShowCapacityError && !isOverCapacityConfirmed
   const removed = preview.data?.removed[0]
   const originalPrice = application?.terms.find((row) => row.termId === term?.termId)?.priceCzk ?? 0
 
@@ -91,18 +107,29 @@ export function OrganizerTermChange({
     setIsOpen(false)
     setIsFullStep(false)
     setIsOverCapacityConfirmed(false)
+    setShowCapacityError(false)
   }
   const mutation = useMutation({
-    mutationFn: () => changeTerms(applicationId, termIds, isOverCapacityConfirmed),
+    mutationFn: () => changeTerms(applicationId, termIds, isOverCapacityConfirmed, isAddOnly),
     onSuccess: async () => {
       close()
       setNextId("")
-      notify.success(t("termChange.done.title"), t("termChange.done.description"))
+      if (isAddOnly) {
+        notify.success(t(`termChange.${action}.done`))
+      } else {
+        notify.success(t("termChange.done.title"), t("termChange.done.description"))
+      }
       await client.invalidateQueries({ queryKey: ["eventOverview"] })
       await client.invalidateQueries({ queryKey: ["participant", "applications"] })
     },
-    onError: (error) => {
-      if (apiErrorCode(error) === "CAPACITY_EXCEEDED") setIsFullStep(true)
+    onError: async (error) => {
+      if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
+      if (isAddOnly) {
+        setIsOverCapacityConfirmed(false)
+        await preview.refetch()
+      } else {
+        setIsFullStep(true)
+      }
     },
   })
 
@@ -126,27 +153,176 @@ export function OrganizerTermChange({
   ) : null
 
   return (
-    <>
-      <Button
-        variant={term ? "secondary" : "ghost"}
-        className={cn(
-          term ? "transition-colors hover:bg-accent hover:text-accent-foreground" : "h-12 w-full",
-          triggerClassName,
-        )}
-        onClick={() => {
+    <Dialog
+      open={isOpen}
+      onOpenChange={(isNowOpen) => {
+        if (isNowOpen) {
+          mutation.reset()
           setNextId("")
           setIsOpen(true)
-        }}
-      >
-        {term ? <ArrowRightLeft aria-hidden /> : null}
-        {t(term ? "termChange.trigger" : "termStatus.changeTerms")}
-      </Button>
-      <Dialog
-        open={isOpen}
-        onOpenChange={(isNowOpen) => {
-          if (!isNowOpen && !mutation.isPending) close()
-        }}
-      >
+        } else if (!mutation.isPending) {
+          close()
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant={isAddOnly ? "outline" : "ghost"}
+          size="lg"
+          className={triggerClassName}
+        >
+          {actionLabel}
+        </Button>
+      </DialogTrigger>
+      {isAddOnly ? (
+        <DialogContent
+          className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
+          closeButtonDisabled={mutation.isPending}
+        >
+          <DialogHeader className="min-h-control justify-center">
+            <DialogTitle>{actionLabel}</DialogTitle>
+          </DialogHeader>
+          <DialogDescription className="flex flex-col gap-1">
+            {application ? (
+              <span className="font-semibold">
+                {application.firstName} {application.lastName}
+              </span>
+            ) : null}
+            {isRestore ? (
+              <span className="text-sm text-muted-foreground">{termLine(term)}</span>
+            ) : null}
+          </DialogDescription>
+          {!isRestore ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={selectId}>{t("termChange.add.term")}</Label>
+              <Select
+                value={nextId}
+                required
+                disabled={mutation.isPending}
+                onValueChange={(id) => {
+                  setNextId(id)
+                  setIsOverCapacityConfirmed(false)
+                  setShowCapacityError(false)
+                  mutation.reset()
+                }}
+              >
+                <SelectTrigger id={selectId}>
+                  <SelectValue placeholder={t("termChange.pick")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {candidates.map((candidate) => (
+                    <SelectItem
+                      key={candidate.id}
+                      value={candidate.id}
+                    >
+                      {termLine(candidate)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          {preview.error ? (
+            <p
+              role="alert"
+              className="text-sm text-field-error"
+            >
+              {t("termChange.impact.errorTitle")}
+            </p>
+          ) : null}
+          {preview.data && added ? (
+            <section className="flex flex-col gap-2 text-sm">
+              <h3 className="font-medium">{t("termChange.impact.title")}</h3>
+              <dl className="flex flex-col gap-2 [&_dd]:text-sm [&_dd]:whitespace-normal [&>div]:flex-row [&>div]:justify-between">
+                <ImpactFigure label={t("termChange.impact.price")}>
+                  <MoneyAmount amountCzk={added.priceCzk} />
+                </ImpactFigure>
+                <ImpactFigure label={t("termChange.impact.paid")}>
+                  <MoneyAmount amountCzk={added.paidCzk} />
+                </ImpactFigure>
+                <ImpactFigure label={t("termChange.impact.toPay")}>
+                  <MoneyAmount amountCzk={added.toPayCzk} />
+                </ImpactFigure>
+                <ImpactFigure label={t(`termChange.impact.freeBeds.${preview.data.gender}`)}>
+                  {Math.max(0, added.genderFree)} / {added.genderCapacity}
+                </ImpactFigure>
+              </dl>
+            </section>
+          ) : null}
+          {shouldConfirmCapacity && added ? (
+            <>
+              <Alert
+                variant="warning"
+                className="px-4 py-3"
+              >
+                <AlertTitle className="font-semibold">
+                  {t("termStatus.overCapacityTitle")}
+                </AlertTitle>
+                <AlertDescription className="text-foreground">
+                  {t("termChange.full.occupancy", {
+                    occupied: added.genderCapacity - added.genderFree,
+                    capacity: added.genderCapacity,
+                    next: added.genderCapacity - added.genderFree + 1,
+                  })}
+                </AlertDescription>
+              </Alert>
+              <div className="flex items-center gap-3 py-2">
+                <Checkbox
+                  id={capacityId}
+                  checked={isOverCapacityConfirmed}
+                  disabled={mutation.isPending}
+                  aria-invalid={isMissingCapacityConfirmation || undefined}
+                  aria-describedby={isMissingCapacityConfirmation ? capacityErrorId : undefined}
+                  onCheckedChange={(checked) => {
+                    setIsOverCapacityConfirmed(checked === true)
+                    setShowCapacityError(false)
+                  }}
+                />
+                <Label
+                  htmlFor={capacityId}
+                  className="text-base font-normal"
+                >
+                  {t("termStatus.capacityConsent")}
+                </Label>
+              </div>
+              {isMissingCapacityConfirmation ? (
+                <p
+                  id={capacityErrorId}
+                  role="alert"
+                  className="text-sm text-field-error"
+                >
+                  {t(`termChange.${action}.capacityError`)}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+          {errorMessage}
+          <DialogFooter className="[&>button[data-size=lg]]:min-h-12">
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={mutation.isPending}
+              onClick={close}
+            >
+              {t("termChange.cancel")}
+            </Button>
+            <PendingButton
+              isPending={mutation.isPending}
+              size="lg"
+              disabled={!added || preview.isError}
+              onClick={() => {
+                if (shouldConfirmCapacity && !isOverCapacityConfirmed) {
+                  setShowCapacityError(true)
+                } else {
+                  mutation.mutate()
+                }
+              }}
+            >
+              {actionLabel}
+            </PendingButton>
+          </DialogFooter>
+        </DialogContent>
+      ) : (
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-190">
           <div className="flex [scrollbar-width:thin] flex-col gap-6 overflow-y-auto p-6">
             {isFullStep && next && added ? (
@@ -172,11 +348,11 @@ export function OrganizerTermChange({
                 </Alert>
                 <div className="flex items-center gap-3">
                   <Checkbox
-                    id="over-capacity"
+                    id={capacityId}
                     checked={isOverCapacityConfirmed}
                     onCheckedChange={(isChecked) => setIsOverCapacityConfirmed(isChecked === true)}
                   />
-                  <Label htmlFor="over-capacity">{t("termChange.full.confirm")}</Label>
+                  <Label htmlFor={capacityId}>{t("termChange.full.confirm")}</Label>
                 </div>
                 {errorMessage}
                 <DialogFooter>
@@ -204,11 +380,11 @@ export function OrganizerTermChange({
             ) : (
               <>
                 <DialogHeader>
-                  <DialogTitle className="text-2xl">{t("termChange.title")}</DialogTitle>
+                  <DialogTitle className="text-2xl">{actionLabel}</DialogTitle>
                   <DialogDescription className="sr-only">
                     {application
                       ? `${application.firstName} ${application.lastName} · ${application.eventName}`
-                      : t("termChange.title")}
+                      : actionLabel}
                   </DialogDescription>
                 </DialogHeader>
                 {subject}
@@ -277,13 +453,15 @@ export function OrganizerTermChange({
                       </div>
                     ) : null}
                     <div className="flex flex-col gap-3 border-t pt-4">
-                      <p className="font-medium">
-                        {t("termChange.next")}
-                        <span className="font-normal text-muted-foreground">
-                          {" · "}
-                          {termTitle(next)}
-                        </span>
-                      </p>
+                      {original ? (
+                        <p className="font-medium">
+                          {t("termChange.next")}
+                          <span className="font-normal text-muted-foreground">
+                            {" · "}
+                            {termTitle(next)}
+                          </span>
+                        </p>
+                      ) : null}
                       <dl className="grid grid-cols-3 gap-3">
                         <ImpactFigure label={t("termChange.impact.price")}>
                           <MoneyAmount amountCzk={added.priceCzk} />
@@ -306,9 +484,11 @@ export function OrganizerTermChange({
                         </ImpactFigure>
                       </dl>
                     </div>
-                    <p className="border-t pt-4 text-sm text-muted-foreground">
-                      {t("termChange.impact.noTransfer")}
-                    </p>
+                    {original ? (
+                      <p className="border-t pt-4 text-sm text-muted-foreground">
+                        {t("termChange.impact.noTransfer")}
+                      </p>
+                    ) : null}
                   </section>
                 ) : null}
                 {errorMessage}
@@ -324,7 +504,7 @@ export function OrganizerTermChange({
                   <PendingButton
                     isPending={mutation.isPending}
                     size="lg"
-                    disabled={!preview.data || mutation.isPending}
+                    disabled={!added || Boolean(preview.error) || mutation.isPending}
                     onClick={() =>
                       added?.fits === false ? setIsFullStep(true) : mutation.mutate()
                     }
@@ -336,7 +516,7 @@ export function OrganizerTermChange({
             )}
           </div>
         </DialogContent>
-      </Dialog>
-    </>
+      )}
+    </Dialog>
   )
 }

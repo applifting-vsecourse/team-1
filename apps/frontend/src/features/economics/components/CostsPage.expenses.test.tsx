@@ -6,16 +6,18 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { i18n } from "@/i18n"
 import { formatDate } from "@/lib/date"
 import { formatDateInput, todayIsoInAppZone } from "@/lib/date-input"
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
+import type { Expense } from "@/features/economics/api/costs"
 import { CostsPage } from "@/features/economics/components/CostsPage"
 
 const deposit = { id: "deposit", amount: 90_000, date: "2026-11-20", description: "Deposit" }
 const unnamed = { id: "unnamed", amount: 6_000, date: "2026-11-28", description: null }
 
 /** The list of one item „Venue rental“ planned at 180 000 with these expenses. */
-const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
+const overview = (...expenses: Expense[]) => {
   const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
   const amounts = { plan: 180_000, paid, forecast: Math.max(180_000, paid) }
   return {
@@ -35,12 +37,23 @@ const overview = (...expenses: (typeof deposit | typeof unnamed)[]) => {
             quantity: null,
             participantCount: null,
             ...amounts,
+            closed: false,
+            saved: 0,
             expenses,
           },
         ],
       },
     ],
+    unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     total: amounts,
+    result: {
+      collected: 0,
+      costs: amounts.forecast,
+      paid: amounts.paid,
+      remaining: amounts.forecast - amounts.paid,
+      balance: -amounts.forecast,
+      overpayments: 0,
+    },
   }
 }
 
@@ -50,7 +63,7 @@ const json = (body: unknown, status = 200) =>
 /** The API of one event: the list is `state.list`, `write` answers everything else. */
 function renderPage(
   list: ReturnType<typeof overview>,
-  write: (request: Request, state: { list: unknown }) => Promise<Response> = () =>
+  write: (request: Request, state: { list: unknown }) => Response | Promise<Response> = () =>
     Promise.resolve(json({ id: "x" })),
 ) {
   const state: { list: unknown } = { list }
@@ -58,12 +71,22 @@ function renderPage(
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "GET") {
+      if (request.url.endsWith("/expenses/print/receipt")) {
+        return new Response("photo", { headers: { "Content-Type": "image/png" } })
+      }
       return json(request.url.endsWith("/cost-categories") ? [] : state.list)
     }
+    const contentType = request.headers.get("Content-Type")
+    const body: unknown =
+      request.body === null
+        ? undefined
+        : contentType?.startsWith("multipart/form-data")
+          ? await request.clone().text()
+          : await request.clone().json()
     writes.push([
       request.method,
       new URL(request.url).pathname.replace(/^.*\/events\/e1\//, ""),
-      request.method === "DELETE" ? undefined : await request.clone().json(),
+      body,
     ])
     return write(request, state)
   })
@@ -71,7 +94,10 @@ function renderPage(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <CostsPage eventId="e1" />
+      <CostsPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+      />
     </QueryClientProvider>,
   )
   return writes
@@ -101,8 +127,57 @@ const width = window.innerWidth
 
 afterEach(async () => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   window.innerWidth = width
   await i18n.changeLanguage("en")
+})
+
+describe("CostsPage · budget consumption", () => {
+  it.each([
+    { paid: 0, plan: 180_000, fill: 0, isOverPlan: false },
+    { paid: 90_000, plan: 180_000, fill: 50, isOverPlan: false },
+    { paid: 180_000, plan: 180_000, fill: 100, isOverPlan: false },
+    { paid: 186_000, plan: 180_000, fill: 100, isOverPlan: true },
+    { paid: 0, plan: 0, fill: 0, isOverPlan: false },
+    { paid: 6_000, plan: 0, fill: 100, isOverPlan: true },
+  ])("shows $paid of $plan on desktop", async ({ paid, plan, fill, isOverPlan }) => {
+    const list = paid ? overview({ ...deposit, amount: paid }) : overview()
+    list.categories[0]!.items[0]!.plan = plan
+    renderPage(list)
+
+    const table = await findTable()
+    const meter = table.getByRole("meter", { name: "Budget consumption" })
+    expect(meter).toHaveAttribute("aria-valuenow", String(fill))
+    expect(meter).toHaveAttribute(
+      "aria-valuetext",
+      `Paid from plan: ${formatCzk(paid)} / ${formatCzk(plan)}`,
+    )
+    expect(meter.firstElementChild).toHaveStyle({ transform: `translateX(-${100 - fill}%)` })
+    expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
+      isOverPlan,
+    )
+    if (isOverPlan) {
+      expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
+    } else {
+      expect(table.queryByText(/^Over plan:/)).not.toBeInTheDocument()
+    }
+  })
+
+  it("announces amounts and shows the written warning on the mobile card in Czech", async () => {
+    window.innerWidth = 360
+    await i18n.changeLanguage("cs")
+    renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
+
+    const cards = within(await screen.findByRole("group", { name: "Náklady" }))
+    const item = cards.getByRole("button", { name: /^Venue rental/ })
+    expect(item).toHaveAccessibleDescription(
+      /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
+    )
+    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    const meter = cards.getByRole("meter", { hidden: true })
+    expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
+    expect(item).not.toContainElement(meter)
+  })
 })
 
 describe("CostsPage · expenses of an item", () => {
@@ -145,6 +220,80 @@ describe("CostsPage · expenses of an item", () => {
     expect(dialog.getByLabelText("Description")).toHaveValue("")
     expect(dialog.getByText("* Required fields.")).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Cancel", "Record expense"])
+  })
+
+  it("shows a receipt validation error and accepts a valid photo", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    const input = dialog.getByLabelText("Receipt", { selector: "input" })
+    expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
+    const hint = "JPG or PNG · Maximum size: 5 MB"
+    expect(dialog.getByText(hint)).toBeVisible()
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(input, oversized)
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "The photo is too large. Maximum size: 5 MB.",
+    )
+    expect(dialog.queryByText(hint)).not.toBeInTheDocument()
+    const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
+    await user.upload(input, receipt)
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+  })
+
+  it("can save a new expense without the rejected optional receipt", async () => {
+    const writes = renderPage(overview(), () =>
+      Promise.resolve(json({ id: "x", forecastChange: 0 })),
+    )
+    const { user, dialog } = await openRecord()
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    expect(dialog.getByRole("alert")).toBeVisible()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        [
+          "POST",
+          "cost-items/rent/expenses",
+          { amount: 120, date: todayIsoInAppZone(), description: null },
+        ],
+      ]),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Record expense" })).not.toBeInTheDocument(),
+    )
+  })
+
+  it("saves removal of an existing receipt with the other expense fields", async () => {
+    const expense = { ...deposit, receiptFileName: "receipt.png" }
+    const writes = renderPage(overview(expense))
+    const { user, table } = await expand()
+    expect(table.getByRole("button", { name: "Receipt · Deposit" })).toBeVisible()
+    await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Remove" }))
+    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(writes).toEqual([
+        [
+          "PUT",
+          "cost-items/rent/expenses/deposit",
+          {
+            amount: 90_000,
+            date: "2026-11-20",
+            description: "Deposit",
+            removeReceipt: true,
+          },
+        ],
+      ]),
+    )
   })
 
   it("picks the day in a small calendar without the text under it", async () => {
@@ -256,6 +405,11 @@ describe("CostsPage · expenses of an item", () => {
   it("keeps the dialog with the translated error when the API refuses", async () => {
     renderPage(overview(), () => Promise.resolve(json({ code: "COST_EXPENSE_DATE_INVALID" }, 400)))
     const { user, dialog } = await openRecord()
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), oversized)
+    expect(dialog.getByRole("alert")).toBeVisible()
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "100")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
 
@@ -272,10 +426,11 @@ describe("CostsPage · expenses of an item", () => {
       return Promise.resolve(json({ id: "deposit" }))
     })
     const { user, table } = await expand()
+    expect(screen.getByText("Paid CZK 90,000 · left to pay CZK 90,000")).toBeInTheDocument()
     await user.click(table.getByRole("button", { name: "Edit expense: Deposit" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Edit expense" }))
 
-    expect(screen.getByRole("dialog")).toHaveAccessibleDescription("Venue rental")
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/Venue rental.*Plan.*Paid/)
     expect(dialog.getByLabelText("Amount (CZK) *")).toHaveValue("90,000")
     expect(dialog.getByLabelText("Date *")).toHaveValue("20/11/2026")
     expect(dialog.getByLabelText("Description")).toHaveValue("Deposit")
@@ -288,6 +443,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(dialog.getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(await screen.findByText("Paid CZK 186,000 · left to pay CZK 0")).toBeInTheDocument()
     expect(writes).toEqual([
       [
         "PUT",
@@ -402,6 +558,7 @@ describe("CostsPage · expenses of an item", () => {
     expect(texts(await screen.findAllByRole("menuitem"))).toEqual([
       "Record expense",
       "Edit",
+      "Close item",
       "Delete",
     ])
     await user.click(screen.getByRole("menuitem", { name: "Record expense" }))
@@ -434,5 +591,284 @@ describe("CostsPage · expenses of an item", () => {
       await screen.findByRole("dialog", { name: "Smazat výdaj?" }),
     ).toHaveAccessibleDescription(/^Výdaj Deposit \(90\s000\sKč\) bude trvale smazán\.$/)
     expect(footerButtonNames()).toEqual(["Zrušit", "Smazat"])
+  })
+})
+
+describe("CostsPage · closing an item (D-212)", () => {
+  /** Plan 5 000, paid 4 590, closed: counts 4 590 and saved 410. */
+  const closedList = (receiptFileName?: string) => {
+    const list = overview({
+      id: "print",
+      amount: 4_590,
+      date: "2026-11-25",
+      description: "Print",
+      receiptFileName,
+    })
+    const item = list.categories[0]!.items[0]!
+    Object.assign(item, {
+      plan: 5_000,
+      amount: 5_000,
+      paid: 4_590,
+      forecast: 4_590,
+      closed: true,
+      saved: 410,
+    })
+    return list
+  }
+
+  it("shows the badge and the saving, takes the record button and the expense actions away", async () => {
+    renderPage(closedList())
+    const { table } = await expand()
+    expect(table.getByText("Closed")).toBeInTheDocument()
+    expect(table.getByText("Saved: CZK 410")).toBeInTheDocument()
+    expect(table.queryByRole("button", { name: "Record expense: Venue rental" })).toBeNull()
+    expect(table.queryByRole("button", { name: "Edit expense: Print" })).toBeNull()
+    expect(table.queryByRole("button", { name: "Delete expense: Print" })).toBeNull()
+  })
+
+  it.each([
+    { layout: "desktop", viewport: 1440 },
+    { layout: "mobile", viewport: 360 },
+  ])("previews the receipt of a closed item on $layout", async ({ viewport }) => {
+    window.innerWidth = viewport
+    const receiptUrl = "blob:receipt"
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = vi.fn(() => receiptUrl)
+        static revokeObjectURL = vi.fn()
+      },
+    )
+    renderPage(closedList("receipt.png"))
+
+    const user = userEvent.setup()
+    const rows =
+      viewport === 360
+        ? within(await screen.findByRole("group", { name: "Costs" }))
+        : await findTable()
+    const expandName = viewport === 360 ? /^Venue rental/ : "Show expenses: Venue rental"
+    await user.click(rows.getByRole("button", { name: expandName }))
+    expect(rows.queryByRole("button", { name: "Edit expense: Print" })).not.toBeInTheDocument()
+    expect(rows.queryByRole("button", { name: "Delete expense: Print" })).not.toBeInTheDocument()
+    await user.click(rows.getByRole("button", { name: "Receipt · Print" }))
+
+    const dialog = within(await screen.findByRole("dialog", { name: "Receipt · Print" }))
+    expect(await dialog.findByRole("img", { name: "receipt.png" })).toHaveAttribute(
+      "src",
+      receiptUrl,
+    )
+    await user.keyboard("{Escape}")
+  })
+
+  it("lets the phone's card toggle describe the closed state and the saving", async () => {
+    renderPage(closedList())
+    await findTable()
+    const described = Array.from(document.querySelectorAll("[aria-describedby]")).map((toggle) =>
+      toggle
+        .getAttribute("aria-describedby")!
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" | "),
+    )
+    expect(described).toContainEqual(
+      expect.stringMatching(/^Closed \| .*Plan.* \| Saved: CZK.410$/),
+    )
+  })
+
+  it("offers only „Reopen item“ and reopens", async () => {
+    const writes = renderPage(closedList())
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    expect(texts(await screen.findAllByRole("menuitem"))).toEqual(["Reopen item"])
+    const success = vi.spyOn(notify, "success")
+    await user.click(screen.getByRole("menuitem", { name: "Reopen item" }))
+    await waitFor(() => {
+      expect(writes).toEqual([["POST", "cost-items/rent/reopen", undefined]])
+    })
+    await waitFor(() => {
+      expect(success).toHaveBeenCalledWith("Item reopened · Event costs +CZK 410")
+    })
+  })
+
+  it("closes an open item and says how much the costs changed", async () => {
+    const list = overview({ id: "print", amount: 4_590, date: "2026-11-25", description: "Print" })
+    Object.assign(list.categories[0]!.items[0]!, { plan: 5_000, amount: 5_000, forecast: 5_000 })
+    const writes = renderPage(list)
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(table.getByRole("button", { name: "More actions: Venue rental" }))
+    const success = vi.spyOn(notify, "success")
+    await user.click(await screen.findByRole("menuitem", { name: "Close item" }))
+    await waitFor(() => {
+      expect(writes).toEqual([["POST", "cost-items/rent/close", undefined]])
+    })
+    await waitFor(() => {
+      expect(success).toHaveBeenCalledWith("Item closed · Event costs −CZK 410")
+    })
+  })
+})
+
+describe("CostsPage · unassigned expenses", () => {
+  const supplies = {
+    id: "supplies",
+    amount: 1_250,
+    date: "2026-11-22",
+    description: "First aid kit",
+  }
+  const unassignedOverview = (expenses: Expense[] = []) => {
+    const paid = expenses.reduce((sum, expense) => sum + expense.amount, 0)
+    return {
+      ...overview(),
+      itemCount: 0,
+      categories: [],
+      unassignedExpenses: { categoryId: "other", paid, expenses },
+      total: { plan: 0, paid, forecast: paid },
+    }
+  }
+
+  it("starts from an empty budget, defaults to no item and opens the saved expense", async () => {
+    const writes = renderPage(unassignedOverview(), (_request, state) => {
+      state.list = unassignedOverview([supplies])
+      return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
+    })
+    const user = userEvent.setup()
+    const trigger = await screen.findByRole("button", { name: "Record expense" })
+    await user.click(trigger)
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByRole("combobox", { name: "Cost item *" })).toHaveTextContent("No cost item")
+    expect(dialog.queryByLabelText(/category/i)).not.toBeInTheDocument()
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.type(dialog.getByLabelText("Description"), supplies.description)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    const table = await findTable()
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(
+      table.getByRole("button", { name: "Hide expenses: Expenses without a cost item" }),
+    ).toHaveAttribute("aria-expanded", "true")
+    expect(table.getByText("First aid kit")).toBeInTheDocument()
+    expect(writes).toEqual([
+      [
+        "POST",
+        "expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: "First aid kit",
+        },
+      ],
+    ])
+    expect(rows().at(-1)).toBe("TotalCZK 0CZK 1,250CZK 1,250")
+  })
+
+  it("can record to a chosen cost item from the same toolbar dialog", async () => {
+    const writes = renderPage(overview(), (_request, state) => {
+      state.list = overview(supplies)
+      return json({ id: supplies.id, forecastChange: 0 }, 201)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Cost item *" }))
+    await user.click(await screen.findByRole("option", { name: "Venue rental" }))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([
+      [
+        "POST",
+        "cost-items/rent/expenses",
+        {
+          amount: 1_250,
+          date: todayIsoInAppZone(),
+          description: null,
+        },
+      ],
+    ])
+    expect(
+      (await findTable()).getByRole("button", { name: "Hide expenses: Venue rental" }),
+    ).toHaveAttribute("aria-expanded", "true")
+  })
+
+  it("uploads a receipt from the toolbar without choosing a cost item", async () => {
+    const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
+    const writes = renderPage(unassignedOverview(), (_request, state) => {
+      state.list = unassignedOverview([{ ...supplies, receiptFileName: receipt.name }])
+      return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
+    await user.type(dialog.getByLabelText("Description"), supplies.description)
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), receipt)
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    const table = await findTable()
+    expect(await table.findByRole("button", { name: "Receipt · First aid kit" })).toBeVisible()
+    expect(writes).toHaveLength(1)
+    const [method, path, body] = writes[0] as [string, string, string]
+    expect([method, path]).toEqual(["POST", "expenses"])
+    expect(body).toMatch(/name="receipt"; filename="[^"]+"/)
+    expect(body).toContain("Content-Type: image/png")
+    expect(body).toContain(
+      JSON.stringify({
+        amount: 1_250,
+        date: todayIsoInAppZone(),
+        description: supplies.description,
+      }),
+    )
+  })
+
+  it("does not offer a closed item in the toolbar dialog", async () => {
+    const list = overview()
+    Object.assign(list.categories[0]!.items[0]!, { closed: true, saved: 0 })
+    renderPage(list)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Record expense" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Cost item *" }))
+    expect(screen.queryByRole("option", { name: "Venue rental" })).not.toBeInTheDocument()
+  })
+
+  it("edits and deletes an unassigned expense without offering a category", async () => {
+    const updated = { ...supplies, description: "Bandages" }
+    const writes = renderPage(unassignedOverview([supplies]), (request, state) => {
+      if (request.method === "DELETE") {
+        state.list = unassignedOverview()
+        return new Response(null, { status: 204 })
+      }
+      state.list = unassignedOverview([updated])
+      return json({ id: updated.id })
+    })
+    const user = userEvent.setup()
+    const table = await findTable()
+    await user.click(
+      table.getByRole("button", { name: "Show expenses: Expenses without a cost item" }),
+    )
+    await user.click(table.getByRole("button", { name: "Edit expense: First aid kit" }))
+    const edit = within(await screen.findByRole("dialog", { name: "Edit expense" }))
+    expect(edit.queryByRole("combobox")).not.toBeInTheDocument()
+    await user.clear(edit.getByLabelText("Description"))
+    await user.type(edit.getByLabelText("Description"), "Bandages")
+    await user.click(edit.getByRole("button", { name: "Save" }))
+
+    await user.click(await table.findByRole("button", { name: "Delete expense: Bandages" }))
+    const confirm = within(await screen.findByRole("dialog", { name: "Delete expense?" }))
+    await user.click(confirm.getByRole("button", { name: "Delete" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    })
+    expect(writes).toEqual([
+      ["PUT", "expenses/supplies", { amount: 1_250, date: supplies.date, description: "Bandages" }],
+      ["DELETE", "expenses/supplies", undefined],
+    ])
   })
 })

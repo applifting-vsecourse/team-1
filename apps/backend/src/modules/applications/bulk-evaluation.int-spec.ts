@@ -1,5 +1,4 @@
-// US-140: an organizer evaluates the selected applications of a term in one step: those that fit
-// are confirmed, the rest become substitutes.
+// #872: an organizer previews the selected applications of a term before applying the decisions.
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   api,
@@ -12,10 +11,11 @@ import {
 
 type Status = "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED"
 type Gender = "FEMALE" | "MALE"
+type Candidate = { applicationId: string; name: string }
 type Preview = {
   selected: { total: number; byGender: Record<Gender, number> }
-  confirm: { total: number; byGender: Record<Gender, number> }
-  rest: { total: number; byGender: Record<Gender, number> }
+  confirm: { total: number; byGender: Record<Gender, number>; applications: Candidate[] }
+  rest: { total: number; byGender: Record<Gender, number>; applications: Candidate[] }
   freePlaces: Record<Gender, number>
   isShared: boolean
 }
@@ -127,7 +127,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
 
   it("is for organizers of the event only, and changes nothing in a foreign one", async () => {
     const victim = await addApplication(genderedTermId, "MALE", 50)
-    const body = { applicationIds: [victim.id], expectedConfirmed: { FEMALE: 0, MALE: 1 } }
+    const body = { applicationIds: [victim.id], expectedPlan: { confirm: [victim.id], rest: [] } }
     expect((await post(genderedTermId, "", body, null)).status).toBe(401)
     expect((await post(genderedTermId, "", body, participantCookie)).status).toBe(403)
     expect(
@@ -155,14 +155,21 @@ describe("bulk evaluation of applications in a term (integration)", () => {
       await post(genderedTermId, "/preview", { applicationIds: ids })
     ).json()) as Preview
     expect(preview.selected).toEqual({ total: 5, byGender: { FEMALE: 2, MALE: 3 } })
-    expect(preview.confirm).toEqual({ total: 3, byGender: { FEMALE: 1, MALE: 2 } })
-    expect(preview.rest).toEqual({ total: 2, byGender: { FEMALE: 1, MALE: 1 } })
+    expect(preview.confirm).toMatchObject({ total: 3, byGender: { FEMALE: 1, MALE: 2 } })
+    expect(preview.confirm.applications.map((row) => row.applicationId)).toEqual([
+      m1.id,
+      m2.id,
+      f1.id,
+    ])
+    expect(preview.confirm.applications[0].name).toMatch(/^Test Applicant/)
+    expect(preview.rest).toMatchObject({ total: 2, byGender: { FEMALE: 1, MALE: 1 } })
+    expect(preview.rest.applications.map((row) => row.applicationId)).toEqual([m3.id, f2.id])
     expect(preview.freePlaces).toEqual({ FEMALE: 1, MALE: 2 })
-    expect(await statusOf(m1.id)).toBe("TO_EVALUATE")
+    for (const { id } of [m1, m2, f1, m3, f2]) expect(await statusOf(id)).toBe("TO_EVALUATE")
 
     const response = await post(genderedTermId, "", {
       applicationIds: ids,
-      expectedConfirmed: { FEMALE: 1, MALE: 2 },
+      expectedPlan: { confirm: [m1.id, m2.id, f1.id], rest: [m3.id, f2.id] },
       rest: "WAITLIST",
     })
     expect(response.status).toBe(200)
@@ -201,7 +208,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
     const late = await addApplication(genderedTermId, "MALE", 60)
     const response = await post(genderedTermId, "", {
       applicationIds: [late.id],
-      expectedConfirmed: { FEMALE: 0, MALE: 1 },
+      expectedPlan: { confirm: [late.id], rest: [] },
       rest: "WAITLIST",
     })
     expect(response.status).toBe(409)
@@ -210,7 +217,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
 
     const again = await post(genderedTermId, "", {
       applicationIds: [late.id],
-      expectedConfirmed: { FEMALE: 0, MALE: 0 },
+      expectedPlan: { confirm: [], rest: [late.id] },
       rest: "WAITLIST",
     })
     expect(again.status).toBe(200)
@@ -230,7 +237,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
     // Without the choice nothing is evaluated.
     const missing = await post(sharedTermId, "", {
       applicationIds: ids,
-      expectedConfirmed: { FEMALE: 5, MALE: 5 },
+      expectedPlan: { confirm: ids.slice(0, 10), rest: ids.slice(10) },
     })
     expect(missing.status).toBe(400)
     expect(await missing.json()).toMatchObject({ code: "EVALUATION_REST_REQUIRED" })
@@ -239,7 +246,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
     const result = (await (
       await post(sharedTermId, "", {
         applicationIds: ids,
-        expectedConfirmed: { FEMALE: 5, MALE: 5 },
+        expectedPlan: { confirm: ids.slice(0, 10), rest: ids.slice(10) },
         rest: "REJECT",
       })
     ).json()) as Result
@@ -270,7 +277,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
     expect(await latestEmailTo(rejected.email)).toBeDefined()
   })
 
-  it("answers 400 when the expected counts are missing", async () => {
+  it("answers 400 when the expected plan is missing", async () => {
     const response = await post(genderedTermId, "", { applicationIds: ["x"] })
     expect(response.status).toBe(400)
   })
@@ -280,7 +287,7 @@ describe("bulk evaluation of applications in a term (integration)", () => {
       (
         await post("unknown-term", "", {
           applicationIds: ["x"],
-          expectedConfirmed: { FEMALE: 0, MALE: 0 },
+          expectedPlan: { confirm: [], rest: [] },
         })
       ).status,
     ).toBe(404)

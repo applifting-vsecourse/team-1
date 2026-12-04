@@ -14,6 +14,7 @@ import {
   TransportKind,
   TransportOption,
   TransportParticipants,
+  transportReportStatus,
 } from "@/modules/transport/domain/transport"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -224,10 +225,10 @@ export class TransportRepository {
     })
   }
 
-  /** `transportId` null lists the participants of `termId` who travel on their own. */
   async participants(
     { eventId, organizationId }: Scope,
     transportId: string,
+    forPrint = false,
   ): Promise<TransportParticipants> {
     const transport = await this.prisma.transport.findFirst({
       where: { id: transportId, organizationId, term: { eventId } },
@@ -235,7 +236,15 @@ export class TransportRepository {
     })
     if (!transport) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     const rows = await this.prisma.applicationTerm.findMany({
-      where: { termId: transport.termId, organizationId, ...taking, transportId: transport.id },
+      where: {
+        termId: transport.termId,
+        organizationId,
+        transportId: transport.id,
+        term: activeTerm,
+        status: forPrint
+          ? transportReportStatus(transport.term.endsOn, todayInPrague(new Date()))
+          : taking.status,
+      },
       orderBy: [{ application: { lastName: "asc" } }, { application: { firstName: "asc" } }],
       select: {
         application: {

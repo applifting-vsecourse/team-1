@@ -12,6 +12,7 @@ const expenseSchema = z.object({
   /** `yyyy-MM-dd`. */
   date: z.string(),
   description: z.string().nullable(),
+  receiptFileName: z.string().optional(),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -28,11 +29,16 @@ const itemSchema = z.object({
   paid: z.number().int(),
   /** „Do výsledku“: the amount counted into the result (D-211). */
   forecast: z.number().int(),
+  /** Closed (D-212): counts only what was paid and cannot be changed until it is reopened. */
+  closed: z.boolean(),
+  /** „Ušetřeno“: how much a closed item came under its plan, else 0. */
+  saved: z.number().int(),
   /** Oldest day first. */
   expenses: z.array(expenseSchema),
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),
+  hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
   /** Only categories with an item, in their order. */
@@ -44,6 +50,19 @@ const overviewSchema = z.object({
       items: z.array(itemSchema),
     }),
   ),
+  unassignedExpenses: z.object({
+    categoryId: z.string().nullable(),
+    paid: z.number().int(),
+    expenses: z.array(expenseSchema),
+  }),
+  result: z.object({
+    collected: z.number().int(),
+    costs: z.number().int(),
+    paid: z.number().int(),
+    remaining: z.number().int(),
+    balance: z.number().int(),
+    overpayments: z.number().int(),
+  }),
   total: z.object({
     plan: z.number().int(),
     paid: z.number().int(),
@@ -74,7 +93,10 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 }
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id">
+export type ExpenseInput = Omit<Expense, "id" | "receiptFileName"> & {
+  receipt?: File
+  removeReceipt?: boolean
+}
 
 export const costKeys = {
   items: (eventId: string) => ["events", eventId, "cost-items"] as const,
@@ -107,22 +129,54 @@ export const deleteCostItem = async (eventId: string, itemId: string) => {
   await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
 }
 
-const expensesPath = (eventId: string, itemId: string) =>
-  `organizer/events/${eventId}/cost-items/${itemId}/expenses`
+export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {
+  await api.post(
+    `organizer/events/${eventId}/cost-items/${itemId}/${isClosed ? "close" : "reopen"}`,
+  )
+}
 
-export const createExpense = async (eventId: string, itemId: string, expense: ExpenseInput) =>
-  recordedSchema.parse(await api.post(expensesPath(eventId, itemId), { json: expense }).json())
+const expensesPath = (eventId: string, itemId: string | null) => {
+  const event = `organizer/events/${eventId}`
+  return itemId === null ? `${event}/expenses` : `${event}/cost-items/${itemId}/expenses`
+}
+
+const RECEIPT_TRANSFER_TIMEOUT_MS = 120_000
+
+const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
+  if (!receipt) return { json: expense }
+  const body = new FormData()
+  body.set("payload", JSON.stringify(expense))
+  body.set("receipt", receipt)
+  return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
+}
+
+export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
+  api
+    .get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, {
+      signal,
+      timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
+    })
+    .blob()
+
+export const createExpense = async (
+  eventId: string,
+  itemId: string | null,
+  expense: ExpenseInput,
+) =>
+  recordedSchema.parse(
+    await api.post(expensesPath(eventId, itemId), expenseRequest(expense)).json(),
+  )
 
 export const updateExpense = async (
   eventId: string,
-  itemId: string,
+  itemId: string | null,
   expenseId: string,
   expense: ExpenseInput,
 ) =>
   savedSchema.parse(
-    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, { json: expense }).json(),
+    await api.put(`${expensesPath(eventId, itemId)}/${expenseId}`, expenseRequest(expense)).json(),
   )
 
-export const deleteExpense = async (eventId: string, itemId: string, expenseId: string) => {
+export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
 }
