@@ -42,6 +42,8 @@ export type TermInput = {
 
 export const termKeys = {
   list: (eventId: string) => [...eventKeys.detail(eventId), "terms"] as const,
+  cancellationStatus: (eventId: string) =>
+    [...termKeys.list(eventId), "cancellation-status"] as const,
 }
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`

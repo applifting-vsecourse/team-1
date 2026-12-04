@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import { termKeys, termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
@@ -48,6 +48,7 @@ export function CancelTermDialog({
   onCancelled,
 }: CancelTermDialogProps) {
   const { t } = useTranslation("events")
+  const queryClient = useQueryClient()
   const [reason, setReason] = useState("")
   // The number the organizer agreed to; a different one (applications came meanwhile) voids it.
   const [agreedCount, setAgreedCount] = useState<number | null>(null)
@@ -55,8 +56,10 @@ export function CancelTermDialog({
   const cancel = useCancelTerm(eventId, listedTerm.id)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
+  // Keep failed dialog requests from replacing the terms page with its list error state.
   const terms = useQuery({
     ...termsQueryOptions(eventId),
+    queryKey: termKeys.cancellationStatus(eventId),
     networkMode: "always",
     refetchOnMount: "always",
   })
@@ -82,6 +85,7 @@ export function CancelTermDialog({
     setIsVerifying(true)
     try {
       const { data } = await terms.refetch({ throwOnError: true })
+      if (data) queryClient.setQueryData(termKeys.list(eventId), data)
       const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
