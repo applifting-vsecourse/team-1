@@ -93,6 +93,25 @@ describe("term rooms (integration)", () => {
     expect(await prisma.room.findUnique({ where: { id: foreignId } })).not.toBeNull()
   })
 
+  it("rejects a nightly report requested directly for an ended term", async () => {
+    const term = await prisma.term.findUniqueOrThrow({ where: { id: termId } })
+    await prisma.term.update({
+      where: { id: termId },
+      data: { startsOn: new Date("2020-06-01"), endsOn: new Date("2020-06-07") },
+    })
+    try {
+      const response = await request("/rooms/nightly-occupancy")
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code: "TERM_ENDED" })
+      expect((await request("/rooms")).status).toBe(200)
+    } finally {
+      await prisma.term.update({
+        where: { id: termId },
+        data: { startsOn: term.startsOn, endsOn: term.endsOn },
+      })
+    }
+  })
+
   it("counts only room assignments and leaves them in place when stay times change", async () => {
     const path = "/rooms/nightly-occupancy"
     const term = await prisma.term.findUniqueOrThrow({ where: { id: otherTermId } })

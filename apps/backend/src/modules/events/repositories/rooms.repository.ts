@@ -1,6 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { computeRoomBeds, countByGender } from "@/modules/applications/domain/capacity"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
 import { nightlyOccupancy, NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
@@ -88,6 +89,9 @@ export class RoomsRepository {
       },
     })
     if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    if (term.endsOn < todayInPrague(new Date())) {
+      throw new AppException(HttpStatus.CONFLICT, "TERM_ENDED")
+    }
     const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
     const stays = term.rooms.flatMap((room) =>
       room.assignments.map(({ applicationTerm }) => applicationTerm),
