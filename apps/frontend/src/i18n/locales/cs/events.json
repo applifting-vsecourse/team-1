@@ -358,6 +358,7 @@
     "viewNightly": "Po nocích",
     "viewOverview": "Pokoje",
     "viewRequests": "Individuální požadavky",
+    "viewWishes": "Přání",
     "views": "Pohled na ubytování"
   },
   "roomProposal": {
@@ -465,14 +466,18 @@
   },
   "roomWishes": {
     "all": "Vše",
+    "emptyTitle": "Účastníci zatím nemají přání spolubydlení.",
     "filterCount": "{{label}} · {{count}}",
     "fulfilled": "Splněno",
     "impossible": "Nelze splnit",
+    "loadFailed": "Přání spolubydlení se nepodařilo načíst",
+    "noMatchingWishes": "Tomuto filtru neodpovídají žádná přání.",
     "none": "Bez přání spolubydlení",
     "openApplication": "Otevřít přihlášku: {{name}}",
     "participant": "Účastník",
     "showUnfulfilled": "Nesplněná přání ({{count}})",
     "showUnfulfilledWithoutCount": "Nesplněná přání",
+    "standaloneFilterCount": "{{label}}: {{count}}",
     "status": "Stav",
     "title": "Přání spolubydlení",
     "unfulfilled": "Nesplněno",
@@ -538,6 +543,7 @@
       "open": "Zkopírovat pokoje z termínu…",
       "replaceConfirm": "Nahradit pokoje",
       "replaceHeading": "Nahradit stávající pokoje?",
+      "replaceUnpublishWarning": "Zveřejnění rozdělení do pokojů se zruší. Účastníci ho znovu uvidí, až ho zveřejníte.",
       "replaceWarning": "Stávající pokoje se smažou včetně přistýlek, přiřazení účastníků a potvrzených varování.",
       "sourceHeading": "Kopírovaný zdroj",
       "sourceLabel": "Zdrojový termín",
@@ -738,7 +744,8 @@
       "save": "Uložit změny",
       "saving": "Ukládám…",
       "startsOn": "Datum začátku *",
-      "submitAdd": "Přidat termín"
+      "submitAdd": "Přidat termín",
+      "tooLong": "Termín smí trvat nejvýš jeden rok. Zvolte dřívější konec."
     },
     "listHelper": "Seřazeno podle data začátku. Každý termín se vyhodnocuje samostatně.",
     "listTitle": "Termíny, ceny a obsazenost",

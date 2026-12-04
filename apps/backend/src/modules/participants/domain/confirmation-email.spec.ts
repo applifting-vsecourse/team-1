@@ -139,6 +139,51 @@ describe("buildChangeProps", () => {
     expect(props.payment?.terms.map((term) => term.variableSymbol)).toEqual(["49001", "49002"])
   })
 
+  it.each([
+    { paidCzk: 4500, owedCzk: 0, amount: null },
+    { paidCzk: 3750, owedCzk: 750, amount: "^750\\D" },
+    { paidCzk: 0, owedCzk: 4500, amount: "^4\\D500\\D" },
+  ])(
+    "swapping into a restored term paid $paidCzk CZK asks for $owedCzk CZK",
+    ({ owedCzk, amount }) => {
+      const props = buildChangeProps(
+        change({
+          kind: "TERMS_CHANGED",
+          isAmountChanged: true,
+          application: {
+            ...application,
+            terms: [
+              {
+                name: "Removed",
+                termNumber: 1,
+                status: "CANCELLED",
+                priceCzk: 4000,
+                includedInChange: true,
+              },
+              {
+                name: "Restored",
+                termNumber: 2,
+                status: "CONFIRMED",
+                priceCzk: 4500,
+                owedCzk,
+                includedInChange: true,
+              },
+            ],
+          },
+        }),
+        "https://app",
+      )
+      if (amount === null) {
+        expect(props.payment).toBeNull()
+      } else {
+        expect(props.payment).toMatchObject({
+          amount: expect.stringMatching(new RegExp(amount)),
+          variableSymbol: "49002",
+        })
+      }
+    },
+  )
+
   it.each([0, 750])("uses only the restored term's remaining debt (%i CZK)", (owedCzk) => {
     const term = {
       name: "Restored",
