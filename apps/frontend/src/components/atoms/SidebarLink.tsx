@@ -22,7 +22,7 @@ const SIZES = {
   // The sections of an open event in the sidebar: twelve of them fit a laptop's height.
   compact: "min-h-10 gap-3 text-sm",
   // The same sections in the phone's bottom sheet: a 44 px touch target.
-  touch: "min-h-11 gap-4 text-base",
+  touch: "min-h-control gap-4 text-base",
 }
 
 type SidebarLinkProps = LinkProps & {

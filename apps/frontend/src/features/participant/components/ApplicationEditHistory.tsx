@@ -54,7 +54,7 @@ function AccommodationSummary({ saved }: { saved: EditableApplication }) {
 export function ApplicationEditHistory({ saved }: { saved: EditableApplication }) {
   const { t } = useTranslation("participant")
   return (
-    <div className="flex w-full max-w-[900px] flex-col gap-6">
+    <div className="flex w-full max-w-225 flex-col gap-6">
       <Card className="gap-4 p-4">
         <h2 className="text-2xl font-semibold">{t("edit.accommodationSummaryTitle")}</h2>
         <AccommodationSummary saved={saved} />

@@ -66,7 +66,7 @@ export function KitchenDailyMeals({
               <TableHead
                 role="columnheader"
                 scope="col"
-                className="px-4 sm:pl-[72px]"
+                className="px-4 sm:pl-18"
               >
                 {t("kitchen.day")}
               </TableHead>
@@ -254,7 +254,7 @@ function DayRows({
               <th
                 scope="row"
                 role="rowheader"
-                className="py-3 pr-4 pl-[72px] text-left font-normal wrap-anywhere whitespace-normal text-muted-foreground"
+                className="py-3 pr-4 pl-18 text-left font-normal wrap-anywhere whitespace-normal text-muted-foreground"
               >
                 {name}
               </th>
@@ -285,7 +285,7 @@ function DayRows({
                 {day.combinations.map((combination) => (
                   <div
                     key={combination.optionIds.join()}
-                    className="flex gap-3 border-b py-2 pr-4 pl-7 text-sm"
+                    className="flex gap-3 border-b py-2 pr-4 pl-8 text-sm"
                   >
                     <dt className="flex-1 wrap-anywhere text-muted-foreground">
                       {nameOf(combination.optionIds)}
