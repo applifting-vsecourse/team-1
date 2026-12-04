@@ -99,12 +99,12 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
-| [D-304](#d-304) | Ekonomika: nezaplacená část nákladů se jmenuje „Plán“ | 2026-12-04 | `pm` | produkt |
-| [D-303](#d-303) | Graf „Kdy se akce zaplatí“: nad kapacitou a bez bodu zvratu | 2026-12-04 | `pm` | produkt |
-| [D-302](#d-302) | Scénář Co kdyby: posuvníky, výchozí hodnoty, rozdíl a stavy | 2026-12-04 | `pm` | produkt |
-| [D-301](#d-301) | Karta „Na účastníka“: akce bez pokojů a bez průměrné ceny | 2026-12-04 | `pm` | produkt |
-| [D-300](#d-300) | Další příjmy snižují bod zvratu | 2026-12-04 | `pm` | produkt |
-| [D-299](#d-299) | Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy | 2026-12-04 | `pm` | produkt |
+| [D-315](#d-315) | Ekonomika: nezaplacená část nákladů se jmenuje „Plán“ | 2026-12-04 | `pm` | produkt |
+| [D-314](#d-314) | Graf „Kdy se akce zaplatí“: nad kapacitou a bez bodu zvratu | 2026-12-04 | `pm` | produkt |
+| [D-313](#d-313) | Scénář Co kdyby: posuvníky, výchozí hodnoty, rozdíl a stavy | 2026-12-04 | `pm` | produkt |
+| [D-312](#d-312) | Karta „Na účastníka“: akce bez pokojů a bez průměrné ceny | 2026-12-04 | `pm` | produkt |
+| [D-311](#d-311) | Další příjmy snižují bod zvratu | 2026-12-04 | `pm` | produkt |
+| [D-310](#d-310) | Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy | 2026-12-04 | `pm` | produkt |
 | [D-285](#d-285) | Nákladovou položku jde smazat i s jejími výdaji | 2026-12-03 | `pm` | produkt |
 | [D-280](#d-280) | Kategorie po akcích: stávající akce a přidávání | 2026-12-01 | `pm` | produkt |
 | [D-278](#d-278) | Nákladové kategorie po akcích jako navazující změna | 2026-12-01 | `pm` | produkt |
@@ -3607,9 +3607,9 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 3. 12. 2026, #1009](https://github.com/applifting-vsecourse/team-1/issues/1009)
 - **Poznámka:** Mění kritérium „Položku s výdaji nejde smazat“ z
 
-<a id="d-299"></a>
+<a id="d-310"></a>
 
-### D-299 – Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy
+### D-310 – Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
@@ -3618,9 +3618,9 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 4. 12. 2026, PR #1032](https://github.com/applifting-vsecourse/team-1/pull/1032#issuecomment-7413415289)
 - **Poznámka:** Doplňuje D-215 a D-216. Upozornění v Co kdyby: PR #1035, https://github.com/applifting-vsecourse/team-1/pull/1035#issuecomment-7413758792
 
-<a id="d-300"></a>
+<a id="d-311"></a>
 
-### D-300 – Další příjmy snižují bod zvratu
+### D-311 – Další příjmy snižují bod zvratu
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
@@ -3629,9 +3629,9 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 4. 12. 2026, PR #1032](https://github.com/applifting-vsecourse/team-1/pull/1032#issuecomment-7413415289)
 - **Poznámka:** Doplňuje D-210, D-216 a D-232.
 
-<a id="d-301"></a>
+<a id="d-312"></a>
 
-### D-301 – Karta „Na účastníka“: akce bez pokojů a bez průměrné ceny
+### D-312 – Karta „Na účastníka“: akce bez pokojů a bez průměrné ceny
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
@@ -3640,20 +3640,20 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 4. 12. 2026, PR #1036](https://github.com/applifting-vsecourse/team-1/pull/1036#issuecomment-7413565353)
 - **Poznámka:** Doplňuje D-216.
 
-<a id="d-302"></a>
+<a id="d-313"></a>
 
-### D-302 – Scénář Co kdyby: posuvníky, výchozí hodnoty, rozdíl a stavy
+### D-313 – Scénář Co kdyby: posuvníky, výchozí hodnoty, rozdíl a stavy
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
 - **Text:** Posuvník ceny má rozsah 0–10 000 Kč; je-li průměrná cena vyšší než 10 000 Kč, končí na jejím dvojnásobku zaokrouhleném na tisíce nahoru. Posuvník počtu účastníků končí na kapacitě akce; číslem jde zadat i víc a jezdec zůstane na konci. U akce bez pokojů končí na vyšší z hodnot výchozí počet a 100. Akce bez termínů má výchozí cenu 0 Kč. „Rozdíl proti očekávání“ je výsledek scénáře minus (výchozí počet × výchozí cena − náklady při výchozím počtu), ve výchozím stavu tedy 0 Kč. Bez nákladů se ukáže stejný prázdný stav jako ve Výsledku („Zatím žádné náklady“, „Přejít na Náklady“); načítání a chyba jsou také stejné jako ve Výsledku.
 - **Dotčené US:** [#832](https://github.com/applifting-vsecourse/team-1/issues/832)
 - **Zdroj:** [rozhodnutí PM 4. 12. 2026, PR #1035](https://github.com/applifting-vsecourse/team-1/pull/1035#issuecomment-7413758792)
-- **Poznámka:** Doplňuje D-216 a D-233. Upozornění na bod zvratu nad kapacitou je v D-299.
+- **Poznámka:** Doplňuje D-216 a D-233. Upozornění na bod zvratu nad kapacitou je v D-310.
 
-<a id="d-303"></a>
+<a id="d-314"></a>
 
-### D-303 – Graf „Kdy se akce zaplatí“: nad kapacitou a bez bodu zvratu
+### D-314 – Graf „Kdy se akce zaplatí“: nad kapacitou a bez bodu zvratu
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
@@ -3661,9 +3661,9 @@ _Nic._
 - **Dotčené US:** [#833](https://github.com/applifting-vsecourse/team-1/issues/833)
 - **Zdroj:** [rozhodnutí PM 4. 12. 2026, PR #1038](https://github.com/applifting-vsecourse/team-1/pull/1038#issuecomment-7413759385)
 
-<a id="d-304"></a>
+<a id="d-315"></a>
 
-### D-304 – Ekonomika: nezaplacená část nákladů se jmenuje „Plán“
+### D-315 – Ekonomika: nezaplacená část nákladů se jmenuje „Plán“
 
 - **Stav:** platné · **Typ:** produkt · **Oblast:** ekonomika
 - **Datum:** 2026-12-04 · **Rozhodl:** `pm`
