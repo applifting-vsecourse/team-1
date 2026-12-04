@@ -170,7 +170,10 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         >
           <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="font-semibold">{t("publicPage.title")}</span>
-            <Badge variant={isListed ? "success" : "default"}>
+            <Badge
+              variant={isListed ? "success" : "default"}
+              className={isListed ? undefined : "bg-wash"}
+            >
               {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
             </Badge>
           </span>
