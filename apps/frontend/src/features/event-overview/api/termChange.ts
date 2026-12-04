@@ -10,6 +10,7 @@ const optionSchema = z.object({
   endsOn: z.string(),
   /** The application is in the term now. */
   selected: z.boolean(),
+  canAdd: z.boolean(),
 })
 export type TermChangeOption = z.infer<typeof optionSchema>
 
@@ -61,14 +62,18 @@ export const termChangeOptionsQueryOptions = (applicationId: string) =>
       z.array(optionSchema).parse(await api.get(`${path(applicationId)}/change-options`).json()),
   })
 
-export const termChangePreviewQueryOptions = (applicationId: string, termIds: string[]) =>
+export const termChangePreviewQueryOptions = (
+  applicationId: string,
+  termIds: string[],
+  isAddOnly: boolean,
+) =>
   queryOptions({
-    queryKey: ["eventOverview", "termChangePreview", applicationId, termIds],
+    queryKey: ["eventOverview", "termChangePreview", applicationId, termIds, isAddOnly],
     queryFn: async () =>
       previewSchema.parse(
         await api
           .get(`${path(applicationId)}/change-preview`, {
-            searchParams: { termIds: termIds.join(",") },
+            searchParams: { termIds: termIds.join(","), ...(isAddOnly ? { addOnly: "true" } : {}) },
           })
           .json(),
       ),
@@ -78,11 +83,16 @@ export async function changeTerms(
   applicationId: string,
   termIds: string[],
   isOverCapacityConfirmed: boolean,
+  isAddOnly: boolean,
 ): Promise<TermChangeResult> {
   return resultSchema.parse(
     await api
       .put(path(applicationId), {
-        json: { termIds, ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}) },
+        json: {
+          termIds,
+          ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}),
+          ...(isAddOnly ? { addOnly: true } : {}),
+        },
       })
       .json(),
   )

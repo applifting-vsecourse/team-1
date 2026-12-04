@@ -538,6 +538,7 @@
       "open": "Copy rooms from term…",
       "replaceConfirm": "Replace rooms",
       "replaceHeading": "Replace the existing rooms?",
+      "replaceUnpublishWarning": "The room assignment will be unpublished. Participants will see it again once you publish it.",
       "replaceWarning": "The existing rooms will be deleted along with their extra beds, participant assignments and confirmed warnings.",
       "sourceHeading": "Copied source",
       "sourceLabel": "Source term",
