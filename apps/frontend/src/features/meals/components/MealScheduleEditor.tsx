@@ -368,15 +368,27 @@ function TermMealDialog({
     setIsOpen(false)
     notify.success(t("schedule.saved"))
   })
-  const items = (day: string) =>
-    schedule.meals.map((meal) => (
-      <SelectItem
-        key={meal.id}
-        value={meal.id}
-      >
-        {formatWeekdayDate(day)} · {label(meal)}
-      </SelectItem>
-    ))
+  const inherited = "default"
+  const defaultMeal = schedule.meals.find(({ id }) => id === schedule.defaultMealId)
+  const items = (day: string) => (
+    <>
+      {defaultMeal && (
+        <SelectItem value={inherited}>
+          {t("schedule.defaultMeal", {
+            value: `${formatWeekdayDate(day)} · ${label(defaultMeal)}`,
+          })}
+        </SelectItem>
+      )}
+      {schedule.meals.map((meal) => (
+        <SelectItem
+          key={meal.id}
+          value={meal.id}
+        >
+          {formatWeekdayDate(day)} · {label(meal)}
+        </SelectItem>
+      ))}
+    </>
+  )
   return (
     <Dialog
       open={isOpen}
@@ -420,8 +432,8 @@ function TermMealDialog({
           </DialogDescription>
           <div className="order-1 sm:order-2 sm:self-center">
             <Select
-              value={firstMealId ?? schedule.defaultMealId ?? undefined}
-              onValueChange={(id) => setFirstMealId(id === schedule.defaultMealId ? null : id)}
+              value={firstMealId ?? inherited}
+              onValueChange={(id) => setFirstMealId(id === inherited ? null : id)}
               disabled={mutation.isPending}
             >
               <ToolbarSelectTrigger
@@ -436,8 +448,8 @@ function TermMealDialog({
           <div className="order-3 grid gap-2">
             <Label htmlFor="term-last-meal">{t("schedule.last")}</Label>
             <Select
-              value={lastMealId ?? schedule.defaultMealId ?? undefined}
-              onValueChange={(id) => setLastMealId(id === schedule.defaultMealId ? null : id)}
+              value={lastMealId ?? inherited}
+              onValueChange={(id) => setLastMealId(id === inherited ? null : id)}
               disabled={mutation.isPending}
             >
               <SelectTrigger id="term-last-meal">

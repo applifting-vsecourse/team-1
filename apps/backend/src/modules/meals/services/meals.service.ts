@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   defaultTermMeal,
   isValidMealInterval,
@@ -100,6 +100,20 @@ export class MealsService {
       }
       await this.meals.saveTermMealBounds(tx, organizationId, eventId, termId, bounds)
     })
+  }
+
+  async assertCanUseSingleDay(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+  ): Promise<void> {
+    const meals = await this.meals.scheduledMeals(tx, organizationId, eventId)
+    const term = await this.meals.termMealDates(tx, organizationId, eventId, termId)
+    if (!meals || !term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    if (!isValidMealInterval(meals, term, true)) {
+      throw new AppException(HttpStatus.CONFLICT, "TERM_MEAL_ORDER_INVALID")
+    }
   }
 
   async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {

@@ -175,10 +175,10 @@ export class MealsRepository {
     organizationId: string,
     eventId: string,
     termId: string,
-  ): Promise<{ startsOn: Date; endsOn: Date } | null> {
+  ): Promise<(TermMealBounds & { startsOn: Date; endsOn: Date }) | null> {
     return prismaTransaction(tx).term.findUnique({
       where: { id: termId, organizationId, eventId, cancelledAt: null },
-      select: { startsOn: true, endsOn: true },
+      select: { startsOn: true, endsOn: true, firstMealId: true, lastMealId: true },
     })
   }
 

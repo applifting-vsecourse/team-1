@@ -82,6 +82,7 @@
   },
   "schedule": {
     "add": "Add meal",
+    "defaultMeal": "Default · {{value}}",
     "deleteMeal": "Delete meal · {{name}}",
     "deleted": "Meal deleted",
     "edit": "Edit meal",

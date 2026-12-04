@@ -6,11 +6,11 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { KitchenTerm } from "@/features/meals/api/meals"
+import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
 
 const terms: KitchenTerm[] = [
@@ -378,6 +378,48 @@ describe("KitchenSummary", () => {
   })
 
   // Editing is not printed and has no grouping: its only action is the meal options, kept in sight.
+  it("saves an explicit lunch independently of the inherited lunch and can reset it", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole("combobox", { name: "Grouping" })
+    const { meals, termId, name, startsOn, endsOn } = terms[0]!
+    let bounds: TermMealBounds = { firstMealId: null, lastMealId: null }
+    const save = vi.fn<(next: TermMealBounds) => void>((next) => {
+      bounds = next
+    })
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+      if (!(input instanceof Request)) throw new Error("Expected a request")
+      if (input.method === "PUT") {
+        save((await input.json()) as TermMealBounds)
+        return new Response(null, { status: 204 })
+      }
+      return Response.json({
+        meals,
+        defaultMealId: "lunch",
+        terms: [{ termId, name, startsOn, endsOn, ...bounds }],
+      })
+    })
+
+    await user.click(screen.getByRole("radio", { name: "Meals and times" }))
+    const edit = await screen.findByRole("button", { name: /^Edit term meals/ })
+    await user.click(edit)
+    const first = await screen.findByRole("combobox", { name: "First meal" })
+    expect(first).toHaveTextContent("Default · Mon 12 Jul · Lunch")
+    await user.click(first)
+    await user.click(await screen.findByRole("option", { name: "Mon 12 Jul · Lunch" }))
+    await user.click(screen.getByRole("button", { name: "Save", exact: true }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(save).toHaveBeenLastCalledWith({ firstMealId: "lunch", lastMealId: null })
+
+    await user.click(edit)
+    await user.click(await screen.findByRole("combobox", { name: "First meal" }))
+    await user.click(await screen.findByRole("option", { name: "Default · Mon 12 Jul · Lunch" }))
+    await user.click(screen.getByRole("button", { name: "Save", exact: true }))
+    await vi.waitFor(() => {
+      expect(save).toHaveBeenLastCalledWith({ firstMealId: null, lastMealId: null })
+    })
+  })
+
   it("drops the print and the grouping in the editing view", async () => {
     const user = userEvent.setup()
     renderPage()

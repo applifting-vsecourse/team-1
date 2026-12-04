@@ -82,6 +82,7 @@
   },
   "schedule": {
     "add": "Přidat jídlo",
+    "defaultMeal": "Výchozí · {{value}}",
     "deleteMeal": "Odstranit jídlo · {{name}}",
     "deleted": "Jídlo odstraněno",
     "edit": "Upravit jídlo",

@@ -158,6 +158,29 @@ describe("meals (integration)", () => {
     expect(await report.json()).toMatchObject([
       { meals: [{ id: "breakfast" }, { id: brunch.id, time: "10:00" }, { id: "dinner" }] },
     ])
+    const termPath = `/organizer/events/${id}/terms/${termId}`
+    const termInput = {
+      name: "Meal interval",
+      startsOn: sourceTerm.startsOn.toISOString().slice(0, 10),
+      endsOn: sourceTerm.endsOn.toISOString().slice(0, 10),
+      priceCzk: 0,
+    }
+    expect((await request("PATCH", termPath, organizer, termInput)).status).toBe(200)
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: "dinner", lastMealId: "breakfast" }))
+        .status,
+    ).toBe(204)
+    const shortened = await request("PATCH", termPath, organizer, {
+      ...termInput,
+      endsOn: termInput.startsOn,
+    })
+    expect(shortened.status).toBe(409)
+    expect(await shortened.json()).toMatchObject({ code: "TERM_MEAL_ORDER_INVALID" })
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: brunch.id, lastMealId: "dinner" }))
+        .status,
+    ).toBe(204)
+
     expect((await request("DELETE", `${root}/schedule/${brunch.id}`, organizer)).status).toBe(204)
     expect((await getSchedule()).terms[0]).toMatchObject({
       firstMealId: null,

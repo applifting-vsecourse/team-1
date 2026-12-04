@@ -83,6 +83,7 @@
   "TERM_ENDED": "This term is already over, so it can no longer take applications.",
   "TERM_END_BEFORE_START": "Enter an end date that is not before the start date.",
   "TERM_LIMIT_REACHED": "The event already has the maximum number of terms (999).",
+  "TERM_MEAL_ORDER_INVALID": "For a single-day term, the first meal must be at or before the last meal. Change the term meals and try again.",
   "TERM_STARTED": "This term has already started and registration is closed.",
   "TERM_TOO_LONG": "A term can last at most one year. Choose an earlier end date.",
   "TOO_MANY_REQUESTS": "Too many attempts in a short time. Wait a moment and try again.",
