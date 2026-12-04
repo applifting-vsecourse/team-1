@@ -1,21 +1,25 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
-import { termDatesLine } from "@/lib/term-label"
+import { usePrintChecklist } from "@/hooks/usePrintChecklist"
+import { formatDate, formatTime } from "@/lib/date"
+import { termDatesLine, termLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
+  transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
 } from "@/features/transport/api/transport"
@@ -30,6 +34,8 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({ eventId }: { eventId: string }) {
   const { t } = useTranslation("transport")
+  const client = useQueryClient()
+  const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
   const [view, setView] = useState("connections")
   const [termId, setTermId] = useState<string | null>(null)
@@ -49,7 +55,7 @@ export function TransportList({ eventId }: { eventId: string }) {
       <LoadingState />
     )
   }
-  const { terms } = query.data
+  const { eventName, terms } = query.data
   const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
@@ -73,9 +79,38 @@ export function TransportList({ eventId }: { eventId: string }) {
     setEditor({ kind: "SCHEDULED" })
   }
 
+  const printTransport = (item: TransportSummary) => {
+    void print(async () => {
+      const data = await client.fetchQuery({
+        ...transportParticipantsQueryOptions(eventId, item.id, true),
+        staleTime: 0,
+      })
+      const { name } = item
+      return {
+        title: t("printChecklist.title"),
+        headline: [
+          name,
+          ...(item.departureAt ? [formatDate(item.departureAt), formatTime(item.departureAt)] : []),
+          item.departurePlace,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        context: `${eventName} · ${termLine({ ...data, name: data.termName })}`,
+        detailHeading: t("printChecklist.phone"),
+        footer: name,
+        rows: data.participants.map(({ applicationId, name, phone }) => ({
+          id: applicationId,
+          name,
+          detail: phone,
+        })),
+      }
+    })
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
+      <PrintChecklist checklist={checklist} />
       <SectionHeader
         isTitleHidden
         title={t("title")}
@@ -138,6 +173,8 @@ export function TransportList({ eventId }: { eventId: string }) {
                   <TransportCard
                     eventId={eventId}
                     transport={item}
+                    isPrintPreparing={isPreparing}
+                    onPrint={() => printTransport(item)}
                     onEdit={() => {
                       setEditor({ kind: item.kind, transport: item })
                     }}
