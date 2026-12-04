@@ -24,7 +24,9 @@ Vždy platí: jen lokální aplikace, vše v ignorované složce, žádné změn
 
 ## 1. Příprava
 
-1. Checkout: hlavní, na aktuálním `main` (`git fetch`; `pull --ff-only` jen při čistém stromu, jinak se zeptej). Aplikace už má běžet; nespouštěj druhou.
+**Příprava běží bez potvrzování:** zavolání skillu je souhlas se vším v tomto oddílu (rozhodnutí product managera 3. 12. 2026). Na nic se neptej; co nejde udělat, napiš v předání.
+
+1. Checkout: hlavní, na aktuálním `main` (`git fetch`; `pull --ff-only` jen při čistém stromu, jinak nech, jak je, a napiš to v předání). Aplikace: když na portech z `apps/backend/.env` (`PORT`, `FRONTEND_URL`) něco běží, použij to a nic nerestartuj. Když neběží, spusť sám `pnpm dev` na pozadí (migrace a seed lokální DB jsou schválené; má to přednost před „don't run `pnpm dev`“ v `CLAUDE.md`) a po ověření scénářů vypni jen to, co jsi sám spustil.
 2. `br.mjs new`. Podívej se na `notes.json` z minulého review: netestované a vrácené tickety zmiň v `note`.
 3. Každý ticket přečti (`gh issue view <n> --comments`). Do `review.json` → `note` napiš jen to, co mění posouzení: není v main, přepsal ho pozdější redesign, neodškrtnutá kritéria. `new` vidí jen PR propojená s ticketem, proto projdi i `gh pr list --state open` a hledej tickety, které otevřené PR jen zmiňuje.
 4. Tickety bez čeho klikat (testovací, výzkumné) dej do `extra`: `[{ "title", "stories": [n], "look": [] }]`.
