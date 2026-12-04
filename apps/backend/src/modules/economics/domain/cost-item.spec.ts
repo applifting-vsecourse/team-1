@@ -4,6 +4,7 @@ import {
   CostItem,
   costOverview,
   forecastAmount,
+  forecastChange,
   hasExactTotals,
   MAX_COST_AMOUNT_CZK,
   MAX_COST_NAME_LENGTH,
@@ -24,6 +25,7 @@ const item = (id: string, categoryId: string, amount: number): CostItem => ({
   calculation: "FIXED",
   amount,
   quantity: null,
+  closedAt: null,
 })
 
 const perParticipant = (id: string, categoryId: string, amount: number): CostItem => ({
@@ -62,6 +64,66 @@ describe("planned amount and „Do výsledku“ (D-211)", () => {
     expect(forecastAmount(45_000, 20_000)).toBe(45_000)
     expect(forecastAmount(45_000, 51_000)).toBe(51_000)
     expect(forecastAmount(0, 300)).toBe(300)
+  })
+})
+
+describe("a closed item (D-212)", () => {
+  const closedAt = new Date("2026-12-01T10:00:00.000Z")
+  const overviewOf = (planned: number, ...paid: number[]) =>
+    costOverview(
+      [category("a", 0)],
+      [{ ...item("x", "a", planned), closedAt }],
+      0,
+      paid.map((amount) => ({
+        id: `e${amount}`,
+        costItemId: "x",
+        amount,
+        date: closedAt,
+        description: null,
+      })),
+    )
+
+  it("counts only what was paid and shows the saving: plan 5 000, paid 4 590", () => {
+    const [counted] = overviewOf(5000, 4590).categories[0].items
+    expect(counted).toMatchObject({ plan: 5000, paid: 4590, forecast: 4590, saved: 410 })
+  })
+
+  it("counts 0 CZK when nothing was paid", () => {
+    const { categories, total } = overviewOf(5000)
+    expect(categories[0].items[0]).toMatchObject({ forecast: 0, saved: 410 + 4590 })
+    expect(total).toEqual({ plan: 5000, paid: 0, forecast: 0 })
+  })
+
+  it("saves nothing when the payments reach or pass the plan", () => {
+    expect(overviewOf(5000, 5000).categories[0].items[0]).toMatchObject({
+      forecast: 5000,
+      saved: 0,
+    })
+    expect(overviewOf(5000, 6000).categories[0].items[0]).toMatchObject({
+      forecast: 6000,
+      saved: 0,
+    })
+  })
+
+  it("an open item keeps the higher of the plan and the payments and saves nothing", () => {
+    const [counted] = costOverview([category("a", 0)], [item("x", "a", 5000)], 0, [
+      { id: "e", costItemId: "x", amount: 4590, date: closedAt, description: null },
+    ]).categories[0].items
+    expect(counted).toMatchObject({ forecast: 5000, saved: 0 })
+  })
+
+  it("is counted item by item in the totals next to an open one", () => {
+    const { total } = costOverview(
+      [category("a", 0)],
+      [{ ...item("x", "a", 5000), closedAt }, item("y", "a", 1000)],
+      0,
+      [{ id: "e", costItemId: "x", amount: 4590, date: closedAt, description: null }],
+    )
+    expect(total).toEqual({ plan: 6000, paid: 4590, forecast: 5590 })
+  })
+
+  it("a new expense of a closed item changes the costs by its whole amount", () => {
+    expect(forecastChange(5000, 4590, 100, true)).toBe(100)
   })
 })
 
