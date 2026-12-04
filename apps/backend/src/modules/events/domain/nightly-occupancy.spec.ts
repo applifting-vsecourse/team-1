@@ -1,4 +1,7 @@
-import { nightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
+import {
+  isNightlyOccupancyAvailable,
+  nightlyOccupancy,
+} from "@/modules/events/domain/nightly-occupancy"
 
 const date = (iso: string) => new Date(iso)
 const termStart = date("2027-07-09")
@@ -43,5 +46,15 @@ describe("nightly occupancy", () => {
       { lateArrivalAt: date("2027-03-28T04:00Z"), earlyDepartureAt: date("2027-03-29T04:00Z") },
     ])
     expect(result.nights.map((night) => night.occupied)).toEqual([1, 2, 1])
+  })
+})
+
+describe("nightly occupancy availability", () => {
+  it.each([
+    ["2027-07-10", "2027-07-10T21:59:59Z", "2027-07-10T22:00:00Z"],
+    ["2027-01-10", "2027-01-10T22:59:59Z", "2027-01-10T23:00:00Z"],
+  ])("expires the report for %s at the next Prague midnight", (endsOn, before, after) => {
+    expect(isNightlyOccupancyAvailable(new Date(endsOn), new Date(before))).toBe(true)
+    expect(isNightlyOccupancyAvailable(new Date(endsOn), new Date(after))).toBe(false)
   })
 })
