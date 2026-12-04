@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"
+import { notificationKeys } from "@/lib/queryKeys"
 
 import { boardKeys, boardPostQueryOptions, markPostRead } from "@/features/board/api/board"
 import { termsLabel } from "@/features/board/lib/post-label"
@@ -36,10 +37,10 @@ export function BoardPostDetail({ postId }: { postId: string }) {
     // idempotent; the default delay grows between the attempts (1, 2, 4 s).
     retry: (failures, error) => failures < READ_RETRIES && isPassing(error),
     onSuccess: async () => {
-      // The bell lives in features/notifications, which a feature does not import: its key by name.
+      // The bell (features/notifications) counts the post too.
       await Promise.all([
-        client.invalidateQueries({ queryKey: boardKeys.all }),
-        client.invalidateQueries({ queryKey: ["notifications"] }),
+        client.invalidateQueries({ queryKey: boardKeys.all() }),
+        client.invalidateQueries({ queryKey: notificationKeys.all() }),
       ])
     },
   })
