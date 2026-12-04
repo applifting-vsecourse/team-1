@@ -82,10 +82,10 @@ describe("EventResultPage", () => {
   })
 
   it.each([
-    [96, 120, 5200, ["Break-even point: 89", "Margin: 7"]],
-    [70, 120, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 0, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 80, 5200, ["Break-even point: 89 is above the capacity of 80."]],
+    [96, 120, 5200, ["Break-even point (participants): 89", "Margin: 7"]],
+    [70, 120, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 0, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 80, 5200, ["Break-even point (participants): 89 is above the capacity of 80."]],
     [
       70,
       80,
@@ -113,7 +113,9 @@ describe("EventResultPage", () => {
       participantCount: 0,
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
-    expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 94" }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(`Estimate from the average term price ${amount(4900)}`),
     ).toBeInTheDocument()

@@ -28,7 +28,7 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
         </Metric>
         <Metric
           icon={Receipt}
-          label={t("breakEven.title")}
+          label={t("breakEven.countLabel")}
         >
           {breakEven === null || margin === null ? (
             <>

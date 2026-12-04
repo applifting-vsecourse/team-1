@@ -41,11 +41,13 @@ const overviewSchema = z.object({
   hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
-  /** Only categories with an item, in their order. */
+  /** Categories with items or expenses, in their order. */
   categories: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
+      plan: z.number().int(),
+      paid: z.number().int(),
       forecast: z.number().int(),
       items: z.array(itemSchema),
     }),
@@ -133,8 +135,15 @@ export const updateCostItem = async (eventId: string, itemId: string, item: Cost
     await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
   )
 
-export const deleteCostItem = async (eventId: string, itemId: string) => {
-  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+/** `confirmed` is what the organizer saw in the dialog; the API refuses when it no longer holds. */
+export const deleteCostItem = async (
+  eventId: string,
+  itemId: string,
+  confirmed: { count: number; total: number },
+) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`, {
+    searchParams: { expenseCount: confirmed.count, expenseTotal: confirmed.total },
+  })
 }
 
 export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {

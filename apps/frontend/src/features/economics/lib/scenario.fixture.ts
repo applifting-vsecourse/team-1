@@ -30,6 +30,8 @@ export const summerCamp: CostOverview = {
     {
       id: "c1",
       name: "Costs",
+      plan: 459_600,
+      paid: 215_000,
       forecast: 459_600,
       items: [
         item("site", "FIXED", 180_000, null, 180_000, 90_000),
