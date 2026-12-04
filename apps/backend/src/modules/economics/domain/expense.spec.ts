@@ -9,7 +9,7 @@ const item = (
   amount: number,
   calculation: CostItem["calculation"] = "FIXED",
   quantity: number | null = null,
-): CostItem => ({ id, categoryId: "all", name: id, calculation, amount, quantity })
+): CostItem => ({ id, categoryId: "all", name: id, calculation, amount, quantity, closedAt: null })
 
 const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`)
 

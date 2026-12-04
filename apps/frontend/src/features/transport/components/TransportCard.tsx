@@ -34,14 +34,19 @@ const MOBILE_PREVIEW_SIZE = 4
 const DESKTOP_PREVIEW_SIZE = 8
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
+// Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
 export function TransportCard({
   eventId,
   transport,
+  isPrintPreparing,
+  onPrint,
   onEdit,
   onDelete,
 }: {
   eventId: string
   transport: TransportSummary
+  isPrintPreparing: boolean
+  onPrint: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -123,6 +128,15 @@ export function TransportCard({
               >
                 {t("editAction")}
               </DropdownMenuItem>
+              {transport.kind === "SCHEDULED" && (
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  disabled={isPrintPreparing}
+                  onSelect={onPrint}
+                >
+                  {t("printChecklist.action")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className={sectionMenuItemClassName}
                 variant="destructive"
