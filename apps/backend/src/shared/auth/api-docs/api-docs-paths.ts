@@ -25,6 +25,8 @@ export function candidatePaths(rawUrl: string): string[] {
 }
 
 function resolvePath(url: string): string {
+  // An absolute-form target (`GET http://host/api/docs`): Express routes by its path.
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) return new URL(url).pathname
   // Leading slashes stripped first: `//host/x` would otherwise be read as another host.
   return new URL(`http://localhost/${url.replace(/^[/\\]+/, "")}`).pathname
 }

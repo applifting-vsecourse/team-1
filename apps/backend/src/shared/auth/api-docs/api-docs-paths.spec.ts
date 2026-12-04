@@ -18,6 +18,8 @@ describe("isApiDocsPath", () => {
     "//api/auth/reference",
     "/api/auth/x%2f..%2freference",
     "/api/auth/%72eference",
+    "http://host/api/docs-json",
+    "HTTP://host:4050/api/auth/./reference",
   ])("guards %s", (url) => {
     expect(isApiDocsPath(url)).toBe(true)
   })

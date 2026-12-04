@@ -17,6 +17,7 @@ const disguisedDocs = [
   "/api/auth/x\\..\\reference",
   "/api/auth/%2e/open-api/generate-schema",
   "/API/AUTH/REFERENCE",
+  "http://localhost/api/docs-json",
 ]
 
 function rawGet(path: string): Promise<number> {
