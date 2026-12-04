@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { termKeys } from "@/features/events/api/terms"
+import { termKeys, termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
 
 const term = {
@@ -114,7 +114,7 @@ describe("CancelTermDialog", () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it("updates the term list when a status check confirms cancellation", async () => {
+  it("keeps the verified cancellation when an older term list response arrives later", async () => {
     const user = userEvent.setup()
     const cancelled = { ...term, cancelledAt: "2027-07-01" }
     let hasRequestedCancellation = false
@@ -129,10 +129,20 @@ describe("CancelTermDialog", () => {
     await user.click(await screen.findByRole("checkbox"))
     const confirm = screen.getByRole("button", { name: "Cancel term" })
     await waitFor(() => expect(confirm).toBeEnabled())
+
+    const staleList = Promise.withResolvers<EventTerm[]>()
+    const backgroundRefresh = client.prefetchQuery({
+      ...termsQueryOptions(term.eventId),
+      queryFn: () => staleList.promise,
+    })
     await user.click(confirm)
     await user.click(await screen.findByRole("button", { name: "Check term status" }))
 
     await waitFor(() => expect(onCancelled).toHaveBeenCalledWith(cancelled, 19))
+    expect(client.getQueryData(termKeys.list(term.eventId))).toEqual([cancelled])
+
+    staleList.resolve([term])
+    await backgroundRefresh
     expect(client.getQueryData(termKeys.list(term.eventId))).toEqual([cancelled])
   })
 

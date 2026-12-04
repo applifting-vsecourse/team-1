@@ -83,7 +83,12 @@ export function CancelTermDialog({
     setIsVerifying(true)
     try {
       const { data } = await terms.refetch({ throwOnError: true })
-      if (data) queryClient.setQueryData(termKeys.list(eventId), data)
+      if (data) {
+        const queryKey = termKeys.list(eventId)
+        // A refresh started before verification could overwrite the verified list.
+        await queryClient.cancelQueries({ queryKey, exact: true })
+        queryClient.setQueryData(queryKey, data)
+      }
       const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
