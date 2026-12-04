@@ -4,6 +4,8 @@ import { z } from "zod"
 import { i18n } from "@/i18n"
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 const counts = z.object({ FEMALE: z.number().int(), MALE: z.number().int() })
 export const capacitySchema = z.object({
   eventName: z.string(),
@@ -32,7 +34,7 @@ export const capacitySchema = z.object({
 export type EventCapacity = z.infer<typeof capacitySchema>
 export const capacityQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "capacity"],
+    queryKey: organizerEventKeys.capacity(eventId),
     queryFn: async (): Promise<EventCapacity> => {
       const result = capacitySchema.safeParse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}/capacity/details`).json(),

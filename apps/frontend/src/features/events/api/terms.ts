@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
-import { eventKeys } from "@/features/events/api/events"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
 
 export const termSchema = z.object({
   id: z.string(),
@@ -40,16 +40,12 @@ export type TermInput = {
   priceCzk: number
 }
 
-export const termKeys = {
-  list: (eventId: string) => [...eventKeys.detail(eventId), "terms"] as const,
-}
-
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
 
 /** `GET /api/organizer/events/:eventId/terms` — active terms by date, then cancelled ones. */
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: termKeys.list(eventId),
+    queryKey: organizerEventKeys.terms(eventId),
     queryFn: async (): Promise<EventTerm[]> =>
       z.array(termSchema).parse(await api.get(termsPath(eventId)).json()),
   })
@@ -57,6 +53,30 @@ export const termsQueryOptions = (eventId: string) =>
 /** `POST /api/organizer/events/:eventId/terms`. */
 export async function createTerm(eventId: string, input: TermInput): Promise<EventTerm> {
   return termSchema.parse(await api.post(termsPath(eventId), { json: input }).json())
+}
+
+export async function createTermSeries(eventId: string, terms: TermInput[]): Promise<void> {
+  await api.post(`${termsPath(eventId)}/series`, { json: { terms } })
+}
+
+export async function duplicateTerm(
+  eventId: string,
+  termId: string,
+  input: TermInput & { includeExtraBeds: boolean },
+): Promise<EventTerm> {
+  return termSchema.parse(
+    await api
+      .post(`${termsPath(eventId)}/${encodeURIComponent(termId)}/duplicate`, { json: input })
+      .json(),
+  )
+}
+
+export async function updateTermPrices(
+  eventId: string,
+  termIds: string[],
+  priceCzk: number,
+): Promise<void> {
+  await api.patch(`${termsPath(eventId)}/bulk-price`, { json: { termIds, priceCzk } })
 }
 
 /** `PATCH /api/organizer/events/:eventId/terms/:termId`. */

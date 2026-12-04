@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { applicationKeys, eventKeys } from "@/lib/queryKeys"
 
 const blockSchema = z.object({
   id: z.string(),
@@ -46,8 +47,9 @@ const ofApplication = (applicationId: string) =>
   `participant/applications/${encodeURIComponent(applicationId)}/program`
 
 export const programKeys = {
-  event: (eventId: string) => ["events", eventId, "program"] as const,
-  application: (applicationId: string) => ["applications", applicationId, "program"] as const,
+  event: (eventId: string) => [...eventKeys.detail(eventId), "program"] as const,
+  application: (applicationId: string) =>
+    [...applicationKeys.detail(applicationId), "program"] as const,
 }
 
 export const eventProgramQueryOptions = (eventId: string) =>

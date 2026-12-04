@@ -4,6 +4,12 @@ import { z } from "zod"
 import { env } from "@/config/env"
 import { api } from "@/lib/api-client"
 
+/** Keys of the public catalog; `all()` is also the key of the list. */
+export const catalogKeys = {
+  all: () => ["public-catalog"] as const,
+  event: (publicToken: string) => [...catalogKeys.all(), "event", publicToken] as const,
+}
+
 export const catalogEventSchema = z.object({
   /** Token of the application link `/apply/<publicToken>` and of the event page. */
   publicToken: z.string(),
@@ -59,7 +65,7 @@ export const catalogEventPhotoUrl = (publicToken: string) =>
 /** Published events and their organizations: `GET /api/public/catalog`. */
 export const catalogQueryOptions = () =>
   queryOptions({
-    queryKey: ["public-catalog"],
+    queryKey: catalogKeys.all(),
     queryFn: async (): Promise<Catalog> =>
       catalogSchema.parse(await api.get("public/catalog").json()),
   })
@@ -67,7 +73,7 @@ export const catalogQueryOptions = () =>
 /** The page of an event with a working application link: `GET /api/public/events/:publicToken/page`. */
 export const catalogEventQueryOptions = (publicToken: string) =>
   queryOptions({
-    queryKey: ["public-catalog", "event", publicToken],
+    queryKey: catalogKeys.event(publicToken),
     queryFn: async (): Promise<CatalogEventDetail> =>
       catalogEventDetailSchema.parse(
         await api.get(`public/events/${encodeURIComponent(publicToken)}/page`).json(),

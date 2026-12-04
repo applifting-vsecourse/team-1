@@ -318,30 +318,6 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               view === "edit" && "lg:grid-cols-1",
             )}
           >
-            <KitchenSection title={t("kitchen.countsTitle")}>
-              <KitchenTable
-                head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
-                isLastRight
-              >
-                {[
-                  { id: "regular", name: t("kitchen.regular"), count: term.regular },
-                  ...term.options,
-                ].map((option) => (
-                  <TableRow
-                    key={option.id}
-                    className="md:h-[84px]"
-                  >
-                    <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
-                      {option.name}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
-                      {option.count}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </KitchenTable>
-              <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
-            </KitchenSection>
             {view === "edit" ? (
               <>
                 <OrganizerMealRoster
