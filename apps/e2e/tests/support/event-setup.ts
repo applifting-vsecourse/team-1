@@ -27,7 +27,7 @@ export async function createEventWithTerm(page: Page, name: string) {
   await expect(page.getByText("The term 1. týden was added.")).toBeVisible()
 }
 
-/** Adds one room of `capacity` beds to the event's only term, which opens the application link. */
+/** Adds one room of `capacity` beds to the event's only term. */
 export async function addRoom(page: Page, name = "Pokoj E2E", capacity = "5") {
   await page
     .getByRole("navigation", { name: "Event sections" })
@@ -43,15 +43,15 @@ export async function addRoom(page: Page, name = "Pokoj E2E", capacity = "5") {
 }
 
 /**
- * Chooses the evaluation mode in the third step of the overview checklist (US-560). The application
+ * Chooses the evaluation mode in the event settings (US-560). The application
  * link stays closed until the organizer does.
  */
 export async function chooseEvaluationMode(page: Page, mode: "Automatic" | "Manual") {
   await page
     .getByRole("navigation", { name: "Event sections" })
-    .getByRole("link", { name: "Overview" })
+    .getByRole("link", { name: "Settings" })
     .click()
   await page.getByRole("radio", { name: mode }).click()
-  await page.getByRole("button", { name: "Confirm evaluation mode" }).click()
+  await page.getByRole("button", { name: "Save mode" }).click()
   await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
 }
