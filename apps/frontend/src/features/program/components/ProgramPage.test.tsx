@@ -478,7 +478,7 @@ describe("ProgramPage", () => {
       scrollIntoView.mockClear()
       const requests = renderPage(program([term, target]), { onPost })
       if (isCompactViewport) {
-        await userEvent.click(await screen.findByRole("combobox", { name: "Day", exact: true }))
+        await userEvent.click(await screen.findByRole("combobox", { name: "Day" }))
         await userEvent.click(screen.getByRole("option", { name: /Tuesday/ }))
       }
       await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
@@ -510,7 +510,7 @@ describe("ProgramPage", () => {
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Autumn")
       const copy = await screen.findByRole("button", { name: /^Show details of Dílny/ })
       if (isCompactViewport) {
-        expect(screen.getByRole("combobox", { name: "Day", exact: true })).toHaveTextContent(
+        expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent(
           "Wednesday",
         )
         expect(copy.closest("li")).toHaveAttribute("data-highlighted", "true")
