@@ -98,7 +98,7 @@ export function CatalogPage({ organizationId, onOrganizationChange }: CatalogPag
         ) : (
           <BackLink to={ROUTES.home}>{t("list.back")}</BackLink>
         )}
-        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-[32px]/10">
+        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl/10">
           {selectedOrganization?.name ?? t("list.title")}
         </h1>
       </header>
