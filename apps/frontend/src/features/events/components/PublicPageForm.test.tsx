@@ -264,32 +264,60 @@ describe("PublicPageForm", () => {
   })
 
   it.each([
-    { publishedInCatalog: true, applicationsOpen: true, badge: "Listed in the catalog" },
-    { publishedInCatalog: true, applicationsOpen: false, badge: "Not listed" },
-    { publishedInCatalog: false, applicationsOpen: true, badge: "Not listed" },
+    {
+      publishedInCatalog: true,
+      applicationsOpen: true,
+      badge: "Listed in the catalog",
+      reason: null,
+    },
+    {
+      publishedInCatalog: true,
+      applicationsOpen: false,
+      badge: "Not listed",
+      reason: "The event will appear in the catalog once registration is working.",
+    },
+    {
+      publishedInCatalog: false,
+      applicationsOpen: true,
+      badge: "Not listed",
+      reason:
+        "The event is not listed in the catalog. People can apply via the public application form.",
+    },
+    {
+      publishedInCatalog: false,
+      applicationsOpen: false,
+      badge: "Not listed",
+      reason: "You have not published the event in the catalog.",
+    },
   ])(
-    "shows $badge when published is $publishedInCatalog and registration works is $applicationsOpen",
-    ({ badge, ...state }) => {
+    "shows catalog status and reason on the closed card ($publishedInCatalog, $applicationsOpen)",
+    ({ badge, reason, ...state }) => {
       renderForm({ ...event, ...state })
 
-      expect(screen.getByText(badge)).toBeInTheDocument()
+      const card = screen.getByRole("button", { name: "Public details" })
+      expect(card).toHaveAttribute("aria-expanded", "false")
+      expect(card).toHaveTextContent(badge)
+      if (reason) {
+        expect(card).toHaveAccessibleDescription(expect.stringContaining(reason))
+        expect(screen.getByText(reason)).toBeVisible()
+      } else {
+        expect(card).toHaveAccessibleDescription(
+          "Name, description, venue, photo and contacts shown on the event page.",
+        )
+      }
     },
   )
 
-  it("says a published event will appear in the catalog once registration works", async () => {
-    const published = { ...event, publishedInCatalog: true }
-    renderForm(published)
+  it("confirms the save without repeating the reason shown on the card", async () => {
+    renderForm({ ...event, publishedInCatalog: true })
     const user = userEvent.setup()
     await open(user)
-
     await user.click(screen.getByRole("button", { name: "Save public details" }))
 
-    await vi.waitFor(() =>
-      expect(notify.success).toHaveBeenCalledWith(
-        "Public details are saved.",
-        "The event will appear in the catalog once registration is working.",
-      ),
-    )
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Public details are saved."))
+    expect(
+      screen.getByText("The event will appear in the catalog once registration is working."),
+    ).toBeVisible()
   })
 
   it("shows what is wrong under the fields and sends nothing", async () => {
