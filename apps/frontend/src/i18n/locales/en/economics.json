@@ -15,6 +15,11 @@
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
   },
+  "categoryFilter": {
+    "clear": "Clear filter",
+    "label": "Category",
+    "total": "Total in selection"
+  },
   "closed": {
     "badge": "Closed",
     "closed": "Item closed · Event costs {{change}}",

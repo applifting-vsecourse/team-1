@@ -41,11 +41,13 @@ const overviewSchema = z.object({
   hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
-  /** Only categories with an item, in their order. */
+  /** Categories with items or expenses, in their order. */
   categories: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
+      plan: z.number().int(),
+      paid: z.number().int(),
       forecast: z.number().int(),
       items: z.array(itemSchema),
     }),
