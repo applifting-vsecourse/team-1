@@ -9,6 +9,7 @@ export const mealKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "meals"] as const,
   options: (eventId: string) => [...mealKeys.event(eventId), "options"] as const,
   summary: (eventId: string) => [...mealKeys.event(eventId), "summary"] as const,
+  schedule: (eventId: string) => [...mealKeys.event(eventId), "schedule"] as const,
   application: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application", applicationId] as const,
   roster: (eventId: string, termId: string) =>
@@ -211,7 +212,7 @@ const schedulePath = (eventId: string) => `${eventPath(eventId)}/schedule`
 
 export const mealScheduleQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["organizer", "events", eventId, "meals", "schedule"],
+    queryKey: mealKeys.schedule(eventId),
     queryFn: async () => mealScheduleSchema.parse(await api.get(schedulePath(eventId)).json()),
   })
 
