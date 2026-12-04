@@ -36,7 +36,6 @@ function NewApplicationRoute() {
   return (
     <ManualApplicationPage
       eventId={eventId}
-      eventName={event.data.name}
       terms={terms.data.filter((term) => term.cancelledAt === null)}
       organizerName={user?.name ?? ""}
     />

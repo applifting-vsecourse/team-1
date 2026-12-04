@@ -39,13 +39,7 @@ const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
 // Design proposal (US-42), no Figma frame exists yet; the structure and copy still need the designer's review.
 // Based on Figma (Design system): #45 Platby · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51878
 // Upload field (Togena / Upload) · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15207-1978
-export function BankStatementImportPage({
-  eventId,
-  eventName,
-}: {
-  eventId: string
-  eventName?: string
-}) {
+export function BankStatementImportPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const queryClient = useQueryClient()
   const [result, setResult] = useState<{
@@ -78,7 +72,6 @@ export function BankStatementImportPage({
         </BackLink>
         <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
           <h2 className="text-2xl font-bold tracking-tight">{t("bankStatement.title")}</h2>
-          {eventName ? <p>{eventName}</p> : null}
           <p className="text-muted-foreground">{t("bankStatement.description")}</p>
         </div>
       </div>

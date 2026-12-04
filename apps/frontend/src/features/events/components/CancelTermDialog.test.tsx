@@ -35,7 +35,6 @@ function renderDialog(
     >
       <CancelTermDialog
         eventId="e1"
-        eventName="Letní kemp Lipno 2027"
         term={term}
         onClose={onClose}
         onCancelled={vi.fn()}

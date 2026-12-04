@@ -111,9 +111,7 @@ export function PaymentDetail({
             <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
               {data.firstName} {data.lastName}
             </h2>
-            <p>
-              {data.eventName} · {t("payment.applicationCode", { code: data.code })}
-            </p>
+            <p>{t("payment.applicationCode", { code: data.code })}</p>
           </div>
         </div>
       </div>

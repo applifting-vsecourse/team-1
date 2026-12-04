@@ -108,12 +108,10 @@ type TermOption = {
 
 export function ManualApplicationPage({
   eventId,
-  eventName,
   terms,
   organizerName,
 }: {
   eventId: string
-  eventName: string
   terms: TermOption[]
   organizerName: string
 }) {
@@ -359,7 +357,6 @@ export function ManualApplicationPage({
       ) : (
         <>
           <h2 className="text-2xl font-bold tracking-tight">{t("manual.title")}</h2>
-          <p>{eventName}</p>
           <form
             onSubmit={(formEvent) => {
               if (mutation.isPending) formEvent.preventDefault()

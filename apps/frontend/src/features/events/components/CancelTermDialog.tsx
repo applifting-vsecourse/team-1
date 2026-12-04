@@ -26,7 +26,6 @@ import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
   eventId: string
-  eventName: string
   term: EventTerm
   onClose: () => void
   /** `cancelledApplications` is how many applications the cancellation cancelled. */
@@ -42,7 +41,6 @@ type CancelTermDialogProps = {
 // Figma (Design system v2): US-131 Výsledek zrušení nelze ověřit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22515-96357 (mobile 22515-96465)
 export function CancelTermDialog({
   eventId,
-  eventName,
   term: listedTerm,
   onClose,
   onCancelled,
@@ -107,7 +105,6 @@ export function CancelTermDialog({
         }}
       >
         <DialogHeader>
-          <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-2xl font-bold tracking-tight">
             {t(isUnverified ? "terms.cancelDialog.unverifiedTitle" : "terms.cancelDialog.title")}
           </DialogTitle>

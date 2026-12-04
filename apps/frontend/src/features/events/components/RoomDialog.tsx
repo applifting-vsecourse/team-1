@@ -118,7 +118,7 @@ export function RoomDialog({
         className="max-h-[90dvh] max-w-full overflow-y-auto bg-card sm:max-w-160"
       >
         <p className="text-xs font-medium text-muted-foreground uppercase">
-          {term.eventName} · {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+          {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
         </p>
         <div className="flex items-center justify-between gap-4 pr-8">
           <DialogTitle>{t(room ? "rooms.edit" : "rooms.add")}</DialogTitle>

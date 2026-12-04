@@ -75,7 +75,6 @@ type FormValues = z.infer<ReturnType<typeof createSchema>>
 
 type TermFormDialogProps = {
   eventId: string
-  eventName: string
   /** The term being edited; without it the dialog adds a new one. */
   term: EventTerm | null
   onClose: () => void
@@ -98,7 +97,6 @@ type TermFormDialogProps = {
 // Figma (Design system): X17 Upravit termín · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12283-302
 export function TermFormDialog({
   eventId,
-  eventName,
   term,
   onClose,
   onSaved,
@@ -147,7 +145,6 @@ export function TermFormDialog({
         }}
       >
         <DialogHeader>
-          <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>

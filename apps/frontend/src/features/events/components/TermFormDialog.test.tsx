@@ -36,7 +36,6 @@ it("keeps the term editor open while saving and allows closing after a failure",
     <QueryClientProvider client={new QueryClient()}>
       <TermFormDialog
         eventId="e1"
-        eventName="Summer camp"
         term={term}
         onClose={onClose}
         onSaved={vi.fn()}
