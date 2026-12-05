@@ -42,10 +42,7 @@ export async function addRoom(page: Page, name = "Pokoj E2E", capacity = "5") {
   await expect(page.getByRole("cell", { name, exact: true })).toBeVisible()
 }
 
-/**
- * Chooses the evaluation mode in the event settings (#910). The application
- * link stays closed until the organizer does.
- */
+/** Confirms the mode required before the application link can open. */
 export async function chooseEvaluationMode(page: Page, mode: "Automatic" | "Manual") {
   await page
     .getByRole("navigation", { name: "Event sections" })
