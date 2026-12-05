@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
+import { env } from "@/config/env"
 import type { Language } from "@/i18n"
 import { api } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
@@ -181,9 +182,15 @@ const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
   return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
 }
 
+const expenseReceiptPath = (eventId: string, expenseId: string) =>
+  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipt`
+
+export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
+  new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
+
 export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
   api
-    .get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, {
+    .get(expenseReceiptPath(eventId, expenseId), {
       signal,
       timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
     })

@@ -15,7 +15,7 @@ import {
 } from "./support/room-assignment"
 
 // US-12 event, US-13 terms, US-16 term price, US-14 rooms. The application link works only once
-// the event has a term with a price and a room.
+// the event has a term with a price and a room and the organizer has chosen the evaluation mode.
 test.describe("Event setup", () => {
   test("organizer creates an event, adds a term with a price and sees that a room is missing", async ({
     page,
@@ -27,7 +27,7 @@ test.describe("Event setup", () => {
       .getByRole("link", { name: "Overview" })
       .click()
     await expect(page.getByRole("heading", { name: "Application setup" })).toBeVisible()
-    await expect(page.getByText("Done: 1 / 3")).toBeVisible()
+    await expect(page.getByText("Done: 1 / 2")).toBeVisible()
     await expect(page.getByRole("link", { name: "Set capacity" })).toBeVisible()
     await expect(page.getByRole("button", { name: /Copy/ })).toHaveCount(0)
   })
