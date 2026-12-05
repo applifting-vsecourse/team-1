@@ -32,7 +32,6 @@
     "filtersCount": "Filters ({{count}})",
     "filtersImmediate": "Filter changes take effect immediately.",
     "hideTerms": "Show fewer",
-    "hint": "Combine term, application status in term and payment filters. Unpaid means a debt greater than CZK 0. One application can have multiple terms with different statuses. The debt is a total for the whole application; nothing is due for waitlisted terms.",
     "individualAccommodation": "Individual accommodation",
     "male": "man",
     "noApplications": "No applications have been received yet.",
