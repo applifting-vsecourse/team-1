@@ -39,7 +39,6 @@ it("keeps the term editor open while saving and allows closing after an offline 
     <QueryClientProvider client={new QueryClient()}>
       <TermFormDialog
         eventId="e1"
-        eventName="Summer camp"
         term={term}
         onClose={onClose}
         onSaved={vi.fn()}
@@ -83,7 +82,6 @@ it("warns before saving changed term dates and hides the warning when reverted",
     <QueryClientProvider client={new QueryClient()}>
       <TermFormDialog
         eventId="e1"
-        eventName="Summer camp"
         term={term}
         onClose={vi.fn()}
         onSaved={vi.fn()}

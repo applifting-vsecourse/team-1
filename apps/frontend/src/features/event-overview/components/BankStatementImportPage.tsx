@@ -37,13 +37,7 @@ import { downloadCsv, resultFileName } from "@/features/event-overview/lib/downl
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
 
 // Design proposal, no Figma frame exists yet; the structure and copy still need the designer's review.
-export function BankStatementImportPage({
-  eventId,
-  eventName,
-}: {
-  eventId: string
-  eventName?: string
-}) {
+export function BankStatementImportPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const queryClient = useQueryClient()
   const [result, setResult] = useState<{
@@ -76,7 +70,6 @@ export function BankStatementImportPage({
         </BackLink>
         <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
           <h2 className="text-2xl font-bold tracking-tight">{t("bankStatement.title")}</h2>
-          {eventName ? <p>{eventName}</p> : null}
           <p className="text-muted-foreground">{t("bankStatement.description")}</p>
         </div>
       </div>

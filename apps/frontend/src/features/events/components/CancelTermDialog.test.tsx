@@ -40,7 +40,6 @@ function renderDialog(
     <QueryClientProvider client={client}>
       <CancelTermDialog
         eventId="e1"
-        eventName="Letní kemp Lipno 2027"
         term={term}
         onClose={onClose}
         onCancelled={onCancelled}

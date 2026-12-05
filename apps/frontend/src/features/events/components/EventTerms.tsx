@@ -89,7 +89,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const selectionState = isAllSelected || (isSelecting ? "indeterminate" : false)
   const selectAll = (checked: boolean | "indeterminate") =>
     setSelectedIds(checked === true ? active.map((term) => term.id) : [])
-  const eventName = event.data.name
   const close = () => setDialog(null)
   const finish = ({ kind, term }: Change) => {
     notify.success(t(`terms.notice.${kind}`, { name: termTitle(term) }))
@@ -295,7 +294,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
       {dialog?.kind === "add" || dialog?.kind === "edit" ? (
         <TermFormDialog
           eventId={eventId}
-          eventName={eventName}
           term={dialog.kind === "edit" ? dialog.term : null}
           onClose={close}
           onSaved={(kind, saved) => finish({ kind, term: saved })}
@@ -305,7 +303,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
       {dialog?.kind === "cancel" ? (
         <CancelTermDialog
           eventId={eventId}
-          eventName={eventName}
           term={dialog.term}
           onClose={close}
           onCancelled={(term, cancelledApplications) =>
