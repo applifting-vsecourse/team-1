@@ -9,7 +9,7 @@ type PageSectionProps = {
   children: ReactNode
 }
 
-/** A titled section of a long page a hairline above, an `h2` that names it and the anchor that reaches it. */
+/** A titled section of a long page: a hairline above, an `h2` that names it and the anchor that reaches it. */
 export function PageSection({ id, title, actions, children }: PageSectionProps) {
   return (
     <section
