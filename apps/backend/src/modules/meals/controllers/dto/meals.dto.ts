@@ -1,3 +1,4 @@
+import { MEAL_NAME_MAX_LENGTH, MEAL_TIME_PATTERN } from "@/modules/meals/domain/meal-schedule"
 import {
   ALLERGIES_MAX_LENGTH,
   KitchenTermSummary,
@@ -15,7 +16,10 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  Length,
+  Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator"
 
@@ -133,16 +137,14 @@ class KitchenMealCombinationDto {
       "Options ticked together, in the order of the event's options; empty = regular meal.",
   })
   optionIds!: string[]
-  @ApiProperty() breakfast!: number
-  @ApiProperty() lunch!: number
-  @ApiProperty() dinner!: number
+  @ApiProperty({ type: "object", additionalProperties: { type: "integer" } })
+  counts!: Record<string, number>
 }
 
 class KitchenDailyMealsDto {
   @ApiProperty({ example: "2027-07-13" }) date!: string
-  @ApiProperty() breakfast!: number
-  @ApiProperty() lunch!: number
-  @ApiProperty() dinner!: number
+  @ApiProperty({ type: "object", additionalProperties: { type: "integer" } })
+  counts!: Record<string, number>
   @ApiProperty({
     type: [KitchenMealCombinationDto],
     description:
@@ -151,11 +153,57 @@ class KitchenDailyMealsDto {
   combinations!: KitchenMealCombinationDto[]
 }
 
+export class ScheduledMealDto {
+  @ApiProperty() id!: string
+  @ApiProperty({ type: String, nullable: true, description: "Null uses the built-in label." })
+  name!: string | null
+  @ApiProperty({ example: "12:00" }) time!: string
+}
+
+export class SaveScheduledMealDto {
+  @ApiProperty({ type: String, nullable: true, maxLength: MEAL_NAME_MAX_LENGTH })
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(MEAL_NAME_MAX_LENGTH)
+  name!: string | null
+
+  @ApiProperty({ example: "12:00" })
+  @Length(5, 5)
+  @Matches(MEAL_TIME_PATTERN)
+  time!: string
+}
+
+export class SaveTermMealBoundsDto {
+  @ApiProperty({ type: String, nullable: true })
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  firstMealId!: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  lastMealId!: string | null
+}
+
+class MealScheduleTermDto extends SaveTermMealBoundsDto {
+  @ApiProperty() termId!: string
+  @ApiProperty({ type: String, nullable: true }) name!: string | null
+  @ApiProperty({ format: "date" }) startsOn!: string
+  @ApiProperty({ format: "date" }) endsOn!: string
+}
+
+export class MealScheduleDto {
+  @ApiProperty({ type: [ScheduledMealDto] }) meals!: ScheduledMealDto[]
+  @ApiProperty({ type: String, nullable: true }) defaultMealId!: string | null
+  @ApiProperty({ type: [MealScheduleTermDto] }) terms!: MealScheduleTermDto[]
+}
+
 export class KitchenTermSummaryDto {
   @ApiProperty() termId!: string
   @ApiProperty({ type: String, nullable: true }) name!: string | null
   @ApiProperty() startsOn!: string
   @ApiProperty() endsOn!: string
+  @ApiProperty({ type: [ScheduledMealDto] }) meals!: ScheduledMealDto[]
   @ApiProperty({ type: [KitchenDailyMealsDto] }) dailyMeals!: KitchenDailyMealsDto[]
   @ApiProperty() total!: number
   @ApiProperty({

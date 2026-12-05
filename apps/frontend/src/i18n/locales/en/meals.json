@@ -77,7 +77,33 @@
     "pageTitle": "Meals",
     "restrictions": "Dietary restrictions",
     "save": "Save meals",
+    "saveFailed": "Could not save the meals",
     "saved": "Meals saved",
     "specialRequestLabel": "Special request"
+  },
+  "schedule": {
+    "add": "Add meal",
+    "defaultMeal": "Default · {{value}}",
+    "deleteMeal": "Delete meal · {{name}}",
+    "deleted": "Meal deleted",
+    "edit": "Edit meal",
+    "editMeal": "Edit meal · {{name}}",
+    "editTerm": "Edit term meals · {{name}}",
+    "emptyMeals": "This event has no meals yet.",
+    "emptyTerms": "This event has no terms yet.",
+    "first": "First meal",
+    "firstValue": "First meal: {{value}}",
+    "last": "Last meal",
+    "lastValue": "Last meal: {{value}}",
+    "meals": "Meals",
+    "name": "Name *",
+    "nameError": "Enter the meal name.",
+    "save": "Save",
+    "saved": "Meals saved",
+    "termBounds": "First and last meal of the term",
+    "termTitle": "Term meals",
+    "time": "Time *",
+    "timeError": "Enter a valid time.",
+    "view": "Meals and times"
   }
 }

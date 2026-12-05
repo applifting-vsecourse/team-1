@@ -1,0 +1,71 @@
+import type { CostOverview } from "@/features/economics/api/costs"
+import {
+  breakEvenCount,
+  costsAt,
+  isOverCapacity,
+  perParticipant,
+} from "@/features/economics/lib/break-even"
+
+/** What the organizer tries out in „Co kdyby“; nothing of it is stored. */
+export type Scenario = { count: number; price: number }
+
+/**
+ * Confirmed and archived participations (D-215), without them the capacity of all terms (D-233);
+ * the average price (D-216), 0 without any term.
+ */
+export const defaultScenario = ({ participantCount, estimate }: CostOverview): Scenario => ({
+  count: participantCount || estimate.capacity,
+  price: estimate.averagePrice ?? 0,
+})
+
+/** count × price − costs at that count. */
+export const scenarioResult = (overview: CostOverview, { count, price }: Scenario): number =>
+  count * price - costsAt(overview, count)
+
+export function evaluateScenario(overview: CostOverview, scenario: Scenario) {
+  const expected = defaultScenario(overview)
+  const result = scenarioResult(overview, scenario)
+  const breakEven = breakEvenCount(overview, scenario.price)
+  return {
+    result,
+    breakEven,
+    /** The capacity the break-even point does not fit in, else null. */
+    exceededCapacity:
+      breakEven !== null && isOverCapacity(breakEven, overview.estimate.capacity)
+        ? overview.estimate.capacity
+        : null,
+    /** Reserve when 0 or more, otherwise how many are missing; null when it never pays. */
+    margin: breakEven === null ? null : scenario.count - breakEven,
+    expected,
+    difference: result - scenarioResult(overview, expected),
+  }
+}
+
+/** The end of the price slider: 10 000 Kč, further only for an event that is dearer. */
+export const priceSliderMax = (defaultPrice: number): number =>
+  defaultPrice <= 10_000 ? 10_000 : Math.ceil((defaultPrice * 2) / 1000) * 1000
+
+/** The lowest of 1, 2, 2.5, 3, 4 or 5 × 10ⁿ steps that still fits twice under the top. */
+const gridStep = (top: number): number => {
+  const magnitude = 10 ** Math.floor(Math.log10(top / 2))
+  return [5, 4, 3, 2.5, 2, 1].map((k) => k * magnitude).find((step) => step * 2 <= top) ?? magnitude
+}
+
+/** What „Kdy se akce zaplatí“ draws: both lines from no participant to the end of the axis. */
+export function breakEvenChart(overview: CostOverview, scenario: Scenario, countMax: number) {
+  const breakEven = breakEvenCount(overview, scenario.price)
+  // The chosen count and the break-even point are always on the chart.
+  const xMax = Math.max(countMax, scenario.count, breakEven ?? 0)
+  // Costs bend where a „price × participants“ item outgrows what is already paid.
+  const bends = perParticipant(overview)
+    .map((item) => item.paid / item.amount)
+    .filter((count) => count > 0 && count < xMax)
+  const costs = [0, ...bends.sort((a, b) => a - b), xMax].map(
+    (count) => [count, costsAt(overview, count)] as const,
+  )
+  // Scaled to at least the expected price, so a lower price visibly flattens the revenue line.
+  const topPrice = Math.max(scenario.price, defaultScenario(overview).price)
+  const yMax = Math.max(xMax * topPrice, ...costs.map(([, value]) => value), 1)
+  const step = gridStep(yMax)
+  return { breakEven, xMax, yMax, costs, yTicks: [0, step, 2 * step] }
+}
