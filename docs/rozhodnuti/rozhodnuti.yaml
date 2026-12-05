@@ -756,6 +756,7 @@ rozhodnuti:
     url: https://github.com/applifting-vsecourse/team-1/issues/153
   stav: platne
   zmeneno_v:
+  - D-318
   - D-154
   z_otazek: []
   dokumentace: []
@@ -2583,6 +2584,7 @@ rozhodnuti:
   - pm
   stav: platne
   zmeneno_v:
+  - D-319
   - D-240
   z_otazek:
   - Q-LOG-03
@@ -2753,6 +2755,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
   z_otazek:
   - Q-UBY-04
   dokumentace: []
@@ -3484,6 +3488,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
   z_otazek:
   - Q-PRI-26
   dokumentace: []
@@ -5571,6 +5577,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
   z_otazek: []
   dokumentace: []
 - id: D-271
@@ -6309,4 +6317,48 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/emaily/TEXTY.md
     popis: 'schválené texty CS/EN v PR #1025'
+    stav: ceka
+- id: D-318
+  nazev: 'Karta přihlášky v seznamu na mobilu'
+  text: 'Karta přihlášky v seznamu na 360 px ukazuje pod štítky „Dluh: X Kč“, jen když je dluh větší než 0. Karta i šipka vedou do detailu a karta nemá platební akci. Ukazuje nejvýše tři termíny se stavy, zbytek sbalí.'
+  typ: produkt
+  oblast: přehledy
+  datum: '2026-12-05'
+  zdroj:
+  - popis: 'rozhodnutí PM 5. 12. 2026, #1061'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1061#issuecomment-7444788640
+  us:
+  - label: '#1061'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1061
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-044
+  z_otazek: []
+  dokumentace: []
+- id: D-319
+  nazev: 'Co zbývá zařídit: vše, co potřebujeme od každého, hned po odeslání'
+  text: 'Karta „Co zbývá zařídit“ v Moje přihláška naskočí hned po odeslání přihlášky a obsahuje v pořadí platbu (je-li dluh), dopravu (nabízí-li se), stravování, zdravotní omezení a přání spolubydlení (nabízí-li se); u posledních tří i u dopravy jde odpovědět, tedy i potvrdit, že omezení nebo přání není. Stravování a zdraví jsou jednou za přihlášku, doprava a přání po termínech, a to i u termínu ve stavu K vyhodnocení a Náhradník. Pozdější příjezd a dřívější odjezd do karty nepatří. Hlavní akce je první nevyřízený řádek. V sekci „Na místě“ je jen Program.'
+  typ: produkt
+  oblast: moje přihláška
+  datum: '2026-12-05'
+  zdroj:
+  - popis: 'rozhodnutí PM 5. 12. 2026, #964'
+    url: https://github.com/applifting-vsecourse/team-1/issues/964#issuecomment-7444788127
+  us:
+  - label: '#964'
+    url: https://github.com/applifting-vsecourse/team-1/issues/964
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-124
+  - D-131
+  - D-163
+  - D-270
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: doprava a přání spolubydlení i před potvrzením, obsah karty Co zbývá zařídit
     stav: ceka
