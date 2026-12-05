@@ -178,6 +178,7 @@
     "hint": "Počítají se účastníci přiřazení do pokoje podle příjezdu a odjezdu.",
     "loadFailed": "Obsazenost po nocích se nepodařilo načíst",
     "night": "Noc",
+    "noCurrentTerms": "Žádný probíhající ani budoucí termín",
     "noNights": "Termín je bez noclehu",
     "occupied": "Obsazená lůžka",
     "title": "Obsazenost po nocích"

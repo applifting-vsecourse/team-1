@@ -178,6 +178,7 @@
     "hint": "Counts participants assigned to rooms according to their arrival and departure.",
     "loadFailed": "Could not load nightly occupancy",
     "night": "Night",
+    "noCurrentTerms": "No ongoing or upcoming term",
     "noNights": "This term has no overnight stays",
     "occupied": "Occupied beds",
     "title": "Nightly occupancy"
