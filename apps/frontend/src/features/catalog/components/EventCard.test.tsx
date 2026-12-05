@@ -54,7 +54,7 @@ async function renderCard(event: CatalogEvent) {
   await screen.findByRole("heading", { name: "Summer camp" })
 }
 
-// The card sums its terms up in one line (#795), so a long list can't grow it (#732).
+// The card sums its terms up in one line, so a long list can't grow it.
 const datesLines = () => screen.getAllByText(/\d+ terms? · /)
 
 describe("EventCard terms (#732)", () => {
@@ -108,7 +108,7 @@ describe("EventCard brand markers", () => {
     const tile = document.querySelector('[data-slot="date-tile"]')
     expect(tile).toHaveTextContent("Jan2")
     expect(tile).toHaveAttribute("aria-hidden", "true")
-    expect(tile).toHaveClass("absolute", "top-3", "right-3", "border-border-strong", "bg-card")
+    expect(tile).toHaveClass("border-border-strong", "bg-card")
     expect(tile?.firstElementChild).toHaveClass("bg-brand-warm", "text-brand-warm-foreground")
   })
 

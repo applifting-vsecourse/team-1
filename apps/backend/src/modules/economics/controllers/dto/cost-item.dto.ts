@@ -12,7 +12,8 @@ import {
 import { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsIn, IsOptional, IsString } from "class-validator"
+import { Type } from "class-transformer"
+import { Allow, IsIn, IsInt, IsOptional, IsString, Min } from "class-validator"
 
 /**
  * The shape only; the rules are in `checkCostItem`, so every broken one answers
@@ -87,8 +88,17 @@ export class CostCategoryGroupDto {
   @ApiProperty() id!: string
   @ApiProperty({ nullable: true, type: String }) defaultKey!: CostCategoryKey | null
   @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty() plan!: number
+  @ApiProperty() paid!: number
   @ApiProperty() forecast!: number
   @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
+}
+
+export class CostCategorySummaryDto {
+  @ApiProperty() id!: string
+  @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty() paid!: number
 }
 
 export class CostTotalDto {
@@ -124,6 +134,11 @@ export class CostOverviewResponseDto {
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
   @ApiProperty({ type: UnassignedExpensesDto }) unassignedExpenses!: UnassignedExpensesDto
+  @ApiProperty({
+    type: [CostCategorySummaryDto],
+    description: "Categories with costs, unassigned expenses included in Other (D-229)",
+  })
+  categorySummaries!: CostCategorySummaryDto[]
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
@@ -138,10 +153,12 @@ export class CostOverviewResponseDto {
       itemCount: overview.itemCount,
       hasUnassignedExpenses: overview.hasUnassignedExpenses,
       participantCount: overview.participantCount,
-      categories: overview.categories.map(({ category, forecast, items }) => ({
+      categories: overview.categories.map(({ category, plan, paid, forecast, items }) => ({
         id: category.id,
         defaultKey: category.defaultKey,
         name: costCategoryName(category, locale),
+        plan,
+        paid,
         forecast,
         items: items.map((item) => ({
           id: item.id,
@@ -163,9 +180,30 @@ export class CostOverviewResponseDto {
         ...overview.unassignedExpenses,
         expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
       },
+      categorySummaries: overview.categorySummaries.map(({ category, forecast, paid }) => ({
+        id: category.id,
+        name: costCategoryName(category, locale),
+        forecast,
+        paid,
+      })),
       total: overview.total,
       result: overview.result,
       estimate: overview.estimate,
     }
   }
+}
+
+/** What the organizer saw in the dialog; the item is deleted only while it still holds (D-285). */
+export class DeleteCostItemQueryDto {
+  @ApiProperty({ example: 3, description: "Number of the item's expenses the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseCount!: number
+
+  @ApiProperty({ example: 90000, description: "Their total in CZK the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseTotal!: number
 }

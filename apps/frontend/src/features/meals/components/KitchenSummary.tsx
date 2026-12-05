@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils"
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
 
 import { KitchenDailyMeals } from "./KitchenDailyMeals"
+import { AddScheduledMeal, MealScheduleEditor } from "./MealScheduleEditor"
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
 
 /** Keep all the kitchen's notes for the same application together, also for namesakes. */
@@ -120,7 +121,7 @@ function KitchenSection({
           value="section"
           className="border-b-0"
         >
-          <AccordionTrigger className="min-h-11 items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
+          <AccordionTrigger className="min-h-control items-center px-4 text-lg font-semibold hover:no-underline [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground">
             {count === undefined ? title : t("kitchen.sectionTitle", { title, count })}
           </AccordionTrigger>
           <AccordionContent
@@ -176,28 +177,18 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
 
 export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
   const { t } = useTranslation("meals")
-  const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
 
-  // Two views: what the kitchen gets and editing the participants' meals. How the summary is grouped
-  // is a choice inside it, not a view (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126801).
-  const [view, setView] = useState<"summary" | "edit">("summary")
+  const [view, setView] = useState<"summary" | "schedule" | "edit">("summary")
+  const { data, isPending, error, refetch } = useQuery({
+    ...kitchenSummaryQueryOptions(eventId),
+    enabled: view !== "schedule",
+  })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
   const [grouping, setGrouping] = useState<"participant" | "category">("participant")
   const isByParticipant = grouping === "participant"
 
-  if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("kitchen.title")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
-
-  const term = data.find((entry) => entry.termId === termId) ?? data[0]
+  const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
 
   return (
     <section
@@ -211,61 +202,75 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
         />
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
-        {term ? (
-          <ViewToggleGroup
-            aria-label={t("kitchen.viewLabel")}
-            value={view}
-            onValueChange={(next) => {
-              // Pressing the active view again must not leave the group empty.
-              if (next === "summary" || next === "edit") setView(next)
-            }}
-          >
-            <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
-            <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
-          </ViewToggleGroup>
-        ) : null}
-        <SectionActions
-          secondary={
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-            >
-              <Link
-                to={ROUTES.organizer.eventMealOptions}
-                params={{ eventId }}
-              >
-                {t("kitchen.setUpOptions")}
-              </Link>
-            </Button>
-          }
-          menu={
-            <DropdownMenuItem
-              asChild
-              className={sectionMenuItemClassName}
-            >
-              <Link
-                to={ROUTES.organizer.eventMealOptions}
-                params={{ eventId }}
-              >
-                {t("kitchen.setUpOptions")}
-              </Link>
-            </DropdownMenuItem>
-          }
-          primary={
-            term && view === "summary" ? (
+        <ViewToggleGroup
+          isGrid
+          aria-label={t("kitchen.viewLabel")}
+          value={view}
+          onValueChange={(next) => {
+            // Pressing the active view again must not leave the group empty.
+            if (next === "summary" || next === "schedule" || next === "edit") setView(next)
+          }}
+        >
+          <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
+          <ViewToggleGroupItem value="schedule">{t("schedule.view")}</ViewToggleGroupItem>
+          <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
+        </ViewToggleGroup>
+        {view === "schedule" ? (
+          <SectionActions primary={<AddScheduledMeal eventId={eventId} />} />
+        ) : (
+          <SectionActions
+            secondary={
               <Button
-                size="lg"
+                asChild
                 variant="outline"
-                onClick={() => window.print()}
+                size="lg"
               >
-                {t("kitchen.print")}
+                <Link
+                  to={ROUTES.organizer.eventMealOptions}
+                  params={{ eventId }}
+                >
+                  {t("kitchen.setUpOptions")}
+                </Link>
               </Button>
-            ) : undefined
-          }
-        />
+            }
+            menu={
+              <DropdownMenuItem
+                asChild
+                className={sectionMenuItemClassName}
+              >
+                <Link
+                  to={ROUTES.organizer.eventMealOptions}
+                  params={{ eventId }}
+                >
+                  {t("kitchen.setUpOptions")}
+                </Link>
+              </DropdownMenuItem>
+            }
+            primary={
+              term && view === "summary" ? (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => window.print()}
+                >
+                  {t("kitchen.print")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
       </div>
-      {term ? (
+      {view === "schedule" ? (
+        <MealScheduleEditor eventId={eventId} />
+      ) : isPending ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState
+          title={t("kitchen.title")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
+      ) : term && data ? (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
             <Select
@@ -318,30 +323,6 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               view === "edit" && "lg:grid-cols-1",
             )}
           >
-            <KitchenSection title={t("kitchen.countsTitle")}>
-              <KitchenTable
-                head={[t("kitchen.optionColumn"), t("kitchen.portions")]}
-                isLastRight
-              >
-                {[
-                  { id: "regular", name: t("kitchen.regular"), count: term.regular },
-                  ...term.options,
-                ].map((option) => (
-                  <TableRow
-                    key={option.id}
-                    className="md:h-[84px]"
-                  >
-                    <TableCell className="wrap-anywhere whitespace-normal md:p-4 md:text-base">
-                      {option.name}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums md:w-40 md:p-4">
-                      {option.count}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </KitchenTable>
-              <p className="text-muted-foreground">{t("kitchen.overlapNote")}</p>
-            </KitchenSection>
             {view === "edit" ? (
               <>
                 <OrganizerMealRoster

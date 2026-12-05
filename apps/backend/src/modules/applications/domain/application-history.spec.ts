@@ -61,6 +61,71 @@ describe("buildApplicationHistory", () => {
     ])
   })
 
+  it("combines manual creation across terms and keeps the later status change", () => {
+    const term = {
+      termId: "t1",
+      termName: "First term",
+      startsOn: new Date("2027-07-12"),
+      endsOn: new Date("2027-07-19"),
+    }
+    const createdAt = new Date("2026-11-03T10:05:00Z")
+    const updatedAt = day("2026-11-04")
+    const history = buildApplicationHistory({
+      ...source,
+      paymentRows: [],
+      statusChanges: [
+        {
+          ...term,
+          id: "created-first",
+          fromStatus: "WAITLISTED",
+          toStatus: "WAITLISTED",
+          changedByName: "Eva Malá",
+          changedAt: createdAt,
+        },
+        {
+          termId: "t2",
+          termName: "Second term",
+          startsOn: new Date("2027-07-20"),
+          endsOn: new Date("2027-07-27"),
+          id: "created-second",
+          fromStatus: "CONFIRMED",
+          toStatus: "CONFIRMED",
+          changedByName: "Eva Malá",
+          changedAt: createdAt,
+        },
+        {
+          ...term,
+          id: "confirmed-first",
+          fromStatus: "WAITLISTED",
+          toStatus: "CONFIRMED",
+          changedByName: "Jan Malý",
+          changedAt: updatedAt,
+        },
+      ],
+    })
+
+    expect(history).toEqual([
+      {
+        id: "status-confirmed-first",
+        kind: "STATUS_CHANGE",
+        termName: term.termName,
+        startsOn: term.startsOn,
+        endsOn: term.endsOn,
+        fromStatus: "WAITLISTED",
+        toStatus: "CONFIRMED",
+        author: "Jan Malý",
+        at: updatedAt,
+      },
+      {
+        id: "created",
+        kind: "APPLICATION_CREATED",
+        createdByOrganizer: true,
+        author: "Eva Malá",
+        at: createdAt,
+      },
+    ])
+  })
+
   it("makes one entry of a receipt split over terms, with the total", () => {
     const payments = buildApplicationHistory(source).filter((entry) => entry.kind === "PAYMENT")
     expect(payments).toHaveLength(2)

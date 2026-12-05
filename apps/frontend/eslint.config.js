@@ -91,6 +91,23 @@ function restrictedImports({ allowSonner }) {
   ]
 }
 
+// Sizes and spacing DESIGN.md keeps on the scale or in tokens. A class counts only at the start or
+// after a variant (`md:`, `!`): scroll-mt-24 is a scroll offset, not spacing.
+const classNameRules = [
+  {
+    pattern: "-\\[\\d+(px|rem)\\]",
+    message: "Arbitrary size — use a token from global.css (DESIGN.md).",
+  },
+  {
+    pattern: "(?<=^|[\\s:])!?-?((p|m)[xytblrse]?|gap(-[xy])?|space-[xy])-(7|9|11|14|20|24)\\b",
+    message: "Off-scale spacing (DESIGN.md).",
+  },
+  {
+    pattern: "(?<=^|[\\s:])!?(min-h|h|size)-11\\b",
+    message: "44 px is the control token: h-control, min-h-control, size-control (DESIGN.md).",
+  },
+]
+
 const commonRules = {
   "no-console": ["warn", { allow: ["warn", "error"] }],
   "no-restricted-syntax": [
@@ -100,6 +117,11 @@ const commonRules = {
         "UnaryExpression[operator='!'][argument.type='UnaryExpression'][argument.operator='!']",
       message: "Don't use double negation (!!). Use Boolean() instead.",
     },
+    // Class names sit in plain strings and in template literals (`cn` with `${…}`).
+    ...classNameRules.flatMap(({ pattern, message }) => [
+      { selector: `Literal[value=/${pattern}/]`, message },
+      { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
+    ]),
   ],
   curly: ["error", "multi-line"],
   "no-restricted-imports": restrictedImports({ allowSonner: false }),
@@ -187,10 +209,19 @@ export default [
       ...pluginReactHooks.configs.recommended.rules,
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
+      // Signs, not gates (.claude/rules/frontend.md, "Component size and structure"): warnings
+      // show in the editor and in `lint:check` without failing CI, until the big files are split.
+      "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
+      "react/no-multi-comp": "warn",
       ...typescriptRules,
       ...commonRules,
       ...importRules,
     },
+  },
+  {
+    // A test's describe block and its small render helpers are not components to split.
+    files: ["**/*.test.{ts,tsx}", "src/test/**"],
+    rules: { "max-lines-per-function": "off", "react/no-multi-comp": "off" },
   },
   {
     files: ["src/lib/notify.ts", "src/lib/notify.test.ts"],

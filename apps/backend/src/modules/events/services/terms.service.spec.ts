@@ -1,6 +1,8 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { MealsService } from "@/modules/meals/services/meals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { mock, MockProxy } from "jest-mock-extended"
@@ -27,8 +29,10 @@ const term = (overrides: Partial<EventTerm>): EventTerm => ({
 const input = { name: " Turnus ", startsOn: "2027-07-12", endsOn: "2027-07-18", priceCzk: 6900 }
 
 describe("TermsService", () => {
+  const tx = {} as Transaction
   let repository: MockProxy<TermsRepository>
   let access: MockProxy<OrganizationAccessService>
+  let meals: MockProxy<MealsService>
   let termStatus: MockProxy<TermStatusService>
   let service: TermsService
 
@@ -37,7 +41,11 @@ describe("TermsService", () => {
     access = mock<OrganizationAccessService>()
     access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
     termStatus = mock<TermStatusService>()
-    service = new TermsService(repository, access, termStatus)
+    const unitOfWork = mock<UnitOfWork>()
+    unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
+    repository.findLastNumber.mockResolvedValue(0)
+    meals = mock<MealsService>()
+    service = new TermsService(repository, access, termStatus, unitOfWork, meals)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -53,24 +61,42 @@ describe("TermsService", () => {
   it("trims the name and stores the term in the event's organization", async () => {
     repository.create.mockResolvedValue(term({}))
     await service.create(organizer, "e1", input)
-    expect(repository.create).toHaveBeenCalledWith("org-a", "e1", { ...input, name: "Turnus" })
+    expect(repository.findLastNumber).toHaveBeenCalledWith(tx, "org-a", "e1")
+    expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
+      ...input,
+      name: "Turnus",
+      number: 1,
+    })
   })
 
   it("stores a blank name as no name", async () => {
     repository.create.mockResolvedValue(term({ name: null }))
     await service.create(organizer, "e1", { ...input, name: "   " })
-    expect(repository.create).toHaveBeenCalledWith("org-a", "e1", { ...input, name: null })
+    expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
+      ...input,
+      name: null,
+      number: 1,
+    })
     await service.create(organizer, "e1", {
       startsOn: input.startsOn,
       endsOn: input.endsOn,
       priceCzk: 1,
     })
-    expect(repository.create).toHaveBeenLastCalledWith("org-a", "e1", {
+    expect(repository.create).toHaveBeenLastCalledWith(tx, "org-a", "e1", {
+      number: 1,
       startsOn: input.startsOn,
       endsOn: input.endsOn,
       priceCzk: 1,
       name: null,
     })
+  })
+
+  it("does not create terms if the event is gone when the transaction reads it", async () => {
+    repository.findLastNumber.mockResolvedValue(null)
+    await expect(service.createSeries(organizer, "e1", [input])).rejects.toMatchObject({
+      response: { statusCode: 403, code: "FORBIDDEN" },
+    })
+    expect(repository.createSeries).not.toHaveBeenCalled()
   })
 
   it("rejects an end before the start without touching the database", async () => {
@@ -86,7 +112,7 @@ describe("TermsService", () => {
       response: { statusCode: 400, code: "TERM_TOO_LONG" },
     })
     expect(repository.create).not.toHaveBeenCalled()
-    repository.findById.mockResolvedValue(term({}))
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
     await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
       response: { code: "TERM_TOO_LONG" },
     })
@@ -94,7 +120,7 @@ describe("TermsService", () => {
   })
 
   it("treats a term of another event as forbidden", async () => {
-    repository.findById.mockResolvedValue(term({ eventId: "other" }))
+    repository.findTermStatus.mockResolvedValue(null)
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { statusCode: 403, code: "FORBIDDEN" },
     })
@@ -102,11 +128,23 @@ describe("TermsService", () => {
 
   it("does not change a cancelled term", async () => {
     repository.findById.mockResolvedValue(term({ cancelledAt: new Date() }))
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: new Date() })
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
     await expect(service.cancel(organizer, "e1", "t1", "důvod")).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
+    })
+  })
+
+  it("checks meal bounds in the same transaction before saving a single-day term", async () => {
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
+    const dates = { ...input, endsOn: input.startsOn }
+    await service.update(organizer, "e1", "t1", dates)
+    expect(meals.assertCanUseSingleDay).toHaveBeenCalledWith(tx, "org-a", "e1", "t1")
+    expect(repository.update).toHaveBeenCalledWith(tx, "org-a", "e1", "t1", {
+      ...dates,
+      name: "Turnus",
     })
   })
 

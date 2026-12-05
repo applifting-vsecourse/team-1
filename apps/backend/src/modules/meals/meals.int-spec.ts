@@ -5,7 +5,11 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 type Option = { id: string; name: string }
 type KitchenTerm = {
   termId: string
-  dailyMeals: { date: string; breakfast: number; lunch: number; dinner: number }[]
+  dailyMeals: {
+    date: string
+    counts: Record<string, number>
+    combinations: { optionIds: string[]; counts: Record<string, number> }[]
+  }[]
   total: number
   regular: number
   options: (Option & { count: number })[]
@@ -77,6 +81,111 @@ describe("meals (integration)", () => {
     expect((await request("GET", roster(otherEvent.id, term.id), organizer)).status).toBe(403)
     expect((await request("GET", roster(eventId, "missing"), organizer)).status).toBe(403)
     expect((await request("GET", roster(eventId, term.id), otherOrganizer)).status).toBe(403)
+  })
+
+  it("configures meals and term bounds in an isolated event and feeds the ordered kitchen columns", async () => {
+    const created = await request("POST", "/organizer/events", organizer, {
+      name: "Kitchen schedule camp",
+    })
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const root = `/organizer/events/${id}/meals`
+    const sourceTerm = await prisma.term.findFirstOrThrow({ where: { eventId, cancelledAt: null } })
+    const { id: termId } = await prisma.term.create({
+      data: {
+        organizationId: sourceTerm.organizationId,
+        eventId: id,
+        number: 1,
+        priceCzk: 0,
+        startsOn: sourceTerm.startsOn,
+        endsOn: sourceTerm.startsOn,
+      },
+    })
+    const getSchedule = async () =>
+      (await request("GET", `${root}/schedule`, organizer)).json() as Promise<{
+        meals: { id: string; time: string }[]
+        defaultMealId: string
+        terms: { firstMealId: string | null }[]
+      }>
+    const bounds = `${root}/terms/${termId}/schedule`
+    expect((await request("GET", `${root}/schedule`, otherOrganizer)).status).toBe(403)
+    expect(await getSchedule()).toMatchObject({
+      defaultMealId: "lunch",
+      meals: [
+        { id: "breakfast", time: "08:00" },
+        { id: "lunch", time: "12:00" },
+        { id: "dinner", time: "18:00" },
+      ],
+    })
+    expect(
+      (await request("POST", `${root}/schedule`, organizer, { name: " Brunch ", time: "11:00" }))
+        .status,
+    ).toBe(204)
+    const brunch = (await getSchedule()).meals.find((meal) => meal.time === "11:00")!
+    expect(brunch).toMatchObject({ name: "Brunch" })
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: "missing", lastMealId: null }))
+        .status,
+    ).toBe(400)
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: brunch.id, lastMealId: "dinner" }))
+        .status,
+    ).toBe(204)
+    expect((await getSchedule()).terms[0]).toMatchObject({
+      firstMealId: brunch.id,
+      lastMealId: "dinner",
+    })
+    expect(
+      (
+        await request("PUT", `${root}/schedule/${brunch.id}`, organizer, {
+          name: "Brunch",
+          time: "10:00",
+        })
+      ).status,
+    ).toBe(204)
+    expect((await request("DELETE", `${root}/schedule/lunch`, organizer)).status).toBe(204)
+    expect((await getSchedule()).defaultMealId).toBe(brunch.id)
+    expect(
+      (
+        await request("PUT", `${root}/schedule/${brunch.id}`, organizer, {
+          name: "Brunch",
+          time: "19:00",
+        })
+      ).status,
+    ).toBe(400)
+    const report = await request("GET", `${root}/summary`, organizer)
+    expect(report.status).toBe(200)
+    expect(await report.json()).toMatchObject([
+      { meals: [{ id: "breakfast" }, { id: brunch.id, time: "10:00" }, { id: "dinner" }] },
+    ])
+    const termPath = `/organizer/events/${id}/terms/${termId}`
+    const termInput = {
+      name: "Meal interval",
+      startsOn: sourceTerm.startsOn.toISOString().slice(0, 10),
+      endsOn: sourceTerm.endsOn.toISOString().slice(0, 10),
+      priceCzk: 0,
+    }
+    expect((await request("PATCH", termPath, organizer, termInput)).status).toBe(200)
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: "dinner", lastMealId: "breakfast" }))
+        .status,
+    ).toBe(204)
+    const shortened = await request("PATCH", termPath, organizer, {
+      ...termInput,
+      endsOn: termInput.startsOn,
+    })
+    expect(shortened.status).toBe(409)
+    expect(await shortened.json()).toMatchObject({ code: "TERM_MEAL_ORDER_INVALID" })
+    expect(
+      (await request("PUT", bounds, organizer, { firstMealId: brunch.id, lastMealId: "dinner" }))
+        .status,
+    ).toBe(204)
+
+    expect((await request("DELETE", `${root}/schedule/${brunch.id}`, organizer)).status).toBe(204)
+    expect((await getSchedule()).terms[0]).toMatchObject({
+      firstMealId: null,
+      lastMealId: "dinner",
+    })
   })
 
   it("offers vegetarian and gluten-free in a newly created event", async () => {
@@ -205,10 +314,16 @@ describe("meals (integration)", () => {
     })
     expect(terms.reduce((sum, term) => sum + term.total, 0)).toBe(confirmed)
     for (const term of terms) {
-      expect(term.dailyMeals[0]).toMatchObject({ breakfast: 0, lunch: term.total })
+      for (const day of term.dailyMeals) {
+        for (const meal of ["breakfast", "lunch", "dinner"] as const) {
+          expect(day.combinations.reduce((sum, entry) => sum + (entry.counts[meal] ?? 0), 0)).toBe(
+            day.counts[meal],
+          )
+        }
+      }
+      expect(term.dailyMeals[0]).toMatchObject({ counts: { breakfast: 0, lunch: term.total } })
       expect(term.dailyMeals[term.dailyMeals.length - 1]).toMatchObject({
-        lunch: term.total,
-        dinner: 0,
+        counts: { lunch: term.total, dinner: 0 },
       })
     }
     const withJana = terms.filter((term) =>

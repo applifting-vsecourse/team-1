@@ -175,7 +175,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
-  // US-145: the organizer sees where everybody sleeps, the individual room is marked.
+  // The organizer sees where everybody sleeps, the individual room is marked.
   it("shows an individual room with its people and a label instead of a gender", async () => {
     data.rooms.push(
       room(

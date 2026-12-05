@@ -14,6 +14,7 @@ const overview: CostOverview = {
   itemCount: 1,
   participantCount: 96,
   categories: [],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
   estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },
@@ -38,6 +39,7 @@ function renderPage(data?: CostOverview) {
       <EventResultPage
         eventId="e1"
         onShowCosts={onShowCosts}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -56,11 +58,27 @@ describe("EventResultPage", () => {
     expect(screen.getByText(amount(459_600))).toBeInTheDocument()
     expect(screen.getByText(amount(-49_600)).parentElement).toHaveClass("text-status-critical")
     expect(
-      screen.getByText(`Paid ${amount(215_000)} · left to pay ${amount(244_600)}`),
+      screen.getByText(`Paid ${amount(215_000)} · plan ${amount(244_600)}`),
     ).toBeInTheDocument()
     expect(
       screen.getByText(`Overpayments: ${amount(5_200)} · excluded from the result`),
     ).toBeInTheDocument()
+  })
+
+  it("shows every category with its amount and the paid and remaining part as text", () => {
+    renderPage({
+      ...overview,
+      categorySummaries: [
+        { id: "venue", name: "Venue", forecast: 180_000, paid: 90_000 },
+        { id: "other", name: "Other", forecast: 960, paid: 0 },
+      ],
+    })
+    expect(screen.getByRole("heading", { name: "Costs by category" })).toBeInTheDocument()
+    const rows = screen.getAllByRole("listitem")
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(`Venue${amount(180_000)}`)
+    expect(rows[0]).toHaveTextContent(`Paid: ${amount(90_000)} · Plan: ${amount(90_000)}`)
+    expect(rows[1]).toHaveTextContent(`Paid: ${amount(0)} · Plan: ${amount(960)}`)
   })
 
   it("opens costs from the empty state and keeps the positive collected balance visible", async () => {
@@ -70,6 +88,7 @@ describe("EventResultPage", () => {
       result: { ...overview.result, costs: 0, paid: 0, remaining: 0, balance: 410_000 },
     })
     expect(screen.getByRole("heading", { name: "No costs yet" })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Costs by category" })).not.toBeInTheDocument()
     expect(screen.getByText(`+${amount(410_000)}`).parentElement).toHaveClass("text-status-success")
     await userEvent.click(screen.getByRole("button", { name: "Go to Costs" }))
     expect(onShowCosts).toHaveBeenCalledOnce()

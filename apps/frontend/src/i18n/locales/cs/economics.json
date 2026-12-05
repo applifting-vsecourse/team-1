@@ -22,10 +22,21 @@
     "title": "Bod zvratu",
     "value": "Bod zvratu: {{total}}"
   },
+  "byCategory": {
+    "left": "Plán",
+    "paid": "Zaplaceno",
+    "split": "Zaplaceno: {{paid}} · Plán: {{remaining}}",
+    "title": "Náklady podle kategorií"
+  },
   "calculation": {
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
+  },
+  "categoryFilter": {
+    "clear": "Vymazat filtr",
+    "label": "Kategorie",
+    "total": "Celkem ve výběru"
   },
   "closed": {
     "badge": "Uzavřeno",
@@ -50,8 +61,10 @@
   "delete": {
     "close": "Zavřít",
     "confirm": "Smazat",
+    "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
+    "descriptionWithExpenses": "Smažou se i její výdaje: {{expenseCount}} (celkem {{total}}). Nejde to vrátit.",
     "title": "Smazat položku?"
   },
   "dialog": {
@@ -147,14 +160,33 @@
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
     "showCosts": "Přejít na Náklady",
-    "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
+    "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"
+  },
+  "scenarios": {
+    "capacity": "Kapacita: {{total}}",
+    "chart": {
+      "costs": "Náklady",
+      "revenue": "Příjmy",
+      "summary": "Účastníci: {{participants}} · Příjmy: {{revenue}} · Náklady: {{costs}}",
+      "title": "Kdy se akce zaplatí"
+    },
+    "count": "Počet účastníků",
+    "difference": "Rozdíl proti očekávání",
+    "expectation": "Očekávání: {{participants}} × {{price}}",
+    "never": "Nezaplatí se",
+    "neverDetail": "Při žádném počtu",
+    "price": "Cena za účastníka",
+    "reset": "Obnovit očekávání",
+    "result": "Výsledek scénáře",
+    "title": "Vyzkoušejte jiný počet a cenu"
   },
   "title": "Náklady",
   "total": "Celkem",
   "views": {
     "costs": "Náklady",
     "label": "Pohledy ekonomiky",
-    "result": "Výsledek"
+    "result": "Výsledek",
+    "scenarios": "Co kdyby"
   }
 }

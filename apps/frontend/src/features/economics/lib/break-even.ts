@@ -1,9 +1,11 @@
 import type { CostOverview } from "@/features/economics/api/costs"
 
+// Mirrors `plannedAmount` and `forecastAmount` of the backend's economics domain (cost-item.ts):
+// change them together. Both test suites check the same control numbers.
 type Costs = Pick<CostOverview, "categories" | "total">
 
 // A closed item counts what was paid whatever the count (D-212), so it is not recalculated.
-const perParticipant = ({ categories }: Costs) =>
+export const perParticipant = ({ categories }: Costs) =>
   categories
     .flatMap((category) => category.items)
     .filter((item) => item.calculation === "PER_PARTICIPANT" && !item.closed)
@@ -17,6 +19,10 @@ export const costsAt = (costs: Costs, count: number): number =>
     (total, { amount, paid, forecast }) => total + Math.max(amount * count, paid) - forecast,
     costs.total.forecast,
   )
+
+/** No rooms set up = no capacity to compare with. */
+export const isOverCapacity = (count: number, capacity: number): boolean =>
+  capacity > 0 && count > capacity
 
 /** The smallest count with count × price ≥ costs at that count; null when there is none. */
 export function breakEvenCount(costs: Costs, price: number): number | null {

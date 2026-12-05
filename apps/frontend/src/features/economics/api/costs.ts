@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import type { Language } from "@/i18n"
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 export const COST_CALCULATIONS = ["FIXED", "PER_PARTICIPANT", "PER_COUNT"] as const
 
@@ -41,11 +42,13 @@ const overviewSchema = z.object({
   hasUnassignedExpenses: z.boolean().optional(),
   /** Confirmed and archived applications in all terms (D-215). */
   participantCount: z.number().int(),
-  /** Only categories with an item, in their order. */
+  /** Categories with items or expenses, in their order. */
   categories: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
+      plan: z.number().int(),
+      paid: z.number().int(),
       forecast: z.number().int(),
       items: z.array(itemSchema),
     }),
@@ -55,6 +58,15 @@ const overviewSchema = z.object({
     paid: z.number().int(),
     expenses: z.array(expenseSchema),
   }),
+  /** Categories with costs, unassigned expenses included in Other (D-229). */
+  categorySummaries: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      forecast: z.number().int(),
+      paid: z.number().int(),
+    }),
+  ),
   result: z.object({
     collected: z.number().int(),
     costs: z.number().int(),
@@ -107,20 +119,24 @@ export type ExpenseInput = Omit<Expense, "id" | "receiptFileName"> & {
 }
 
 export const costKeys = {
-  items: (eventId: string) => ["events", eventId, "cost-items"] as const,
+  items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
+  overview: (eventId: string, language: Language) =>
+    [...costKeys.items(eventId), language] as const,
+  categories: (eventId: string, language: Language) =>
+    [...eventKeys.detail(eventId), "cost-categories", language] as const,
 }
 
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
 export const costOverviewQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: [...costKeys.items(eventId), language],
+    queryKey: costKeys.overview(eventId, language),
     queryFn: async () =>
       overviewSchema.parse(await api.get(`organizer/events/${eventId}/cost-items`).json()),
   })
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: ["events", eventId, "cost-categories", language],
+    queryKey: costKeys.categories(eventId, language),
     queryFn: async () =>
       categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
   })
@@ -133,8 +149,15 @@ export const updateCostItem = async (eventId: string, itemId: string, item: Cost
     await api.put(`organizer/events/${eventId}/cost-items/${itemId}`, { json: item }).json(),
   )
 
-export const deleteCostItem = async (eventId: string, itemId: string) => {
-  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`)
+/** `confirmed` is what the organizer saw in the dialog; the API refuses when it no longer holds. */
+export const deleteCostItem = async (
+  eventId: string,
+  itemId: string,
+  confirmed: { count: number; total: number },
+) => {
+  await api.delete(`organizer/events/${eventId}/cost-items/${itemId}`, {
+    searchParams: { expenseCount: confirmed.count, expenseTotal: confirmed.total },
+  })
 }
 
 export const setCostItemClosed = async (eventId: string, itemId: string, isClosed: boolean) => {

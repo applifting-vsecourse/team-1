@@ -1,11 +1,15 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeTotalBeds } from "@/modules/applications/domain/capacity"
-import { MAX_TERM_NUMBER } from "@/modules/applications/domain/variable-symbol"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { EventTerm, TermInput } from "@/modules/events/domain/event-term"
-import { AppException } from "@/shared/errors/app.exception"
-import { HttpStatus, Injectable } from "@nestjs/common"
+import {
+  NumberedTermInput,
+  TermDuplicationSource,
+  TermRoomSetup,
+} from "@/modules/events/domain/term-batch"
+import { Injectable } from "@nestjs/common"
 
 const include = {
   applicationTerms: { select: { status: true } },
@@ -49,25 +53,130 @@ export class TermsRepository {
     return row ? toTerm(row) : null
   }
 
-  async create(organizationId: string, eventId: string, input: TermInput): Promise<EventTerm> {
-    // The event row is locked so two concurrent creates cannot take the same number.
-    const row = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
-      const { _max } = await tx.term.aggregate({ where: { eventId }, _max: { number: true } })
-      const number = (_max.number ?? 0) + 1
-      if (number > MAX_TERM_NUMBER)
-        throw new AppException(HttpStatus.CONFLICT, "TERM_LIMIT_REACHED")
-      return tx.term.create({
-        data: { organizationId, eventId, number, ...this.toData(input) },
-        include,
-      })
+  /** Null if the event no longer belongs to the organization, zero if it has no terms. */
+  async findLastNumber(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+  ): Promise<number | null> {
+    const event = await prismaTransaction(tx).event.findFirst({
+      where: { id: eventId, organizationId },
+      select: {
+        terms: {
+          where: { organizationId },
+          orderBy: { number: "desc" },
+          take: 1,
+          select: { number: true },
+        },
+      },
+    })
+    return event ? (event.terms[0]?.number ?? 0) : null
+  }
+
+  async create(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    input: NumberedTermInput,
+    roomSetup?: TermRoomSetup,
+  ): Promise<EventTerm> {
+    const row = await prismaTransaction(tx).term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: input.number,
+        ...this.toData(input),
+        roomMode: roomSetup?.roomMode,
+        rooms: roomSetup && {
+          createMany: { data: roomSetup.rooms.map((room) => ({ ...room, organizationId })) },
+        },
+      },
+      include,
     })
     return toTerm(row)
   }
 
-  async update(termId: string, input: TermInput): Promise<EventTerm> {
-    const row = await this.prisma.term.update({
-      where: { id: termId },
+  async createSeries(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    inputs: NumberedTermInput[],
+  ): Promise<void> {
+    await prismaTransaction(tx).term.createMany({
+      data: inputs.map((input) => ({
+        organizationId,
+        eventId,
+        number: input.number,
+        ...this.toData(input),
+      })),
+    })
+  }
+
+  findDuplicationSource(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+  ): Promise<TermDuplicationSource | null> {
+    return prismaTransaction(tx).term.findFirst({
+      where: { id: termId, organizationId, eventId },
+      select: {
+        cancelledAt: true,
+        roomMode: true,
+        rooms: {
+          where: { organizationId },
+          select: { name: true, capacity: true, gender: true, individual: true, extraBeds: true },
+        },
+      },
+    })
+  }
+
+  findPriceSelection(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termIds: string[],
+  ): Promise<Pick<EventTerm, "cancelledAt">[]> {
+    return prismaTransaction(tx).term.findMany({
+      where: { id: { in: termIds }, organizationId, eventId },
+      select: { cancelledAt: true },
+    })
+  }
+
+  async updatePrices(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termIds: string[],
+    priceCzk: number,
+  ): Promise<void> {
+    await prismaTransaction(tx).term.updateMany({
+      where: { id: { in: termIds }, organizationId, eventId },
+      data: { priceCzk },
+    })
+  }
+
+  async findTermStatus(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+  ): Promise<{ cancelledAt: Date | null } | null> {
+    return prismaTransaction(tx).term.findUnique({
+      where: { id: termId, organizationId, eventId },
+      select: { cancelledAt: true },
+    })
+  }
+
+  async update(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+    input: TermInput,
+  ): Promise<EventTerm> {
+    const row = await prismaTransaction(tx).term.update({
+      where: { id: termId, organizationId, eventId },
       data: this.toData(input),
       include,
     })

@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { notificationKeys } from "@/lib/queryKeys"
+
 import {
   markAllNotificationsRead,
   markNotificationRead,
-  notificationKeys,
   notificationsQueryOptions,
   unreadCountQueryOptions,
 } from "@/features/notifications/api/notifications"
@@ -20,7 +21,7 @@ export function useNotifications(options: { isEnabled: boolean }) {
 /** Marking read changes both the list and the count, so both are refetched. */
 export function useMarkRead() {
   const queryClient = useQueryClient()
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all })
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all() })
   return {
     markRead: useMutation({ mutationFn: markNotificationRead, onSuccess: invalidate }),
     markAllRead: useMutation({ mutationFn: markAllNotificationsRead, onSuccess: invalidate }),

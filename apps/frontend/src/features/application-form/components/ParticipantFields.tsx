@@ -48,7 +48,6 @@ import type { ApplicationFormDraft } from "@/features/application-form/lib/appli
 // V07 https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033)
 // errors https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15506-544
 // #732 compact list of terms (12 / 100 terms, desktop and 360 px): https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27413-15412 (mobile 27413-16274; 100 terms 27413-15688; expanded 27413-15964)
-// US-120 gender label + explanation and US-38 individual accommodation are kept from their stories.
 // Individual accommodation, one box and one hint: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27443-16647
 // (mobile 27443-16653), ticked with the note: 27443-16672 (mobile 27443-16700)
 
@@ -81,7 +80,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
   const name = [firstName, lastName].filter(Boolean).join(" ").trim()
 
   return (
-    <Card className="gap-4 p-[15px]">
+    <Card className="gap-4 p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-2xl font-semibold">
           {name
@@ -152,7 +151,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
                   {...field}
                 />
               </FormControl>
-              <FormMessage className="text-xs leading-[18px] font-medium" />
+              <FormMessage className="text-xs leading-4.5 font-medium" />
             </FormItem>
           )}
         />
@@ -189,7 +188,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
                 </SelectContent>
               </Select>
               <div className="flex flex-col">
-                <FormMessage className="text-xs leading-[18px] font-medium" />
+                <FormMessage className="text-xs leading-4.5 font-medium" />
               </div>
             </FormItem>
           )}
@@ -313,7 +312,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
         }}
       />
 
-      {/* US-38: below the terms, set off by a hairline; the note appears once the box is ticked. */}
+      {/* Below the terms, set off by a hairline; the note appears once the box is ticked. */}
       <div className="flex flex-col gap-4 border-t border-border pt-4">
         <FormField
           control={control}
@@ -322,7 +321,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
             <FormItem className="gap-1">
               <div
                 id={individualAnchor(index)}
-                className="flex min-h-11 items-center gap-3"
+                className="flex min-h-control items-center gap-3"
               >
                 <FormControl>
                   <Checkbox
@@ -376,7 +375,7 @@ export function ParticipantFields({ index, terms, onRemove, isDisabled }: Partic
 const individualAnchor = (index: number) => `participant-${index}-individual-accommodation`
 
 /**
- * #528: the short help next to the gender question. A popover, not a tooltip: it holds a link, so it
+ * The short help next to the gender question. A popover, not a tooltip: it holds a link, so it
  * opens by keyboard, touch and screen reader. The link jumps to the individual accommodation box.
  */
 // Figma (Design system v2): #528 Přihláška · nápověda u pohlaví otevřená · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27257-156197 (mobile: 27257-156225)

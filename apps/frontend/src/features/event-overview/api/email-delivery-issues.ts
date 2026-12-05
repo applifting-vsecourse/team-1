@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const emailDeliveryIssueSchema = z.object({
   id: z.string(),
   applicationId: z.string(),
@@ -18,7 +20,7 @@ export type EmailDeliveryIssue = z.infer<typeof emailDeliveryIssueSchema>
 
 export const emailDeliveryIssuesQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "emailDeliveryIssues", eventId],
+    queryKey: overviewKeys.emailDeliveryIssues(eventId),
     queryFn: async ({ signal }) =>
       z
         .array(emailDeliveryIssueSchema)

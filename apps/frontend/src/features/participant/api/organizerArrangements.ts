@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+
 const termSchema = z.object({
   termId: z.string(),
   name: z.string().nullable(),
@@ -11,7 +13,7 @@ const termSchema = z.object({
   status: z.string(),
   /** The term is not over: wishes and stay can still be changed. */
   editable: z.boolean(),
-  /** Only for a confirmed term of a participant without individual accommodation (US-146). */
+  /** Only for a confirmed term of a participant without individual accommodation. */
   roomWishes: z
     .object({
       names: z.array(z.string()),
@@ -20,7 +22,7 @@ const termSchema = z.object({
       canDecline: z.boolean(),
     })
     .optional(),
-  /** Prague wall time `yyyy-MM-ddTHH:mm`; absent for a cancelled or archived term (US-143). */
+  /** Prague wall time `yyyy-MM-ddTHH:mm`; absent for a cancelled or archived term. */
   stay: z
     .object({ lateArrival: z.string().nullable(), earlyDeparture: z.string().nullable() })
     .optional(),
@@ -38,7 +40,7 @@ export type Arrangements = z.infer<typeof arrangementsSchema>
 /** `GET /api/organizer/applications/:id/arrangements` — what the participant writes per term (D-191). */
 export const organizerArrangementsQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["organizer", "applications", applicationId, "arrangements"],
+    queryKey: participantApplicationKeys.arrangements(applicationId),
     queryFn: async (): Promise<Arrangements> =>
       arrangementsSchema.parse(
         await api
