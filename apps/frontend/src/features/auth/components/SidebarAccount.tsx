@@ -26,8 +26,6 @@ import { initials } from "@/features/auth/lib/initials"
  * name and e-mail; the menu opens above it with the account settings and
  * sign-out (the "Podpora Togeny" item waits until a support channel exists).
  */
-// Figma (Design system): N / Sidebar account · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=14178-43608
-// Figma (Design system): N / Sidebar account menu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=14178-43617
 export function SidebarAccount({
   subtitle,
   hasPreferences = true,
