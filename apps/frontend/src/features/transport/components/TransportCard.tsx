@@ -55,7 +55,7 @@ export function TransportCard({
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
   return (
-    <Card className="min-w-0 p-4 lg:px-5">
+    <Card className="relative isolate min-w-0 p-4 lg:px-5">
       <Accordion
         type="single"
         collapsible
@@ -100,7 +100,8 @@ export function TransportCard({
             </div>
           </div>
           <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
-            <AccordionTrigger className="min-h-control items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 [&>svg]:size-5">
+            {/* Share the accordion's focus and expanded state across the whole row. */}
+            <AccordionTrigger className="min-h-control items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 after:absolute after:inset-0 after:cursor-pointer after:content-[''] [&>svg]:size-5">
               <span>
                 {t("participantCount", { count: participantsCount })}
                 <span className="sr-only"> · {name}</span>
@@ -113,7 +114,7 @@ export function TransportCard({
                 variant="ghost"
                 size="icon-lg"
                 aria-label={t("actionsOf", { name })}
-                className="col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
+                className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
               >
                 <Ellipsis aria-hidden />
               </Button>
@@ -146,7 +147,7 @@ export function TransportCard({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="col-span-full has-[[hidden]]:hidden">
+          <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
             <AccordionContent className="border-t pt-2 pb-0">
               <ParticipantsPreview
                 eventId={eventId}
