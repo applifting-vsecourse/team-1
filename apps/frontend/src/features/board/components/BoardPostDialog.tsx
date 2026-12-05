@@ -47,7 +47,6 @@ const BODY_MAX = 5000
  * New post, or the edit of one (`postId`): title, text and the terms it is shown for, all of them
  * ticked at first. The edit is loaded first, so the form starts with what is saved.
  */
-// Figma (Návrh #91 – Nástěnka): O2 dialog Nový příspěvek · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29547-1530
 export function BoardPostDialog({
   eventId,
   postId,
@@ -134,7 +133,7 @@ function PostForm({
   })
   const mutation = useMutation({
     mutationFn: (values: PostInput) => savePost(eventId, values, post?.id),
-    onSuccess: () => client.invalidateQueries({ queryKey: boardKeys.all }),
+    onSuccess: () => client.invalidateQueries({ queryKey: boardKeys.all() }),
   })
   const submit = form.handleSubmit(async (values) => {
     try {

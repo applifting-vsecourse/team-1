@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const overpaymentSchema = z.object({
   applicationId: z.string(),
   applicationNumber: z.number().int(),
@@ -22,7 +24,7 @@ export type Overpayment = z.infer<typeof overpaymentSchema>
 
 export const overpaymentsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "payments", eventId, "overpayments"],
+    queryKey: overviewKeys.overpayments(eventId),
     queryFn: async ({ signal }) =>
       overpaymentSchema.array().parse(
         await api

@@ -45,6 +45,9 @@ describe("expenses of cost items (integration)", () => {
   const items = (event = eventId) => `/organizer/events/${event}/cost-items`
   const expenses = (item = venue, event = eventId) => `${items(event)}/${item}/expenses`
 
+  /** The confirmation the delete dialog sends: how many expenses and for how much (D-285). */
+  const confirmed = (count: number, total: number) => `?expenseCount=${count}&expenseTotal=${total}`
+
   const unassigned = (event = eventId) => `/organizer/events/${event}/expenses`
 
   const addItem = async (name: string, amount: number): Promise<string> => {
@@ -233,7 +236,10 @@ describe("expenses of cost items (integration)", () => {
     })
 
     expect(await overview()).toMatchObject({
-      categories: [{ forecast: 185_000 }],
+      categories: [
+        { plan: 185_000, paid: 10_000, forecast: 185_000 },
+        { id: otherCategoryId, plan: 0, paid: 1_250, forecast: 1_250, items: [] },
+      ],
       unassignedExpenses: {
         categoryId: otherCategoryId,
         paid: 1_250,
@@ -247,6 +253,7 @@ describe("expenses of cost items (integration)", () => {
     expect((await overview()).total).toEqual({ plan: 185_000, paid: 12_500, forecast: 187_500 })
     expect((await send("DELETE", path, olga)).status).toBe(204)
     expect(await overview()).toMatchObject({
+      categories: [{ forecast: 185_000 }],
       unassignedExpenses: { categoryId: otherCategoryId, paid: 0, expenses: [] },
       total: { plan: 185_000, paid: 10_000, forecast: 185_000 },
     })
@@ -365,17 +372,89 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("DELETE", `${expenses()}/${id}`, olga)).status).toBe(403)
   })
 
-  it("keeps an item with expenses; without them it can be deleted", async () => {
-    const { id } = await record({ amount: 1 })
+  it("deletes an item together with its expenses and recounts the totals (D-285)", async () => {
+    const first = await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+    const other = await record({ amount: 700 }, bus)
+    await prisma.expenseReceipt.create({
+      data: {
+        expenseId: first.id,
+        fileName: "receipt.pdf",
+        contentType: "application/pdf",
+        data: Buffer.from("x"),
+      },
+    })
+    expect((await overview()).total).toMatchObject({ paid: 90_700 })
 
-    const refused = await send("DELETE", `${items()}/${venue}`, olga)
-    expect(refused.status).toBe(409)
-    expect(await code(refused)).toBe("COST_ITEM_HAS_EXPENSES")
+    expect((await send("DELETE", `${items()}/${venue}${confirmed(3, 90_000)}`, olga)).status).toBe(
+      204,
+    )
+
+    expect(await prisma.costItem.count({ where: { id: venue } })).toBe(0)
+    expect(await prisma.expense.count({ where: { costItemId: venue } })).toBe(0)
+    expect(await prisma.expenseReceipt.count()).toBe(0)
+    expect(await listed(bus)).toMatchObject({ paid: 700, expenses: [{ id: other.id }] })
+    expect((await overview()).total).toEqual({ plan: 5_000, paid: 700, forecast: 5_000 })
+  })
+
+  it("deletes an item without expenses as before", async () => {
+    expect((await send("DELETE", `${items()}/${bus}${confirmed(0, 0)}`, olga)).status).toBe(204)
+    expect(await prisma.costItem.count()).toBe(1)
+  })
+
+  it("refuses to delete when the expenses are not what was confirmed and says what they are", async () => {
+    await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+    await record({ amount: 30_000 })
+
+    // The dialog showed an item without expenses, or fewer of them, or another total.
+    for (const [count, total] of [
+      [0, 0],
+      [2, 60_000],
+      [3, 80_000],
+    ] as const) {
+      const response = await send("DELETE", `${items()}/${venue}${confirmed(count, total)}`, olga)
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({
+        code: "COST_ITEM_EXPENSES_CHANGED",
+        params: { count: "3", total: "90000" },
+      })
+    }
+    expect(await prisma.costItem.count({ where: { id: venue } })).toBe(1)
+    expect(await prisma.expense.count({ where: { costItemId: venue } })).toBe(3)
+
+    // Confirmed again with the current numbers, it goes.
+    expect((await send("DELETE", `${items()}/${venue}${confirmed(3, 90_000)}`, olga)).status).toBe(
+      204,
+    )
+    expect(await prisma.expense.count({ where: { costItemId: venue } })).toBe(0)
+  })
+
+  it("asks for the confirmation: without or with a broken one nothing is deleted", async () => {
+    for (const query of [
+      "",
+      "?expenseCount=1",
+      "?expenseCount=-1&expenseTotal=0",
+      "?expenseCount=x&expenseTotal=0",
+    ]) {
+      expect((await send("DELETE", `${items()}/${bus}${query}`, olga)).status).toBe(400)
+    }
     expect(await prisma.costItem.count()).toBe(2)
-    expect(await prisma.expense.count()).toBe(1)
+  })
 
-    await send("DELETE", `${expenses()}/${id}`, olga)
-    expect((await send("DELETE", `${items()}/${venue}`, olga)).status).toBe(204)
+  it("keeps an item with expenses of another organization or event untouched", async () => {
+    const { id } = await record({ amount: 100 })
+    const path = confirmed(1, 100)
+
+    expect((await send("DELETE", `${items()}/${venue}${path}`, ondrej)).status).toBe(403)
+    expect((await send("DELETE", `${items(foreignEventId)}/${venue}${path}`, olga)).status).toBe(
+      403,
+    )
+    expect((await send("DELETE", `${items()}/${venue}${path}`)).status).toBe(401)
+
+    expect(await prisma.costItem.count()).toBe(2)
+    expect(await listed()).toMatchObject({ expenses: [{ id, amount: 100 }] })
   })
 
   it("answers 403 for an expense of another item or event and changes nothing", async () => {
@@ -410,6 +489,16 @@ describe("expenses of cost items (integration)", () => {
       expect((await send(method, path, undefined, sent)).status).toBe(401)
     }
     expect(await listed()).toMatchObject({ paid: 100 })
+  })
+
+  it("only exposes the cost overview with expenses to the event's organization", async () => {
+    const { id } = await record({ amount: 100 })
+    const participant = await signIn("ucastnik@example.com", "password4")
+
+    expect(await listed()).toMatchObject({ expenses: [{ id, amount: 100 }] })
+    expect((await send("GET", items(), ondrej)).status).toBe(403)
+    expect((await send("GET", items(), participant)).status).toBe(403)
+    expect((await send("GET", items())).status).toBe(401)
   })
 
   describe("closing an item (US-821, D-212)", () => {
@@ -462,7 +551,7 @@ describe("expenses of cost items (integration)", () => {
       const body = { name: "Nový název", categoryId, calculation: "FIXED", amount: 1 }
       const refused = [
         await send("PUT", `${items()}/${venue}`, olga, body),
-        await send("DELETE", `${items()}/${venue}`, olga),
+        await send("DELETE", `${items()}/${venue}${confirmed(1, 1000)}`, olga),
         await send("POST", expenses(), olga, { amount: 5 }),
         await send("PUT", `${expenses()}/${id}`, olga, { amount: 5, date: "2026-11-20" }),
         await send("DELETE", `${expenses()}/${id}`, olga),

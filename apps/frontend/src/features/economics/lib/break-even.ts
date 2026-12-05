@@ -1,5 +1,7 @@
 import type { CostOverview } from "@/features/economics/api/costs"
 
+// Mirrors `plannedAmount` and `forecastAmount` of the backend's economics domain (cost-item.ts):
+// change them together. Both test suites check the same control numbers.
 type Costs = Pick<CostOverview, "categories" | "total">
 
 // A closed item counts what was paid whatever the count (D-212), so it is not recalculated.

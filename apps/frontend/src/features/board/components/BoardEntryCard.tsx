@@ -12,7 +12,6 @@ import { boardSummaryQueryOptions } from "@/features/board/api/board"
  * The way to the board from an application: the number of new posts and the newest title. An
  * account without a post sees no card.
  */
-// Figma (Návrh #91 – Nástěnka): C4 vstup z Moje přihlášky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29545-32742
 export function BoardEntryCard({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("board")
   const { data } = useQuery(boardSummaryQueryOptions())

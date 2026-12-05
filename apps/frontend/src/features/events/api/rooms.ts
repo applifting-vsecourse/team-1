@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+
 export const roomModeSchema = z.enum(["GENDERED", "SHARED"])
 const roomSchema = z.object({
   id: z.string(),
@@ -13,7 +15,7 @@ const roomSchema = z.object({
   /** Capacity plus extra beds, computed by the API. */
   beds: z.number().int().min(1),
   gender: z.enum(["FEMALE", "MALE"]).nullable(),
-  /** Individual (mixed, family) room (US-145): no gender, counted into the capacity by occupancy. */
+  /** Individual (mixed, family) room: no gender, counted into the capacity by occupancy. */
   individual: z.boolean().optional(),
   /** Confirmed people in an individual room by gender: what it adds to the capacity. */
   occupiedBy: z.object({ FEMALE: z.number().int(), MALE: z.number().int() }).optional(),
@@ -28,14 +30,14 @@ const termRoomsSchema = z.object({
   startsOn: z.string(),
   endsOn: z.string(),
   roomMode: roomModeSchema,
-  /** Confirmed participants see their room (US-144). */
+  /** Confirmed participants see their room. */
   roomsPublished: z.boolean(),
   rooms: z.array(roomSchema),
   capacity: z.object({
     FEMALE: z.number().int(),
     MALE: z.number().int(),
     total: z.number().int(),
-    /** All beds in individual rooms (US-145); only the occupied ones are in the capacity above. */
+    /** All beds in individual rooms; only the occupied ones are in the capacity above. */
     individualBeds: z.number().int().optional(),
   }),
 })
@@ -51,7 +53,7 @@ const base = (eventId: string, termId: string) =>
 
 export const roomsQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "rooms", termId],
+    queryKey: organizerEventKeys.rooms(eventId, termId),
     queryFn: async () =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
@@ -69,7 +71,7 @@ const nightlyOccupancySchema = z.object({
 
 export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "nightly-occupancy", termId],
+    queryKey: organizerEventKeys.nightlyOccupancy(eventId, termId),
     queryFn: async () =>
       nightlyOccupancySchema.parse(
         await api.get(`${base(eventId, termId)}/rooms/nightly-occupancy`).json(),
@@ -100,7 +102,7 @@ export async function setExtraBeds(
 export async function deleteRoom(eventId: string, termId: string, id: string): Promise<void> {
   await api.delete(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`)
 }
-/** Publishes the room assignment of the term to the confirmed participants, or takes it back (US-144). */
+/** Publishes the room assignment of the term to the confirmed participants, or takes it back. */
 export async function setRoomsPublished(
   eventId: string,
   termId: string,
@@ -127,8 +129,11 @@ export async function copyRooms(
   termId: string,
   sourceTermId: string,
   strategy: RoomCopyStrategy,
+  shouldIncludeExtraBeds: boolean,
 ): Promise<void> {
-  await api.post(`${base(eventId, termId)}/rooms/copy`, { json: { sourceTermId, strategy } })
+  await api.post(`${base(eventId, termId)}/rooms/copy`, {
+    json: { sourceTermId, strategy, includeExtraBeds: shouldIncludeExtraBeds },
+  })
 }
 /** One bulk create: `count` shared rooms, or `countFemale` + `countMale` in a gendered term; at most 200 in sum. */
 export type BulkRoomsInput = {

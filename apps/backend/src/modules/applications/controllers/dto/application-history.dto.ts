@@ -36,6 +36,9 @@ export class HistoryEntryDto {
   @ApiProperty({ nullable: true, type: String, description: "Null: the system made the change" })
   author!: string | null
 
+  @ApiProperty({ required: false, description: "APPLICATION_CREATED: added by an organizer" })
+  createdByOrganizer?: boolean
+
   @ApiProperty({
     nullable: true,
     type: String,
@@ -83,6 +86,9 @@ export class HistoryEntryDto {
       kind: entry.kind,
       at: entry.at.toISOString(),
       author: entry.author,
+    }
+    if (entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer) {
+      return { ...base, createdByOrganizer: true }
     }
     if (entry.kind === "STATUS_CHANGE") {
       return {

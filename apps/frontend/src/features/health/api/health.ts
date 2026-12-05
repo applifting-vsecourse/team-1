@@ -2,6 +2,14 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { organizerKeys, participantKeys } from "@/lib/queryKeys"
+
+export const healthKeys = {
+  own: (applicationId: string) =>
+    [...participantKeys.application(applicationId), "health"] as const,
+  organizer: (applicationId: string) =>
+    [...organizerKeys.application(applicationId), "health"] as const,
+}
 
 export const healthSchema = z.object({
   applicationId: z.string(),
@@ -12,7 +20,7 @@ export const healthSchema = z.object({
   note: z.string().nullable(),
   /** The first entry is possible: a term is not over or cancelled. */
   editable: z.boolean(),
-  /** The participant confirmed having no health restriction (US-150); never with a note. */
+  /** The participant confirmed having no health restriction; never with a note. */
   noRestriction: z.boolean(),
   /** When the explicit consent was given (ISO datetime); `null` together with the note. */
   consentAt: z.string().datetime().nullable(),
@@ -24,10 +32,10 @@ export type Health = z.infer<typeof healthSchema>
 const ownPath = (applicationId: string) =>
   `participant/applications/${encodeURIComponent(applicationId)}/health`
 
-/** `GET /api/participant/applications/:id/health` — the participant's own restriction (US-68). */
+/** `GET /api/participant/applications/:id/health` — the participant's own restriction. */
 export const ownHealthQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["participant", "applications", applicationId, "health"],
+    queryKey: healthKeys.own(applicationId),
     queryFn: async (): Promise<Health> =>
       healthSchema.parse(await api.get(ownPath(applicationId)).json()),
   })
@@ -56,7 +64,7 @@ export async function requestHealthChange(
 /** `GET /api/organizer/applications/:id/health` — organizers of the organization only. */
 export const organizerHealthQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["organizer", "applications", applicationId, "health"],
+    queryKey: healthKeys.organizer(applicationId),
     queryFn: async (): Promise<Health> =>
       healthSchema.parse(
         await api.get(`organizer/applications/${encodeURIComponent(applicationId)}/health`).json(),

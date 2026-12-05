@@ -86,11 +86,16 @@ export class HealthRepository {
     }
   }
 
-  /** Removes the stored note and any "no restriction" confirmation in one step. */
-  async clear(applicationId: string): Promise<void> {
+  /**
+   * The participant withdraws the "no restriction" confirmation, only while no note exists: under
+   * the application row lock, so a note saved meanwhile by the organizer survives (D-122).
+   */
+  async clearOwnConfirmation(applicationId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockApplication(tx, applicationId)
-      await tx.applicationHealth.deleteMany({ where: { applicationId } })
+      if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
+        throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
+      }
       await tx.application.update({
         where: { id: applicationId },
         data: { noHealthRestriction: false },

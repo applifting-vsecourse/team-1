@@ -24,9 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termTitle } from "@/lib/term-label"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import {
   withdrawalPreviewQueryOptions,
@@ -37,13 +39,11 @@ import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
 const ALL = "all"
 
 /**
- * US-32: an organizer withdraws a participant from one term or from the whole application. The
+ * An organizer withdraws a participant from one term or from the whole application. The
  * financial impact per term is shown before confirming (read from the server, nothing is
  * written); no reason is asked, the change is logged by the system with the organizer.
- * Beds are not shown: assigning them comes with US-35.
+ * Beds are not shown.
  */
-// Figma (Design system): #32 Odhlásit účastníka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35031 (mobile: 19786-35192)
-// Figma (Design system): #32 Odhlásit celou přihlášku · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35279 (mobile: 19786-35421)
 export function OrganizerWithdrawal({
   applicationId,
   application,
@@ -78,12 +78,12 @@ export function OrganizerWithdrawal({
           })),
       ),
     // The waitlist may have changed since the preview (409): show the current substitute again.
-    onError: () => client.invalidateQueries({ queryKey: ["eventOverview", "withdrawalPreview"] }),
+    onError: () => client.invalidateQueries({ queryKey: overviewKeys.withdrawalPreviews() }),
     onSuccess: async () => {
       onClose()
       notify.success(t("withdrawal.done"))
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
   })
 
@@ -203,7 +203,7 @@ export function OrganizerWithdrawal({
               })}
             </section>
           ) : null}
-          {/* US-546: the freed bed is filled by the system, so say who gets it before confirming.
+          {/* The freed bed is filled by the system, so say who gets it before confirming.
               Figma: no frame yet (issue #546 is `design: needed`), built from the kit's Alert. */}
           {substituteRows.map(({ row, term }) => (
             <Alert key={row.termId}>

@@ -35,6 +35,7 @@ import {
   saveApplicationDetails,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
 type ParticipantEditDialogProps = {
   application: Pick<
@@ -54,12 +55,11 @@ type ParticipantEditDialogProps = {
 }
 
 /**
- * An organizer edits the participant's details in a dialog (#515, variant A): name, date of birth,
+ * An organizer edits the participant's details in a dialog: name, date of birth,
  * phone and the request for individual accommodation. Gender and the application's e-mail are
  * shown as text because they can't change. Validated here and again by the server; the error of
  * the server stays in the dialog, the saved change shows up in the detail and the history.
  */
-// Figma (Design system): #515 Varianta A · Dialog Upravit údaje účastníka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=26114-1207 (360 px: node-id=26111-127436)
 export function ParticipantEditDialog({ application, onClose }: ParticipantEditDialogProps) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -105,7 +105,7 @@ export function ParticipantEditDialog({ application, onClose }: ParticipantEditD
           : null,
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       notify.success(t("editDetails.saved"))
       onClose()
     },

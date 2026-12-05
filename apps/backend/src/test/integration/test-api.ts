@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { magicLinkIdentifier } from "@/shared/auth/magic-link/magic-link.shared"
 import { restoreSeedSnapshot } from "./seed-snapshot"
 
 /** URL of the built test server started in global-setup.ts, e.g. `api('/me')`. */
@@ -87,4 +88,31 @@ export async function latestEmailTo(to: string, waitMs = 5000): Promise<SentEmai
 /** Whether the server has sent nothing to `to` (after a grace period for the log to catch up). */
 export async function hasSentNothingTo(to: string): Promise<boolean> {
   return (await latestEmailTo(to, 500)) === undefined
+}
+
+/**
+ * The newest sign-in token e-mailed to `to` that can still be used. Only its hash is in the
+ * database (`magicLinkIdentifier`), so the token comes from the link in the e-mail; a link whose
+ * row is gone (used or dropped) is skipped. Waits briefly: the server prints after it has answered.
+ */
+export async function latestMagicLinkToken(
+  prisma: PrismaService,
+  to: string,
+  waitMs = 5000,
+): Promise<string> {
+  const deadline = Date.now() + waitMs
+  for (;;) {
+    const tokens = allEmailsTo(to)
+      .flatMap((mail) => mail.links)
+      .map((link) => new URL(link))
+      .filter((url) => url.pathname.endsWith("/participant/magic-link"))
+      .map((url) => url.searchParams.get("token") ?? "")
+      .reverse()
+    for (const token of tokens) {
+      const identifier = magicLinkIdentifier(token)
+      if (await prisma.verification.findFirst({ where: { identifier } })) return token
+    }
+    if (Date.now() > deadline) throw new Error(`No usable sign-in link was e-mailed to ${to}.`)
+    await new Promise((wait) => setTimeout(wait, 100))
+  }
 }

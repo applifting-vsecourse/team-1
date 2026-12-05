@@ -16,8 +16,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
+  mealKeys,
   organizerMealsQueryOptions,
   saveOrganizerMeals,
   type OrganizerMeals,
@@ -49,7 +51,7 @@ export function OrganizerMealEditor({
         <Button
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0"
+          className="size-control shrink-0"
           title={label}
           aria-label={label}
         >
@@ -58,7 +60,7 @@ export function OrganizerMealEditor({
       </DialogTrigger>
       {isOpen && (
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]"
+          className="max-h-[90dvh] overflow-y-auto sm:max-w-130"
           showCloseButton={!isSaving}
         >
           <DialogHeader>
@@ -98,9 +100,9 @@ function EditorForm({
     onMutate: () => onSaving(true),
     onSuccess: (saved) => {
       client.setQueryData(organizerMealsQueryOptions(eventId, meals.applicationId).queryKey, saved)
-      void client.invalidateQueries({ queryKey: ["organizer", "events", eventId, "meals"] })
+      void client.invalidateQueries({ queryKey: mealKeys.event(eventId) })
       void client.invalidateQueries({
-        queryKey: ["participant", "applications", meals.applicationId],
+        queryKey: participantKeys.application(meals.applicationId),
       })
       notify.success(t("own.saved"))
       onClose()

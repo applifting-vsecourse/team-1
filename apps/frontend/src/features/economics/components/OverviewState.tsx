@@ -54,7 +54,7 @@ export function NoCosts({ onShowCosts }: { onShowCosts: () => void }) {
     <EmptyState
       title={t("result.emptyTitle")}
       message={t("result.emptyMessage")}
-      className="mx-auto w-full max-w-102 px-12 py-14 md:px-6 md:py-22"
+      className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"
       action={
         <Button
           size="lg"

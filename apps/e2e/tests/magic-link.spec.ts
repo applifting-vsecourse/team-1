@@ -9,7 +9,7 @@ test.describe("Magic link", { tag: "@mobile" }, () => {
     await requestSignInLink(page, PARTICIPANT.email)
     await expect(page.getByRole("heading", { level: 1, name: "Check your e-mail" })).toBeFocused()
 
-    const token = await latestMagicLinkToken()
+    const token = await latestMagicLinkToken(PARTICIPANT.email)
     await page.goto(`/participant/magic-link?token=${token}`)
     await page.getByRole("button", { name: "Sign in" }).click()
 

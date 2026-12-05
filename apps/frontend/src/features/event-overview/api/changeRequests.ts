@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const changeRequestSchema = z.object({
   id: z.string(),
   applicationId: z.string(),
@@ -11,7 +13,7 @@ const changeRequestSchema = z.object({
   participantGender: z.enum(["FEMALE", "MALE"]),
   currentTermIds: z.array(z.string()),
   requestedTermIds: z.array(z.string()),
-  /** `HEALTH` (US-68): a change of the health restriction; the term fields are then empty. */
+  /** `HEALTH`: a change of the health restriction; the term fields are then empty. */
   kind: z.enum(["TERMS", "HEALTH"]),
   currentHealthNote: z.string().nullable(),
   requestedHealthNote: z.string().nullable(),
@@ -35,7 +37,7 @@ export type EventChangeRequest = z.infer<typeof changeRequestSchema>
 
 export const eventChangeRequestsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "change-requests", eventId],
+    queryKey: overviewKeys.changeRequests(eventId),
     queryFn: async () =>
       z
         .array(changeRequestSchema)
@@ -46,7 +48,7 @@ export const eventChangeRequestsQueryOptions = (eventId: string) =>
 
 export const eventChangeRequestQueryOptions = (eventId: string, requestId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "change-request", eventId, requestId],
+    queryKey: overviewKeys.changeRequest(eventId, requestId),
     queryFn: async () =>
       changeRequestSchema.parse(
         await api

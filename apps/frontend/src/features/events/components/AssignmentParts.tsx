@@ -115,8 +115,8 @@ export function ParticipantChip({
       onClick={isBlock ? undefined : () => setIsOpen((isShown) => !isShown)}
       className={cn(
         chipClass,
-        isBlock && "min-h-11 w-full justify-start",
-        "cursor-grab touch-manipulation outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        isBlock && "min-h-control w-full justify-start",
+        "cursor-grab touch-manipulation outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         isDragging && "opacity-40",
       )}
     >
@@ -271,7 +271,7 @@ export function UnassignedRow({
         type="button"
         variant="outline"
         size="sm"
-        className="shrink-0 max-lg:h-11"
+        className="shrink-0 max-lg:h-control"
         disabled={isDisabled}
         aria-label={t("roomAssignments.assignAria", { name })}
         onClick={onAssign}
@@ -330,7 +330,7 @@ type RoomProps = {
   onToggleParticipants: () => void
   /** Something is being dragged and this room can take them (a full one as an extra bed) and is not the dragged one's own. */
   isEligible: boolean
-  /** Rule warnings of this room (US-37). */
+  /** Rule warnings of this room. */
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   isDragActive: boolean
@@ -389,7 +389,7 @@ function AssignedParticipants({
     >
       <AccordionItem value={room.id}>
         <AccordionTrigger
-          className="min-h-11 items-center gap-2 py-2"
+          className="min-h-control items-center gap-2 py-2"
           aria-label={t("roomAssignments.listLabel", {
             list: t("roomAssignments.participantsColumn"),
             summary,
