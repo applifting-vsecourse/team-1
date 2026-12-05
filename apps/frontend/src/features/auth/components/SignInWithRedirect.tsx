@@ -39,8 +39,8 @@ export function SignInWithRedirect({
       await signIn.mutateAsync(values)
       await navigate({ to: from ? decodeRedirectUri(from) : fallback })
     } catch (error) {
-      // One generic message for any failure — never reveal whether the e-mail exists (US-02).
-      // Only the rate limit (#294) says to wait instead: retrying would fail again.
+      // One generic message for any failure — never reveal whether the e-mail exists.
+      // Only the rate limit says to wait instead: retrying would fail again.
       setErrorMessage(
         isRateLimited(error) ? tErrors("TOO_MANY_REQUESTS") : t("form.errors.invalidCredentials"),
       )

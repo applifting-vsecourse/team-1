@@ -34,7 +34,7 @@ type CancelTermDialogProps = {
 }
 
 /**
- * US-131: the critical, irreversible cancellation of a term and the applications in it. The
+ * The critical, irreversible cancellation of a term and the applications in it. The
  * organizer sees how many applications it touches and must agree before the button works.
  */
 // Figma (Design system v2): US-131 Před potvrzením zrušení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22437-87722 (mobile 22437-87826)

@@ -29,7 +29,6 @@ type UploadFieldProps = {
  * One action, „choose a file“: a dashed frame with the logo or the chosen image, a title, a hint
  * and the button. No progress bar; an error is a line of text under the frame.
  */
-// Figma (Design system): Togena / Upload · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15207-1978
 export function UploadField({
   title,
   description,

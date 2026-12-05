@@ -330,7 +330,7 @@ type RoomProps = {
   onToggleParticipants: () => void
   /** Something is being dragged and this room can take them (a full one as an extra bed) and is not the dragged one's own. */
   isEligible: boolean
-  /** Rule warnings of this room (US-37). */
+  /** Rule warnings of this room. */
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   isDragActive: boolean
