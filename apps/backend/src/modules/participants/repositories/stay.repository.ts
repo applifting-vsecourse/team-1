@@ -1,25 +1,33 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { ApplicationScope, OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
 import { canWriteStay } from "@/modules/participants/domain/arrangement-rules"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { Injectable } from "@nestjs/common"
 
+type StoredStayRow = {
+  id: string
+  organizationId: string
+  applicationId: string
+  termId: string
+  lateArrivalAt: Date | null
+  earlyDepartureAt: Date | null
+}
+
+type StayWriteTarget = Pick<StoredStayRow, "id" | "organizationId" | "applicationId" | "termId"> & {
+  current: Pick<StoredStayRow, "lateArrivalAt" | "earlyDepartureAt">
+}
+
 export type StayTarget =
   | { kind: "NOT_FOUND" }
   /** Cancelled or archived in the term, or the term itself was cancelled. */
   | { kind: "NOT_AVAILABLE" }
-  | {
+  | ({
       kind: "OK"
-      id: string
-      organizationId: string
-      applicationId: string
-      termId: string
       startsOn: Date
       endsOn: Date
-      /** The stored values before the write, for the history. */
-      current: { lateArrivalAt: Date | null; earlyDepartureAt: Date | null }
-    }
+    } & StayWriteTarget)
 
 /**
  * What is written to the history of the application when an organizer writes the stay: Prague wall
@@ -35,13 +43,44 @@ const historyValue = (arrival: Date | null, departure: Date | null): string | nu
 export class StayRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findEventId(scope: ApplicationScope, applicationId: string): Promise<string | null> {
+    const application = await this.prisma.application.findFirst({
+      where: { id: applicationId, ...scope },
+      select: { eventId: true },
+    })
+    return application?.eventId ?? null
+  }
+
+  findStoredStays(
+    tx: Transaction,
+    organizationId: string,
+    termId: string,
+  ): Promise<StoredStayRow[]> {
+    return prismaTransaction(tx).applicationTerm.findMany({
+      where: {
+        organizationId,
+        termId,
+        OR: [{ lateArrivalAt: { not: null } }, { earlyDepartureAt: { not: null } }],
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        applicationId: true,
+        termId: true,
+        lateArrivalAt: true,
+        earlyDepartureAt: true,
+      },
+    })
+  }
+
   /** Finds the application in the term within `scope`; someone else's looks like a missing one. */
   async findTarget(
+    tx: Transaction,
     scope: ApplicationScope,
     applicationId: string,
     termId: string,
   ): Promise<StayTarget> {
-    const row = await this.prisma.applicationTerm.findFirst({
+    const row = await prismaTransaction(tx).applicationTerm.findFirst({
       where: { applicationId, termId, application: scope },
       select: {
         id: true,
@@ -70,27 +109,27 @@ export class StayRepository {
 
   /** `editor` is set when an organizer writes it: the history then says who. */
   async save(
-    target: Extract<StayTarget, { kind: "OK" }>,
+    tx: Transaction,
+    target: StayWriteTarget,
     lateArrivalAt: Date | null,
     earlyDepartureAt: Date | null,
     editor?: OrganizerEditor,
   ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.applicationTerm.update({
-        where: { id: target.id },
-        data: { lateArrivalAt, earlyDepartureAt },
-      })
-      if (editor) {
-        await logOrganizerEdit(tx, {
-          organizationId: target.organizationId,
-          applicationId: target.applicationId,
-          editor,
-          field: "stay",
-          termId: target.termId,
-          from: historyValue(target.current.lateArrivalAt, target.current.earlyDepartureAt),
-          to: historyValue(lateArrivalAt, earlyDepartureAt),
-        })
-      }
+    const db = prismaTransaction(tx)
+    await db.applicationTerm.update({
+      where: { id: target.id, organizationId: target.organizationId },
+      data: { lateArrivalAt, earlyDepartureAt },
     })
+    if (editor) {
+      await logOrganizerEdit(db, {
+        organizationId: target.organizationId,
+        applicationId: target.applicationId,
+        editor,
+        field: "stay",
+        termId: target.termId,
+        from: historyValue(target.current.lateArrivalAt, target.current.earlyDepartureAt),
+        to: historyValue(lateArrivalAt, earlyDepartureAt),
+      })
+    }
   }
 }
