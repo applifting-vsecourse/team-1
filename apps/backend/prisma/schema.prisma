@@ -361,6 +361,8 @@ model Event {
   applications Application[]
   changeRequests ChangeRequest[]
   photo        EventPhoto?
+  // The event's daily schedule. Default labels are localized by the client.
+  mealSchedule Json @default("[{\"id\":\"breakfast\",\"name\":null,\"time\":\"08:00\"},{\"id\":\"lunch\",\"name\":null,\"time\":\"12:00\"},{\"id\":\"dinner\",\"name\":null,\"time\":\"18:00\"}]")
   mealOptions  MealOption[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
@@ -420,6 +422,9 @@ model Term {
   name           String?
   startsOn       DateTime     @db.Date
   endsOn         DateTime     @db.Date
+  // The ids refer to the event's daily schedule. Null uses the default meal of the term.
+  firstMealId    String?
+  lastMealId     String?
   priceCzk       Int
   // Rooms are divided by gender or shared; each term has its own mode (US-99, D-062).
   roomMode       RoomMode     @default(GENDERED)
