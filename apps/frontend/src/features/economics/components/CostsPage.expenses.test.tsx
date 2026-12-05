@@ -161,24 +161,58 @@ describe("CostsPage · budget consumption", () => {
     expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
       isOverPlan,
     )
+    const warning = table.queryByRole("button", { name: /^Over plan: CZK\s6,000$/ })
     if (isOverPlan) {
-      expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
+      expect(warning).toBeVisible()
+      const cells = within(table.getByRole("row", { name: /^Venue rental/ })).getAllByRole("cell")
+      expect(cells[3]).toContainElement(meter)
+      expect(cells[4]).toContainElement(warning)
+      expect(cells[5]?.textContent).toBe(formatCzk(Math.max(180_000, paid)))
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
     } else {
-      expect(table.queryByText(/^Over plan:/)).not.toBeInTheDocument()
+      expect(warning).not.toBeInTheDocument()
     }
   })
 
-  it("announces amounts and shows the written warning on the mobile card in Czech", async () => {
+  it("shows the amount on hover or keyboard focus and closes it with Escape", async () => {
+    const user = userEvent.setup()
+    renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
+
+    const table = await findTable()
+    const warning = table.getByRole("button", { name: /^Over plan: CZK\s6,000$/ })
+    await user.hover(warning)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over plan: CZK 6,000")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+
+    // Reach the warning directly before the item actions in keyboard order.
+    table.getByRole("button", { name: "Record expense: Venue rental" }).focus()
+    await user.tab({ shift: true })
+    expect(warning).toHaveFocus()
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over plan: CZK 6,000")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+  })
+
+  it("announces amounts and opens the warning by touch without expanding the mobile card", async () => {
+    const user = userEvent.setup()
     window.innerWidth = 360
     await i18n.changeLanguage("cs")
     renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
 
     const cards = within(await screen.findByRole("group", { name: "Náklady" }))
     const item = cards.getByRole("button", { name: /^Venue rental/ })
+    const warningText = /Nad plán: 6\s000\sKč/
     expect(item).toHaveAccessibleDescription(
       /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
     )
-    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    await user.pointer({
+      keys: "[TouchA]",
+      target: cards.getByRole("button", { name: warningText }),
+    })
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(warningText)
+    expect(item).toHaveAttribute("aria-expanded", "false")
     const meter = cards.getByRole("meter", { hidden: true })
     expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
     expect(item).not.toContainElement(meter)

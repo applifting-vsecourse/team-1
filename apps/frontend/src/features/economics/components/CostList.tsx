@@ -1,14 +1,5 @@
 import { Fragment, useId } from "react"
-import {
-  ChevronDown,
-  Ellipsis,
-  Lock,
-  Pencil,
-  Plus,
-  Trash2,
-  TriangleAlert,
-  Undo2,
-} from "lucide-react"
+import { ChevronDown, Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
@@ -42,6 +33,7 @@ import {
   ExpenseTableRows,
   type ExpenseActions,
 } from "@/features/economics/components/ExpenseRows"
+import { OverPlanTooltip } from "@/features/economics/components/OverPlanTooltip"
 import { calculationText } from "@/features/economics/lib/calculation"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
@@ -113,6 +105,7 @@ export function CostList({
               <TableHead className={cn(amountCell, "w-32 font-semibold @4xl:w-41.5")}>
                 {t("columns.paid")}
               </TableHead>
+              <TableCell className="w-8 p-0" />
               <TableHead className={cn(amountCell, "w-32 font-semibold @4xl:w-36.5")}>
                 {t("columns.forecast")}
               </TableHead>
@@ -131,7 +124,7 @@ export function CostList({
               <TableRow className="h-10 bg-wash font-semibold hover:bg-wash">
                 <TableHead
                   scope="rowgroup"
-                  colSpan={4}
+                  colSpan={5}
                   className="pr-2 pl-4 font-semibold whitespace-normal"
                 >
                   {category.name}
@@ -161,6 +154,11 @@ export function CostList({
                           <span>{formatCzk(item.paid)}</span>
                           <CostConsumption item={item} />
                         </span>
+                      </TableCell>
+                      <TableCell className="p-0 text-center">
+                        {item.paid > item.plan ? (
+                          <OverPlanTooltip amount={item.paid - item.plan} />
+                        ) : null}
                       </TableCell>
                       <TableCell className={cn(amountCell, "font-medium")}>
                         {formatCzk(item.forecast)}
@@ -230,6 +228,7 @@ export function CostList({
                 <TableCell className="px-2 text-muted-foreground">—</TableCell>
                 <TableCell className={amountCell}>—</TableCell>
                 <TableCell className={amountCell}>{unassignedAmount}</TableCell>
+                <TableCell />
                 <TableCell className={cn(amountCell, "font-medium")}>{unassignedAmount}</TableCell>
                 <TableCell className="pr-4 pl-2">
                   <div className="flex justify-end">
@@ -295,6 +294,7 @@ export function CostList({
               </TableCell>
               <TableCell className={amountCell}>{formatCzk(total.plan)}</TableCell>
               <TableCell className={amountCell}>{formatCzk(total.paid)}</TableCell>
+              <TableCell />
               <TableCell className={amountCell}>{formatCzk(total.forecast)}</TableCell>
               <TableCell />
             </TableRow>
@@ -375,44 +375,30 @@ export function CostList({
 // Figma (Design system v2): #822 Náklady · překročení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-41048 (mobil: node-id=27774-41666)
 function CostConsumption({
   item: { plan, paid },
-  warningId,
+  isDecorative = false,
 }: {
   item: Pick<ListedCostItem, "plan" | "paid">
-  /** The phone reads the amounts and warning as the description of its toggle. */
-  warningId?: string
+  /** The phone reads the amounts as the description of its toggle. */
+  isDecorative?: boolean
 }) {
   const { t } = useTranslation("economics")
-  const overPlan = paid - plan
-  const fill = overPlan > 0 ? 100 : plan > 0 ? (paid / plan) * 100 : 0
+  const isOverPlan = paid > plan
+  const fill = isOverPlan ? 100 : plan > 0 ? (paid / plan) * 100 : 0
 
   return (
-    <span className="flex w-full flex-col gap-1">
-      <Progress
-        value={fill}
-        role="meter"
-        aria-hidden={warningId ? true : undefined}
-        aria-label={t("consumption.label")}
-        aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
-        className={cn(
-          "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
-          overPlan > 0
-            ? "[&_[data-slot=progress-indicator]]:bg-field-error"
-            : "dark:[&_[data-slot=progress-indicator]]:bg-link",
-        )}
-      />
-      {overPlan > 0 && (
-        <span
-          id={warningId}
-          className="flex items-center gap-1 text-xs font-medium text-wrap text-field-error @3xl:justify-end"
-        >
-          <TriangleAlert
-            aria-hidden
-            className="size-4 shrink-0"
-          />
-          {t("consumption.overPlan", { amount: formatCzk(overPlan) })}
-        </span>
+    <Progress
+      value={fill}
+      role="meter"
+      aria-hidden={isDecorative || undefined}
+      aria-label={t("consumption.label")}
+      aria-valuetext={t("consumption.value", { paid: formatCzk(paid), plan: formatCzk(plan) })}
+      className={cn(
+        "h-1 rounded-sm bg-accent! group-hover:bg-wash!",
+        isOverPlan
+          ? "[&_[data-slot=progress-indicator]]:bg-field-error"
+          : "dark:[&_[data-slot=progress-indicator]]:bg-link",
       )}
-    </span>
+    />
   )
 }
 
@@ -516,6 +502,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
   const { t } = useTranslation("economics")
   const id = useId()
   const amounts = t("planAndPaid", { plan: formatCzk(item.plan), paid: formatCzk(item.paid) })
+  const overPlan = item.paid - item.plan
   const warningId = `${id}-warning`
   const savedId = `${id}-saved`
   const closedId = `${id}-closed`
@@ -523,7 +510,7 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
   const description = [
     item.closed ? closedId : null,
     `${id}-amounts`,
-    item.paid > item.plan ? warningId : null,
+    overPlan > 0 ? warningId : null,
     item.closed && item.saved > 0 ? savedId : null,
   ]
     .filter(Boolean)
@@ -572,17 +559,26 @@ function CostCard({ item, openIds, onOpenChange, actions }: ListProps & { item: 
             </span>
             {item.closed ? <ClosedBadge id={closedId} /> : null}
             <span className="flex w-full flex-col gap-1">
-              <span
-                id={`${id}-amounts`}
-                className="text-muted-foreground"
-              >
-                {item.calculation === "FIXED"
-                  ? amounts
-                  : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+              <span className="grid grid-cols-[minmax(0,auto)_2rem] items-center justify-start gap-1">
+                <span
+                  id={`${id}-amounts`}
+                  className="text-muted-foreground"
+                >
+                  {item.calculation === "FIXED"
+                    ? amounts
+                    : `${calculationText(item, t, currentLanguage())} · ${amounts}`}
+                </span>
+                {overPlan > 0 ? (
+                  <OverPlanTooltip
+                    id={warningId}
+                    amount={overPlan}
+                    className="pointer-events-auto -my-2"
+                  />
+                ) : null}
               </span>
               <CostConsumption
                 item={item}
-                warningId={warningId}
+                isDecorative
               />
               <Saved
                 item={item}
