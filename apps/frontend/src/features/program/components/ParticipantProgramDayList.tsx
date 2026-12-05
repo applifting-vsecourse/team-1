@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { DateTile } from "@/components/atoms/DateTile"
 
 import type { ProgramBlock } from "@/features/program/api/program"
-import { calendarDays, formatDay } from "@/features/program/lib/days"
+import { calendarDays, formatDay, timeRange } from "@/features/program/lib/days"
 
 // Figma (Design system v2): #762 / Varianta A · seznam po dnech / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27775-53564
 /** The program of a term on a phone: every day under the previous one, its blocks as rows with start and end time. */
@@ -48,7 +48,7 @@ export function ParticipantProgramDayList({
                 >
                   <button
                     type="button"
-                    aria-label={t("info", { name: block.name })}
+                    aria-label={`${t("info", { name: block.name })} · ${timeRange(block)}${block.place ? ` · ${block.place}` : ""}`}
                     className="flex min-h-16 w-full min-w-0 gap-3 rounded-checkbox px-3 py-3 text-left text-sm font-medium outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       onSelect(block)
