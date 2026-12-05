@@ -40,16 +40,16 @@ export function ParticipantProgramDayList({
                 </p>
               </div>
             </div>
-            <ul className="min-w-0">
+            <ul className="min-w-0 space-y-2">
               {blocks.map((block) => (
                 <li
                   key={block.id}
-                  className="border-b border-border"
+                  className="rounded-checkbox border-l-4 border-l-primary bg-accent"
                 >
                   <button
                     type="button"
                     aria-label={t("info", { name: block.name })}
-                    className="flex min-h-16 w-full min-w-0 gap-3 rounded-checkbox py-3 text-left text-sm font-medium outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    className="flex min-h-16 w-full min-w-0 gap-3 rounded-checkbox px-3 py-3 text-left text-sm font-medium outline-none hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       onSelect(block)
                     }}
