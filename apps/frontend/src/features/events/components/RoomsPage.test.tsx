@@ -149,6 +149,12 @@ function renderRooms(
   const onSelectView = vi.fn()
   get.mockImplementation((path: string) => ({
     json: () => {
+      if (path.endsWith("/rooms/nightly-occupancy")) {
+        return Promise.resolve({
+          beds: 5,
+          nights: [{ startsOn: "2027-07-26", endsOn: "2027-07-27", occupied: 2 }],
+        })
+      }
       const requestsTerm = /terms\/([^/]+)\/individual-requests/.exec(path)?.[1]
       if (requestsTerm) {
         return options.failRequests
@@ -311,6 +317,47 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("requests")
     await user.click(within(views()).getByRole("radio", { name: "By night" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
+  })
+
+  it("falls back from a finished term and keeps the term ending today selectable in Prague", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-07-24T22:00:00Z"))
+    try {
+      const { user } = renderRooms("t1", "nightly")
+      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t3/rooms/nightly-occupancy")
+      expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/nightly-occupancy")
+      const term = screen.getByRole("combobox", { name: "Term" })
+      expect(term).toHaveTextContent("Week 3")
+      await user.click(term)
+      expect(await screen.findByRole("option", { name: /Week 2/ })).toBeVisible()
+      expect(screen.queryByRole("option", { name: /Week 1/ })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("clears the printable report when Prague midnight ends the last term", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-08-01T21:59:59Z"))
+    try {
+      renderRooms("t3", "nightly")
+      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(document.querySelector("[data-print-area]")).toBeInTheDocument()
+      vi.setSystemTime(new Date("2027-08-01T22:00:00Z"))
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"))
+      })
+      expect(
+        await screen.findByRole("heading", { name: "No ongoing or upcoming term" }),
+      ).toBeVisible()
+      expect(screen.getByRole("radio", { name: "By night" })).toBeChecked()
+      expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+      expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("lists who asked for individual accommodation in the term with the full request and a link to the application (#514)", async () => {
