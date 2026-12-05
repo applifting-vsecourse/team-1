@@ -76,7 +76,6 @@ describe("EventSetup", () => {
   it("shows the setup steps without offering a copy action", async () => {
     renderSetup(base)
 
-    // Figma F5 (15398:536): one to-do card with the title and the count, no alert above it.
     expect(await screen.findByRole("heading", { name: "Application setup" })).toBeInTheDocument()
     expect(screen.getByText("Done: 0 / 2")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
@@ -90,8 +89,6 @@ describe("EventSetup", () => {
     expect(screen.queryByRole("button", { name: /Copy/ })).not.toBeInTheDocument()
   })
 
-  // Nav A (Figma F5 15398:536): the current step is the grey surface with the 4 × 24 orange bar and
-  // one sentence; the card carries the 4 px to-do strip.
   it("marks only the current step, with the grey surface and the orange bar", async () => {
     renderSetup(base)
 
@@ -148,6 +145,7 @@ describe("EventSetup", () => {
     )
     expect(screen.queryByRole("link", { name: "Add a term and price" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set capacity" }).className).toContain("bg-primary")
+    expect(screen.queryByRole("link", { name: "event settings" })).not.toBeInTheDocument()
   })
 
   it("copies the application URL shown in the read-only field", async () => {
@@ -183,15 +181,21 @@ describe("EventSetup", () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/Evaluation mode|Automatic/)).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Change" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "event settings" })).not.toBeInTheDocument()
   })
 
-  it("shows two completed setup steps while the evaluation mode is still pending", async () => {
+  it("shows two completed steps and links to settings while the evaluation mode is pending", async () => {
     renderSetup({ ...base, termCount: 1, missing: ["EVALUATION_MODE"] })
 
     const steps = await screen.findByRole("list", { name: "Application setup steps" })
     expect(steps.querySelectorAll("li")).toHaveLength(2)
     expect(steps.querySelector('[aria-current="step"]')).toBeNull()
     expect(screen.getByText("Done: 2 / 2")).toBeInTheDocument()
+    const settingsLink = screen.getByRole("link", { name: "event settings" })
+    expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings")
+    expect(settingsLink.closest("p")).toHaveTextContent(
+      "Choose an evaluation mode in event settings to make the application available.",
+    )
     expect(screen.queryByRole("radio")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument()
   })

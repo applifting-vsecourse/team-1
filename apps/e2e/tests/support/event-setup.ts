@@ -43,7 +43,7 @@ export async function addRoom(page: Page, name = "Pokoj E2E", capacity = "5") {
 }
 
 /**
- * Chooses the evaluation mode in the event settings (US-560). The application
+ * Chooses the evaluation mode in the event settings (#910). The application
  * link stays closed until the organizer does.
  */
 export async function chooseEvaluationMode(page: Page, mode: "Automatic" | "Manual") {

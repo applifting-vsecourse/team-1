@@ -2,7 +2,7 @@ import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowUpRight, CircleCheck } from "lucide-react"
-import { useTranslation } from "react-i18next"
+import { Trans, useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
@@ -106,9 +106,6 @@ const STEPS = ["TERM", "ROOM"] as const
 type Step = (typeof STEPS)[number]
 
 // The evaluation mode is configured in event settings and still gates sharing the application link.
-// Figma (Design system v2): F5 / Přehled akce · 0/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-536 (mobile 15398-598)
-// Figma (Design system v2): F5 / Přehled akce · 1/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20426 (mobile 18658-20548)
-// Figma (Design system v2): F5 / Přehled akce · 2/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20604 (mobile 18658-20726)
 function MissingSteps({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   // `missing` names ROOM only for a term without a room, so without a term the rooms are not done yet.
@@ -217,6 +214,23 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
           )
         })}
       </ol>
+      {done === STEPS.length && event.missing.includes("EVALUATION_MODE") && (
+        <p className="text-sm text-muted-foreground">
+          <Trans
+            ns="events"
+            i18nKey="overview.setup.evaluationModePending"
+            components={{
+              settings: (
+                <Link
+                  to={ROUTES.organizer.eventSettings}
+                  params={{ eventId: event.id }}
+                  className="text-link underline"
+                />
+              ),
+            }}
+          />
+        </p>
+      )}
     </TaskCard>
   )
 }

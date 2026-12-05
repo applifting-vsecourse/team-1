@@ -198,6 +198,7 @@
     "setup": {
       "addTerm": "Add a term and price",
       "done": "Done",
+      "evaluationModePending": "Choose an evaluation mode in <settings>event settings</settings> to make the application available.",
       "progress": "Done: {{done}} / {{total}}",
       "roomNow": "Choose the room mode and add rooms.",
       "roomStep": "Capacity",
