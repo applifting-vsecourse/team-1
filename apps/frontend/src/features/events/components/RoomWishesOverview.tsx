@@ -198,14 +198,14 @@ export function RoomWishesOverview({
                 asChild
                 variant="ghost"
                 size="icon-sm"
+                aria-label={t("roomWishes.openApplication", {
+                  name: participantName(participant),
+                })}
                 className="col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center"
               >
                 <Link
                   to={ROUTES.organizer.application}
                   params={{ eventId, applicationId: participant.applicationId }}
-                  aria-label={t("roomWishes.openApplication", {
-                    name: participantName(participant),
-                  })}
                 >
                   <ChevronRight aria-hidden />
                 </Link>

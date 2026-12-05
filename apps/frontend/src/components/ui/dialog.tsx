@@ -133,14 +133,19 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            disabled={closeButtonDisabled}
-            className="absolute top-[18px] right-6 inline-flex size-11 items-center justify-center rounded-control transition-colors outline-none hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5"
-          >
-            <XIcon />
-            <span className="sr-only">{t("close")}</span>
-          </DialogPrimitive.Close>
+          <div className="absolute top-[18px] right-6">
+            <DialogClose asChild>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label={t("close")}
+                disabled={closeButtonDisabled}
+                className="align-top hover:bg-action-subtle focus-visible:outline-solid disabled:opacity-50"
+              >
+                <XIcon aria-hidden />
+              </Button>
+            </DialogClose>
+          </div>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>

@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useTheme } from "@/hooks/useTheme"
 
@@ -33,17 +34,21 @@ export function ThemeSegmentedControl({ labelledBy }: { labelledBy?: string }) {
       className="rounded-control border border-border-strong bg-card p-0.5"
     >
       {MODES.map(({ value, icon: Icon }) => (
-        <ToggleGroupItem
+        <LabelTooltip
           key={value}
-          value={value}
-          aria-label={t(`theme.${value}`)}
-          className="relative size-control rounded-md border border-transparent px-0 text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=on]:bg-nav-active data-[state=on]:text-foreground data-[state=on]:after:absolute data-[state=on]:after:bottom-0.5 data-[state=on]:after:left-1/2 data-[state=on]:after:h-0.75 data-[state=on]:after:w-3 data-[state=on]:after:-translate-x-1/2 data-[state=on]:after:rounded-full data-[state=on]:after:bg-nav-indicator data-[state=on]:after:content-['']"
+          label={t(`theme.${value}`)}
         >
-          <Icon
-            aria-hidden
-            className="size-5"
-          />
-        </ToggleGroupItem>
+          <ToggleGroupItem
+            value={value}
+            aria-label={t(`theme.${value}`)}
+            className="relative size-control rounded-md border border-transparent px-0 text-foreground hover:bg-muted hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=on]:bg-nav-active data-[state=on]:text-foreground data-[state=on]:after:absolute data-[state=on]:after:bottom-0.5 data-[state=on]:after:left-1/2 data-[state=on]:after:h-0.75 data-[state=on]:after:w-3 data-[state=on]:after:-translate-x-1/2 data-[state=on]:after:rounded-full data-[state=on]:after:bg-nav-indicator data-[state=on]:after:content-['']"
+          >
+            <Icon
+              aria-hidden
+              className="size-5"
+            />
+          </ToggleGroupItem>
+        </LabelTooltip>
       ))}
     </ToggleGroup>
   )

@@ -54,7 +54,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
             value={new URL(window.location.pathname, window.location.origin).href}
             label={t("event.copyLink")}
             showLabel
-            labelClassName="max-md:sr-only"
+            shouldHideLabelBelowMd
           />
         </div>
         <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl/10">
