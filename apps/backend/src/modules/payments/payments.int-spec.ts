@@ -40,6 +40,18 @@ type Summary = {
   }[]
 }
 
+/** The queue sends asynchronously, so an older mail to the same address may still be the newest. */
+async function subjectOfNextCorrection(applicantEmail: string): Promise<string | undefined> {
+  const deadline = Date.now() + 5000
+  for (;;) {
+    const found = allEmailsTo(applicantEmail).find((mail) =>
+      mail.subject.includes("Payment correction"),
+    )
+    if (found || Date.now() > deadline) return found?.subject
+    await new Promise((wait) => setTimeout(wait, 100))
+  }
+}
+
 describe("organizer payments (US-44)", () => {
   let prisma: PrismaService
   let cookie: string
@@ -202,7 +214,7 @@ describe("organizer payments (US-44)", () => {
         break
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
-    expect((await latestEmailTo(applicantEmail))?.subject).toContain("Payment correction")
+    expect(await subjectOfNextCorrection(applicantEmail)).toContain("Payment correction")
     expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
     const stalePreview = await request("POST", `/${original.id}/preview`, {
       amountCzk: 5000,
@@ -330,7 +342,7 @@ describe("organizer payments (US-44)", () => {
       ).status,
     ).toBe(204)
     expect((await summary()).terms.map((term) => term.owedCzk)).toEqual([6900, 3000])
-    expect((await latestEmailTo(applicantEmail))?.subject).toContain("Payment correction")
+    expect(await subjectOfNextCorrection(applicantEmail)).toContain("Payment correction")
   })
 
   it("sends e-mail 16 when removing a paid receipt creates a debt", async () => {
@@ -344,7 +356,7 @@ describe("organizer payments (US-44)", () => {
     expect(new Date((await summary()).terms[0].paymentDueAt!).getTime()).toBe(
       restarted.paymentPeriodStartedAt!.getTime() + 10 * 24 * 60 * 60 * 1000,
     )
-    expect((await latestEmailTo(applicantEmail))?.subject).toContain("Payment correction")
+    expect(await subjectOfNextCorrection(applicantEmail)).toContain("Payment correction")
   })
 
   it("sends e-mail 8 once when a payment closes the debt of the term, without an amount", async () => {
