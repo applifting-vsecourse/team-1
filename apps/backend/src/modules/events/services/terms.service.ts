@@ -14,6 +14,7 @@ import {
   TermSelectionError,
 } from "@/modules/events/domain/term-batch"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { MealsService } from "@/modules/meals/services/meals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -26,6 +27,7 @@ export class TermsService {
     private readonly organizationAccess: OrganizationAccessService,
     private readonly termStatus: TermStatusService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly meals: MealsService,
   ) {}
 
   /** Active terms by date first, then the cancelled ones by date. */
@@ -114,8 +116,17 @@ export class TermsService {
     termId: string,
     input: TermInput,
   ): Promise<EventTerm> {
-    await this.activeTerm(user, eventId, termId)
-    return this.repository.update(termId, this.validated(input))
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.repository.findTermStatus(tx, organizationId, eventId, termId)
+      if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (current.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
+      const term = this.validated(input)
+      if (term.startsOn === term.endsOn) {
+        await this.meals.assertCanUseSingleDay(tx, organizationId, eventId, termId)
+      }
+      return this.repository.update(tx, organizationId, eventId, termId, term)
+    })
   }
 
   /** US-131: cancels the term (the reason is optional) and the applications in it; returns the term and their count. */

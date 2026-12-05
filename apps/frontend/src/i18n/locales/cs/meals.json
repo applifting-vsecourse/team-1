@@ -77,7 +77,33 @@
     "pageTitle": "Stravování",
     "restrictions": "Stravovací omezení",
     "save": "Uložit stravování",
+    "saveFailed": "Stravování se nepodařilo uložit",
     "saved": "Stravování uloženo",
     "specialRequestLabel": "Speciální požadavek"
+  },
+  "schedule": {
+    "add": "Přidat jídlo",
+    "defaultMeal": "Výchozí · {{value}}",
+    "deleteMeal": "Odstranit jídlo · {{name}}",
+    "deleted": "Jídlo odstraněno",
+    "edit": "Upravit jídlo",
+    "editMeal": "Upravit jídlo · {{name}}",
+    "editTerm": "Upravit jídla termínu · {{name}}",
+    "emptyMeals": "Akce zatím nemá žádná jídla.",
+    "emptyTerms": "Akce zatím nemá žádné termíny.",
+    "first": "První jídlo",
+    "firstValue": "První jídlo: {{value}}",
+    "last": "Poslední jídlo",
+    "lastValue": "Poslední jídlo: {{value}}",
+    "meals": "Jídla",
+    "name": "Název *",
+    "nameError": "Zadejte název jídla.",
+    "save": "Uložit",
+    "saved": "Jídla uložena",
+    "termBounds": "První a poslední jídlo termínu",
+    "termTitle": "Jídla termínu",
+    "time": "Čas *",
+    "timeError": "Zadejte platný čas.",
+    "view": "Jídla a časy"
   }
 }
