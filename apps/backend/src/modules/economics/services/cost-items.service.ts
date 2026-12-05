@@ -1,3 +1,4 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   checkCostItem,
   CostItemInput,
@@ -23,6 +24,7 @@ export class CostItemsService {
     private readonly categories: CostCategoriesRepository,
     private readonly expenses: ExpensesRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async overview(
@@ -53,11 +55,11 @@ export class CostItemsService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const item = await this.checked(organizationId, input)
-    const created = await this.items.create(eventId, organizationId, item, (others) =>
-      hasExactTotals([...others, item]),
-    )
-    if (!created) throw this.totalsTooHigh()
-    return created
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const others = await this.items.findByEvent(eventId, organizationId, tx)
+      await this.assertSavable(organizationId, item, others, tx)
+      return this.items.insert(eventId, organizationId, item, tx)
+    })
   }
 
   async update(
@@ -68,12 +70,15 @@ export class CostItemsService {
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const item = await this.checked(organizationId, input)
-    const result = await this.items.update(id, eventId, organizationId, item, (others) =>
-      hasExactTotals([...others, item]),
-    )
-    if (result === "MISSING") throw this.forbidden()
-    if (result === "CLOSED") throw this.closed()
-    if (result === "REFUSED") throw this.totalsTooHigh()
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const items = await this.items.findByEvent(eventId, organizationId, tx)
+      const current = items.find((row) => row.id === id)
+      if (!current) throw this.forbidden()
+      if (current.closedAt) throw this.closed()
+      const others = items.filter((row) => row.id !== id)
+      await this.assertSavable(organizationId, item, others, tx)
+      await this.items.update(id, eventId, organizationId, item, tx)
+    })
     return { id }
   }
 
@@ -130,9 +135,18 @@ export class CostItemsService {
     return checked.item
   }
 
-  // Only reachable with dozens of items at their technical maximum, so no message of its own.
-  private totalsTooHigh(): AppException {
-    return new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+  /** Whether the event may have this new or changed item next to the others. */
+  private async assertSavable(
+    organizationId: string,
+    item: CostItemInput,
+    others: CostItemInput[],
+    tx: Transaction,
+  ): Promise<void> {
+    // Only reachable with dozens of items at their technical maximum, so no message of its own.
+    if (!hasExactTotals([...others, item]))
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    if (!(await this.items.holdCategory(item.categoryId, organizationId, tx)))
+      throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")
   }
 
   /** The item has to be reopened before it is changed (D-212). */
