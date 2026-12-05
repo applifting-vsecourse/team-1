@@ -758,6 +758,7 @@
     "errorTitle": "Termíny se nepodařilo načíst",
     "form": {
       "addTitle": "Přidat termín",
+      "clearStayWarning": "Uložením změny se smažou příjezdy a odjezdy mimo nový rozsah termínu.",
       "close": "Zrušit",
       "dateFormat": "Zadejte datum ve tvaru D. M. RRRR.",
       "description": "Vyplňte období a cenu za osobu. Termíny se řadí podle data začátku.",
