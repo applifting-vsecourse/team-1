@@ -1,11 +1,27 @@
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { isoDate } from "@/shared/utils/iso-date"
 
 type Stay = { lateArrivalAt: Date | null; earlyDepartureAt: Date | null }
 
+export type NightlyOccupancyInputs = {
+  startsOn: Date
+  endsOn: Date
+  rooms: {
+    capacity: number
+    extraBeds: number
+    stays: Stay[]
+  }[]
+}
+
 export type NightlyOccupancy = {
   beds: number
   nights: { startsOn: string; endsOn: string; occupied: number }[]
+}
+
+/** The report remains available through the term's last calendar day in Prague. */
+export function isNightlyOccupancyAvailable(endsOn: Date, now: Date): boolean {
+  return endsOn >= todayInPrague(now)
 }
 
 const DAY_MS = 86_400_000
