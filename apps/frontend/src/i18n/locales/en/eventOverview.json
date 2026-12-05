@@ -432,6 +432,7 @@
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
     "created": "Application created",
+    "createdByOrganizer": "Added by organiser",
     "edit": "{{changes}}",
     "emptyValue": "—",
     "entry": "{{date}} · {{who}}",
@@ -488,7 +489,6 @@
     "genderFemale": "Female",
     "genderMale": "Male",
     "history": "History · Added by organiser · {{name}}",
-    "historyEntry": "{{date}} · Added by organiser · {{name}}",
     "individualAccommodation": "I want to arrange the accommodation individually",
     "invalidDate": "Enter a valid date of birth.",
     "invalidEmail": "Enter a valid e-mail address.",

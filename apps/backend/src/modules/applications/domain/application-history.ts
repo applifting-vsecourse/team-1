@@ -93,7 +93,7 @@ export type HistoryEntry =
       from: string | null
       to: string | null
     })
-  | (EntryBase & { kind: "APPLICATION_CREATED" })
+  | (EntryBase & { kind: "APPLICATION_CREATED"; createdByOrganizer?: true })
   | (EntryBase & {
       kind: "STATUS_CHANGE"
       termName: string | null
@@ -119,16 +119,22 @@ const asText = (value: string | boolean | null | undefined): string | null =>
  * entry, as is every edit of the details with what changed in it. Computed here and nowhere else; the screen only formats the entries.
  */
 export function buildApplicationHistory(source: ApplicationHistorySource): HistoryEntry[] {
+  // Manual creation records the initial status for each selected term as a self-transition.
+  const manualCreation = source.statusChanges.find(
+    (change) => change.fromStatus === change.toStatus,
+  )
   const entries: HistoryEntry[] = [
     {
       kind: "APPLICATION_CREATED",
       id: "created",
-      at: source.createdAt,
-      author: source.applicantEmail,
+      at: manualCreation?.changedAt ?? source.createdAt,
+      author: manualCreation ? manualCreation.changedByName : source.applicantEmail,
+      ...(manualCreation && { createdByOrganizer: true }),
     },
   ]
 
   for (const change of source.statusChanges) {
+    if (change.fromStatus === change.toStatus) continue
     entries.push({
       kind: "STATUS_CHANGE",
       id: `status-${change.id}`,
