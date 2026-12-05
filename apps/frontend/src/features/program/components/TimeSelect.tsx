@@ -3,6 +3,7 @@ import { Select as SelectPrimitive } from "radix-ui"
 import { useTranslation } from "react-i18next"
 
 import { Input } from "@/components/ui/input"
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { parseTimeInput } from "@/lib/date-input"
 import { cn } from "@/lib/utils"
@@ -53,17 +54,19 @@ export function TimeSelect({
         disabled={props.disabled}
       >
         {/* The full-width anchor aligns the menu with the field. Only the clock intercepts pointer input. */}
-        <SelectPrimitive.Trigger
-          aria-label={t("dateField.chooseTime")}
-          className="group pointer-events-none absolute inset-0 flex w-full items-center justify-end pr-1 outline-none"
-        >
-          <span className="pointer-events-auto grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
-            <Clock
-              aria-hidden="true"
-              className="size-5"
-            />
-          </span>
-        </SelectPrimitive.Trigger>
+        <LabelTooltip label={t("dateField.chooseTime")}>
+          <SelectPrimitive.Trigger
+            aria-label={t("dateField.chooseTime")}
+            className="group pointer-events-none absolute inset-0 flex w-full items-center justify-end pr-1 outline-none"
+          >
+            <span className="pointer-events-auto grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
+              <Clock
+                aria-hidden="true"
+                className="size-5"
+              />
+            </span>
+          </SelectPrimitive.Trigger>
+        </LabelTooltip>
         <SelectContent className="max-h-50.5">
           {HALF_HOURS.map((time) => (
             <SelectItem
