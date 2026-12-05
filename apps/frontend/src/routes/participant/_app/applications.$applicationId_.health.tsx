@@ -12,7 +12,7 @@ export const Route = createFileRoute("/participant/_app/applications/$applicatio
   component: ParticipantHealthPage,
 })
 
-// US-68: the participant's health restriction with the explicit consent.
+// The participant's health restriction with the explicit consent.
 function ParticipantHealthPage() {
   const { t } = useTranslation("health")
   const { applicationId } = Route.useParams()

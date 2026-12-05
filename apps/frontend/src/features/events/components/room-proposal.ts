@@ -5,7 +5,7 @@ import type {
 } from "@/features/events/api/room-assignments"
 import { freeBedCount } from "@/features/events/components/room-assignment-labels"
 
-/** An unsaved proposal kept in the browser until the organizer confirms it (US-147). */
+/** An unsaved proposal kept in the browser until the organizer confirms it. */
 export type RoomDraft = {
   /** Proposed room of an application in the term, by `applicationTermId`; edits change it. */
   placements: Record<string, string>

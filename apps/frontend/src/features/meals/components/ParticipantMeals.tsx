@@ -60,7 +60,7 @@ function MealsForm({
     mutationFn: () => saveOwnMeals(applicationId, draft.values),
     onSuccess: async (saved) => {
       client.setQueryData(ownMealsQueryOptions(applicationId).queryKey, saved)
-      // The overview of the application shows the meals step as done (US-149).
+      // The overview of the application shows the meals step as done.
       void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
       void client.invalidateQueries({ queryKey: eventKeys.all() })
       notify.success(t("own.saved"))

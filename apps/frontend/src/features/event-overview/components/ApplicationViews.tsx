@@ -18,7 +18,6 @@ const isView = (status: ApplicationsSearch["status"]): status is "TO_EVALUATE" |
   status === "TO_EVALUATE" || status === "WAITLISTED"
 
 // Figma v2: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=25587-109801
-// Figma (Design system): US-103 Přihlášky · Fronta od nejstarších, chips "Pohledy přihlášek podle dema" · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=16852-31378
 // The chips and the status filter read and write the same `status` param, so they cannot disagree.
 export function ApplicationViews({
   eventId,
@@ -30,7 +29,7 @@ export function ApplicationViews({
   onChange: (filters: ApplicationsSearch) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  // US-31: the substitutes view carries the number of free beds waiting for the organizer.
+  // The substitutes view carries the number of free beds waiting for the organizer.
   const proposalCount = useQuery(substituteProposalsQueryOptions(eventId)).data?.length ?? 0
   return (
     <ViewToggleGroup

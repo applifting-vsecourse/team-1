@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
-// Figma (Design system): US-104 Přihlášky · Lůžko už bylo obsazeno · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15780-5974 (mobile 15780-6041)
 export function SubstituteTaken({
   name,
   range,
