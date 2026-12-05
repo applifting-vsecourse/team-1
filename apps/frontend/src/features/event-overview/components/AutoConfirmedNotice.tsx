@@ -7,8 +7,7 @@ import { formatDateRange } from "@/lib/date"
 import { currentRecords } from "@/features/event-overview/api/substituteRecords"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 
-// Figma (Design system): US-31 Automatický režim · účast potvrzena · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=22642-89670 (mobile 22642-89830)
-// Says in the detail of an application that the system gave it a freed bed (US-31): the current
+// Says in the detail of an application that the system gave it a freed bed: the current
 // confirmation from the waitlist of a term was made by the system, not by an organizer.
 export function AutoConfirmedNotice({
   applicationId,
