@@ -23,13 +23,9 @@ import {
 } from "@/features/events/api/events"
 
 /**
- * Cancellation terms of an event (US-47): free text the organizer writes, then a preview of
+ * Cancellation terms of an event: free text the organizer writes, then a preview of
  * what applicants read, with a way back to editing.
  */
-// Figma (Design system): #47 / Storno podmínky / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36401
-// Figma (Design system): #47 / Storno podmínky / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36549
-// Figma (Design system): #47 / Náhled storno podmínek / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36625
-// Figma (Design system): #47 / Náhled storno podmínek / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36764
 export function CancellationTermsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))

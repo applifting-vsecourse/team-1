@@ -22,8 +22,8 @@ export type NotificationText = {
 }
 
 /**
- * The copy of a notification, composed from its kind and data in the reader's language
- * (US-118). Nothing is stored as text, so the notification follows the language switcher.
+ * The copy of a notification, composed from its kind and data in the reader's language.
+ * Nothing is stored as text, so the notification follows the language switcher.
  */
 export function composeNotification(
   notification: AppNotification,
