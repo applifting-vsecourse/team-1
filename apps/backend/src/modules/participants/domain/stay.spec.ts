@@ -1,4 +1,4 @@
-import { decideStay } from "./stay"
+import { decideStay, trimStayToTerm } from "./stay"
 
 const term = { startsOn: new Date("2027-07-12"), endsOn: new Date("2027-07-19") }
 
@@ -45,4 +45,25 @@ describe("decideStay", () => {
   it("refuses malformed values", () => {
     expect(decideStay({ lateArrival: "tomorrow", earlyDeparture: null }, term).kind).toBe("invalid")
   })
+})
+
+describe("trimStayToTerm", () => {
+  const period = { startsOn: "2027-07-14", endsOn: "2027-07-17" }
+
+  it.each([
+    ["2027-07-13T21:59Z", "2027-07-17T21:59Z", false, true],
+    ["2027-07-13T22:00Z", "2027-07-17T22:00Z", true, false],
+    ["2027-07-13T22:00Z", "2027-07-17T21:59Z", true, true],
+    ["2027-07-13T21:59Z", "2027-07-17T22:00Z", false, false],
+  ])(
+    "trims %s and %s using inclusive Prague days",
+    (arrival, departure, hasArrival, hasDeparture) => {
+      const lateArrivalAt = new Date(arrival)
+      const earlyDepartureAt = new Date(departure)
+      expect(trimStayToTerm({ lateArrivalAt, earlyDepartureAt }, period)).toEqual({
+        lateArrivalAt: hasArrival ? lateArrivalAt : null,
+        earlyDepartureAt: hasDeparture ? earlyDepartureAt : null,
+      })
+    },
+  )
 })

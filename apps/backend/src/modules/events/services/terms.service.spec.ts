@@ -3,6 +3,7 @@ import { TermStatusService } from "@/modules/applications/services/term-status.s
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
 import { MealsService } from "@/modules/meals/services/meals.service"
+import { StayService } from "@/modules/participants/services/stay.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { mock, MockProxy } from "jest-mock-extended"
@@ -34,6 +35,7 @@ describe("TermsService", () => {
   let access: MockProxy<OrganizationAccessService>
   let meals: MockProxy<MealsService>
   let termStatus: MockProxy<TermStatusService>
+  let stays: MockProxy<StayService>
   let service: TermsService
 
   beforeEach(() => {
@@ -45,7 +47,8 @@ describe("TermsService", () => {
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
     repository.findLastNumber.mockResolvedValue(0)
     meals = mock<MealsService>()
-    service = new TermsService(repository, access, termStatus, unitOfWork, meals)
+    stays = mock<StayService>()
+    service = new TermsService(repository, access, termStatus, unitOfWork, meals, stays)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -112,7 +115,7 @@ describe("TermsService", () => {
       response: { statusCode: 400, code: "TERM_TOO_LONG" },
     })
     expect(repository.create).not.toHaveBeenCalled()
-    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
+    repository.findForUpdate.mockResolvedValue(term({}))
     await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
       response: { code: "TERM_TOO_LONG" },
     })
@@ -120,7 +123,7 @@ describe("TermsService", () => {
   })
 
   it("treats a term of another event as forbidden", async () => {
-    repository.findTermStatus.mockResolvedValue(null)
+    repository.findForUpdate.mockResolvedValue(null)
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { statusCode: 403, code: "FORBIDDEN" },
     })
@@ -128,7 +131,7 @@ describe("TermsService", () => {
 
   it("does not change a cancelled term", async () => {
     repository.findById.mockResolvedValue(term({ cancelledAt: new Date() }))
-    repository.findTermStatus.mockResolvedValue({ cancelledAt: new Date() })
+    repository.findForUpdate.mockResolvedValue(term({ cancelledAt: new Date() }))
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
@@ -137,15 +140,32 @@ describe("TermsService", () => {
     })
   })
 
-  it("checks meal bounds in the same transaction before saving a single-day term", async () => {
-    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
+  it("only clears stays when a date changes and writes through the same transaction", async () => {
+    repository.findForUpdate.mockResolvedValue(term({}))
+    await service.update(organizer, "e1", "t1", { ...input, priceCzk: 9000 })
+    expect(stays.clearOutsideTerm).not.toHaveBeenCalled()
+
+    const changed = { ...input, startsOn: "2027-07-14" }
+    await service.update(organizer, "e1", "t1", changed)
+    const saved = { ...changed, name: "Turnus" }
+    expect(stays.clearOutsideTerm).toHaveBeenCalledWith(tx, "org-a", "t1", saved, {
+      id: organizer.id,
+      name: organizer.name,
+    })
+    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "e1", "t1", saved)
+  })
+
+  it("checks meal bounds and clears stays in the same transaction when shortened to one day", async () => {
+    repository.findForUpdate.mockResolvedValue(term({}))
     const dates = { ...input, endsOn: input.startsOn }
     await service.update(organizer, "e1", "t1", dates)
+    const saved = { ...dates, name: "Turnus" }
     expect(meals.assertCanUseSingleDay).toHaveBeenCalledWith(tx, "org-a", "e1", "t1")
-    expect(repository.update).toHaveBeenCalledWith(tx, "org-a", "e1", "t1", {
-      ...dates,
-      name: "Turnus",
+    expect(stays.clearOutsideTerm).toHaveBeenCalledWith(tx, "org-a", "t1", saved, {
+      id: organizer.id,
+      name: organizer.name,
     })
+    expect(repository.update).toHaveBeenCalledWith(tx, "org-a", "e1", "t1", saved)
   })
 
   it("cancels the term with its applications and trims the reason", async () => {
