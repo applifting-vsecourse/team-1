@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { formatDateTime } from "@/lib/date"
+
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
 import { ApplicationHistory } from "@/features/event-overview/components/ApplicationHistory"
 
@@ -44,7 +46,7 @@ const entries = [
     at: "2026-11-03T08:15:00Z",
     author: "jana@example.cz",
   },
-]
+] as const
 
 function ApplicationHistoryUnderTest() {
   const query = useQuery(applicationHistoryQueryOptions("a1"))
@@ -112,6 +114,25 @@ describe("ApplicationHistory", () => {
     expect(items[1]).toHaveTextContent("Cancelled")
     expect(items[2]).toHaveTextContent(/^Letní týden: Awaiting evaluation → Confirmed.* · System$/)
     expect(items[3]).toHaveTextContent(/^Application created.* · jana@example\.cz$/)
+  })
+
+  it("shows the organizer and time for manual creation and later status changes", async () => {
+    const organizer = "Eva Malá"
+    const createdAt = "2026-11-02T18:24:00Z"
+    get.mockReturnValue({
+      json: () =>
+        Promise.resolve([
+          { ...entries[2], author: organizer },
+          { ...entries[3], at: createdAt, author: organizer, createdByOrganizer: true },
+        ]),
+    })
+    setup()
+
+    const [change, creation] = within(await screen.findByRole("list")).getAllByRole("listitem")
+    expect(change).toHaveTextContent("Letní týden: Awaiting evaluation → Confirmed")
+    expect(change).toHaveTextContent(`${formatDateTime(entries[2].at)} · ${organizer}`)
+    expect(creation).toHaveTextContent("Added by organiser")
+    expect(creation).toHaveTextContent(`${formatDateTime(createdAt)} · ${organizer}`)
   })
 
   it("shows an error with a retry when the history does not load", async () => {
