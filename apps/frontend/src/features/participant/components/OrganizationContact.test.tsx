@@ -45,7 +45,9 @@ describe("OrganizationContact", () => {
     render(<OrganizationContact contact={contact({ email: null, phone: null })} />)
 
     expect(screen.getByText("Alpine Collective")).toBeInTheDocument()
-    expect(screen.getByText("The organization hasn't published a contact yet.")).toBeInTheDocument()
+    expect(
+      screen.getByText(/The organization hasn't published a contact yet\./),
+    ).toBeInTheDocument()
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
   })
 

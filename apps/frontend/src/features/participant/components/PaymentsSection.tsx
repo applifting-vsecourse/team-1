@@ -41,14 +41,18 @@ export function PaymentsSection({ application }: { application: MyApplication })
             ) : null
           }
         >
-          <PaymentCredentials
-            bankAccount={details.bankAccount}
-            variableSymbol={variableSymbol}
-            qrAmountCzk={payableCzk}
-            eventName={application.eventName}
-          />
-          {hasOverpayment ? (
-            <p className="py-2 text-sm">{t("payment.overpaymentNotTransferred")}</p>
+          {payableCzk > 0 ? (
+            <>
+              <PaymentCredentials
+                bankAccount={details.bankAccount}
+                variableSymbol={variableSymbol}
+                qrAmountCzk={payableCzk}
+                eventName={application.eventName}
+              />
+              {hasOverpayment ? (
+                <p className="py-2 text-sm">{t("payment.overpaymentNotTransferred")}</p>
+              ) : null}
+            </>
           ) : null}
         </ExpandableRow>
         {details.terms.map((payment) => (

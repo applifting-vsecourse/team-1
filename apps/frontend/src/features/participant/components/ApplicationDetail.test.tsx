@@ -601,7 +601,7 @@ describe("ApplicationDetail", () => {
 
     const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
     expect(tasks.getByText("Pay CZK 1,200")).toBeInTheDocument()
-    expect(tasks.getByText(/^1\. týden · 2\. týden · due /)).toBeInTheDocument()
+    expect(tasks.getByText(/^1\. týden and 2\. týden · due /)).toBeInTheDocument()
   })
 
   it.each(["", "invalid-account"])(
@@ -956,8 +956,9 @@ describe("ApplicationDetail", () => {
 
       const payments = within(await screen.findByRole("region", { name: "Payments" }))
       expect(payments.getByText(/VS 48000/)).toBeInTheDocument()
-      await openRow(user, "Payments", /^Whole application/)
-      expect(payments.getByText("48000")).toBeInTheDocument()
+      // Nothing is owed: the whole-application row is plain, with no account and no QR.
+      expect(payments.queryByRole("button", { name: /^Whole application/ })).not.toBeInTheDocument()
+      await openRow(user, "Payments", /^1\. týden/)
       expect(payments.queryByRole("button", { name: "Show QR code" })).not.toBeInTheDocument()
     })
 

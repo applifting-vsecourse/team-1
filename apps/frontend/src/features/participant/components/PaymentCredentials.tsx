@@ -13,6 +13,8 @@ type PaymentCredentialsProps = {
   /** What the QR pays; `0` or less draws no QR (nothing is owed, D-132). */
   qrAmountCzk: number
   eventName: string
+  /** The term rows list the symbol before the account (Figma), the whole application the other way. */
+  isSymbolFirst?: boolean
 }
 
 /** The account and the variable symbol with copy buttons, and the QR of the debt when there is one. */
@@ -22,6 +24,7 @@ export function PaymentCredentials({
   variableSymbol,
   qrAmountCzk,
   eventName,
+  isSymbolFirst = false,
 }: PaymentCredentialsProps) {
   const { t } = useTranslation(["participant", "common"])
   const [isQrOpen, setIsQrOpen] = useState(false)
@@ -46,20 +49,22 @@ export function PaymentCredentials({
             value: variableSymbol,
             copy: t("common:clipboard.copyVariableSymbol"),
           },
-        ].map(({ label, value, copy }) => (
-          <DetailLine
-            key={label}
-            label={label}
-          >
-            <span className="flex items-center justify-between gap-2">
-              <span className="break-all">{value}</span>
-              <CopyButton
-                value={value}
-                label={copy}
-              />
-            </span>
-          </DetailLine>
-        ))}
+        ]
+          .toSorted(() => (isSymbolFirst ? 1 : 0))
+          .map(({ label, value, copy }) => (
+            <DetailLine
+              key={label}
+              label={label}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="break-all">{value}</span>
+                <CopyButton
+                  value={value}
+                  label={copy}
+                />
+              </span>
+            </DetailLine>
+          ))}
       </dl>
       {spayd ? (
         <>

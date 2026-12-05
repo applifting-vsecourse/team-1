@@ -47,6 +47,7 @@ export function TermPaymentRow({
       }
     >
       <PaymentCredentials
+        isSymbolFirst
         bankAccount={details.bankAccount}
         variableSymbol={payment.variableSymbol}
         qrAmountCzk={payment.owedCzk}

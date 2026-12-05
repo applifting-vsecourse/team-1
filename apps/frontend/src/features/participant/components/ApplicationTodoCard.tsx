@@ -32,7 +32,7 @@ export function ApplicationTodoCard({ application }: { application: MyApplicatio
           key="payment"
           title={t("detail.tasks.pay", { amount: formatCzk(amountCzk) })}
           description={[
-            ...terms.map(termTitle),
+            terms.map(termTitle).join(t("detail.tasks.and")),
             deadline ? t("list.dueOn", { date: formatDate(deadline) }) : null,
           ]
             .filter(Boolean)
@@ -42,7 +42,6 @@ export function ApplicationTodoCard({ application }: { application: MyApplicatio
               asChild
               size="lg"
               variant={variant}
-              className="w-full sm:w-auto"
             >
               <a href="#payments">{t("detail.tasks.paymentDetails")}</a>
             </Button>
@@ -60,7 +59,6 @@ export function ApplicationTodoCard({ application }: { application: MyApplicatio
             asChild
             size="lg"
             variant={variant}
-            className="w-full sm:w-auto"
           >
             <Link
               to={ROUTES.participant.applicationTransport}

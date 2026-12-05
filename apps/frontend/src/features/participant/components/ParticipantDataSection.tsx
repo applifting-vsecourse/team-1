@@ -51,7 +51,6 @@ export function ParticipantDataSection({
               asChild
               variant="outline"
               size="lg"
-              className="w-full sm:w-auto"
             >
               <Link
                 to={ROUTES.participant.editApplication}

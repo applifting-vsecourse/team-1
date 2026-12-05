@@ -80,26 +80,28 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
           links={sections.filter(({ isShown }) => isShown)}
         />
       </div>
-      <TermsSection application={data} />
-      <PaymentsSection application={data} />
-      <SimulatedPaymentsLog application={data} />
-      {isArchived ? null : <LogisticsSection application={data} />}
-      {hasConfirmedTerm && !isArchived ? <OnSiteSection application={data} /> : null}
-      {boardEntry}
-      <ParticipantDataSection
-        application={data}
-        phone={edit.data?.phone ?? undefined}
-        isEditable={!isArchived}
-      />
-      {edit.error ? (
-        <ErrorState
-          title={t("edit.historyLoadFailed")}
-          error={edit.error}
-          onRetry={() => void edit.refetch()}
+      <div className="flex flex-col gap-4">
+        <TermsSection application={data} />
+        <PaymentsSection application={data} />
+        <SimulatedPaymentsLog application={data} />
+        {isArchived ? null : <LogisticsSection application={data} />}
+        {hasConfirmedTerm && !isArchived ? <OnSiteSection application={data} /> : null}
+        {boardEntry}
+        <ParticipantDataSection
+          application={data}
+          phone={edit.data?.phone ?? undefined}
+          isEditable={!isArchived}
         />
-      ) : edit.data?.history.length ? (
-        <ApplicationEditHistory saved={edit.data} />
-      ) : null}
+        {edit.error ? (
+          <ErrorState
+            title={t("edit.historyLoadFailed")}
+            error={edit.error}
+            onRetry={() => void edit.refetch()}
+          />
+        ) : edit.data?.history.length ? (
+          <ApplicationEditHistory saved={edit.data} />
+        ) : null}
+      </div>
     </div>
   )
 }

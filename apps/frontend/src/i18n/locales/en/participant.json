@@ -93,6 +93,7 @@
     },
     "subtitle": "{{event}} · application {{code}}",
     "tasks": {
+      "and": " and ",
       "hideQr": "Hide QR code",
       "pay": "Pay {{amount}}",
       "paymentDetails": "Payment details",
