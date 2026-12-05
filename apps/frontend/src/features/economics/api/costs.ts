@@ -59,6 +59,15 @@ const overviewSchema = z.object({
     paid: z.number().int(),
     expenses: z.array(expenseSchema),
   }),
+  /** Categories with costs, unassigned expenses included in Other (D-229). */
+  categorySummaries: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      forecast: z.number().int(),
+      paid: z.number().int(),
+    }),
+  ),
   result: z.object({
     collected: z.number().int(),
     costs: z.number().int(),
@@ -66,6 +75,14 @@ const overviewSchema = z.object({
     remaining: z.number().int(),
     balance: z.number().int(),
     overpayments: z.number().int(),
+  }),
+  /** What the break-even point counts with (D-216). */
+  estimate: z.object({
+    /** Whole CZK; null without any term. */
+    averagePrice: z.number().int().nullable(),
+    priceSource: z.enum(["PARTICIPATIONS", "TERMS"]),
+    /** Beds of all terms that are not cancelled. */
+    capacity: z.number().int(),
   }),
   total: z.object({
     plan: z.number().int(),
