@@ -65,6 +65,7 @@ export function Pagination({
           type="button"
           variant="outline"
           className={arrow}
+          tooltip
           aria-label={t("pagination.previous")}
           disabled={page === 0}
           onClick={() => onPageChange(page - 1)}
@@ -106,6 +107,7 @@ export function Pagination({
           type="button"
           variant="outline"
           className={arrow}
+          tooltip
           aria-label={t("pagination.next")}
           disabled={page + 1 === pageCount}
           onClick={() => onPageChange(page + 1)}

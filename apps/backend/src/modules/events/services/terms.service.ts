@@ -1,4 +1,5 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { editorOf } from "@/modules/applications/domain/application-scope"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import {
   EventTerm,
@@ -15,6 +16,7 @@ import {
 } from "@/modules/events/domain/term-batch"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
 import { MealsService } from "@/modules/meals/services/meals.service"
+import { StayService } from "@/modules/participants/services/stay.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -28,6 +30,7 @@ export class TermsService {
     private readonly termStatus: TermStatusService,
     private readonly unitOfWork: UnitOfWork,
     private readonly meals: MealsService,
+    private readonly stays: StayService,
   ) {}
 
   /** Active terms by date first, then the cancelled ones by date. */
@@ -118,12 +121,16 @@ export class TermsService {
   ): Promise<EventTerm> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
-      const current = await this.repository.findTermStatus(tx, organizationId, eventId, termId)
+      const current = await this.repository.findForUpdate(tx, organizationId, eventId, termId)
       if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       if (current.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
+
       const term = this.validated(input)
       if (term.startsOn === term.endsOn) {
         await this.meals.assertCanUseSingleDay(tx, organizationId, eventId, termId)
+      }
+      if (term.startsOn !== current.startsOn || term.endsOn !== current.endsOn) {
+        await this.stays.clearOutsideTerm(tx, organizationId, termId, term, editorOf(user))
       }
       return this.repository.update(tx, organizationId, eventId, termId, term)
     })

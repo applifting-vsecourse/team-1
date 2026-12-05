@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -39,11 +39,13 @@ type Term = { eventId: string; termId: string }
 // Figma (Design system v2): Chyba návrhu · opakovat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-12835 (mobile 24910-13263)
 export function RoomProposal({
   term,
+  view,
   children,
   draft,
   onDraftChange,
 }: {
   term: Term
+  view: "assignment" | "overview"
   draft: RoomDraft | null
   onDraftChange: (draft: RoomDraft | null) => void
   children: (parts: { action: ReactNode; notices: ReactNode; draftView: ReactNode }) => ReactNode
@@ -53,10 +55,30 @@ export function RoomProposal({
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const [editing, setEditing] = useState<string | null>(null)
   const [dialog, setDialog] = useState<"save" | "discard" | null>(null)
-  const propose = useMutation({
+  const mutationKey = ["events", term.eventId, "propose-rooms"]
+  const proposalMutation = { mutationKey, exact: true }
+  const isProposing = useIsMutating(proposalMutation) > 0
+  const {
+    mutate: propose,
+    isError: hasProposalError,
+    reset: resetProposal,
+  } = useMutation({
+    mutationKey,
     mutationFn: () => proposeRooms(term.eventId, term.termId),
-    onSuccess: (proposal) => onDraftChange(toDraft(proposal)),
   })
+  // Both room views share this component. Drop the old view's per-call callbacks on navigation.
+  // The cache still tracks the request so another term or view cannot start one while it runs.
+  const shouldFocusDraft = useRef(false)
+  useLayoutEffect(() => {
+    shouldFocusDraft.current = false
+    resetProposal()
+  }, [view, resetProposal])
+  const attachDraftHeading = useCallback((heading: HTMLHeadingElement | null) => {
+    if (!heading || !shouldFocusDraft.current) return
+    shouldFocusDraft.current = false
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView?.({ block: "start" })
+  }, [])
   const save = useMutation({
     mutationFn: (placements: { applicationTermId: string; roomId: string }[]) =>
       saveRoomProposal(term.eventId, term.termId, placements),
@@ -104,6 +126,7 @@ export function RoomProposal({
         <RoomProposalDraftView
           data={data}
           draft={draft}
+          headingRef={attachDraftHeading}
           onEdit={setEditing}
           onSave={() => {
             save.reset()
@@ -158,23 +181,31 @@ export function RoomProposal({
       type="button"
       size="lg"
       className="w-55 max-w-full"
-      isPending={propose.isPending}
-      onClick={() => propose.mutate()}
+      isPending={isProposing}
+      onClick={() => {
+        if (client.isMutating(proposalMutation) > 0) return
+        propose(undefined, {
+          onSuccess: (proposal) => {
+            shouldFocusDraft.current = true
+            onDraftChange(toDraft(proposal))
+          },
+        })
+      }}
     >
       {t("roomProposal.start")}
     </PendingButton>
   ) : null
   const notices =
-    propose.isPending || propose.isError || hasOnlyIndividual ? (
+    isProposing || hasProposalError || hasOnlyIndividual ? (
       <div className="flex flex-col gap-4">
-        {propose.isPending ? (
+        {isProposing ? (
           <Alert>
             <TriangleAlert aria-hidden />
             <AlertTitle>{t("roomProposal.creatingTitle")}</AlertTitle>
             <AlertDescription>{t("roomProposal.creatingDescription")}</AlertDescription>
           </Alert>
         ) : null}
-        {propose.isError ? (
+        {hasProposalError ? (
           <Alert variant="destructive">
             <TriangleAlert aria-hidden />
             <AlertTitle>{t("roomProposal.failedTitle")}</AlertTitle>

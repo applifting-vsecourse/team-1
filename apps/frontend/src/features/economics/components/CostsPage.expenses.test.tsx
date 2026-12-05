@@ -74,7 +74,9 @@ function renderPage(
     const request = input as Request
     if (request.method === "GET") {
       if (request.url.endsWith("/expenses/print/receipt")) {
-        return new Response("photo", { headers: { "Content-Type": "image/png" } })
+        const receipt = list.categories[0]?.items[0]?.expenses[0]?.receiptFileName
+        const contentType = receipt?.endsWith(".pdf") ? "application/pdf" : "image/png"
+        return new Response("receipt", { headers: { "Content-Type": contentType } })
       }
       return json(request.url.endsWith("/cost-categories") ? [] : state.list)
     }
@@ -159,24 +161,58 @@ describe("CostsPage · budget consumption", () => {
     expect(meter.classList.contains("[&_[data-slot=progress-indicator]]:bg-field-error")).toBe(
       isOverPlan,
     )
+    const warning = table.queryByRole("button", { name: /^Over plan: CZK\s6,000$/ })
     if (isOverPlan) {
-      expect(table.getByText(/^Over plan:/)).toHaveTextContent("Over plan: CZK 6,000")
+      expect(warning).toBeVisible()
+      const cells = within(table.getByRole("row", { name: /^Venue rental/ })).getAllByRole("cell")
+      expect(cells[3]).toContainElement(meter)
+      expect(cells[4]).toContainElement(warning)
+      expect(cells[5]?.textContent).toBe(formatCzk(Math.max(180_000, paid)))
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
     } else {
-      expect(table.queryByText(/^Over plan:/)).not.toBeInTheDocument()
+      expect(warning).not.toBeInTheDocument()
     }
   })
 
-  it("announces amounts and shows the written warning on the mobile card in Czech", async () => {
+  it("shows the amount on hover or keyboard focus and closes it with Escape", async () => {
+    const user = userEvent.setup()
+    renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
+
+    const table = await findTable()
+    const warning = table.getByRole("button", { name: /^Over plan: CZK\s6,000$/ })
+    await user.hover(warning)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over plan: CZK 6,000")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+
+    // Reach the warning directly before the item actions in keyboard order.
+    table.getByRole("button", { name: "Record expense: Venue rental" }).focus()
+    await user.tab({ shift: true })
+    expect(warning).toHaveFocus()
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over plan: CZK 6,000")
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument())
+  })
+
+  it("announces amounts and opens the warning by touch without expanding the mobile card", async () => {
+    const user = userEvent.setup()
     window.innerWidth = 360
     await i18n.changeLanguage("cs")
     renderPage(overview(deposit, { ...unnamed, amount: 96_000 }))
 
     const cards = within(await screen.findByRole("group", { name: "Náklady" }))
     const item = cards.getByRole("button", { name: /^Venue rental/ })
+    const warningText = /Nad plán: 6\s000\sKč/
     expect(item).toHaveAccessibleDescription(
       /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
     )
-    expect(cards.getByText(/^Nad plán:/)).toBeInTheDocument()
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    await user.pointer({
+      keys: "[TouchA]",
+      target: cards.getByRole("button", { name: warningText }),
+    })
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(warningText)
+    expect(item).toHaveAttribute("aria-expanded", "false")
     const meter = cards.getByRole("meter", { hidden: true })
     expect(meter).toHaveClass("[&_[data-slot=progress-indicator]]:bg-field-error")
     expect(item).not.toContainElement(meter)
@@ -267,14 +303,15 @@ describe("CostsPage · expenses of an item", () => {
     const { user, dialog } = await openRecord()
     const input = dialog.getByLabelText("Receipt", { selector: "input" })
     expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
-    const hint = "JPG or PNG · Maximum size: 5 MB"
+    expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("accept", "image/jpeg,image/png")
+    const hint = "JPG, PNG or PDF · Maximum size: 5 MB"
     expect(dialog.getByText(hint)).toBeVisible()
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
     await user.upload(input, oversized)
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "The photo is too large. Maximum size: 5 MB.",
+      "The file is too large. Maximum size: 5 MB.",
     )
     expect(dialog.queryByText(hint)).not.toBeInTheDocument()
     const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
@@ -691,6 +728,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(table.getByRole("button", { name: "Zapsat výdaj: Venue rental" }))
     const record = within(await screen.findByRole("dialog", { name: "Zapsat výdaj" }))
     expect(record.getByPlaceholderText("Např. Záloha")).toBe(record.getByLabelText("Popis"))
+    expect(record.getByText("JPG, PNG nebo PDF · Maximální velikost: 5 MB")).toBeVisible()
     expect(footerButtonNames()).toEqual(["Zrušit", "Zapsat výdaj"])
     await user.click(record.getByRole("button", { name: "Zrušit" }))
 
@@ -744,11 +782,12 @@ describe("CostsPage · closing an item (D-212)", () => {
   ])("previews the receipt of a closed item on $layout", async ({ viewport }) => {
     window.innerWidth = viewport
     const receiptUrl = "blob:receipt"
+    const revokeObjectURL = vi.fn()
     vi.stubGlobal(
       "URL",
       class extends URL {
         static createObjectURL = vi.fn(() => receiptUrl)
-        static revokeObjectURL = vi.fn()
+        static revokeObjectURL = revokeObjectURL
       },
     )
     renderPage(closedList("receipt.png"))
@@ -769,7 +808,40 @@ describe("CostsPage · closing an item (D-212)", () => {
       "src",
       receiptUrl,
     )
+    const open = dialog.getByRole("link", { name: "Open in a new tab" })
+    expect(open).toHaveAttribute("target", "_blank")
+    expect(open).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
+    )
+    expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      `${open.getAttribute("href")}?download=1`,
+    )
     await user.keyboard("{Escape}")
+    expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
+  })
+
+  it("lets an organizer open a PDF receipt from the expense dialog", async () => {
+    const receiptUrl = "blob:invoice"
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = vi.fn(() => receiptUrl)
+        static revokeObjectURL = revokeObjectURL
+      },
+    )
+    renderPage(closedList("invoice.pdf"))
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Receipt · Print" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Receipt · Print" }))
+    const link = await dialog.findByRole("link", { name: "Open PDF in a new tab" })
+    expect(link).toHaveAttribute("href", receiptUrl)
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(dialog.queryByRole("img", { name: "invoice.pdf" })).not.toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
   })
 
   it("lets the phone's card toggle describe the closed state and the saving", async () => {
@@ -912,8 +984,8 @@ describe("CostsPage · unassigned expenses", () => {
     ).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("uploads a receipt from the toolbar without choosing a cost item", async () => {
-    const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
+  it("uploads a PDF receipt from the toolbar without choosing a cost item", async () => {
+    const receipt = new File(["%PDF-1.4\n"], "receipt.pdf", { type: "application/pdf" })
     const writes = renderPage(unassignedOverview(), (_request, state) => {
       state.list = unassignedOverview([{ ...supplies, receiptFileName: receipt.name }])
       return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
@@ -933,7 +1005,7 @@ describe("CostsPage · unassigned expenses", () => {
     const [method, path, body] = writes[0] as [string, string, string]
     expect([method, path]).toEqual(["POST", "expenses"])
     expect(body).toMatch(/name="receipt"; filename="[^"]+"/)
-    expect(body).toContain("Content-Type: image/png")
+    expect(body).toContain("Content-Type: application/pdf")
     expect(body).toContain(
       JSON.stringify({
         amount: 1_250,

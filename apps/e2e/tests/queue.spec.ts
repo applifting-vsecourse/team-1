@@ -104,7 +104,10 @@ async function previewAndEvaluate(page: Page, applicants: string[]) {
   await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Move to waitlist", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Evaluate", exact: true }).click()
-  const preview = page.getByRole("dialog")
+  const preview = page.getByRole("dialog", { name: "Evaluate" })
+  await expect(
+    preview.getByText(`To confirm: ${applicants.length} (by order received)`),
+  ).toBeVisible()
   await expect(preview.getByText("Will be confirmed", { exact: true })).toBeVisible()
   for (const applicant of applicants) await expect(preview.getByText(applicant)).toBeVisible()
 
