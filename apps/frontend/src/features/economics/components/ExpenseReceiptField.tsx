@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
-const receiptTypes = ["image/jpeg", "image/png"]
+const photoTypes = ["image/jpeg", "image/png"]
+const receiptTypes = [...photoTypes, "application/pdf"]
 const maxReceiptSize = 5 * 1024 * 1024
 
 type ReceiptError = "tooLarge" | "invalidType"
@@ -37,7 +38,7 @@ export function ExpenseReceiptField({
     <Input
       ref={isCamera ? camera : picker}
       type="file"
-      accept={receiptTypes.join(",")}
+      accept={(isCamera ? photoTypes : receiptTypes).join(",")}
       capture={isCamera ? "environment" : undefined}
       aria-label={t(isCamera ? "receipt.camera" : "receipt.label")}
       aria-invalid={Boolean(error)}
@@ -127,8 +128,7 @@ export function ExpenseReceiptField({
             className="w-full sm:w-auto"
             onClick={() => picker.current?.click()}
           >
-            <span className="sm:hidden">{t("receipt.gallery")}</span>
-            <span className="hidden sm:inline">{t("receipt.choose")}</span>
+            {t("receipt.choose")}
           </Button>
           {error === "tooLarge" ? null : (
             <p className="text-center text-sm text-muted-foreground">{t("receipt.hint")}</p>

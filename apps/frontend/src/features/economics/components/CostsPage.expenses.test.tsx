@@ -74,7 +74,9 @@ function renderPage(
     const request = input as Request
     if (request.method === "GET") {
       if (request.url.endsWith("/expenses/print/receipt")) {
-        return new Response("photo", { headers: { "Content-Type": "image/png" } })
+        const receipt = list.categories[0]?.items[0]?.expenses[0]?.receiptFileName
+        const contentType = receipt?.endsWith(".pdf") ? "application/pdf" : "image/png"
+        return new Response("receipt", { headers: { "Content-Type": contentType } })
       }
       return json(request.url.endsWith("/cost-categories") ? [] : state.list)
     }
@@ -230,14 +232,15 @@ describe("CostsPage · expenses of an item", () => {
     const { user, dialog } = await openRecord()
     const input = dialog.getByLabelText("Receipt", { selector: "input" })
     expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("capture", "environment")
-    const hint = "JPG or PNG · Maximum size: 5 MB"
+    expect(dialog.getByLabelText("Take a photo")).toHaveAttribute("accept", "image/jpeg,image/png")
+    const hint = "JPG, PNG or PDF · Maximum size: 5 MB"
     expect(dialog.getByText(hint)).toBeVisible()
     const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
       type: "image/png",
     })
     await user.upload(input, oversized)
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "The photo is too large. Maximum size: 5 MB.",
+      "The file is too large. Maximum size: 5 MB.",
     )
     expect(dialog.queryByText(hint)).not.toBeInTheDocument()
     const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
@@ -654,6 +657,7 @@ describe("CostsPage · expenses of an item", () => {
     await user.click(table.getByRole("button", { name: "Zapsat výdaj: Venue rental" }))
     const record = within(await screen.findByRole("dialog", { name: "Zapsat výdaj" }))
     expect(record.getByPlaceholderText("Např. Záloha")).toBe(record.getByLabelText("Popis"))
+    expect(record.getByText("JPG, PNG nebo PDF · Maximální velikost: 5 MB")).toBeVisible()
     expect(footerButtonNames()).toEqual(["Zrušit", "Zapsat výdaj"])
     await user.click(record.getByRole("button", { name: "Zrušit" }))
 
@@ -733,6 +737,28 @@ describe("CostsPage · closing an item (D-212)", () => {
       receiptUrl,
     )
     await user.keyboard("{Escape}")
+  })
+
+  it("lets an organizer open a PDF receipt from the expense dialog", async () => {
+    const receiptUrl = "blob:invoice"
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = vi.fn(() => receiptUrl)
+        static revokeObjectURL = revokeObjectURL
+      },
+    )
+    renderPage(closedList("invoice.pdf"))
+    const { user, table } = await expand()
+    await user.click(table.getByRole("button", { name: "Receipt · Print" }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Receipt · Print" }))
+    const link = await dialog.findByRole("link", { name: "Open PDF in a new tab" })
+    expect(link).toHaveAttribute("href", receiptUrl)
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(dialog.queryByRole("img", { name: "invoice.pdf" })).not.toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
   })
 
   it("lets the phone's card toggle describe the closed state and the saving", async () => {
@@ -875,8 +901,8 @@ describe("CostsPage · unassigned expenses", () => {
     ).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("uploads a receipt from the toolbar without choosing a cost item", async () => {
-    const receipt = new File(["photo"], "receipt.png", { type: "image/png" })
+  it("uploads a PDF receipt from the toolbar without choosing a cost item", async () => {
+    const receipt = new File(["%PDF-1.4\n"], "receipt.pdf", { type: "application/pdf" })
     const writes = renderPage(unassignedOverview(), (_request, state) => {
       state.list = unassignedOverview([{ ...supplies, receiptFileName: receipt.name }])
       return json({ id: supplies.id, forecastChange: supplies.amount }, 201)
@@ -896,7 +922,7 @@ describe("CostsPage · unassigned expenses", () => {
     const [method, path, body] = writes[0] as [string, string, string]
     expect([method, path]).toEqual(["POST", "expenses"])
     expect(body).toMatch(/name="receipt"; filename="[^"]+"/)
-    expect(body).toContain("Content-Type: image/png")
+    expect(body).toContain("Content-Type: application/pdf")
     expect(body).toContain(
       JSON.stringify({
         amount: 1_250,

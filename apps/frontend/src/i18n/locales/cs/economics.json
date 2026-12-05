@@ -134,16 +134,16 @@
   "receipt": {
     "camera": "Vyfotit",
     "choose": "Vybrat soubor",
-    "gallery": "Vybrat z galerie",
-    "hint": "JPG nebo PNG · Maximální velikost: 5 MB",
-    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "hint": "JPG, PNG nebo PDF · Maximální velikost: 5 MB",
+    "invalidType": "Vyberte soubor ve formátu JPG, PNG nebo PDF.",
     "label": "Účtenka",
     "loadFailed": "Účtenku se nepodařilo načíst.",
+    "openPdf": "Otevřít PDF na nové kartě",
     "remove": "Odebrat",
     "replace": "Nahradit",
     "retry": "Zkusit znovu",
     "title": "Účtenka · {{name}}",
-    "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
+    "tooLarge": "Soubor je příliš velký. Maximální velikost: 5 MB."
   },
   "result": {
     "collected": "Vybráno",

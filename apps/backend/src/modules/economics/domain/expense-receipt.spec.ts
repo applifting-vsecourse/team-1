@@ -30,6 +30,29 @@ describe("receiptChange", () => {
     })
   })
 
+  it("accepts a PDF with the matching MIME type", () => {
+    const buffer = Buffer.from("%PDF-1.4\n")
+    expect(
+      receiptChange(
+        { buffer, mimetype: "application/pdf", originalname: "invoice.pdf" },
+        undefined,
+      ),
+    ).toEqual({
+      data: Uint8Array.from(buffer),
+      contentType: "application/pdf",
+      fileName: "invoice.pdf",
+    })
+  })
+
+  it("rejects PDF bytes declared as an image", () => {
+    const file = {
+      buffer: Buffer.from("%PDF-1.4\n"),
+      mimetype: "image/png",
+      originalname: "invoice.png",
+    }
+    expect(() => receiptChange(file, undefined)).toThrow("COST_RECEIPT_INVALID_TYPE")
+  })
+
   it("rejects a simultaneous upload and removal", () => {
     expect(() => receiptChange(png, true)).toThrow("VALIDATION_FAILED")
   })
