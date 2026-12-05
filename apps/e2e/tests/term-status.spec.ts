@@ -95,7 +95,10 @@ for (const device of ["desktop", "360 px phone"]) {
         await expect(heading).toBeVisible()
         const headingBox = await heading.boundingBox()
         if (!headingBox) throw new Error("Missing term heading box")
-        for (const action of [withdraw, term.getByRole("button", { name: "Record payment", exact: true })]) {
+        for (const action of [
+          withdraw,
+          term.getByRole("button", { name: "Record payment", exact: true }),
+        ]) {
           await expect(action).toBeVisible()
           const buttonBox = await action.boundingBox()
           if (!buttonBox) throw new Error("Missing term action box")
