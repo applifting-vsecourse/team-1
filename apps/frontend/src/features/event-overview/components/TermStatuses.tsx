@@ -5,11 +5,9 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { formatCzk } from "@/lib/money"
-import { termLine } from "@/lib/term-label"
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
@@ -17,18 +15,12 @@ import { OrganizerTermChange } from "@/features/event-overview/components/Organi
 import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
 import { TermStatusChange } from "@/features/event-overview/components/TermStatusChange"
+import { TermStatusRow } from "@/features/event-overview/components/TermStatusRow"
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
 const NEGATIVE = "transition-colors hover:bg-destructive/75"
 // Figma (Design system v2): #869 Stav v termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26710 (360 px: 28030-27277)
 // Existing withdrawal and term change remain available.
-const statusTone = {
-  CONFIRMED: "positive",
-  WAITLISTED: "waitlist",
-  TO_EVALUATE: "neutral",
-  CANCELLED: "inactive",
-  ARCHIVED: "inactive",
-} as const
 
 export function TermStatuses({
   applicationId,
@@ -91,114 +83,21 @@ export function TermStatuses({
         {data.length === 0 ? (
           <p className="px-4 pb-4 sm:px-6">{t("termStatus.emptyDescription")}</p>
         ) : null}
-        <ul>
-          {data.map((term) => {
-            const isCancelled = term.status === "CANCELLED"
-            const isActive = !isCancelled && term.status !== "ARCHIVED"
-            const isConfirmed = term.status === "CONFIRMED"
-            const payment = application?.terms.find((row) => row.termId === term.termId)
-            const amounts = {
-              occupied: term.occupied,
-              capacity: term.capacity,
-              price: formatCzk(term.priceCzk),
-              paid: formatCzk(payment?.paidCzk ?? 0),
-              debt: formatCzk(term.debtCzk),
-            }
-            return (
-              <li
+        <TooltipProvider>
+          <ul>
+            {data.map((term) => (
+              <TermStatusRow
                 key={term.termId}
-                className="flex flex-col gap-3 border-t p-4 sm:px-6"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                      <h3 className="font-semibold">{termLine(term)}</h3>
-                      <Badge variant={statusTone[term.status]}>
-                        {isConfirmed ? (
-                          <>
-                            <span aria-hidden>{t("termStatus.state.CONFIRMED")}</span>
-                            <span className="sr-only">
-                              {t(
-                                term.owedCzk > 0
-                                  ? "termStatus.confirmedWithDebt"
-                                  : "termStatus.confirmedPaid",
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          t(`termStatus.state.${term.status}`)
-                        )}
-                      </Badge>
-                    </div>
-                    {term.status === "WAITLISTED" && term.waitlistPosition !== null ? (
-                      <p className="text-sm font-bold">
-                        {t("termStatus.waitlistPosition", { position: term.waitlistPosition })}
-                      </p>
-                    ) : null}
-                    <p className="text-sm text-muted-foreground">
-                      {t(
-                        isCancelled
-                          ? payment
-                            ? "termStatus.summaryCancelled"
-                            : "termStatus.summaryPriceOnly"
-                          : isConfirmed
-                            ? payment
-                              ? "termStatus.summaryWithPaid"
-                              : "termStatus.summary"
-                            : "termStatus.summaryWithoutPrice",
-                        amounts,
-                      )}
-                    </p>
-                  </div>
-                  {isCancelled ? (
-                    <OrganizerTermChange
-                      applicationId={applicationId}
-                      application={application}
-                      term={term}
-                      triggerClassName="w-full sm:w-auto"
-                    />
-                  ) : null}
-                </div>
-                {isActive ? (
-                  <div className="flex flex-wrap gap-2 empty:hidden">
-                    {term.allowedStatuses.some(
-                      (status) => !isConfirmed || (status === "WAITLISTED" && term.owedCzk > 0),
-                    ) ? (
-                      <Button
-                        variant="ghost"
-                        size="lg"
-                        onClick={() => setChange(term)}
-                      >
-                        {t("termStatus.change")}
-                      </Button>
-                    ) : null}
-                    <OrganizerTermChange
-                      applicationId={applicationId}
-                      application={application}
-                      term={term}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="lg"
-                      onClick={() => setWithdrawal({ termId: term.termId })}
-                    >
-                      {t("withdrawal.trigger")}
-                    </Button>
-                    {isConfirmed && payment?.status === "CONFIRMED" ? (
-                      <Button
-                        variant="ghost"
-                        size="lg"
-                        onClick={() => setPaymentTermId(term.termId)}
-                      >
-                        {t("payment.record")}
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+                term={term}
+                applicationId={applicationId}
+                application={application}
+                onChangeStatus={() => setChange(term)}
+                onWithdraw={() => setWithdrawal({ termId: term.termId })}
+                onRecordPayment={() => setPaymentTermId(term.termId)}
+              />
+            ))}
+          </ul>
+        </TooltipProvider>
       </Card>
       {application && paymentTerm ? (
         <PaymentEditor

@@ -51,7 +51,7 @@ const amount = (value: number) => formatCzk(value).replace(/^-/, "−").replaceA
 afterEach(() => vi.restoreAllMocks())
 
 describe("EventResultPage", () => {
-  it("shows a signed loss, the cost split and overpayments separately", () => {
+  it("shows a signed loss and the cost split", () => {
     renderPage(overview)
     expect(screen.getByRole("radio", { name: "Result" })).toBeChecked()
     expect(screen.getByText(amount(410_000))).toBeInTheDocument()
@@ -60,9 +60,41 @@ describe("EventResultPage", () => {
     expect(
       screen.getByText(`Paid ${amount(215_000)} · plan ${amount(244_600)}`),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(`Overpayments: ${amount(5_200)} · excluded from the result`),
-    ).toBeInTheDocument()
+  })
+
+  it("opens the overpayments explanation from the keyboard", async () => {
+    const user = userEvent.setup()
+    renderPage(overview)
+    const trigger = screen.getByRole("button", { name: "About overpayments" })
+    expect(screen.queryByText(/excluded from the result/)).not.toBeInTheDocument()
+
+    await user.tab()
+    await user.tab()
+    expect(trigger).toHaveFocus()
+
+    expect(trigger).toHaveAccessibleDescription(
+      `Overpayments: ${formatCzk(5_200)} · excluded from the result`,
+    )
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it("opens the overpayments explanation on mouse hover", async () => {
+    const user = userEvent.setup()
+    renderPage(overview)
+    const trigger = screen.getByRole("button", { name: "About overpayments" })
+
+    await user.hover(trigger)
+
+    expect(trigger).toHaveAccessibleDescription(
+      `Overpayments: ${formatCzk(5_200)} · excluded from the result`,
+    )
+  })
+
+  it("omits the explanation when there are no overpayments", () => {
+    renderPage({ ...overview, result: { ...overview.result, overpayments: 0 } })
+    expect(screen.queryByRole("button", { name: "About overpayments" })).not.toBeInTheDocument()
   })
 
   it("shows every category with its amount and the paid and remaining part as text", () => {

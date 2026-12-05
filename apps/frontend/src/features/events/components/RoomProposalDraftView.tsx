@@ -1,3 +1,4 @@
+import type { Ref } from "react"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -22,12 +23,14 @@ import {
 export function RoomProposalDraftView({
   data,
   draft,
+  headingRef,
   onEdit,
   onSave,
   onDiscard,
 }: {
   data: RoomAssignments
   draft: RoomDraft
+  headingRef: Ref<HTMLHeadingElement>
   onEdit: (applicationTermId: string) => void
   onSave: () => void
   onDiscard: () => void
@@ -46,7 +49,13 @@ export function RoomProposalDraftView({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-xl font-semibold">{t("roomProposal.title")}</h3>
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="scroll-mt-32 text-xl font-semibold lg:scroll-mt-24"
+        >
+          {t("roomProposal.title")}
+        </h3>
         <Badge variant="secondary">{t("roomProposal.newAssignments", { count })}</Badge>
         {failedWishes.length > 0 ? (
           <Badge variant="warning">

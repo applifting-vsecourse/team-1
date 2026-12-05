@@ -9,7 +9,7 @@
     "email": "E-mail",
     "organizedBy": "Pořádá",
     "phone": "Telefon",
-    "priceColumn": "Cena / účastník",
+    "priceColumn": "Cena",
     "showFewerTerms": "Zobrazit méně",
     "showMoreTerms_few": "Zobrazit další {{count}} termíny",
     "showMoreTerms_many": "Zobrazit dalších {{count}} termínů",
@@ -41,7 +41,6 @@
     "title": "Katalog akcí"
   },
   "price": {
-    "from": "od",
-    "perParticipant": "/ účastník"
+    "from": "od"
   }
 }

@@ -32,7 +32,6 @@
     "filtersCount": "Filtry ({{count}})",
     "filtersImmediate": "Změny filtrů se projeví okamžitě.",
     "hideTerms": "Zobrazit méně",
-    "hint": "Filtry lze kombinovat: termín, stav přihlášky v termínu a platba. Nezaplaceno = dluh větší než 0 Kč. Jedna přihláška může mít více termínů s různým stavem. Dluh je součet za celou přihlášku; náhradník za daný termín nic neplatí.",
     "individualAccommodation": "Individuální ubytování",
     "male": "muž",
     "noApplications": "Zatím nebyla přijata žádná přihláška.",
@@ -760,6 +759,13 @@
   "printChecklist": {
     "action": "Vytisknout",
     "birthDate": "Datum narození",
+    "chooseTerm": "Vyberte termín, jehož seznam chcete vytisknout.",
+    "eventUnavailable": "Tisk není dostupný, protože chybí údaje o akci.",
+    "noTerms": "Tisk není dostupný, protože akce nemá žádné termíny.",
+    "offline": "Tisk není dostupný bez připojení k internetu.",
+    "preparing": "Připravujeme tisk…",
+    "termsLoading": "Termíny se ještě načítají. Po načtení spusťte tisk znovu.",
+    "termsUnavailable": "Tisk není dostupný, protože se nepodařilo načíst termíny.",
     "title": "Seznam účastníků termínu"
   },
   "queue": {
