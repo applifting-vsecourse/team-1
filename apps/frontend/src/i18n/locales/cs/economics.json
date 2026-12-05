@@ -146,20 +146,31 @@
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
+  "perParticipant": {
+    "confirmed": "Potvrzení:",
+    "cost": "Náklad na účastníka",
+    "difference": "Rozdíl",
+    "price": "Cena",
+    "title": "Na účastníka"
+  },
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
   "receipt": {
     "camera": "Vyfotit",
     "choose": "Vybrat soubor",
-    "gallery": "Vybrat z galerie",
-    "hint": "JPG nebo PNG · Maximální velikost: 5 MB",
-    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "hint": "JPG, PNG nebo PDF · Maximální velikost: 5 MB",
+    "invalidType": "Vyberte soubor ve formátu JPG, PNG nebo PDF.",
     "label": "Účtenka",
     "loadFailed": "Účtenku se nepodařilo načíst.",
+    "openPdf": "Otevřít PDF na nové kartě",
     "remove": "Odebrat",
     "replace": "Nahradit",
     "retry": "Zkusit znovu",
     "title": "Účtenka · {{name}}",
-    "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
+    "tooLarge": "Soubor je příliš velký. Maximální velikost: 5 MB."
+  },
+  "receiptActions": {
+    "download": "Stáhnout",
+    "open": "Otevřít na nové kartě"
   },
   "result": {
     "collected": "Vybráno",
@@ -168,6 +179,7 @@
     "emptyTitle": "Zatím žádné náklady",
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
+    "overpaymentsHelp": "Informace o přeplatcích",
     "showCosts": "Přejít na Náklady",
     "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"

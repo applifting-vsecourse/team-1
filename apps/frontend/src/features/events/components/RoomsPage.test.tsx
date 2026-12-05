@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -149,6 +149,12 @@ function renderRooms(
   const onSelectView = vi.fn()
   get.mockImplementation((path: string) => ({
     json: () => {
+      if (path.endsWith("/rooms/nightly-occupancy")) {
+        return Promise.resolve({
+          beds: 5,
+          nights: [{ startsOn: "2027-07-26", endsOn: "2027-07-27", occupied: 2 }],
+        })
+      }
       const requestsTerm = /terms\/([^/]+)\/individual-requests/.exec(path)?.[1]
       if (requestsTerm) {
         return options.failRequests
@@ -196,18 +202,22 @@ function renderRooms(
   const root = createRootRoute({
     component: function TestRoomsPage() {
       const [selectedTerm, selectTerm] = useState(termId)
+      const [selectedView, selectView] = useState(view)
       return (
         <QueryClientProvider client={client}>
           <RoomsPage
             eventId="e1"
             termId={selectedTerm}
-            view={view}
+            view={selectedView}
             terms={terms}
             onSelectTerm={(next) => {
               onSelectTerm(next)
               selectTerm(next)
             }}
-            onSelectView={onSelectView}
+            onSelectView={(next) => {
+              onSelectView(next)
+              selectView(next)
+            }}
           />
         </QueryClientProvider>
       )
@@ -295,18 +305,59 @@ describe("accommodation by term", () => {
   it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
-    const views = screen.getByRole("radiogroup", { name: "Accommodation view" })
+    const views = () => screen.getByRole("radiogroup", { name: "Accommodation view" })
     expect(
-      within(views)
+      within(views())
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
     ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
-    await user.click(within(views).getByRole("radio", { name: "Wishes" }))
+    await user.click(within(views()).getByRole("radio", { name: "Wishes" }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
-    await user.click(within(views).getByRole("radio", { name: "Individual requests" }))
+    await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
-    await user.click(within(views).getByRole("radio", { name: "By night" }))
+    await user.click(within(views()).getByRole("radio", { name: "By night" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
+  })
+
+  it("falls back from a finished term and keeps the term ending today selectable in Prague", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-07-24T22:00:00Z"))
+    try {
+      const { user } = renderRooms("t1", "nightly")
+      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t3/rooms/nightly-occupancy")
+      expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/nightly-occupancy")
+      const term = screen.getByRole("combobox", { name: "Term" })
+      expect(term).toHaveTextContent("Week 3")
+      await user.click(term)
+      expect(await screen.findByRole("option", { name: /Week 2/ })).toBeVisible()
+      expect(screen.queryByRole("option", { name: /Week 1/ })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("clears the printable report when Prague midnight ends the last term", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-08-01T21:59:59Z"))
+    try {
+      renderRooms("t3", "nightly")
+      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(document.querySelector("[data-print-area]")).toBeInTheDocument()
+      vi.setSystemTime(new Date("2027-08-01T22:00:00Z"))
+      act(() => {
+        window.dispatchEvent(new Event("beforeprint"))
+      })
+      expect(
+        await screen.findByRole("heading", { name: "No ongoing or upcoming term" }),
+      ).toBeVisible()
+      expect(screen.getByRole("radio", { name: "By night" })).toBeChecked()
+      expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+      expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("lists who asked for individual accommodation in the term with the full request and a link to the application (#514)", async () => {
@@ -365,6 +416,56 @@ describe("accommodation by term", () => {
     expect(screen.getByRole("combobox", { name: "Term" })).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
+
+  it.each(["term", "view", "standalone wishes"] as const)(
+    "drops the old response and prevents another proposal while switching %s",
+    async (destination) => {
+      const oldDraft = {
+        placements: [{ applicationTermId: "p1", roomId: "r1" }],
+        unplaced: [],
+        wishes: [],
+      }
+      const firstProposal = Promise.withResolvers<typeof oldDraft>()
+      post.mockImplementationOnce(() => ({ json: () => firstProposal.promise }))
+      const { user } = renderRooms("t1", "assignment", { withWish: true })
+      const launch = () => screen.getByRole("button", { name: "Propose distribution" })
+      await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+      await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+
+      const selectTerm = async (option: string) => {
+        await user.click(screen.getByRole("combobox", { name: "Term" }))
+        await user.click(screen.getByRole("option", { name: new RegExp(option) }))
+      }
+      if (destination === "term") {
+        await selectTerm("Week 2")
+        await screen.findByText("Shared rooms")
+      } else {
+        if (destination === "standalone wishes") {
+          await user.click(screen.getByRole("radio", { name: "Wishes" }))
+          expect(screen.queryByRole("button", { name: "Propose distribution" })).toBeNull()
+        }
+        await user.click(screen.getByRole("radio", { name: "Rooms" }))
+      }
+
+      await waitFor(() => expect(launch()).toBeDisabled())
+      await user.click(launch())
+      expect(post).toHaveBeenCalledTimes(1)
+      if (destination === "term") {
+        await selectTerm("Week 1")
+        await waitFor(() => expect(launch()).toBeDisabled())
+      }
+      await act(async () => {
+        firstProposal.resolve(oldDraft)
+        await firstProposal.promise
+      })
+      await waitFor(() => expect(launch()).toBeEnabled())
+      expect(screen.queryByRole("heading", { name: "Proposed distribution" })).toBeNull()
+
+      post.mockImplementationOnce(() => ({ json: () => Promise.resolve(oldDraft) }))
+      await user.click(launch())
+      expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+    },
+  )
 
   it("accepts wishes in a deep link with the chosen term", () => {
     expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({

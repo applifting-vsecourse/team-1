@@ -20,8 +20,10 @@ import {
 import { termDatesLine } from "@/lib/term-label"
 
 import { applicationProgramQueryOptions, type ProgramBlock } from "@/features/program/api/program"
+import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgramDayList"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { useCompactViewport } from "@/features/program/hooks/useCompactViewport"
 
 // The program of the terms the participant is confirmed in: days and blocks by time, with a switch
 // between terms when there are more. Waitlisted, cancelled and archived terms have none.
@@ -30,6 +32,7 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
   const query = useQuery(applicationProgramQueryOptions(applicationId))
   const [termId, setTermId] = useState<string | null>(null)
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
+  const isCompact = useCompactViewport()
 
   if (!query.data) {
     return query.isError ? (
@@ -90,7 +93,12 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
           </Select>
         </div>
       ) : null}
-      {term?.blocks.length ? (
+      {term?.blocks.length && isCompact ? (
+        <ParticipantProgramDayList
+          term={term}
+          onSelect={setViewing}
+        />
+      ) : term?.blocks.length ? (
         <ProgramCalendar
           key={term.termId}
           term={term}

@@ -9,21 +9,29 @@ const sections = (page: import("@playwright/test").Page) =>
 // US-101, D-083: the evaluation mode can be changed until the event receives its first application.
 // Opening the applications does not lock it.
 test.describe("Evaluation mode", () => {
-  test("organizer chooses manual evaluation in the checklist before applications open", async ({
+  test("organizer chooses manual evaluation in settings before applications open", async ({
     page,
   }) => {
     await createEventWithTerm(page, `E2E režim ${Date.now()}`)
     await addRoom(page)
     await sections(page).getByRole("link", { name: "Overview" }).click()
 
-    // Nothing is preselected and the step is not done until the organizer confirms a mode.
+    await expect(page.getByText("Done: 2 / 2")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Evaluation mode" })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Change", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Open page" })).toHaveCount(0)
+
+    await page.getByRole("link", { name: "event settings", exact: true }).click()
     await expect(page.getByRole("radio", { name: "Automatic" })).not.toBeChecked()
     await expect(page.getByRole("radio", { name: "Manual" })).not.toBeChecked()
-    await expect(page.getByRole("button", { name: "Confirm evaluation mode" })).toBeDisabled()
+    await expect(page.getByRole("button", { name: "Save mode" })).toBeDisabled()
+    await page.getByRole("radio", { name: "Manual" }).click()
+    await page.getByRole("button", { name: "Save mode" }).click()
+    await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
 
-    await chooseEvaluationMode(page, "Manual")
-    // All steps are done: the link is open, the overview doesn't name the mode, the settings do.
+    await sections(page).getByRole("link", { name: "Overview" }).click()
     await expect(page.getByRole("link", { name: "Open page" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "event settings", exact: true })).toHaveCount(0)
     await expect(page.getByText("Evaluation mode:")).toBeHidden()
     await sections(page).getByRole("link", { name: "Settings" }).click()
     await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()

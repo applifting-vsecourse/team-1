@@ -76,14 +76,14 @@ const ownParticipants = {
   ],
 }
 
-function renderList() {
+function renderList(data = listing) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
     if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
     if (url.endsWith("/t1/participants?forPrint=true")) {
       return Promise.resolve(Response.json(busParticipants))
     }
-    return Promise.resolve(Response.json(listing))
+    return Promise.resolve(Response.json(data))
   })
   const root = createRootRoute()
   const page = createRoute({
@@ -120,6 +120,13 @@ describe("TransportList", () => {
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
+  it("keeps export available alongside the empty term's add action", async () => {
+    renderList({ ...listing, terms: listing.terms.map((term) => ({ ...term, transports: [] })) })
+
+    expect(await screen.findByRole("button", { name: "Export" })).toBeEnabled()
+    expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
+  })
+
   it("opens the preview and allows keyboard access to the applications and full list", async () => {
     const fetchTransport = renderList()
     const user = userEvent.setup()
@@ -149,6 +156,10 @@ describe("TransportList", () => {
     link.addEventListener("click", activated)
     await user.keyboard("{Enter}")
     expect(activated).toHaveBeenCalledOnce()
+    expect(details).toHaveAttribute("aria-expanded", "true")
+    details.focus()
+    await user.keyboard(" ")
+    expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
   it("prints the people for just the scheduled transport with checkboxes and phone numbers", async () => {
@@ -186,9 +197,11 @@ describe("TransportList", () => {
     const actions = await screen.findByRole("button", {
       name: "Actions for transport Autobus z Prahy",
     })
+    const details = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
     actions.focus()
     await user.keyboard("{Enter}")
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    expect(details).toHaveAttribute("aria-expanded", "false")
 
     expect(await screen.findByText(/24 participants chose this transport/)).toBeInTheDocument()
     const confirm = screen.getByRole("button", { name: "Delete transport" })

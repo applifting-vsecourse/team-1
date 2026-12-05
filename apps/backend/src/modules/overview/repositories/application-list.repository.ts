@@ -19,6 +19,7 @@ export class ApplicationListRepository {
         gender: true,
         individualAccommodation: true,
         email: true,
+        phone: true,
         submittedAt: true,
         event: { select: { evaluationMode: true } },
         terms: {

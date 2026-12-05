@@ -1,11 +1,13 @@
-import { useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react"
+import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Seo } from "@/components/atoms/Seo"
+import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
@@ -25,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-capacity-increase"
@@ -94,6 +97,7 @@ export type AccommodationTerm = {
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
 // Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
+// Figma (Design system v2): #915 · Po nocích bez skončených termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-20836
 export function RoomsPage({
   eventId,
   termId,
@@ -109,7 +113,7 @@ export function RoomsPage({
   view?: RoomsView
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
-  onSelectView?: (view: RoomsView) => void
+  onSelectView?: (view: RoomsView, termId?: string) => void
   /** Page of the rooms (0-based); without `onPageChange` each list keeps its own. */
   page?: number
   onPageChange?: RoomPaging["onPageChange"]
@@ -118,7 +122,36 @@ export function RoomsPage({
   const client = useQueryClient()
   const roomMenuTrigger = useRef<HTMLButtonElement>(null)
   const hasMobileToolbar = useSyncExternalStore(subscribeToMobileToolbar, isMobileToolbar)
-  const selected = terms.find((item) => item.id === termId) ?? terms[0]
+  const [, setPragueDay] = useState(todayIsoInAppZone)
+  useEffect(() => {
+    if (view !== "nightly") return
+    const updateDay = () => setPragueDay(todayIsoInAppZone())
+    // Align with minute boundaries so a report left open expires at Prague midnight.
+    let timer: number
+    const tick = () => {
+      updateDay()
+      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000))
+    }
+    const beforePrint = () => flushSync(updateDay)
+    tick()
+    window.addEventListener("focus", updateDay)
+    window.addEventListener("beforeprint", beforePrint)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener("focus", updateDay)
+      window.removeEventListener("beforeprint", beforePrint)
+    }
+  }, [view])
+  const today = view === "nightly" ? todayIsoInAppZone() : ""
+  const selectableTerms = view === "nightly" ? terms.filter((item) => item.endsOn >= today) : terms
+  const selected = selectableTerms.find((item) => item.id === termId) ?? selectableTerms[0]
+  const selectView = (next: RoomsView) => {
+    if (view === "nightly" && selected && selected.id !== termId) {
+      onSelectView(next, selected.id)
+    } else {
+      onSelectView(next)
+    }
+  }
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
     enabled: selected !== undefined && view !== "nightly",
@@ -172,19 +205,7 @@ export function RoomsPage({
     // The list, the event and everything loaded for it (rooms, capacity, occupancy).
     await client.invalidateQueries({ queryKey: eventKeys.all() })
   }
-  if (!selected) {
-    return (
-      <div className="flex flex-col gap-6">
-        <Seo title={t("rooms.title")} />
-        <SectionHeader
-          isTitleHidden
-          title={t("rooms.title")}
-        />
-        <p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>
-      </div>
-    )
-  }
-  const termSelect = (
+  const termSelect = selected && (
     <Select
       value={selected.id}
       onValueChange={(next) => {
@@ -197,7 +218,7 @@ export function RoomsPage({
         className="print:hidden"
       />
       <SelectContent>
-        {terms.map((item) => (
+        {selectableTerms.map((item) => (
           <SelectItem
             key={item.id}
             value={item.id}
@@ -209,8 +230,8 @@ export function RoomsPage({
     </Select>
   )
   // The view switcher and its actions sit above the term selector.
-  const canPrint = view !== "requests"
-  const canEditRooms = view === "assignment" && proposal?.termId !== selected.id
+  const canPrint = selected !== undefined && view !== "requests"
+  const canEditRooms = view === "assignment" && proposal?.termId !== selected?.id
   const canCopyRooms = canEditRooms && terms.length > 1
   const isPrintDisabled =
     (view !== "nightly" && roomIds.length === 0) || (view === "wishes" && !assignments.data)
@@ -240,7 +261,7 @@ export function RoomsPage({
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
             const selectedView = roomsViews.find((item) => item === next)
-            if (selectedView) onSelectView(selectedView)
+            if (selectedView) selectView(selectedView)
           }}
         >
           {roomsViews.map((item) => (
@@ -345,13 +366,32 @@ export function RoomsPage({
           title={t("rooms.title")}
         />
         {renderViewBar()}
-        <NightlyOccupancyPanel
-          eventId={eventId}
-          termId={selected.id}
-          termLabel={termDatesLine(selected)}
-          hasNights={selected.startsOn < selected.endsOn}
-          onShowAssignment={() => onSelectView("assignment")}
+        {selected ? (
+          <NightlyOccupancyPanel
+            eventId={eventId}
+            termId={selected.id}
+            termLabel={termDatesLine(selected)}
+            hasNights={selected.startsOn < selected.endsOn}
+            onShowAssignment={() => selectView("assignment")}
+          />
+        ) : (
+          <EmptyState
+            className="px-6 pt-12 pb-6 lg:pt-29 print:hidden"
+            title={t("nightlyOccupancy.noCurrentTerms")}
+          />
+        )}
+      </div>
+    )
+  }
+  if (!selected) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Seo title={t("rooms.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("rooms.title")}
         />
+        <p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>
       </div>
     )
   }
@@ -503,14 +543,20 @@ export function RoomsPage({
       <RoomProposal
         key={term.termId}
         term={term}
+        view={view}
         draft={proposal?.termId === term.termId ? proposal.draft : null}
-        onDraftChange={(draft) => setProposal(draft ? { termId: term.termId, draft } : null)}
+        onDraftChange={(draft) =>
+          setProposal((current) =>
+            current === proposal ? (draft ? { termId: term.termId, draft } : null) : current,
+          )
+        }
       >
         {({ action, notices, draftView }) => (
           <>
             <RoomWishesOverview
               eventId={term.eventId}
               termId={term.termId}
+              hasProposalAction={Boolean(action)}
             >
               {(wishesAction) => (
                 <Card className="gap-3 p-4 print:hidden">

@@ -13,7 +13,7 @@ export function Metric({
   children,
 }: {
   icon: LucideIcon
-  label: string
+  label: ReactNode
   children: ReactNode
 }) {
   return (

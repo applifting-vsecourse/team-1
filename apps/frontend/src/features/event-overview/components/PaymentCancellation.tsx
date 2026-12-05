@@ -62,8 +62,7 @@ export function PaymentCancellation({
             {t(payment.amountCzk < 0 ? "payment.cancelRefundTitle" : "payment.cancelTitle")}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {application.firstName} {application.lastName} · {application.code} ·{" "}
-            {application.eventName}
+            {application.firstName} {application.lastName} · {application.code}
           </DialogDescription>
         </DialogHeader>
         <Alert variant="destructive">

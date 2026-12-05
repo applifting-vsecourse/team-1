@@ -52,12 +52,21 @@ export function photoProblem(data: Uint8Array): PhotoProblem | null {
   return null
 }
 
+const fallbackFileNames = {
+  "image/jpeg": "photo.jpg",
+  "image/png": "photo.png",
+  "application/pdf": "receipt.pdf",
+}
+
 /** A file name without a path, so it can be shown and sent back in a header safely. */
-export function cleanFileName(raw: string | undefined, contentType: PhotoContentType): string {
+export function cleanFileName(
+  raw: string | undefined,
+  contentType: keyof typeof fallbackFileNames,
+): string {
   const base = (raw ?? "")
     .split(/[\\/]/)
     .pop()
     ?.replace(/[^\p{L}\p{N}._ -]/gu, "")
     .trim()
-  return base ? base.slice(0, 100) : contentType === "image/png" ? "photo.png" : "photo.jpg"
+  return base ? base.slice(0, 100) : fallbackFileNames[contentType]
 }
