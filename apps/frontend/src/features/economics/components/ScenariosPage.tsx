@@ -11,6 +11,7 @@ import { currentLanguage } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
+import { BreakEvenChart } from "@/features/economics/components/BreakEvenChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import {
   NoCosts,
@@ -82,6 +83,11 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
         />
       </Card>
       <ScenarioSummary outcome={evaluateScenario(overview, scenario)} />
+      <BreakEvenChart
+        overview={overview}
+        scenario={scenario}
+        countMax={countMax}
+      />
     </>
   )
 }

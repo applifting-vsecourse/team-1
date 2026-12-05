@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { CostOverview } from "@/features/economics/api/costs"
 
-import { defaultScenario, evaluateScenario, priceSliderMax } from "./scenario"
+import { breakEvenChart, defaultScenario, evaluateScenario, priceSliderMax } from "./scenario"
 import { summerCamp } from "./scenario.fixture"
 
 describe("scenario", () => {
@@ -60,5 +60,41 @@ describe("scenario", () => {
   it("stretches the price slider only for a dearer event", () => {
     expect(priceSliderMax(5200)).toBe(10_000)
     expect(priceSliderMax(12_400)).toBe(25_000)
+  })
+
+  it("draws costs with their bends and an axis that holds both markers", () => {
+    const chart = breakEvenChart(summerCamp, { count: 76, price: 5200 }, 120)
+    expect(chart).toMatchObject({
+      breakEven: 84,
+      xMax: 120,
+      yMax: 624_000,
+      yTicks: [0, 300_000, 600_000],
+    })
+    // The food is already paid up to 95 000 Kč, so its cost grows only past 45.45 participants.
+    expect(chart.costs.map(([count]) => count)).toEqual([0, 95_000 / 2090, 120])
+    expect(chart.costs[0]).toEqual([0, 353_000])
+    expect(breakEvenChart(summerCamp, { count: 150, price: 5200 }, 120).xMax).toBe(150)
+    // A price barely over the unit costs pays far past the capacity.
+    const late = breakEvenChart(summerCamp, { count: 76, price: 2200 }, 120)
+    expect(late.xMax).toBe(late.breakEven)
+    expect(breakEvenChart(summerCamp, { count: 76, price: 0 }, 120).breakEven).toBeNull()
+  })
+
+  it("draws a closed item as a constant, without a bend", () => {
+    const closed: CostOverview = {
+      ...summerCamp,
+      categories: summerCamp.categories.map((category) => ({
+        ...category,
+        items: category.items.map((item) =>
+          item.id === "food" ? { ...item, closed: true, forecast: item.paid } : item,
+        ),
+      })),
+      total: { ...summerCamp.total, forecast: 353_960 },
+    }
+    // Only the 10 CZK ice cream still grows with the count.
+    expect(breakEvenChart(closed, { count: 76, price: 5200 }, 120).costs).toEqual([
+      [0, 353_000],
+      [120, 354_200],
+    ])
   })
 })

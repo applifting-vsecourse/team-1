@@ -5,7 +5,7 @@ import type { CostOverview } from "@/features/economics/api/costs"
 type Costs = Pick<CostOverview, "categories" | "total">
 
 // A closed item counts what was paid whatever the count (D-212), so it is not recalculated.
-const perParticipant = ({ categories }: Costs) =>
+export const perParticipant = ({ categories }: Costs) =>
   categories
     .flatMap((category) => category.items)
     .filter((item) => item.calculation === "PER_PARTICIPANT" && !item.closed)
