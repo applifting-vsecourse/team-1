@@ -26,12 +26,12 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   api: { get, put },
 }))
 vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }))
-// Only the „Before the event“ links of the detail matter here: they open the dialogs.
+// Only the „Logistics“ links of the detail matter here: they open the dialogs.
 vi.mock("@/features/participant/components/ApplicationDetail", async () => {
-  const { BeforeEvent } = await import("@/features/participant/components/ApplicationTermList")
+  const { LogisticsSection } = await import("@/features/participant/components/LogisticsSection")
   return {
     ApplicationDetail: () => (
-      <BeforeEvent
+      <LogisticsSection
         application={
           {
             id: "a1",

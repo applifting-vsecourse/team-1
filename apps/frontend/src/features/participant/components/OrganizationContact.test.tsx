@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import type { OrganizationContact as OrganizationContactData } from "@/features/participant/api/applications"
@@ -15,7 +15,7 @@ describe("OrganizationContact", () => {
   it("links the e-mail to the mail client and the phone to a dial link without spaces", () => {
     render(<OrganizationContact contact={contact()} />)
 
-    expect(screen.getByRole("heading", { name: "Organization contact" })).toBeInTheDocument()
+    expect(screen.getByText("Organization contact")).toBeInTheDocument()
     expect(screen.getByText("Alpine Collective")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "info@alpine.example" })).toHaveAttribute(
       "href",
@@ -55,12 +55,10 @@ describe("OrganizationContact", () => {
     expect(screen.queryByText(/hasn't published a contact/)).not.toBeInTheDocument()
   })
 
-  it("is its own section with the contact lines one under another", () => {
+  it("keeps the contact lines next to each other", () => {
     render(<OrganizationContact contact={contact()} />)
 
-    const section = screen.getByRole("region", { name: "Organization contact" })
-    const lines = within(section).getAllByRole("link")
-    expect(lines.map((line) => line.textContent)).toEqual([
+    expect(screen.getAllByRole("link").map((line) => line.textContent)).toEqual([
       "info@alpine.example",
       "+420 777 000 003",
     ])

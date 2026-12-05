@@ -1,40 +1,26 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
+import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
-import { DetailItem } from "@/components/molecules/DetailItem"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { formatDate } from "@/lib/date"
-import { formatCzk } from "@/lib/money"
-import { termDatesLine } from "@/lib/term-label"
 
 import { applicationEditQueryOptions } from "@/features/participant/api/applicationEdit"
 import { myApplicationQueryOptions } from "@/features/participant/api/applications"
 import { ApplicationEditHistory } from "@/features/participant/components/ApplicationEditHistory"
-import { ApplicationTasks } from "@/features/participant/components/ApplicationTasks"
-import {
-  ApplicationTermList,
-  ArchivedApplicationCard,
-  BeforeEvent,
-  isFullyArchived,
-} from "@/features/participant/components/ApplicationTermList"
-import { ChangeRequestNotice } from "@/features/participant/components/ChangeRequestNotice"
-import { OrganizationContact } from "@/features/participant/components/OrganizationContact"
-import {
-  ParticipantTermActions,
-  ParticipantTermChange,
-  type ChangeMode,
-} from "@/features/participant/components/ParticipantTermChange"
-import { RoomSection } from "@/features/participant/components/RoomSection"
-import { RoomWishesSection } from "@/features/participant/components/RoomWishes"
-import { TermStaySection } from "@/features/participant/components/TermStay"
+import { ApplicationTodoCard } from "@/features/participant/components/ApplicationTodoCard"
+import { ArchivedApplicationCard } from "@/features/participant/components/ArchivedApplicationCard"
+import { LogisticsSection } from "@/features/participant/components/LogisticsSection"
+import { OnSiteSection } from "@/features/participant/components/OnSiteSection"
+import { ParticipantDataSection } from "@/features/participant/components/ParticipantDataSection"
+import { PaymentsSection } from "@/features/participant/components/PaymentsSection"
+import { SimulatedPaymentsLog } from "@/features/participant/components/SimulatedPaymentsLog"
+import { TermsSection } from "@/features/participant/components/TermsSection"
+import { isFullyArchived } from "@/features/participant/lib/archived"
 
 type ApplicationDetailProps = {
   applicationId: string
@@ -43,19 +29,15 @@ type ApplicationDetailProps = {
 }
 
 /**
- * One application, every fact once: who and which event in the head, what is left to do (the debt
- * with the payment details, a transport to choose), the terms with their status and price, the
- * pages to arrange before the event and the organization's contact.
+ * One application on one page, in sections with anchors: what is left to do at the top, then
+ * Termíny, Platby, Logistika, Na místě and Údaje účastníka. A term is one row, so any number of
+ * terms stays a short page.
  */
-// Figma (Design system v2): #509 / Potvrzená s dluhem a náhradník · co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-14581 (360 px: node-id=24910-14762, paid: 24910-14895)
-// Figma (Design system v2): US-102 / Detail přihlášky (K vyhodnocení) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15751-1721 (360 px: node-id=15751-1784)
-// Figma (Design system v2): US-54 + US-121 / Detail přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15649-211 (360 px: node-id=15649-293)
+// Figma (Design system v2): #633 Moje přihláška (přihlašovatel) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-14684 (360 px: 28045-15271; bez dluhu: 28130-14148 / 28130-14662; rozbalené řádky: 28130-15493 / 28130-16023)
 export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDetailProps) {
   const { t } = useTranslation("participant")
   const { data, isPending, error, refetch } = useQuery(myApplicationQueryOptions(applicationId))
   const edit = useQuery({ ...applicationEditQueryOptions(applicationId), enabled: Boolean(data) })
-  const [changeMode, setChangeMode] = useState<ChangeMode | null>(null)
-  const [editRoomWishesTerm, setEditRoomWishesTerm] = useState<string | null>(null)
 
   const back = <BackLink to={ROUTES.participant.applications}>{t("detail.back")}</BackLink>
 
@@ -73,9 +55,16 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
     )
   }
 
-  // Every term archived: nothing is left to arrange, so no to-do, no „Před akcí“ and no edit button.
+  // Every term archived: nothing is left to arrange, so no to-do, no logistics and no edit button.
   const isArchived = isFullyArchived(data)
-  const { simulatedPayments } = data
+  const hasConfirmedTerm = data.terms.some((term) => term.status === "CONFIRMED")
+  const sections = [
+    { id: "terms", label: t("detail.sections.terms"), isShown: true },
+    { id: "payments", label: t("detail.sections.payments"), isShown: data.paymentDetails !== null },
+    { id: "logistics", label: t("detail.sections.logistics"), isShown: !isArchived },
+    { id: "on-site", label: t("detail.sections.onSite"), isShown: hasConfirmedTerm && !isArchived },
+    { id: "participant", label: t("detail.sections.participant"), isShown: true },
+  ]
 
   return (
     <div className="flex flex-col gap-8">
@@ -83,119 +72,25 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
         back={back}
         title={`${data.firstName} ${data.lastName}`}
         description={t("detail.subtitle", { event: data.eventName, code: data.code })}
-        actions={
-          isArchived ? null : (
-            <Button
-              asChild
-              variant="outline"
-            >
-              <Link
-                to={ROUTES.participant.editApplication}
-                params={{ applicationId }}
-              >
-                {t("edit.open")}
-              </Link>
-            </Button>
-          )
-        }
       />
-      <ApplicationTasks application={data} />
-      <section
-        aria-labelledby="application-terms"
-        className="flex flex-col gap-3"
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <h2
-            id="application-terms"
-            className="flex-1 text-xl font-semibold"
-          >
-            {t("detail.sections.terms")}
-          </h2>
-          <ParticipantTermActions
-            application={data}
-            onStart={setChangeMode}
-          />
-        </div>
-        <ApplicationTermList application={data} />
-        {isArchived ? <ArchivedApplicationCard /> : null}
-        <ChangeRequestNotice
-          applicationId={applicationId}
-          terms={data.terms}
+      <div className="flex flex-col gap-4">
+        {isArchived ? <ArchivedApplicationCard /> : <ApplicationTodoCard application={data} />}
+        <AnchorNav
+          title={t("detail.anchors")}
+          links={sections.filter(({ isShown }) => isShown)}
         />
-        <TermStaySection
-          applicationId={applicationId}
-          terms={data.terms}
-        />
-        <RoomSection terms={data.terms} />
-        <RoomWishesSection
-          applicationId={applicationId}
-          terms={data.terms.map((term) => ({
-            ...term,
-            canDecline: term.noRoomWishes !== true && term.room === undefined,
-          }))}
-          editingTermId={editRoomWishesTerm}
-          onStartEditing={setEditRoomWishesTerm}
-          onStopEditing={(termId) =>
-            setEditRoomWishesTerm((current) => (current === termId ? null : current))
-          }
-        />
-      </section>
-      {isArchived ? null : <BeforeEvent application={data} />}
-      {simulatedPayments.length > 0 ? (
-        <Card className="gap-2 p-4">
-          <h2 className="font-semibold">{t("payment.simulation.logTitle")}</h2>
-          <p className="text-sm text-muted-foreground">{t("payment.simulation.logDescription")}</p>
-          <ul>
-            {simulatedPayments.map((payment) => {
-              const term = data.terms.find(({ termId }) => termId === payment.termId)
-              return (
-                <li key={payment.createdAt + payment.termId}>
-                  {t("payment.simulation.logLine", {
-                    amount: formatCzk(payment.amountCzk),
-                    term: term ? termDatesLine(term) : "",
-                  })}
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-      ) : null}
+      </div>
+      <TermsSection application={data} />
+      <PaymentsSection application={data} />
+      <SimulatedPaymentsLog application={data} />
+      {isArchived ? null : <LogisticsSection application={data} />}
+      {hasConfirmedTerm && !isArchived ? <OnSiteSection application={data} /> : null}
       {boardEntry}
-      {(Boolean(edit.data?.phone) ||
-        data.applicantEmail !== undefined ||
-        (data.birthDate !== undefined && data.gender !== undefined)) && (
-        <section
-          aria-labelledby="application-participant"
-          className="flex flex-col gap-3"
-        >
-          <h2
-            id="application-participant"
-            className="text-xl font-semibold"
-          >
-            {t("detail.participantCard")}
-          </h2>
-          <Card className="gap-3 p-4">
-            {data.birthDate && data.gender && (
-              <DetailItem label={t("detail.birthGender")}>
-                {formatDate(data.birthDate)} ·{" "}
-                {t(data.gender === "MALE" ? "detail.male" : "detail.female")}
-              </DetailItem>
-            )}
-            {edit.data?.phone && <DetailItem label={t("edit.phone")}>{edit.data.phone}</DetailItem>}
-            {data.applicantEmail && (
-              <DetailItem label={t("detail.applicantContact")}>
-                <a
-                  className="break-all text-link underline"
-                  href={`mailto:${data.applicantEmail}`}
-                >
-                  {data.applicantEmail}
-                </a>
-              </DetailItem>
-            )}
-          </Card>
-        </section>
-      )}
-      <OrganizationContact contact={data.organizationContact} />
+      <ParticipantDataSection
+        application={data}
+        phone={edit.data?.phone ?? undefined}
+        isEditable={!isArchived}
+      />
       {edit.error ? (
         <ErrorState
           title={t("edit.historyLoadFailed")}
@@ -204,13 +99,6 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
         />
       ) : edit.data?.history.length ? (
         <ApplicationEditHistory saved={edit.data} />
-      ) : null}
-      {changeMode ? (
-        <ParticipantTermChange
-          application={data}
-          mode={changeMode}
-          onClose={() => setChangeMode(null)}
-        />
       ) : null}
     </div>
   )
