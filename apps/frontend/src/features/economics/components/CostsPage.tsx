@@ -156,18 +156,6 @@ export function CostsPage({
     }
   }
 
-  // Above the list; below `lg` it is in the „⋯“ menu.
-  const categoriesButton = (
-    <Button
-      data-cost-categories
-      variant="ghost"
-      className="ml-auto h-9 px-3 font-semibold max-lg:hidden"
-      onClick={manageCategories}
-    >
-      {t("categories.manage")}
-    </Button>
-  )
-
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
@@ -328,7 +316,15 @@ export function CostsPage({
                 {t("categoryFilter.clear")}
               </Button>
             ) : null}
-            {categoriesButton}
+            {/* Above the list; below `lg` it is in the „⋯“ menu. */}
+            <Button
+              data-cost-categories
+              variant="ghost"
+              className="ml-auto h-9 px-3 font-semibold max-lg:hidden"
+              onClick={manageCategories}
+            >
+              {t("categories.manage")}
+            </Button>
           </div>
           {selectedCategory ? null : (
             <p className="text-sm text-muted-foreground">
