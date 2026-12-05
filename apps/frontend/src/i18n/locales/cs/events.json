@@ -112,12 +112,7 @@
   "header": {
     "allEvents": "Všechny akce",
     "applicationsOpen": "Přihláška otevřená",
-    "manyTerms_few": "{{count}} termíny · {{months}}",
-    "manyTerms_many": "{{count}} termínů · {{months}}",
-    "manyTerms_one": "{{count}} termín · {{months}}",
-    "manyTerms_other": "{{count}} termínů · {{months}}",
-    "noTerms": "Zatím bez termínu",
-    "oneTerm": "{{dates}}"
+    "noTerms": "Zatím bez termínu"
   },
   "individualRequests": {
     "loadFailed": "Individuální požadavky se nepodařilo načíst",
@@ -572,12 +567,12 @@
     "deleteAttendance": "Potvrzená účast",
     "deleteBlocked": "Pokoj teď nelze smazat",
     "deleteConfirm": "Potvrdit smazání",
-    "deleteFemaleImpact": "Ženy: {{before}} → {{after}}",
+    "deleteFemaleImpact": "Kapacita žen: {{before}} → {{after}}",
     "deleteImpact": "Kapacita: {{before}} → {{after}}",
     "deleteIndividualEmpty": "Pokoj je prázdný, kapacita termínu se nezmění.",
     "deleteIndividualHint": "Lůžka se do kapacity počítala jen podle obsazení. Účastníci pokoje ({{count}}) zůstanou bez lůžka.",
-    "deleteIndividualImpact": "Ženy: {{femaleBefore}} → {{femaleAfter}} · Muži: {{maleBefore}} → {{maleAfter}}",
-    "deleteMaleImpact": "Muži: {{before}} → {{after}}",
+    "deleteIndividualImpact": "Kapacita žen: {{femaleBefore}} → {{femaleAfter}} · Kapacita mužů: {{maleBefore}} → {{maleAfter}}",
+    "deleteMaleImpact": "Kapacita mužů: {{before}} → {{after}}",
     "deletePeople_few": "{{count}} osoby",
     "deletePeople_many": "{{count}} osob",
     "deletePeople_one": "{{count}} osoba",
@@ -758,6 +753,7 @@
     "errorTitle": "Termíny se nepodařilo načíst",
     "form": {
       "addTitle": "Přidat termín",
+      "clearStayWarning": "Uložením změny se smažou příjezdy a odjezdy mimo nový rozsah termínu.",
       "close": "Zrušit",
       "dateFormat": "Zadejte datum ve tvaru D. M. RRRR.",
       "description": "Vyplňte období a cenu za osobu. Termíny se řadí podle data začátku.",

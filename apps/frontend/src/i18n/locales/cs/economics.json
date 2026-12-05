@@ -152,6 +152,7 @@
     "emptyTitle": "Zatím žádné náklady",
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
+    "overpaymentsHelp": "Informace o přeplatcích",
     "showCosts": "Přejít na Náklady",
     "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"

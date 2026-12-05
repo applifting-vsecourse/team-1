@@ -152,6 +152,7 @@
     "emptyTitle": "No costs yet",
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
+    "overpaymentsHelp": "About overpayments",
     "showCosts": "Go to Costs",
     "split": "Paid {{paid}} · plan {{remaining}}",
     "title": "Event result"

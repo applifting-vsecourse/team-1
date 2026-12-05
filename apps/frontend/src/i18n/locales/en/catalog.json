@@ -9,7 +9,7 @@
     "email": "E-mail",
     "organizedBy": "Organized by",
     "phone": "Phone",
-    "priceColumn": "Price / participant",
+    "priceColumn": "Price",
     "showFewerTerms": "Show fewer",
     "showMoreTerms_few": "Show {{count}} more terms",
     "showMoreTerms_many": "Show {{count}} more terms",
@@ -41,7 +41,6 @@
     "title": "Event catalog"
   },
   "price": {
-    "from": "from",
-    "perParticipant": "/ participant"
+    "from": "from"
   }
 }
