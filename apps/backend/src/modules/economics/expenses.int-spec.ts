@@ -178,6 +178,32 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("GET", photo, olga)).status).toBe(403)
   })
 
+  it("downloads the private receipt with its original filename", async () => {
+    const created = await attach("POST", unassigned(), Uint8Array.from(png), "účtenka.png")
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const route = `${unassigned()}/${id}/receipt`
+    const download = `${route}?download=1`
+
+    const inline = await send("GET", route, olga)
+    expect(inline.status).toBe(200)
+    expect(inline.headers.get("content-disposition")).toBeNull()
+
+    const attachment = await send("GET", download, olga)
+    expect(attachment.status).toBe(200)
+    expect(attachment.headers.get("content-disposition")).toMatch(
+      /^attachment;.*filename\*=UTF-8''%C3%BA%C4%8Dtenka\.png$/,
+    )
+    expect(attachment.headers.get("content-type")).toContain("image/png")
+    expect(attachment.headers.get("cache-control")).toBe("private, no-store")
+    expect(Buffer.from(await attachment.arrayBuffer())).toEqual(png)
+    expect((await send("GET", download)).status).toBe(401)
+    expect((await send("GET", download, ondrej)).status).toBe(403)
+    expect(
+      (await send("GET", `${unassigned(foreignEventId)}/${id}/receipt?download=1`, ondrej)).status,
+    ).toBe(403)
+  })
+
   it("rejects oversized and wrongly typed receipt bytes without saving the expense", async () => {
     const atLimit = new Uint8Array(5 * 1024 * 1024)
     atLimit.set(png)

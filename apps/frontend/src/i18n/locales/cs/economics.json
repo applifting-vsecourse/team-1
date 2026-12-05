@@ -127,6 +127,10 @@
     "title": "Účtenka · {{name}}",
     "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
   },
+  "receiptActions": {
+    "download": "Stáhnout",
+    "open": "Otevřít na nové kartě"
+  },
   "result": {
     "collected": "Vybráno",
     "costs": "Náklady akce",

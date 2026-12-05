@@ -704,11 +704,12 @@ describe("CostsPage · closing an item (D-212)", () => {
   ])("previews the receipt of a closed item on $layout", async ({ viewport }) => {
     window.innerWidth = viewport
     const receiptUrl = "blob:receipt"
+    const revokeObjectURL = vi.fn()
     vi.stubGlobal(
       "URL",
       class extends URL {
         static createObjectURL = vi.fn(() => receiptUrl)
-        static revokeObjectURL = vi.fn()
+        static revokeObjectURL = revokeObjectURL
       },
     )
     renderPage(closedList("receipt.png"))
@@ -729,7 +730,18 @@ describe("CostsPage · closing an item (D-212)", () => {
       "src",
       receiptUrl,
     )
+    const open = dialog.getByRole("link", { name: "Open in a new tab" })
+    expect(open).toHaveAttribute("target", "_blank")
+    expect(open).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
+    )
+    expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute(
+      "href",
+      `${open.getAttribute("href")}?download=1`,
+    )
     await user.keyboard("{Escape}")
+    expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
   })
 
   it("lets the phone's card toggle describe the closed state and the saving", async () => {
