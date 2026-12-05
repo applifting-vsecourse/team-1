@@ -126,7 +126,7 @@ describe("CatalogPage", () => {
       "href",
       expect.stringContaining("organization=o1"),
     )
-    // #751: the count sits right after the organization name.
+    // The count sits right after the organization name.
     expect(
       screen.getByRole("heading", { level: 2, name: "Alpine Collective" }).nextElementSibling,
     ).toHaveTextContent("2 events")

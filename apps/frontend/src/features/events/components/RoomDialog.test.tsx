@@ -93,7 +93,6 @@ describe("room form", () => {
     })
   })
 
-  // US-145
   it("saves an individual room without a gender and hides the gender while it is on", async () => {
     post.mockResolvedValue(undefined)
     const { user, onClose } = renderDialog()
