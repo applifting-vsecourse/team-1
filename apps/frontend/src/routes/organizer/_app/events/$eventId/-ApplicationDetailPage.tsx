@@ -1,22 +1,29 @@
 import { useQuery } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 
+import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
-import { ApplicationHistory } from "@/features/event-overview/components/ApplicationHistory"
+import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
+import { ApplicationParticipant } from "@/features/event-overview/components/ApplicationParticipant"
 import { ApplicationSubstituteRecords } from "@/features/event-overview/components/ApplicationSubstituteRecords"
-import { OnBehalfLinks } from "@/features/event-overview/components/OnBehalfLinks"
+import { ApplicationSummary } from "@/features/event-overview/components/ApplicationSummary"
+import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
-import { OrganizerMealCard } from "@/features/meals/components/OrganizerMealDetails"
+
+import { ApplicationLogistics } from "./-ApplicationLogistics"
 
 /**
- * The application as the organizer sees it. Its own route renders it; so does a route that opens
- * a dialog above it, so the application stays visible behind the dialog.
+ * The application as the organizer sees it: one page in four sections (terms, payments,
+ * logistics, participant) with links to each. Its own route renders it; so does a route that
+ * opens a dialog above it, so the application stays visible behind the dialog.
  */
+// Figma (Design system v2): Detail přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 export function ApplicationDetailPage({
   eventId,
   applicationId,
@@ -24,6 +31,7 @@ export function ApplicationDetailPage({
   eventId: string
   applicationId: string
 }) {
+  const { t } = useTranslation("eventOverview")
   const payment = useQuery(paymentQueryOptions(applicationId))
   const meals = useQuery(organizerMealsQueryOptions(eventId, applicationId))
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
@@ -34,31 +42,54 @@ export function ApplicationDetailPage({
   ) {
     return <LoadingState />
   }
+  const application = payment.data
   return (
     <div className="flex flex-col gap-6">
-      <PaymentDetail
-        applicationId={applicationId}
-        query={payment}
-        termStatuses={termStatuses.data}
-      />
-      <OrganizerMealCard
-        eventId={eventId}
-        query={meals}
-      />
-      <OnBehalfLinks
-        eventId={eventId}
-        applicationId={applicationId}
+      <ApplicationHeader query={payment} />
+      {application && termStatuses.data ? (
+        <ApplicationSummary
+          terms={termStatuses.data}
+          application={application}
+        />
+      ) : null}
+      {application ? (
+        <AutoConfirmedNotice
+          applicationId={applicationId}
+          firstName={application.firstName}
+          gender={application.gender}
+          terms={termStatuses.data}
+        />
+      ) : null}
+      <AnchorNav
+        title={t("detail.anchors")}
+        links={[
+          { id: "terms", label: t("detail.sections.terms") },
+          { id: "payments", label: t("detail.sections.payments") },
+          { id: "logistics", label: t("detail.sections.logistics") },
+          { id: "participant", label: t("detail.sections.participant") },
+        ]}
       />
       <TermStatuses
         applicationId={applicationId}
         query={termStatuses}
-        application={payment.data}
+        application={application}
       />
+      <PaymentDetail query={payment} />
+      <ApplicationLogistics
+        eventId={eventId}
+        applicationId={applicationId}
+        meals={meals}
+      />
+      {application ? (
+        <ApplicationParticipant
+          application={application}
+          history={history}
+        />
+      ) : null}
       <ApplicationSubstituteRecords
         applicationId={applicationId}
         terms={termStatuses.data}
       />
-      <ApplicationHistory query={history} />
     </div>
   )
 }

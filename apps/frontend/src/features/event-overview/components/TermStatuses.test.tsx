@@ -117,7 +117,7 @@ describe("TermStatuses", () => {
     })
     setup()
 
-    const card = await screen.findByRole("region", { name: "Status by term" })
+    const card = await screen.findByRole("region", { name: "Terms" })
     expect(within(card).getByText("Waitlisted")).toBeVisible()
     expect(within(card).queryByText(/Added by organiser/)).not.toBeInTheDocument()
   })
