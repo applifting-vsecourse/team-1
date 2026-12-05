@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { MealsService } from "@/modules/meals/services/meals.service"
 import { StayService } from "@/modules/participants/services/stay.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -32,6 +33,7 @@ describe("TermsService", () => {
   const tx = {} as Transaction
   let repository: MockProxy<TermsRepository>
   let access: MockProxy<OrganizationAccessService>
+  let meals: MockProxy<MealsService>
   let termStatus: MockProxy<TermStatusService>
   let stays: MockProxy<StayService>
   let service: TermsService
@@ -44,8 +46,9 @@ describe("TermsService", () => {
     const unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
     repository.findLastNumber.mockResolvedValue(0)
+    meals = mock<MealsService>()
     stays = mock<StayService>()
-    service = new TermsService(repository, access, termStatus, unitOfWork, stays)
+    service = new TermsService(repository, access, termStatus, unitOfWork, meals, stays)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -149,7 +152,20 @@ describe("TermsService", () => {
       id: organizer.id,
       name: organizer.name,
     })
-    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "t1", saved)
+    expect(repository.update).toHaveBeenLastCalledWith(tx, "org-a", "e1", "t1", saved)
+  })
+
+  it("checks meal bounds and clears stays in the same transaction when shortened to one day", async () => {
+    repository.findForUpdate.mockResolvedValue(term({}))
+    const dates = { ...input, endsOn: input.startsOn }
+    await service.update(organizer, "e1", "t1", dates)
+    const saved = { ...dates, name: "Turnus" }
+    expect(meals.assertCanUseSingleDay).toHaveBeenCalledWith(tx, "org-a", "e1", "t1")
+    expect(stays.clearOutsideTerm).toHaveBeenCalledWith(tx, "org-a", "t1", saved, {
+      id: organizer.id,
+      name: organizer.name,
+    })
+    expect(repository.update).toHaveBeenCalledWith(tx, "org-a", "e1", "t1", saved)
   })
 
   it("cancels the term with its applications and trims the reason", async () => {

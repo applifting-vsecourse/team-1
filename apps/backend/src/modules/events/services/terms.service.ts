@@ -15,6 +15,7 @@ import {
   TermSelectionError,
 } from "@/modules/events/domain/term-batch"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { MealsService } from "@/modules/meals/services/meals.service"
 import { StayService } from "@/modules/participants/services/stay.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -28,6 +29,7 @@ export class TermsService {
     private readonly organizationAccess: OrganizationAccessService,
     private readonly termStatus: TermStatusService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly meals: MealsService,
     private readonly stays: StayService,
   ) {}
 
@@ -124,10 +126,13 @@ export class TermsService {
       if (current.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
 
       const term = this.validated(input)
+      if (term.startsOn === term.endsOn) {
+        await this.meals.assertCanUseSingleDay(tx, organizationId, eventId, termId)
+      }
       if (term.startsOn !== current.startsOn || term.endsOn !== current.endsOn) {
         await this.stays.clearOutsideTerm(tx, organizationId, termId, term, editorOf(user))
       }
-      return this.repository.update(tx, organizationId, termId, term)
+      return this.repository.update(tx, organizationId, eventId, termId, term)
     })
   }
 
