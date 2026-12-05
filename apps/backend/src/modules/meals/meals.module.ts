@@ -11,5 +11,6 @@ import { MealsService } from "./services/meals.service"
   imports: [PrismaModule, AuthModule, OrganizationAccessModule],
   controllers: [OrganizerMealsController, ParticipantMealsController],
   providers: [MealsRepository, MealsService],
+  exports: [MealsService],
 })
 export class MealsModule {}
