@@ -12,7 +12,6 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { Pagination } from "@/components/molecules/Pagination"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -44,12 +43,14 @@ import {
 } from "@/components/ui/table"
 import { usePagination } from "@/hooks/usePagination"
 import { formatDate } from "@/lib/date"
-import { termDates, termLine, termName, termTitle } from "@/lib/term-label"
+import { termDates, termName, termTitle } from "@/lib/term-label"
 
 import {
   paymentOverviewQueryOptions,
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
+import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
+import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
 
 type StatusFilter = "ALL" | "DEBT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE"
@@ -81,7 +82,7 @@ export function PaymentsOverviewPage({
   eventId: string
   terms: { id: string; name: string | null; startsOn: string; endsOn: string }[]
 }) {
-  const { t } = useTranslation(["eventOverview", "common"])
+  const { t } = useTranslation("eventOverview")
   const { data, isPending, error, refetch } = useQuery(paymentOverviewQueryOptions(eventId))
   const [status, setStatus] = useState<StatusFilter>("ALL")
   const [reminder, setReminder] = useState<ReminderFilter>("ALL")
@@ -97,40 +98,7 @@ export function PaymentsOverviewPage({
       (termId === "ALL" || entry.termId === termId) &&
       searchFilter.matches(entry),
   )
-  const spreadsheet = useSpreadsheetExport(t("paymentsOverview.title"), () => [
-    {
-      sheet: t("paymentsOverview.title"),
-      headers: [
-        t("paymentsOverview.participant"),
-        t("spreadsheetExport.applicationNumber", { ns: "common" }),
-        t("termPayment.variableSymbol", { ns: "common" }),
-        t("paymentsOverview.term"),
-        t("paymentsOverview.statusFilter"),
-        t("paymentsOverview.debt"),
-        t("paymentsOverview.dueOn"),
-        t("spreadsheetExport.reminders", { ns: "common" }),
-        t("spreadsheetExport.lastReminder", { ns: "common" }),
-        t("spreadsheetExport.email", { ns: "common" }),
-        t("spreadsheetExport.phone", { ns: "common" }),
-      ],
-      rows: entries.map((entry) => {
-        const statusText = t(`paymentsOverview.statuses.${displayedStatus(entry)}`)
-        return [
-          `${entry.firstName} ${entry.lastName}`,
-          entry.applicationNumber,
-          entry.variableSymbol,
-          termLine({ ...entry, name: entry.termName }),
-          entry.overdue ? `${statusText} · ${t("paymentsOverview.statuses.OVERDUE")}` : statusText,
-          entry.payableCzk,
-          formatDate(entry.paymentDueAt),
-          entry.reminderCount,
-          entry.lastReminderAt ? formatDate(entry.lastReminderAt) : null,
-          entry.email,
-          entry.phone,
-        ]
-      }),
-    },
-  ])
+  const spreadsheet = usePaymentsSpreadsheetExport(entries)
 
   if (isPending) return <LoadingState />
   if (error) {
@@ -602,15 +570,9 @@ const STATUS_BADGE = {
   UNPAID: "critical",
 } as const
 
-function displayedStatus(entry: PaymentOverviewEntry) {
-  return entry.paymentStatus === "OVERPAID" || entry.paymentStatus === "NOTHING_DUE"
-    ? "PAID"
-    : entry.paymentStatus
-}
-
 function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
   const { t } = useTranslation("eventOverview")
-  const status = displayedStatus(entry)
+  const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (

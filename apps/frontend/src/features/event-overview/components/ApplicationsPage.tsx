@@ -12,7 +12,6 @@ import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
-import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import {
   Accordion,
   AccordionContent,
@@ -62,6 +61,11 @@ import {
 } from "@/features/event-overview/components/SubstitutesPanel"
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
+import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
+import {
+  APPLICATION_PAYMENT_LABEL,
+  APPLICATION_STATUS_LABEL,
+} from "@/features/event-overview/lib/application-status-labels"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
@@ -96,7 +100,7 @@ export function ApplicationsPage({
   const { page: urlPage, ...filters } = search
   const isMobile = useSyncExternalStore(subscribeToLayout, isMobileLayout)
   useConnectionFeedback()
-  const { t } = useTranslation(["eventOverview", "common"])
+  const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   useEffect(() => {
@@ -175,45 +179,9 @@ export function ApplicationsPage({
   })
   // The general list arrives newest first, with the application number breaking ties.
   const orderedRows = automaticTerm ? query.data?.toReversed() : query.data
-  const spreadsheet = useSpreadsheetExport(
-    t("applications.title"),
-    () => [
-      {
-        sheet: t("applications.title"),
-        headers: [
-          t("spreadsheetExport.name", { ns: "common" }),
-          t("spreadsheetExport.birthDate", { ns: "common" }),
-          t("applications.term"),
-          t("spreadsheetExport.applicationStatus", { ns: "common" }),
-          t("spreadsheetExport.paymentStatus", { ns: "common" }),
-          t("spreadsheetExport.amountDue", { ns: "common" }),
-          t("applications.owed"),
-          t("applications.submitted"),
-          t("termPayment.variableSymbol", { ns: "common" }),
-          t("spreadsheetExport.email", { ns: "common" }),
-          t("spreadsheetExport.phone", { ns: "common" }),
-        ],
-        rows: (orderedRows ?? []).map((row) => [
-          `${row.firstName} ${row.lastName}`,
-          formatDate(row.birthDate),
-          { value: row.terms.map(termLine).join("\n"), wrap: true },
-          {
-            value: row.terms
-              .map((term) => t(`applications.${STATUS_LABEL[term.status]}`))
-              .join("\n"),
-            wrap: true,
-          },
-          t(`applications.${PAYMENT_LABEL[row.paymentStatus]}`),
-          row.amountDueCzk,
-          row.amountOwedCzk,
-          formatDateTime(row.submittedAt),
-          row.variableSymbol,
-          row.email,
-          row.phone,
-        ]),
-      },
-    ],
-    !orderedRows || query.isPlaceholderData || query.isError,
+  const spreadsheet = useApplicationsSpreadsheetExport(
+    orderedRows,
+    query.isPlaceholderData || query.isError,
   )
   const visibleRows =
     orderedRows?.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) ?? []
@@ -861,14 +829,6 @@ const STATUS_BADGE = {
   CANCELLED: { variant: "inactive", className: undefined },
 } as const
 
-const STATUS_LABEL = {
-  TO_EVALUATE: "toEvaluate",
-  CONFIRMED: "confirmed",
-  WAITLISTED: "waitlisted",
-  CANCELLED: "cancelled",
-  ARCHIVED: "archived",
-} as const
-
 /** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
 const VISIBLE_TERMS = 3
 
@@ -893,7 +853,9 @@ function Terms({
   const isCollapsible = sorted.length > VISIBLE_TERMS
   const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_TERMS) : sorted
   const hidden = sorted.slice(VISIBLE_TERMS)
-  const summary = (Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
+  const summary = (
+    Object.keys(APPLICATION_STATUS_LABEL) as (keyof typeof APPLICATION_STATUS_LABEL)[]
+  )
     .map((status) => ({ status, count: hidden.filter((term) => term.status === status).length }))
     .filter((entry) => entry.count > 0)
     .map((entry) => t(`applications.termCount.${entry.status}`, { count: entry.count }))
@@ -916,7 +878,7 @@ function Terms({
             >
               {term.status === "WAITLISTED" && term.waitlistPosition !== null
                 ? t("applications.waitlistedPosition", { position: term.waitlistPosition })
-                : t(`applications.${STATUS_LABEL[term.status]}`)}
+                : t(`applications.${APPLICATION_STATUS_LABEL[term.status]}`)}
             </Badge>
           </div>
         ))}
@@ -945,13 +907,6 @@ function Terms({
     </div>
   )
 }
-const PAYMENT_LABEL = {
-  NOTHING_DUE: "nothingDue",
-  UNPAID: "unpaid",
-  PARTIALLY_PAID: "partial",
-  PAID: "paid",
-  OVERPAID: "overpaid",
-} as const
 
 function PaymentStatus({ application }: { application: ListedApplication }) {
   const { t } = useTranslation("eventOverview")
@@ -970,7 +925,7 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
                 : "secondary"
       }
     >
-      {t(`applications.${PAYMENT_LABEL[application.paymentStatus]}`)}
+      {t(`applications.${APPLICATION_PAYMENT_LABEL[application.paymentStatus]}`)}
     </Badge>
   )
 }
