@@ -5,6 +5,10 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useEarlierSave } from "@/hooks/useEarlierSave"
+import { useLeftForm } from "@/hooks/useLeftForm"
+import { i18n } from "@/i18n"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { eventKeys, participantKeys } from "@/lib/queryKeys"
 
@@ -23,9 +27,11 @@ export function ParticipantMeals({
 }) {
   const { t } = useTranslation("meals")
   const { data, isPending, error, refetch } = useQuery(ownMealsQueryOptions(applicationId))
+  const isEarlierSaveRunning = useEarlierSave(ownMealsQueryOptions(applicationId).queryKey)
 
-  if (isPending) return <LoadingState />
-  if (error) {
+  if (isPending || isEarlierSaveRunning) return <LoadingState />
+  // A failed background refetch keeps the form: its draft and a running save belong to it.
+  if (!data) {
     return (
       <ErrorState
         title={t("own.pageTitle")}
@@ -55,6 +61,7 @@ function MealsForm({
   const { t } = useTranslation("meals")
   const client = useQueryClient()
   const draft = useMealDraft(meals)
+  const { formRef, hasLeft } = useLeftForm()
   const mutation = useMutation({
     mutationKey: ownMealsQueryOptions(applicationId).queryKey,
     mutationFn: () => saveOwnMeals(applicationId, draft.values),
@@ -63,13 +70,20 @@ function MealsForm({
       // The overview of the application shows the meals step as done.
       void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
       void client.invalidateQueries({ queryKey: eventKeys.all() })
-      notify.success(t("own.saved"))
-      await onClose()
+      notify.success(i18n.t("meals:own.saved"))
+      // Browser Back during the save: don't pull the applicant off the screen they went to.
+      if (!hasLeft()) await onClose()
+    },
+    onError: (error) => {
+      // The alert of a form that was left cannot show the error.
+      // `t` keeps the language of the last render, and a left form renders no more.
+      if (hasLeft()) notify.error(i18n.t("meals:own.saveFailed"), translatedErrorMessage(error))
     },
   })
 
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
