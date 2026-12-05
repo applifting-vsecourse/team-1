@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { cn } from "@/lib/utils"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -133,19 +134,15 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <div className="absolute top-[18px] right-6">
-            <DialogClose asChild>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={t("close")}
-                disabled={closeButtonDisabled}
-                className="align-top hover:bg-action-subtle focus-visible:outline-solid disabled:opacity-50"
-              >
-                <XIcon aria-hidden />
-              </Button>
+          <LabelTooltip label={t("close")}>
+            <DialogClose
+              disabled={closeButtonDisabled}
+              aria-label={t("close")}
+              className="absolute top-[18px] right-6 inline-flex size-11 items-center justify-center rounded-control transition-colors outline-none hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5"
+            >
+              <XIcon aria-hidden />
             </DialogClose>
-          </div>
+          </LabelTooltip>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
