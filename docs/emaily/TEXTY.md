@@ -10,6 +10,7 @@ Textace schválené Adamem 3. 11. 2026, navazující na [business katalog](KATAL
 - Výchozí CTA přihlášek: „Zobrazit přihlášku / View application“, cíl `{applicationUrl}`. U souhrnu více přihlášek je toto CTA u každé přihlášky. Souhrnný přístup do účtu: „Přihlásit se do Togeny / Sign in to Togena“, cíl `{accessUrl}`. Pokud odesláním přihlášky vzniká účet, zpráva obsahuje magic link; obecné ověření adresy se nepožaduje.
 - Patička přihlášek: „{organizationName} · prostřednictvím Togeny / {organizationName} · via Togena“ a „Dotazy k přihlášce, účasti nebo platbě: organizator@togena.com / Questions about your application, attendance or payment: organizator@togena.com“. Patička zpráv k účtu a přístupu: „Togena“ a „Pomoc s přihlášením nebo uživatelským účtem: support@togena.com / Help with signing in or your account: support@togena.com“. Jde o schválené fiktivní adresy pro drafty a náhledy, nikoli ověřené provozní kontakty. V provozu odpověď na zprávu směřuje stejnému příjemci jako uvedený kontakt.
 - Platební blok pouze u povolených typů: „Zbývá zaplatit / Left to pay“, „Bankovní účet / Bank account“, „Variabilní symbol / Variable symbol“. Konkrétní platební údaje přebírá komunikace z platební domény; jejich výpočet a konstrukce nejsou předmětem tohoto návrhu. Podle rozhodnutí PM patří platební údaje také do upozornění na opravu dříve potvrzeného zaplacení.
+- Variabilní symboly: v textech se vždy píše celé „variabilní symbol“, nikdy zkratka. Je-li v platebním bloku jen jeden symbol, popisek je „Variabilní symbol / Variable symbol“. Jinak „Variabilní symbol celé přihlášky / Whole application variable symbol“ a u termínu „Variabilní symbol termínu · {termLabel} / Term variable symbol · {termLabel}“ s hodnotou „{částka} · {variabilní symbol}“. Které symboly zpráva obsahuje, určuje katalog.
 - Náhradní text odkazu: „Pokud tlačítko nefunguje, zkopírujte tento odkaz do prohlížeče: / If the button does not work, copy this link into your browser:“ a stejný cíl jako CTA.
 - Doby platnosti, lhůty a data se nesmí vymýšlet v copy. Přihlašovací odkaz platí 7 dní a je jednorázový ([D-008](../rozhodnuti/README.md#d-008)); potvrzení změny e-mailu platí 1 hodinu ([konfigurace](../../apps/backend/src/shared/auth/providers/better-auth.provider.ts)). Odkaz pro obnovu hesla platí 1 hodinu podle výchozího nastavení používané verze [Better Auth 1.7.1](https://github.com/better-auth/better-auth/blob/v1.7.1/packages/better-auth/src/api/routes/password.ts), které konfigurace Togeny nepřepisuje. Splatnost plateb zatím není předmětem této revize.
 - Údaje ve složených závorkách označují informace, které se v konkrétní zprávě mění. Neurčují strukturu dat v aplikaci. Ukázky používají smyšlené osoby a adresy.
@@ -31,7 +32,7 @@ Počet v úvodu a nadpisu přizpůsobit jedné/více přihláškám. Jedna zprá
 | Potvrzená     | Účast je potvrzená. Platební údaje najdete níže.                                                                 | The place is confirmed. Payment details are shown below.                                            |
 | Náhradník     | Přihláška je zařazena mezi náhradníky. Pokud bude účast potvrzena, informujeme vás e-mailem. Zatím nic neplaťte. | The application is waitlisted. We will e-mail you if the place is confirmed. Please do not pay yet. |
 
-„Zatím nic neplaťte“ se vztahuje jen ke konkrétnímu nepotvrzenému termínu; ve smíšeném souhrnu nesmí být globální zákaz platby. Platební blok je jen u potvrzených termínů, CTA podle společných částí. Text pro více přihlášek, pouze pokud souhrn obsahuje částku k úhradě: „Plaťte pouze za potvrzené termíny. Každou přihlášku zaplaťte samostatně podle uvedené částky a variabilního symbolu. / Please pay only for confirmed terms. Pay for each application separately using the amount and variable symbol shown.“
+„Zatím nic neplaťte“ se vztahuje jen ke konkrétnímu nepotvrzenému termínu; ve smíšeném souhrnu nesmí být globální zákaz platby. Platební blok je jen u potvrzených termínů, CTA podle společných částí. Text pro více přihlášek, pouze pokud souhrn obsahuje částku k úhradě: „Plaťte jen za potvrzené termíny. U každé přihlášky zvolte jeden způsob: celou částku s variabilním symbolem celé přihlášky, nebo částku a variabilní symbol konkrétního termínu. / Pay only for confirmed terms. For each application, choose one option: pay in full using the whole application variable symbol, or pay a single term using its amount and variable symbol.“
 
 Anglické štítky stavů termínu v souhrnu: „Awaiting review“ (K vyhodnocení), „Confirmed“ (Potvrzená), „Waitlisted“ (Náhradník); české: „Čeká na vyhodnocení“, „Potvrzeno“, „Náhradník“. Schválil Adam 5. 11. 2026, štítek potvrzeného termínu změnil 25. 11. 2026 (D-195).
 
@@ -92,6 +93,13 @@ Identifikační blok, CTA přihlášky. Bez platebních údajů. Hromadná expir
 
 Identifikační blok, nedoplatek a platební údaje podle platebních pravidel a CTA přihlášky. Automaticky odeslat pouze na požadavek organizátora, jednou po uplynutí lhůty a bez automatického opakování. Výzva je určena pouze přihlášce, u které dluh trvá. Text nezavádí novou lhůtu, sankci ani automatické zrušení.
 
+Více termínů: nadpis a ostatní pole se nemění, tělo zní:
+
+- CS: „U přihlášky v níže uvedených termínech uplynula lhůta pro zaplacení a evidujeme nedoplatek. Zaplaťte prosím zbývající částku podle údajů níže.“
+- EN: “The payment deadline for the application in the terms shown below has passed and an amount remains outstanding. Please pay the outstanding amount using the details below.”
+
+Uvádějí se jen termíny po lhůtě. Variabilní symbol celé přihlášky jen tehdy, když přihláška nemá jiný dluh.
+
 ## PAYMENT_SETTLED
 
 | Pole      | CS                                                                                                           | EN                                                                                                                                       |
@@ -115,6 +123,13 @@ Schválené znění k nově schválenému druhu komunikace.
 | Tělo      | Po opravě evidence platby organizátorem zbývá u přihlášky v uvedeném termínu doplatit částku uvedenou níže. Předchozí potvrzení o úplném zaplacení již neplatí. Zaplaťte prosím nedoplatek podle uvedených platebních údajů. | Following the organiser’s correction of the payment record, the amount shown below remains outstanding for the application in this term. The previous confirmation of full payment is no longer valid. Please pay the outstanding amount using the payment details provided. |
 
 Identifikační blok pouze dotčených termínů, aktuální nedoplatek, platební údaje a CTA přihlášky. Automatické upozornění na opravu není výzvou po splatnosti a nepodmiňuje se požadavkem organizátora na automatické výzvy. Neuvádět, že příjemce zmeškal lhůtu, pokud to nevyplývá z jiné business události.
+
+Více termínů: tělo zní:
+
+- CS: „Po opravě evidence platby organizátorem zbývá u přihlášky v níže uvedených termínech nedoplatek. Předchozí potvrzení o úplném zaplacení těchto termínů již neplatí. Zaplaťte prosím každý termín zvlášť podle jeho částky a variabilního symbolu.“
+- EN: “Following the organiser’s correction of the payment record, amounts remain outstanding for the application in the terms shown below. The previous confirmation of full payment for these terms is no longer valid. Please pay each term separately using the amount and variable symbol shown.”
+
+Variabilní symbol celé přihlášky se neuvádí.
 
 ## APP_CANCELLED_BY_APPLICANT
 
@@ -160,6 +175,43 @@ Identifikační blok, CTA přihlášky. Bez platebních údajů.
 | Věta o platbách | Případné platby za zrušený termín se vrací. Další postup vám sdělí organizace.      | Any payments already made for the cancelled term are to be refunded. The organisation will let you know the next steps. |
 
 Identifikační blok, CTA přihlášky. Bez platební výzvy. Věta neříká, že refundace už byla provedena; neurčuje nové datum ani výši. Před napojením potvrdit soulad s pravidly rušení termínů.
+
+## CHANGE_REQUEST_RECEIVED
+
+| Pole      | CS                                                                                                                       | EN                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Předmět   | Žádost o změnu přijata: {eventName}                                                                                      | Change request received: {eventName}                                                                                                                    |
+| Preheader | Žádost čeká na schválení organizátorem.                                                                                  | Your request is awaiting the organiser’s approval.                                                                                                      |
+| Nadpis    | Vaše žádost čeká na schválení                                                                                            | Your request is awaiting approval                                                                                                                       |
+| Tělo      | Přijali jsme žádost o změnu termínů nebo o odhlášení. Čeká na rozhodnutí organizátora. Původní přihláška zůstává platná. | We have received a request to change terms or to cancel participation. It is awaiting the organiser’s decision. The existing application remains valid. |
+
+Identifikační blok s řádky „Termíny nyní / Current terms“ a „Požadované termíny / Requested terms“ místo „Termín“ (u odhlášení ze všech termínů hodnota „Odhlášení / Cancellation“), CTA přihlášky. Bez platebních údajů a pořadí.
+
+## CHANGE_REQUEST_REJECTED
+
+| Pole                    | CS                                                                                        | EN                                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Předmět                 | Žádost o změnu zamítnuta: {eventName}                                                     | Change request declined: {eventName}                                                                              |
+| Preheader               | Přihláška zůstává beze změny.                                                             | The application remains unchanged.                                                                                |
+| Nadpis                  | Vaše žádost byla zamítnuta                                                                | Your request was declined                                                                                         |
+| Tělo                    | Organizátor zamítl žádost o změnu termínů nebo o odhlášení. Přihláška zůstává beze změny. | The organiser declined the request to change terms or to cancel participation. The application remains unchanged. |
+| Důvod (jen je-li zadán) | Důvod: {reason}                                                                           | Reason: {reason}                                                                                                  |
+
+Blok a CTA jako u přijetí žádosti.
+
+## AUTH_ORGANIZER_VERIFY
+
+| Pole            | CS                                                                                                                                                 | EN                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Předmět         | Ověření e-mailové adresy                                                                                                                           | Verify your e-mail address                                                                                                                                     |
+| Preheader       | Ověřte svůj e-mail pro Togenu                                                                                                                      | Verify your e-mail for Togena                                                                                                                                  |
+| Nadpis          | Vítejte v Togeně                                                                                                                                   | Welcome to Togena                                                                                                                                              |
+| Tělo            | Kliknutím na tlačítko níže ověříte svou e-mailovou adresu a dokončíte založení účtu. Bez ověření se nepřihlásíte a nezaložíte organizaci ani akci. | Use the button below to verify your e-mail address and finish setting up your account. Until you do, you cannot sign in or create an organisation or an event. |
+| Platnost odkazu | Odkaz platí 1 hodinu. Pokud vyprší, po jeho otevření si můžete nechat poslat nový.                                                                 | The link is valid for 1 hour. If it has expired, open it and you can request a new one.                                                                        |
+| Bezpečnost      | Pokud jste si účet v Togeně nezakládali, tento e-mail ignorujte.                                                                                   | If you didn't create a Togena account, you can ignore this e-mail.                                                                                             |
+| CTA             | Ověřit e-mail                                                                                                                                      | Verify e-mail                                                                                                                                                  |
+
+Příjemce je organizátor po registraci. Cíl `{verifyUrl}`, auth patička a náhradní text odkazu.
 
 ## AUTH_MAGIC_LINK
 
@@ -228,4 +280,5 @@ Příjemce je dosavadní adresa. Jde pouze o upozornění, ne o druhou možnost 
 - Adam 3. 11. 2026 schválil textace včetně UX oprav, českých a anglických variant a konečného předmětu „Přihláška byla zrušena“ u APP_WAITLIST_EXPIRED. Další jazyková revize se u školního projektu neprovádí.
 - Schválené fiktivní kontakty pro drafty a náhledy jsou `organizator@togena.com` a `support@togena.com`; jde o školní projekt, skutečné kontakty se nedoplňují.
 - Šest business rozhodnutí z dotazníku je zapracováno v [KATALOG.md](KATALOG.md). Splatnost se zatím neřeší. U obnovy hesla se neslibuje neověřený postup po vypršení odkazu. U zrušení celého termínu Adam potvrdil ponechání příslibu, že další postup vrácení plateb sdělí organizace.
+- Adam 3. 12. 2026 schválil texty k [#649](https://github.com/applifting-vsecourse/team-1/issues/649): variabilní symboly, E14 a E16 pro více termínů, žádost o změnu (nahrazuje znění z D-140), ověření organizátora a větu o placení u více přihlášek. U platebních formulací platí „Zbývá zaplatit“ a „Zaplaťte“.
 - Design: následně použít schválené texty v reprezentativních náhledech a porovnat s existujícími Figma návrhy.
