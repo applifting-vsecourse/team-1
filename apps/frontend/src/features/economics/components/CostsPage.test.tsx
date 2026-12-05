@@ -135,6 +135,23 @@ afterEach(async () => {
 })
 
 describe("CostsPage", () => {
+  it("opens the overpayments explanation by touch from the collected metric", async () => {
+    const user = userEvent.setup()
+    renderPage({
+      overview: answering({ ...filled, result: { ...filled.result, overpayments: 800 } }),
+    })
+
+    const trigger = await screen.findByRole("button", { name: "About overpayments" })
+    expect(trigger.closest("dt")).toHaveTextContent("Collected")
+    expect(screen.queryByText(/excluded from the result/)).not.toBeInTheDocument()
+
+    await user.pointer({ keys: "[TouchA]", target: trigger })
+
+    expect(trigger).toHaveAccessibleDescription(
+      "Overpayments: CZK\u00a0800 · excluded from the result",
+    )
+  })
+
   it("lists items under their categories with plan, „In the result“ and the total", async () => {
     renderPage({ overview: answering(filled) })
 
