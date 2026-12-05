@@ -1,0 +1,115 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeAll, describe, expect, it, vi } from "vitest"
+
+import { currentLanguage } from "@/i18n"
+import { formatCzk } from "@/lib/money"
+
+import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
+import { summerCamp } from "@/features/economics/lib/scenario.fixture"
+
+import { ScenariosPage } from "./ScenariosPage"
+
+// jsdom has no ResizeObserver; the slider measures its thumb with it.
+beforeAll(() => {
+  const ignore = () => undefined
+  vi.stubGlobal(
+    "ResizeObserver",
+    vi.fn(function () {
+      return { observe: ignore, unobserve: ignore, disconnect: ignore }
+    }),
+  )
+})
+
+function renderPage(data: CostOverview) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  client.setQueryData(costOverviewQueryOptions("e1", currentLanguage()).queryKey, data)
+  const onShowCosts = vi.fn()
+  render(
+    <QueryClientProvider client={client}>
+      <ScenariosPage
+        eventId="e1"
+        onShowResult={vi.fn()}
+        onShowCosts={onShowCosts}
+      />
+    </QueryClientProvider>,
+  )
+  return { onShowCosts, client }
+}
+
+const amount = (value: number) => formatCzk(value).replace(/^-/, "−").replaceAll("\u00a0", " ")
+const count = () => screen.getByRole("textbox", { name: "Participants" })
+const price = () => screen.getByRole("textbox", { name: "Price per participant" })
+
+describe("ScenariosPage", () => {
+  it("recounts from the typed number and returns to the expectation", async () => {
+    const user = userEvent.setup()
+    const { client } = renderPage(summerCamp)
+    expect(count()).toHaveValue("96")
+    expect(screen.getByText(`+${amount(39_600)}`)).toBeInTheDocument()
+    expect(screen.getByText("Margin: 12")).toBeInTheDocument()
+    expect(screen.getByText("Capacity: 120")).toBeInTheDocument()
+
+    await user.clear(count())
+    await user.type(count(), "76")
+    expect(screen.getByText(amount(-22_400))).toBeInTheDocument()
+    expect(screen.getByText(amount(-62_000))).toBeInTheDocument()
+    expect(screen.getByText("Short by: 8")).toBeInTheDocument()
+
+    await user.clear(price())
+    await user.type(price(), "1500")
+    expect(screen.getByText("Never pays")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Reset to expectation" }))
+    expect(count()).toHaveValue("96")
+    expect(screen.getByText(`+${amount(39_600)}`)).toBeInTheDocument()
+    // Nothing is saved: the data of the event stays as it was.
+    expect(client.getQueryData(costOverviewQueryOptions("e1", currentLanguage()).queryKey)).toBe(
+      summerCamp,
+    )
+    expect(client.getMutationCache().getAll()).toHaveLength(0)
+  })
+
+  it("moves both values with the sliders", () => {
+    renderPage(summerCamp)
+    const [countSlider, priceSlider] = screen.getAllByRole("slider")
+    fireEvent.keyDown(countSlider!, { key: "ArrowLeft" })
+    expect(count()).toHaveValue("95")
+    fireEvent.keyDown(priceSlider!, { key: "ArrowRight" })
+    expect(price().getAttribute("value")?.replace(/\D/g, "")).toBe("5300")
+  })
+
+  it("takes a value edited together with the currency", () => {
+    renderPage(summerCamp)
+    fireEvent.change(price(), { target: { value: "CZK 1,500" } })
+    expect(screen.getByText("Never pays")).toBeInTheDocument()
+    fireEvent.blur(price())
+    expect(price().getAttribute("value")?.replace(/\D/g, "")).toBe("1500")
+  })
+
+  it("starts from the capacity before applications", () => {
+    renderPage({ ...summerCamp, participantCount: 0 })
+    expect(count()).toHaveValue("120")
+  })
+
+  it.each([
+    [80, true],
+    [0, false],
+  ])("warns about a break-even point above the capacity of %i", (capacity, isShown) => {
+    renderPage({ ...summerCamp, estimate: { ...summerCamp.estimate, capacity } })
+    expect(
+      screen.queryByText(`Break-even point: 84 is above the capacity of ${String(capacity)}.`) !==
+        null,
+    ).toBe(isShown)
+  })
+
+  it("shows the empty state without any cost", async () => {
+    const { onShowCosts } = renderPage({ ...summerCamp, itemCount: 0, categories: [] })
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Go to Costs" }))
+    expect(onShowCosts).toHaveBeenCalledOnce()
+  })
+})

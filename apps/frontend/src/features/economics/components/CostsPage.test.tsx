@@ -28,6 +28,7 @@ const empty = {
   itemCount: 0,
   categories: [],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 0, paid: 0, forecast: 0 },
   result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
@@ -53,6 +54,7 @@ const filled = {
     },
   ],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
   result: {
     collected: 0,
@@ -94,6 +96,7 @@ function renderPage({
       <CostsPage
         eventId="e1"
         onShowResult={vi.fn()}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -491,6 +494,7 @@ const moved = {
     },
   ],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
   result: {
     collected: 0,
@@ -840,6 +844,7 @@ const calculated = (participantCount: number) => {
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", plan: total, paid: 0, forecast: total, items }],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+    estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: { plan: total, paid: 0, forecast: total },
     result: {
       collected: 0,

@@ -320,3 +320,31 @@ describe("exact totals of an event", () => {
     expect(hasExactTotals([...items, largest])).toBe(false)
   })
 })
+
+// The frontend recounts the costs at another count itself (features/economics/lib/break-even.ts);
+// its test expects these same numbers.
+describe("costs at another count of participants", () => {
+  const items = [
+    item("venue", "a", 180_000),
+    item("transport", "a", 30_000),
+    perParticipant("food", "a", 2090),
+    item("staff", "a", 48_000),
+    perParticipant("badges", "a", 10),
+  ]
+  const paid = { venue: 90_000, transport: 10_000, food: 95_000, staff: 20_000 }
+  const expenses = Object.entries(paid).map(([costItemId, amount]) => ({
+    id: costItemId,
+    costItemId,
+    amount,
+    date: new Date("2027-01-01"),
+    description: null,
+  }))
+
+  it.each([
+    [96, 459_600],
+    [84, 434_400],
+    [10, 353_100],
+  ])("are the same for %i participants as in the frontend", (count, costs) => {
+    expect(costOverview([category("a", 0)], items, count, expenses).total.forecast).toBe(costs)
+  })
+})
