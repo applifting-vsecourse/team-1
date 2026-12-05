@@ -97,7 +97,7 @@ describe("TermStatuses", () => {
     }
   })
 
-  it("shows that an organizer created the application", async () => {
+  it("keeps manual creation out of the term status card", async () => {
     get.mockReturnValue({
       json: () =>
         Promise.resolve([
@@ -117,7 +117,9 @@ describe("TermStatuses", () => {
     })
     setup()
 
-    expect(await screen.findByText(/Added by organiser · Eva/)).toBeInTheDocument()
+    const card = await screen.findByRole("region", { name: "Status by term" })
+    expect(within(card).getByText("Waitlisted")).toBeVisible()
+    expect(within(card).queryByText(/Added by organiser/)).not.toBeInTheDocument()
   })
 
   it("offers only the changes the server allows for a cancelled term", async () => {

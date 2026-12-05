@@ -90,6 +90,11 @@ export function computeTotalBeds(rooms: RoomCapacity[]): number {
   return computeRoomCapacity(rooms).total
 }
 
+/** Beds of all the given terms together: what the participations of a whole event fit into (D-215). */
+export function computeEventBeds(terms: { rooms: RoomCapacity[] }[]): number {
+  return terms.reduce((total, term) => total + computeTotalBeds(term.rooms), 0)
+}
+
 export function countByGender(items: { gender: Gender }[]): GenderCounts {
   const counts = emptyGenderCounts()
   for (const item of items) counts[item.gender] += 1
