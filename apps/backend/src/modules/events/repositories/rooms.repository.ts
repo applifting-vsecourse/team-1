@@ -4,7 +4,7 @@ import { Prisma } from "@/generated/prisma/client"
 import { computeRoomBeds, countByGender } from "@/modules/applications/domain/capacity"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
-import { nightlyOccupancy, NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
+import { NightlyOccupancyInputs } from "@/modules/events/domain/nightly-occupancy"
 import { RoomCopyPlan, RoomCopyTerm } from "@/modules/events/domain/room-copy"
 import { RoomGenderAssignment, RoomInput, RoomMode, TermRooms } from "@/modules/events/domain/rooms"
 import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
@@ -58,11 +58,11 @@ export class RoomsRepository {
     }
   }
 
-  async findNightlyOccupancy({
+  async findNightlyOccupancyInputs({
     eventId,
     termId,
     organizationId,
-  }: TermScope): Promise<NightlyOccupancy> {
+  }: TermScope): Promise<NightlyOccupancyInputs> {
     const term = await this.prisma.term.findFirst({
       where: { id: termId, eventId, organizationId },
       select: {
@@ -84,11 +84,18 @@ export class RoomsRepository {
       },
     })
     if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
-    const stays = term.rooms.flatMap((room) =>
-      room.assignments.map(({ applicationTerm }) => applicationTerm),
-    )
-    return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
+    return {
+      startsOn: term.startsOn,
+      endsOn: term.endsOn,
+      rooms: term.rooms.map(({ capacity, extraBeds, assignments }) => ({
+        capacity,
+        extraBeds,
+        stays: assignments.map(({ applicationTerm }) => ({
+          lateArrivalAt: applicationTerm.lateArrivalAt,
+          earlyDepartureAt: applicationTerm.earlyDepartureAt,
+        })),
+      })),
+    }
   }
 
   /** All room writes and submissions share this event lock; no capacity snapshot can race a write. */
