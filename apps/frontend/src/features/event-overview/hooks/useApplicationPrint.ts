@@ -77,8 +77,9 @@ export function useApplicationPrint({
       return
     }
     const selectedTerm = terms.find((term) => term.id === filteredTermId)
+    const [firstTerm] = terms
     if (selectedTerm) printTerm(selectedTerm)
-    else if (!filteredTermId && terms.length === 1) printTerm(terms[0])
+    else if (!filteredTermId && terms.length === 1 && firstTerm) printTerm(firstTerm)
     else if (terms.length === 0) notify.error(t("printChecklist.noTerms"))
     else setIsChoosingTerm(true)
   }
