@@ -34,7 +34,9 @@ export function ApplicationHistory({
   }
 
   const describe = (entry: HistoryEntry): string => {
-    if (entry.kind === "APPLICATION_CREATED") return t("history.created")
+    if (entry.kind === "APPLICATION_CREATED") {
+      return t(entry.createdByOrganizer ? "history.createdByOrganizer" : "history.created")
+    }
     if (entry.kind === "EDIT") {
       const value = (field: string, text: string | null | undefined): string => {
         if (text === null || text === undefined) return t("history.emptyValue")
@@ -114,10 +116,12 @@ export function ApplicationHistory({
           >
             <p>{describe(entry)}</p>
             <p className="text-xs text-muted-foreground">
-              {t("history.entry", {
-                date: formatDateTime(entry.at),
-                who: entry.author ?? t("history.system"),
-              })}
+              {entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
+                ? formatDateTime(entry.at)
+                : t("history.entry", {
+                    date: formatDateTime(entry.at),
+                    who: entry.author ?? t("history.system"),
+                  })}
             </p>
           </li>
         ))}

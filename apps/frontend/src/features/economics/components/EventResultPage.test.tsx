@@ -14,8 +14,10 @@ const overview: CostOverview = {
   itemCount: 1,
   participantCount: 96,
   categories: [],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
+  estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },
   result: {
     collected: 410_000,
     costs: 459_600,
@@ -37,6 +39,7 @@ function renderPage(data?: CostOverview) {
       <EventResultPage
         eventId="e1"
         onShowCosts={onShowCosts}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -55,7 +58,7 @@ describe("EventResultPage", () => {
     expect(screen.getByText(amount(459_600))).toBeInTheDocument()
     expect(screen.getByText(amount(-49_600)).parentElement).toHaveClass("text-status-critical")
     expect(
-      screen.getByText(`Paid ${amount(215_000)} · left to pay ${amount(244_600)}`),
+      screen.getByText(`Paid ${amount(215_000)} · plan ${amount(244_600)}`),
     ).toBeInTheDocument()
   })
 
@@ -94,6 +97,22 @@ describe("EventResultPage", () => {
     expect(screen.queryByRole("button", { name: "About overpayments" })).not.toBeInTheDocument()
   })
 
+  it("shows every category with its amount and the paid and remaining part as text", () => {
+    renderPage({
+      ...overview,
+      categorySummaries: [
+        { id: "venue", name: "Venue", forecast: 180_000, paid: 90_000 },
+        { id: "other", name: "Other", forecast: 960, paid: 0 },
+      ],
+    })
+    expect(screen.getByRole("heading", { name: "Costs by category" })).toBeInTheDocument()
+    const rows = screen.getAllByRole("listitem")
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent(`Venue${amount(180_000)}`)
+    expect(rows[0]).toHaveTextContent(`Paid: ${amount(90_000)} · Plan: ${amount(90_000)}`)
+    expect(rows[1]).toHaveTextContent(`Paid: ${amount(0)} · Plan: ${amount(960)}`)
+  })
+
   it("opens costs from the empty state and keeps the positive collected balance visible", async () => {
     const onShowCosts = renderPage({
       ...overview,
@@ -101,6 +120,7 @@ describe("EventResultPage", () => {
       result: { ...overview.result, costs: 0, paid: 0, remaining: 0, balance: 410_000 },
     })
     expect(screen.getByRole("heading", { name: "No costs yet" })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Costs by category" })).not.toBeInTheDocument()
     expect(screen.getByText(`+${amount(410_000)}`).parentElement).toHaveClass("text-status-success")
     await userEvent.click(screen.getByRole("button", { name: "Go to Costs" }))
     expect(onShowCosts).toHaveBeenCalledOnce()
@@ -109,6 +129,45 @@ describe("EventResultPage", () => {
   it("keeps the empty state hidden when the only costs are expenses without an item", () => {
     renderPage({ ...overview, itemCount: 0, hasUnassignedExpenses: true })
     expect(screen.queryByRole("heading", { name: "No costs yet" })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [96, 120, 5200, ["Break-even point: 89", "Margin: 7"]],
+    [70, 120, 5200, ["Break-even point: 89", "Short by: 19"]],
+    [70, 0, 5200, ["Break-even point: 89", "Short by: 19"]],
+    [70, 80, 5200, ["Break-even point: 89 is above the capacity of 80."]],
+    [
+      70,
+      80,
+      0,
+      [`At the price of ${amount(0)} the event never pays for itself, whatever the number.`],
+    ],
+  ])(
+    "shows the break-even point (%i, capacity %i, price %i)",
+    (participantCount, capacity, price, texts) => {
+      renderPage({
+        ...overview,
+        participantCount,
+        estimate: { averagePrice: price, priceSource: "PARTICIPATIONS", capacity },
+      })
+      for (const text of texts) expect(screen.getByText(text)).toBeInTheDocument()
+      expect(
+        screen.getByText(/^Estimate from confirmed participations and the average price/),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it("estimates from the term prices before any participation, without a margin", () => {
+    renderPage({
+      ...overview,
+      participantCount: 0,
+      estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
+    })
+    expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
+    expect(
+      screen.getByText(`Estimate from the average term price ${amount(4900)}`),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
   })
 
   it("shows loading and allows a retry after failure", async () => {

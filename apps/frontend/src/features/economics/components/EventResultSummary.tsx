@@ -1,41 +1,13 @@
-import { type ReactNode } from "react"
-import { ArrowDown, Receipt, TrendingUp, Wallet, type LucideIcon } from "lucide-react"
+import { Receipt, TrendingUp, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
-import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import { amountClass, Metric, SignedAmount } from "@/features/economics/components/Metric"
 
 import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
-
-function Metric({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon
-  label: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="flex min-w-0 items-start gap-5 px-4 pt-5 pb-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-        <Icon
-          aria-hidden
-          className="size-5"
-        />
-      </span>
-      <div className="flex min-w-0 flex-col gap-1 pt-3">
-        <dt className="flex items-center gap-1 text-sm text-muted-foreground">{label}</dt>
-        <dd className="flex min-w-0 flex-col gap-1">{children}</dd>
-      </div>
-    </div>
-  )
-}
-
-const amountClass = "text-2xl/8 font-bold tabular-nums [overflow-wrap:anywhere]"
 
 // Figma (Design system v2): Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-141278
 export function EventResultSummary({ result }: { result: CostOverview["result"] }) {
@@ -48,10 +20,10 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
         <Metric
           icon={Wallet}
           label={
-            <>
+            <span className="inline-flex items-center gap-1">
               {t("result.collected")}
               {overpayments > 0 ? <OverpaymentsTooltip amount={overpayments} /> : null}
-            </>
+            </span>
           }
         >
           <span className={amountClass}>{formatCzk(collected)}</span>
@@ -69,25 +41,7 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
           icon={TrendingUp}
           label={t("result.title")}
         >
-          <span
-            className={cn(
-              amountClass,
-              "flex items-center gap-1",
-              balance < 0 && "text-status-critical",
-              balance > 0 && "text-status-success",
-            )}
-          >
-            {balance < 0 ? (
-              <ArrowDown
-                aria-hidden
-                className="size-5 shrink-0"
-              />
-            ) : null}
-            <span>
-              {balance > 0 && "+"}
-              {formatCzk(balance).replace(/^-/, "−")}
-            </span>
-          </span>
+          <SignedAmount value={balance} />
         </Metric>
       </dl>
     </Card>

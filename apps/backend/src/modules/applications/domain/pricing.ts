@@ -14,6 +14,34 @@ export function computeAmountDue(
     .reduce((sum, term) => sum + term.priceCzk, 0)
 }
 
+export type AveragePrice = {
+  /** Whole CZK; null when there is neither a participation nor a term to take a price from. */
+  averagePrice: number | null
+  priceSource: "PARTICIPATIONS" | "TERMS"
+}
+
+/**
+ * The price the break-even point and the scenarios count with (D-216): the average amount due of
+ * the confirmed and archived applications in terms, without them the average price of the terms.
+ *
+ * @param termPricesCzk prices of the terms of the event that are not cancelled
+ */
+export function computeAveragePrice(
+  applicationTerms: { status: ApplicationTermStatus; priceCzk: number }[],
+  termPricesCzk: number[],
+): AveragePrice {
+  const due = applicationTerms
+    .filter((term) => term.status === "CONFIRMED" || term.status === "ARCHIVED")
+    .map(computeTermDue)
+  const prices = due.length ? due : termPricesCzk
+  return {
+    averagePrice: prices.length
+      ? Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length)
+      : null,
+    priceSource: due.length ? "PARTICIPATIONS" : "TERMS",
+  }
+}
+
 export function computeAmountPaid(payments: { amountCzk: number }[]): number {
   return payments.reduce((sum, payment) => sum + payment.amountCzk, 0)
 }
