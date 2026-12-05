@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
@@ -42,26 +43,13 @@ export const countParticipations = (
     },
   })
 
-/** Holds the category until the item is written, so it cannot be removed in between. */
-const holdsCategory = async (
-  tx: Prisma.TransactionClient,
-  categoryId: string,
-  organizationId: string,
-): Promise<boolean> => {
-  const rows = await tx.$queryRaw<unknown[]>`
-    SELECT id FROM cost_category WHERE id = ${categoryId} AND "organizationId" = ${organizationId} FOR KEY SHARE`
-  return rows.length > 0
-}
-
-/** Says whether the event may have a new or changed item next to these other ones. */
-type Allows = (others: CostItem[]) => boolean
-
 @Injectable()
 export class CostItemsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByEvent(eventId: string, organizationId: string): Promise<CostItem[]> {
-    return this.prisma.costItem.findMany({
+  findByEvent(eventId: string, organizationId: string, tx?: Transaction): Promise<CostItem[]> {
+    const client = tx ? prismaTransaction(tx) : this.prisma
+    return client.costItem.findMany({
       where: { eventId, organizationId },
       select,
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -90,51 +78,39 @@ export class CostItemsRepository {
     })
   }
 
-  /**
-   * @returns "REFUSED" when the other items of the event do not allow it, "CATEGORY_REMOVED"
-   * when the category was removed in the meantime.
-   */
-  create(
+  /** Holds the category until the transaction ends, so it cannot be removed in between. */
+  async holdCategory(
+    categoryId: string,
+    organizationId: string,
+    tx: Transaction,
+  ): Promise<boolean> {
+    const rows = await prismaTransaction(tx).$queryRaw<unknown[]>`
+      SELECT id FROM cost_category WHERE id = ${categoryId} AND "organizationId" = ${organizationId} FOR KEY SHARE`
+    return rows.length > 0
+  }
+
+  insert(
     eventId: string,
     organizationId: string,
     item: CostItemInput,
-    allows: Allows,
-  ): Promise<{ id: string } | "REFUSED" | "CATEGORY_REMOVED"> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const others = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
-      if (!allows(others)) return "REFUSED"
-      if (!(await holdsCategory(tx, item.categoryId, organizationId))) return "CATEGORY_REMOVED"
-      return tx.costItem.create({
-        data: { ...item, eventId, organizationId },
-        select: { id: true },
-      })
+    tx: Transaction,
+  ): Promise<{ id: string }> {
+    return prismaTransaction(tx).costItem.create({
+      data: { ...item, eventId, organizationId },
+      select: { id: true },
     })
   }
 
-  /**
-   * @returns "MISSING" when the event has no such item, "CLOSED" when it is closed (it has to
-   * be reopened first), "REFUSED" when the others do not allow it, "CATEGORY_REMOVED" when the
-   * category was removed in the meantime.
-   */
-  update(
+  async update(
     id: string,
     eventId: string,
     organizationId: string,
     item: CostItemInput,
-    allows: Allows,
-  ): Promise<"UPDATED" | "MISSING" | "CLOSED" | "REFUSED" | "CATEGORY_REMOVED"> {
-    return lockedByEvent(this.prisma, eventId, async (tx) => {
-      const items = await tx.costItem.findMany({ where: { eventId, organizationId }, select })
-      const current = items.find((row) => row.id === id)
-      if (!current) return "MISSING"
-      if (current.closedAt) return "CLOSED"
-      if (!allows(items.filter((row) => row.id !== id))) return "REFUSED"
-      if (!(await holdsCategory(tx, item.categoryId, organizationId))) return "CATEGORY_REMOVED"
-      const { count } = await tx.costItem.updateMany({
-        where: { id, eventId, organizationId },
-        data: item,
-      })
-      return count > 0 ? "UPDATED" : "MISSING"
+    tx: Transaction,
+  ): Promise<void> {
+    await prismaTransaction(tx).costItem.updateMany({
+      where: { id, eventId, organizationId },
+      data: item,
     })
   }
 
