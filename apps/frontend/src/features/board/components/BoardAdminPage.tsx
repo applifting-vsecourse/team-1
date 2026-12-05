@@ -27,7 +27,6 @@ import { termsLabel } from "@/features/board/lib/post-label"
 type Editor = { postId?: string }
 
 /** The „Nástěnka“ tab of an event: the posts newest first, add, edit and delete. */
-// Figma (Návrh #91 – Nástěnka): O1 detail akce · Nástěnka · Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29546-131700
 export function BoardAdminPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("board")
   const query = useQuery(eventPostsQueryOptions(eventId))

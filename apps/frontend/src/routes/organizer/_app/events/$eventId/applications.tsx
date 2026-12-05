@@ -13,7 +13,7 @@ import {
 import { eventQueryOptions } from "@/features/events/api/events"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/applications")({
-  // Preserve the filters linked from occupancy counts (US-29).
+  // Preserve the filters linked from occupancy counts.
   validateSearch: applicationsSearchSchema,
   beforeLoad: ({ params, search: fullSearch, preload: isPreload }) => {
     if (isPreload) return

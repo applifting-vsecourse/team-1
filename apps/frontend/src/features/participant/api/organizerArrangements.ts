@@ -13,7 +13,7 @@ const termSchema = z.object({
   status: z.string(),
   /** The term is not over: wishes and stay can still be changed. */
   editable: z.boolean(),
-  /** Only for a confirmed term of a participant without individual accommodation (US-146). */
+  /** Only for a confirmed term of a participant without individual accommodation. */
   roomWishes: z
     .object({
       names: z.array(z.string()),
@@ -22,7 +22,7 @@ const termSchema = z.object({
       canDecline: z.boolean(),
     })
     .optional(),
-  /** Prague wall time `yyyy-MM-ddTHH:mm`; absent for a cancelled or archived term (US-143). */
+  /** Prague wall time `yyyy-MM-ddTHH:mm`; absent for a cancelled or archived term. */
   stay: z
     .object({ lateArrival: z.string().nullable(), earlyDeparture: z.string().nullable() })
     .optional(),
