@@ -112,6 +112,12 @@ describe("expenses of cost items (integration)", () => {
     "base64",
   )
 
+  // One-page PDF with an empty page.
+  const pdf = Buffer.from(
+    "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA3MiA3Ml0gPj4KZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA0IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgoxODQKJSVFT0YK",
+    "base64",
+  )
+
   const attach = (
     method: "PUT" | "POST",
     path: string,
@@ -159,9 +165,18 @@ describe("expenses of cost items (integration)", () => {
     expect((await send("PUT", edit, olga, { amount: 121, date: "2026-11-20" })).status).toBe(200)
     expect((await send("GET", photo, olga)).status).toBe(200)
 
-    expect((await attach("PUT", edit, Uint8Array.from(png), "replacement.png")).status).toBe(200)
+    expect(
+      (await attach("PUT", edit, Uint8Array.from(pdf), "faktura.pdf", "application/pdf")).status,
+    ).toBe(200)
     expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(1)
-    expect((await listedExpenses())[0]).toMatchObject({ receiptFileName: "replacement.png" })
+    expect((await listedExpenses())[0]).toMatchObject({ receiptFileName: "faktura.pdf" })
+    const invoice = await send("GET", photo, olga)
+    expect(invoice.status).toBe(200)
+    expect(invoice.headers.get("content-type")).toContain("application/pdf")
+    expect(invoice.headers.get("cache-control")).toBe("private, no-store")
+    expect(Buffer.from(await invoice.arrayBuffer())).toEqual(pdf)
+    expect((await send("GET", photo)).status).toBe(401)
+    expect((await send("GET", photo, ondrej)).status).toBe(403)
 
     for (let attempt = 0; attempt < 2; attempt++) {
       expect(
@@ -206,14 +221,23 @@ describe("expenses of cost items (integration)", () => {
 
   it("rejects oversized and wrongly typed receipt bytes without saving the expense", async () => {
     const atLimit = new Uint8Array(5 * 1024 * 1024)
-    atLimit.set(png)
-    expect((await attach("POST", expenses(), atLimit, "valid.png")).status).toBe(201)
+    atLimit.fill(0x20)
+    atLimit.set(pdf)
+    expect((await attach("POST", expenses(), atLimit, "valid.pdf", "application/pdf")).status).toBe(
+      201,
+    )
     const tooBig = new Uint8Array(atLimit.length + 1)
-    tooBig.set(png)
-    const oversized = await attach("POST", expenses(), tooBig, "large.png")
+    tooBig.set(atLimit)
+    const oversized = await attach("POST", expenses(), tooBig, "large.pdf", "application/pdf")
     expect(oversized.status).toBe(400)
     expect(await code(oversized)).toBe("COST_RECEIPT_TOO_LARGE")
-    const disguised = await attach("POST", expenses(), new Uint8Array([0x41]), "text.png")
+    const disguised = await attach(
+      "POST",
+      expenses(),
+      Uint8Array.from(png),
+      "image.pdf",
+      "application/pdf",
+    )
     expect(disguised.status).toBe(400)
     expect(await code(disguised)).toBe("COST_RECEIPT_INVALID_TYPE")
     expect((await listed()).expenses).toHaveLength(1)

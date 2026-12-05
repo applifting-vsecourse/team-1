@@ -134,16 +134,16 @@
   "receipt": {
     "camera": "Take a photo",
     "choose": "Choose file",
-    "gallery": "Choose from gallery",
-    "hint": "JPG or PNG · Maximum size: 5 MB",
-    "invalidType": "Choose a JPG or PNG photo.",
+    "hint": "JPG, PNG or PDF · Maximum size: 5 MB",
+    "invalidType": "Choose a JPG, PNG or PDF file.",
     "label": "Receipt",
     "loadFailed": "The receipt could not be loaded.",
+    "openPdf": "Open PDF in a new tab",
     "remove": "Remove",
     "replace": "Replace",
     "retry": "Try again",
     "title": "Receipt · {{name}}",
-    "tooLarge": "The photo is too large. Maximum size: 5 MB."
+    "tooLarge": "The file is too large. Maximum size: 5 MB."
   },
   "receiptActions": {
     "download": "Download",
@@ -156,6 +156,7 @@
     "emptyTitle": "No costs yet",
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
+    "overpaymentsHelp": "About overpayments",
     "showCosts": "Go to Costs",
     "split": "Paid {{paid}} · plan {{remaining}}",
     "title": "Event result"

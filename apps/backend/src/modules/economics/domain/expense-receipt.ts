@@ -4,6 +4,8 @@ import { HttpStatus } from "@nestjs/common"
 
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 
+const PDF_SIGNATURE = Buffer.from("%PDF-")
+
 export type UploadedReceipt = { buffer: Buffer; mimetype: string; originalname: string }
 export type ExpenseReceipt = {
   fileName: string
@@ -20,7 +22,9 @@ export function receiptChange(
   if (remove) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
   if (file.buffer.byteLength > MAX_RECEIPT_BYTES)
     throw new AppException(HttpStatus.BAD_REQUEST, "COST_RECEIPT_TOO_LARGE")
-  const contentType = detectPhotoType(file.buffer)
+  const contentType = file.buffer.subarray(0, PDF_SIGNATURE.length).equals(PDF_SIGNATURE)
+    ? "application/pdf"
+    : detectPhotoType(file.buffer)
   if (!contentType || contentType !== file.mimetype)
     throw new AppException(HttpStatus.BAD_REQUEST, "COST_RECEIPT_INVALID_TYPE")
   // Busboy decodes multipart filenames using Latin-1. Browsers send UTF-8 filenames.
