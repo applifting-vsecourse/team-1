@@ -48,6 +48,7 @@
   "INVALID_RESPONSE": "Odpověď serveru se nepodařilo načíst. Zkuste to znovu.",
   "INVALID_STATUS_TRANSITION": "Z aktuálního stavu přihlášky v termínu tuto změnu provést nejde.",
   "MEALS_EDIT_CLOSED": "Stravování už nelze změnit: všechny termíny přihlášky skončily nebo byly zrušeny.",
+  "NIGHTLY_OCCUPANCY_TERM_ENDED": "Přehled po nocích už není dostupný, protože termín skončil.",
   "NOT_FOUND": "Nenalezeno.",
   "ORGANIZATION_ALREADY_EXISTS": "Organizaci už máte založenou.",
   "ORGANIZATION_PROFILE_INCOMPLETE": "Před založením akce doplňte profil organizace.",

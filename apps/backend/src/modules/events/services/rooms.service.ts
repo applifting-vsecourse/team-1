@@ -1,7 +1,15 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import { computeIndividualBeds, computeRoomCapacity } from "@/modules/applications/domain/capacity"
+import {
+  computeIndividualBeds,
+  computeRoomBeds,
+  computeRoomCapacity,
+} from "@/modules/applications/domain/capacity"
 import { BulkRoomsPlan, BulkRoomsResult } from "@/modules/events/domain/bulk-rooms"
-import { NightlyOccupancy } from "@/modules/events/domain/nightly-occupancy"
+import {
+  isNightlyOccupancyAvailable,
+  nightlyOccupancy,
+  NightlyOccupancy,
+} from "@/modules/events/domain/nightly-occupancy"
 import { planRoomCopy } from "@/modules/events/domain/room-copy"
 import {
   RoomCopyStrategy,
@@ -45,7 +53,14 @@ export class RoomsService {
     eventId: string,
     termId: string,
   ): Promise<NightlyOccupancy> {
-    return this.repository.findNightlyOccupancy(await this.scope(user, eventId, termId))
+    const scope = await this.scope(user, eventId, termId)
+    const term = await this.repository.findNightlyOccupancyInputs(scope)
+    if (!isNightlyOccupancyAvailable(term.endsOn, new Date())) {
+      throw new AppException(HttpStatus.CONFLICT, "NIGHTLY_OCCUPANCY_TERM_ENDED")
+    }
+    const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
+    const stays = term.rooms.flatMap((room) => room.stays)
+    return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
   }
 
   async setMode(
