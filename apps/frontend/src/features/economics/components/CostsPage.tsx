@@ -23,6 +23,7 @@ import {
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
+import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
@@ -68,16 +69,22 @@ const openers = (dialog: OpenDialog): string[] => {
 // Figma (Design system v2): #820 nabídka v mobilní liště · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28021-33367
 export function CostsPage({
   eventId,
+  organizationName,
   onShowResult,
   onShowScenarios,
 }: {
   eventId: string
+  organizationName?: string
   onShowResult: () => void
   onShowScenarios: () => void
 }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
+  const [isManagingCategories, setIsManagingCategories] = useState(false)
+  const manageCategories = () => {
+    setIsManagingCategories(true)
+  }
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES)
   const filterTrigger = useRef<HTMLButtonElement>(null)
@@ -137,6 +144,18 @@ export function CostsPage({
     returnFocus(dialog ? openers(dialog) : [])
   }
 
+  const focusCategoriesOpener = (event: Event) => {
+    event.preventDefault()
+    // The removal confirmation took over and keeps the focus.
+    if (document.querySelector('[role="dialog"]')) return
+    // The „⋯“ menu below `lg`, the button otherwise; a hidden one does not take the focus.
+    for (const opener of document.querySelectorAll<HTMLElement>(
+      "[data-expense-actions] [aria-haspopup=menu], [data-cost-categories]",
+    )) {
+      opener.focus()
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("title")} />
@@ -160,14 +179,27 @@ export function CostsPage({
             <SectionActions
               secondary={
                 overview ? (
-                  <Button
-                    data-expense-toolbar
-                    variant="outline"
-                    size="lg"
-                    onClick={openExpense}
-                  >
-                    {t("expense.record")}
-                  </Button>
+                  <>
+                    <Button
+                      data-expense-toolbar
+                      variant="outline"
+                      size="lg"
+                      onClick={openExpense}
+                    >
+                      {t("expense.record")}
+                    </Button>
+                    {/* The empty state has no list to put it above, and no primary for a „⋯“ menu. */}
+                    {isEmpty ? (
+                      <Button
+                        data-cost-categories
+                        variant="outline"
+                        size="lg"
+                        onClick={manageCategories}
+                      >
+                        {t("categories.manage")}
+                      </Button>
+                    ) : null}
+                  </>
                 ) : null
               }
               primary={
@@ -183,12 +215,20 @@ export function CostsPage({
               }
               menu={
                 overview ? (
-                  <DropdownMenuItem
-                    className={sectionMenuItemClassName}
-                    onSelect={openExpense}
-                  >
-                    {t("expense.record")}
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem
+                      className={sectionMenuItemClassName}
+                      onSelect={openExpense}
+                    >
+                      {t("expense.record")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className={sectionMenuItemClassName}
+                      onSelect={manageCategories}
+                    >
+                      {t("categories.manage")}
+                    </DropdownMenuItem>
+                  </>
                 ) : null
               }
             />
@@ -276,6 +316,15 @@ export function CostsPage({
                 {t("categoryFilter.clear")}
               </Button>
             ) : null}
+            {/* Above the list; below `lg` it is in the „⋯“ menu. */}
+            <Button
+              data-cost-categories
+              variant="ghost"
+              className="ml-auto h-9 px-3 font-semibold max-lg:hidden"
+              onClick={manageCategories}
+            >
+              {t("categories.manage")}
+            </Button>
           </div>
           {selectedCategory ? null : (
             <p className="text-sm text-muted-foreground">
@@ -369,6 +418,16 @@ export function CostsPage({
           }
           onClose={close}
           onCloseAutoFocus={focusBack}
+        />
+      ) : null}
+      {isManagingCategories ? (
+        <CostCategoriesDialog
+          eventId={eventId}
+          organizationName={organizationName}
+          onClose={() => {
+            setIsManagingCategories(false)
+          }}
+          onCloseAutoFocus={focusCategoriesOpener}
         />
       ) : null}
     </div>

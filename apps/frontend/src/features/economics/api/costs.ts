@@ -90,7 +90,16 @@ const overviewSchema = z.object({
     forecast: z.number().int(),
   }),
 })
-const categoriesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
+const categoriesSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    /** Which default category this is; null for one of the organizer's own. */
+    defaultKey: z.string().nullable(),
+    /** The first item keeping the category from being removed. */
+    usedBy: z.object({ item: z.string(), event: z.string() }).nullable(),
+  }),
+)
 const savedSchema = z.object({ id: z.string() })
 const recordedSchema = savedSchema.extend({
   /** How much the new expense added to the costs of the event (D-211). */
@@ -98,6 +107,7 @@ const recordedSchema = savedSchema.extend({
 })
 
 export type CostOverview = z.infer<typeof overviewSchema>
+export type CostCategory = z.infer<typeof categoriesSchema>[number]
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 /** What the organizer enters, for a new item and for a change of one. */
 export type CostItemInput = {

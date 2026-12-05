@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
@@ -38,6 +38,7 @@ import { currentLanguage } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { cn } from "@/lib/utils"
 
+import { refreshCostCategories } from "@/features/economics/api/categories"
 import {
   COST_CALCULATIONS,
   costCategoriesQueryOptions,
@@ -128,6 +129,17 @@ export function CostItemDialog({
     },
   })
   const calculation = useWatch({ control: form.control, name: "calculation" })
+  const categoryId = useWatch({ control: form.control, name: "categoryId" })
+  // A chosen category gone from the reloaded list has to be chosen again.
+  const isCategoryGone =
+    categoryId !== "" && categories.data?.every(({ id }) => id !== categoryId) === true
+  const { setValue, setError } = form
+  const categoryRequired = t("dialog.categoryRequired")
+  useEffect(() => {
+    if (!isCategoryGone) return
+    setValue("categoryId", "")
+    setError("categoryId", { message: categoryRequired })
+  }, [isCategoryGone, setValue, setError, categoryRequired])
   // Prices as typed, per calculation. One without its own keeps the price in the field (D-262).
   const typedPrices = useRef<Partial<Record<CostCalculation, string>>>(
     item ? { [item.calculation]: String(item.amount) } : {},
@@ -142,6 +154,8 @@ export function CostItemDialog({
   const mutation = useMutation({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
+    // The chosen category may have been removed since the list was loaded.
+    onError: () => refreshCostCategories(client),
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })
@@ -223,7 +237,10 @@ export function CostItemDialog({
                     <Select
                       name={field.name}
                       value={field.value}
-                      onValueChange={field.onChange}
+                      onValueChange={(value) => {
+                        form.clearErrors("categoryId")
+                        field.onChange(value)
+                      }}
                     >
                       <FormControl>
                         <SelectTrigger
