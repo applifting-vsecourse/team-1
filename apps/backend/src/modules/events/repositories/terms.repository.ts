@@ -156,16 +156,17 @@ export class TermsRepository {
     })
   }
 
-  async findTermStatus(
+  async findForUpdate(
     tx: Transaction,
     organizationId: string,
     eventId: string,
     termId: string,
-  ): Promise<{ cancelledAt: Date | null } | null> {
-    return prismaTransaction(tx).term.findUnique({
+  ): Promise<Pick<EventTerm, "startsOn" | "endsOn" | "cancelledAt"> | null> {
+    const term = await prismaTransaction(tx).term.findUnique({
       where: { id: termId, organizationId, eventId },
-      select: { cancelledAt: true },
+      select: { startsOn: true, endsOn: true, cancelledAt: true },
     })
+    return term && { ...term, startsOn: isoDate(term.startsOn), endsOn: isoDate(term.endsOn) }
   }
 
   async update(

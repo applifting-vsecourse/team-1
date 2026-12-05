@@ -67,13 +67,22 @@ export function RoomWishesOverview({
   eventId,
   termId,
   children,
+  hasProposalAction,
   renderToolbar,
 }: {
   eventId: string
   termId: string
 } & (
-  | { children: (action: ReactNode) => ReactNode; renderToolbar?: never }
-  | { renderToolbar: (wishCount: number) => ReactNode; children?: never }
+  | {
+      children: (action: ReactNode) => ReactNode
+      hasProposalAction?: boolean
+      renderToolbar?: never
+    }
+  | {
+      renderToolbar: (wishCount: number) => ReactNode
+      children?: never
+      hasProposalAction?: never
+    }
 )) {
   const { t } = useTranslation("events")
   const { data, isError, error, refetch } = useQuery(roomAssignmentsQueryOptions(eventId, termId))
@@ -198,14 +207,14 @@ export function RoomWishesOverview({
                 asChild
                 variant="ghost"
                 size="icon-sm"
+                aria-label={t("roomWishes.openApplication", {
+                  name: participantName(participant),
+                })}
                 className="col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center"
               >
                 <Link
                   to={ROUTES.organizer.application}
                   params={{ eventId, applicationId: participant.applicationId }}
-                  aria-label={t("roomWishes.openApplication", {
-                    name: participantName(participant),
-                  })}
                 >
                   <ChevronRight aria-hidden />
                 </Link>
@@ -265,7 +274,7 @@ export function RoomWishesOverview({
           type="button"
           variant="ghost"
           size="lg"
-          className="w-55 max-w-full"
+          className={cn("max-w-full", hasProposalAction ? "w-55" : "px-0")}
           disabled={!canOpen}
           aria-expanded={isOpen && canOpen}
           aria-controls={panelId}

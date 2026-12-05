@@ -10,9 +10,10 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventHeader } from "@/features/events/components/EventHeader"
 
-const event = {
+const event: OrganizerEvent = {
   id: "e1",
   organizationId: "o1",
   organizationName: "Kemp Lipno",
@@ -40,9 +41,9 @@ const event = {
   terms: [],
 }
 
-function renderHeader(path: string) {
+function renderHeader(path: string, eventData = event) {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(event), { headers: { "Content-Type": "application/json" } }),
+    new Response(JSON.stringify(eventData), { headers: { "Content-Type": "application/json" } }),
   )
   const root = createRootRoute({ component: () => <EventHeader eventId="e1" /> })
   const paths = [
@@ -141,6 +142,17 @@ describe("EventHeader sections", () => {
 
 // Figma F5: every section has the same header — no band or illustration, the BrandDivider under it.
 describe("EventHeader head", () => {
+  it("uses the same term count format as the event list", async () => {
+    renderHeader("/organizer/events/e1", {
+      ...event,
+      termCount: 2,
+      startsOn: "2027-07-12",
+      endsOn: "2027-07-25",
+    })
+
+    expect(await screen.findByText("Kemp Lipno · Terms: 2 · July 2027")).toBeVisible()
+  })
+
   it.each(["/organizer/events/e1", "/organizer/events/e1/settings"])(
     "is the same on %s: name, status, „organization · dates“ and the divider",
     async (path) => {

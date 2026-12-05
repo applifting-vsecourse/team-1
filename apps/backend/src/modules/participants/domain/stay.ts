@@ -1,8 +1,7 @@
-import { fromPragueWallTime } from "@/shared/domain/prague-wall-time"
+import { fromPragueWallTime, toPragueWallTime } from "@/shared/domain/prague-wall-time"
 
 /**
- * Later arrival and earlier departure of a participant in a term (US-143, D-159). Only
- * information for the kitchen summary: nothing is computed from it.
+ * Later arrival and earlier departure of a participant in a term (US-143, D-239).
  *
  * The participant types Prague wall time, `yyyy-MM-ddTHH:mm` (see `prague-wall-time`).
  */
@@ -19,7 +18,22 @@ export type StayDecision =
   | { kind: "departure_outside_term" }
   | { kind: "departure_not_after_arrival" }
 
-const isoDay = (date: Date): string => date.toISOString().slice(0, 10)
+type StoredStay = { lateArrivalAt: Date | null; earlyDepartureAt: Date | null }
+
+function isOutsideTerm(wall: string, period: { startsOn: string; endsOn: string }): boolean {
+  const day = wall.slice(0, 10)
+  return day < period.startsOn || day > period.endsOn
+}
+
+/** Clears each stored value independently, using the same inclusive Prague days as input validation. */
+export function trimStayToTerm(
+  stay: StoredStay,
+  period: { startsOn: string; endsOn: string },
+): StoredStay {
+  const keep = (value: Date | null) =>
+    value && isOutsideTerm(toPragueWallTime(value), period) ? null : value
+  return { lateArrivalAt: keep(stay.lateArrivalAt), earlyDepartureAt: keep(stay.earlyDepartureAt) }
+}
 
 /** Checks the two values against the term's days (inclusive) and against each other. */
 export function decideStay(input: StayInput, term: { startsOn: Date; endsOn: Date }): StayDecision {
@@ -28,12 +42,14 @@ export function decideStay(input: StayInput, term: { startsOn: Date; endsOn: Dat
   if ((input.lateArrival !== null && !arrival) || (input.earlyDeparture !== null && !departure)) {
     return { kind: "invalid" }
   }
-  const [first, last] = [isoDay(term.startsOn), isoDay(term.endsOn)]
-  const outside = (wall: string) => wall.slice(0, 10) < first || wall.slice(0, 10) > last
-  if (input.lateArrival !== null && outside(input.lateArrival)) {
+  const period = {
+    startsOn: term.startsOn.toISOString().slice(0, 10),
+    endsOn: term.endsOn.toISOString().slice(0, 10),
+  }
+  if (input.lateArrival !== null && isOutsideTerm(input.lateArrival, period)) {
     return { kind: "arrival_outside_term" }
   }
-  if (input.earlyDeparture !== null && outside(input.earlyDeparture)) {
+  if (input.earlyDeparture !== null && isOutsideTerm(input.earlyDeparture, period)) {
     return { kind: "departure_outside_term" }
   }
   if (arrival && departure && departure.getTime() <= arrival.getTime()) {

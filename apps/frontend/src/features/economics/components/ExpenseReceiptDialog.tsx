@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ImageIcon } from "lucide-react"
+import { FileTextIcon, ImageIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -14,7 +14,7 @@ import {
 
 import { readExpenseReceipt } from "@/features/economics/api/costs"
 
-type PreviewState = { kind: "loading" } | { kind: "error" } | { kind: "ready"; url: string }
+type PreviewState = { kind: "loading" } | { kind: "error" } | { kind: "pdf" | "image"; url: string }
 
 // Figma (Design system v2): #824 Dialog · Účtenka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152688 (360 px: 27782-155578)
 export function ExpenseReceiptDialog({
@@ -57,7 +57,7 @@ export function ExpenseReceiptDialog({
           aria-describedby={undefined}
         >
           <DialogTitle className="pr-10 text-xl/7">{title}</DialogTitle>
-          <ReceiptImage
+          <ReceiptPreview
             eventId={eventId}
             expenseId={expenseId}
             fileName={fileName}
@@ -79,7 +79,7 @@ export function ExpenseReceiptDialog({
   )
 }
 
-function ReceiptImage({
+function ReceiptPreview({
   eventId,
   expenseId,
   fileName,
@@ -99,7 +99,7 @@ function ReceiptImage({
       (blob) => {
         if (controller.signal.aborted) return
         url = URL.createObjectURL(blob)
-        setState({ kind: "ready", url })
+        setState({ kind: blob.type === "application/pdf" ? "pdf" : "image", url })
       },
       () => {
         if (!controller.signal.aborted) setState({ kind: "error" })
@@ -134,7 +134,22 @@ function ReceiptImage({
           </Button>
         </div>
       ) : null}
-      {state.kind === "ready" ? (
+      {state.kind === "pdf" ? (
+        <Button
+          asChild
+          variant="outline"
+        >
+          <a
+            href={state.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <FileTextIcon aria-hidden />
+            {t("receipt.openPdf")}
+          </a>
+        </Button>
+      ) : null}
+      {state.kind === "image" ? (
         <img
           className="h-full min-h-0 w-full object-contain"
           src={state.url}
