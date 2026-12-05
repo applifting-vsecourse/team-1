@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
 
 const term = {
@@ -22,33 +24,39 @@ const term = {
   cancelReason: null,
 }
 
+const termListKey = organizerEventKeys.terms(term.eventId)
+
 function renderDialog(
   answer: (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>,
 ) {
   const onClose = vi.fn()
+  const onCancelled = vi.fn()
   const fetchMock = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation((input, init) => Promise.resolve(answer(input, init)))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(termListKey, [term])
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <CancelTermDialog
         eventId="e1"
         term={term}
         onClose={onClose}
-        onCancelled={vi.fn()}
+        onCancelled={onCancelled}
       />
     </QueryClientProvider>,
   )
-  return { fetchMock, onClose }
+  return { client, fetchMock, onClose, onCancelled }
 }
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
 
 describe("CancelTermDialog", () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    onlineManager.setOnline(true)
+    vi.restoreAllMocks()
+  })
 
   it("ignores outside clicks and blocks closing while cancellation is pending", async () => {
     const { promise, resolve } = Promise.withResolvers<Response>()
@@ -65,7 +73,79 @@ describe("CancelTermDialog", () => {
     await userEvent.keyboard("{Escape}")
     expect(onClose).not.toHaveBeenCalled()
     resolve(new Response("{}", { status: 400 }))
-    expect(await screen.findByRole("alert", { name: "" })).toBeVisible()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeEnabled())
+    expect(screen.getByRole("button", { name: "Close" })).toBeEnabled()
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it("releases closing after offline cancellation and blocks it only while checking the result", async () => {
+    const user = userEvent.setup()
+    const verification = Promise.withResolvers<Response>()
+    const { client, fetchMock, onClose } = renderDialog((input, init) => {
+      const method = input instanceof Request ? input.method : init?.method
+      if (method === "POST") return Promise.reject(new TypeError("Failed to fetch"))
+      return onlineManager.isOnline() ? json([term]) : verification.promise
+    })
+    await user.click(await screen.findByRole("checkbox"))
+    const confirm = screen.getByRole("button", { name: "Cancel term" })
+    const back = screen.getByRole("button", { name: "Back" })
+    const close = screen.getByRole("button", { name: "Close" })
+    await waitFor(() => expect(confirm).toBeEnabled())
+
+    onlineManager.setOnline(false)
+    await user.click(confirm)
+    const verify = await screen.findByRole("button", { name: "Check term status" })
+    expect(back).toBeEnabled()
+    expect(close).toBeEnabled()
+
+    await user.click(verify)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    expect(back).toBeDisabled()
+    expect(close).toBeDisabled()
+    expect(verify).toBeDisabled()
+    await user.keyboard("{Escape}")
+    expect(onClose).not.toHaveBeenCalled()
+
+    verification.reject(new TypeError("Failed to fetch"))
+    await waitFor(() => expect(back).toBeEnabled())
+    expect(close).toBeEnabled()
+    expect(verify).toBeEnabled()
+    expect(client.getQueryState(termListKey)?.status).toBe("success")
+    await user.keyboard("{Escape}")
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it("keeps the verified cancellation when an older term list response arrives later", async () => {
+    const user = userEvent.setup()
+    const cancelled = { ...term, cancelledAt: "2027-07-01" }
+    let hasRequestedCancellation = false
+    const { client, onCancelled } = renderDialog((input, init) => {
+      const method = input instanceof Request ? input.method : init?.method
+      if (method === "POST") {
+        hasRequestedCancellation = true
+        return new Response("{}", { status: 500 })
+      }
+      return json([hasRequestedCancellation ? cancelled : term])
+    })
+    await user.click(await screen.findByRole("checkbox"))
+    const confirm = screen.getByRole("button", { name: "Cancel term" })
+    await waitFor(() => expect(confirm).toBeEnabled())
+
+    const staleList = Promise.withResolvers<EventTerm[]>()
+    const backgroundRefresh = client.prefetchQuery({
+      ...termsQueryOptions(term.eventId),
+      queryFn: () => staleList.promise,
+    })
+    await user.click(confirm)
+    await user.click(await screen.findByRole("button", { name: "Check term status" }))
+
+    await waitFor(() => expect(onCancelled).toHaveBeenCalledWith(cancelled, 19))
+    expect(client.getQueryData(termListKey)).toEqual([cancelled])
+
+    staleList.resolve([term])
+    await backgroundRefresh
+    expect(client.getQueryData(termListKey)).toEqual([cancelled])
   })
 
   it("blocks the cancellation while the counts cannot be refreshed, until a retry succeeds", async () => {

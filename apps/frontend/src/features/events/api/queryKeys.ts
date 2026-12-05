@@ -4,6 +4,8 @@ import { eventKeys, organizerKeys } from "@/lib/queryKeys"
 export const organizerEventKeys = {
   photo: (eventId: string) => [...eventKeys.detail(eventId), "photo"] as const,
   terms: (eventId: string) => [...eventKeys.detail(eventId), "terms"] as const,
+  termCancellationStatus: (eventId: string) =>
+    [...organizerEventKeys.terms(eventId), "cancellation-status"] as const,
   capacity: (eventId: string) => [...eventKeys.detail(eventId), "capacity"] as const,
   rooms: (eventId: string, termId: string) =>
     [...eventKeys.detail(eventId), "rooms", termId] as const,
