@@ -57,7 +57,7 @@ export function OrganizerTermChange({
 }: {
   applicationId: string
   application:
-    | (Pick<PaymentApplication, "firstName" | "lastName" | "eventName"> & {
+    | (Pick<PaymentApplication, "firstName" | "lastName"> & {
         terms: Pick<PaymentTerm, "termId" | "priceCzk">[]
       })
     | undefined
@@ -139,14 +139,7 @@ export function OrganizerTermChange({
 
   if (candidates.length === 0) return null
   const hasError = mutation.error && apiErrorCode(mutation.error) !== "CAPACITY_EXCEEDED"
-  const subject = application ? (
-    <div className="flex flex-col gap-1">
-      <span className="text-lg font-semibold text-foreground">
-        {application.firstName} {application.lastName}
-      </span>
-      <span className="text-sm text-muted-foreground">{application.eventName}</span>
-    </div>
-  ) : null
+  const subject = application ? `${application.firstName} ${application.lastName}` : null
   const errorMessage = hasError ? (
     <p
       role="alert"
@@ -392,12 +385,12 @@ export function OrganizerTermChange({
                 <DialogHeader>
                   <DialogTitle className="text-2xl">{actionLabel}</DialogTitle>
                   <DialogDescription className="sr-only">
-                    {application
-                      ? `${application.firstName} ${application.lastName} · ${application.eventName}`
-                      : actionLabel}
+                    {subject ?? actionLabel}
                   </DialogDescription>
                 </DialogHeader>
-                {subject}
+                {subject ? (
+                  <p className="text-lg font-semibold text-foreground">{subject}</p>
+                ) : null}
                 <div className={cn("grid gap-4", original && "sm:grid-cols-2")}>
                   {original ? (
                     <div className="flex flex-col gap-2">

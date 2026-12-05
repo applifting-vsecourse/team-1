@@ -24,11 +24,11 @@ export type OnBlockAction = (
 export function ProgramBlockMenu({
   block,
   onAction,
-  isCompact = false,
+  size = "icon-lg",
 }: {
   block: ProgramBlock
   onAction: OnBlockAction
-  isCompact?: boolean
+  size?: "icon-xs" | "icon-sm" | "icon-lg"
 }) {
   const { t } = useTranslation("program")
   const trigger = useRef<HTMLButtonElement>(null)
@@ -45,9 +45,9 @@ export function ProgramBlockMenu({
           ref={trigger}
           type="button"
           variant="ghost"
-          size={isCompact ? "icon-sm" : "icon-lg"}
+          size={size}
           className={
-            isCompact ? "w-full rounded-checkbox focus-visible:-outline-offset-2" : undefined
+            size !== "icon-lg" ? "rounded-checkbox focus-visible:-outline-offset-2" : undefined
           }
           aria-label={t("blockCopy.actions", { name: block.name })}
         >

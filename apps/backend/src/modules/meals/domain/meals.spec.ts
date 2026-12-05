@@ -14,6 +14,8 @@ const person = (over: Partial<KitchenPerson>): KitchenPerson => ({
   applicationId: "a",
   firstName: "Adam",
   lastName: "Dvořák",
+  email: "test@example.com",
+  phone: null,
   optionIds: [],
   allergies: null,
   specialRequest: null,

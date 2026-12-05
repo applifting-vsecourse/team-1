@@ -44,7 +44,7 @@
     "save": "Save terms",
     "saveFailed": "Could not save the cancellation terms",
     "saved": "Cancellation terms saved",
-    "subtitle": "{{name}} · Finance",
+    "subtitle": "Finance",
     "title": "Cancellation terms",
     "unsaved": "The preview contains unsaved changes."
   },
@@ -69,8 +69,6 @@
     "automatic": "Automatic",
     "automaticHint": "When an application arrives, the system confirms it or puts it on the waiting list according to the term’s capacity.",
     "automaticInfo": "The app confirms an application when a bed is free, otherwise it adds it to the substitutes. A freed bed goes to the first substitute.",
-    "change": "Change",
-    "confirm": "Confirm evaluation mode",
     "description": "How new applications are processed in every term.",
     "discard": "Discard changes",
     "infoLabel": "Explanation: {{mode}}",
@@ -112,12 +110,7 @@
   "header": {
     "allEvents": "All events",
     "applicationsOpen": "Applications open",
-    "manyTerms_few": "{{count}} terms · {{months}}",
-    "manyTerms_many": "{{count}} terms · {{months}}",
-    "manyTerms_one": "{{count}} term · {{months}}",
-    "manyTerms_other": "{{count}} terms · {{months}}",
-    "noTerms": "No term yet",
-    "oneTerm": "{{dates}}"
+    "noTerms": "No term yet"
   },
   "individualRequests": {
     "loadFailed": "Could not load individual requests",
@@ -200,9 +193,7 @@
     "setup": {
       "addTerm": "Add a term and price",
       "done": "Done",
-      "modeNote": "After the first application is received, the evaluation mode can no longer be changed.",
-      "modeNow": "Choose how new applications are processed in every term.",
-      "modeStep": "Evaluation mode",
+      "evaluationModePending": "Choose an evaluation mode in <settings>event settings</settings> to make the application available.",
       "progress": "Done: {{done}} / {{total}}",
       "roomNow": "Choose the room mode and add rooms.",
       "roomStep": "Capacity",
@@ -572,12 +563,12 @@
     "deleteAttendance": "Confirmed attendance",
     "deleteBlocked": "This room cannot be deleted yet",
     "deleteConfirm": "Confirm deletion",
-    "deleteFemaleImpact": "Women: {{before}} → {{after}}",
+    "deleteFemaleImpact": "Women’s capacity: {{before}} → {{after}}",
     "deleteImpact": "Capacity: {{before}} → {{after}}",
     "deleteIndividualEmpty": "The room is empty, the capacity of the term stays the same.",
     "deleteIndividualHint": "Its beds counted towards the capacity only while occupied. The people in the room ({{count}}) are left without a bed.",
-    "deleteIndividualImpact": "Women: {{femaleBefore}} → {{femaleAfter}} · Men: {{maleBefore}} → {{maleAfter}}",
-    "deleteMaleImpact": "Men: {{before}} → {{after}}",
+    "deleteIndividualImpact": "Women’s capacity: {{femaleBefore}} → {{femaleAfter}} · Men’s capacity: {{maleBefore}} → {{maleAfter}}",
+    "deleteMaleImpact": "Men’s capacity: {{before}} → {{after}}",
     "deletePeople_few": "{{count}} people",
     "deletePeople_many": "{{count}} people",
     "deletePeople_one": "{{count}} person",

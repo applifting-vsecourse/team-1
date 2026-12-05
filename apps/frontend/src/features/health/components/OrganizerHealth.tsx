@@ -51,7 +51,7 @@ export function OrganizerHealth({
         <div className="min-w-0 flex-1 wrap-anywhere">
           <SectionHeader
             title={t("title")}
-            description={`${data.firstName} ${data.lastName} · ${data.eventName}`}
+            description={`${data.firstName} ${data.lastName}`}
           />
         </div>
       </div>

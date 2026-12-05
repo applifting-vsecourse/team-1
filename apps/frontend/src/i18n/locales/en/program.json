@@ -129,6 +129,7 @@
   "overlapWarningSingle": "Overlaps with the block {{blocks}}.",
   "own": {
     "back": "Back to application",
+    "blocks": "Blocks: {{count}}",
     "empty": "The program is not published yet.",
     "pageTitle": "Program",
     "title": "Program"

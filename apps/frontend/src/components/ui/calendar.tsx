@@ -179,6 +179,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
+      tooltip={false}
       data-day={day.date.toLocaleDateString()}
       data-selected-single={
         modifiers.selected &&

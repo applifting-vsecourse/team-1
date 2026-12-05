@@ -14,7 +14,6 @@ function EventOverpaymentsRoute() {
   return (
     <OverpaymentsPage
       eventId={eventId}
-      eventName={event?.name}
       terms={event?.terms ?? []}
     />
   )

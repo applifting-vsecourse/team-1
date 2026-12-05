@@ -92,8 +92,13 @@ export function localDateToIso(date: Date): string {
  * A time of day typed into a time field → `HH:mm`, or `null` when it is not one. `8:00`, `08:00`,
  * `8.00`, `0800` and a bare hour (`8`) are accepted.
  */
-export function parseTimeInput(text: string): string | null {
-  const match = TIME.exec(text.trim()) ?? FOUR_DIGITS.exec(text.trim()) ?? HOUR.exec(text.trim())
+export function parseTimeInput(
+  text: string,
+  { canAcceptBareHour = true }: { canAcceptBareHour?: boolean } = {},
+): string | null {
+  const value = text.trim()
+  const match =
+    TIME.exec(value) ?? FOUR_DIGITS.exec(value) ?? (canAcceptBareHour ? HOUR.exec(value) : null)
   if (!match) return null
   const [hours, minutes] = [Number(match[1]), Number(match[2] ?? 0)]
   return hours < 24 && minutes < 60

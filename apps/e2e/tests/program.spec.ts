@@ -24,6 +24,12 @@ async function addBlock(
   if (place) await dialog.getByLabel("Place").fill(place)
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
+  const toast = page
+    .getByRole("region", { name: /^Notifications/ })
+    .getByRole("listitem")
+    .filter({ hasText: "Block saved" })
+  await toast.getByRole("button", { name: "Close", exact: true }).click()
+  await expect(toast).toBeHidden()
 }
 
 async function expectAgenda(page: Page, long: string, brief: string) {
@@ -42,6 +48,57 @@ async function expectAgenda(page: Page, long: string, brief: string) {
   ).toBeLessThanOrEqual(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 }
+
+async function expectDayList(page: Page, long: string, brief: string) {
+  const list = page.getByRole("region", { name: "Program calendar" })
+  for (const [name, start, end] of [
+    [long, "07:00", "08:00"],
+    [brief, "07:10", "07:15"],
+  ]) {
+    const block = list.getByRole("button", { name: `Show details of ${name} · ${start}–${end}` })
+    await block.scrollIntoViewIfNeeded()
+    await expect(block.getByText(name, { exact: true })).toBeInViewport()
+    await expect(block.getByText(start, { exact: true })).toBeInViewport()
+    await expect(block.getByText(end, { exact: true })).toBeInViewport()
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+}
+
+test("short blocks keep their titles clear of the controls without stretching the hour grid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await signIn(page, "organizer", ORGANIZER)
+  await openEventList(page)
+  await page.getByRole("link", { name: camp }).click()
+  await page
+    .getByRole("navigation", { name: "Event sections" })
+    .getByRole("link", { name: "Program", exact: true })
+    .click()
+
+  const short = "Morning warm-up"
+  await addBlock(page, { name: short, start: "05:00", end: "05:15" })
+  await addBlock(page, { name: "Workshop without a venue", start: "06:00", end: "07:00" })
+
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  const hourStart = await calendar.getByText("06:00", { exact: true }).boundingBox()
+  const hourEnd = await calendar.getByText("07:00", { exact: true }).boundingBox()
+  expect(hourEnd!.y - hourStart!.y).toBe(48)
+
+  const shortBlock = calendar.getByRole("article").filter({ hasText: short })
+  await shortBlock.hover()
+  const name = shortBlock.getByText(short, { exact: true })
+  expect(
+    await name.evaluate((element) => element.scrollHeight - element.clientHeight),
+  ).toBeLessThanOrEqual(1)
+  const title = await name.boundingBox()
+  const move = await shortBlock.getByRole("button", { name: `Move block ${short}` }).boundingBox()
+  expect(title!.y + title!.height <= move!.y || title!.x + title!.width <= move!.x).toBe(true)
+  expect((await shortBlock.boundingBox())!.height).toBe(44)
+
+  await shortBlock.getByRole("button", { name: `Actions for ${short}` }).click()
+  await expect(page.getByRole("menuitem", { name: "Copy block" })).toBeVisible()
+})
 
 test("organizer moves a short block into an overlap and the participant can read both at 360 px", async ({
   page,
@@ -111,10 +168,9 @@ test("organizer moves a short block into an overlap and the participant can read
   // My applications: the rows of the event's section.
   await page.getByRole("region", { name: camp }).getByRole("link").first().click()
   await page.getByRole("link", { name: "Program", exact: true }).click()
-  await expect(day).toHaveText(sunday)
-  await expect(page.getByRole("button", { name: new RegExp(brief) })).toHaveCount(0)
-  await chooseDay(page, day, monday)
-  await expectAgenda(page, long, brief)
+  await expect(page.getByRole("combobox", { name: "Day", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: monday })).toBeVisible()
+  await expectDayList(page, long, brief)
   await page.getByRole("button", { name: `Show details of ${brief} · 07:10–07:15` }).click()
   await expect(detail.getByText(monday)).toBeVisible()
   await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
@@ -156,7 +212,8 @@ test("organizer copies a day and the participant sees its blocks on the destinat
   await page.getByRole("region", { name: camp }).getByRole("link").first().click()
   await page.getByRole("link", { name: "Program", exact: true }).click()
   for (const date of [source, target]) {
-    await chooseDay(page, day, date)
-    await expect(block).toBeVisible()
+    await expect(page.getByRole("heading", { name: date })).toBeVisible()
   }
+  // The source day and the destination day each list the block.
+  await expect(block).toHaveCount(2)
 })

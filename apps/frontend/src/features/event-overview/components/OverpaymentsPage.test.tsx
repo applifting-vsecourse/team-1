@@ -57,7 +57,6 @@ function setup(
     component: () => (
       <OverpaymentsPage
         eventId="e1"
-        eventName="Summer camp"
         terms={[]}
       />
     ),

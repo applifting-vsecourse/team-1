@@ -99,7 +99,6 @@ export function DeleteRoomDialog({
         ) : (
           <>
             <p className="text-xs font-medium text-muted-foreground uppercase">
-              {term.eventName} ·{" "}
               {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
             </p>
             <div className="flex items-center justify-between gap-4 pr-8">

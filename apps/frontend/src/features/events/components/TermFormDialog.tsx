@@ -75,7 +75,6 @@ type FormValues = z.infer<ReturnType<typeof createSchema>>
 
 type TermFormDialogProps = {
   eventId: string
-  eventName: string
   /** The term being edited; without it the dialog adds a new one. */
   term: EventTerm | null
   onClose: () => void
@@ -90,7 +89,6 @@ type TermFormDialogProps = {
  */
 export function TermFormDialog({
   eventId,
-  eventName,
   term,
   onClose,
   onSaved,
@@ -145,7 +143,6 @@ export function TermFormDialog({
         }}
       >
         <DialogHeader>
-          <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>

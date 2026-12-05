@@ -52,9 +52,10 @@ describe("OrganizerArrangements (#787, #788)", () => {
     put.mockReset().mockResolvedValue(undefined)
   })
 
-  it("shows the participant and the term with the same cards as the participant has", async () => {
+  it("shows the participant without repeating the event name", async () => {
     setup([confirmed])
-    expect(await screen.findByText("Adam Dvořák · Letní kemp")).toBeVisible()
+    expect(await screen.findByText("Adam Dvořák")).toBeVisible()
+    expect(screen.queryByText("Letní kemp", { exact: false })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Roommate wishes" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Enter wishes" })).toBeVisible()
   })
@@ -83,7 +84,7 @@ describe("OrganizerArrangements (#787, #788)", () => {
 
   it("offers neither wishes nor decline for a term that cannot take them (not confirmed)", async () => {
     setup([{ ...confirmed, status: "WAITLISTED", roomWishes: undefined }])
-    await screen.findByText("Adam Dvořák · Letní kemp")
+    await screen.findByText("Adam Dvořák")
     expect(screen.queryByRole("heading", { name: "Roommate wishes" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "I have no wishes" })).not.toBeInTheDocument()
   })
