@@ -738,7 +738,7 @@ describe("PaymentDetail", () => {
     const card = screen.getByText("Overpaid").closest<HTMLElement>("[data-slot=card]")!
     expect(within(card).getByText("Overpayment").nextSibling).toHaveTextContent("500")
     expect(screen.queryByText("Variable symbol")).not.toBeInTheDocument()
-    // The overpaid term offers the refund, not a payment for the term (#399); a further payment
+    // The overpaid term offers the refund, not a payment for the term; a further payment
     // can still be recorded as an overpayment from the actions under the cards.
     expect(screen.getByRole("button", { name: "Record refund" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Record payment for the term" })).toBeNull()

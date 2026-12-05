@@ -100,7 +100,7 @@ export function TransportCard({
             </div>
           </div>
           <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
-            <AccordionTrigger className="min-h-11 items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 [&>svg]:size-5">
+            <AccordionTrigger className="min-h-control items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 [&>svg]:size-5">
               <span>
                 {t("participantCount", { count: participantsCount })}
                 <span className="sr-only"> · {name}</span>
@@ -197,7 +197,7 @@ function ParticipantsPreview({ eventId, transportId }: { eventId: string; transp
             <Link
               to={ROUTES.organizer.application}
               params={{ eventId, applicationId }}
-              className="flex min-h-11 items-center px-1 py-2 text-base wrap-anywhere text-link underline underline-offset-2"
+              className="flex min-h-control items-center px-1 py-2 text-base wrap-anywhere text-link underline underline-offset-2"
             >
               {name}
             </Link>

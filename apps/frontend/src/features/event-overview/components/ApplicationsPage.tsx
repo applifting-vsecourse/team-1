@@ -74,7 +74,6 @@ const isMobileLayout = () => mobileLayout()?.matches ?? false
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
-// Figma (Design system): US-38 badge in the row, empty filter · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109569 (mobile: 25587-109801); empty 25587-110253 (mobile: 25587-110406)
 // Figma (Design system v2): #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
 export function ApplicationsPage({
   eventId,
@@ -109,10 +108,9 @@ export function ApplicationsPage({
   const page = (urlPage ?? 1) - 1
   const setPage = (index: number) =>
     onFiltersChange({ ...filters, page: index > 0 ? index + 1 : undefined }, { isPush: true })
-  // Deciding in bulk (US-107, US-108) works on one term: the free beds belong to a term. With a
+  // Deciding in bulk works on one term: the free beds belong to a term. With a
   // single term there is no choice to make, so the filter "all terms" is that term.
   const terms = occupancy.data?.terms ?? []
-  // US-27 / 19088:23988, 19088:24305, 19088:24704, 19088:25013.
   const automaticTerm =
     isAutomatic && !filters.status && !filters.view
       ? terms.find((term) => term.id === filters.term)
@@ -159,7 +157,7 @@ export function ApplicationsPage({
     termId: string
     applications: ListedApplication[]
   } | null>(null)
-  // Filling a freed bed (US-104) works on one term of the waitlist, like deciding in bulk.
+  // Filling a freed bed works on one term of the waitlist, like deciding in bulk.
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
   const pageCount = Math.max(1, Math.ceil((query.data?.length ?? 0) / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
@@ -230,7 +228,7 @@ export function ApplicationsPage({
     )
   }
   const hasFilters = Object.values(filters).some(Boolean)
-  // Only the filter of individual accommodation is set: nobody has asked for it (US-38).
+  // Only the filter of individual accommodation is set: nobody has asked for it.
   const isOnlyIndividual =
     filters.accommodation === "INDIVIDUAL" &&
     Object.entries(filters).every(([key, value]) => !value || key === "accommodation")
@@ -405,7 +403,7 @@ export function ApplicationsPage({
             </Label>
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               ref={searchInput}
@@ -415,7 +413,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="h-11 w-full py-0 pl-11 lg:w-56"
+              className="h-control w-full py-0 pl-control lg:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
@@ -489,7 +487,7 @@ export function ApplicationsPage({
             )}
             {!isMobile && selectionBar}
             {query.data.length === 0 && isOnlyIndividual && !isQueue ? (
-              // US-38: nobody asked for individual accommodation yet.
+              // Nobody asked for individual accommodation yet.
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
                 <span className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
                   <BedDouble
@@ -528,7 +526,7 @@ export function ApplicationsPage({
                   <Button
                     variant="secondary"
                     size="lg"
-                    className="h-auto min-h-11 cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
+                    className="h-auto min-h-control cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
                     onClick={clearEmptySearch}
                   >
                     <FilterX
@@ -648,7 +646,7 @@ export function ApplicationsPage({
                     >
                       <div className="flex items-start gap-3">
                         {bulkTerm && (
-                          <div className="flex min-h-11 items-center">
+                          <div className="flex min-h-control items-center">
                             <SelectRow
                               row={row}
                               selectedIds={selectedIds}
@@ -671,7 +669,7 @@ export function ApplicationsPage({
                           asChild
                           variant="outline"
                           size="sm"
-                          className="ms-auto h-auto min-h-11 max-w-full whitespace-normal"
+                          className="ms-auto h-auto min-h-control max-w-full whitespace-normal"
                         >
                           <Link
                             to={ROUTES.organizer.application}
@@ -751,7 +749,7 @@ function ApplicationIdentity({ application }: { application: ListedApplication }
       className="min-w-0 flex-1"
     >
       <AccordionItem value={application.id}>
-        <AccordionTrigger className="min-h-11 items-center gap-2 py-2 text-base font-semibold">
+        <AccordionTrigger className="min-h-control items-center gap-2 py-2 text-base font-semibold">
           <span className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
             <span>
               {application.firstName} {application.lastName}
@@ -823,7 +821,7 @@ const STATUS_LABEL = {
   ARCHIVED: "archived",
 } as const
 
-/** More terms than this collapse to a summary, so a row does not grow with the number of terms (#727). */
+/** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
 const VISIBLE_TERMS = 3
 
 function Terms({
@@ -885,7 +883,7 @@ function Terms({
           <Button
             type="button"
             variant="link"
-            className="h-auto min-h-11 p-0 whitespace-normal"
+            className="h-auto min-h-control p-0 whitespace-normal"
             aria-expanded={isExpanded}
             aria-controls={listId}
             onClick={() => setIsExpanded(!isExpanded)}

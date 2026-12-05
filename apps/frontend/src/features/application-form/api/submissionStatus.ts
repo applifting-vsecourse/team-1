@@ -53,7 +53,7 @@ export const submissionStatusSchema = z.object({
 export type SubmissionStatus = z.infer<typeof submissionStatusSchema>
 export type SubmittedApplication = SubmissionStatus["applications"][number]
 
-/** `GET /api/public/applications/:accessToken` — the page after sending (US-25). */
+/** `GET /api/public/applications/:accessToken` — the page after sending. */
 export const submissionStatusQueryOptions = (accessToken: string) =>
   queryOptions({
     queryKey: applicationFormKeys.submissionStatus(accessToken),

@@ -7,7 +7,7 @@ const css = readFileSync(resolve(process.cwd(), "src/styles/global.css"), "utf8"
 const printBlock = css.slice(css.indexOf("@media print"), css.indexOf("The disclosure arrow"))
 
 describe("print stylesheet", () => {
-  // Hidden content keeps its layout height and pushes the printed block onto blank pages (#697).
+  // Hidden content keeps its layout height and pushes the printed block onto blank pages.
   it("removes everything outside the print area from the layout instead of hiding it", () => {
     expect(printBlock).toContain("data-print-area")
     expect(printBlock).not.toContain("visibility")
@@ -19,7 +19,7 @@ describe("print stylesheet", () => {
     expect(printBlock).toMatch(/:has\(\[data-print-area\]\)[^{]*\{[^}]*height: auto/)
   })
 
-  // The tinted app canvas used up colour ink; the dark theme printed dark on dark (#861).
+  // The tinted app canvas used up colour ink; the dark theme printed dark on dark.
   it("prints on white surfaces in both themes", () => {
     expect(printBlock).toMatch(/html:has\(\[data-print-area\]\)[^{]*\{[^}]*color-scheme: light/)
     for (const token of ["--background", "--card"]) {
@@ -29,7 +29,7 @@ describe("print stylesheet", () => {
     }
   })
 
-  // A flex container fragments badly across pages: a blank last page, a room split in two (#697).
+  // A flex container fragments badly across pages: a blank last page, a room split in two.
   it("prints the area itself as a block", () => {
     expect(printBlock).toMatch(/\[data-print-area\]\s*\{\s*display: block !important/)
   })

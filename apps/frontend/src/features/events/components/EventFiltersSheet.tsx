@@ -84,7 +84,7 @@ export function EventFiltersSheet({
             {options.map(([id, name]) => (
               <div
                 key={id}
-                className="flex min-h-11 items-center gap-3"
+                className="flex min-h-control items-center gap-3"
               >
                 <RadioGroupItem
                   value={id}

@@ -92,7 +92,7 @@ export function EditProposalDialog({
                     />
                     <Label
                       htmlFor={`${id}-bed-${key(bed)}`}
-                      className="min-h-11 flex-1 text-base font-normal"
+                      className="min-h-control flex-1 text-base font-normal"
                     >
                       {t("roomProposal.bed", { room: bed.room.name, number: bed.number })}
                     </Label>
