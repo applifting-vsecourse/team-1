@@ -10,7 +10,6 @@ type TermLabelProps = {
 }
 
 /** A term in a list row: its dates with the year and, when it has one, its name underneath. */
-// Figma (Design system): U / Term status row · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=13884-219
 export function TermLabel({ term, isProminent = false, isClamped = false }: TermLabelProps) {
   const name = termName(term)
 

@@ -57,7 +57,7 @@ const createSchema = (t: TFunction<"events">) =>
 type FormValues = z.infer<ReturnType<typeof createSchema>>
 
 /**
- * US-12: name, organization, venue and description of a new event in a dialog, with
+ * Name, organization, venue and description of a new event in a dialog, with
  * Cancel / Create at the bottom (stacked on a phone, the primary on top). No intro text (Figma F5).
  * Terms, prices and rooms come later.
  */

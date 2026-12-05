@@ -8,10 +8,22 @@ paths:
 
 - Shared components follow atomic design: `components/{atoms,molecules,organisms,templates,pages}`, plus vendored shadcn in `components/ui`. A layer imports only from lower layers; `components/` never imports from `features/`. ESLint enforces both. Details: [`apps/frontend/src/components/README.md`](../../apps/frontend/src/components/README.md).
 - Domain code lives in `features/<feature>/{api,hooks,components,lib}`. Features don't import from each other.
-- Route files in `src/routes/` stay thin: load data, compose the page. All paths are in `src/app/routes.ts` (`ROUTES`).
+- Route files in `src/routes/` own the page: load data and compose the blocks the feature exports (see „Component size and structure“). All paths are in `src/app/routes.ts` (`ROUTES`).
 - Imports use the `@/` alias; relative imports only for siblings.
 - Every server payload is parsed with a zod schema in `features/<feature>/api/`.
 - The session user carries `accountType` and `mustSetPassword`. Area layouts guard with `requireAccount` in `beforeLoad`; a wrong account type throws `ForbiddenError` and renders the 403 page.
+
+## Component size and structure
+
+The rules below apply to new code and to a component when a story next changes it; nobody splits untouched files just to follow them. ESLint raises the sign as a warning (`max-lines-per-function`, `react/no-multi-comp`), the review asks the question.
+
+- **A component or hook body rarely goes over 100 lines.** Past ~100 lines ask what it is responsible for and split it, in this order ([playbook: General Principles](https://applifting.github.io/frontend-playbook/getting-started/general-principles/), [Pure Functions](https://applifting.github.io/frontend-playbook/coding-patterns/pure-functions/)):
+  1. derived values and helpers → pure functions outside the component (in `lib/`, with a unit test),
+  2. mutations and state → a hook in `hooks/` (like [`useAddQuack`](https://github.com/Applifting/edu-template/blob/main/apps/frontend/src/features/quack/hooks/useAddQuack.ts) in the template),
+  3. each visual part, and every piece of markup kept in a variable → its own component.
+- **The route owns the page.** A route in `src/routes/` renders the page and composes the blocks its feature exports (`ApplicationsTable`, `ApplicationCards`, `BulkSelectionBar`); a feature doesn't hold a whole `*Page.tsx` screen that one route only renders. A screen that serves several routes can stay in the feature. Existing screens move when a story next changes them ([playbook: Pages & Routes](https://applifting.github.io/frontend-playbook/project-structure/pages-routes/)).
+- **One component per file, named after it.** A helper component used by one other stays in that component's folder, in its own file.
+- **A feature with more than ten components gets folders.** Each component that has its own sub-components, hooks, helpers or constants gets a folder named after it that mirrors a feature (`ApplicationList/ApplicationList.tsx`, `hooks/`, `lib/`, `constants.ts`); a component without its own helpers stays flat. Code used by one component stays in its folder and moves up when a second one needs it. At most about two levels deep; import files directly, no `index.ts` barrels ([Colocation](https://kentcdodds.com/blog/colocation)).
 
 ## UI controls come from the kit
 

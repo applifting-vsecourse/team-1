@@ -11,7 +11,7 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/meals_/opt
   component: EventMealOptionsPage,
 })
 
-// US-64: the meal restrictions the event offers on the application. A sub-page of Stravování:
+// The meal restrictions the event offers on the application. A sub-page of Stravování:
 // under the event header, „← Zpět na souhrn“ above the visible H2, like the bank statement upload.
 function EventMealOptionsPage() {
   const { t } = useTranslation("meals")

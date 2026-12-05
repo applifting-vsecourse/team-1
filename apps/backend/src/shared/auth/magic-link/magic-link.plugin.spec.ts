@@ -2,17 +2,18 @@ import type { EmailService } from "@/core/email/interfaces/email-service.interfa
 import type { Config } from "@/shared/config/config.service"
 import * as React from "react"
 import { createMagicLinkPlugin } from "./magic-link.plugin"
-import { magicLinkLocale } from "./magic-link.shared"
+import { magicLinkIdentifier, magicLinkLocale } from "./magic-link.shared"
 
 type SendMagicLink = (
   data: { email: string; token: string; url: string; metadata?: Record<string, unknown> },
   ctx: unknown,
 ) => Promise<void>
 
-const mockCaptured = { sendMagicLink: undefined as unknown }
+const mockCaptured = { sendMagicLink: undefined as unknown, storeToken: undefined as unknown }
 jest.mock("better-auth/plugins", () => ({
-  magicLink: (options: { sendMagicLink: unknown }) => {
+  magicLink: (options: { sendMagicLink: unknown; storeToken: unknown }) => {
     mockCaptured.sendMagicLink = options.sendMagicLink
+    mockCaptured.storeToken = options.storeToken
     return { id: "magic-link" }
   },
 }))
@@ -83,5 +84,19 @@ describe("magicLinkLocale", () => {
     [undefined, "en"],
   ])("%j -> %s", (metadata, expected) => {
     expect(magicLinkLocale(metadata)).toBe(expected)
+  })
+})
+
+describe("magic-link token storage", () => {
+  it("stores only a hash of the token, so a leaked table holds no working link", () => {
+    createMagicLinkPlugin({ frontendUrl: "x" } as Config, {} as EmailService)
+
+    expect(mockCaptured.storeToken).toBe("hashed")
+  })
+
+  it("names the row by the SHA-256 of the token in base64url, as better-auth does", () => {
+    expect(magicLinkIdentifier("abc")).toBe(
+      "magic-link:ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0",
+    )
   })
 })
