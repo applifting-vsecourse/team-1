@@ -156,6 +156,10 @@ describe("TransportList", () => {
     link.addEventListener("click", activated)
     await user.keyboard("{Enter}")
     expect(activated).toHaveBeenCalledOnce()
+    expect(details).toHaveAttribute("aria-expanded", "true")
+    details.focus()
+    await user.keyboard(" ")
+    expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
   it("prints the people for just the scheduled transport with checkboxes and phone numbers", async () => {
@@ -193,9 +197,11 @@ describe("TransportList", () => {
     const actions = await screen.findByRole("button", {
       name: "Actions for transport Autobus z Prahy",
     })
+    const details = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
     actions.focus()
     await user.keyboard("{Enter}")
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }))
+    expect(details).toHaveAttribute("aria-expanded", "false")
 
     expect(await screen.findByText(/24 participants chose this transport/)).toBeInTheDocument()
     const confirm = screen.getByRole("button", { name: "Delete transport" })
