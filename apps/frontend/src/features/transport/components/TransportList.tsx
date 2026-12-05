@@ -9,7 +9,6 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
@@ -28,7 +27,7 @@ import { DeleteTransportDialog } from "@/features/transport/components/DeleteTra
 import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
-import { departureText } from "@/features/transport/lib/departure"
+import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
@@ -36,7 +35,7 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({ eventId }: { eventId: string }) {
-  const { t } = useTranslation(["transport", "common"])
+  const { t } = useTranslation("transport")
   const client = useQueryClient()
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
@@ -46,63 +45,7 @@ export function TransportList({ eventId }: { eventId: string }) {
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
 
   const term = query.data?.terms.find((item) => item.termId === termId) ?? query.data?.terms[0]
-  const nameOf = (item: TransportSummary) => (item.kind === "OWN" ? t("own") : item.name)
-  const whenOf = (item: TransportSummary) =>
-    item.departureAt ? departureText(item.departureAt, t("at")) : null
-  const spreadsheet = useSpreadsheetExport(
-    t("title"),
-    async () => {
-      if (!term) return []
-      const termLabel = termDatesLine({ ...term, name: term.termName })
-      const rides = await Promise.all(
-        term.transports.map(async (ride) => ({
-          ride,
-          participants: (
-            await client.fetchQuery(transportParticipantsQueryOptions(eventId, ride.id))
-          ).participants,
-        })),
-      )
-      return [
-        {
-          sheet: t("title"),
-          headers: [
-            t("termLabel"),
-            t("nameColumn"),
-            t("departureColumn"),
-            t("placeColumn"),
-            t("spreadsheetExport.participants", { ns: "common" }),
-          ],
-          rows: rides.map(({ ride, participants }) => [
-            termLabel,
-            nameOf(ride),
-            whenOf(ride),
-            ride.departurePlace,
-            participants.length,
-          ]),
-        },
-        {
-          sheet: t("spreadsheetExport.participants", { ns: "common" }),
-          headers: [
-            t("termLabel"),
-            t("choiceLabel"),
-            t("nameColumn"),
-            t("spreadsheetExport.email", { ns: "common" }),
-            t("spreadsheetExport.phone", { ns: "common" }),
-          ],
-          rows: rides.flatMap(({ ride, participants }) =>
-            participants.map((person) => [
-              termLabel,
-              nameOf(ride),
-              person.name,
-              person.email,
-              person.phone,
-            ]),
-          ),
-        },
-      ]
-    },
-    !term,
-  )
+  const spreadsheet = useTransportSpreadsheetExport(eventId, term)
 
   if (!query.data) {
     return query.isError ? (
