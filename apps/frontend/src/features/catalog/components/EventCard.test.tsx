@@ -81,7 +81,7 @@ describe("EventCard terms (#732)", () => {
 
     expect(datesLines()).toHaveLength(1)
     expect(screen.getByText("100 terms · January 2027–December 2028")).toBeInTheDocument()
-    expect(screen.getByRole("link")).toHaveTextContent("from CZK 4,900 / participant")
+    expect(screen.getByRole("link")).toHaveTextContent("from CZK 4,900")
   })
 
   it("counts five terms rather than hiding a single one", async () => {
@@ -130,14 +130,14 @@ describe("EventCard brand markers", () => {
     expect(document.querySelector("svg")).toHaveClass("text-logo-symbol")
   })
 
-  it("puts the price in an orange price tag with ink text and no edge, the per-participant note beside it", async () => {
+  it("puts the price in an orange price tag with ink text and no edge", async () => {
     await renderCard(makeEvent(3))
 
     const tag = document.querySelector('[data-slot="price-tag"]')
     expect(tag).toHaveTextContent("from CZK 4,900")
     expect(tag).toHaveClass("bg-brand-warm", "text-brand-warm-foreground")
     expect(tag?.className).not.toMatch(/border/)
-    expect(tag?.parentElement).toHaveTextContent("from CZK 4,900 / participant")
+    expect(tag?.parentElement).not.toHaveTextContent("/ participant")
   })
 
   it("marks open applications with a tonal positive pill, not the teal action colour", async () => {
