@@ -9,6 +9,7 @@ import {
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
+import { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
@@ -93,6 +94,13 @@ export class CostCategoryGroupDto {
   @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
 }
 
+export class CostCategorySummaryDto {
+  @ApiProperty() id!: string
+  @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty() paid!: number
+}
+
 export class CostTotalDto {
   @ApiProperty() plan!: number
   @ApiProperty() paid!: number
@@ -108,6 +116,17 @@ export class EventResultDto implements EventResult {
   @ApiProperty() overpayments!: number
 }
 
+export class EstimateDto implements Estimate {
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: "Average price in whole CZK (D-216); null without any term",
+  })
+  averagePrice!: number | null
+  @ApiProperty({ enum: ["PARTICIPATIONS", "TERMS"] }) priceSource!: Estimate["priceSource"]
+  @ApiProperty({ description: "Beds of all terms that are not cancelled" }) capacity!: number
+}
+
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
   @ApiProperty() hasUnassignedExpenses!: boolean
@@ -115,12 +134,19 @@ export class CostOverviewResponseDto {
   participantCount!: number
   @ApiProperty({ type: [CostCategoryGroupDto] }) categories!: CostCategoryGroupDto[]
   @ApiProperty({ type: UnassignedExpensesDto }) unassignedExpenses!: UnassignedExpensesDto
+  @ApiProperty({
+    type: [CostCategorySummaryDto],
+    description: "Categories with costs, unassigned expenses included in Other (D-229)",
+  })
+  categorySummaries!: CostCategorySummaryDto[]
   @ApiProperty({ type: CostTotalDto }) total!: CostTotalDto
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
 
+  @ApiProperty({ type: EstimateDto }) estimate!: EstimateDto
+
   static fromDomain(
-    overview: CostOverview & { result: EventResult },
+    overview: CostOverview & { result: EventResult; estimate: Estimate },
     locale: Locale,
   ): CostOverviewResponseDto {
     return {
@@ -154,8 +180,15 @@ export class CostOverviewResponseDto {
         ...overview.unassignedExpenses,
         expenses: overview.unassignedExpenses.expenses.map(ExpenseDto.fromDomain),
       },
+      categorySummaries: overview.categorySummaries.map(({ category, forecast, paid }) => ({
+        id: category.id,
+        name: costCategoryName(category, locale),
+        forecast,
+        paid,
+      })),
       total: overview.total,
       result: overview.result,
+      estimate: overview.estimate,
     }
   }
 }
