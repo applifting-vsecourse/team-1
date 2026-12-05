@@ -145,6 +145,10 @@
     "title": "Receipt · {{name}}",
     "tooLarge": "The file is too large. Maximum size: 5 MB."
   },
+  "receiptActions": {
+    "download": "Download",
+    "open": "Open in a new tab"
+  },
   "result": {
     "collected": "Collected",
     "costs": "Event costs",

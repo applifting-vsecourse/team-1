@@ -12,7 +12,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-import { readExpenseReceipt } from "@/features/economics/api/costs"
+import { expenseReceiptUrl, readExpenseReceipt } from "@/features/economics/api/costs"
+
+import { ExpenseReceiptImage } from "./ExpenseReceiptImage"
 
 type PreviewState = { kind: "loading" } | { kind: "error" } | { kind: "pdf" | "image"; url: string }
 
@@ -33,6 +35,8 @@ export function ExpenseReceiptDialog({
   const { t } = useTranslation("economics")
   const [isOpen, setOpen] = useState(false)
   const title = t("receipt.title", { name })
+  const downloadUrl = expenseReceiptUrl(eventId, expenseId)
+  downloadUrl.searchParams.set("download", "1")
 
   return (
     <Dialog
@@ -72,6 +76,13 @@ export function ExpenseReceiptDialog({
                 {t("delete.close")}
               </Button>
             </DialogClose>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+            >
+              <a href={downloadUrl.href}>{t("receiptActions.download")}</a>
+            </Button>
           </DialogFooter>
         </DialogContent>
       ) : null}
@@ -150,10 +161,10 @@ function ReceiptPreview({
         </Button>
       ) : null}
       {state.kind === "image" ? (
-        <img
-          className="h-full min-h-0 w-full object-contain"
-          src={state.url}
-          alt={fileName}
+        <ExpenseReceiptImage
+          previewUrl={state.url}
+          openUrl={expenseReceiptUrl(eventId, expenseId).href}
+          fileName={fileName}
           onError={() => setState({ kind: "error" })}
         />
       ) : null}
