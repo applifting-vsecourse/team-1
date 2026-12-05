@@ -26,11 +26,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-capacity-increase"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import { eventKeys } from "@/features/events/api/events"
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import {
   roomModeSchema,
@@ -88,7 +88,7 @@ export type AccommodationTerm = {
 }
 
 // Rooms of one term of an event under the event header: the term, its room mode and capacity metrics.
-// The list of rooms is the room assignment of US-35 (RoomAssignmentsCard); the room actions stay here.
+// The list of rooms is the room assignment (RoomAssignmentsCard); the room actions stay here.
 // Figma v2: US-14 Ubytování · Pokoje podle pohlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15577-2448 (mobile 15577-2548); společné pokoje 15434-1143 (mobile 15434-1235)
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
@@ -110,7 +110,7 @@ export function RoomsPage({
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
   onSelectView?: (view: RoomsView) => void
-  /** Page of the rooms (0-based, #728); without `onPageChange` each list keeps its own. */
+  /** Page of the rooms (0-based); without `onPageChange` each list keeps its own. */
   page?: number
   onPageChange?: RoomPaging["onPageChange"]
 }) {
@@ -169,11 +169,8 @@ export function RoomsPage({
   const paging = onPageChange && { page: page ?? 0, onPageChange }
   const refresh = async () => {
     if (selected) client.removeQueries({ queryKey: roomCapacityIncreaseKey(eventId, selected.id) })
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ["events", eventId] }),
-      client.invalidateQueries({ queryKey: eventKeys.detail(eventId) }),
-      client.invalidateQueries({ queryKey: eventKeys.all() }),
-    ])
+    // The list, the event and everything loaded for it (rooms, capacity, occupancy).
+    await client.invalidateQueries({ queryKey: eventKeys.all() })
   }
   if (!selected) {
     return (
@@ -263,7 +260,7 @@ export function RoomsPage({
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
-        {/* Printing is for the room views; a printed list of requests is out of scope (#514). */}
+        {/* Printing is for the room views; a printed list of requests is out of scope. */}
         {canPrint ? (
           <SectionActions
             hasDesktopMenu={canEditRooms}

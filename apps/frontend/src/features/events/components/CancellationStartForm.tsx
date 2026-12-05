@@ -14,11 +14,10 @@ import { Switch } from "@/components/ui/switch"
 import { formatDate } from "@/lib/date"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
-import { eventKeys, setCancellationStart, type OrganizerEvent } from "@/features/events/api/events"
+import { setCancellationStart, type OrganizerEvent } from "@/features/events/api/events"
 
-// Figma: US-113 / Nastavení akce · Schvalování (ve Figmě pod názvem Storno)
-// https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15903-7883
 export function CancellationStartForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const queryClient = useQueryClient()

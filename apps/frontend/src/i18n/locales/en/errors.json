@@ -21,7 +21,7 @@
   "COST_ITEM_AMOUNT_TOO_HIGH": "Enter an amount of at most 100,000,000 CZK.",
   "COST_ITEM_CATEGORY_REQUIRED": "Choose a category.",
   "COST_ITEM_CLOSED": "The item is closed, so it can't be changed. Reopen it first.",
-  "COST_ITEM_HAS_EXPENSES": "The item can't be deleted because it has recorded expenses. Delete them first, or close the item.",
+  "COST_ITEM_EXPENSES_CHANGED": "The expenses of the item changed in the meantime. Check the new count and total and confirm again.",
   "COST_ITEM_NAME_REQUIRED": "Enter a name.",
   "COST_ITEM_QUANTITY_INVALID": "Enter the quantity as a whole number, 0 or more.",
   "COST_ITEM_QUANTITY_TOO_HIGH": "Enter a quantity of at most 100,000.",

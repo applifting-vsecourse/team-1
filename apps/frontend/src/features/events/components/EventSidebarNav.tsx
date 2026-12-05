@@ -12,7 +12,7 @@ import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
 /**
  * The sidebar of an open event (navigation A, D-038): „← Všechny akce“ on top, the event's name with
  * its status, then the event's sections in their groups. It replaces the row of tabs above the
- * content, which didn't fit 1024–1280 px (#613).
+ * content, which didn't fit 1024–1280 px.
  */
 // Figma (Design system v2): F5 / Navigation / Sidebar organizátora · Kontext=Akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27890-4721
 export function EventSidebarNav({ eventId }: { eventId: string }) {

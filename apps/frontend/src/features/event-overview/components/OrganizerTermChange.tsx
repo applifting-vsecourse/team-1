@@ -26,10 +26,12 @@ import {
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   changeTerms,
   termChangeOptionsQueryOptions,
@@ -43,8 +45,6 @@ import { ImpactFigure } from "@/features/event-overview/components/ImpactFigure"
  */
 // Figma (Design system v2): #869 Přidat termín a obnovit zrušený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26709
 // Figma (Design system v2): #33 Změna termínu organizátorem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20484-40880 (mobile: 20484-41073)
-// Figma (Design system): #33 Nový termín je plně obsazený · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-35958 (mobile: 19786-36117)
-// Figma (Design system): #33 Termín byl změněn · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-36200 (mobile: 19786-36336)
 export function OrganizerTermChange({
   applicationId,
   application,
@@ -119,8 +119,8 @@ export function OrganizerTermChange({
       } else {
         notify.success(t("termChange.done.title"), t("termChange.done.description"))
       }
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["participant", "applications"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: participantKeys.applications() })
     },
     onError: async (error) => {
       if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
@@ -179,7 +179,7 @@ export function OrganizerTermChange({
           className="sm:max-w-130 [&>[data-slot=dialog-close]]:top-6 [&>[data-slot=dialog-close]]:text-muted-foreground"
           closeButtonDisabled={mutation.isPending}
         >
-          <DialogHeader className="min-h-11 justify-center">
+          <DialogHeader className="min-h-control justify-center">
             <DialogTitle>{actionLabel}</DialogTitle>
           </DialogHeader>
           <DialogDescription className="flex flex-col gap-1">
@@ -323,7 +323,7 @@ export function OrganizerTermChange({
           </DialogFooter>
         </DialogContent>
       ) : (
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]">
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-190">
           <div className="flex [scrollbar-width:thin] flex-col gap-6 overflow-y-auto p-6">
             {isFullStep && next && added ? (
               <>

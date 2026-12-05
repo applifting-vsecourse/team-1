@@ -26,7 +26,7 @@ export const Route = createFileRoute("/organizer/login")({
   component: OrganizerLoginPage,
 })
 
-// US-02 (S01, S13) sign-in; US-69 adds public organizer registration.
+// S01, S13: sign-in.
 // Figma (Design system v2): Přihlášení organizátora · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27462-8620 (mobile 27462-8692)
 // Figma (Design system v2): US-153 / Zapomenuté heslo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27833-7851 (mobile 27833-7993)
 function OrganizerLoginPage() {

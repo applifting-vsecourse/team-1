@@ -2965,7 +2965,7 @@ rozhodnuti:
   - soubor: docs/emaily/TEXTY.md
     popis: 'texty obou zpráv CS/EN'
     stav: ceka
-  poznamka: 'Doporučení: schválit se stávajícím zněním; rámec ve Figmě dodá design.'
+  poznamka: 'Doporučení: schválit se stávajícím zněním; rámec ve Figmě dodá design. Znění e-mailů nahrazuje D-317.'
 - id: D-141
   nazev: 'Úprava údajů přihlášky: pole, doba a upozornění'
   text: 'Přihlašovatel i organizátor upraví jméno, příjmení, datum narození, telefon a požadavek na individuální ubytování; pohlaví a e-mail přihlášky se nemění. Úprava jde, dokud má přihláška aktivní termín, který neskončil. Každá změna se zapíše do historie a organizátorům přijde upozornění v aplikaci; přihlašovateli se e-mail neposílá (D-104).'
@@ -4831,6 +4831,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-298
   z_otazek: []
   dokumentace: []
   poznamka: Doplňuje D-208.
@@ -4874,13 +4876,15 @@ rozhodnuti:
   poznamka: Doplňuje D-207 a D-209.
 - id: D-238
   nazev: 'Jídla a časy podle organizátora: sloupce, výchozí jídla a umístění'
-  text: Sloupce souhrnu pro kuchyni jsou jídla akce seřazená podle času; nová akce má snídani 8:00, oběd 12:00 a večeři 18:00. Bez nastavení je první jídlo termínu oběd prvního dne a poslední oběd posledního dne; když oběd chybí, bere se jídlo nejblíž 12:00. „Jídla a časy“ jsou druhý pohled záložky Stravování.
+  text: Sloupce souhrnu pro kuchyni jsou jídla akce seřazená podle času; nová akce má snídani 8:00, oběd 12:00 a večeři 18:00. Bez nastavení je první jídlo termínu oběd prvního dne a poslední oběd posledního dne; když oběd chybí, bere se jídlo nejblíž 12:00. Při stejné vzdálenosti od 12:00 se vybere dřívější jídlo. Po odebrání jídla zvoleného jako první nebo poslední jídlo termínu se příslušná hranice vrátí na výchozí hodnotu. Při výslovně nastavených hranicích se počítají jen jídla v průniku s individuálním příjezdem a odjezdem účastníka. „Jídla a časy“ jsou druhý pohled záložky Stravování.
   typ: produkt
   oblast: logistika
   datum: '2026-11-28'
   zdroj:
   - popis: 'rozhodnutí PM 28. 11. 2026 k otázkám designu, #805'
     url: https://github.com/applifting-vsecourse/team-1/issues/805
+  - popis: 'upřesnění PM 4. 12. 2026, PR #1055'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1055#issuecomment-7416816618
   us:
   - label: '#805'
     url: https://github.com/applifting-vsecourse/team-1/issues/805
@@ -5452,6 +5456,7 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+  poznamka: D-285 ruší pravidlo o chybě při mazání položky s výdaji.
 - id: D-266
   nazev: Ponechaná částka při odhlášení jako příjem „Storno poplatky“
   text: 'Organizátor ručně zapíše ponechanou částku u zrušeného termínu v detailu přihlášky, nejvýš do přeplatku; systém nic nepočítá ani nevytváří sám. V Ekonomice je to příjmová položka kategorie „Storno poplatky“, upravit a smazat ji jde jen v detailu přihlášky. Vrátit jde i ponechanou částku: položka o vratku klesne, při nule z Ekonomiky zmizí a stopa zůstane v historii přihlášky. Přeplatek = zaplaceno − vratky − ponecháno; při nule zmizí ze seznamu přeplatků.'
@@ -5883,13 +5888,15 @@ rozhodnuti:
   poznamka: Doplňuje D-271 a D-272.
 - id: D-285
   nazev: Nákladovou položku jde smazat i s jejími výdaji
-  text: Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít.
+  text: 'Organizátor po potvrzení smaže nákladovou položku i s jejími výdaji; dialog řekne počet a součet výdajů a že smazání nejde vrátit. Uzavřená položka se musí dál nejdřív otevřít. Text dialogu je „Smažou se i její výdaje: 3 (celkem 90 000 Kč). Nejde to vrátit.“ s tlačítky „Zrušit“ a „Smazat i s výdaji“. Počet a součet v ukázce se nahradí skutečnými hodnotami.'
   typ: produkt
   oblast: ekonomika
   datum: '2026-12-03'
   zdroj:
   - popis: 'rozhodnutí PM 3. 12. 2026, #1009'
     url: https://github.com/applifting-vsecourse/team-1/issues/1009
+  - popis: 'potvrzení textu PM 4. 12. 2026, PR #1040'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1040#issuecomment-7416817359
   us:
   - label: '#818'
     url: https://github.com/applifting-vsecourse/team-1/issues/818
@@ -5903,7 +5910,7 @@ rozhodnuti:
   navazne_tickety:
   - popis: 'Náklady: smazání položky i s jejími výdaji po potvrzení'
     url: https://github.com/applifting-vsecourse/team-1/issues/1009
-  poznamka: Mění kritérium „Položku s výdaji nejde smazat“ z #818.
+  poznamka: Mění kritérium „Položku s výdaji nejde smazat“ z #818. Rámec ve Figmě doplní design, PR #1040 na něj nečeká.
 - id: D-286
   nazev: "Nedoručené e-maily: 30 dní, upozornění samostatně"
   text: "Nedoručený e-mail je v kartě i seznamu vidět 30 dní od posledního pokusu o odeslání. Upozornění ve zvonku přidá samostatný ticket #1012."
@@ -6129,6 +6136,28 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+- id: D-298
+  nazev: 'Obsazenost po nocích: noc před dnem odjezdu se počítá vždy'
+  text: Odjezd v den D v libovolnou hodinu znamená, že noc z D−1 na D se počítá a noc z D na D+1 ne. Pravidlo pro příjezdy se nemění (příjezd před 6:00 patří do předchozí noci).
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM, business review 1. 12. 2026, #965'
+    url: https://github.com/applifting-vsecourse/team-1/issues/965
+  us:
+  - label: '#965'
+    url: https://github.com/applifting-vsecourse/team-1/issues/965
+  - label: '#658'
+    url: https://github.com/applifting-vsecourse/team-1/issues/658
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-235
+  z_otazek: []
+  dokumentace: []
+  poznamka: Mění část D-235 o odjezdu před 6:00.
 - id: D-310
   nazev: 'Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy'
   text: 'Kapacita akce je pro bod zvratu součet lůžek všech nezrušených termínů. Je-li bod zvratu nad ní, ukáže se „Bod zvratu: N je nad kapacitou C.“, a to ve Výsledku i ve scénáři Co kdyby (v Co kdyby vědomá odchylka od Figmy). U akce bez pokojů se hláška o překročení kapacity neukazuje, jen bod zvratu. Průměr cen termínů (bez potvrzených a archivovaných přihlášek v termínu) nezahrnuje zrušené termíny, zaokrouhluje se na celé koruny a počítá se se zaokrouhlenou cenou. Bez nákladových položek a výdajů se karta „Bod zvratu“ neukazuje. Stavy „nad kapacitou“ a „nezaplatí se“ před přihláškami mají popisek „Odhad z průměrné ceny termínů“ bez částky.'
@@ -6240,3 +6269,44 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Vědomá odchylka od Figmy. Netýká se „Zbývá zaplatit“ v pohledu přihlašovatele (docs/SLOVNIK.md).'
+- id: D-316
+  nazev: Dokumentaci API vidí pouze admin
+  text: Swagger na `/api/docs` i referenci přihlašování na `/api/auth/reference` lze zobrazit pouze po přihlášení účtem admin. Přihlášení účtem admin nahrazuje přepínač v proměnné prostředí.
+  typ: technicke
+  oblast: bezpečnost
+  datum: '2026-12-03'
+  zdroj:
+  - popis: 'rozhodnutí PM 3. 12. 2026, PR #1000'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1000#issuecomment-7387054868
+  - popis: 'upřesnění PM 4. 12. 2026, PR #1000'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1000#issuecomment-7416817959
+  us:
+  - label: '#295'
+    url: https://github.com/applifting-vsecourse/team-1/issues/295
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-317
+  nazev: Nové znění e-mailů o žádosti o změnu
+  text: České i anglické znění e-mailů o žádosti o změnu schválené v PR #1025 nahrazuje znění podle D-140. V bodu 5 připomínek v #649 platí „Zbývá zaplatit“ a „Zaplaťte“, nadpis E14 je podle TEXTY.md. Figmu je potřeba aktualizovat podle TEXTY.md.
+  typ: produkt
+  oblast: komunikace
+  datum: '2026-12-03'
+  zdroj:
+  - popis: 'schválení PM 3. 12. 2026, #649'
+    url: https://github.com/applifting-vsecourse/team-1/issues/649#issuecomment-7387012345
+  - popis: 'schválené znění, PR #1025'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1025
+  us:
+  - label: '#649'
+    url: https://github.com/applifting-vsecourse/team-1/issues/649
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/emaily/TEXTY.md
+    popis: 'schválené texty CS/EN v PR #1025'
+    stav: ceka

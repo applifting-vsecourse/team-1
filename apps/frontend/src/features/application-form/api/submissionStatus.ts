@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { applicationFormKeys } from "@/features/application-form/api/queryKeys"
+
 const termSchema = z.object({
   termId: z.string(),
   name: z.string().nullable(),
@@ -51,10 +53,10 @@ export const submissionStatusSchema = z.object({
 export type SubmissionStatus = z.infer<typeof submissionStatusSchema>
 export type SubmittedApplication = SubmissionStatus["applications"][number]
 
-/** `GET /api/public/applications/:accessToken` — the page after sending (US-25). */
+/** `GET /api/public/applications/:accessToken` — the page after sending. */
 export const submissionStatusQueryOptions = (accessToken: string) =>
   queryOptions({
-    queryKey: ["application-form", "submission-status", accessToken],
+    queryKey: applicationFormKeys.submissionStatus(accessToken),
     queryFn: async (): Promise<SubmissionStatus> =>
       submissionStatusSchema.parse(
         await api.get(`public/applications/${encodeURIComponent(accessToken)}`).json(),

@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const importResultSchema = z.object({
   matchedCount: z.number().int(),
   matchedCzk: z.number().int(),
@@ -12,7 +14,7 @@ const importResultSchema = z.object({
   overpaidCzk: z.number().int(),
   duplicateCount: z.number().int(),
   ignoredCount: z.number().int(),
-  /** The uploaded CSV with the result of each row, in the request language (US-561). */
+  /** The uploaded CSV with the result of each row, in the request language. */
   annotatedCsv: z.string(),
 })
 export type StatementImportResult = z.infer<typeof importResultSchema>
@@ -47,12 +49,9 @@ export type UnmatchedTransaction = z.infer<typeof unmatchedSchema>["transactions
 
 const path = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}`
 
-export const unmatchedTransactionsKey = (eventId: string) =>
-  ["eventOverview", "unmatchedTransactions", eventId] as const
-
 export const unmatchedTransactionsQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: unmatchedTransactionsKey(eventId),
+    queryKey: overviewKeys.unmatchedTransactions(eventId),
     queryFn: async ({ signal }) =>
       unmatchedSchema.parse(
         await api.get(`${path(eventId)}/bank-transactions/unmatched`, { signal }).json(),
@@ -119,14 +118,7 @@ export const applicationCandidatesQueryOptions = (
 ) =>
   queryOptions({
     // The preview depends on the amount, which a re-import can change.
-    queryKey: [
-      "eventOverview",
-      "applicationCandidates",
-      eventId,
-      transactionId,
-      amountCents,
-      query,
-    ] as const,
+    queryKey: overviewKeys.applicationCandidates(eventId, transactionId, amountCents, query),
     queryFn: async ({ signal }) =>
       candidatesSchema.parse(
         await api

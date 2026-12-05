@@ -6,6 +6,7 @@ import {
   countsParticipation,
   hasExactTotals,
 } from "@/modules/economics/domain/cost-item"
+import { Estimate, estimate } from "@/modules/economics/domain/estimate"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
@@ -24,17 +25,25 @@ export class CostItemsService {
     private readonly access: OrganizationAccessService,
   ) {}
 
-  async overview(user: Identity, eventId: string): Promise<CostOverview & { result: EventResult }> {
+  async overview(
+    user: Identity,
+    eventId: string,
+  ): Promise<CostOverview & { result: EventResult; estimate: Estimate }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, terms, expenses] = await Promise.all([
+    const [categories, items, terms, expenses, estimateTerms] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
       this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
+      this.items.findEstimateTerms(eventId, organizationId),
     ])
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses)
-    return { ...overview, result: eventResult(terms, overview.total) }
+    return {
+      ...overview,
+      result: eventResult(terms, overview.total),
+      estimate: estimate(terms, estimateTerms),
+    }
   }
 
   async create(
@@ -87,13 +96,24 @@ export class CostItemsService {
     if (!(await this.items.setClosed(id, eventId, organizationId, closed))) throw this.forbidden()
   }
 
-  async delete(user: Identity, eventId: string, id: string): Promise<void> {
+  async delete(
+    user: Identity,
+    eventId: string,
+    id: string,
+    confirmed: { expenseCount: number; expenseTotal: number },
+  ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const result = await this.items.delete(id, eventId, organizationId)
+    const result = await this.items.delete(id, eventId, organizationId, {
+      count: confirmed.expenseCount,
+      total: confirmed.expenseTotal,
+    })
     if (result === "MISSING") throw this.forbidden()
     if (result === "CLOSED") throw this.closed()
-    if (result === "HAS_EXPENSES")
-      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_HAS_EXPENSES")
+    if (typeof result === "object")
+      throw new AppException(HttpStatus.CONFLICT, "COST_ITEM_EXPENSES_CHANGED", undefined, {
+        count: String(result.count),
+        total: String(result.total),
+      })
   }
 
   /** The rules a new and a changed item share. */

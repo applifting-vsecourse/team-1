@@ -118,13 +118,13 @@ pnpm dev:down                       # zastaví databázi
 pnpm format                         # Prettier na celý repozitář
 ```
 
-| Co       | Kde                                                          |
-| -------- | ------------------------------------------------------------ |
-| Frontend | http://localhost:3050                                        |
-| API      | http://localhost:4050/api                                    |
-| Swagger  | http://localhost:4050/api/docs                               |
-| Auth API | http://localhost:4050/api/auth/reference                     |
-| DB       | Postgres na `localhost:5433`, `togena` / `togena` / `togena` |
+| Co       | Kde                                                                       |
+| -------- | ------------------------------------------------------------------------- |
+| Frontend | http://localhost:3050                                                     |
+| API      | http://localhost:4050/api                                                 |
+| Swagger  | http://localhost:4050/api/docs (jen účet admina, `SUPERADMIN_*` v `.env`) |
+| Auth API | http://localhost:4050/api/auth/reference (jen po přihlášení)              |
+| DB       | Postgres na `localhost:5433`, `togena` / `togena` / `togena`              |
 
 ### Účty ze seedu
 

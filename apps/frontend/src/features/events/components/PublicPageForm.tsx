@@ -24,12 +24,12 @@ import { formatDateRange } from "@/lib/date"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 import { termName } from "@/lib/term-label"
 
 import {
   deleteEventPhoto,
   EVENT_PHOTO,
-  eventKeys,
   eventPhotoQueryOptions,
   savePublicPage,
   uploadEventPhoto,
@@ -65,8 +65,8 @@ const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
 
 /**
- * What the public page of an event shows, the one source of the event web and the catalog
- * (US-122). A section of the event settings, closed until opened. The photo is sent as soon as it
+ * What the public page of an event shows, the one source of the event web and the catalog.
+ * A section of the event settings, closed until opened. The photo is sent as soon as it
  * is chosen; the rest is saved with the button, which closes the section again.
  */
 // Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
@@ -83,7 +83,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { data: terms } = useQuery(termsQueryOptions(event.id))
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
-  // The catalog lists a published event only while its registration works (#803).
+  // The catalog lists a published event only while its registration works.
   const isListed = event.publishedInCatalog && event.applicationsOpen
 
   const publicationReason = event.publishedInCatalog
