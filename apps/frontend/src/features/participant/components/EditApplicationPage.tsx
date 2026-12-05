@@ -416,7 +416,7 @@ function EditForm({
                 </div>
               </div>
             ) : null}
-            {/* #38: the hint sits under the last control — the checkbox, or the note when ticked. */}
+            {/* The hint sits under the last control — the checkbox, or the note when ticked. */}
             <div className="flex flex-col gap-1">
               <p className="text-sm text-muted-foreground">
                 {t("edit.individualAccommodationHint")}

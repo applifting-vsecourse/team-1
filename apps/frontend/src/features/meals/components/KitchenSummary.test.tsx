@@ -168,7 +168,7 @@ describe("KitchenSummary", () => {
         .map((radio) => radio.textContent),
     ).toEqual(["Kitchen summary", "Edit meal preferences"])
     expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
-    // The overlapping counts are gone: the kitchen sees the combinations only (#804).
+    // The overlapping counts are gone: the kitchen sees the combinations only.
     expect(screen.queryByRole("button", { name: "Portions by diet" })).not.toBeInTheDocument()
     expect(screen.queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Allergies and other requests" })).toBeVisible()

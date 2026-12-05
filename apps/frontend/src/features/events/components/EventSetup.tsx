@@ -105,10 +105,7 @@ function ShareLink({ link }: { link: string }) {
 const STEPS = ["TERM", "ROOM"] as const
 type Step = (typeof STEPS)[number]
 
-/**
- * The preparation card tracks the term and capacity. The current item is the first incomplete
- * step. Choosing the evaluation mode happens in the event settings (#910).
- */
+// The evaluation mode is configured in event settings and still gates sharing the application link.
 // Figma (Design system v2): F5 / Přehled akce · 0/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-536 (mobile 15398-598)
 // Figma (Design system v2): F5 / Přehled akce · 1/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20426 (mobile 18658-20548)
 // Figma (Design system v2): F5 / Přehled akce · 2/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20604 (mobile 18658-20726)

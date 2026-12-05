@@ -6,7 +6,7 @@ export const Route = createFileRoute("/participant/_app/applications/$applicatio
   component: ParticipantProgramPage,
 })
 
-// US-66: the program of the terms the participant is confirmed in.
+// The program of the terms the participant is confirmed in.
 function ParticipantProgramPage() {
   const { applicationId } = Route.useParams()
   return <ParticipantProgram applicationId={applicationId} />
