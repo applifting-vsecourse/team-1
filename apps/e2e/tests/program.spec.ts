@@ -24,6 +24,12 @@ async function addBlock(
   if (place) await dialog.getByLabel("Place").fill(place)
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
+  const toast = page
+    .getByRole("region", { name: /^Notifications/ })
+    .getByRole("listitem")
+    .filter({ hasText: "Block saved" })
+  await toast.getByRole("button", { name: "Close", exact: true }).click()
+  await expect(toast).toBeHidden()
 }
 
 async function expectAgenda(page: Page, long: string, brief: string) {
