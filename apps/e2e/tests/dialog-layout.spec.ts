@@ -146,6 +146,24 @@ async function confirmRoomProposal(page: Page, width: number, title: string, act
   await expect(dialog).toBeHidden()
 }
 
+test("room proposal heading clears the sticky navigation at tablet width", async ({ page }) => {
+  await openEventSection(page, "Accommodation", 900, 600)
+  await selectTerm(page, /1\. týden/)
+  const navigation = page.getByRole("navigation", { name: "Event sections" })
+  const title = page.getByRole("heading", { name: "Proposed distribution" })
+
+  await page.getByRole("button", { name: "Propose distribution" }).click()
+
+  await expect(title).toBeFocused()
+  await expect(title).toBeInViewport({ ratio: 1 })
+  await expect
+    .poll(async () => {
+      const [heading, nav] = await Promise.all([title.boundingBox(), navigation.boundingBox()])
+      return heading !== null && nav !== null && heading.y >= nav.y + nav.height
+    })
+    .toBe(true)
+})
+
 for (const [index, width] of [360, 1280].entries()) {
   const direction = width === 360 ? "column" : "row"
   test(`short confirmation fits and can be closed or completed at ${width} px`, async ({
@@ -297,6 +315,7 @@ for (const [index, width] of [360, 1280].entries()) {
     const rooms = views.getByRole("radio", { name: "Rooms" })
     const assignment = views.getByRole("radio", { name: "Assignment" })
     const launch = page.getByRole("button", { name: "Propose distribution" })
+    const proposalHeading = page.getByRole("heading", { name: "Proposed distribution" })
     const publication = page.getByRole("switch", { name: "Publish the room assignment" })
 
     await rooms.click()
@@ -311,6 +330,8 @@ for (const [index, width] of [360, 1280].entries()) {
     await rooms.click()
 
     await launch.click()
+    await expect(proposalHeading).toBeFocused()
+    await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await expect(publication).toBeVisible()
     await expect(launch).toBeHidden()
     await views.getByRole("radio", { name: "Individual requests" }).click()
@@ -320,6 +341,8 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(publication).toBeVisible()
     await rooms.click()
     const edit = page.getByRole("button", { name: /^Edit assignment:/ }).first()
+    const editLabel = await edit.getAttribute("aria-label")
+    if (!editLabel) throw new Error("Missing participant on the draft edit button")
     await edit.click()
     const dialog = page.getByRole("dialog", { name: "Edit assignment" })
     const cancel = dialog.getByRole("button", { name: "Cancel" })
@@ -330,14 +353,25 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(dialog).toBeHidden()
     await edit.click()
     if (width === 360) await expectScrollable(dialog)
-    await dialog.getByRole("radio").last().click()
+    const freeBed = dialog.getByText(/ · bed \d+$/).last()
+    const targetRoom = (await freeBed.innerText()).split(" · bed ")[0]
+    await freeBed.click()
     await apply.click()
     await expect(dialog).toBeHidden()
+
+    await assignment.click()
+    await rooms.click()
+    const destination = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: targetRoom, exact: true }) })
+    await expect(destination.getByRole("button", { name: editLabel, exact: true })).toBeVisible()
 
     await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
     await expect(rooms).toBeChecked()
     await assignment.click()
     await launch.press("Enter")
+    await expect(proposalHeading).toBeFocused()
+    await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await rooms.click()
     await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution")
     await expect(page.getByText("Distribution saved", { exact: true })).toBeVisible()
