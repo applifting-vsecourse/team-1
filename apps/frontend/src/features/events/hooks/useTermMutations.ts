@@ -25,6 +25,7 @@ function useRefreshEvent(eventId: string) {
 export function useCreateTerm(eventId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
+    networkMode: "always",
     mutationFn: (input: TermInput) => createTerm(eventId, input),
     onSuccess: refresh,
   })
@@ -33,6 +34,7 @@ export function useCreateTerm(eventId: string) {
 export function useUpdateTerm(eventId: string, termId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
+    networkMode: "always",
     mutationFn: (input: TermInput) => updateTerm(eventId, termId, input),
     onSuccess: refresh,
   })
@@ -41,6 +43,7 @@ export function useUpdateTerm(eventId: string, termId: string) {
 export function useCancelTerm(eventId: string, termId: string) {
   const refresh = useRefreshEvent(eventId)
   return useMutation({
+    networkMode: "always",
     mutationFn: (reason?: string) => cancelTerm(eventId, termId, reason),
     onSuccess: refresh,
   })

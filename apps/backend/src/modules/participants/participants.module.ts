@@ -60,6 +60,11 @@ import { StayService } from "./services/stay.service"
     StayRepository,
     ArrangementsRepository,
   ],
-  exports: [ParticipantAccountsService, ApplicationConfirmationMailer, QueuedEmailDispatcher],
+  exports: [
+    ParticipantAccountsService,
+    ApplicationConfirmationMailer,
+    QueuedEmailDispatcher,
+    StayService,
+  ],
 })
 export class ParticipantsModule {}

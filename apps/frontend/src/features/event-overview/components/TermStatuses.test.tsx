@@ -149,22 +149,15 @@ describe("TermStatuses", () => {
     expect(screen.queryByRole("button", { name: "Cancel in term" })).not.toBeInTheDocument()
   })
 
-  it("shows Change status as a quiet action in the term row", async () => {
+  it("shows Change status as a labeled outline icon button in the term row", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
     setup()
-    expect(await screen.findByRole("button", { name: "Change status" })).toHaveAttribute(
-      "data-variant",
-      "ghost",
-    )
-  })
 
-  it("keeps Change status a normal-size button in one row with the term actions (#754)", async () => {
-    get.mockReturnValue({ json: () => Promise.resolve([term()]) })
-    setup()
-    const change = await screen.findByRole("button", { name: "Change status" })
-    expect(change).not.toHaveClass("w-full")
-    expect(change.className).not.toContain("h-12")
-    expect(change.parentElement).toHaveClass("flex", "flex-wrap")
+    const row = await screen.findByRole("listitem")
+    const change = within(row).getByRole("button", { name: "Change status" })
+    expect(change).toHaveAttribute("data-variant", "outline")
+    expect(change).toHaveAttribute("data-size", "icon-sm")
+    expect(change).toHaveTextContent(/^$/)
   })
 
   it("confirms a waitlisted application after the dialog", async () => {

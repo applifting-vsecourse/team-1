@@ -14,6 +14,7 @@ import { LastOpenedEventService } from "@/modules/events/services/last-opened-ev
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
 import { RoomsService } from "@/modules/events/services/rooms.service"
 import { MealsModule } from "@/modules/meals/meals.module"
+import { ParticipantsModule } from "@/modules/participants/participants.module"
 import { AuthModule } from "@/shared/auth/auth.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
@@ -25,7 +26,14 @@ import { EventsService } from "./services/events.service"
 import { TermsService } from "./services/terms.service"
 
 @Module({
-  imports: [PrismaModule, OrganizationAccessModule, AuthModule, ApplicationsModule, MealsModule],
+  imports: [
+    PrismaModule,
+    OrganizationAccessModule,
+    AuthModule,
+    ApplicationsModule,
+    MealsModule,
+    ParticipantsModule,
+  ],
   controllers: [
     RoomsController,
     RoomAssignmentsController,
