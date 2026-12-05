@@ -1,7 +1,9 @@
 import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
+import { useTranslation } from "react-i18next"
 
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -66,6 +68,8 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const { t } = useTranslation("common")
+
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -88,10 +92,17 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-2 flex size-8 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
-            <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
-          </SheetPrimitive.Close>
+          <LabelTooltip label={t("close")}>
+            <SheetPrimitive.Close
+              aria-label={t("close")}
+              className="absolute top-4 right-2 flex size-8 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary"
+            >
+              <XIcon
+                aria-hidden
+                className="size-4"
+              />
+            </SheetPrimitive.Close>
+          </LabelTooltip>
         )}
       </SheetPrimitive.Content>
     </SheetPortal>

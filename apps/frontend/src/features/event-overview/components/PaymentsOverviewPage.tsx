@@ -49,6 +49,8 @@ import {
   paymentOverviewQueryOptions,
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
+import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
+import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
 
 type StatusFilter = "ALL" | "DEBT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE"
@@ -71,6 +73,7 @@ function matches(entry: PaymentOverviewEntry, status: StatusFilter, reminder: Re
   return isPaymentMatch && isReminderMatch
 }
 
+// Figma (Design system v2): Payments export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254586 (360 px: 28024-24620)
 // Figma v2: US-45 Všechny platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20544-42470 (360 px: node-id=20544-42849)
 export function PaymentsOverviewPage({
   eventId,
@@ -87,6 +90,16 @@ export function PaymentsOverviewPage({
   const [search, setSearch] = useState("")
   const [termId, setTermId] = useState("ALL")
 
+  const allEntries = data?.entries ?? []
+  const searchFilter = paymentSearch(search, allEntries)
+  const entries = allEntries.filter(
+    (entry) =>
+      matches(entry, status, reminder) &&
+      (termId === "ALL" || entry.termId === termId) &&
+      searchFilter.matches(entry),
+  )
+  const spreadsheet = usePaymentsSpreadsheetExport(entries)
+
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -98,13 +111,6 @@ export function PaymentsOverviewPage({
     )
   }
 
-  const searchFilter = paymentSearch(search, data.entries)
-  const entries = data.entries.filter(
-    (entry) =>
-      matches(entry, status, reminder) &&
-      (termId === "ALL" || entry.termId === termId) &&
-      searchFilter.matches(entry),
-  )
   const selectionDebt = entries.reduce((sum, entry) => sum + entry.payableCzk, 0)
   const isFiltered = search !== "" || termId !== "ALL" || status !== "ALL" || reminder !== "ALL"
   // A tile is a shortcut to the same selection through the existing filters.
@@ -270,6 +276,7 @@ export function PaymentsOverviewPage({
       <SectionActions
         secondary={
           <>
+            {spreadsheet.button}
             <Button
               asChild
               variant="outline"
@@ -298,6 +305,7 @@ export function PaymentsOverviewPage({
         }
         menu={
           <>
+            {spreadsheet.menuItem}
             <DropdownMenuItem
               asChild
               className={sectionMenuItemClassName}
@@ -564,10 +572,7 @@ const STATUS_BADGE = {
 
 function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
   const { t } = useTranslation("eventOverview")
-  const status =
-    entry.paymentStatus === "OVERPAID" || entry.paymentStatus === "NOTHING_DUE"
-      ? "PAID"
-      : entry.paymentStatus
+  const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (

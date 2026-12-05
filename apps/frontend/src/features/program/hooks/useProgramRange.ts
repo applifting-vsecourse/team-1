@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react"
 
 import { clockTime, interpolate, trackOffsets } from "@/features/program/lib/calendar"
 
 export type ProgramRange = { date: string; startTime: string; endTime: string }
 
-type Gesture = { id: number; date: string; start: number; startY: number }
+type PointerPosition = { clientX: number; clientY: number }
+type Gesture = {
+  id: number
+  grid: HTMLDivElement
+  date: string
+  start: number
+  startY: number
+  pointer: PointerPosition
+}
 const STEP = 15
 const DRAG_THRESHOLD = 5
 
@@ -27,16 +35,23 @@ export function useProgramRange(
     gesture.current = null
     setPreview((current) => current && { ...current, phase: "cancelled" })
   }, [])
+  const updateOnScroll = useEffectEvent(() => {
+    const active = gesture.current
+    if (active) update(active, active.pointer, true)
+  })
   useEffect(() => {
     if (!isEnabled) return
+    const scroll = () => updateOnScroll()
     function keyDown(event: KeyboardEvent) {
       if (event.key === "Escape") cancel()
     }
     window.addEventListener("keydown", keyDown)
     window.addEventListener("blur", cancel)
+    window.addEventListener("scroll", scroll, true)
     return () => {
       window.removeEventListener("keydown", keyDown)
       window.removeEventListener("blur", cancel)
+      window.removeEventListener("scroll", scroll, true)
     }
   }, [cancel, isEnabled])
 
@@ -56,17 +71,16 @@ export function useProgramRange(
     if (gesture.current?.id !== event.pointerId) return
     cancel()
   }
-  function update(event: PointerEvent<HTMLDivElement>, isDragging: boolean) {
-    const active = gesture.current
-    if (active?.id !== event.pointerId) return
-    const grid = event.currentTarget
-    const underPointer = document.elementFromPoint(event.clientX, event.clientY)
-    if (!onCreate || underPointer?.closest("[data-program-day]")?.parentElement !== grid) {
-      cancelPointer(event)
+  function update(active: Gesture, { clientX, clientY }: PointerPosition, isDragging: boolean) {
+    const { grid } = active
+    // Hit-test the grid beneath overlays and within its scroll container.
+    if (!onCreate || !document.elementsFromPoint(clientX, clientY).includes(grid)) {
+      cancel()
       return
     }
+    active.pointer = { clientX, clientY }
     const offsets = trackOffsets(grid)
-    const y = event.clientY - grid.getBoundingClientRect().top
+    const y = clientY - grid.getBoundingClientRect().top
     const time = timeAt(y, offsets)
     if (Math.abs(y - active.startY) < DRAG_THRESHOLD || time === active.start) {
       setPreview(null)
@@ -113,10 +127,23 @@ export function useProgramRange(
         setPreview(null)
         const startY = event.clientY - grid.getBoundingClientRect().top
         const start = timeAt(startY, offsets)
-        gesture.current = { id: event.pointerId, date, start, startY }
+        gesture.current = {
+          id: event.pointerId,
+          grid,
+          date,
+          start,
+          startY,
+          pointer: { clientX: event.clientX, clientY: event.clientY },
+        }
       },
-      onPointerMove: (event: PointerEvent<HTMLDivElement>) => update(event, true),
-      onPointerUp: (event: PointerEvent<HTMLDivElement>) => update(event, false),
+      onPointerMove(event: PointerEvent<HTMLDivElement>) {
+        const active = gesture.current
+        if (active?.id === event.pointerId) update(active, event, true)
+      },
+      onPointerUp(event: PointerEvent<HTMLDivElement>) {
+        const active = gesture.current
+        if (active?.id === event.pointerId) update(active, event, false)
+      },
       onPointerCancel: cancelPointer,
       onLostPointerCapture: cancelPointer,
     },

@@ -61,6 +61,11 @@ import {
 import { SubstituteTaken } from "@/features/event-overview/components/SubstituteTaken"
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
+import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
+import {
+  APPLICATION_PAYMENT_LABEL,
+  APPLICATION_STATUS_LABEL,
+} from "@/features/event-overview/lib/application-status-labels"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
@@ -71,6 +76,7 @@ function subscribeToLayout(onChange: () => void) {
 }
 const isMobileLayout = () => mobileLayout()?.matches ?? false
 
+// Figma (Design system v2): Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
@@ -149,6 +155,10 @@ export function ApplicationsPage({
   })
   // The general list arrives newest first, with the application number breaking ties.
   const orderedRows = automaticTerm ? query.data?.toReversed() : query.data
+  const spreadsheet = useApplicationsSpreadsheetExport(
+    orderedRows,
+    query.isPlaceholderData || query.isError,
+  )
   const visibleRows =
     orderedRows?.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) ?? []
   // Only what the filter shows counts, so narrowing the filter never decides on a hidden row.
@@ -275,29 +285,35 @@ export function ApplicationsPage({
         <SectionActions
           primary={action}
           secondary={
-            hasPrintAction ? (
-              <Button
-                variant="outline"
-                size="lg"
-                ref={printActionRef}
-                aria-disabled={print.isPreparing}
-                onClick={print.start}
-              >
-                <Printer aria-hidden />
-                {printActionLabel}
-              </Button>
-            ) : undefined
+            <>
+              {spreadsheet.button}
+              {hasPrintAction ? (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  ref={printActionRef}
+                  aria-disabled={print.isPreparing}
+                  onClick={print.start}
+                >
+                  <Printer aria-hidden />
+                  {printActionLabel}
+                </Button>
+              ) : null}
+            </>
           }
           menu={
-            hasPrintAction ? (
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                disabled={print.isPreparing}
-                onSelect={print.start}
-              >
-                {printActionLabel}
-              </DropdownMenuItem>
-            ) : undefined
+            <>
+              {spreadsheet.menuItem}
+              {hasPrintAction ? (
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  disabled={print.isPreparing}
+                  onSelect={print.start}
+                >
+                  {printActionLabel}
+                </DropdownMenuItem>
+              ) : null}
+            </>
           }
         />
       ) : null}
@@ -814,14 +830,6 @@ const STATUS_BADGE = {
   CANCELLED: { variant: "inactive", className: undefined },
 } as const
 
-const STATUS_LABEL = {
-  TO_EVALUATE: "toEvaluate",
-  CONFIRMED: "confirmed",
-  WAITLISTED: "waitlisted",
-  CANCELLED: "cancelled",
-  ARCHIVED: "archived",
-} as const
-
 /** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
 const VISIBLE_TERMS = 3
 
@@ -846,7 +854,9 @@ function Terms({
   const isCollapsible = sorted.length > VISIBLE_TERMS
   const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_TERMS) : sorted
   const hidden = sorted.slice(VISIBLE_TERMS)
-  const summary = (Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[])
+  const summary = (
+    Object.keys(APPLICATION_STATUS_LABEL) as (keyof typeof APPLICATION_STATUS_LABEL)[]
+  )
     .map((status) => ({ status, count: hidden.filter((term) => term.status === status).length }))
     .filter((entry) => entry.count > 0)
     .map((entry) => t(`applications.termCount.${entry.status}`, { count: entry.count }))
@@ -869,7 +879,7 @@ function Terms({
             >
               {term.status === "WAITLISTED" && term.waitlistPosition !== null
                 ? t("applications.waitlistedPosition", { position: term.waitlistPosition })
-                : t(`applications.${STATUS_LABEL[term.status]}`)}
+                : t(`applications.${APPLICATION_STATUS_LABEL[term.status]}`)}
             </Badge>
           </div>
         ))}
@@ -898,15 +908,9 @@ function Terms({
     </div>
   )
 }
+
 function PaymentStatus({ application }: { application: ListedApplication }) {
   const { t } = useTranslation("eventOverview")
-  const labels = {
-    NOTHING_DUE: "nothingDue",
-    UNPAID: "unpaid",
-    PARTIALLY_PAID: "partial",
-    PAID: "paid",
-    OVERPAID: "overpaid",
-  } as const
   return (
     <Badge
       variant={
@@ -922,7 +926,7 @@ function PaymentStatus({ application }: { application: ListedApplication }) {
                 : "secondary"
       }
     >
-      {t(`applications.${labels[application.paymentStatus]}`)}
+      {t(`applications.${APPLICATION_PAYMENT_LABEL[application.paymentStatus]}`)}
     </Badge>
   )
 }

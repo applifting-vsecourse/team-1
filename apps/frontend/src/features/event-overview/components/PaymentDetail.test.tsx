@@ -196,6 +196,14 @@ beforeEach(() => {
 })
 
 describe("PaymentDetail", () => {
+  it("shows the application code below the participant's name", async () => {
+    respondWith(() => application([first]))
+    setup()
+
+    expect(await screen.findByRole("heading", { name: "Adam Test" })).toBeVisible()
+    expect(screen.getByText("application C-0047", { exact: true })).toBeVisible()
+  })
+
   it("shows the participant's saved pronouns in their details", async () => {
     respondWith(() => ({ ...application([first]), pronouns: "they/them" }))
     setup()

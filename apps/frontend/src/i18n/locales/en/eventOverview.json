@@ -241,7 +241,8 @@
   "bulkEvaluation": {
     "action": "Evaluate",
     "changed": "The evaluation result changed. Review the updated preview.",
-    "doesNotFit": "Do not fit: {{count}}",
+    "doesNotFit": "Do not fit",
+    "doesNotFitCount": "Do not fit: {{count}}",
     "doneConfirmed_few": "{{count}} confirmed",
     "doneConfirmed_many": "{{count}} confirmed",
     "doneConfirmed_one": "{{count}} confirmed",
@@ -260,6 +261,7 @@
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
     "empty": "None of the selected applications are awaiting evaluation.",
+    "previewAllFit": "To confirm: {{selected}} (by order received)",
     "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
     "restQuestion": "What should happen to them? *",
     "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",

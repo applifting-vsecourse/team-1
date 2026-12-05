@@ -14,13 +14,12 @@ export function CopyButton({
   errorMessage,
   onCopyResult,
   showLabel: shouldShowLabel = false,
-  labelClassName,
+  shouldHideLabelBelowMd = false,
 }: {
   value: string
   label: string
   showLabel?: boolean
-  /** Styles the visible label, e.g. `max-md:sr-only` to show only the icon on mobile. */
-  labelClassName?: string
+  shouldHideLabelBelowMd?: boolean
   successMessage?: string
   errorMessage?: string
   onCopyResult?: (didCopy: boolean) => void
@@ -53,6 +52,8 @@ export function CopyButton({
         size={shouldShowLabel ? "default" : "icon-lg"}
         className="relative"
         aria-label={label}
+        tooltip={!shouldShowLabel || shouldHideLabelBelowMd}
+        tooltipClassName={shouldShowLabel ? "md:hidden" : undefined}
         onClick={() => void copy()}
       >
         {copyCount > 0 && (
@@ -66,7 +67,9 @@ export function CopyButton({
           className="size-5"
           aria-hidden="true"
         />
-        {shouldShowLabel ? <span className={labelClassName}>{label}</span> : null}
+        {shouldShowLabel ? (
+          <span className={shouldHideLabelBelowMd ? "max-md:sr-only" : undefined}>{label}</span>
+        ) : null}
       </Button>
       <Dialog
         open={isFallbackOpen}

@@ -52,7 +52,7 @@ export function OrganizerWithdrawal({
   onClose,
 }: {
   applicationId: string
-  application: Pick<PaymentApplication, "firstName" | "lastName" | "eventName"> | undefined
+  application: Pick<PaymentApplication, "firstName" | "lastName"> | undefined
   /** Active terms only (neither cancelled nor archived). */
   terms: TermStatusDetail[]
   /** The term the dialog opens on; null withdraws from the whole application. */
@@ -87,9 +87,7 @@ export function OrganizerWithdrawal({
     },
   })
 
-  const subject = application
-    ? `${application.firstName} ${application.lastName} · ${application.eventName}`
-    : null
+  const subject = application ? `${application.firstName} ${application.lastName}` : null
   const title = t(isWhole ? "withdrawal.wholeTitle" : "withdrawal.title")
   const impactRows = preview.data?.terms.filter((row) => row.isWithdrawn) ?? []
   const single = !isWhole && impactRows.length === 1 ? impactRows[0] : undefined
@@ -124,14 +122,7 @@ export function OrganizerWithdrawal({
             <DialogTitle className="text-2xl">{title}</DialogTitle>
             <DialogDescription className="sr-only">{subject ?? title}</DialogDescription>
           </DialogHeader>
-          {application ? (
-            <div className="flex flex-col gap-1">
-              <span className="text-lg font-semibold text-foreground">
-                {application.firstName} {application.lastName}
-              </span>
-              <span className="text-sm text-muted-foreground">{application.eventName}</span>
-            </div>
-          ) : null}
+          {application ? <p className="text-lg font-semibold text-foreground">{subject}</p> : null}
           {!isWhole ? (
             <div className="flex flex-col gap-2">
               <Label>{t("withdrawal.scope")}</Label>
