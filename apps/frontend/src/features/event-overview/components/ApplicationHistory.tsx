@@ -11,7 +11,7 @@ import { termTitle } from "@/lib/term-label"
 import type { HistoryEntry } from "@/features/event-overview/api/applicationHistory"
 
 /**
- * US-53: every change of the application with its time, author and what changed — the creation,
+ * Every change of the application with its time, author and what changed — the creation,
  * the status in a term, the recorded payments and the edits of the details, newest first. The author is the person who made
  * the change, the system for an automatic one. The server decides what the history holds.
  */

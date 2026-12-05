@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card"
 import { individualRequestsQueryOptions } from "@/features/events/api/individual-requests"
 import { participantName } from "@/features/events/components/room-assignment-labels"
 
-// The third view of the accommodation: who asked to settle the accommodation individually in the term and what they wrote (#514).
+// The third view of the accommodation: who asked to settle the accommodation individually in the term and what they wrote.
 // Figma (Design system v2): #514 / Požadavky ve vybraném termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-163381 (mobile 27282-163930)
 // Figma (Design system v2): #514 / Vybraný termín bez požadavků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-164406 (mobile 27282-164938)
 export function IndividualRequestsCard({ eventId, termId }: { eventId: string; termId: string }) {

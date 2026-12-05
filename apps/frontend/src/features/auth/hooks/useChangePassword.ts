@@ -16,7 +16,7 @@ export class ChangePasswordError extends Error {
 
 export type ChangePasswordValues = { currentPassword: string; newPassword: string }
 
-/** US-124: changes the password through BetterAuth (current and new, at least 8 characters). */
+/** Changes the password through BetterAuth (current and new, at least 8 characters). */
 export function useChangePassword() {
   return useMutation({
     mutationFn: async ({ currentPassword, newPassword }: ChangePasswordValues) => {
