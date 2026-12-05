@@ -134,7 +134,8 @@ describe("CatalogPage", () => {
     expect(card).toHaveTextContent("Applications open")
     expect(card).toHaveTextContent("2 terms · July 2027")
     expect(card).toHaveTextContent("Lipno nad Vltavou")
-    expect(card).toHaveTextContent("from CZK 4,900 / participant")
+    expect(card).toHaveTextContent("from CZK 4,900")
+    expect(card).not.toHaveTextContent("/ participant")
   })
 
   it("shows the dates and the exact price of an event with one term", async () => {
@@ -142,7 +143,8 @@ describe("CatalogPage", () => {
 
     const card = (await screen.findByRole("heading", { name: "Víkend na Šumavě" })).closest("a")
     expect(card).toHaveTextContent("12–18 Jul 2027")
-    expect(card).toHaveTextContent("CZK 2,900 / participant")
+    expect(card).toHaveTextContent("CZK 2,900")
+    expect(card).not.toHaveTextContent("/ participant")
     expect(card).not.toHaveTextContent("from")
     expect(card).not.toHaveTextContent("terms")
   })
