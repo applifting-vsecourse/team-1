@@ -112,12 +112,7 @@
   "header": {
     "allEvents": "All events",
     "applicationsOpen": "Applications open",
-    "manyTerms_few": "{{count}} terms · {{months}}",
-    "manyTerms_many": "{{count}} terms · {{months}}",
-    "manyTerms_one": "{{count}} term · {{months}}",
-    "manyTerms_other": "{{count}} terms · {{months}}",
-    "noTerms": "No term yet",
-    "oneTerm": "{{dates}}"
+    "noTerms": "No term yet"
   },
   "individualRequests": {
     "loadFailed": "Could not load individual requests",
@@ -572,12 +567,12 @@
     "deleteAttendance": "Confirmed attendance",
     "deleteBlocked": "This room cannot be deleted yet",
     "deleteConfirm": "Confirm deletion",
-    "deleteFemaleImpact": "Women: {{before}} → {{after}}",
+    "deleteFemaleImpact": "Women’s capacity: {{before}} → {{after}}",
     "deleteImpact": "Capacity: {{before}} → {{after}}",
     "deleteIndividualEmpty": "The room is empty, the capacity of the term stays the same.",
     "deleteIndividualHint": "Its beds counted towards the capacity only while occupied. The people in the room ({{count}}) are left without a bed.",
-    "deleteIndividualImpact": "Women: {{femaleBefore}} → {{femaleAfter}} · Men: {{maleBefore}} → {{maleAfter}}",
-    "deleteMaleImpact": "Men: {{before}} → {{after}}",
+    "deleteIndividualImpact": "Women’s capacity: {{femaleBefore}} → {{femaleAfter}} · Men’s capacity: {{maleBefore}} → {{maleAfter}}",
+    "deleteMaleImpact": "Men’s capacity: {{before}} → {{after}}",
     "deletePeople_few": "{{count}} people",
     "deletePeople_many": "{{count}} people",
     "deletePeople_one": "{{count}} person",
