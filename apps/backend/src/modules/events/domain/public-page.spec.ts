@@ -58,6 +58,7 @@ describe("cleanFileName", () => {
   it("falls back to a name by the type", () => {
     expect(cleanFileName(undefined, "image/png")).toBe("photo.png")
     expect(cleanFileName("", "image/jpeg")).toBe("photo.jpg")
+    expect(cleanFileName("?", "application/pdf")).toBe("receipt.pdf")
   })
 })
 

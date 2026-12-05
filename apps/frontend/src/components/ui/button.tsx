@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { cn } from "@/lib/utils"
 
 // Figma (Design system v2): Togena / Actions / Button · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15188-91
@@ -52,21 +53,47 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  tooltip,
+  tooltipClassName,
+  title,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    "data-slot"?: string
+    /** Icon sizes use the accessible name by default. Override for responsive labels or custom help. */
+    tooltip?: string | boolean
+    tooltipClassName?: string
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
-  return (
+  const hasTooltip = tooltip ?? size?.startsWith("icon")
+  const label = typeof tooltip === "string" ? tooltip : hasTooltip && props["aria-label"]
+  const hasOwnTooltip = Boolean(label) && props["data-slot"] !== "tooltip-trigger"
+  const control = (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size }),
+        hasOwnTooltip && "disabled:pointer-events-auto",
+        className,
+      )}
+      title={title === label ? undefined : title}
       {...props}
     />
+  )
+
+  if (!hasOwnTooltip || !label) return control
+
+  return (
+    <LabelTooltip
+      label={label}
+      className={tooltipClassName}
+    >
+      {control}
+    </LabelTooltip>
   )
 }
 

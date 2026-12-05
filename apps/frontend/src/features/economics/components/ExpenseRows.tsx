@@ -37,7 +37,7 @@ export function ExpenseTableRows({ item, expenses, actions }: Props) {
     return (
       <TableRow className="hover:bg-card">
         <TableCell
-          colSpan={6}
+          colSpan={7}
           className="py-3 pl-10 text-muted-foreground"
         >
           {t("expense.noneYet")}
@@ -66,7 +66,7 @@ export function ExpenseTableRows({ item, expenses, actions }: Props) {
           <TableCell className="px-2 text-right tabular-nums">
             {formatCzk(expense.amount)}
           </TableCell>
-          <TableCell />
+          <TableCell colSpan={2} />
           <TableCell className="pr-4 pl-2">
             <ExpenseButtons
               item={item}
@@ -79,7 +79,7 @@ export function ExpenseTableRows({ item, expenses, actions }: Props) {
       {/* The 8 px under the last expense, before the line of the group. */}
       <TableRow className="h-2 hover:bg-card">
         <TableCell
-          colSpan={6}
+          colSpan={7}
           className="p-0"
         />
       </TableRow>

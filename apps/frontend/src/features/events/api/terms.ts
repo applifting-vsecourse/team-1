@@ -42,12 +42,24 @@ export type TermInput = {
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
 
+async function fetchTerms(eventId: string): Promise<EventTerm[]> {
+  return z.array(termSchema).parse(await api.get(termsPath(eventId)).json())
+}
+
 /** `GET /api/organizer/events/:eventId/terms` — active terms by date, then cancelled ones. */
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: organizerEventKeys.terms(eventId),
-    queryFn: async (): Promise<EventTerm[]> =>
-      z.array(termSchema).parse(await api.get(termsPath(eventId)).json()),
+    queryFn: () => fetchTerms(eventId),
+  })
+
+// Keep failed dialog requests from replacing the terms page with its list error state.
+export const termCancellationStatusQueryOptions = (eventId: string) =>
+  queryOptions({
+    queryKey: organizerEventKeys.termCancellationStatus(eventId),
+    queryFn: () => fetchTerms(eventId),
+    networkMode: "always",
+    refetchOnMount: "always",
   })
 
 /** `POST /api/organizer/events/:eventId/terms`. */
