@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { CalendarDays, MapPin, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -59,11 +60,21 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
   const isArchived = isFullyArchived(data)
   const hasConfirmedTerm = data.terms.some((term) => term.status === "CONFIRMED")
   const sections = [
-    { id: "terms", label: t("detail.sections.terms"), isShown: true },
-    { id: "payments", label: t("detail.sections.payments"), isShown: data.paymentDetails !== null },
-    { id: "logistics", label: t("detail.sections.logistics"), isShown: !isArchived },
-    { id: "on-site", label: t("detail.sections.onSite"), isShown: hasConfirmedTerm && !isArchived },
-    { id: "participant", label: t("detail.sections.participant"), isShown: true },
+    { id: "terms", label: t("detail.sections.terms"), icon: CalendarDays, isShown: true },
+    {
+      id: "payments",
+      label: t("detail.sections.payments"),
+      icon: Wallet,
+      isShown: data.paymentDetails !== null,
+    },
+    { id: "logistics", label: t("detail.sections.logistics"), icon: Route, isShown: !isArchived },
+    {
+      id: "on-site",
+      label: t("detail.sections.onSite"),
+      icon: MapPin,
+      isShown: hasConfirmedTerm && !isArchived,
+    },
+    { id: "participant", label: t("detail.sections.participant"), icon: User, isShown: true },
   ]
 
   return (

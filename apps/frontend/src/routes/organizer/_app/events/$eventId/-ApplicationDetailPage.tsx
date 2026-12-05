@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
@@ -63,10 +64,10 @@ export function ApplicationDetailPage({
       <AnchorNav
         title={t("detail.anchors")}
         links={[
-          { id: "terms", label: t("detail.sections.terms") },
-          { id: "payments", label: t("detail.sections.payments") },
-          { id: "logistics", label: t("detail.sections.logistics") },
-          { id: "participant", label: t("detail.sections.participant") },
+          { id: "terms", label: t("detail.sections.terms"), icon: CalendarDays },
+          { id: "payments", label: t("detail.sections.payments"), icon: Wallet },
+          { id: "logistics", label: t("detail.sections.logistics"), icon: Route },
+          { id: "participant", label: t("detail.sections.participant"), icon: User },
         ]}
       />
       <TermStatuses
