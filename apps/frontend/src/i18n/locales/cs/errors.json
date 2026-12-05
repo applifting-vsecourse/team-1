@@ -88,6 +88,7 @@
   "TERM_ENDED": "Tento termín už skončil, nelze do něj přidat přihlášku.",
   "TERM_END_BEFORE_START": "Konec musí být po začátku.",
   "TERM_LIMIT_REACHED": "Akce už má maximální počet termínů (999).",
+  "TERM_MEAL_ORDER_INVALID": "U jednodenního termínu nesmí být první jídlo později než poslední. Upravte jídla termínu a zkuste to znovu.",
   "TERM_STARTED": "Tento termín už začal a přihlašování je uzavřené.",
   "TERM_TOO_LONG": "Termín smí trvat nejvýš jeden rok. Zvolte dřívější konec.",
   "TOO_MANY_REQUESTS": "Příliš mnoho pokusů v krátké době. Chvíli počkejte a zkuste to znovu.",
