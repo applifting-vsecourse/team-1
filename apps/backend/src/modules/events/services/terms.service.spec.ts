@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
+import { MealsService } from "@/modules/meals/services/meals.service"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { mock, MockProxy } from "jest-mock-extended"
@@ -31,6 +32,7 @@ describe("TermsService", () => {
   const tx = {} as Transaction
   let repository: MockProxy<TermsRepository>
   let access: MockProxy<OrganizationAccessService>
+  let meals: MockProxy<MealsService>
   let termStatus: MockProxy<TermStatusService>
   let service: TermsService
 
@@ -42,7 +44,8 @@ describe("TermsService", () => {
     const unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work(tx))
     repository.findLastNumber.mockResolvedValue(0)
-    service = new TermsService(repository, access, termStatus, unitOfWork)
+    meals = mock<MealsService>()
+    service = new TermsService(repository, access, termStatus, unitOfWork, meals)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -109,7 +112,7 @@ describe("TermsService", () => {
       response: { statusCode: 400, code: "TERM_TOO_LONG" },
     })
     expect(repository.create).not.toHaveBeenCalled()
-    repository.findById.mockResolvedValue(term({}))
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
     await expect(service.update(organizer, "e1", "t1", tooLong)).rejects.toMatchObject({
       response: { code: "TERM_TOO_LONG" },
     })
@@ -117,7 +120,7 @@ describe("TermsService", () => {
   })
 
   it("treats a term of another event as forbidden", async () => {
-    repository.findById.mockResolvedValue(term({ eventId: "other" }))
+    repository.findTermStatus.mockResolvedValue(null)
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { statusCode: 403, code: "FORBIDDEN" },
     })
@@ -125,11 +128,23 @@ describe("TermsService", () => {
 
   it("does not change a cancelled term", async () => {
     repository.findById.mockResolvedValue(term({ cancelledAt: new Date() }))
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: new Date() })
     await expect(service.update(organizer, "e1", "t1", input)).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
     })
     await expect(service.cancel(organizer, "e1", "t1", "důvod")).rejects.toMatchObject({
       response: { code: "TERM_CANCELLED" },
+    })
+  })
+
+  it("checks meal bounds in the same transaction before saving a single-day term", async () => {
+    repository.findTermStatus.mockResolvedValue({ cancelledAt: null })
+    const dates = { ...input, endsOn: input.startsOn }
+    await service.update(organizer, "e1", "t1", dates)
+    expect(meals.assertCanUseSingleDay).toHaveBeenCalledWith(tx, "org-a", "e1", "t1")
+    expect(repository.update).toHaveBeenCalledWith(tx, "org-a", "e1", "t1", {
+      ...dates,
+      name: "Turnus",
     })
   })
 
