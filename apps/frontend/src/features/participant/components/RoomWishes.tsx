@@ -255,7 +255,7 @@ function RoomWishesCard({
 }
 
 /** „No wishes“ next to the add button: only before the rooms are published and without names. */
-function DeclineWishes({
+export function DeclineWishes({
   applicationId,
   termId,
   writer,

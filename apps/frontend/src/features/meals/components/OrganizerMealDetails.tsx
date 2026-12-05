@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Badge } from "@/components/ui/badge"
@@ -35,8 +36,9 @@ function restrictions(meals: OrganizerMeals) {
     .join(", ")
 }
 
-// Figma: Karta Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27229-7474
-export function OrganizerMealCard({
+// Figma (Design system v2): Detail přihlášky · Logistika · Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
+/** The application's meals as a row of the Logistika section: the state at the right, the restrictions and the editor when opened. */
+export function OrganizerMealRow({
   eventId,
   query: { data, isPending, error, refetch },
 }: {
@@ -56,28 +58,33 @@ export function OrganizerMealCard({
   }
   const state = status(data)
   return (
-    <Card className="gap-3 p-4">
-      <div className="flex items-center gap-3">
-        <h2 className="mr-auto text-xl font-semibold">{t("own.pageTitle")}</h2>
+    <ExpandableRow
+      title={t("own.pageTitle")}
+      status={
         <Badge variant={state === "missing" ? "warning" : "secondary"}>{t(`edit.${state}`)}</Badge>
-        <OrganizerMealEditor
-          eventId={eventId}
-          meals={data}
-        />
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {state === "missing" && <p>{t("edit.missingHint")}</p>}
+        {restrictions(data) && <p>{restrictions(data)}</p>}
+        {data.allergies && (
+          <p className="break-words whitespace-pre-line">
+            <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
+          </p>
+        )}
+        {data.specialRequest && (
+          <p className="break-words whitespace-pre-line">
+            <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
+          </p>
+        )}
+        <div>
+          <OrganizerMealEditor
+            eventId={eventId}
+            meals={data}
+          />
+        </div>
       </div>
-      {state === "missing" && <p>{t("edit.missingHint")}</p>}
-      {restrictions(data) && <p>{restrictions(data)}</p>}
-      {data.allergies && (
-        <p className="break-words whitespace-pre-line">
-          <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
-        </p>
-      )}
-      {data.specialRequest && (
-        <p className="break-words whitespace-pre-line">
-          <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
-        </p>
-      )}
-    </Card>
+    </ExpandableRow>
   )
 }
 

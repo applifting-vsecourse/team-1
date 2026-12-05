@@ -1,9 +1,8 @@
 import { useState } from "react"
-import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { RowText } from "@/components/molecules/RowText"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -27,79 +26,86 @@ type ParticipantDetailsProps = {
 }
 
 /**
- * The participant's date of birth, gender as "label · value" rows (the name is the
- * page heading), and the applicant's e-mail and phone, with a button that opens the edit dialog while the
- * application can still be edited. Stacked on a phone, two columns from md up.
+ * The rows of „Údaje účastníka“: the participant (date of birth, gender, pronouns) with the button
+ * that opens the edit dialog while the application can still be edited, the applicant's e-mail
+ * and phone, and who asked to settle the accommodation individually. The caller puts them in a list.
  */
+// Figma (Design system v2): Detail přihlášky · Údaje účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 // Figma v2: US-53 Detail účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22475-86190 (mobile 22475-86352)
 // Figma (Design system v2): #516 Zájmena v údajích účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-154886 (360 px: node-id=27282-155010)
 export function ParticipantDetails({ application }: ParticipantDetailsProps) {
   const { t } = useTranslation("eventOverview")
   const [isEditing, setIsEditing] = useState(false)
-  const rows = [
-    [t("participant.birthDate"), formatDate(application.birthDate)],
-    [
-      t("participant.gender"),
-      t(application.gender === "FEMALE" ? "participant.female" : "participant.male"),
-    ],
-    ...(application.pronouns ? [[t("participant.pronouns"), application.pronouns]] : []),
-  ] as const
+  const person = [
+    formatDate(application.birthDate),
+    t(application.gender === "FEMALE" ? "participant.female" : "participant.male"),
+    ...(application.pronouns ? [application.pronouns] : []),
+  ].join(" · ")
 
   return (
-    <div
-      role="group"
-      aria-label={t("payment.participantCard")}
-      className="grid min-w-0 gap-4 md:grid-cols-2"
-    >
-      <Card className="min-w-0 gap-2 p-4">
-        <div className="flex items-center justify-between gap-4">
-          <h3 className="text-lg font-semibold">{t("payment.participantCard")}</h3>
-          {application.isEditable ? (
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              aria-label={t("payment.editParticipant")}
-              onClick={() => setIsEditing(true)}
-            >
-              <Pencil aria-hidden />
-            </Button>
-          ) : null}
+    <>
+      <div className="flex min-h-14 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <RowText
+            title={`${application.firstName} ${application.lastName}`}
+            description={person}
+          />
         </div>
-        <dl className="flex flex-col gap-2">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="inline">{label}</dt>
-              <span aria-hidden> · </span>
-              <dd className="inline wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-      <Card className="min-w-0 gap-2 p-4">
-        <h3 className="text-lg font-semibold">{t("payment.applicant")}</h3>
-        <a
-          className="break-all text-link underline"
-          href={`mailto:${application.email}`}
-        >
-          {application.email}
-        </a>
-        {application.phone ? (
-          <a
-            className="break-all text-link underline"
-            href={`tel:${application.phone}`}
+        {application.isEditable ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto"
+            onClick={() => setIsEditing(true)}
           >
-            {application.phone}
+            {t("detail.participant.edit")}
+          </Button>
+        ) : null}
+      </div>
+      <div className="flex min-h-14 flex-col gap-0.5 px-4 py-3 text-sm">
+        <span className="font-semibold">{t("payment.applicant")}</span>
+        <span className="flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground">
+          <a
+            className="text-link underline"
+            href={`mailto:${application.email}`}
+          >
+            {application.email}
           </a>
-        ) : (
-          <span className="text-muted-foreground">{t("payment.phoneNone")}</span>
-        )}
-      </Card>
+          {application.phone ? (
+            <>
+              <span aria-hidden>·</span>
+              <a
+                className="text-link underline"
+                href={`tel:${application.phone}`}
+              >
+                {application.phone}
+              </a>
+            </>
+          ) : (
+            <>
+              <span aria-hidden>·</span>
+              <span>{t("payment.phoneNone")}</span>
+            </>
+          )}
+        </span>
+      </div>
+      {/* Only for organizers; hidden when nobody asked. */}
+      {application.individualAccommodation ? (
+        <div className="flex min-h-14 flex-col gap-0.5 px-4 py-3 text-sm">
+          <span className="font-semibold">{t("payment.individualAccommodation")}</span>
+          <span className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+            <span className="font-medium">{t("payment.individualAccommodationNote")}</span>
+            {" · "}
+            {application.accommodationRequest ?? t("payment.individualAccommodationNoNote")}
+          </span>
+        </div>
+      ) : null}
       {isEditing ? (
         <ParticipantEditDialog
           application={application}
           onClose={() => setIsEditing(false)}
         />
       ) : null}
-    </div>
+    </>
   )
 }

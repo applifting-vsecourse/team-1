@@ -111,7 +111,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     const termDates = terms.getByText(/4.*10 Jul/).first()
     // The title is the participant's name (Figma F4), so a long one may wrap: only the fit is checked.
     await expectFitsViewport(page, applicationTitle, terms, termStatus, termDates)
-    await expect(page.getByRole("heading", { name: "Organization contact" })).toBeVisible()
+    await expect(page.getByText("Organization contact", { exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "info@letni-kemp.example" })).toHaveAttribute(
       "href",
       "mailto:info@letni-kemp.example",

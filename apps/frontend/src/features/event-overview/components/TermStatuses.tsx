@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { PageSection } from "@/components/molecules/PageSection"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -19,7 +20,7 @@ import { TermStatusRow } from "@/features/event-overview/components/TermStatusRo
 
 /** Leaving a term is a destructive action: solid red with a visibly darker hover. */
 const NEGATIVE = "transition-colors hover:bg-destructive/75"
-// Figma (Design system v2): #869 Stav v termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-26710 (360 px: 28030-27277)
+// Figma (Design system v2): Detail přihlášky · Termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
 // Existing withdrawal and term change remain available.
 
 export function TermStatuses({
@@ -50,55 +51,52 @@ export function TermStatuses({
   const active = data.filter((term) => term.status !== "CANCELLED" && term.status !== "ARCHIVED")
   return (
     <>
-      <Card
-        role="region"
-        aria-labelledby="term-statuses-title"
-        className="gap-0 py-0"
+      <PageSection
+        id="terms"
+        title={t(data.length === 0 ? "termStatus.emptyTitle" : "termStatus.title")}
+        actions={
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <OrganizerTermChange
+              applicationId={applicationId}
+              application={application}
+              term={null}
+              existingTermIds={data.map((term) => term.termId)}
+              triggerClassName="w-full sm:w-auto"
+            />
+            {active.length > 1 ? (
+              <Button
+                variant="destructive"
+                className={NEGATIVE}
+                onClick={() => setWithdrawal({ termId: null })}
+              >
+                <LogOut aria-hidden />
+                {t("withdrawal.triggerWhole")}
+              </Button>
+            ) : null}
+          </div>
+        }
       >
-        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:px-6">
-          <h2
-            id="term-statuses-title"
-            className="text-lg font-semibold sm:mr-auto"
-          >
-            {t(data.length === 0 ? "termStatus.emptyTitle" : "termStatus.title")}
-          </h2>
-          <OrganizerTermChange
-            applicationId={applicationId}
-            application={application}
-            term={null}
-            existingTermIds={data.map((term) => term.termId)}
-            triggerClassName="w-full sm:w-auto"
-          />
-          {active.length > 1 ? (
-            <Button
-              variant="destructive"
-              className={NEGATIVE}
-              onClick={() => setWithdrawal({ termId: null })}
-            >
-              <LogOut aria-hidden />
-              {t("withdrawal.triggerWhole")}
-            </Button>
+        <Card className="gap-0 overflow-hidden py-0">
+          {data.length === 0 ? (
+            <p className="p-4 sm:px-6">{t("termStatus.emptyDescription")}</p>
           ) : null}
-        </div>
-        {data.length === 0 ? (
-          <p className="px-4 pb-4 sm:px-6">{t("termStatus.emptyDescription")}</p>
-        ) : null}
-        <TooltipProvider>
-          <ul>
-            {data.map((term) => (
-              <TermStatusRow
-                key={term.termId}
-                term={term}
-                applicationId={applicationId}
-                application={application}
-                onChangeStatus={() => setChange(term)}
-                onWithdraw={() => setWithdrawal({ termId: term.termId })}
-                onRecordPayment={() => setPaymentTermId(term.termId)}
-              />
-            ))}
-          </ul>
-        </TooltipProvider>
-      </Card>
+          <TooltipProvider>
+            <ul>
+              {data.map((term) => (
+                <TermStatusRow
+                  key={term.termId}
+                  term={term}
+                  applicationId={applicationId}
+                  application={application}
+                  onChangeStatus={() => setChange(term)}
+                  onWithdraw={() => setWithdrawal({ termId: term.termId })}
+                  onRecordPayment={() => setPaymentTermId(term.termId)}
+                />
+              ))}
+            </ul>
+          </TooltipProvider>
+        </Card>
+      </PageSection>
       {application && paymentTerm ? (
         <PaymentEditor
           application={application}

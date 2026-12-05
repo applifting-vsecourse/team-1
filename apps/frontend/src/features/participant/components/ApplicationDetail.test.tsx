@@ -218,10 +218,21 @@ const renderDetail = (
   render(<RouterProvider router={router} />)
 }
 
+/** The row of a term or of the payments opens to its detail on a click (the page stays short). */
+const openRow = async (
+  user: ReturnType<typeof userEvent.setup>,
+  region: string,
+  name: string | RegExp,
+) =>
+  user.click(
+    within(await screen.findByRole("region", { name: region })).getByRole("button", { name }),
+  )
+
 describe("ApplicationDetail", () => {
   beforeEach(() => get.mockReset())
 
   it("shows an archived overpayment without payment or term change actions", async () => {
+    const user = userEvent.setup()
     renderDetail(
       application({
         terms: [{ ...confirmed, status: "ARCHIVED", archivedOverpaymentCzk: 600 }],
@@ -232,6 +243,7 @@ describe("ApplicationDetail", () => {
       }),
     )
     expect(await screen.findByText("Archived")).toBeInTheDocument()
+    await openRow(user, "Terms", /1\. týden/)
     expect(screen.getByText(/Overpaid/)).toHaveTextContent("600")
     expect(screen.queryByRole("button", { name: "Change terms" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Show payment QR/ })).not.toBeInTheDocument()
@@ -260,12 +272,14 @@ describe("ApplicationDetail", () => {
   })
 
   it("keeps the edit button next to an archived term, which says it is over (#700)", async () => {
+    const user = userEvent.setup()
     renderDetail(
       application({
         terms: [confirmed, { ...waitlisted, status: "ARCHIVED" }],
       }),
     )
     const terms = await screen.findByRole("region", { name: "Terms" })
+    await openRow(user, "Terms", /2\. týden/)
     expect(screen.getByRole("link", { name: "Edit application" })).toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Archived application" })).not.toBeInTheDocument()
     expect(within(terms).getByText("Archived")).toBeInTheDocument()
@@ -275,6 +289,7 @@ describe("ApplicationDetail", () => {
   })
 
   it("gives an archived and a cancelled term each their own line (#700)", async () => {
+    const user = userEvent.setup()
     renderDetail(
       application({
         terms: [
@@ -284,6 +299,8 @@ describe("ApplicationDetail", () => {
       }),
     )
     const terms = await screen.findByRole("region", { name: "Terms" })
+    await openRow(user, "Terms", /1\. týden/)
+    await openRow(user, "Terms", /2\. týden/)
     expect(
       within(terms).getByText("The term has ended, there is nothing left to arrange."),
     ).toBeInTheDocument()
@@ -291,11 +308,12 @@ describe("ApplicationDetail", () => {
     expect(screen.queryByRole("heading", { name: "Archived application" })).not.toBeInTheDocument()
   })
 
-  it("copies the account and the summary variable symbol from the to-do card", async () => {
+  it("copies the account and the summary variable symbol from the payments", async () => {
     const user = userEvent.setup()
     const write = vi.spyOn(navigator.clipboard, "writeText")
     renderDetail(application())
-    const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
+    await openRow(user, "Payments", /^Whole application/)
+    const tasks = within(screen.getByRole("region", { name: "Payments" }))
     await user.click(tasks.getByRole("button", { name: "Copy account number" }))
     expect(write).toHaveBeenLastCalledWith("2900123456/2010")
     await user.click(tasks.getByRole("button", { name: "Copy variable symbol" }))
@@ -546,7 +564,7 @@ describe("ApplicationDetail", () => {
     )
   })
 
-  it("puts the debt with the account, the summary symbol and the QR in the to-do card, once", async () => {
+  it("puts the debt in the to-do card and the account, the summary symbol and the QR in the payments", async () => {
     const user = userEvent.setup()
     renderDetail(application())
 
@@ -554,17 +572,20 @@ describe("ApplicationDetail", () => {
     const tasks = within(card)
     expect(tasks.getByText("Pay CZK 2,500")).toBeInTheDocument()
     expect(tasks.getByText(/^1\. týden · due /)).toBeInTheDocument()
-    expect(tasks.getByText("2900123456/2010")).toBeInTheDocument()
-    expect(tasks.getByText("48000")).toBeInTheDocument()
-    // Every fact once: the term symbol and the debt are not repeated in the terms.
-    expect(screen.queryByText("48001")).not.toBeInTheDocument()
-    expect(screen.getAllByText(/2,500/)).toHaveLength(1)
+    expect(tasks.getByRole("link", { name: "Payment details" })).toHaveAttribute(
+      "href",
+      "#payments",
+    )
 
-    await user.click(tasks.getByRole("button", { name: "Show QR code" }))
+    const payments = within(screen.getByRole("region", { name: "Payments" }))
+    expect(payments.getByText(/VS 48000/)).toBeInTheDocument()
+    await openRow(user, "Payments", /^Whole application/)
+    expect(payments.getByText("2900123456/2010")).toBeInTheDocument()
+    await user.click(payments.getByRole("button", { name: "Show QR code" }))
     expect(
-      await tasks.findByRole("img", { name: "QR code for the combined payment" }),
+      await payments.findByRole("img", { name: "QR code for the combined payment" }),
     ).toBeVisible()
-    expect(tasks.getByRole("button", { name: "Hide QR code" })).toHaveAttribute(
+    expect(payments.getByRole("button", { name: "Hide QR code" })).toHaveAttribute(
       "aria-expanded",
       "true",
     )
@@ -580,15 +601,17 @@ describe("ApplicationDetail", () => {
 
     const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
     expect(tasks.getByText("Pay CZK 1,200")).toBeInTheDocument()
-    expect(tasks.getByText(/^1\. týden · 2\. týden · due /)).toBeInTheDocument()
+    expect(tasks.getByText(/^1\. týden and 2\. týden · due /)).toBeInTheDocument()
   })
 
   it.each(["", "invalid-account"])(
     "shows the summary symbol but no QR for unusable account %s",
     async (bankAccount) => {
+      const user = userEvent.setup()
       const data = application()
       renderDetail({ ...data, paymentDetails: { ...data.paymentDetails!, bankAccount } })
 
+      await openRow(user, "Payments", /^Whole application/)
       expect(await screen.findByText("48000")).toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Show QR code" })).not.toBeInTheDocument()
       expect(toDataURL).not.toHaveBeenCalled()
@@ -602,30 +625,39 @@ describe("ApplicationDetail", () => {
     expect(screen.queryByRole("region", { name: "Still to arrange" })).not.toBeInTheDocument()
   })
 
-  it("keeps the overpayment of a term in the terms, not in a task", async () => {
+  it("keeps the overpayment of a term in its row and does not carry it to another term", async () => {
+    const user = userEvent.setup()
     renderDetail(
       withTerms([termPayment(1, 4500, 5000, "OVERPAID"), termPayment(2, 4900, 0, "UNPAID")]),
     )
 
-    const terms = within(await screen.findByRole("region", { name: "Terms" }))
+    await openRow(user, "Terms", /^1\. týden/)
     expect(
-      terms.getByText(
+      within(screen.getByRole("region", { name: "Terms" })).getByText(
         "Overpaid · CZK 500. Arrange the refund of the overpayment with the organizer.",
       ),
     ).toBeInTheDocument()
     const tasks = within(screen.getByRole("region", { name: "Still to arrange" }))
     expect(tasks.getByText("Pay CZK 4,900")).toBeInTheDocument()
-    expect(tasks.getByText("An overpayment is not carried over between terms.")).toBeInTheDocument()
+    await openRow(user, "Payments", /^Whole application/)
+    expect(
+      within(screen.getByRole("region", { name: "Payments" })).getByText(
+        "An overpayment is not carried over between terms.",
+      ),
+    ).toBeInTheDocument()
   })
 
-  it("shows the price of a confirmed term only, with the status of every term", async () => {
+  it("shows the status of every term and the amount due of a confirmed one only", async () => {
+    const user = userEvent.setup()
     renderDetail(application({ terms: [confirmed, waitlisted] }))
 
     const terms = within(await screen.findByRole("region", { name: "Terms" }))
     expect(terms.getByText("Confirmed")).toBeInTheDocument()
-    expect(terms.getByText("CZK 4,500")).toBeInTheDocument()
     expect(terms.getByText("Waitlisted")).toBeInTheDocument()
-    expect(terms.queryByText("CZK 4,900")).not.toBeInTheDocument()
+    const payments = within(screen.getByRole("region", { name: "Payments" }))
+    expect(payments.getByText("Amount due: CZK 4,500")).toBeInTheDocument()
+    expect(payments.queryByText(/4,900/)).not.toBeInTheDocument()
+    await openRow(user, "Terms", /^2\. týden/)
     expect(
       terms.getByText(
         "If no bed becomes free before the term starts, the application for this term will be cancelled.",
@@ -635,12 +667,14 @@ describe("ApplicationDetail", () => {
   })
 
   it("shows a term to evaluate as awaiting evaluation, never as waitlisted (US-102)", async () => {
+    const user = userEvent.setup()
     renderDetail(
       application({ terms: [{ ...confirmed, status: "TO_EVALUATE" }], paymentDetails: null }),
     )
 
     const terms = within(await screen.findByRole("region", { name: "Terms" }))
     expect(terms.getByText("Awaiting evaluation")).toBeInTheDocument()
+    await openRow(user, "Terms", /^1\. týden/)
     expect(terms.queryByText("Waitlisted")).not.toBeInTheDocument()
     expect(
       terms.getByText("The organizer will assess your application. Don't pay yet."),
@@ -651,7 +685,8 @@ describe("ApplicationDetail", () => {
   it("shows the organization contact at the end of the detail", async () => {
     renderDetail(application())
 
-    expect(await screen.findByRole("heading", { name: "Organization contact" })).toBeInTheDocument()
+    const data = within(await screen.findByRole("region", { name: "Participant details" }))
+    expect(data.getByText("Organization contact")).toBeInTheDocument()
     expect(screen.getByText("Letní kemp z. s.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "+420 777 000 003" })).toHaveAttribute(
       "href",
@@ -709,6 +744,7 @@ describe("ApplicationDetail", () => {
         ),
       ).toBeVisible()
       expect(screen.getByText(/\+CZK 2,500 · .* · source: simulation/)).toBeInTheDocument()
+      await openRow(user, "Payments", /^1\. týden/)
       await user.click(screen.getByRole("button", { name: "I paid" }))
 
       expect(post).toHaveBeenCalledWith("participant/applications/a1/payments/simulation", {
@@ -720,6 +756,7 @@ describe("ApplicationDetail", () => {
       post.mockReturnValue(new Promise(() => undefined))
       const user = userEvent.setup()
       renderDetail(application({ canSimulatePayment: true }))
+      await openRow(user, "Payments", /^1\. týden/)
       const button = await screen.findByRole("button", { name: "I paid" })
       await user.click(button)
       expect(button).toBeDisabled()
@@ -731,6 +768,7 @@ describe("ApplicationDetail", () => {
       const user = userEvent.setup()
       renderDetail(application({ canSimulatePayment: true }))
 
+      await openRow(user, "Payments", /^1\. týden/)
       await user.click(await screen.findByRole("button", { name: "I paid" }))
       expect(await screen.findByText("The simulated payment could not be recorded.")).toBeVisible()
       await user.click(screen.getByRole("button", { name: "Try again" }))
@@ -755,22 +793,26 @@ describe("ApplicationDetail", () => {
     })
   })
 
-  describe("before the event (US-149)", () => {
-    const before = async () =>
-      within(await screen.findByRole("region", { name: "Before the event" }))
+  describe("logistics, on site and transport (D-270)", () => {
+    const logistics = async () => within(await screen.findByRole("region", { name: "Logistics" }))
 
     it("says whether meals and health are filled in and links to them", async () => {
       renderDetail(application({ mealsDecided: true }))
 
-      const section = await before()
+      const section = await logistics()
       expect(section.getByRole("link", { name: /^Meals/ })).toHaveTextContent("Filled in")
       expect(section.getByRole("link", { name: /^Health restriction/ })).toHaveTextContent(
-        "Not filled in",
+        "Remaining",
       )
-      expect(section.getByRole("link", { name: "Program" })).toBeVisible()
+      expect(
+        within(screen.getByRole("region", { name: "On site" })).getByRole("link", {
+          name: "Program",
+        }),
+      ).toBeVisible()
     })
 
-    it("puts a transport still to choose in the to-do card and a chosen one here", async () => {
+    it("puts a transport still to choose in the to-do card and a chosen one in its term row", async () => {
+      const user = userEvent.setup()
       renderDetail(
         application({
           terms: [
@@ -786,9 +828,12 @@ describe("ApplicationDetail", () => {
         "href",
         "/participant/applications/a1/transport#transport-t1",
       )
-      expect((await before()).getByRole("link", { name: /^Transport/ })).toHaveTextContent(
-        "2. týden · Chosen",
-      )
+      await openRow(user, "Terms", /^2\. týden/)
+      expect(
+        within(screen.getByRole("region", { name: "Terms" })).getByRole("link", {
+          name: "Change choice",
+        }),
+      ).toHaveAttribute("href", "/participant/applications/a1/transport#transport-t2")
     })
 
     it("hides the transport and meals once the term is over (D-192)", async () => {
@@ -800,7 +845,7 @@ describe("ApplicationDetail", () => {
         }),
       )
 
-      const section = await before()
+      const section = await logistics()
       expect(section.queryByRole("link", { name: /^Meals/ })).not.toBeInTheDocument()
       expect(screen.queryByRole("link", { name: /transport/i })).not.toBeInTheDocument()
       expect(section.getByRole("link", { name: /^Health restriction/ })).toBeVisible()
@@ -816,15 +861,16 @@ describe("ApplicationDetail", () => {
           }),
         )
 
-        const section = await before()
+        const section = await logistics()
         expect(section.getByRole("link", { name: /^Meals/ })).toBeVisible()
         expect(section.getByRole("link", { name: /^Health restriction/ })).toBeVisible()
-        expect(section.queryByRole("link", { name: "Program" })).not.toBeInTheDocument()
+        expect(screen.queryByRole("region", { name: "On site" })).not.toBeInTheDocument()
         expect(screen.queryByRole("region", { name: "Still to arrange" })).not.toBeInTheDocument()
       },
     )
 
     it("shows a cancelled term in the terms with its status and a line of text", async () => {
+      const user = userEvent.setup()
       renderDetail(
         application({
           terms: [{ ...confirmed, status: "CANCELLED" }],
@@ -834,7 +880,104 @@ describe("ApplicationDetail", () => {
 
       const terms = within(await screen.findByRole("region", { name: "Terms" }))
       expect(terms.getByText("Cancelled")).toBeVisible()
+      await openRow(user, "Terms", /^1\. týden/)
       expect(terms.getByText("You are not attending this term.")).toBeVisible()
+    })
+  })
+
+  describe("one page with sections (D-270)", () => {
+    const manyTerms = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        ...confirmed,
+        termId: `t${index + 1}`,
+        name: `${index + 1}. týden`,
+      }))
+
+    it("orders the sections Terms, Payments, Logistics, On site, Participant details", async () => {
+      renderDetail(application())
+
+      await screen.findByRole("region", { name: "Terms" })
+      const headings = screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+      const order = ["Terms", "Payments", "Logistics", "On site", "Participant details"]
+      expect(headings.filter((name) => order.includes(name ?? ""))).toEqual(order)
+    })
+
+    it("links each section from „On this page“ to its anchor", async () => {
+      renderDetail(application())
+
+      const nav = within(await screen.findByRole("navigation", { name: "On this page" }))
+      expect(nav.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "#terms",
+        "#payments",
+        "#logistics",
+        "#on-site",
+        "#participant",
+      ])
+      expect(document.getElementById("payments")).toBe(
+        screen.getByRole("region", { name: "Payments" }),
+      )
+    })
+
+    it("makes the payment the main action while something is owed, with the others outline", async () => {
+      renderDetail(
+        application({
+          terms: [{ ...confirmed, transportOffered: true }],
+        }),
+      )
+
+      const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
+      const [main, other] = tasks.getAllByRole("link")
+      expect(main).toHaveTextContent("Payment details")
+      expect(main).toHaveClass("bg-primary")
+      expect(other).toHaveTextContent("Choose transport")
+      expect(other).not.toHaveClass("bg-primary")
+    })
+
+    it("makes the first unfinished step the main action when nothing is owed", async () => {
+      renderDetail(
+        application({
+          terms: [{ ...confirmed, transportOffered: true }],
+          amountOwedCzk: 0,
+          paymentStatus: "PAID",
+          paymentDetails: null,
+        }),
+      )
+
+      const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
+      expect(tasks.getByRole("link", { name: "Choose transport" })).toHaveClass("bg-primary")
+      expect(tasks.queryByText(/^Pay /)).not.toBeInTheDocument()
+    })
+
+    it("shows the summary variable symbol and offers a QR only while something is owed (D-132)", async () => {
+      const user = userEvent.setup()
+      renderDetail(withTerms([termPayment(1, 4500, 4500, "PAID")], [confirmed]))
+
+      const payments = within(await screen.findByRole("region", { name: "Payments" }))
+      expect(payments.getByText(/VS 48000/)).toBeInTheDocument()
+      // Nothing is owed: the whole-application row is plain, with no account and no QR.
+      expect(payments.queryByRole("button", { name: /^Whole application/ })).not.toBeInTheDocument()
+      await openRow(user, "Payments", /^1\. týden/)
+      expect(payments.queryByRole("button", { name: "Show QR code" })).not.toBeInTheDocument()
+    })
+
+    it("marks Meals and Health remaining while they are not filled in, however many terms", async () => {
+      renderDetail(application({ terms: manyTerms(3), paymentDetails: null }))
+
+      const section = within(await screen.findByRole("region", { name: "Logistics" }))
+      expect(section.getByRole("link", { name: /^Meals/ })).toHaveTextContent("Remaining")
+      expect(section.getByRole("link", { name: /^Health restriction/ })).toHaveTextContent(
+        "Remaining",
+      )
+    })
+
+    it("keeps three or more terms as one row each", async () => {
+      renderDetail(application({ terms: manyTerms(4), paymentDetails: null }))
+
+      const terms = within(await screen.findByRole("region", { name: "Terms" }))
+      expect(terms.getAllByRole("button", { name: /týden/ })).toHaveLength(4)
+      expect(terms.getAllByText("Confirmed")).toHaveLength(4)
     })
   })
 })

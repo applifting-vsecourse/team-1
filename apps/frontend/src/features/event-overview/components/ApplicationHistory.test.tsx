@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { formatDateTime } from "@/lib/date"
@@ -63,6 +64,12 @@ function setup() {
   )
 }
 
+/** The history is a row that stays closed until it is clicked. */
+async function openedList() {
+  await userEvent.setup().click(await screen.findByRole("button", { name: /History of changes/ }))
+  return screen.findByRole("list")
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
 })
@@ -91,7 +98,7 @@ describe("ApplicationHistory", () => {
     })
     setup()
 
-    const [edit] = within(await screen.findByRole("list")).getAllByRole("listitem")
+    const [edit] = within(await openedList()).getAllByRole("listitem")
     expect(edit).toHaveTextContent("Jana Svobodová")
     expect(edit).toHaveTextContent("Last name: Nowak → Novák")
     expect(edit).toHaveTextContent("Phone: — → +420777123456")
@@ -106,7 +113,7 @@ describe("ApplicationHistory", () => {
     get.mockReturnValue({ json: () => Promise.resolve(entries) })
     setup()
 
-    const items = within(await screen.findByRole("list")).getAllByRole("listitem")
+    const items = within(await openedList()).getAllByRole("listitem")
     expect(items).toHaveLength(4)
     expect(get).toHaveBeenCalledWith("organizer/applications/a1/history")
     expect(items[0]).toHaveTextContent(/^Refund.* · Jakub Kafka$/)
@@ -128,7 +135,7 @@ describe("ApplicationHistory", () => {
     })
     setup()
 
-    const [change, creation] = within(await screen.findByRole("list")).getAllByRole("listitem")
+    const [change, creation] = within(await openedList()).getAllByRole("listitem")
     expect(change).toHaveTextContent("Letní týden: Awaiting evaluation → Confirmed")
     expect(change).toHaveTextContent(`${formatDateTime(entries[2].at)} · ${organizer}`)
     expect(creation).toHaveTextContent("Added by organiser")
@@ -193,9 +200,7 @@ describe("ApplicationHistory", () => {
     })
     setup()
 
-    const [withdrawn, health, transport, stay] = within(
-      await screen.findByRole("list"),
-    ).getAllByRole("listitem")
+    const [withdrawn, health, transport, stay] = within(await openedList()).getAllByRole("listitem")
     expect(withdrawn).toHaveTextContent("Health restriction: Not provided")
     expect(withdrawn).toHaveTextContent("Eva Malá")
     expect(withdrawn).not.toHaveTextContent("entered by the organiser")

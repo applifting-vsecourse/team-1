@@ -375,6 +375,27 @@
     "reviewedDate": "Vyřízeno {{date}}",
     "submitted": "Podáno {{date}} · účast zatím beze změny"
   },
+  "detail": {
+    "anchors": "Na této stránce",
+    "logistics": {
+      "accommodation": "Ubytování",
+      "onBehalf": "Zápis za účastníka",
+      "transport": "Doprava"
+    },
+    "participant": {
+      "edit": "Upravit údaje"
+    },
+    "sections": {
+      "logistics": "Logistika",
+      "participant": "Údaje účastníka",
+      "payments": "Platby",
+      "terms": "Termíny"
+    },
+    "summary": {
+      "debt": "Dluh: {{amount}}",
+      "terms": "Termíny: {{count}}"
+    }
+  },
   "editDetails": {
     "afterSave": "Po uložení: změna se zapíše do historie přihlášky. Přihlašovateli e-mail nepřijde.",
     "birthDate": "Datum narození *",
@@ -432,6 +453,7 @@
   },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
+    "count": "Záznamy: {{count}}",
     "created": "Přihláška vytvořena",
     "createdByOrganizer": "Přidáno organizátorem",
     "edit": "{{changes}}",
@@ -952,7 +974,7 @@
     "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
     "system": "Systém",
-    "title": "Stav v termínech",
+    "title": "Termíny",
     "waitlistImpact": "Za tento termín se zatím neplatí.",
     "waitlistPosition": "{{position}}. v pořadníku",
     "waitlistedTitle": "Náhradník · povolené změny"
