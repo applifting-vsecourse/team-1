@@ -10,6 +10,7 @@ type Overview = {
   estimate: Estimate
   itemCount: number
   participantCount: number
+  categorySummaries: { name: string; forecast: number; paid: number }[]
   categories: {
     name: string
     forecast: number
@@ -175,6 +176,7 @@ describe("planned cost items (integration)", () => {
       hasUnassignedExpenses: false,
       participantCount: expect.any(Number),
       categories: [],
+      categorySummaries: [],
       unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
       estimate: {
@@ -593,6 +595,11 @@ describe("planned cost items (integration)", () => {
         balance: -49_600,
         overpayments: 5_200,
       })
+      const total = (rows: { forecast: number; paid: number }[]) => ({
+        forecast: rows.reduce((sum, row) => sum + row.forecast, 0),
+        paid: rows.reduce((sum, row) => sum + row.paid, 0),
+      })
+      expect(total(result.categorySummaries)).toEqual({ forecast: 459_600, paid: 215_000 })
 
       await prisma.expense.create({
         data: {
@@ -607,6 +614,13 @@ describe("planned cost items (integration)", () => {
         costs: 460_300,
         paid: 215_700,
         balance: -50_300,
+      })
+      const { categorySummaries } = await overview(participationEventId)
+      expect(total(categorySummaries)).toEqual({ forecast: 460_300, paid: 215_700 })
+      expect(categorySummaries[categorySummaries.length - 1]).toMatchObject({
+        name: "Ostatní",
+        forecast: 700,
+        paid: 700,
       })
     })
 

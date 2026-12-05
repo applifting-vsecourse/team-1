@@ -7,6 +7,7 @@ import { currentLanguage } from "@/i18n"
 
 import { costOverviewQueryOptions } from "@/features/economics/api/costs"
 import { BreakEvenCard } from "@/features/economics/components/BreakEvenCard"
+import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import {
@@ -49,9 +50,12 @@ export function EventResultPage({
           {query.data.itemCount === 0 && !query.data.hasUnassignedExpenses ? (
             <NoCosts onShowCosts={onShowCosts} />
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              <BreakEvenCard overview={query.data} />
-            </div>
+            <>
+              <div className="grid gap-4 md:grid-cols-2">
+                <BreakEvenCard overview={query.data} />
+              </div>
+              <CostCategoriesChart categories={query.data.categorySummaries} />
+            </>
           )}
         </>
       ) : query.isPending ? (

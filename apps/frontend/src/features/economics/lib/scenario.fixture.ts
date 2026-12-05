@@ -42,6 +42,7 @@ export const summerCamp: CostOverview = {
       ],
     },
   ],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
   estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },

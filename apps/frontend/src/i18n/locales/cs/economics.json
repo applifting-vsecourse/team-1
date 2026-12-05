@@ -22,6 +22,12 @@
     "title": "Bod zvratu",
     "value": "Bod zvratu: {{total}}"
   },
+  "byCategory": {
+    "left": "Plán",
+    "paid": "Zaplaceno",
+    "split": "Zaplaceno: {{paid}} · Plán: {{remaining}}",
+    "title": "Náklady podle kategorií"
+  },
   "calculation": {
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",
@@ -147,7 +153,7 @@
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
     "showCosts": "Přejít na Náklady",
-    "split": "Zaplaceno {{paid}} · zbývá zaplatit {{remaining}}",
+    "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"
   },
   "scenarios": {
