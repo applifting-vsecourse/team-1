@@ -138,7 +138,19 @@ export function CostList({
                 return (
                   <Fragment key={item.id}>
                     {/* Mint while pointed at or while its menu is open, not just for being opened. */}
-                    <TableRow className="group h-15 hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent">
+                    <TableRow
+                      className="group h-15 cursor-pointer hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent"
+                      onClick={(event) => {
+                        // Portaled menu events bubble through React even though they are outside the row.
+                        if (
+                          event.target instanceof Element &&
+                          event.currentTarget.contains(event.target) &&
+                          !event.target.closest("button")
+                        ) {
+                          onOpenChange(item.id, !isOpen)
+                        }
+                      }}
+                    >
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
                         <span className="flex flex-wrap items-center gap-2">
                           {item.name}

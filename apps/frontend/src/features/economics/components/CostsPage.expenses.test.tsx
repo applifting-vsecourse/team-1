@@ -222,7 +222,11 @@ describe("CostsPage · budget consumption", () => {
 describe("CostsPage · expenses of an item", () => {
   it("shows „Paid“ and opens the item with its expenses and actions", async () => {
     renderPage(overview(deposit, unnamed))
-    const { user, table } = await expand()
+    const user = userEvent.setup()
+    const table = await findTable()
+    const item = table.getByRole("row", { name: /^Venue rental/ })
+    const nameCell = within(item).getByRole("cell", { name: "Venue rental" })
+    await user.click(nameCell)
 
     const chevron = table.getByRole("button", { name: "Hide expenses: Venue rental" })
     expect(chevron).toHaveAttribute("aria-expanded", "true")
@@ -243,8 +247,41 @@ describe("CostsPage · expenses of an item", () => {
     // The opened row still turns mint under the pointer.
     expect(chevron.closest("tr")).toHaveClass("has-aria-expanded:hover:bg-accent")
 
-    await user.click(chevron)
+    await user.click(nameCell)
     expect(rows()).toHaveLength(4)
+  })
+
+  it("keeps the row controls independent and the disclosure keyboard accessible", async () => {
+    renderPage(overview(deposit))
+    const user = userEvent.setup()
+    const table = await findTable()
+    const toggle = table.getByRole("button", { name: "Show expenses: Venue rental" })
+
+    await user.click(table.getByRole("button", { name: "Record expense: Venue rental" }))
+    expect(await screen.findByRole("dialog", { name: "Record expense" })).toBeVisible()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+
+    const menu = table.getByRole("button", { name: "More actions: Venue rental" })
+    await user.click(menu)
+    expect(await screen.findByRole("menu")).toBeVisible()
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }))
+    expect(await screen.findByRole("dialog", { name: "Edit item" })).toBeVisible()
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+
+    menu.focus()
+    await user.tab()
+    expect(toggle).toHaveFocus()
+    await user.keyboard("{Enter}")
+    expect(toggle).toHaveAttribute("aria-expanded", "true")
+    expect(table.getByText("Deposit")).toBeVisible()
+    await user.keyboard(" ")
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    expect(table.queryByText("Deposit")).not.toBeInTheDocument()
   })
 
   it("starts a new expense with the item, its amounts and today's date", async () => {
