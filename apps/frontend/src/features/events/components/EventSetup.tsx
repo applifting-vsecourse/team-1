@@ -107,7 +107,7 @@ const STEPS = ["TERM", "ROOM", "EVALUATION_MODE"] as const
 type Step = (typeof STEPS)[number]
 
 /**
- * What is left before the link works (US-12), as one white to-do card with the orange strip: the
+ * What is left before the link works, as one white to-do card with the orange strip: the
  * title and „N/3 hotovo“, then the three steps. The current one (the first still missing) is the
  * nav A surface with the 4 × 24 bar, one sentence and its one primary action; done steps show a
  * check and „Hotovo“; the rest only their title. The event's own steps are a term with a price and
@@ -146,7 +146,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
   } as const satisfies Record<Step, unknown>
 
   return (
-    <TaskCard className={`${CARD_GRID_WIDE} gap-4 p-4 pt-5 md:p-6 md:pt-7`}>
+    <TaskCard className={`${CARD_GRID_WIDE} gap-4 p-4 pt-5 md:p-6 md:pt-8`}>
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-xl font-bold tracking-tight">{t("overview.setup.title")}</h2>
         <span className="text-sm font-medium text-muted-foreground">
@@ -209,7 +209,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                   </h3>
                   {isCurrent ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
                   {isDone && step === "EVALUATION_MODE" ? (
-                    // The chosen mode stays visible and changeable until it locks (US-560).
+                    // The chosen mode stays visible and changeable until it locks.
                     <p className="text-sm text-muted-foreground">
                       {t(
                         `evaluationMode.${event.evaluationMode === "AUTOMATIC" ? "automatic" : "manual"}`,

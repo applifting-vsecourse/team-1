@@ -151,7 +151,7 @@ export function TransportDialog({
         aria-describedby={undefined}
         className={cn(
           "max-h-[90dvh] overflow-y-auto bg-card",
-          transport ? "sm:max-w-[530px]" : "sm:max-w-170",
+          transport ? "sm:max-w-132" : "sm:max-w-170",
         )}
       >
         <p className="text-xs font-medium text-muted-foreground uppercase">
@@ -182,7 +182,7 @@ export function TransportDialog({
                     {(["SCHEDULED", "OWN"] as const).map((value) => (
                       <div
                         key={value}
-                        className="flex min-h-11 items-start gap-2 p-2"
+                        className="flex min-h-control items-start gap-2 p-2"
                       >
                         <RadioGroupItem
                           value={value}

@@ -46,7 +46,7 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-11 md:h-9"
+            className="h-control md:h-9"
             onClick={() => {
               setChanges({})
             }}
