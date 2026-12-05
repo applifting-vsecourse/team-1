@@ -89,6 +89,23 @@ for (const device of ["desktop", "360 px phone"]) {
         const lastName = `Zruseny-${Date.now()}`
         await applyForFirstTerm(page, activate, lastName)
         await openApplication(page, activate, lastName, isPhone)
+        const withdraw = page.getByRole("button", { name: "Withdraw", exact: true })
+        const term = page.getByRole("listitem").filter({ has: withdraw })
+        const heading = term.getByRole("heading", { level: 3 })
+        await expect(heading).toBeVisible()
+        const headingBox = await heading.boundingBox()
+        if (!headingBox) throw new Error("Missing term heading box")
+        for (const action of [withdraw, term.getByRole("button", { name: "Record payment", exact: true })]) {
+          await expect(action).toBeVisible()
+          const buttonBox = await action.boundingBox()
+          if (!buttonBox) throw new Error("Missing term action box")
+          expect(buttonBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width)
+          expect(buttonBox.y).toBeLessThan(headingBox.y + headingBox.height)
+        }
+        if (!isPhone) {
+          await withdraw.focus()
+          await expect(page.getByRole("tooltip", { name: "Withdraw" })).toBeVisible()
+        }
         await payAndReopenDetails(page, activate, reducedMotion === "reduce")
 
         await activate(page.getByRole("button", { name: "Withdraw", exact: true }))
