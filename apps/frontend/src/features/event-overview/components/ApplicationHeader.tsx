@@ -31,7 +31,7 @@ export function ApplicationHeader({ query }: { query: UseQueryResult<PaymentAppl
             {application.firstName} {application.lastName}
           </h2>
           <p className="text-muted-foreground">
-            {application.eventName} · {t("payment.applicationCode", { code: application.code })}
+            {t("payment.applicationCode", { code: application.code })}
           </p>
         </div>
         {hasConfirmedTerm ? (
