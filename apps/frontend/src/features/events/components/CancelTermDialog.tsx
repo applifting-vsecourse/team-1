@@ -21,12 +21,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { termCancellationStatusQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
   eventId: string
-  eventName: string
   term: EventTerm
   onClose: () => void
   /** `cancelledApplications` is how many applications the cancellation cancelled. */
@@ -42,7 +42,6 @@ type CancelTermDialogProps = {
 // Figma (Design system v2): US-131 Výsledek zrušení nelze ověřit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22515-96357 (mobile 22515-96465)
 export function CancelTermDialog({
   eventId,
-  eventName,
   term: listedTerm,
   onClose,
   onCancelled,
@@ -56,7 +55,7 @@ export function CancelTermDialog({
   const cancel = useCancelTerm(eventId, listedTerm.id)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
-  const terms = useQuery({ ...termsQueryOptions(eventId), refetchOnMount: "always" })
+  const terms = useQuery(termCancellationStatusQueryOptions(eventId))
   const term = terms.data?.find(({ id }) => id === listedTerm.id) ?? listedTerm
   const affected = term.confirmedCount + term.waitlistedCount + term.toEvaluateCount
   const isAgreed = agreedCount === affected
@@ -78,8 +77,14 @@ export function CancelTermDialog({
   const verify = async () => {
     setIsVerifying(true)
     try {
-      const terms = await queryClient.fetchQuery({ ...termsQueryOptions(eventId), staleTime: 0 })
-      const current = terms.find(({ id }) => id === term.id)
+      const { data } = await terms.refetch({ throwOnError: true })
+      if (data) {
+        const queryKey = organizerEventKeys.terms(eventId)
+        // A refresh started before verification could overwrite the verified list.
+        await queryClient.cancelQueries({ queryKey, exact: true })
+        queryClient.setQueryData(queryKey, data)
+      }
+      const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
     } catch {
@@ -107,7 +112,6 @@ export function CancelTermDialog({
         }}
       >
         <DialogHeader>
-          <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-2xl font-bold tracking-tight">
             {t(isUnverified ? "terms.cancelDialog.unverifiedTitle" : "terms.cancelDialog.title")}
           </DialogTitle>
@@ -211,7 +215,7 @@ export function CancelTermDialog({
               type="button"
               variant="destructive"
               size="lg"
-              disabled={!isAgreed || cancel.isPending || terms.isFetching || isStale}
+              disabled={!isAgreed || cancel.isPending || terms.fetchStatus !== "idle" || isStale}
               onClick={submit}
             >
               {t("terms.cancelDialog.confirm")}

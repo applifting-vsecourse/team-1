@@ -101,7 +101,7 @@ function CancellationTermsForm({ event, onSaved }: { event: OrganizerEvent; onSa
           <>
             <SectionHeader
               title={t("cancellationTerms.title")}
-              description={t("cancellationTerms.subtitle", { name: event.name })}
+              description={t("cancellationTerms.subtitle")}
             />
             <div className="flex flex-col gap-2">
               <Label htmlFor="cancellation-terms">{t("cancellationTerms.label")}</Label>

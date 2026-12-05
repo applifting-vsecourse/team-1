@@ -9,6 +9,7 @@ const row: ListedApplication = {
   gender: "FEMALE",
   individualAccommodation: false,
   email: "test@example.com",
+  phone: null,
   submittedAt: new Date(),
   evaluationMode: "AUTOMATIC",
   terms: [

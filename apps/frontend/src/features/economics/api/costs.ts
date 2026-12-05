@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
+import { env } from "@/config/env"
 import type { Language } from "@/i18n"
 import { api } from "@/lib/api-client"
 import { eventKeys } from "@/lib/queryKeys"
@@ -89,7 +90,16 @@ const overviewSchema = z.object({
     forecast: z.number().int(),
   }),
 })
-const categoriesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
+const categoriesSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    /** Which default category this is; null for one of the organizer's own. */
+    defaultKey: z.string().nullable(),
+    /** The first item keeping the category from being removed. */
+    usedBy: z.object({ item: z.string(), event: z.string() }).nullable(),
+  }),
+)
 const savedSchema = z.object({ id: z.string() })
 const recordedSchema = savedSchema.extend({
   /** How much the new expense added to the costs of the event (D-211). */
@@ -97,6 +107,7 @@ const recordedSchema = savedSchema.extend({
 })
 
 export type CostOverview = z.infer<typeof overviewSchema>
+export type CostCategory = z.infer<typeof categoriesSchema>[number]
 export type CostCalculation = (typeof COST_CALCULATIONS)[number]
 /** What the organizer enters, for a new item and for a change of one. */
 export type CostItemInput = {
@@ -181,9 +192,15 @@ const expenseRequest = ({ receipt, ...expense }: ExpenseInput) => {
   return { body, timeout: RECEIPT_TRANSFER_TIMEOUT_MS }
 }
 
+const expenseReceiptPath = (eventId: string, expenseId: string) =>
+  `organizer/events/${encodeURIComponent(eventId)}/expenses/${encodeURIComponent(expenseId)}/receipt`
+
+export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
+  new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
+
 export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
   api
-    .get(`organizer/events/${eventId}/expenses/${expenseId}/receipt`, {
+    .get(expenseReceiptPath(eventId, expenseId), {
       signal,
       timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
     })

@@ -10,15 +10,25 @@ import {
 } from "@tanstack/react-router"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { SheetData } from "write-excel-file/browser"
 
+import { i18n } from "@/i18n"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
+import { notify } from "@/lib/notify"
 
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
+const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
+  writeXlsxFile:
+    vi.fn<(sheets: { data: SheetData }[]) => { toFile: (name: string) => Promise<void> }>(),
+  saveFile: vi.fn<(name: string) => Promise<void>>(),
+}))
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
+
 // Radix Select scrolls and captures pointers using APIs absent from jsdom.
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
@@ -36,6 +46,8 @@ const application = {
   gender: "FEMALE",
   individualAccommodation: false,
   email: "jana@example.com",
+  phone: "+420 123 456 789",
+  variableSymbol: "1000",
   submittedAt: "2027-01-01T12:00:00Z",
   amountDueCzk: 1000,
   amountPaidCzk: 400,
@@ -60,6 +72,19 @@ const application = {
     },
   ],
 }
+const occupancyTerms = application.terms.map(({ id, name, startsOn, endsOn }) => ({
+  id,
+  name,
+  startsOn,
+  endsOn,
+  roomMode: "GENDERED",
+  roomCount: 1,
+  capacity: 10,
+  confirmed: 1,
+  free: 9,
+  waitlisted: 0,
+  byGender: null,
+}))
 function setup(
   rows: unknown = [application],
   isError = false,
@@ -74,21 +99,7 @@ function setup(
         ? Promise.resolve({
             eventId: "e1",
             ...occupancy,
-            terms: occupancy?.terms ?? [
-              {
-                id: "t1",
-                name: "First",
-                roomMode: "GENDERED",
-                roomCount: 1,
-                startsOn: "2027-07-12",
-                endsOn: "2027-07-18",
-                capacity: 10,
-                confirmed: 1,
-                free: 9,
-                waitlisted: 0,
-                byGender: null,
-              },
-            ],
+            terms: occupancy?.terms ?? occupancyTerms.slice(0, 1),
           })
         : isError
           ? Promise.reject(new Error("Failed"))
@@ -145,8 +156,10 @@ function setup(
   return onFiltersChange
 }
 beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.restoreAllMocks())
 describe("ApplicationsPage", () => {
   it("prints the selected term across all pages without carrying screen filters or private fields", async () => {
+    const user = userEvent.setup()
     const rows = Array.from({ length: 22 }, (_, index) => ({
       ...application,
       id: `print-${index}`,
@@ -160,7 +173,11 @@ describe("ApplicationsPage", () => {
     const button = await screen.findByRole("button", { name: "Print" })
     await waitFor(() => expect(button).toBeEnabled())
     expect(document.querySelector("[data-print-area]")).toBeNull()
-    await userEvent.click(button)
+    await user.click(screen.getByRole("button", { name: "More actions" }))
+    const [exportItem, printItem] = screen.getAllByRole("menuitem")
+    expect(exportItem).toHaveAccessibleName("Export")
+    expect(printItem).toHaveAccessibleName("Print")
+    await user.click(printItem!)
     await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
     const area = document.querySelector<HTMLElement>("[data-print-area]")!
@@ -179,7 +196,64 @@ describe("ApplicationsPage", () => {
     )
     fireEvent(window, new Event("afterprint"))
     expect(document.querySelector("[data-print-area]")).toBeNull()
-    print.mockRestore()
+  })
+
+  it("chooses a term for printing without changing the application filters", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const onFiltersChange = setup([application], false, undefined, { terms: occupancyTerms }, {})
+    await screen.findAllByText("Jana Test")
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    const chooser = await screen.findByRole("dialog", { name: "Term participant list" })
+    expect(within(chooser).getByRole("button", { name: /^First · / })).toBeVisible()
+    expect(print).not.toHaveBeenCalled()
+    await userEvent.click(within(chooser).getByRole("button", { name: /^Second · / }))
+
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+    expect(document.querySelector("[data-print-area]")).toHaveTextContent("Second ·")
+    expect(get).toHaveBeenCalledWith(
+      "organizer/events/e1/applications",
+      expect.objectContaining({
+        searchParams: new URLSearchParams("termId=t2&status=PARTICIPATING"),
+      }),
+    )
+    expect(onFiltersChange).not.toHaveBeenCalled()
+    expect(chooser).not.toBeInTheDocument()
+  })
+
+  it("prints the only term immediately when no filter is set", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup([application], false, undefined, null, {})
+    await screen.findAllByText("Jana Test")
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(document.querySelector("[data-print-area]")).toHaveTextContent("First ·")
+  })
+
+  it.each([
+    {
+      locale: "en",
+      action: "Print",
+      reason: "Printing is unavailable because this event has no terms.",
+    },
+    {
+      locale: "cs",
+      action: "Vytisknout",
+      reason: "Tisk není dostupný, protože akce nemá žádné termíny.",
+    },
+  ])("explains why printing is unavailable in $locale", async ({ locale, action, reason }) => {
+    await i18n.changeLanguage(locale)
+    try {
+      const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      setup([], false, undefined, { terms: [] }, { term: "old-term" })
+      await userEvent.click(await screen.findByRole("button", { name: action }))
+      expect(notifyError).toHaveBeenCalledWith(reason)
+      expect(print).not.toHaveBeenCalled()
+    } finally {
+      await i18n.changeLanguage("en")
+    }
   })
 
   describe("automatic capacity for a selected term (US-27)", () => {
@@ -826,4 +900,60 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
       }),
     )
   })
+})
+
+it("exports every filtered application across pages with the allowed fields", async () => {
+  writeXlsxFile.mockReturnValue({ toFile: saveFile })
+  const apps = Array.from({ length: 42 }, (_, index) => ({
+    ...application,
+    id: `a${index}`,
+    firstName: `Applicant ${index}`,
+    terms: application.terms.map((term) =>
+      term.id === "t2" ? { ...term, status: "CANCELLED" } : term,
+    ),
+    individualAccommodation: true,
+    healthNotes: "private health note",
+    allergies: "private allergy",
+  }))
+  setup(apps, false, undefined, null, { term: "t2", status: "CANCELLED", page: 2 })
+  await userEvent.click(await screen.findByRole("button", { name: "Export" }))
+
+  await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Applications.xlsx"))
+  expect(get).toHaveBeenCalledWith(
+    "organizer/events/e1/applications",
+    expect.objectContaining({ searchParams: new URLSearchParams("termId=t2&status=CANCELLED") }),
+  )
+  const data = writeXlsxFile.mock.calls[0]?.[0]?.[0]?.data
+  expect(data).toHaveLength(43)
+  expect(data?.[0]).toEqual(
+    [
+      "Name",
+      "Date of birth",
+      "Term",
+      "Application status",
+      "Payment status",
+      "Amount due",
+      "Debt",
+      "Received",
+      "Variable symbol",
+      "E-mail",
+      "Phone",
+    ].map((value) => ({ value, fontWeight: "bold" })),
+  )
+  expect(data?.[1]).toEqual([
+    "Applicant 0 Test",
+    expect.any(String),
+    expect.objectContaining({ wrap: true }),
+    { value: "Confirmed\nCancelled", wrap: true },
+    "Partly paid",
+    1000,
+    600,
+    expect.any(String),
+    "1000",
+    "jana@example.com",
+    "+420 123 456 789",
+  ])
+  expect(data?.[1]?.[2]).toHaveProperty("value", expect.stringMatching(/^First[^\n]*\nSecond/))
+  expect(data?.at(-1)?.[0]).toBe("Applicant 41 Test")
+  expect(JSON.stringify(data)).not.toMatch(/private|individualAccommodation/)
 })

@@ -2,7 +2,7 @@ import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowUpRight, CircleCheck, TriangleAlert } from "lucide-react"
-import { useTranslation } from "react-i18next"
+import { Trans, useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
-import { EvaluationModeStep } from "@/features/events/components/EvaluationModeStep"
 import { applicationLink } from "@/features/events/lib/application-link"
 
 /**
@@ -114,26 +113,16 @@ function ShareLink({ link }: { link: string }) {
   )
 }
 
-const STEPS = ["TERM", "ROOM", "EVALUATION_MODE"] as const
+const STEPS = ["TERM", "ROOM"] as const
 type Step = (typeof STEPS)[number]
 
-/**
- * What is left before the link works, as one white to-do card with the orange strip: the
- * title and „N/3 hotovo“, then the three steps. The current one (the first still missing) is the
- * nav A surface with the 4 × 24 bar, one sentence and its one primary action; done steps show a
- * check and „Hotovo“; the rest only their title. The event's own steps are a term with a price and
- * the rooms; the bank account the frame adds as a third step is already required when the
- * organization is set up (D-126), so it is not a step here.
- */
-// Figma (Design system v2): F5 / Přehled akce · 0/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-536 (mobile 15398-598)
-// Figma (Design system v2): F5 / Přehled akce · 1/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20426 (mobile 18658-20548)
-// Figma (Design system v2): F5 / Přehled akce · 2/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20604 (mobile 18658-20726)
+// The evaluation mode is configured in event settings and still gates sharing the application link.
 function MissingSteps({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   // `missing` names ROOM only for a term without a room, so without a term the rooms are not done yet.
   const isStepDone = (step: Step) =>
     !event.missing.includes(step) && (step !== "ROOM" || event.termCount > 0)
-  const current = STEPS.find((step) => !isStepDone(step)) ?? "EVALUATION_MODE"
+  const current = STEPS.find((step) => !isStepDone(step))
   const done = STEPS.filter(isStepDone).length
   const steps = {
     TERM: {
@@ -147,12 +136,6 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
       hint: t("overview.setup.roomNow"),
       action: t("overview.setup.setCapacity"),
       to: ROUTES.organizer.eventRooms,
-    },
-    EVALUATION_MODE: {
-      title: t("overview.setup.modeStep"),
-      hint: t("overview.setup.modeNow"),
-      action: null,
-      to: ROUTES.organizer.eventSettings,
     },
   } as const satisfies Record<Step, unknown>
 
@@ -180,7 +163,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                 "relative flex gap-3 rounded-control px-4 py-3",
                 isCurrent ? "items-start bg-nav-active" : "items-center",
                 // With its button at the right (desktop) the current step centres like the others.
-                isCurrent && action && "md:items-center",
+                isCurrent && "md:items-center",
               )}
             >
               {isCurrent ? (
@@ -219,33 +202,8 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                     {title}
                   </h3>
                   {isCurrent ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
-                  {isDone && step === "EVALUATION_MODE" ? (
-                    // The chosen mode stays visible and changeable until it locks.
-                    <p className="text-sm text-muted-foreground">
-                      {t(
-                        `evaluationMode.${event.evaluationMode === "AUTOMATIC" ? "automatic" : "manual"}`,
-                      )}
-                      {event.evaluationModeLocked ? null : (
-                        <>
-                          {" · "}
-                          <Link
-                            to={to}
-                            params={{ eventId: event.id }}
-                            className="font-medium text-link hover:underline"
-                          >
-                            {t("evaluationMode.change")}
-                          </Link>
-                        </>
-                      )}
-                    </p>
-                  ) : null}
-                  {isCurrent && step === "EVALUATION_MODE" ? (
-                    <div className="pt-3">
-                      <EvaluationModeStep eventId={event.id} />
-                    </div>
-                  ) : null}
                 </div>
-                {isCurrent && action ? (
+                {isCurrent ? (
                   <Button
                     asChild
                     size="lg"
@@ -267,6 +225,23 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
           )
         })}
       </ol>
+      {done === STEPS.length && event.missing.includes("EVALUATION_MODE") && (
+        <p className="text-sm text-muted-foreground">
+          <Trans
+            ns="events"
+            i18nKey="overview.setup.evaluationModePending"
+            components={{
+              settings: (
+                <Link
+                  to={ROUTES.organizer.eventSettings}
+                  params={{ eventId: event.id }}
+                  className="text-link underline"
+                />
+              ),
+            }}
+          />
+        </p>
+      )}
     </TaskCard>
   )
 }

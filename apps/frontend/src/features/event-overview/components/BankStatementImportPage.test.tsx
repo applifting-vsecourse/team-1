@@ -67,12 +67,7 @@ function renderPage(upload: Response = json(importResult)) {
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => (
-      <BankStatementImportPage
-        eventId="e1"
-        eventName="Summer camp"
-      />
-    ),
+    component: () => <BankStatementImportPage eventId="e1" />,
   })
   const router = createRouter({
     routeTree: root.addChildren([page]),

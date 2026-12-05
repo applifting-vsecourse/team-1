@@ -1,24 +1,40 @@
 import { Locale } from "@/core/email/locale"
+import {
+  CostCategoryIdResponseDto,
+  CostCategoryRequestDto,
+} from "@/modules/economics/controllers/dto/cost-category.request.dto"
 import { CostCategoryResponseDto } from "@/modules/economics/controllers/dto/cost-category.response.dto"
 import { CostCategoriesService } from "@/modules/economics/services/cost-categories.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
 import { RequestLocale } from "@/shared/i18n/request-locale"
-import { Controller, Get, Param } from "@nestjs/common"
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-categories")
 @Auth("ORGANIZER")
+@UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+@ApiResponse({ status: 401, description: "Not signed in." })
+@ApiResponse({ status: 403, description: "Unknown or foreign event or category." })
 export class OrganizerCostCategoriesController {
   constructor(private readonly categories: CostCategoriesService) {}
 
   @Get()
   @ApiOperation({ summary: "Cost categories of the event's organization, in order (US-813)" })
   @ApiResponse({ status: 200, type: [CostCategoryResponseDto] })
-  @ApiResponse({ status: 401, description: "Not signed in." })
-  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async list(
     @User() user: Identity,
     @Param("eventId") eventId: string,
@@ -26,5 +42,47 @@ export class OrganizerCostCategoriesController {
   ): Promise<CostCategoryResponseDto[]> {
     const categories = await this.categories.listForEvent(user, eventId)
     return categories.map((category) => CostCategoryResponseDto.fromDomain(category, locale))
+  }
+
+  @Post()
+  @ApiOperation({ summary: "Add a cost category for all events of the organization (US-823)" })
+  @ApiResponse({ status: 201, type: CostCategoryIdResponseDto })
+  @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN" })
+  create(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: CostCategoryRequestDto,
+  ): Promise<CostCategoryIdResponseDto> {
+    return this.categories.create(user, eventId, body.name)
+  }
+
+  @Put(":categoryId")
+  @ApiOperation({ summary: "Rename a cost category for all events of the organization (US-823)" })
+  @ApiResponse({ status: 200, type: CostCategoryIdResponseDto })
+  @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN or COST_CATEGORY_FIXED" })
+  rename(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("categoryId") categoryId: string,
+    @Body() body: CostCategoryRequestDto,
+    @RequestLocale() locale: Locale,
+  ): Promise<CostCategoryIdResponseDto> {
+    return this.categories.rename(user, eventId, categoryId, body.name, locale)
+  }
+
+  @Delete(":categoryId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Remove an unused cost category of the organization (US-823)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_IN_USE or COST_CATEGORY_FIXED" })
+  delete(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("categoryId") categoryId: string,
+    @RequestLocale() locale: Locale,
+  ): Promise<void> {
+    return this.categories.delete(user, eventId, categoryId, locale)
   }
 }

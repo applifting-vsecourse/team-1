@@ -32,7 +32,6 @@
     "filtersCount": "Filters ({{count}})",
     "filtersImmediate": "Filter changes take effect immediately.",
     "hideTerms": "Show fewer",
-    "hint": "Combine term, application status in term and payment filters. Unpaid means a debt greater than CZK 0. One application can have multiple terms with different statuses. The debt is a total for the whole application; nothing is due for waitlisted terms.",
     "individualAccommodation": "Individual accommodation",
     "male": "man",
     "noApplications": "No applications have been received yet.",
@@ -242,7 +241,8 @@
   "bulkEvaluation": {
     "action": "Evaluate",
     "changed": "The evaluation result changed. Review the updated preview.",
-    "doesNotFit": "Do not fit: {{count}}",
+    "doesNotFit": "Do not fit",
+    "doesNotFitCount": "Do not fit: {{count}}",
     "doneConfirmed_few": "{{count}} confirmed",
     "doneConfirmed_many": "{{count}} confirmed",
     "doneConfirmed_one": "{{count}} confirmed",
@@ -261,6 +261,7 @@
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
     "empty": "None of the selected applications are awaiting evaluation.",
+    "previewAllFit": "To confirm: {{selected}} (by order received)",
     "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
     "restQuestion": "What should happen to them? *",
     "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",
@@ -758,6 +759,13 @@
   "printChecklist": {
     "action": "Print",
     "birthDate": "Date of birth",
+    "chooseTerm": "Choose the term you want to print.",
+    "eventUnavailable": "Printing is unavailable because the event details are missing.",
+    "noTerms": "Printing is unavailable because this event has no terms.",
+    "offline": "Printing is unavailable while you are offline.",
+    "preparing": "Preparing to print…",
+    "termsLoading": "Terms are still loading. Try printing again when they are ready.",
+    "termsUnavailable": "Printing is unavailable because the terms could not be loaded.",
     "title": "Term participant list"
   },
   "queue": {

@@ -71,6 +71,7 @@ function renderProposal() {
     return (
       <RoomProposal
         term={term}
+        view="assignment"
         draft={draft}
         onDraftChange={setDraft}
       >

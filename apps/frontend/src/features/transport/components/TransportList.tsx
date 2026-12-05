@@ -27,9 +27,11 @@ import { DeleteTransportDialog } from "@/features/transport/components/DeleteTra
 import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
+import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
+// Figma (Design system v2): Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
 export function TransportList({ eventId }: { eventId: string }) {
@@ -41,6 +43,9 @@ export function TransportList({ eventId }: { eventId: string }) {
   const [termId, setTermId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
+
+  const term = query.data?.terms.find((item) => item.termId === termId) ?? query.data?.terms[0]
+  const spreadsheet = useTransportSpreadsheetExport(eventId, term)
 
   if (!query.data) {
     return query.isError ? (
@@ -56,7 +61,6 @@ export function TransportList({ eventId }: { eventId: string }) {
     )
   }
   const { eventName, terms } = query.data
-  const term = terms.find((item) => item.termId === termId) ?? terms[0]
   if (!term) {
     return (
       <div className="flex flex-col gap-6">
@@ -127,15 +131,19 @@ export function TransportList({ eventId }: { eventId: string }) {
             <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
             <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
           </ViewToggleGroup>
-          {view === "connections" && hasTransports ? (
+          {view === "connections" ? (
             <SectionActions
+              secondary={spreadsheet.button}
+              menu={spreadsheet.menuItem}
               primary={
-                <Button
-                  size="lg"
-                  onClick={addTransport}
-                >
-                  {t("add")}
-                </Button>
+                hasTransports ? (
+                  <Button
+                    size="lg"
+                    onClick={addTransport}
+                  >
+                    {t("add")}
+                  </Button>
+                ) : null
               }
             />
           ) : null}

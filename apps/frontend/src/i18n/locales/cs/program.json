@@ -129,6 +129,7 @@
   "overlapWarningSingle": "Překrývá se s blokem {{blocks}}.",
   "own": {
     "back": "Zpět na přihlášku",
+    "blocks": "Bloky: {{count}}",
     "empty": "Program zatím není zveřejněný.",
     "pageTitle": "Program",
     "title": "Program"

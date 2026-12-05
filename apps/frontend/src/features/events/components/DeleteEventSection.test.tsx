@@ -83,9 +83,9 @@ describe("DeleteEventSection", () => {
 
     await user.click(await screen.findByRole("button", { name: "Delete event" }))
     const dialog = screen.getByRole("dialog")
-    expect(dialog).toHaveTextContent("Jarní víkend Lipno 2027")
-    expect(dialog).toHaveTextContent("Delete event?")
-    expect(dialog).toHaveTextContent("A deleted event cannot be restored.")
+    expect(dialog).not.toHaveTextContent(base.name)
+    expect(dialog).toHaveAccessibleName("Delete event?")
+    expect(dialog).toHaveAccessibleDescription("A deleted event cannot be restored.")
     await user.click(within(dialog).getByRole("button", { name: "Delete event" }))
 
     expect(await screen.findByText("Events list")).toBeInTheDocument()

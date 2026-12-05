@@ -33,6 +33,22 @@
     "PER_COUNT": "Price × quantity",
     "PER_PARTICIPANT": "Price × participants"
   },
+  "categories": {
+    "add": "Add",
+    "edit": "Edit category: {{name}}",
+    "editLabel": "Category name: {{name}}",
+    "loadFailed": "The categories could not be loaded.",
+    "manage": "Manage categories",
+    "newLabel": "New category",
+    "newPlaceholder": "E.g. Insurance",
+    "remove": "Remove category: {{name}}",
+    "removeConfirm": "Remove",
+    "removeDescription": "The category {{name}} will be removed.",
+    "removeTitle": "Remove category?",
+    "save": "Save",
+    "scope": "Applies to all events of the organization {{organization}}.",
+    "title": "Cost categories"
+  },
   "categoryFilter": {
     "clear": "Clear filter",
     "label": "Category",
@@ -130,20 +146,31 @@
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
+  "perParticipant": {
+    "confirmed": "Confirmed:",
+    "cost": "Cost per participant",
+    "difference": "Difference",
+    "price": "Price",
+    "title": "Per participant"
+  },
   "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
   "receipt": {
     "camera": "Take a photo",
     "choose": "Choose file",
-    "gallery": "Choose from gallery",
-    "hint": "JPG or PNG · Maximum size: 5 MB",
-    "invalidType": "Choose a JPG or PNG photo.",
+    "hint": "JPG, PNG or PDF · Maximum size: 5 MB",
+    "invalidType": "Choose a JPG, PNG or PDF file.",
     "label": "Receipt",
     "loadFailed": "The receipt could not be loaded.",
+    "openPdf": "Open PDF in a new tab",
     "remove": "Remove",
     "replace": "Replace",
     "retry": "Try again",
     "title": "Receipt · {{name}}",
-    "tooLarge": "The photo is too large. Maximum size: 5 MB."
+    "tooLarge": "The file is too large. Maximum size: 5 MB."
+  },
+  "receiptActions": {
+    "download": "Download",
+    "open": "Open in a new tab"
   },
   "result": {
     "collected": "Collected",
@@ -152,6 +179,7 @@
     "emptyTitle": "No costs yet",
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
+    "overpaymentsHelp": "About overpayments",
     "showCosts": "Go to Costs",
     "split": "Paid {{paid}} · plan {{remaining}}",
     "title": "Event result"

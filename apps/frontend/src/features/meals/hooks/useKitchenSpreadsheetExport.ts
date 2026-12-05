@@ -1,0 +1,75 @@
+import { useTranslation } from "react-i18next"
+
+import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
+import { formatDate, formatDateTime } from "@/lib/date"
+import { termDatesLine } from "@/lib/term-label"
+
+import type { KitchenTerm } from "@/features/meals/api/meals"
+import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
+import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
+import { useMealLabel } from "@/features/meals/lib/meal-label"
+
+export function useKitchenSpreadsheetExport(term: KitchenTerm | undefined) {
+  const { t } = useTranslation(["meals", "common"])
+  const mealLabel = useMealLabel()
+
+  return useSpreadsheetExport(
+    t("kitchen.summaryView"),
+    () => {
+      if (!term) return []
+      const termLabel = termDatesLine(term)
+      const termHeader = t("kitchen.termLabel")
+      const dayTotal = t("kitchen.exportDayTotal")
+      const combinationName = getKitchenCombinationName(
+        term.options,
+        t("kitchen.regularCombination"),
+      )
+      return [
+        {
+          sheet: t("kitchen.dailyMeals"),
+          headers: [t("kitchen.day"), t("kitchen.exportCombination"), ...term.meals.map(mealLabel)],
+          rows: term.dailyMeals.flatMap((day) => {
+            const date = formatDate(day.date)
+            return [
+              [date, dayTotal, ...term.meals.map(({ id }) => day.counts[id])],
+              ...day.combinations.map(({ optionIds, counts }) => [
+                date,
+                combinationName(optionIds),
+                ...term.meals.map(({ id }) => counts[id]),
+              ]),
+            ]
+          }),
+        },
+        {
+          sheet: t("kitchen.exportParticipantNotes"),
+          headers: [
+            termHeader,
+            t("kitchen.nameColumn"),
+            t("kitchen.allergiesColumn"),
+            t("kitchen.requestColumn"),
+            t("kitchen.lateArrival"),
+            t("kitchen.earlyDeparture"),
+            t("spreadsheetExport.email", { ns: "common" }),
+            t("spreadsheetExport.phone", { ns: "common" }),
+          ],
+          rows: getKitchenParticipantNotes(term, term.stays).map((person) => [
+            termLabel,
+            `${person.firstName} ${person.lastName}`,
+            person.allergies,
+            person.specialRequest,
+            person.lateArrival ? formatDateTime(person.lateArrival) : null,
+            person.earlyDeparture ? formatDateTime(person.earlyDeparture) : null,
+            person.email,
+            person.phone,
+          ]),
+        },
+        {
+          sheet: termHeader,
+          headers: [termHeader, t("kitchen.exportParticipantCount")],
+          rows: [[termLabel, term.total]],
+        },
+      ]
+    },
+    !term,
+  )
+}
