@@ -753,6 +753,7 @@
     "errorTitle": "Couldn't load the terms",
     "form": {
       "addTitle": "Add term",
+      "clearStayWarning": "Saving the change will delete any arrivals and departures outside the new term dates.",
       "close": "Cancel",
       "dateFormat": "Enter the date as DD/MM/YYYY.",
       "description": "Fill in the period and price per person. Terms are sorted by start date.",
