@@ -1,15 +1,29 @@
 import {
   KitchenTermSummaryDto,
   MealOptionDto,
+  MealScheduleDto,
   OrganizerMealsResponseDto,
   SaveMealOptionsRequestDto,
   SaveMealsRequestDto,
+  SaveScheduledMealDto,
+  SaveTermMealBoundsDto,
 } from "@/modules/meals/controllers/dto/meals.dto"
 import { MealsService } from "@/modules/meals/services/meals.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
-import { Body, Controller, Get, Param, Put, UsePipes, ValidationPipe } from "@nestjs/common"
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UsePipes,
+  ValidationPipe,
+} from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("meals")
@@ -18,6 +32,65 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 export class OrganizerMealsController {
   constructor(private readonly meals: MealsService) {}
+
+  @Get("schedule")
+  @ApiOperation({ summary: "Daily meals of the event and the meal bounds of each term" })
+  @ApiResponse({ status: 200, type: MealScheduleDto })
+  schedule(@User() user: Identity, @Param("eventId") eventId: string): Promise<MealScheduleDto> {
+    return this.meals.mealSchedule(user, eventId)
+  }
+
+  @Post("schedule")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Add a meal to the event's daily schedule" })
+  @ApiResponse({ status: 204 })
+  addScheduledMeal(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: SaveScheduledMealDto,
+  ): Promise<void> {
+    return this.meals.changeScheduledMeal(user, eventId, { kind: "save", ...body })
+  }
+
+  @Put("schedule/:mealId")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Rename or reschedule a daily meal" })
+  @ApiResponse({ status: 204 })
+  saveScheduledMeal(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("mealId") id: string,
+    @Body() body: SaveScheduledMealDto,
+  ): Promise<void> {
+    return this.meals.changeScheduledMeal(user, eventId, { kind: "save", id, ...body })
+  }
+
+  @Delete("schedule/:mealId")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Delete a daily meal and clear references to it from the event's terms",
+  })
+  @ApiResponse({ status: 204 })
+  deleteScheduledMeal(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("mealId") id: string,
+  ): Promise<void> {
+    return this.meals.changeScheduledMeal(user, eventId, { kind: "delete", id })
+  }
+
+  @Put("terms/:termId/schedule")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Set the term's first and last meals; null uses the default" })
+  @ApiResponse({ status: 204 })
+  saveTermMealBounds(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() body: SaveTermMealBoundsDto,
+  ): Promise<void> {
+    return this.meals.saveTermMealBounds(user, eventId, termId, body)
+  }
 
   @Get("options")
   @ApiOperation({ summary: "Meal restrictions the event offers (US-64)" })
