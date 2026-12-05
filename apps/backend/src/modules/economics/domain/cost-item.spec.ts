@@ -216,6 +216,34 @@ describe("cost overview", () => {
     },
   )
 
+  it("sums up categories with costs, unassigned expenses in Other (D-229)", () => {
+    const other = { ...category("other", 3), defaultKey: "OTHER" } as const
+    const expense = { date: new Date("2026-11-22"), description: null }
+    const overview = costOverview(
+      [...categories, other],
+      [
+        item("rent", "venue", 5000),
+        item("camp", "venue", 1000),
+        item("bus", "transport", 300),
+        item("free", "food", 0),
+      ],
+      0,
+      [
+        { ...expense, id: "deposit", costItemId: "rent", amount: 2000 },
+        { ...expense, id: "over", costItemId: "bus", amount: 400 },
+        { ...expense, id: "supplies", costItemId: null, amount: 1250 },
+      ],
+    )
+
+    expect(
+      overview.categorySummaries.map((row) => [row.category.id, row.forecast, row.paid]),
+    ).toEqual([
+      ["venue", 6000, 2000],
+      ["transport", 400, 400],
+      ["other", 1250, 1250],
+    ])
+  })
+
   it.each([
     { items: [], plan: 0 },
     { items: [item("rent", "venue", 5000)], plan: 5000 },
@@ -244,6 +272,7 @@ describe("cost overview", () => {
       itemCount: 0,
       hasUnassignedExpenses: false,
       categories: [],
+      categorySummaries: [],
       unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
     })
@@ -318,5 +347,33 @@ describe("exact totals of an event", () => {
 
     expect(hasExactTotals(items)).toBe(true)
     expect(hasExactTotals([...items, largest])).toBe(false)
+  })
+})
+
+// The frontend recounts the costs at another count itself (features/economics/lib/break-even.ts);
+// its test expects these same numbers.
+describe("costs at another count of participants", () => {
+  const items = [
+    item("venue", "a", 180_000),
+    item("transport", "a", 30_000),
+    perParticipant("food", "a", 2090),
+    item("staff", "a", 48_000),
+    perParticipant("badges", "a", 10),
+  ]
+  const paid = { venue: 90_000, transport: 10_000, food: 95_000, staff: 20_000 }
+  const expenses = Object.entries(paid).map(([costItemId, amount]) => ({
+    id: costItemId,
+    costItemId,
+    amount,
+    date: new Date("2027-01-01"),
+    description: null,
+  }))
+
+  it.each([
+    [96, 459_600],
+    [84, 434_400],
+    [10, 353_100],
+  ])("are the same for %i participants as in the frontend", (count, costs) => {
+    expect(costOverview([category("a", 0)], items, count, expenses).total.forecast).toBe(costs)
   })
 })

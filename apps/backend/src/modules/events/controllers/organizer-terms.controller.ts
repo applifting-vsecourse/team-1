@@ -119,7 +119,7 @@ export class OrganizerTermsController {
     description: "TERM_END_BEFORE_START, TERM_TOO_LONG (longer than one year) or invalid input.",
   })
   @ApiResponse({ status: 403, description: "Unknown term or of another organization." })
-  @ApiResponse({ status: 409, description: "TERM_CANCELLED." })
+  @ApiResponse({ status: 409, description: "TERM_CANCELLED or TERM_MEAL_ORDER_INVALID." })
   async update(
     @User() user: Identity,
     @Param("eventId") eventId: string,
