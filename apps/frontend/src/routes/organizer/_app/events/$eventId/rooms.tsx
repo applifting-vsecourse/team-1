@@ -7,7 +7,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
 import { RoomsPage } from "@/features/events/components/RoomsPage"
-import { roomsSearchSchema, withPage, withTerm } from "@/features/events/lib/rooms-search"
+import { roomsSearchSchema, withPage, withTerm, withView } from "@/features/events/lib/rooms-search"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/rooms")({
   validateSearch: roomsSearchSchema,
@@ -57,9 +57,9 @@ function EventRoomsPage() {
           resetScroll: false,
         })
       }}
-      onSelectView={(next) => {
+      onSelectView={(next, nextTermId) => {
         void navigate({
-          search: (prev) => ({ ...prev, view: next === "assignment" ? undefined : next }),
+          search: (prev) => withView(prev, next, nextTermId),
           replace: true,
           resetScroll: false,
         })
