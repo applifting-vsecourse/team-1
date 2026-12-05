@@ -155,12 +155,10 @@ describe("cost categories dialog (US-823)", () => {
     })
     await screen.findByRole("heading", { name: "No costs yet" })
 
-    // Without a primary action there is no „⋯“ menu: below `lg` the button is in the toolbar.
+    // Without a primary action there is no „⋯“ menu: the button is in the toolbar at every width.
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
-    const [phone, desktop] = screen.getAllByRole("button", { name: "Manage categories" })
-    expect(phone).toHaveClass("lg:hidden")
-    expect(desktop).toHaveClass("max-lg:hidden")
+    expect(screen.getByRole("button", { name: "Manage categories" })).not.toHaveClass("lg:hidden")
 
     const { user, dialog } = await openCategories()
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)

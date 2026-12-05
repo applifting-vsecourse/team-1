@@ -23,7 +23,7 @@ import {
   type Expense,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
-import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog"
+import { CostCategoriesDialog } from "@/features/economics/components/CostCategoriesDialog/CostCategoriesDialog"
 import { CostItemDialog } from "@/features/economics/components/CostItemDialog"
 import { CostList } from "@/features/economics/components/CostList"
 import { DeleteCostItemDialog } from "@/features/economics/components/DeleteCostItemDialog"
@@ -156,7 +156,7 @@ export function CostsPage({
     }
   }
 
-  // Above the list, also an empty one; below `lg` it is in the „⋯“ menu.
+  // Above the list; below `lg` it is in the „⋯“ menu.
   const categoriesButton = (
     <Button
       data-cost-categories
@@ -200,13 +200,12 @@ export function CostsPage({
                     >
                       {t("expense.record")}
                     </Button>
-                    {/* Without a primary there is no „⋯“ menu: the secondary actions share the row. */}
+                    {/* The empty state has no list to put it above, and no primary for a „⋯“ menu. */}
                     {isEmpty ? (
                       <Button
                         data-cost-categories
                         variant="outline"
                         size="lg"
-                        className="lg:hidden"
                         onClick={manageCategories}
                       >
                         {t("categories.manage")}
@@ -274,25 +273,22 @@ export function CostsPage({
       {hasFailed ? null : !overview ? (
         <ListSkeleton label={t("loading")} />
       ) : isEmpty ? (
-        <>
-          <div className="flex max-lg:hidden">{categoriesButton}</div>
-          <EmptyState
-            title={t("empty.title")}
-            message={t("empty.message")}
-            action={
-              <Button
-                data-cost-add
-                size="lg"
-                className="h-12 w-full"
-                onClick={open}
-              >
-                {t("add")}
-              </Button>
-            }
-            // The section and the component each have their inset (24 px; vertically 64 + 24 on desktop).
-            className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"
-          />
-        </>
+        <EmptyState
+          title={t("empty.title")}
+          message={t("empty.message")}
+          action={
+            <Button
+              data-cost-add
+              size="lg"
+              className="h-12 w-full"
+              onClick={open}
+            >
+              {t("add")}
+            </Button>
+          }
+          // The section and the component each have their inset (24 px; vertically 64 + 24 on desktop).
+          className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"
+        />
       ) : (
         <>
           <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-3">

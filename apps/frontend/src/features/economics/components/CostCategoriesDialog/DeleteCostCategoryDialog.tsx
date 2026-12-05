@@ -60,11 +60,10 @@ export function DeleteCostCategoryDialog({
         <DialogDescription className="text-sm text-muted-foreground">
           {t("categories.removeDescription", { name: category.name })}
         </DialogDescription>
-        <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
+        <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none">
           <Button
             variant="outline"
-            size="xl"
-            className="px-5"
+            size="lg"
             disabled={mutation.isPending}
             onClick={() => {
               onClose()
@@ -74,8 +73,7 @@ export function DeleteCostCategoryDialog({
           </Button>
           <PendingButton
             variant="destructive"
-            size="xl"
-            className="px-5"
+            size="lg"
             isPending={mutation.isPending}
             onClick={() => {
               void confirm()
