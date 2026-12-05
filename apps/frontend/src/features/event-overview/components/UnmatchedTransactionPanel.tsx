@@ -37,7 +37,7 @@ const STATUS_TONE = {
 const choiceOf = (applicationId: string, termId: string) => `${applicationId}:${termId}`
 
 /**
- * The row of an unmatched transaction opened for the manual match (US-562): search an application,
+ * The row of an unmatched transaction opened for the manual match: search an application,
  * choose one of its terms, see what the payment does, assign it.
  */
 // Figma (Design system): Návrh #562 varianta A · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27229-7536 (360 px: 27229-8929)

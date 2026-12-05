@@ -52,7 +52,7 @@ export function RegistrationLayout({ children, step = "accountStep", isSignedIn 
   const signOut = useSignOut()
 
   // Home and sign-in both bounce a signed-in organizer back into onboarding, so the only way out is
-  // sign-out, from the button and from the logo (#859). A modified click opens a tab as usual.
+  // sign-out, from the button and from the logo. A modified click opens a tab as usual.
   const signOutByLogo = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()

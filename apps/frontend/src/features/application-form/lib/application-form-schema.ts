@@ -6,7 +6,7 @@ import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
 
 /**
  * One participant: personal data plus the terms they apply for. Contact
- * e-mail and consent are shared by the whole application (docs: US-23).
+ * e-mail and consent are shared by the whole application.
  *
  * Built per render language so messages follow the UI language; the server
  * validates the same rules again.
@@ -29,7 +29,7 @@ export const createApplicationFormSchema = (t: TFunction<"applicationForm">, tod
       gender: genderSchema(t("form.errors.genderRequired")),
       termIds: z.array(z.string()).min(1, t("form.errors.termsRequired")),
     })
-    // An unticked box sends no note (US-38).
+    // An unticked box sends no note.
     .transform((person) =>
       person.individualAccommodation ? person : { ...person, accommodationRequest: "" },
     )

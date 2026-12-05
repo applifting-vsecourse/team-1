@@ -159,7 +159,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 // Keep the secondary action first in the DOM for desktop layout and initial focus: the cancel / back
 // action comes first, the main action last (desktop: cancel left, main right; phone: main on top).
-// A footer with only `showCloseButton` is the single "Close" dialog (Togena / Dialog, #570 / #583).
+// A footer with only `showCloseButton` is the single "Close" dialog (Togena / Dialog).
 function DialogFooter({
   className,
   showCloseButton = false,

@@ -10,8 +10,7 @@ import { cn } from "@/lib/utils"
  * `nav-indicator` bar inside its left edge: the orange says „you are here“ without filling the
  * item. Hover is the quiet `action-subtle` tint (Figma bg/subtle 60 %), always weaker than active;
  * focus is the teal outline, offset so the sidebar never clips it. No ActiveCorners here.
- * The item stays marked on the pages below it too (an event and its tabs), as in the Figma frames
- * (#394).
+ * The item stays marked on the pages below it too (an event and its tabs), as in the Figma frames.
  */
 // Figma (Design system v2): Togena / Navigation / Nav item · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15219-4340
 // Figma (Design system v2): Navigace · aktivní položka, specimen light/dark · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27763-190215
