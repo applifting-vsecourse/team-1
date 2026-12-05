@@ -58,6 +58,8 @@ export type CostOverview = {
   }
   total: CostAmounts
   hasUnassignedExpenses: boolean
+  /** Categories with costs, in their order, with the unassigned expenses in Other (D-229). */
+  categorySummaries: { category: CostCategory; forecast: number; paid: number }[]
 }
 
 /** Planned amount of an item (D-211): its amount, or its unit price × what it is counted by. */
@@ -137,6 +139,13 @@ export const costOverview = (
   const unassignedCategoryId =
     categories.find(({ defaultKey }) => defaultKey === "OTHER")?.id ?? null
   return {
+    categorySummaries: categories.flatMap((category) => {
+      const own = counted.filter((item) => item.categoryId === category.id)
+      const { forecast, paid } = sum(
+        category.defaultKey === "OTHER" ? [...own, unassignedAmounts] : own,
+      )
+      return forecast > 0 ? [{ category, forecast, paid }] : []
+    }),
     hasUnassignedExpenses: unassigned.length > 0,
     itemCount: counted.length,
     participantCount,
