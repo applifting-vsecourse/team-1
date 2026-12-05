@@ -711,7 +711,6 @@ export function ApplicationsPage({
             <AlertDescription>{t("applications.waitlistNote")}</AlertDescription>
           </Alert>
         )}
-        <p className="text-sm text-muted-foreground">{t("applications.hint")}</p>
       </>
       {dialog?.termId === bulkTerm?.id && dialog?.action === "EVALUATE" && (
         <BulkEvaluateDialog
