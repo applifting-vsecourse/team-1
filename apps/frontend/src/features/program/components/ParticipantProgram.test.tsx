@@ -96,28 +96,27 @@ describe("ParticipantProgram", () => {
     expect(within(dialog).queryByRole("button", { name: "Delete block" })).not.toBeInTheDocument()
   })
 
-  it("shows short and overlapping blocks as separate entries on the selected day", async () => {
+  it("lists every day of the term under each other on a phone", async () => {
     isCompact = true
     renderPage([
       term("t1", "Letní týden", "2027-07-12", [
         block,
         { ...block, id: "short", startTime: "10:05", endTime: "10:10", name: "Briefing" },
-        { ...block, id: "next", date: "2027-07-14", name: "Oběd" },
+        { ...block, id: "next", date: "2027-07-14", name: "Oběd", place: null },
       ]),
     ])
-    const day = await screen.findByRole("combobox", { name: "Day" })
-    expect(day).toHaveTextContent("Monday")
-    expect(screen.getByText("There are no blocks scheduled for this day.")).toBeInTheDocument()
+    const list = await screen.findByRole("region", { name: "Program calendar" })
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+    expect(within(list).getAllByRole("heading")).toHaveLength(7)
+    expect(within(list).getByText("Blocks: 2")).toBeInTheDocument()
+    expect(within(list).getAllByText("Blocks: 0")).toHaveLength(5)
 
-    await userEvent.click(day)
-    await userEvent.click(await screen.findByRole("option", { name: /Tuesday/ }))
-    expect(day).toHaveTextContent("Tuesday")
     const workshop = screen.getByRole("button", { name: /Show details of Dílny/ })
-    const short = screen.getByRole("button", { name: /Show details of Briefing/ })
-    expect(workshop).toHaveTextContent("10:00–12:00")
-    expect(short).toHaveTextContent("10:05–10:10")
-    expect(screen.queryByRole("button", { name: /Show details of Oběd/ })).not.toBeInTheDocument()
-    await userEvent.click(short)
+    expect(workshop).toHaveTextContent("10:00")
+    expect(workshop).toHaveTextContent("12:00")
+    expect(workshop).toHaveTextContent("Chata A–C")
+    expect(screen.getByRole("button", { name: /Show details of Oběd/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: /Show details of Briefing/ }))
     const dialog = await screen.findByRole("dialog", { name: "Briefing" })
     expect(within(dialog).getByText("Výroba suvenýrů a hudební dílna")).toBeInTheDocument()
     expect(within(dialog).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
