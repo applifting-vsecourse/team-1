@@ -23,10 +23,12 @@ export function LinkRow({ title, description, link }: LinkRowProps) {
           description={description}
         />
       </span>
-      <ChevronRight
+      <span
         aria-hidden
-        className="size-5 shrink-0 text-muted-foreground"
-      />
+        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-primary"
+      >
+        <ChevronRight className="size-5" />
+      </span>
     </Link>
   )
 }

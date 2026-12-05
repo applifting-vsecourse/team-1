@@ -44,7 +44,7 @@ export function ApplicationDetailPage({
   }
   const application = payment.data
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <ApplicationHeader query={payment} />
       {application && termStatuses.data ? (
         <ApplicationSummary

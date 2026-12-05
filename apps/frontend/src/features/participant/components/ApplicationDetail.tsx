@@ -80,7 +80,7 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
           links={sections.filter(({ isShown }) => isShown)}
         />
       </div>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-8">
         <TermsSection application={data} />
         <PaymentsSection application={data} />
         <SimulatedPaymentsLog application={data} />
