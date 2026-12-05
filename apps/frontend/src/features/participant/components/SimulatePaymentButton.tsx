@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { formatCzk } from "@/lib/money"
+import { participantKeys } from "@/lib/queryKeys"
 
 import { simulatePayment } from "@/features/participant/api/applications"
 
@@ -17,7 +18,7 @@ type SimulatePaymentButtonProps = {
 }
 
 /**
- * Staging and demo only (US-115): records a simulated payment of the term's remaining debt. The
+ * Staging and demo only: records a simulated payment of the term's remaining debt. The
  * parent renders it only when the backend says `canSimulatePayment`.
  */
 // Figma (Design system v2): US-115 / Detail přihlášky · Platby · simulace · Návrh A · simulace termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21594-25942 (360 px: node-id=21594-26323)
@@ -32,7 +33,7 @@ export function SimulatePaymentButton({
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => simulatePayment(applicationId, termId),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["participant", "applications"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: participantKeys.applications() }),
   })
 
   return (

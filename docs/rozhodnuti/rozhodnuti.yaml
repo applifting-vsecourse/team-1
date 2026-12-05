@@ -4831,6 +4831,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-298
   z_otazek: []
   dokumentace: []
   poznamka: Doplňuje D-208.
@@ -6134,6 +6136,28 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+- id: D-298
+  nazev: 'Obsazenost po nocích: noc před dnem odjezdu se počítá vždy'
+  text: Odjezd v den D v libovolnou hodinu znamená, že noc z D−1 na D se počítá a noc z D na D+1 ne. Pravidlo pro příjezdy se nemění (příjezd před 6:00 patří do předchozí noci).
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-01'
+  zdroj:
+  - popis: 'rozhodnutí PM, business review 1. 12. 2026, #965'
+    url: https://github.com/applifting-vsecourse/team-1/issues/965
+  us:
+  - label: '#965'
+    url: https://github.com/applifting-vsecourse/team-1/issues/965
+  - label: '#658'
+    url: https://github.com/applifting-vsecourse/team-1/issues/658
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-235
+  z_otazek: []
+  dokumentace: []
+  poznamka: Mění část D-235 o odjezdu před 6:00.
 - id: D-310
   nazev: 'Bod zvratu: kapacita, cena z termínů, upozornění a skryté stavy'
   text: 'Kapacita akce je pro bod zvratu součet lůžek všech nezrušených termínů. Je-li bod zvratu nad ní, ukáže se „Bod zvratu: N je nad kapacitou C.“, a to ve Výsledku i ve scénáři Co kdyby (v Co kdyby vědomá odchylka od Figmy). U akce bez pokojů se hláška o překročení kapacity neukazuje, jen bod zvratu. Průměr cen termínů (bez potvrzených a archivovaných přihlášek v termínu) nezahrnuje zrušené termíny, zaokrouhluje se na celé koruny a počítá se se zaokrouhlenou cenou. Bez nákladových položek a výdajů se karta „Bod zvratu“ neukazuje. Stavy „nad kapacitou“ a „nezaplatí se“ před přihláškami mají popisek „Odhad z průměrné ceny termínů“ bez částky.'

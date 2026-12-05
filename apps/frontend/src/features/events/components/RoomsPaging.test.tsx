@@ -21,7 +21,7 @@ import {
 // The file renders 300 rooms and printing renders all of them, which is slow under load.
 vi.setConfig({ testTimeout: 20_000 })
 
-// #728 and #698 over 300 rooms, with the page in the URL as the route of the accommodation keeps it.
+// Over 300 rooms, with the page in the URL as the route of the accommodation keeps it.
 const { get, put, del, post } = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
@@ -413,12 +413,15 @@ describe("expand and collapse all beds (#698)", () => {
     await user.click(await screen.findByRole("option", { name: /19/ }))
     await screen.findByRole("button", { name: "Expand all" })
     expect(beds(1)).toHaveAttribute("aria-expanded", "false")
+    const roomsViewButton = button("Expand all").outerHTML
 
     await user.click(screen.getByRole("radio", { name: "Assignment" }))
     const jana = within(await screen.findByRole("table")).getByRole("button", {
       name: "Participants · Jana Nováková",
     })
     expect(jana).toHaveAttribute("aria-expanded", "false")
+    // The same button, icon included, in both views.
+    expect(button("Expand all").outerHTML).toBe(roomsViewButton)
     await user.click(button("Expand all"))
     expect(jana).toHaveAttribute("aria-expanded", "true")
 

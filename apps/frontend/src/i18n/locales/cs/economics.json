@@ -15,6 +15,11 @@
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
   },
+  "categoryFilter": {
+    "clear": "Vymazat filtr",
+    "label": "Kategorie",
+    "total": "Celkem ve výběru"
+  },
   "closed": {
     "badge": "Uzavřeno",
     "closed": "Položka uzavřena · Náklady akce {{change}}",
@@ -38,8 +43,10 @@
   "delete": {
     "close": "Zavřít",
     "confirm": "Smazat",
+    "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
+    "descriptionWithExpenses": "Smažou se i její výdaje: {{expenseCount}} (celkem {{total}}). Nejde to vrátit.",
     "title": "Smazat položku?"
   },
   "dialog": {

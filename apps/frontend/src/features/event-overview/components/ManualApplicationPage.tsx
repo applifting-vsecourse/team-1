@@ -41,6 +41,7 @@ import {
 } from "@/lib/participant-schema"
 import { MAX_PHONE_INPUT_LENGTH, normalizePhone } from "@/lib/phone"
 import { MAX_PRONOUNS_LENGTH } from "@/lib/pronouns"
+import { eventKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
 import {
@@ -48,6 +49,7 @@ import {
   type ManualApplicationInput,
 } from "@/features/event-overview/api/manualApplication"
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 
 const STATUSES = ["CONFIRMED", "WAITLISTED"] as const
@@ -92,12 +94,6 @@ const emptyDraft: Draft = {
 // Figma (Design system v2): #653 / Ruční přidání přihlášky / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-118184
 // Figma (Design system v2): #653 / Souhrn a vytvoření · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-118098
 // Figma (Design system): #518 Individuální ubytování v ručním přidání · s požadavkem, desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27190-3974 · mobil 360 px node-id=27190-4330 · bez požadavku, desktop node-id=27190-4151 · mobil node-id=27190-4448
-// Figma (Design system): #83 / Přidat přihlášku / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51095
-// Figma (Design system): #83 / Přidat přihlášku / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51298
-// Figma (Design system): #83 / Potvrzení nad kapacitu / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51429
-// Figma (Design system): #83 / Potvrzení nad kapacitu / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51584
-// Figma (Design system): #83 / Přihláška byla vytvořena / Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51667
-// Figma (Design system): #83 / Přihláška byla vytvořena / Mobile · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51808
 type TermOption = {
   id: string
   name: string | null
@@ -140,8 +136,8 @@ export function ManualApplicationPage({
     onSuccess: (saved, input) => {
       setCreated({ id: saved.applicationId, name: `${input.firstName} ${input.lastName}` })
       setStep("CREATED")
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
-      void client.invalidateQueries({ queryKey: ["events", eventId] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
+      void client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
     },
     onError: (error) => {
       if ((error as { code?: string }).code === "CAPACITY_EXCEEDED") {

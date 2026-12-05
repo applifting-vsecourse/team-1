@@ -11,7 +11,7 @@ import { EventHeader } from "@/features/events/components/EventHeader"
 // and D (overview, applications) never edit the same page. The sections are
 // tabs in the event header above them.
 export const Route = createFileRoute("/organizer/_app/events/$eventId")({
-  // Another organization's event is the 403 page (US-10), not a failed section:
+  // Another organization's event is the 403 page, not a failed section:
   // the ForbiddenError is rethrown to the organizer area, which shows it in place
   // of the whole area (S16). Other errors are left to the sections, which show
   // them with a retry.

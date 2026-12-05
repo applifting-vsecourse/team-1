@@ -2,8 +2,10 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 import { photoUploadTransport } from "@/features/events/api/photo-upload"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
 
 export const eventTermSummarySchema = z.object({
   id: z.string(),
@@ -31,7 +33,7 @@ export const organizerEventSchema = z.object({
   location: z.string().nullable(),
   contactEmail: z.string().nullable(),
   contactPhone: z.string().nullable(),
-  /** Listed in the public catalog (US-122); off until the organizer turns it on. */
+  /** Listed in the public catalog; off until the organizer turns it on. */
   publishedInCatalog: z.boolean(),
   /** File name of the page photo; `null` without one. */
   photoFileName: z.string().nullable(),
@@ -45,11 +47,11 @@ export const organizerEventSchema = z.object({
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
   evaluationMode: evaluationModeSchema,
-  /** The organizer has not chosen the mode yet; `evaluationMode` is then only the stored default (US-560). */
+  /** The organizer has not chosen the mode yet; `evaluationMode` is then only the stored default. */
   evaluationModePending: z.boolean(),
   /** ISO day; null means participant changes do not wait for approval. */
   cancellationStartsOn: z.string().nullable(),
-  /** Free text shown to applicants (US-47); null until the organizer writes it. */
+  /** Free text shown to applicants; null until the organizer writes it. */
   cancellationTerms: z.string().nullable(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
@@ -60,11 +62,6 @@ export const organizerEventSchema = z.object({
   terms: z.array(eventTermSummarySchema),
 })
 export type OrganizerEvent = z.infer<typeof organizerEventSchema>
-
-export const eventKeys = {
-  all: () => ["organizer", "events"] as const,
-  detail: (eventId: string) => [...eventKeys.all(), eventId] as const,
-}
 
 /** `GET /api/organizer/events` — events of the organizer's organizations. */
 export const eventsQueryOptions = () =>
@@ -129,7 +126,7 @@ export async function setCancellationStart(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/cancellation-terms` — the text applicants see (US-47). */
+/** `PUT /api/organizer/events/:eventId/cancellation-terms` — the text applicants see. */
 export async function setCancellationTerms(
   eventId: string,
   cancellationTerms: string,
@@ -190,12 +187,10 @@ export async function deleteEventPhoto(eventId: string): Promise<OrganizerEvent>
   )
 }
 
-export const eventPhotoKey = (eventId: string) => [...eventKeys.detail(eventId), "photo"] as const
-
 /** `GET /api/organizer/events/:eventId/photo` — the image for the preview in the form. */
 export const eventPhotoQueryOptions = (eventId: string, isEnabled: boolean) =>
   queryOptions({
-    queryKey: eventPhotoKey(eventId),
+    queryKey: organizerEventKeys.photo(eventId),
     // A data URL, so the preview needs no object URL to release.
     queryFn: async (): Promise<string> => {
       const blob = await api.get(`organizer/events/${encodeURIComponent(eventId)}/photo`).blob()

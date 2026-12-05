@@ -35,7 +35,6 @@ type FilterOption = {
   isLocked?: boolean
 }
 
-// Figma (Design system): US-38 filter "Ubytování" · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109948 (mobile: 25587-110135)
 // Figma v2: US-52 filters · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232; mobile sheet 18186-20765
 export function ApplicationFilters({
   filters,
@@ -98,7 +97,7 @@ export function ApplicationFilters({
         { id: "OVERPAID", name: t("applications.overpaid") },
       ],
     },
-    // US-38: who asked to settle the accommodation individually.
+    // Who asked to settle the accommodation individually.
     {
       key: "accommodation",
       label: t("applications.accommodation"),
@@ -228,7 +227,7 @@ export function ApplicationFilters({
           role="group"
           aria-label={t("applications.activeFilters")}
         >
-          {active.map((filter) => chip(filter.key, filter.name, "h-auto min-h-11 max-w-full"))}
+          {active.map((filter) => chip(filter.key, filter.name, "h-auto min-h-control max-w-full"))}
           {gender && chip("gender", gender)}
         </div>
       )}

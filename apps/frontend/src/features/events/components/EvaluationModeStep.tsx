@@ -7,10 +7,10 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   evaluationModeSchema,
-  eventKeys,
   setEvaluationMode,
   type EvaluationMode,
 } from "@/features/events/api/events"
@@ -22,7 +22,7 @@ const MODES = [
 
 /**
  * The step „Zvolte režim vyhodnocování“ of the checklist: both modes with one sentence each,
- * nothing preselected, the step is done by „Potvrdit režim vyhodnocování“ (US-560). It is shown
+ * nothing preselected, the step is done by „Potvrdit režim vyhodnocování“. It is shown
  * as the current step of the overview stepper, so its button is the one primary action.
  */
 // Figma (Design system v2): F5 / Přehled akce · 2/3 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18658-20604 (mobile 18658-20726)

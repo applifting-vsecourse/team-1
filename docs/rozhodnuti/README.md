@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**299 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**300 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -77,6 +77,7 @@ _Nic._
 | [D-292](#d-292) | Hromadné vyhodnocení: volba „Nedělat nic“ | 2026-12-03 | mění [D-168](#d-168) |
 | [D-293](#d-293) | Zámek je potvrzovací krok, ne zákaz | 2026-12-03 | mění [D-276](#d-276) |
 | [D-296](#d-296) | „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění | 2026-12-03 | mění [D-171](#d-171) |
+| [D-298](#d-298) | Obsazenost po nocích: noc před dnem odjezdu se počítá vždy | 2026-12-01 | mění [D-235](#d-235) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -400,6 +401,7 @@ _Nic._
 | [D-290](#d-290) | Přesun nabízí i další termíny | 2026-12-03 | `pm` | produkt |
 | [D-289](#d-289) | Individuální požadavky: stav pokoje a zvýraznění | 2026-12-03 | `pm` | produkt |
 | [D-288](#d-288) | Po nocích: značky příjezdu a odjezdu | 2026-12-03 | `pm` | produkt |
+| [D-298](#d-298) | Obsazenost po nocích: noc před dnem odjezdu se počítá vždy | 2026-12-01 | `pm` | produkt |
 | [D-282](#d-282) | Individuální pokoj při mixu režimů pokojů | 2026-12-01 | `pm` | produkt |
 | [D-276](#d-276) | Opakovaný návrh rozdělení a zámky | 2026-12-01 | `pm` | produkt |
 | [D-263](#d-263) | Ubytování „Po nocích“ nenabízí skončené termíny | 2026-12-01 | `pm` | produkt |
@@ -3063,6 +3065,7 @@ _Nic._
 - **Text:** Noc se v přehledu obsazených lůžek počítá podle data. Příjezd před 6:00 patří ještě do předchozí noci, odjezd před 6:00 znamená, že účastník tu noc nespí; příjezd v 6:00 a později se do předchozí noci nepočítá.
 - **Dotčené US:** [#658](https://github.com/applifting-vsecourse/team-1/issues/658)
 - **Zdroj:** [rozhodnutí PM 28. 11. 2026 k otázkám designu, #658](https://github.com/applifting-vsecourse/team-1/issues/658)
+- **Změněno v:** [D-298](#d-298)
 - **Poznámka:** Doplňuje D-208.
 
 <a id="d-236"></a>
@@ -3762,6 +3765,18 @@ _Nic._
 - **Text:** Termín smí trvat nejvýš 1 rok. Začátek v minulosti ani v budoucnosti se neomezuje.
 - **Dotčené US:** [#1016](https://github.com/applifting-vsecourse/team-1/issues/1016)
 - **Zdroj:** [rozhodnutí PM 3. 12. 2026, PR #997](https://github.com/applifting-vsecourse/team-1/pull/997#issuecomment-7379790890)
+
+<a id="d-298"></a>
+
+### D-298 – Obsazenost po nocích: noc před dnem odjezdu se počítá vždy
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-01 · **Rozhodl:** `pm`
+- **Text:** Odjezd v den D v libovolnou hodinu znamená, že noc z D−1 na D se počítá a noc z D na D+1 ne. Pravidlo pro příjezdy se nemění (příjezd před 6:00 patří do předchozí noci).
+- **Dotčené US:** [#965](https://github.com/applifting-vsecourse/team-1/issues/965), [#658](https://github.com/applifting-vsecourse/team-1/issues/658)
+- **Zdroj:** [rozhodnutí PM, business review 1. 12. 2026, #965](https://github.com/applifting-vsecourse/team-1/issues/965)
+- **Mění:** [D-235](#d-235)
+- **Poznámka:** Mění část D-235 o odjezdu před 6:00.
 
 <a id="d-310"></a>
 

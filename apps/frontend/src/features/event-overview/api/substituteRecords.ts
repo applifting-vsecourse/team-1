@@ -3,6 +3,8 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+
 const personSchema = z.object({
   applicationId: z.string(),
   name: z.string(),
@@ -10,7 +12,7 @@ const personSchema = z.object({
   status: z.enum(["CONFIRMED", "WAITLISTED", "CANCELLED", "TO_EVALUATE", "ARCHIVED"]),
 })
 
-/** System record of one confirmation from the waitlist (US-105). Read-only. */
+/** System record of one confirmation from the waitlist. Read-only. */
 export const substituteRecordSchema = z.object({
   id: z.string(),
   termId: z.string(),
@@ -27,7 +29,7 @@ export type SubstituteRecord = z.infer<typeof substituteRecordSchema>
 
 export const substituteHistoryQueryOptions = (eventId: string, termId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "substituteHistory", eventId, termId],
+    queryKey: overviewKeys.substituteHistory(eventId, termId),
     queryFn: async () =>
       z
         .array(substituteRecordSchema)
