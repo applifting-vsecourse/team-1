@@ -89,12 +89,11 @@ export function EventCard({ event }: { event: CatalogEvent }) {
             {event.location ? <p>{event.location}</p> : null}
           </div>
           {event.fromPriceCzk !== null ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <p className="flex">
               <PriceTag>
                 {hasOneTerm ? null : `${t("price.from")} `}
                 {formatTermPrice(event.fromPriceCzk)}
-              </PriceTag>{" "}
-              {t("price.perParticipant")}
+              </PriceTag>
             </p>
           ) : null}
         </div>
