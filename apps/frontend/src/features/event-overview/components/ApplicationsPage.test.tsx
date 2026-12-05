@@ -10,9 +10,11 @@ import {
 } from "@tanstack/react-router"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { i18n } from "@/i18n"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
+import { notify } from "@/lib/notify"
 
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
@@ -60,6 +62,19 @@ const application = {
     },
   ],
 }
+const occupancyTerms = application.terms.map(({ id, name, startsOn, endsOn }) => ({
+  id,
+  name,
+  startsOn,
+  endsOn,
+  roomMode: "GENDERED",
+  roomCount: 1,
+  capacity: 10,
+  confirmed: 1,
+  free: 9,
+  waitlisted: 0,
+  byGender: null,
+}))
 function setup(
   rows: unknown = [application],
   isError = false,
@@ -74,21 +89,7 @@ function setup(
         ? Promise.resolve({
             eventId: "e1",
             ...occupancy,
-            terms: occupancy?.terms ?? [
-              {
-                id: "t1",
-                name: "First",
-                roomMode: "GENDERED",
-                roomCount: 1,
-                startsOn: "2027-07-12",
-                endsOn: "2027-07-18",
-                capacity: 10,
-                confirmed: 1,
-                free: 9,
-                waitlisted: 0,
-                byGender: null,
-              },
-            ],
+            terms: occupancy?.terms ?? occupancyTerms.slice(0, 1),
           })
         : isError
           ? Promise.reject(new Error("Failed"))
@@ -145,6 +146,7 @@ function setup(
   return onFiltersChange
 }
 beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.restoreAllMocks())
 describe("ApplicationsPage", () => {
   it("prints the selected term across all pages without carrying screen filters or private fields", async () => {
     const rows = Array.from({ length: 22 }, (_, index) => ({
@@ -179,7 +181,64 @@ describe("ApplicationsPage", () => {
     )
     fireEvent(window, new Event("afterprint"))
     expect(document.querySelector("[data-print-area]")).toBeNull()
-    print.mockRestore()
+  })
+
+  it("chooses a term for printing without changing the application filters", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const onFiltersChange = setup([application], false, undefined, { terms: occupancyTerms }, {})
+    await screen.findAllByText("Jana Test")
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    const chooser = await screen.findByRole("dialog", { name: "Term participant list" })
+    expect(within(chooser).getByRole("button", { name: /^First · / })).toBeVisible()
+    expect(print).not.toHaveBeenCalled()
+    await userEvent.click(within(chooser).getByRole("button", { name: /^Second · / }))
+
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+    expect(document.querySelector("[data-print-area]")).toHaveTextContent("Second ·")
+    expect(get).toHaveBeenCalledWith(
+      "organizer/events/e1/applications",
+      expect.objectContaining({
+        searchParams: new URLSearchParams("termId=t2&status=PARTICIPATING"),
+      }),
+    )
+    expect(onFiltersChange).not.toHaveBeenCalled()
+    expect(chooser).not.toBeInTheDocument()
+  })
+
+  it("prints the only term immediately when no filter is set", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup([application], false, undefined, null, {})
+    await screen.findAllByText("Jana Test")
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(document.querySelector("[data-print-area]")).toHaveTextContent("First ·")
+  })
+
+  it.each([
+    {
+      locale: "en",
+      action: "Print",
+      reason: "Printing is unavailable because this event has no terms.",
+    },
+    {
+      locale: "cs",
+      action: "Vytisknout",
+      reason: "Tisk není dostupný, protože akce nemá žádné termíny.",
+    },
+  ])("explains why printing is unavailable in $locale", async ({ locale, action, reason }) => {
+    await i18n.changeLanguage(locale)
+    try {
+      const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      setup([], false, undefined, { terms: [] }, { term: "old-term" })
+      await userEvent.click(await screen.findByRole("button", { name: action }))
+      expect(notifyError).toHaveBeenCalledWith(reason)
+      expect(print).not.toHaveBeenCalled()
+    } finally {
+      await i18n.changeLanguage("en")
+    }
   })
 
   describe("automatic capacity for a selected term (US-27)", () => {
