@@ -27,7 +27,9 @@ const empty = {
   participantCount: 96,
   itemCount: 0,
   categories: [],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 0, paid: 0, forecast: 0 },
   result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
 }
@@ -52,7 +54,9 @@ const filled = {
       items: [item("bus", "Bus", 12_000)],
     },
   ],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
   result: {
     collected: 0,
@@ -96,6 +100,7 @@ function renderPage({
       <CostsPage
         eventId="e1"
         onShowResult={vi.fn()}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -226,7 +231,7 @@ describe("CostsPage", () => {
     expect(cards.getByText("Total in selection")).toBeInTheDocument()
     expect(cards.getByText("Plan: CZK 50,000 · Paid: CZK 50,000")).toBeInTheDocument()
     expect(cards.queryByText("Bus")).not.toBeInTheDocument()
-    expect(screen.getByText("Paid CZK 56,000 · left to pay CZK 11,000")).toBeInTheDocument()
+    expect(screen.getByText("Paid CZK 56,000 · plan CZK 11,000")).toBeInTheDocument()
 
     await choose("Transport")
     expect(table.getByText("Bus bill")).toBeInTheDocument()
@@ -513,7 +518,9 @@ const moved = {
       items: [item("rent", "Rent", 45_000), item("bus", "Coach", 15_000)],
     },
   ],
+  categorySummaries: [],
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+  estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
   result: {
     collected: 0,
@@ -862,7 +869,9 @@ const calculated = (participantCount: number) => {
     participantCount,
     itemCount: 2,
     categories: [{ id: "venue", name: "Venue", plan: total, paid: 0, forecast: total, items }],
+    categorySummaries: [],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
+    estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: { plan: total, paid: 0, forecast: total },
     result: {
       collected: 0,

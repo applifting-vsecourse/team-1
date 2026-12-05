@@ -11,7 +11,7 @@ import { termTitle } from "@/lib/term-label"
 import type { HistoryEntry } from "@/features/event-overview/api/applicationHistory"
 
 /**
- * US-53: every change of the application with its time, author and what changed — the creation,
+ * Every change of the application with its time, author and what changed — the creation,
  * the status in a term, the recorded payments and the edits of the details, newest first. The author is the person who made
  * the change, the system for an automatic one. The server decides what the history holds.
  */
@@ -34,7 +34,9 @@ export function ApplicationHistory({
   }
 
   const describe = (entry: HistoryEntry): string => {
-    if (entry.kind === "APPLICATION_CREATED") return t("history.created")
+    if (entry.kind === "APPLICATION_CREATED") {
+      return t(entry.createdByOrganizer ? "history.createdByOrganizer" : "history.created")
+    }
     if (entry.kind === "EDIT") {
       const value = (field: string, text: string | null | undefined): string => {
         if (text === null || text === undefined) return t("history.emptyValue")
@@ -114,10 +116,12 @@ export function ApplicationHistory({
           >
             <p>{describe(entry)}</p>
             <p className="text-xs text-muted-foreground">
-              {t("history.entry", {
-                date: formatDateTime(entry.at),
-                who: entry.author ?? t("history.system"),
-              })}
+              {entry.kind === "APPLICATION_CREATED" && entry.createdByOrganizer && !entry.author
+                ? formatDateTime(entry.at)
+                : t("history.entry", {
+                    date: formatDateTime(entry.at),
+                    who: entry.author ?? t("history.system"),
+                  })}
             </p>
           </li>
         ))}

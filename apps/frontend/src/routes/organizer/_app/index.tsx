@@ -5,7 +5,7 @@ import { ROUTES } from "@/app/routes"
 import { lastOpenedEventQueryOptions } from "@/features/events/api/last-opened-event"
 
 // After login (and from the sidebar item "Přehled") the organizer lands on the overview of the event
-// they opened last (US-51); without one, or when it is gone, on the events list.
+// they opened last; without one, or when it is gone, on the events list.
 export const Route = createFileRoute("/organizer/_app/")({
   beforeLoad: async ({ context }) => {
     const eventId = await context.queryClient

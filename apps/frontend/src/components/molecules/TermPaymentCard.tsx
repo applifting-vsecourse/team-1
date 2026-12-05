@@ -38,7 +38,7 @@ type TermPaymentCardProps = {
   variableSymbol: string
   /** When the debt falls due (ISO datetime); shown next to what is owed. */
   paymentDeadline?: string | null
-  /** The payment QR of the debt (US-41), shown under the payment details. */
+  /** The payment QR of the debt, shown under the payment details. */
   qr?: ReactNode
   /** A line under the payment details, e.g. what to do with an overpayment. */
   note?: ReactNode
@@ -58,18 +58,10 @@ const badgeVariant = {
 
 /**
  * The payment of one term: what is due, what is paid and what is left, with the account and the
- * variable symbol of the term (US-110). A paid term is a collapsed card (date and badge) that opens
+ * variable symbol of the term. A paid term is a collapsed card (date and badge) that opens
  * to the detail; a waitlisted one only says nothing is paid yet.
  */
-// Figma (Design system): #311 Moje přihláška · Čekající termíny · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-15589 (360 px: node-id=19799-15705)
-// Figma (Design system): #311 Moje přihláška · Adam Dvořák · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-15345 (360 px: node-id=19799-15493)
-// Figma (Design system): #311 Moje přihláška · Zaplaceno a termín zdarma · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-15771 (360 px: node-id=19799-15884)
-// Figma (Design system): #311 Moje přihláška · Přeplatek a dluh · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19799-15947 (360 px: node-id=19799-16073)
 // Figma (Design system v2): Karta termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19446-14022
-// Figma (Design system): Detail přihlášky · Platby · Dluh 500 + 700 Kč · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15845-628 (360 px: node-id=15845-736)
-// Figma (Design system): Detail přihlášky · Platby · Oba termíny zaplacené #203 · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19446-22050 (360 px: node-id=19446-22404)
-// Figma (Design system): Detail přihlášky · Platby · Jeden termín rozbalený #203 · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19446-22213 (360 px: node-id=19446-22517)
-// Figma (Design system): Detail přihlášky · Platby · Náhradník v jednom termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19448-8297 (360 px: node-id=19448-8571)
 export function TermPaymentCard({
   title,
   isStatusSeparate = false,
@@ -104,7 +96,7 @@ export function TermPaymentCard({
     )
   }
 
-  // The participant's cards (with a payment QR, US-41) stack label over value; the organizer's keep the rows.
+  // The participant's cards (with a payment QR) stack label over value; the organizer's keep the rows.
   const isStacked = qr !== undefined
   const statusBadge = (
     <Badge variant={badgeVariant[status]}>{t(`termPayment.status.${status}`)}</Badge>
@@ -190,7 +182,7 @@ export function TermPaymentCard({
     </>
   )
 
-  // A paid term, or one with a payment QR (US-41), starts collapsed so the cards of a list read alike.
+  // A paid term, or one with a payment QR, starts collapsed so the cards of a list read alike.
   if (status === "PAID" || qr !== undefined) {
     return (
       <Card className="gap-0 p-4 shadow-none">

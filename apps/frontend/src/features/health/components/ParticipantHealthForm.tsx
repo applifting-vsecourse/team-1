@@ -12,6 +12,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useEarlierSave } from "@/hooks/useEarlierSave"
+import { useLeftForm } from "@/hooks/useLeftForm"
+import { i18n } from "@/i18n"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { participantKeys } from "@/lib/queryKeys"
 
@@ -41,9 +45,11 @@ export function ParticipantHealthForm({
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(ownHealthQueryOptions(applicationId))
+  const isEarlierSaveRunning = useEarlierSave(ownHealthQueryOptions(applicationId).queryKey)
 
-  if (isPending) return <LoadingState />
-  if (error) {
+  if (isPending || isEarlierSaveRunning) return <LoadingState />
+  // A failed background refetch keeps the form: its draft and a running save belong to it.
+  if (!data) {
     return (
       <ErrorState
         title={t("errorTitle")}
@@ -78,6 +84,7 @@ function HealthFields({
   const [note, setNote] = useState(health.note ?? "")
   const [hasConsent, setHasConsent] = useState(health.consentAt !== null)
   const [hasNone, setHasNone] = useState(health.noRestriction && !isStored)
+  const { formRef, hasLeft } = useLeftForm()
 
   const mutation = useMutation({
     mutationKey: ownHealthQueryOptions(applicationId).queryKey,
@@ -99,13 +106,21 @@ function HealthFields({
         await client.invalidateQueries({ queryKey: ownHealthQueryOptions(applicationId).queryKey })
         setIsEditing(false)
       }
-      // The overview of the application shows the health step as done (US-149).
+      // The overview of the application shows the health step as done.
       void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
       void client.invalidateQueries({
         queryKey: healthKeys.organizer(applicationId),
       })
-      notify.success(t(isStored ? "requestSent" : "saved"))
-      await onClose()
+      notify.success(i18n.t(isStored ? "health:requestSent" : "health:saved"))
+      // Browser Back during the save: don't pull the applicant off the screen they went to.
+      if (!hasLeft()) await onClose()
+    },
+    onError: (error) => {
+      // The alert of a form that was left cannot show the error.
+      // `t` keeps the language of the last render, and a left form renders no more.
+      if (hasLeft()) {
+        notify.error(i18n.t("health:organizerSaveFailed"), translatedErrorMessage(error))
+      }
     },
   })
 
@@ -128,6 +143,7 @@ function HealthFields({
 
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
@@ -161,7 +177,7 @@ function HealthFields({
           </Link>
         )}
       </Button>
-      {/* US-150: confirms the step without any restriction; not drawn in Figma. */}
+      {/* Confirms the step without any restriction; not drawn in Figma. */}
       {isStored ? null : (
         <CheckboxRow
           id="health-none"

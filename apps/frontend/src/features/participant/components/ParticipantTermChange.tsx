@@ -66,10 +66,11 @@ export function ParticipantTermActions({
   }
   const isPendingRequest = requests.data?.some((request) => request.status === "PENDING") ?? false
   return (
-    // Actions in the head of the terms section (Figma 27649:35098).
+    // Actions in the head of the terms section (Figma 27649:35098); 44 px per DESIGN.md, not the drawn 40.
     <div className={cn("flex flex-wrap gap-1", className)}>
       <Button
         variant="ghost"
+        size="lg"
         disabled={requests.isPending || requests.isError || isPendingRequest}
         onClick={() => onStart("change")}
       >
@@ -88,7 +89,7 @@ export function ParticipantTermActions({
 }
 
 /**
- * US-84 / #408: the participant changes a term or cancels from a dialog over the application
+ * The participant changes a term or cancels from a dialog over the application
  * detail. The result is a toast; there is no result page.
  */
 // Figma (Design system v2): #408 Dialog · změna termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22640-37880 (mobile: 22640-38042)

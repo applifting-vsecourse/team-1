@@ -1,7 +1,9 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { COUNTED_PARTICIPATION_STATUSES } from "@/modules/applications/domain/evaluation"
+import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { CostItem, CostItemInput } from "@/modules/economics/domain/cost-item"
+import { EstimateTerm } from "@/modules/economics/domain/estimate"
 import { EventResultTerm } from "@/modules/economics/domain/event-result"
 import { Injectable } from "@nestjs/common"
 
@@ -77,6 +79,14 @@ export class CostItemsRepository {
           select: { amountCzk: true },
         },
       },
+    })
+  }
+
+  /** Prices and rooms of the terms that are not cancelled, for the estimate (D-216). */
+  findEstimateTerms(eventId: string, organizationId: string): Promise<EstimateTerm[]> {
+    return this.prisma.term.findMany({
+      where: { eventId, organizationId, cancelledAt: null },
+      select: { priceCzk: true, rooms: { select: ROOM_CAPACITY_SELECT } },
     })
   }
 
