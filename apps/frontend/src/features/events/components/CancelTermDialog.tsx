@@ -21,7 +21,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
+import { organizerEventKeys } from "@/features/events/api/queryKeys"
+import { termCancellationStatusQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
 type CancelTermDialogProps = {
@@ -56,7 +57,7 @@ export function CancelTermDialog({
   const cancel = useCancelTerm(eventId, listedTerm.id)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
-  const terms = useQuery({ ...termsQueryOptions(eventId), refetchOnMount: "always" })
+  const terms = useQuery(termCancellationStatusQueryOptions(eventId))
   const term = terms.data?.find(({ id }) => id === listedTerm.id) ?? listedTerm
   const affected = term.confirmedCount + term.waitlistedCount + term.toEvaluateCount
   const isAgreed = agreedCount === affected
@@ -78,8 +79,14 @@ export function CancelTermDialog({
   const verify = async () => {
     setIsVerifying(true)
     try {
-      const terms = await queryClient.fetchQuery({ ...termsQueryOptions(eventId), staleTime: 0 })
-      const current = terms.find(({ id }) => id === term.id)
+      const { data } = await terms.refetch({ throwOnError: true })
+      if (data) {
+        const queryKey = organizerEventKeys.terms(eventId)
+        // A refresh started before verification could overwrite the verified list.
+        await queryClient.cancelQueries({ queryKey, exact: true })
+        queryClient.setQueryData(queryKey, data)
+      }
+      const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
     } catch {
@@ -211,7 +218,7 @@ export function CancelTermDialog({
               type="button"
               variant="destructive"
               size="lg"
-              disabled={!isAgreed || cancel.isPending || terms.isFetching || isStale}
+              disabled={!isAgreed || cancel.isPending || terms.fetchStatus !== "idle" || isStale}
               onClick={submit}
             >
               {t("terms.cancelDialog.confirm")}
