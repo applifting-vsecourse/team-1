@@ -757,6 +757,13 @@
   "printChecklist": {
     "action": "Vytisknout",
     "birthDate": "Datum narození",
+    "chooseTerm": "Vyberte termín, jehož seznam chcete vytisknout.",
+    "eventUnavailable": "Tisk není dostupný, protože chybí údaje o akci.",
+    "noTerms": "Tisk není dostupný, protože akce nemá žádné termíny.",
+    "offline": "Tisk není dostupný bez připojení k internetu.",
+    "preparing": "Připravujeme tisk…",
+    "termsLoading": "Termíny se ještě načítají. Po načtení spusťte tisk znovu.",
+    "termsUnavailable": "Tisk není dostupný, protože se nepodařilo načíst termíny.",
     "title": "Seznam účastníků termínu"
   },
   "queue": {
