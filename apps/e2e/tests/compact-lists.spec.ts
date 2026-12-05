@@ -30,6 +30,16 @@ async function disclose(button: Locator, touch: boolean) {
   await expect(button).toHaveAttribute("aria-expanded", "true")
 }
 
+async function clickCoveredPlace(page: Page, place: Locator, touch: boolean) {
+  await place.scrollIntoViewIfNeeded()
+  // Use physical coordinates because the disclosure covers the departure place.
+  const bounds = (await place.boundingBox())!
+  const x = bounds.x + bounds.width / 2
+  const y = bounds.y + bounds.height / 2
+  if (touch) await page.touchscreen.tap(x, y)
+  else await page.mouse.click(x, y)
+}
+
 type RoomParticipant = { applicationTermId: string; firstName: string; lastName: string }
 type Room = {
   id: string
@@ -248,15 +258,15 @@ for (const viewport of [
       await expectFitsViewport(page, row, trigger, actions, row.getByText(departurePlace))
       await expect(row.locator("time")).toContainText(/08:00/)
       const place = row.getByText(departurePlace)
-      await place.scrollIntoViewIfNeeded()
-      // Use physical coordinates because the disclosure covers the departure place.
-      const bounds = (await place.boundingBox())!
-      const x = bounds.x + bounds.width / 2
-      const y = bounds.y + bounds.height / 2
-      if (touch) await page.touchscreen.tap(x, y)
-      else await page.mouse.click(x, y)
+      await clickCoveredPlace(page, place, touch)
       await expect(trigger).toHaveAttribute("aria-expanded", "true")
       await expect(row.getByText("Nobody has chosen this transport yet.")).toBeVisible()
+      await clickCoveredPlace(page, place, touch)
+      await expect(trigger).toHaveAttribute("aria-expanded", "false")
+      await trigger.press("Enter")
+      await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      await trigger.press("Space")
+      await expect(trigger).toHaveAttribute("aria-expanded", "false")
       if (touch) await actions.tap()
       else await actions.click()
       await expectFitsViewport(
@@ -265,13 +275,7 @@ for (const viewport of [
         page.getByRole("menuitem", { name: "Print list", exact: true }),
       )
       await page.keyboard.press("Escape")
-      await expect(trigger).toHaveAttribute("aria-expanded", "true")
-      if (touch) await page.touchscreen.tap(x, y)
-      else await page.mouse.click(x, y)
-      await expect(trigger).toHaveAttribute("aria-expanded", "false")
-      await trigger.press("Enter")
-      await expect(trigger).toHaveAttribute("aria-expanded", "true")
-      await trigger.press("Space")
+      await expect(page.getByRole("menu")).toBeHidden()
       await expect(trigger).toHaveAttribute("aria-expanded", "false")
 
       const baseURL = new URL(page.url()).origin
