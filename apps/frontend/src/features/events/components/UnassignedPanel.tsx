@@ -30,7 +30,7 @@ export function CountBadge({ count, isAllDone }: { count: number; isAllDone: boo
 /**
  * The panel of the participants without a room (confirmed and to evaluate): search, rows to drag or
  * assign through the dialog, and a drop target that removes a person from their room. In the
- * assignment it is the narrow column on the left (paged); in the Pokoje view (#542) it is a full
+ * assignment it is the narrow column on the left (paged); in the Pokoje view it is a full
  * width section with all the names.
  */
 export function UnassignedPanel({
@@ -101,7 +101,7 @@ export function UnassignedPanel({
                 type="search"
                 aria-label={t("roomAssignments.searchPeopleLabel")}
                 placeholder={t("roomAssignments.searchPeoplePlaceholder")}
-                className="h-9 pl-9 sm:max-w-80"
+                className="h-9 pl-8 sm:max-w-80"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />

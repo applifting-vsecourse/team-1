@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
@@ -69,8 +70,8 @@ const PRICE_LABELS = {
   PER_COUNT: "dialog.unitPriceLabel",
 } as const
 
-// A cost item, new or being changed (`item`). Switching the calculation keeps what was typed;
-// only „price × quantity“ sends the quantity.
+// A cost item, new or being changed (`item`). While open, each calculation remembers its own price
+// and quantity; only the chosen one is sent, and only „price × quantity“ sends the quantity.
 // Figma (Design system v2): #814 Dialog · Přidat položku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-48363 (360 px: node-id=27774-48479); chyby a odesílání 27774-48583 / 27774-48758
 // Figma (Design system v2): #816 Dialog · Cena × účastníci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49316 (360 px: node-id=27774-49435)
 // Figma (Design system v2): #817 Dialog · Cena × počet · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-49542 (360 px: node-id=27774-49665)
@@ -127,6 +128,17 @@ export function CostItemDialog({
     },
   })
   const calculation = useWatch({ control: form.control, name: "calculation" })
+  // Prices as typed, per calculation. One without its own keeps the price in the field (D-262).
+  const typedPrices = useRef<Partial<Record<CostCalculation, string>>>(
+    item ? { [item.calculation]: String(item.amount) } : {},
+  )
+  const showPriceOf = (next: CostCalculation) => {
+    const price = typedPrices.current[next] ?? form.getValues("amount")
+    // After a save attempt every shown price is checked: the one left behind says nothing about it.
+    form.setValue("amount", groupAmount(price, language), {
+      shouldValidate: form.formState.isSubmitted,
+    })
+  }
   const mutation = useMutation({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
@@ -195,7 +207,7 @@ export function CostItemDialog({
                         autoComplete="off"
                         maxLength={200}
                         placeholder={t("dialog.namePlaceholder")}
-                        className="h-11 py-0"
+                        className="h-control py-0"
                       />
                     </FormControl>
                     <FormMessage />
@@ -217,7 +229,7 @@ export function CostItemDialog({
                         <SelectTrigger
                           ref={field.ref}
                           aria-required
-                          className="h-11 w-full py-0"
+                          className="h-control w-full py-0"
                         >
                           <SelectValue placeholder={t("dialog.categoryPlaceholder")} />
                         </SelectTrigger>
@@ -252,7 +264,10 @@ export function CostItemDialog({
                       ref={field.ref}
                       name={field.name}
                       value={field.value}
-                      onValueChange={field.onChange}
+                      onValueChange={(next) => {
+                        showPriceOf(next as CostCalculation)
+                        field.onChange(next)
+                      }}
                       aria-labelledby="cost-item-calculation"
                       className="gap-2"
                     >
@@ -288,6 +303,10 @@ export function CostItemDialog({
                       <FormControl>
                         <Input
                           {...field}
+                          onChange={(event) => {
+                            typedPrices.current[calculation] = event.target.value
+                            field.onChange(event)
+                          }}
                           onBlur={() => {
                             field.onChange(groupAmount(field.value, language))
                             field.onBlur()
@@ -296,7 +315,7 @@ export function CostItemDialog({
                           autoComplete="off"
                           inputMode="numeric"
                           placeholder="0"
-                          className="h-11 py-0"
+                          className="h-control py-0"
                         />
                       </FormControl>
                       <FormMessage />
@@ -320,7 +339,7 @@ export function CostItemDialog({
                             aria-required
                             autoComplete="off"
                             inputMode="numeric"
-                            className="h-11 py-0"
+                            className="h-control py-0"
                           />
                         </FormControl>
                         <FormMessage />

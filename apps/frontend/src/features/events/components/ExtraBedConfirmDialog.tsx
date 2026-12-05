@@ -35,23 +35,16 @@ export type ExtraBedRequest = {
   name: string
   isMove: boolean
   room: AssignmentRoom
-  /** Other terms of the participant; empty for a move and for a participant in one term (#540). */
+  /** Other terms of the participant; empty for a move and for a participant in one term. */
   alsoInTerms: AssignmentOtherTerm[]
   /** Terms ticked in the assignment dialog; without it every term with the room is ticked. */
   checkedTermIds?: string[]
 }
 
-// A full room takes one more person only as an extra bed, after the organizer confirms it (US-37,
-// D-112): the room gets +1 bed in this term and the participant goes onto it. A participant in more
+// A full room takes one more person only as an extra bed, after the organizer confirms it
+// (D-112): the room gets +1 bed in this term and the participant goes onto it. A participant in more
 // terms is placed in the room of the same name in every ticked term, with an extra bed in the
-// terms where it is full (#540, one transaction). The bar with the buttons stays put (#536).
-// Figma (Design system): Přiřazení nad kapacitu · dialog přistýlky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23410-95625 (mobile 23410-96392)
-// Figma (Design system): #540 plný v obou termínech · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-119007 (mobile 29406-121049)
-// Figma (Design system): #540 plný jen v jednom termínu · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-119338 (mobile 29406-121140)
-// Figma (Design system): #540 po Pokračovat z přiřazení · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-119669 (mobile 29406-121231)
-// Figma (Design system): #540 jeden termín odškrtnutý · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-120013 (mobile 29406-121333)
-// Figma (Design system): #540 pokoj v dalším termínu chybí · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-120354 (mobile 29406-121432)
-// Figma (Design system): #540 chyba, nic se neuložilo · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=29406-120698 (mobile 29406-121534)
+// terms where it is full (one transaction). The bar with the buttons stays put.
 export function ExtraBedConfirmDialog({
   eventId,
   term,

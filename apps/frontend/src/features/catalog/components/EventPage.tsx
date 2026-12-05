@@ -23,7 +23,7 @@ const STICKY_TERMS = 3
 
 // Figma (Design system v2): Stránka akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20188-6594 (mobile 20188-6692)
 // Header 27424-16425, contact 27424-16432 (expanded 27426-16389 / 27426-16419), application card 20188-6620 / 20188-6713, mobile bar 27425-16448.
-// Many terms (#732): first eight and „Zobrazit další…“ as in 27413-17449 / 27413-17584 (mobile 27413-17719 / 27413-17826), kept in this card.
+// Many terms: first eight and „Zobrazit další…“ as in 27413-17449 / 27413-17584 (mobile 27413-17719 / 27413-17826), kept in this card.
 // System B (2026-11-27): each term row starts with its date tile (term 27424-16440, Datovka 27719-4271).
 export function EventPage({ event }: { event: CatalogEventDetail }) {
   const { t } = useTranslation("catalog")
@@ -57,7 +57,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
             labelClassName="max-md:sr-only"
           />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-[32px]/10">
+        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl/10">
           {event.name}
         </h1>
         <Collapsible
@@ -80,7 +80,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
               </p>
             ) : null}
             {hasContact ? (
-              <CollapsibleTrigger className="flex min-h-11 items-center gap-1 text-link underline underline-offset-4 md:min-h-0">
+              <CollapsibleTrigger className="flex min-h-control items-center gap-1 text-link underline underline-offset-4 md:min-h-0">
                 {t(isContactOpen ? "event.contactHide" : "event.contactShow")}
                 <ChevronDown
                   aria-hidden

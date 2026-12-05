@@ -33,6 +33,7 @@ describe("SectionActions", () => {
     expect(secondaryCell).toHaveClass("max-lg:hidden")
     expect(secondaryCell.nextElementSibling).toBe(primaryCell)
     const more = screen.getByRole("button", { name: "More actions" })
+    // eslint-disable-next-line no-restricted-syntax -- size-11 is the icon-lg size of the button in components/ui
     expect(more).toHaveClass("lg:hidden", "size-11", "shrink-0")
     expect(row.lastElementChild).toBe(more)
 
@@ -40,7 +41,7 @@ describe("SectionActions", () => {
     const item = within(await screen.findByRole("menu")).getByRole("menuitem", {
       name: "Copy program",
     })
-    expect(item).toHaveClass("min-h-11")
+    expect(item).toHaveClass("min-h-control")
     await userEvent.click(item)
     expect(copy).toHaveBeenCalledOnce()
   })

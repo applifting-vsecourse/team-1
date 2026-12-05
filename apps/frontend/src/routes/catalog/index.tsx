@@ -18,7 +18,7 @@ export const Route = createFileRoute("/catalog/")({
   component: CatalogRoute,
 })
 
-// US-123: public catalog of published events; the organization is a filter in the URL.
+// Public catalog of published events; the organization is a filter in the URL.
 function CatalogRoute() {
   const publicHeader = usePublicHeader()
   const { t } = useTranslation("catalog")

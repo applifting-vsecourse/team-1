@@ -33,6 +33,7 @@ import { isIsoDate } from "@/lib/date-input"
 import type { EventTerm } from "@/features/events/api/terms"
 import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
+import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
 
 const createSchema = (t: TFunction<"events">) =>
   z
@@ -58,6 +59,17 @@ const createSchema = (t: TFunction<"events">) =>
         message: t("terms.form.endBeforeStart"),
       },
     )
+    .refine(
+      (values) =>
+        !isIsoDate(values.startsOn) ||
+        !isIsoDate(values.endsOn) ||
+        values.endsOn < values.startsOn ||
+        isWithinMaxTermLength(values.startsOn, values.endsOn),
+      {
+        path: ["endsOn"],
+        message: t("terms.form.tooLong"),
+      },
+    )
 
 type FormValues = z.infer<ReturnType<typeof createSchema>>
 
@@ -76,14 +88,6 @@ type TermFormDialogProps = {
  * X16 / X16a / X17: add or edit a term — name, period and price per person.
  * The dialog is mounted only while open, so its form always starts fresh.
  */
-// Figma (Design system): US-13 Přidat termín · desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15409-10617
-// Figma (Design system): US-13 Přidat termín · mobil · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15409-10704
-// Figma (Design system): US-13 Upravit termín · desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15409-10933
-// Figma (Design system): US-13 Upravit termín · mobil · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15409-11020
-// Figma (Design system): X16 Přidat termín · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12283-2
-// Figma (Design system): X16a Přidat termín · neplatná data · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12283-675
-// Figma (Design system): X16b Přidat termín · chybí cena · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12639-295
-// Figma (Design system): X17 Upravit termín · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=12283-302
 export function TermFormDialog({
   eventId,
   eventName,
@@ -183,7 +187,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -201,7 +205,7 @@ export function TermFormDialog({
                             disabled={mutation.isPending}
                           />
                         </FormControl>
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       </FormItem>
                     )}
                   />
@@ -224,9 +228,9 @@ export function TermFormDialog({
                         />
                       </FormControl>
                       {form.formState.errors.priceCzk ? (
-                        <FormMessage className="text-xs leading-[18px] font-medium" />
+                        <FormMessage className="text-xs leading-4.5 font-medium" />
                       ) : (
-                        <FormDescription className="text-xs leading-[18px] font-medium">
+                        <FormDescription className="text-xs leading-4.5 font-medium">
                           {t("terms.form.priceHelper")}
                         </FormDescription>
                       )}

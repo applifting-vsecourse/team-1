@@ -101,12 +101,12 @@ export function SubmissionStatus({
 
   return (
     <div className="px-4 pt-6 pb-16 md:px-6 md:pt-12">
-      <div className="mx-auto flex w-full max-w-200 flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-reading flex-col gap-6">
         {/* Centred like the empty, error and system pages: the illustration above the heading. */}
         <div className="flex flex-col items-center gap-4 text-center sm:gap-6">
           <Celebration hasConfirmedTerm={hasConfirmedTerm} />
           <div className="flex w-full max-w-140 flex-col gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-balance md:text-[32px]/10">
+            <h1 className="text-2xl font-bold tracking-tight text-balance md:text-3xl/10">
               {t("confirmation.title")}
             </h1>
             <p className="text-muted-foreground">
@@ -200,7 +200,7 @@ const BADGES = {
 /**
  * One participant's application (Cal.com What / When): the terms with their states and, once a
  * term is confirmed, the summary variable symbol of the application with the account and the QR.
- * Applications are paid separately (issue #153), so every participant has their own block.
+ * Applications are paid separately, so every participant has their own block.
  */
 function ApplicationSummary({
   application,
@@ -331,7 +331,7 @@ function AccountBlock({
   const kind = data.isNewAccount ? "newAccount" : "existingAccount"
   const isSessionLoading = signedInParticipant === "loading"
   // A signed-in participant whose account owns the submission (same e-mail) is already in:
-  // the link opens the application. Everyone else keeps the sign-in link (#318).
+  // the link opens the application. Everyone else keeps the sign-in link.
   const isOwner =
     !isSessionLoading && signedInParticipant?.email.toLowerCase() === data.email.toLowerCase()
   // Without a password the participant has to set one first, which always ends on the list of

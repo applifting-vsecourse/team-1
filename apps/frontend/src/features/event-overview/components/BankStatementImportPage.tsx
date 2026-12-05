@@ -26,19 +26,17 @@ import { formatCurrencyAmount } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import {
-  unmatchedTransactionsKey,
   unmatchedTransactionsQueryOptions,
   uploadBankStatement,
   type StatementImportResult,
 } from "@/features/event-overview/api/bankStatements"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { UnmatchedTransactionPanel } from "@/features/event-overview/components/UnmatchedTransactionPanel"
 import { downloadCsv, resultFileName } from "@/features/event-overview/lib/download-csv"
 
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
 
-// Design proposal (US-42), no Figma frame exists yet; the structure and copy still need the designer's review.
-// Based on Figma (Design system): #45 Platby · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=19786-51878
-// Upload field (Togena / Upload) · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15207-1978
+// Design proposal, no Figma frame exists yet; the structure and copy still need the designer's review.
 export function BankStatementImportPage({
   eventId,
   eventName,
@@ -60,8 +58,8 @@ export function BankStatementImportPage({
       setUploadError(null)
       setResult({ data, fileName: resultFileName(file.name) })
       notify.success(t("bankStatement.done"))
-      await queryClient.invalidateQueries({ queryKey: unmatchedTransactionsKey(eventId) })
-      await queryClient.invalidateQueries({ queryKey: ["eventOverview", "payments"] })
+      await queryClient.invalidateQueries({ queryKey: overviewKeys.unmatchedTransactions(eventId) })
+      await queryClient.invalidateQueries({ queryKey: overviewKeys.payments() })
     },
     onError: (error) => setUploadError(error.message),
   })
