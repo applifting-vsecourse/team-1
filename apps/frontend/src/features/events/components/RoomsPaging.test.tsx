@@ -15,6 +15,7 @@ import {
   roomsSearchSchema,
   withPage,
   withTerm,
+  withView,
   type RoomsSearch,
 } from "@/features/events/lib/rooms-search"
 
@@ -87,12 +88,12 @@ const terms: AccommodationTerm[] = ["t1", "t2"].map((id, i) => ({
   byGender: null,
 }))
 
-function respond(path: string): object {
+function respond(path: string, isNightlyEmpty: boolean): object {
   const termId = /terms\/([^/]+)\//.exec(path)?.[1] ?? "t1"
   if (path.endsWith("/rooms/nightly-occupancy")) {
     return {
       beds: roomCount * 2,
-      nights: [{ startsOn: "2027-07-12", endsOn: "2027-07-13", occupied: 1 }],
+      nights: isNightlyEmpty ? [] : [{ startsOn: "2027-07-12", endsOn: "2027-07-13", occupied: 1 }],
     }
   }
   if (path.endsWith("room-assignments")) {
@@ -128,9 +129,9 @@ function respond(path: string): object {
   throw new Error(`not mocked: ${path}`)
 }
 
-function renderAt(url: string) {
+function renderAt(url: string, isNightlyEmpty = false) {
   get.mockImplementation((path: string) => ({
-    json: () => Promise.resolve().then(() => respond(path)),
+    json: () => Promise.resolve().then(() => respond(path, isNightlyEmpty)),
   }))
   del.mockResolvedValue(undefined)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -157,9 +158,7 @@ function renderAt(url: string) {
             view={view ?? "assignment"}
             terms={terms}
             onSelectTerm={(next) => go(withTerm(current, next))}
-            onSelectView={(next) =>
-              go({ ...current, view: next === "assignment" ? undefined : next })
-            }
+            onSelectView={(next, nextTermId) => go(withView(current, next, nextTermId))}
             page={(page ?? 1) - 1}
             onPageChange={(next, options) => go(withPage(current, next), options?.isReplace)}
           />
@@ -271,6 +270,29 @@ describe("paged rooms in the view Rooms (#728)", () => {
 describe("paged rooms in the room assignment (#728)", () => {
   const table = () => screen.getByRole("table")
   const inTable = (room: number) => within(table()).queryByText(name(room))
+
+  it.each([
+    ["button", "Go to Assignment"],
+    ["radio", "Assignment"],
+  ] as const)("opens the displayed nightly term with the %s", async (role, label) => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2027-07-19T10:00:00Z"))
+    try {
+      roomCount = 40
+      const { user, search } = renderAt("/rooms?termId=t1&view=nightly&page=2", true)
+      await screen.findByRole("button", { name: "Go to Assignment" })
+      expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Week 2")
+
+      await user.click(screen.getByRole(role, { name: label }))
+
+      await screen.findByRole("table")
+      expect(search()).toEqual({ termId: "t2" })
+      expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t2/room-assignments")
+      expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it("pages the table, keeps the page across the views and prints all rooms", async () => {
     const { user, search } = renderAt("/rooms?termId=t1")
