@@ -69,3 +69,32 @@ it("keeps the term editor open while saving and allows closing after a failure",
   await user.keyboard("{Escape}")
   expect(onClose).toHaveBeenCalledOnce()
 })
+
+it("warns before saving changed term dates and hides the warning when reverted", async () => {
+  const user = userEvent.setup()
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TermFormDialog
+        eventId="e1"
+        term={term}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onCancelTerm={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+
+  const warning =
+    "Saving the change will delete any arrivals and departures outside the new term dates."
+  const start = screen.getByRole("textbox", { name: /start/i })
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+  await user.clear(start)
+  await user.type(start, "04/08/2027")
+  expect(screen.getByRole("alert")).toHaveTextContent(warning)
+  expect(fetchMock).not.toHaveBeenCalled()
+  await user.clear(start)
+  await user.type(start, "02/08/2027")
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+})
