@@ -14,7 +14,7 @@ export class OrganizerExpenseReceiptsController {
   @Get()
   @Header("Cache-Control", "private, no-store")
   @ApiOperation({ summary: "View the private receipt of an expense (US-824)" })
-  @ApiProduces("image/jpeg", "image/png")
+  @ApiProduces("image/jpeg", "image/png", "application/pdf")
   @ApiResponse({ status: 401, description: "Not signed in." })
   @ApiResponse({ status: 403, description: "Unknown or foreign event or expense." })
   @ApiResponse({ status: 404, description: "This expense has no receipt." })
