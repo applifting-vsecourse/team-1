@@ -35,6 +35,8 @@ function EditAction({
       type="button"
       variant="ghost"
       size="lg"
+      tooltip
+      tooltipClassName="max-md:hidden"
       aria-label={label}
       disabled={isDisabled}
       onClick={onClick}
