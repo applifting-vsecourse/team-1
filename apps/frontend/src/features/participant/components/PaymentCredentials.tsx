@@ -35,36 +35,35 @@ export function PaymentCredentials({
     message: eventName,
   })
 
+  const account = {
+    label: t("payment.account"),
+    value: bankAccount,
+    copy: t("common:clipboard.copyAccount"),
+  }
+  const symbol = {
+    label: t("payment.variableSymbol"),
+    value: variableSymbol,
+    copy: t("common:clipboard.copyVariableSymbol"),
+  }
+  const lines = isSymbolFirst ? [symbol, account] : [account, symbol]
+
   return (
     <div className="flex flex-col">
       <dl>
-        {[
-          {
-            label: t("payment.account"),
-            value: bankAccount,
-            copy: t("common:clipboard.copyAccount"),
-          },
-          {
-            label: t("payment.variableSymbol"),
-            value: variableSymbol,
-            copy: t("common:clipboard.copyVariableSymbol"),
-          },
-        ]
-          .toSorted(() => (isSymbolFirst ? 1 : 0))
-          .map(({ label, value, copy }) => (
-            <DetailLine
-              key={label}
-              label={label}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="break-all">{value}</span>
-                <CopyButton
-                  value={value}
-                  label={copy}
-                />
-              </span>
-            </DetailLine>
-          ))}
+        {lines.map(({ label, value, copy }) => (
+          <DetailLine
+            key={label}
+            label={label}
+          >
+            <span className="flex items-center justify-between gap-2">
+              <span className="break-all">{value}</span>
+              <CopyButton
+                value={value}
+                label={copy}
+              />
+            </span>
+          </DetailLine>
+        ))}
       </dl>
       {spayd ? (
         <>
