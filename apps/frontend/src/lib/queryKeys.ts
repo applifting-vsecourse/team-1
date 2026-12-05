@@ -45,7 +45,7 @@ export const eventOverviewKeys = {
   all: () => ["eventOverview"] as const,
 }
 
-/** The signed-in user's notifications (US-118). */
+/** The signed-in user's notifications. */
 export const notificationKeys = {
   all: () => ["notifications"] as const,
   list: () => [...notificationKeys.all(), "list"] as const,

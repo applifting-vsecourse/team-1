@@ -39,7 +39,7 @@ type SetPasswordFormProps = {
   email: string
 }
 
-/** First access: the participant who came in by magic link chooses their own password (US-04). */
+/** First access: the participant who came in by magic link chooses their own password. */
 // Figma (Design system v2): US-04 / První nastavení / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15316-10038 (mobil 15316-10075)
 export function SetPasswordForm({ email }: SetPasswordFormProps) {
   const { t } = useTranslation("auth")

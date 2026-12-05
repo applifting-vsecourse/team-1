@@ -258,7 +258,7 @@ export function CopyRoomsDialog({
                         ? t("rooms.copy.replaceBody", { summary: resultSummary })
                         : t("rooms.copy.addBody", { summary: resultSummary })}
                     </div>
-                    {/* PM decision in #935: a replace takes back the publication of the room assignment. */}
+                    {/* PM decision: a replace takes back the publication of the room assignment. */}
                     {isReplacing && target.roomsPublished ? (
                       <div>{t("rooms.copy.replaceUnpublishWarning")}</div>
                     ) : null}

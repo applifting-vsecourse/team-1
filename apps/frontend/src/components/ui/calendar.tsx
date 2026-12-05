@@ -161,7 +161,6 @@ function CalendarRoot({ rootRef, ...props }: React.ComponentProps<typeof Root>) 
   )
 }
 
-// Figma (Design system): DS / Calendar day · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=14790-1709
 function CalendarDayButton({
   className,
   day,

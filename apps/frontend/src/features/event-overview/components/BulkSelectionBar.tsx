@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 
 // Figma (Design system v2): #872 Výběr přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-4844 (mobile 28030-5815)
-// Figma (Design system): original US-107 Vybrané přihlášky · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15803-15850 (mobile 15803-16041)
 export function BulkSelectionBar({
   count,
   onEvaluate,

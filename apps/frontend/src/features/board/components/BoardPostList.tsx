@@ -15,8 +15,6 @@ import { termsLabel } from "@/features/board/lib/post-label"
  * The posts of the account, newest first: a row is a link to the post, the open one is tinted
  * (desktop), a new one carries the „Nové“ badge, and on a phone the chevron says it opens.
  */
-// Figma (Návrh #91 – Nástěnka): C1 seznam a detail · Desktop · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29544-1216
-// Figma (Návrh #91 – Nástěnka): C2 seznam · Mobil 360 px · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/?node-id=29545-32408
 export function BoardPostList({
   posts,
   selectedId,
