@@ -130,6 +130,13 @@
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
+  "perParticipant": {
+    "confirmed": "Confirmed:",
+    "cost": "Cost per participant",
+    "difference": "Difference",
+    "price": "Price",
+    "title": "Per participant"
+  },
   "planAndPaid": "Plan: {{plan}} · Paid: {{paid}}",
   "receipt": {
     "camera": "Take a photo",

@@ -15,6 +15,7 @@ import {
   OverviewError,
   OverviewLoading,
 } from "@/features/economics/components/OverviewState"
+import { ParticipantCostCard } from "@/features/economics/components/ParticipantCostCard"
 
 // Figma (Design system v2): Výsledek akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-147699
 export function EventResultPage({
@@ -53,6 +54,7 @@ export function EventResultPage({
             <>
               <div className="grid gap-4 md:grid-cols-2">
                 <BreakEvenCard overview={query.data} />
+                <ParticipantCostCard overview={query.data} />
               </div>
               <CostCategoriesChart categories={query.data.categorySummaries} />
             </>
