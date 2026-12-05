@@ -32,6 +32,27 @@ it("focuses the footer close action before the primary action", async () => {
   expect(screen.getByRole("button", { name: "Save changes" })).toHaveFocus()
 })
 
+it("keeps the tooltipped header close as a direct, positioned child", async () => {
+  const user = userEvent.setup()
+  render(
+    <Dialog open>
+      <DialogContent>
+        <DialogTitle>Edit program block</DialogTitle>
+        <DialogDescription>Enter the program details.</DialogDescription>
+        <Button>Save changes</Button>
+      </DialogContent>
+    </Dialog>,
+  )
+
+  const close = screen.getByRole("button", { name: "Close" })
+  expect(close.parentElement).toBe(screen.getByRole("dialog"))
+  expect(close).toHaveAttribute("data-slot", "dialog-close")
+  expect(close).toHaveClass("absolute")
+  await user.tab()
+  expect(close).toHaveFocus()
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("Close")
+})
+
 it("repositions the dialog when the keyboard resizes and pans the visual viewport", () => {
   const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 })
   vi.stubGlobal("visualViewport", viewport)

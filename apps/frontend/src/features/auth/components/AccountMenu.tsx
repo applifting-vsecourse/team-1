@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LabelTooltip } from "@/components/ui/label-tooltip"
 
 import { useSession } from "@/features/auth/hooks/useSession"
 import { useSignOut } from "@/features/auth/hooks/useSignOut"
@@ -42,19 +43,21 @@ export function AccountMenu({ items }: { items: AccountMenuItem[] }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="flex size-control items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <Avatar aria-hidden>
-            <AvatarFallback>{initials(user.name)}</AvatarFallback>
-          </Avatar>
-          <span className="sr-only">
-            {t("menu.account")}, {user.name}, {user.email}
-          </span>
-        </button>
-      </DropdownMenuTrigger>
+      <LabelTooltip label={t("menu.account")}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="flex size-control items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Avatar aria-hidden>
+              <AvatarFallback>{initials(user.name)}</AvatarFallback>
+            </Avatar>
+            <span className="sr-only">
+              {t("menu.account")}, {user.name}, {user.email}
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+      </LabelTooltip>
       <DropdownMenuContent
         align="end"
         className="flex w-60 flex-col gap-1 p-2"
