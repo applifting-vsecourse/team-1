@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { type ReactNode } from "react"
 import { ArrowDown, Receipt, TrendingUp, Wallet, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -8,13 +8,15 @@ import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
 
+import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
+
 function Metric({
   icon: Icon,
   label,
   children,
 }: {
   icon: LucideIcon
-  label: string
+  label: ReactNode
   children: ReactNode
 }) {
   return (
@@ -26,7 +28,7 @@ function Metric({
         />
       </span>
       <div className="flex min-w-0 flex-col gap-1 pt-3">
-        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dt className="flex items-center gap-1 text-sm text-muted-foreground">{label}</dt>
         <dd className="flex min-w-0 flex-col gap-1">{children}</dd>
       </div>
     </div>
@@ -41,55 +43,53 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
   const { collected, costs, paid, remaining, balance, overpayments } = result
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="p-0">
-        <dl className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
-          <Metric
-            icon={Wallet}
-            label={t("result.collected")}
+    <Card className="p-0">
+      <dl className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+        <Metric
+          icon={Wallet}
+          label={
+            <>
+              {t("result.collected")}
+              {overpayments > 0 ? <OverpaymentsTooltip amount={overpayments} /> : null}
+            </>
+          }
+        >
+          <span className={amountClass}>{formatCzk(collected)}</span>
+        </Metric>
+        <Metric
+          icon={Receipt}
+          label={t("result.costs")}
+        >
+          <span className={amountClass}>{formatCzk(costs)}</span>
+          <span className="text-sm text-muted-foreground">
+            {t("result.split", { paid: formatCzk(paid), remaining: formatCzk(remaining) })}
+          </span>
+        </Metric>
+        <Metric
+          icon={TrendingUp}
+          label={t("result.title")}
+        >
+          <span
+            className={cn(
+              amountClass,
+              "flex items-center gap-1",
+              balance < 0 && "text-status-critical",
+              balance > 0 && "text-status-success",
+            )}
           >
-            <span className={amountClass}>{formatCzk(collected)}</span>
-          </Metric>
-          <Metric
-            icon={Receipt}
-            label={t("result.costs")}
-          >
-            <span className={amountClass}>{formatCzk(costs)}</span>
-            <span className="text-sm text-muted-foreground">
-              {t("result.split", { paid: formatCzk(paid), remaining: formatCzk(remaining) })}
+            {balance < 0 ? (
+              <ArrowDown
+                aria-hidden
+                className="size-5 shrink-0"
+              />
+            ) : null}
+            <span>
+              {balance > 0 && "+"}
+              {formatCzk(balance).replace(/^-/, "−")}
             </span>
-          </Metric>
-          <Metric
-            icon={TrendingUp}
-            label={t("result.title")}
-          >
-            <span
-              className={cn(
-                amountClass,
-                "flex items-center gap-1",
-                balance < 0 && "text-status-critical",
-                balance > 0 && "text-status-success",
-              )}
-            >
-              {balance < 0 ? (
-                <ArrowDown
-                  aria-hidden
-                  className="size-5 shrink-0"
-                />
-              ) : null}
-              <span>
-                {balance > 0 && "+"}
-                {formatCzk(balance).replace(/^-/, "−")}
-              </span>
-            </span>
-          </Metric>
-        </dl>
-      </Card>
-      {overpayments > 0 ? (
-        <p className="text-xs/4.5 font-medium text-muted-foreground">
-          {t("result.overpayments", { amount: formatCzk(overpayments) })}
-        </p>
-      ) : null}
-    </div>
+          </span>
+        </Metric>
+      </dl>
+    </Card>
   )
 }
