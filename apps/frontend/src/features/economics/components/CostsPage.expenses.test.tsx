@@ -45,6 +45,7 @@ const overview = (...expenses: Expense[]) => {
       },
     ],
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
+    estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: amounts,
     result: {
       collected: 0,
@@ -97,6 +98,7 @@ function renderPage(
       <CostsPage
         eventId="e1"
         onShowResult={vi.fn()}
+        onShowScenarios={vi.fn()}
       />
     </QueryClientProvider>,
   )
@@ -797,6 +799,7 @@ describe("CostsPage · unassigned expenses", () => {
         ? [{ id: "other", name: "Other", plan: 0, paid, forecast: paid, items: [] }]
         : [],
       unassignedExpenses: { categoryId: "other", paid, expenses },
+      estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
       total: { plan: 0, paid, forecast: paid },
     }
   }
