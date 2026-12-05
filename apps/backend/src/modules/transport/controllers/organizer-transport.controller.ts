@@ -22,7 +22,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("transport")
 @Auth("ORGANIZER")
@@ -117,12 +117,19 @@ export class OrganizerTransportController {
   @ApiOperation({
     summary: "Participants of one way of transport (own transport included)",
   })
+  @ApiQuery({
+    name: "forPrint",
+    required: false,
+    type: Boolean,
+    description: "Only participants eligible for the printed checklist",
+  })
   @ApiResponse({ status: 200, type: TransportParticipantsResponseDto })
   async participants(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("id") id: string,
+    @Query("forPrint") forPrint?: string,
   ): Promise<TransportParticipantsResponseDto> {
-    return this.transport.participants(user, eventId, id)
+    return this.transport.participants(user, eventId, id, forPrint === "true")
   }
 }

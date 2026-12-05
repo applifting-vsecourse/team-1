@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
+import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
 import { UploadField } from "@/components/molecules/UploadField"
 import {
   Accordion,
@@ -24,12 +23,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 import { termName } from "@/lib/term-label"
 
 import {
   deleteEventPhoto,
   EVENT_PHOTO,
-  eventKeys,
   eventPhotoQueryOptions,
   savePublicPage,
   uploadEventPhoto,
@@ -65,11 +64,12 @@ const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
 
 /**
- * What the public page of an event shows, the one source of the event web and the catalog
- * (US-122). A section of the event settings, closed until opened. The photo is sent as soon as it
+ * What the public page of an event shows, the one source of the event web and the catalog.
+ * A section of the event settings, closed until opened. The photo is sent as soon as it
  * is chosen; the rest is saved with the button, which closes the section again.
  */
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
+// Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
@@ -81,8 +81,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { data: terms } = useQuery(termsQueryOptions(event.id))
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
-  // The catalog lists a published event only while its registration works (#803).
+  // The catalog lists a published event only while its registration works.
   const isListed = event.publishedInCatalog && event.applicationsOpen
+
+  const catalogReason = event.publishedInCatalog
+    ? "publicPage.catalogAwaitingRegistration"
+    : event.applicationsOpen
+      ? "publicPage.catalogDirectApplication"
+      : "publicPage.catalogUnpublished"
 
   // Errors show after the first try to save and then follow the fields as they are fixed.
   const errors = hasSubmitted ? validatePublicPage(values) : {}
@@ -96,16 +102,11 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const save = useMutation({
     mutationFn: () => savePublicPage(event.id, values),
     onSuccess: async (saved) => {
-      const publishedMessage = saved.applicationsOpen
-        ? "publicPage.savedPublished"
-        : "publicPage.savedAwaitingRegistration"
-      const unpublishedMessage = event.applicationsOpen
-        ? "publicPage.savedDirectLink"
-        : "publicPage.savedUnpublished"
-      notify.success(
-        t("publicPage.saved"),
-        t(saved.publishedInCatalog ? publishedMessage : unpublishedMessage),
-      )
+      if (saved.publishedInCatalog && saved.applicationsOpen) {
+        notify.success(t("publicPage.saved"), t("publicPage.savedPublished"))
+      } else {
+        notify.success(t("publicPage.saved"))
+      }
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -162,21 +163,34 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       >
         <AccordionTrigger
           aria-label={t("publicPage.title")}
-          aria-describedby="public-page-summary"
-          className="items-center rounded-md py-4 hover:no-underline sm:py-6 [&>svg]:size-5 [&>svg]:translate-y-0 [&>svg]:text-foreground"
+          aria-describedby={
+            isListed ? "public-page-summary" : "public-page-summary public-page-catalog-reason"
+          }
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 rounded-md hover:no-underline [&>svg]:col-start-2 [&>svg]:row-start-1 [&>svg]:size-5 [&>svg]:translate-y-0"
         >
-          <SettingsCardHeader
-            icon={Globe}
-            as="span"
-            title={t("publicPage.title")}
-            description={t("publicPage.sectionDescription")}
-            descriptionId="public-page-summary"
-            aside={
-              <Badge variant={isListed ? "success" : "secondary"}>
-                {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
-              </Badge>
-            }
-          />
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="font-semibold">{t("publicPage.title")}</span>
+            <Badge
+              variant={isListed ? "success" : "default"}
+              className={isListed ? undefined : "bg-wash"}
+            >
+              {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
+            </Badge>
+          </span>
+          <span
+            id="public-page-summary"
+            className="col-span-2 font-normal text-muted-foreground"
+          >
+            {t("publicPage.sectionDescription")}
+          </span>
+          {!isListed && (
+            <span
+              id="public-page-catalog-reason"
+              className="col-span-2 text-foreground"
+            >
+              {t(catalogReason)}
+            </span>
+          )}
         </AccordionTrigger>
         {/* The padding keeps the focus ring of the fields from being cut off by the collapsing box. */}
         <AccordionContent className="px-1 pt-1 pb-4 sm:pb-6">

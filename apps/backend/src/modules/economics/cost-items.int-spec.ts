@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { ApplicationTermStatus } from "@/generated/prisma/client"
+import type { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Overview = {
   result: EventResult
+  estimate: Estimate
   itemCount: number
   participantCount: number
   categorySummaries: { name: string; forecast: number; paid: number }[]
@@ -151,6 +153,8 @@ describe("planned cost items (integration)", () => {
         plan: 45_000,
         paid: 0,
         forecast: 45_000,
+        closed: false,
+        saved: 0,
         expenses: [],
       },
     ])
@@ -175,6 +179,11 @@ describe("planned cost items (integration)", () => {
       categorySummaries: [],
       unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
+      estimate: {
+        averagePrice: expect.any(Number),
+        priceSource: expect.any(String),
+        capacity: expect.any(Number),
+      },
       result: {
         collected: expect.any(Number),
         costs: 0,
@@ -312,14 +321,16 @@ describe("planned cost items (integration)", () => {
     await add("Pronájem areálu", category.VENUE, 45_000)
     const bus = await add("Autobus", category.TRANSPORT, 12_000)
 
-    const response = await change("DELETE", `${items()}/${bus}`, olga)
+    const response = await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, olga)
 
     expect(response.status).toBe(204)
     const result = await overview()
     expect(result.itemCount).toBe(1)
     expect(result.categories.map((group) => group.name)).toEqual(["Prostory"])
     expect(result.total).toEqual({ plan: 45_000, paid: 0, forecast: 45_000 })
-    expect((await change("DELETE", `${items()}/${bus}`, olga)).status).toBe(403)
+    expect(
+      (await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, olga)).status,
+    ).toBe(403)
   })
 
   it("answers 403 for an unknown item and for an item of another event", async () => {
@@ -330,7 +341,7 @@ describe("planned cost items (integration)", () => {
     for (const path of [`${items()}/unknown-item`, `${items(second.id)}/${bus}`]) {
       for (const response of [
         await change("PUT", path, olga, body),
-        await change("DELETE", path, olga),
+        await change("DELETE", `${path}?expenseCount=0&expenseTotal=0`, olga),
       ]) {
         expect(response.status).toBe(403)
         expect(await response.json()).toEqual({
@@ -355,12 +366,17 @@ describe("planned cost items (integration)", () => {
       [undefined, 401],
     ] as const) {
       expect((await change("PUT", `${items()}/${bus}`, cookie, body)).status).toBe(status)
-      expect((await change("DELETE", `${items()}/${bus}`, cookie)).status).toBe(status)
+      expect(
+        (await change("DELETE", `${items()}/${bus}?expenseCount=0&expenseTotal=0`, cookie)).status,
+      ).toBe(status)
     }
     // A foreign item under the organizer's own event is refused too.
     const own = { ...body, categoryId: foreignCategory, calculation: "FIXED" }
     expect((await change("PUT", `${items(foreign.id)}/${bus}`, ondrej, own)).status).toBe(403)
-    expect((await change("DELETE", `${items(foreign.id)}/${bus}`, ondrej)).status).toBe(403)
+    expect(
+      (await change("DELETE", `${items(foreign.id)}/${bus}?expenseCount=0&expenseTotal=0`, ondrej))
+        .status,
+    ).toBe(403)
     expect(await prisma.costItem.findMany()).toMatchObject([{ id: bus, name: "Autobus" }])
   })
 
@@ -472,10 +488,39 @@ describe("planned cost items (integration)", () => {
           plan: 6_270,
           paid: 0,
           forecast: 6_270,
+          closed: false,
+          saved: 0,
           expenses: [],
         },
       ])
       expect(result.total).toEqual({ plan: 6_270, paid: 0, forecast: 6_270 })
+    })
+
+    it("gives the average price and the capacity the break-even point counts with (D-216)", async () => {
+      const [first, second] = termIds
+      await prisma.term.update({ where: { id: second }, data: { priceCzk: 4_000 } })
+      await prisma.room.create({
+        data: { organizationId, termId: first, name: "1", capacity: 6, gender: "FEMALE" },
+      })
+
+      expect((await overview(participationEventId)).estimate).toEqual({
+        averagePrice: 2_500,
+        priceSource: "TERMS",
+        capacity: 6,
+      })
+
+      await apply([
+        { termId: first, status: "CONFIRMED", priceCzk: 5_000 },
+        { termId: second, status: "ARCHIVED", priceCzk: 5_400 },
+      ])
+      await apply([{ termId: first, status: "WAITLISTED", priceCzk: 100 }])
+      await prisma.term.update({ where: { id: second }, data: { cancelledAt: new Date() } })
+
+      expect((await overview(participationEventId)).estimate).toEqual({
+        averagePrice: 5_200,
+        priceSource: "PARTICIPATIONS",
+        capacity: 6,
+      })
     })
 
     it("computes the event result per term, including refunds and unassigned costs (US-827)", async () => {

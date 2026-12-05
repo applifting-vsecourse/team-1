@@ -25,8 +25,6 @@ export const Route = createFileRoute("/apply/$token")({
   component: ApplicationFormPage,
 })
 
-// US-23. The price of the application and the saving come with US-40 / US-27.
-// Figma (Design system): V07 .../?node-id=12666-2538 (desktop), M02 .../?node-id=12666-18727 (360 px).
 function ApplicationFormPage() {
   const publicHeader = usePublicHeader()
   const { token } = Route.useParams()
@@ -41,7 +39,7 @@ function ApplicationFormPage() {
         {...publicHeader}
         headerContentClassName="max-w-288"
       >
-        <div className="mx-auto w-full max-w-[1248px] px-4 py-4 md:p-12">
+        <div className="mx-auto w-full max-w-312 px-4 py-4 md:p-12">
           <ApplicationFormContainer
             token={token}
             event={event}

@@ -5,12 +5,15 @@ import {
   COST_CALCULATIONS,
   CostCalculation,
   CostOverview,
+  isClosed,
   MAX_COST_AMOUNT_CZK,
   MAX_COST_QUANTITY,
 } from "@/modules/economics/domain/cost-item"
+import { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { ApiProperty } from "@nestjs/swagger"
-import { Allow, IsIn, IsOptional, IsString } from "class-validator"
+import { Type } from "class-transformer"
+import { Allow, IsIn, IsInt, IsOptional, IsString, Min } from "class-validator"
 
 /**
  * The shape only; the rules are in `checkCostItem`, so every broken one answers
@@ -73,7 +76,11 @@ export class CostItemDto {
   participantCount!: number | null
   @ApiProperty({ description: "Counted on read, not stored" }) plan!: number
   @ApiProperty({ description: "Sum of the expenses" }) paid!: number
-  @ApiProperty({ description: "Amount counted into the result (D-211)" }) forecast!: number
+  @ApiProperty({ description: "Amount counted into the result (D-211, D-212)" }) forecast!: number
+  @ApiProperty({ description: "Closed: counts only what was paid; nothing can be changed" })
+  closed!: boolean
+  @ApiProperty({ description: "„Ušetřeno“: how much a closed item came under its plan, else 0" })
+  saved!: number
   @ApiProperty({ type: [ExpenseDto], description: "Oldest day first" }) expenses!: ExpenseDto[]
 }
 
@@ -81,6 +88,8 @@ export class CostCategoryGroupDto {
   @ApiProperty() id!: string
   @ApiProperty({ nullable: true, type: String }) defaultKey!: CostCategoryKey | null
   @ApiProperty({ description: "Default categories follow Accept-Language." }) name!: string
+  @ApiProperty() plan!: number
+  @ApiProperty() paid!: number
   @ApiProperty() forecast!: number
   @ApiProperty({ type: [CostItemDto] }) items!: CostItemDto[]
 }
@@ -107,6 +116,17 @@ export class EventResultDto implements EventResult {
   @ApiProperty() overpayments!: number
 }
 
+export class EstimateDto implements Estimate {
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: "Average price in whole CZK (D-216); null without any term",
+  })
+  averagePrice!: number | null
+  @ApiProperty({ enum: ["PARTICIPATIONS", "TERMS"] }) priceSource!: Estimate["priceSource"]
+  @ApiProperty({ description: "Beds of all terms that are not cancelled" }) capacity!: number
+}
+
 export class CostOverviewResponseDto {
   @ApiProperty() itemCount!: number
   @ApiProperty() hasUnassignedExpenses!: boolean
@@ -123,18 +143,22 @@ export class CostOverviewResponseDto {
 
   @ApiProperty({ type: EventResultDto }) result!: EventResultDto
 
+  @ApiProperty({ type: EstimateDto }) estimate!: EstimateDto
+
   static fromDomain(
-    overview: CostOverview & { result: EventResult },
+    overview: CostOverview & { result: EventResult; estimate: Estimate },
     locale: Locale,
   ): CostOverviewResponseDto {
     return {
       itemCount: overview.itemCount,
       hasUnassignedExpenses: overview.hasUnassignedExpenses,
       participantCount: overview.participantCount,
-      categories: overview.categories.map(({ category, forecast, items }) => ({
+      categories: overview.categories.map(({ category, plan, paid, forecast, items }) => ({
         id: category.id,
         defaultKey: category.defaultKey,
         name: costCategoryName(category, locale),
+        plan,
+        paid,
         forecast,
         items: items.map((item) => ({
           id: item.id,
@@ -147,6 +171,8 @@ export class CostOverviewResponseDto {
           plan: item.plan,
           paid: item.paid,
           forecast: item.forecast,
+          closed: isClosed(item),
+          saved: item.saved,
           expenses: item.expenses.map(ExpenseDto.fromDomain),
         })),
       })),
@@ -162,6 +188,22 @@ export class CostOverviewResponseDto {
       })),
       total: overview.total,
       result: overview.result,
+      estimate: overview.estimate,
     }
   }
+}
+
+/** What the organizer saw in the dialog; the item is deleted only while it still holds (D-285). */
+export class DeleteCostItemQueryDto {
+  @ApiProperty({ example: 3, description: "Number of the item's expenses the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseCount!: number
+
+  @ApiProperty({ example: 90000, description: "Their total in CZK the organizer confirmed" })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expenseTotal!: number
 }

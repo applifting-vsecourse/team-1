@@ -22,7 +22,11 @@ S agentem stačí `/story <číslo issue>` na začátku a `/story <číslo issue
    - PR k ticketu začíná řádkem `Closes #23`, jinak se s ním v GitHubu nepropojí (`Refs` nestačí); víc ticketů = víc řádků,
    - vyplň šablonu PR,
    - issue přesuň na boardu do **Code review**.
-7. **Review** — požádej člena týmu. PR do `main` potřebuje 1 schválení, obejít ho může maintainer nebo admin.
+7. **Review** — vyžádej si review od členů týmu (`gh pr edit <n> --add-reviewer …`). Jestli musíš na schválení čekat, určuje druh změny (Ship / Show / Ask, viz [Pravidla `main`](#pravidla-main)):
+   - **Ask — schválení před mergem povinné:** změna `schema.prisma` nebo migrace, přihlašování a oprávnění (auth), platby a peníze (cena, dluh, přeplatek), CI a GitHub workflow, závislosti. Bez schválení se nemerguje.
+   - **Show — ostatní kód:** po zeleném CI, odpovědích na AI review a testu od testera můžeš mergnout i bez schválení (obejitím pravidla). Žádost o review zůstává a kolega PR projde i po mergi; nálezy řešíš navazujícím PR.
+   - **Ship — jen `docs/` a konfigurace agentů** (`.claude/`, `CLAUDE.md`, `AGENTS.md`): merge po zeleném CI.
+   - **Docs jsou mimo code review:** PR, který mění jen `docs/`, nepotřebuje žádost o review ani AI review (`pr-review.mjs` vrátí `SKIPPED` a o review Codexu nežádá) a review agent na souborech v `docs/` nálezy nehlásí ani v PR s kódem.
 8. **Test** — když je CI zelené, přesuň issue do **In Test**. Tester ([PJjiry](https://github.com/PJjiry)) story otestuje podle akceptačních kritérií ještě před mergem. Když něco nesedí, napíše to do PR a issue vrátí do **In progress**.
 9. **Merge** — až po testu od testera a se zeleným CI, squash. Větev se smaže sama. Propojené issue se zavře a board ho přesune do **In Business Review** (workflow boardu „Item closed“).
 10. **Product manager** ([Aadikk](https://github.com/Aadikk)) ověří story na stagingu a přesune ji do **Done**.
@@ -31,7 +35,7 @@ S agentem stačí `/story <číslo issue>` na začátku a `/story <číslo issue
 
 - [ ] všechna akceptační kritéria splněná, logika má testy, `pnpm check-all` je zelený,
 - [ ] tester ([PJjiry](https://github.com/PJjiry)) story otestoval před mergem,
-- [ ] PR je schválený a mergnutý do `main`,
+- [ ] PR je mergnutý do `main` (u změn typu Ask se schválením člena týmu),
 - [ ] product manager ([Aadikk](https://github.com/Aadikk)) story schválil na stagingu.
 
 ## Hooky a AI review
@@ -94,7 +98,8 @@ Když dojdou limity předplatného, review do dalšího okna neproběhne; `pr-re
 ## Pravidla `main`
 
 - Jen přes PR, CI (`verify` a `e2e`) musí projít, force-push je zakázaný. Platí i pro adminy.
-- 1 povinné schválení, obejít ho může maintainer nebo admin.
+- GitHub vyžaduje 1 schválení a maintainer nebo admin ho může obejít. Všichni členové týmu jsou admini, takže kdy obejít smí, určuje dohoda Ship / Show / Ask v kroku [7. Review](#postup-u-jedné-story), ne GitHub.
+- Větev musí být před mergem aktuální vůči `main` („Require branches to be up to date“): zelené PR pak dokazuje i stav, který na `main` opravdu přistane.
 - Jen squash merge.
 
 ## Příkazy
@@ -113,13 +118,13 @@ pnpm dev:down                       # zastaví databázi
 pnpm format                         # Prettier na celý repozitář
 ```
 
-| Co       | Kde                                                          |
-| -------- | ------------------------------------------------------------ |
-| Frontend | http://localhost:3050                                        |
-| API      | http://localhost:4050/api                                    |
-| Swagger  | http://localhost:4050/api/docs                               |
-| Auth API | http://localhost:4050/api/auth/reference                     |
-| DB       | Postgres na `localhost:5433`, `togena` / `togena` / `togena` |
+| Co       | Kde                                                                       |
+| -------- | ------------------------------------------------------------------------- |
+| Frontend | http://localhost:3050                                                     |
+| API      | http://localhost:4050/api                                                 |
+| Swagger  | http://localhost:4050/api/docs (jen účet admina, `SUPERADMIN_*` v `.env`) |
+| Auth API | http://localhost:4050/api/auth/reference (jen po přihlášení)              |
+| DB       | Postgres na `localhost:5433`, `togena` / `togena` / `togena`              |
 
 ### Účty ze seedu
 

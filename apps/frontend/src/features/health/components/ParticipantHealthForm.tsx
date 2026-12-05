@@ -13,8 +13,10 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
+import { participantKeys } from "@/lib/queryKeys"
 
 import {
+  healthKeys,
   ownHealthQueryOptions,
   requestHealthChange,
   saveHealth,
@@ -97,10 +99,10 @@ function HealthFields({
         await client.invalidateQueries({ queryKey: ownHealthQueryOptions(applicationId).queryKey })
         setIsEditing(false)
       }
-      // The overview of the application shows the health step as done (US-149).
-      void client.invalidateQueries({ queryKey: ["participant", "applications", applicationId] })
+      // The overview of the application shows the health step as done.
+      void client.invalidateQueries({ queryKey: participantKeys.application(applicationId) })
       void client.invalidateQueries({
-        queryKey: ["organizer", "applications", applicationId, "health"],
+        queryKey: healthKeys.organizer(applicationId),
       })
       notify.success(t(isStored ? "requestSent" : "saved"))
       await onClose()
@@ -159,7 +161,7 @@ function HealthFields({
           </Link>
         )}
       </Button>
-      {/* US-150: confirms the step without any restriction; not drawn in Figma. */}
+      {/* Confirms the step without any restriction; not drawn in Figma. */}
       {isStored ? null : (
         <CheckboxRow
           id="health-none"

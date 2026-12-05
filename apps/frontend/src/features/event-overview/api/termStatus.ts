@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { api } from "@/lib/api-client"
 
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { substituteRecordSchema } from "@/features/event-overview/api/substituteRecords"
 
 const statusSchema = z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"])
@@ -40,7 +41,7 @@ const termStatusSchema = z.object({
       changedAt: z.string(),
     }),
   ),
-  /** Confirmations from the waitlist that confirmed or skipped this application (US-105). */
+  /** Confirmations from the waitlist that confirmed or skipped this application. */
   substituteRecords: z.array(substituteRecordSchema),
 })
 export type TermStatusDetail = z.infer<typeof termStatusSchema>
@@ -50,7 +51,7 @@ const path = (applicationId: string) =>
 
 export const termStatusesQueryOptions = (applicationId: string) =>
   queryOptions({
-    queryKey: ["eventOverview", "termStatuses", applicationId],
+    queryKey: overviewKeys.termStatuses(applicationId),
     queryFn: async () => z.array(termStatusSchema).parse(await api.get(path(applicationId)).json()),
   })
 

@@ -19,6 +19,7 @@ import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   confirmSubstitute,
   substitutesQueryOptions,
@@ -35,8 +36,7 @@ type BedKind = "Male" | "Female" | "Shared"
 const bedKind = (list: SubstituteList, gender: Substitute["gender"]): BedKind =>
   list.roomMode === "SHARED" ? "Shared" : gender === "MALE" ? "Male" : "Female"
 
-// Figma (Design system): US-104 Přihlášky · Vhodní náhradníci · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15780-5459 (mobile 15780-5571)
-// Shown above the waitlist of one term when a bed is free, in both evaluation modes (US-31): the
+// Shown above the waitlist of one term when a bed is free, in both evaluation modes: the
 // automatic mode fills the beds an action freed, a bed a bigger capacity made is the organizer's.
 // The list looks like the applications list (table, cards on mobile), without its filters.
 export function SubstitutesPanel({
@@ -189,9 +189,8 @@ export function SubstitutesPanel({
   )
 }
 
-// Figma (Design system): US-31 Ruční režim · navržený náhradník · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=22642-89399 (mobile 22642-89577)
-// A freed bed and the first substitute of its bed group, confirmed in one step (US-31). The
-// list below it stays for confirming someone else (US-104).
+// A freed bed and the first substitute of its bed group, confirmed in one step. The
+// list below it stays for confirming someone else.
 function SubstituteProposal({
   eventId,
   term,
@@ -215,13 +214,13 @@ function SubstituteProposal({
   const confirm = useMutation({
     mutationFn: () => confirmSubstitute(eventId, term.id, substitute.applicationId),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       onConfirmed(substitute.applicationId)
     },
     onError: (error) => {
       // Someone took the bed since the proposal was shown: the proposal is stale.
       if (apiErrorCode(error) === "BED_ALREADY_TAKEN") {
-        void client.invalidateQueries({ queryKey: ["eventOverview"] })
+        void client.invalidateQueries({ queryKey: overviewKeys.all() })
         onTaken({ name, range, beds: t(`substitutes.free${kind}`, { count: 0 }) })
       }
     },
@@ -388,7 +387,6 @@ function TermStatus({ item, range }: { item: Substitute; range: string }) {
   )
 }
 
-// Figma (Design system): US-104 Přihlášky · Dialog: Potvrdit náhradníka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=15780-5656 (mobile 15780-5751)
 function ConfirmSubstituteDialog({
   eventId,
   term,
@@ -415,13 +413,13 @@ function ConfirmSubstituteDialog({
   const confirm = useMutation({
     mutationFn: () => confirmSubstitute(eventId, term.id, substitute.applicationId),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["eventOverview"] })
+      void client.invalidateQueries({ queryKey: overviewKeys.all() })
       onConfirmed(substitute.applicationId)
     },
     onError: (error) => {
       // Someone took the bed since the list was shown: the list is stale, show it as such.
       if (apiErrorCode(error) === "BED_ALREADY_TAKEN") {
-        void client.invalidateQueries({ queryKey: ["eventOverview"] })
+        void client.invalidateQueries({ queryKey: overviewKeys.all() })
         onTaken({ name, range, beds: t(`substitutes.free${kind}`, { count: 0 }) })
       }
     },

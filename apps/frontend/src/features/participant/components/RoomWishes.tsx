@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { notify } from "@/lib/notify"
+import { applicationsKeyOf } from "@/lib/queryKeys"
 import { termLine } from "@/lib/term-label"
 
 import {
@@ -31,7 +32,7 @@ export type WishesTerm = Pick<
 const MAX_WISHES = 3
 const MAX_NAME_LENGTH = 100
 
-/** The roommate wishes of every confirmed term — the only terms the API sends them for (US-146). */
+/** The roommate wishes of every confirmed term — the only terms the API sends them for. */
 export function RoomWishesSection({
   applicationId,
   terms,
@@ -96,7 +97,7 @@ function RoomWishesCard({
   const mutation = useMutation({
     mutationFn: (next: string[]) => saveRoomWishes(applicationId, term.termId, next, false, writer),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: [writer, "applications"] })
+      await client.invalidateQueries({ queryKey: applicationsKeyOf(writer) })
       setIsConfirmingDelete(false)
       onStopEditing()
     },
@@ -253,7 +254,7 @@ function RoomWishesCard({
   )
 }
 
-/** „No wishes“ next to the add button: only before the rooms are published and without names (US-146). */
+/** „No wishes“ next to the add button: only before the rooms are published and without names. */
 function DeclineWishes({
   applicationId,
   termId,
@@ -267,7 +268,7 @@ function DeclineWishes({
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => saveRoomWishes(applicationId, termId, [], true, writer),
-    onSuccess: () => client.invalidateQueries({ queryKey: [writer, "applications"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: applicationsKeyOf(writer) }),
     onError: () => notify.error(t("detail.steps.wishesSaveFailed")),
   })
   return (

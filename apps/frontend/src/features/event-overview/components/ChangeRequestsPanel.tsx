@@ -30,6 +30,7 @@ import {
   type EventChangeRequest,
 } from "@/features/event-overview/api/changeRequests"
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ChangeRequestResult } from "@/features/event-overview/components/ChangeRequestResult"
 
 const termLabels = (request: EventChangeRequest, ids: string[]) =>
@@ -63,8 +64,8 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
     }) => decideChangeRequest(eventId, request.id, decision, reason),
     onError: () => setDeclining(false),
     onSuccess: async (_data, variables) => {
-      await client.invalidateQueries({ queryKey: ["eventOverview"] })
-      await client.invalidateQueries({ queryKey: ["events", eventId, "occupancy"] })
+      await client.invalidateQueries({ queryKey: overviewKeys.all() })
+      await client.invalidateQueries({ queryKey: overviewKeys.occupancy(eventId) })
       setDeclining(false)
       setSelectedId(null)
       setReason("")

@@ -5,11 +5,12 @@ export const ROUTES = {
   home: "/",
 
   catalog: "/catalog",
-  // The permanent page of an event at its public token (US-22); the catalog links to it.
+  // The permanent page of an event at its public token; the catalog links to it.
   event: "/events/$publicToken",
 
-  // Where the verification link of an e-mail change ends (US-125); the backend adds `?error=` when it fails.
+  // Where the verification link of an e-mail change ends; the backend adds `?error=` when it fails.
   emailChange: "/email-change",
+  resetPassword: "/reset-password",
 
   applicationForm: "/apply/$token",
   applicationConfirmation: "/apply/confirmation/$accessToken",
@@ -18,6 +19,7 @@ export const ROUTES = {
     // Redirects to the overview of the last opened event, or to the events list.
     home: "/organizer",
     login: "/organizer/login",
+    forgotPassword: "/organizer/forgot-password",
     register: "/organizer/register",
     verifyEmail: "/organizer/verify-email",
     onboarding: "/organizer/onboarding",
@@ -34,6 +36,7 @@ export const ROUTES = {
     eventPayments: "/organizer/events/$eventId/payments",
     eventEconomics: "/organizer/events/$eventId/economics",
     eventCosts: "/organizer/events/$eventId/economics/costs",
+    eventScenarios: "/organizer/events/$eventId/economics/scenarios",
     eventMeals: "/organizer/events/$eventId/meals",
     eventMealOptions: "/organizer/events/$eventId/meals/options",
     eventOverpayments: "/organizer/events/$eventId/payments/overpayments",

@@ -44,13 +44,9 @@ function useScrolledOut(element: HTMLElement | null): boolean {
 // Who sleeps where in one term: the unassigned participants (confirmed and to evaluate) and the
 // rooms with their people. A participant is dragged onto a room (mouse, or a long press on touch)
 // or assigned through the "Assign" dialog; people in a room open a menu to move or remove them.
-// Figma (Design system): Rozdělení do pokojů · přehled · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23441-97050 (mobile 23445-99644)
-// Figma (Design system): Přetažení · tažení / cíl / upuštění a toast · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23441-97663 · 23441-98374 · 23441-99087 (mobile 23445-99874)
-// Figma (Design system): Přiřazený účastník · nabídka · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-99101 (mobile 23445-100202)
-// Figma (Design system): Termín bez pokojů · bez potvrzených · všichni přiřazení · nerozděluje se · společné pokoje · https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=23444-100486
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-147299 (360 px: 27782-147612)
 // Approved pattern (#728, no frame): paged rooms · https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
-// Approved improvements over the frames (US-35 review): structured summary, separate name and
+// Approved improvements over the frames (review): structured summary, separate name and
 // gender columns, louder count, paged unassigned list, drag on touch, restructured dialog.
 export function RoomAssignmentsCard({
   term,
@@ -66,7 +62,7 @@ export function RoomAssignmentsCard({
   /** Edit / delete / extra-bed actions of one room, owned by the rooms page. */
   roomActions: (roomId: string) => ReactNode
   onAddRoom: () => void
-  /** The page of the rooms (#728). */
+  /** The page of the rooms. */
   paging?: RoomPaging
 }) {
   const { t } = useTranslation("events")
@@ -206,7 +202,7 @@ export function RoomAssignmentsCard({
                     type="search"
                     aria-label={t("roomAssignments.searchLabel")}
                     placeholder={t("roomAssignments.searchPlaceholder")}
-                    className="h-12.5 px-11 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-12.5 px-control [&::-webkit-search-cancel-button]:hidden"
                     value={search}
                     onChange={(event) => changeSearch(event.target.value)}
                   />
@@ -215,7 +211,7 @@ export function RoomAssignmentsCard({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="absolute top-1/2 right-0 size-11 -translate-y-1/2"
+                      className="absolute top-1/2 right-0 size-control -translate-y-1/2"
                       aria-label={t("roomAssignments.clearSearch")}
                       onClick={() => changeSearch("")}
                     >

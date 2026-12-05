@@ -2,7 +2,12 @@
 // accounts, valid 7 days, usable once, never creating an account.
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { magicLinkIdentifier } from "@/shared/auth/magic-link/magic-link.shared"
-import { api, connectTestPrisma, resetAndSeed } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  latestMagicLinkToken,
+  resetAndSeed,
+} from "@/test/integration/test-api"
 
 const frontend = process.env.FRONTEND_URL ?? "http://localhost:3050"
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
@@ -41,13 +46,8 @@ describe("magic link (integration)", () => {
       },
     })
 
-  /** The newest token in the database (stored plain, after a `magic-link:` prefix). */
-  const latestToken = async (): Promise<string> => {
-    const row = await prisma.verification.findFirstOrThrow({
-      orderBy: { createdAt: "desc" },
-    })
-    return row.identifier.replace(magicLinkIdentifier(""), "")
-  }
+  /** The token from the newest link e-mailed to Petra; the database holds only its hash. */
+  const latestToken = (): Promise<string> => latestMagicLinkToken(prisma, "petra@example.com")
 
   beforeAll(async () => {
     prisma = await connectTestPrisma()
@@ -72,6 +72,16 @@ describe("magic link (integration)", () => {
     const lifetime = rows[0].expiresAt.getTime() - Date.now()
     expect(lifetime).toBeGreaterThan(SEVEN_DAYS_MS - 60_000)
     expect(lifetime).toBeLessThanOrEqual(SEVEN_DAYS_MS)
+  })
+
+  it("keeps only a hash of the token, so the table holds no working link", async () => {
+    await requestLink("petra@example.com")
+
+    const token = await latestToken()
+    const [row] = await prisma.verification.findMany()
+    expect(row.identifier).toBe(magicLinkIdentifier(token))
+    expect(row.identifier).not.toContain(token)
+    expect(row.value).not.toContain(token)
   })
 
   it("signs the participant in and leaves them to choose a password", async () => {

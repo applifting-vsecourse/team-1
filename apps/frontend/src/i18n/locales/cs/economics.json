@@ -1,13 +1,27 @@
 {
   "actions": {
+    "close": "Uzavřít položku",
     "collapse": "Sbalit výdaje: {{name}}",
     "delete": "Smazat",
     "edit": "Upravit",
     "expand": "Rozbalit výdaje: {{name}}",
     "menu": "Další akce: {{name}}",
-    "record": "Zapsat výdaj: {{name}}"
+    "record": "Zapsat výdaj: {{name}}",
+    "reopen": "Otevřít položku"
   },
   "add": "Přidat položku",
+  "breakEven": {
+    "basisParticipations": "Odhad z potvrzených účastí a průměrné ceny",
+    "basisParticipationsPrice": "Odhad z potvrzených účastí a průměrné ceny {{price}}",
+    "basisTerms": "Odhad z průměrné ceny termínů",
+    "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
+    "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
+    "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
+    "reserve": "Rezerva: {{total}}",
+    "shortfall": "Chybí: {{total}}",
+    "title": "Bod zvratu",
+    "value": "Bod zvratu: {{total}}"
+  },
   "byCategory": {
     "left": "Plán",
     "paid": "Zaplaceno",
@@ -18,6 +32,19 @@
     "FIXED": "Pevná částka",
     "PER_COUNT": "Cena × počet",
     "PER_PARTICIPANT": "Cena × účastníci"
+  },
+  "categoryFilter": {
+    "clear": "Vymazat filtr",
+    "label": "Kategorie",
+    "total": "Celkem ve výběru"
+  },
+  "closed": {
+    "badge": "Uzavřeno",
+    "closed": "Položka uzavřena · Náklady akce {{change}}",
+    "closedSame": "Položka uzavřena · Náklady akce beze změny",
+    "reopened": "Položka otevřena · Náklady akce {{change}}",
+    "reopenedSame": "Položka otevřena · Náklady akce beze změny",
+    "saved": "Ušetřeno: {{amount}}"
   },
   "columns": {
     "calculation": "Výpočet",
@@ -34,8 +61,10 @@
   "delete": {
     "close": "Zavřít",
     "confirm": "Smazat",
+    "confirmWithExpenses": "Smazat i s výdaji",
     "deleted": "Položka smazána",
     "description": "Položka {{name}} bude trvale smazána.",
+    "descriptionWithExpenses": "Smažou se i její výdaje: {{expenseCount}} (celkem {{total}}). Nejde to vrátit.",
     "title": "Smazat položku?"
   },
   "dialog": {
@@ -102,6 +131,20 @@
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
   "planAndPaid": "Plán: {{plan}} · Zaplaceno: {{paid}}",
+  "receipt": {
+    "camera": "Vyfotit",
+    "choose": "Vybrat soubor",
+    "gallery": "Vybrat z galerie",
+    "hint": "JPG nebo PNG · Maximální velikost: 5 MB",
+    "invalidType": "Vyberte fotku ve formátu JPG nebo PNG.",
+    "label": "Účtenka",
+    "loadFailed": "Účtenku se nepodařilo načíst.",
+    "remove": "Odebrat",
+    "replace": "Nahradit",
+    "retry": "Zkusit znovu",
+    "title": "Účtenka · {{name}}",
+    "tooLarge": "Fotka je příliš velká. Maximální velikost: 5 MB."
+  },
   "result": {
     "collected": "Vybráno",
     "costs": "Náklady akce",
@@ -113,11 +156,30 @@
     "split": "Zaplaceno {{paid}} · plán {{remaining}}",
     "title": "Výsledek akce"
   },
+  "scenarios": {
+    "capacity": "Kapacita: {{total}}",
+    "chart": {
+      "costs": "Náklady",
+      "revenue": "Příjmy",
+      "summary": "Účastníci: {{participants}} · Příjmy: {{revenue}} · Náklady: {{costs}}",
+      "title": "Kdy se akce zaplatí"
+    },
+    "count": "Počet účastníků",
+    "difference": "Rozdíl proti očekávání",
+    "expectation": "Očekávání: {{participants}} × {{price}}",
+    "never": "Nezaplatí se",
+    "neverDetail": "Při žádném počtu",
+    "price": "Cena za účastníka",
+    "reset": "Obnovit očekávání",
+    "result": "Výsledek scénáře",
+    "title": "Vyzkoušejte jiný počet a cenu"
+  },
   "title": "Náklady",
   "total": "Celkem",
   "views": {
     "costs": "Náklady",
     "label": "Pohledy ekonomiky",
-    "result": "Výsledek"
+    "result": "Výsledek",
+    "scenarios": "Co kdyby"
   }
 }

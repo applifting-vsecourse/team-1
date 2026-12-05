@@ -25,11 +25,11 @@ export function CostCategoriesChart({ categories }: { categories: Categories }) 
           className="flex gap-4 text-xs/4.5 font-medium text-muted-foreground"
         >
           <span className="flex items-center gap-2">
-            <span className="size-3 rounded-[3px] bg-primary" />
+            <span className="size-3 rounded-sm bg-primary" />
             {t("byCategory.paid")}
           </span>
           <span className="flex items-center gap-2">
-            <span className="size-3 rounded-[3px] bg-accent" />
+            <span className="size-3 rounded-sm bg-accent" />
             {t("byCategory.left")}
           </span>
         </div>

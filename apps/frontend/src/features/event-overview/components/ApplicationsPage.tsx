@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { BedDouble, FilterX, Plus, Search } from "lucide-react"
+import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -10,7 +10,8 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { PrintChecklist } from "@/components/molecules/PrintChecklist"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import {
   Accordion,
   AccordionContent,
@@ -21,6 +22,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -33,20 +35,21 @@ import {
 } from "@/components/ui/table"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
+import { usePrintChecklist } from "@/hooks/usePrintChecklist"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import {
   applicationsQueryOptions,
   type ListedApplication,
 } from "@/features/event-overview/api/applications"
-import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
+import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
 import { ApplicationViews } from "@/features/event-overview/components/ApplicationViews"
-import { BulkConfirmDialog } from "@/features/event-overview/components/BulkConfirmDialog"
 import { BulkDecisionDialog } from "@/features/event-overview/components/BulkDecisionDialog"
 import { BulkEvaluateDialog } from "@/features/event-overview/components/BulkEvaluateDialog"
 import { BulkSelectionBar } from "@/features/event-overview/components/BulkSelectionBar"
@@ -60,17 +63,27 @@ import { SubstituteTaken } from "@/features/event-overview/components/Substitute
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
+const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
+function subscribeToLayout(onChange: () => void) {
+  const media = mobileLayout()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+const isMobileLayout = () => mobileLayout()?.matches ?? false
+
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
-// Figma (Design system): US-38 badge in the row, empty filter · desktop https://www.figma.com/design/P7CQo6rDSptsyLvCR55b8J/Design-system?node-id=25587-109569 (mobile: 25587-109801); empty 25587-110253 (mobile: 25587-110406)
+// Figma (Design system v2): #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
 export function ApplicationsPage({
   eventId,
+  eventName,
   isAutomatic = false,
   filters: search,
   onFiltersChange,
 }: {
   eventId: string
+  eventName?: string
   isAutomatic?: boolean
   filters: ApplicationsSearch
   /** `isPush`: a new history entry (turning the page); filters replace the current one. */
@@ -79,6 +92,7 @@ export function ApplicationsPage({
   // The page is in the URL (1-based, absent for the first), apart from the filters: changing a
   // filter builds the next search from `filters`, so it drops the page and returns to the first.
   const { page: urlPage, ...filters } = search
+  const isMobile = useSyncExternalStore(subscribeToLayout, isMobileLayout)
   useConnectionFeedback()
   const { t } = useTranslation("eventOverview")
   const searchInput = useRef<HTMLInputElement>(null)
@@ -89,18 +103,47 @@ export function ApplicationsPage({
   const isQueue = filters.status === "TO_EVALUATE"
   const query = useQuery(applicationsQueryOptions(eventId, filters))
   const client = useQueryClient()
+  const { checklist, isPreparing, print } = usePrintChecklist()
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const page = (urlPage ?? 1) - 1
   const setPage = (index: number) =>
     onFiltersChange({ ...filters, page: index > 0 ? index + 1 : undefined }, { isPush: true })
-  // Deciding in bulk (US-107, US-108) works on one term: the free beds belong to a term. With a
+  // Deciding in bulk works on one term: the free beds belong to a term. With a
   // single term there is no choice to make, so the filter "all terms" is that term.
   const terms = occupancy.data?.terms ?? []
-  // US-27 / 19088:23988, 19088:24305, 19088:24704, 19088:25013.
   const automaticTerm =
     isAutomatic && !filters.status && !filters.view
       ? terms.find((term) => term.id === filters.term)
       : undefined
+  const printTerm = filters.term
+    ? terms.find((term) => term.id === filters.term)
+    : terms.length === 1
+      ? terms[0]
+      : undefined
+  const canPrint = !isPreparing && Boolean(printTerm && eventName)
+  const printParticipants = () => {
+    if (!printTerm || !eventName) return
+    void print(async () => {
+      const termId = printTerm.id
+      const title = t("printChecklist.title")
+      const applications = await client.fetchQuery({
+        ...applicationsQueryOptions(eventId, { term: termId, status: "PARTICIPATING" }),
+        staleTime: 0,
+      })
+      return {
+        title,
+        headline: eventName,
+        context: termLine(printTerm),
+        detailHeading: t("printChecklist.birthDate"),
+        footer: `${eventName} · ${title}`,
+        rows: applications.map(({ id, firstName, lastName, birthDate }) => ({
+          id,
+          name: `${firstName} ${lastName}`,
+          detail: formatDate(birthDate),
+        })),
+      }
+    })
+  }
   const bulkTerm = isQueue
     ? filters.term
       ? terms.find((term) => term.id === filters.term)
@@ -109,8 +152,12 @@ export function ApplicationsPage({
         : undefined
     : undefined
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
-  const [dialog, setDialog] = useState<"CONFIRM" | "EVALUATE" | BulkDecision | null>(null)
-  // Filling a freed bed (US-104) works on one term of the waitlist, like deciding in bulk.
+  const [dialog, setDialog] = useState<{
+    action: "EVALUATE" | "REJECT"
+    termId: string
+    applications: ListedApplication[]
+  } | null>(null)
+  // Filling a freed bed works on one term of the waitlist, like deciding in bulk.
   const [taken, setTaken] = useState<SubstituteTakenData | null>(null)
   const pageCount = Math.max(1, Math.ceil((query.data?.length ?? 0) / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
@@ -131,40 +178,57 @@ export function ApplicationsPage({
   // Only what the filter shows counts, so narrowing the filter never decides on a hidden row.
   const selected = bulkTerm ? (query.data ?? []).filter((row) => selectedIds.has(row.id)) : []
   const isAllSelected = (query.data?.length ?? 0) > 0 && selected.length === query.data?.length
+  const selectionBar = bulkTerm && selected.length > 0 && (
+    <BulkSelectionBar
+      count={selected.length}
+      onEvaluate={() =>
+        setDialog({ action: "EVALUATE", termId: bulkTerm.id, applications: selected })
+      }
+      onReject={() => setDialog({ action: "REJECT", termId: bulkTerm.id, applications: selected })}
+    />
+  )
   const leaveBulk = (title: string, description?: string) => {
     setDialog(null)
     setSelectedIds(new Set())
     notify.success(title, description)
-    void client.invalidateQueries({ queryKey: ["eventOverview"] })
+    void client.invalidateQueries({ queryKey: overviewKeys.all() })
     // Back to the list of all applications, where the new statuses show.
     const next = { ...filters }
     delete next.status
     onFiltersChange(next)
   }
-  const finishBulk = (
-    message: "doneConfirmed" | "doneWaitlisted" | "doneRejected",
-    { changed, unchanged }: BulkDone,
-  ) =>
-    leaveBulk(
-      t(`bulk.${message}`, { count: changed }),
-      unchanged > 0 ? t("bulk.doneUnchanged", { count: unchanged }) : undefined,
-    )
-  const finishEvaluation = ({ confirmed, waitlisted, rejected }: BulkEvaluationResult) => {
+  const finishEvaluation = ({
+    confirmed,
+    waitlisted,
+    rejected,
+    unchanged,
+  }: BulkEvaluationResult) => {
     const restCount = waitlisted.length + rejected.length
+    if (confirmed.length + restCount === 0 && unchanged.length > 0) {
+      leaveBulk(t("bulk.doneUnchanged", { count: unchanged.length }))
+      return
+    }
     const confirmedText = t("bulkEvaluation.doneConfirmed", { count: confirmed.length })
     const restText =
       rejected.length > 0
         ? t("bulkEvaluation.doneRejected", { count: rejected.length })
         : t("bulkEvaluation.doneSubstitutes", { count: waitlisted.length })
-    leaveBulk(
-      t("bulkEvaluation.doneTitle", { count: confirmed.length + restCount }),
+    const summary =
       restCount > 0
         ? t("bulkEvaluation.doneSplit", { confirmed: confirmedText, rest: restText })
-        : confirmedText,
+        : confirmedText
+    leaveBulk(
+      t("bulkEvaluation.doneTitle", { count: confirmed.length + restCount }),
+      unchanged.length > 0
+        ? t("bulkEvaluation.doneSplit", {
+            confirmed: summary,
+            rest: t("bulk.doneUnchanged", { count: unchanged.length }),
+          })
+        : summary,
     )
   }
   const hasFilters = Object.values(filters).some(Boolean)
-  // Only the filter of individual accommodation is set: nobody has asked for it (US-38).
+  // Only the filter of individual accommodation is set: nobody has asked for it.
   const isOnlyIndividual =
     filters.accommodation === "INDIVIDUAL" &&
     Object.entries(filters).every(([key, value]) => !value || key === "accommodation")
@@ -207,7 +271,7 @@ export function ApplicationsPage({
   }
   // The selected tab names the section, so its `h2` is only for screen readers (DESIGN.md, event
   // header); the section's one primary action ends the segment row.
-  const views = (action?: ReactNode) => (
+  const views = (action?: ReactNode, hasPrintAction = false) => (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <h2 className="sr-only">
         {t(
@@ -227,7 +291,35 @@ export function ApplicationsPage({
           onFiltersChange(next)
         }}
       />
-      {action ? <SectionActions primary={action} /> : null}
+      {action ? (
+        <SectionActions
+          primary={action}
+          secondary={
+            hasPrintAction ? (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={!canPrint}
+                onClick={printParticipants}
+              >
+                <Printer aria-hidden />
+                {t("printChecklist.action")}
+              </Button>
+            ) : undefined
+          }
+          menu={
+            hasPrintAction ? (
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                disabled={!canPrint}
+                onSelect={printParticipants}
+              >
+                {t("printChecklist.action")}
+              </DropdownMenuItem>
+            ) : undefined
+          }
+        />
+      ) : null}
     </div>
   )
   if (filters.view === "CHANGE_REQUESTS") {
@@ -270,7 +362,9 @@ export function ApplicationsPage({
             {t("manual.add")}
           </Link>
         </Button>,
+        !isQueue && !isWaitlist,
       )}
+      {!isQueue && !isWaitlist ? <PrintChecklist checklist={checklist} /> : null}
       {automaticTerm ? <AutomaticCapacity term={automaticTerm} /> : null}
       {substituteTerm && (
         <SubstitutesPanel
@@ -309,7 +403,7 @@ export function ApplicationsPage({
             </Label>
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-[17px] size-5 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               ref={searchInput}
@@ -319,7 +413,7 @@ export function ApplicationsPage({
               maxLength={100}
               defaultValue={filters.q ?? ""}
               placeholder={t("applications.searchPlaceholder")}
-              className="h-11 w-full py-0 pl-11 lg:w-56"
+              className="h-control w-full py-0 pl-control lg:w-56"
               onChange={(event) => {
                 const q = event.target.value.trim()
                 onFiltersChange({ ...filters, q: q === "" ? undefined : q })
@@ -391,8 +485,9 @@ export function ApplicationsPage({
                 </Label>
               </div>
             )}
+            {!isMobile && selectionBar}
             {query.data.length === 0 && isOnlyIndividual && !isQueue ? (
-              // US-38: nobody asked for individual accommodation yet.
+              // Nobody asked for individual accommodation yet.
               <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center">
                 <span className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
                   <BedDouble
@@ -431,7 +526,7 @@ export function ApplicationsPage({
                   <Button
                     variant="secondary"
                     size="lg"
-                    className="h-auto min-h-11 cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
+                    className="h-auto min-h-control cursor-pointer border border-border whitespace-normal transition-colors hover:border-input hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent active:border-primary active:bg-accent/80"
                     onClick={clearEmptySearch}
                   >
                     <FilterX
@@ -551,7 +646,7 @@ export function ApplicationsPage({
                     >
                       <div className="flex items-start gap-3">
                         {bulkTerm && (
-                          <div className="flex min-h-11 items-center">
+                          <div className="flex min-h-control items-center">
                             <SelectRow
                               row={row}
                               selectedIds={selectedIds}
@@ -574,7 +669,7 @@ export function ApplicationsPage({
                           asChild
                           variant="outline"
                           size="sm"
-                          className="ms-auto h-auto min-h-11 max-w-full whitespace-normal"
+                          className="ms-auto h-auto min-h-control max-w-full whitespace-normal"
                         >
                           <Link
                             to={ROUTES.organizer.application}
@@ -603,14 +698,7 @@ export function ApplicationsPage({
                   total={query.data.length}
                   onPageChange={setPage}
                 />
-                {bulkTerm && selected.length > 0 && (
-                  <BulkSelectionBar
-                    count={selected.length}
-                    onEvaluate={() => setDialog("EVALUATE")}
-                    onConfirm={() => setDialog("CONFIRM")}
-                    onDecide={setDialog}
-                  />
-                )}
+                {isMobile && selectionBar}
               </>
             )}
           </section>
@@ -625,42 +713,32 @@ export function ApplicationsPage({
         )}
         <p className="text-sm text-muted-foreground">{t("applications.hint")}</p>
       </>
-      {bulkTerm && dialog === "EVALUATE" && (
+      {dialog?.termId === bulkTerm?.id && dialog?.action === "EVALUATE" && (
         <BulkEvaluateDialog
           eventId={eventId}
-          termId={bulkTerm.id}
-          applications={selected}
+          termId={dialog.termId}
+          applications={dialog.applications}
           onClose={() => setDialog(null)}
           onDone={finishEvaluation}
         />
       )}
-      {bulkTerm && dialog === "CONFIRM" && (
-        <BulkConfirmDialog
-          currentPageIds={new Set(visibleRows.map((row) => row.id))}
-          eventId={eventId}
-          termId={bulkTerm.id}
-          applications={selected}
-          onClose={() => setDialog(null)}
-          onDone={(result) => finishBulk("doneConfirmed", result)}
-        />
-      )}
-      {bulkTerm && (dialog === "WAITLIST" || dialog === "REJECT") && (
+      {dialog?.termId === bulkTerm?.id && dialog?.action === "REJECT" && (
         <BulkDecisionDialog
           eventId={eventId}
-          termId={bulkTerm.id}
-          decision={dialog}
-          applications={selected}
+          termId={dialog.termId}
+          applications={dialog.applications}
           onClose={() => setDialog(null)}
-          onDone={(result) =>
-            finishBulk(dialog === "REJECT" ? "doneRejected" : "doneWaitlisted", result)
+          onDone={({ changed, unchanged }) =>
+            leaveBulk(
+              t("bulk.doneRejected", { count: changed }),
+              unchanged > 0 ? t("bulk.doneUnchanged", { count: unchanged }) : undefined,
+            )
           }
         />
       )}
     </div>
   )
 }
-
-type BulkDone = { changed: number; unchanged: number }
 
 function ApplicationIdentity({ application }: { application: ListedApplication }) {
   const { t } = useTranslation("eventOverview")
@@ -671,13 +749,18 @@ function ApplicationIdentity({ application }: { application: ListedApplication }
       className="min-w-0 flex-1"
     >
       <AccordionItem value={application.id}>
-        <AccordionTrigger className="min-h-11 items-center gap-2 py-2 text-base font-semibold">
+        <AccordionTrigger className="min-h-control items-center gap-2 py-2 text-base font-semibold">
           <span className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
             <span>
               {application.firstName} {application.lastName}
             </span>
             {application.individualAccommodation && (
-              <Badge variant="secondary">{t("applications.individualAccommodation")}</Badge>
+              <Badge
+                variant="secondary"
+                className="print:hidden"
+              >
+                {t("applications.individualAccommodation")}
+              </Badge>
             )}
           </span>
         </AccordionTrigger>
@@ -738,7 +821,7 @@ const STATUS_LABEL = {
   ARCHIVED: "archived",
 } as const
 
-/** More terms than this collapse to a summary, so a row does not grow with the number of terms (#727). */
+/** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
 const VISIBLE_TERMS = 3
 
 function Terms({
@@ -800,7 +883,7 @@ function Terms({
           <Button
             type="button"
             variant="link"
-            className="h-auto min-h-11 p-0 whitespace-normal"
+            className="h-auto min-h-control p-0 whitespace-normal"
             aria-expanded={isExpanded}
             aria-controls={listId}
             onClick={() => setIsExpanded(!isExpanded)}

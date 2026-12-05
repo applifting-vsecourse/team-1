@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { notify } from "@/lib/notify"
+import { eventKeys } from "@/lib/queryKeys"
 
 import {
   proposeRooms,
@@ -27,7 +28,7 @@ import { RoomProposalDraftView } from "@/features/events/components/RoomProposal
 
 type Term = { eventId: string; termId: string }
 
-// Automatic proposal of rooms (US-147): the button asks the API for a proposal, which is kept as
+// Automatic proposal of rooms: the button asks the API for a proposal, which is kept as
 // an unsaved draft in the browser, can be edited and discarded, and is saved in one request only
 // after the organizer confirms it. While a draft exists it takes the place of the room assignment.
 // Figma (Design system v2): Organizátor · US-147 · Automatický návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-6397
@@ -64,7 +65,7 @@ export function RoomProposal({
   if (!data) return <>{children({ action: null, notices: null, draftView: null })}</>
 
   const confirmedWaiting = data.unassigned.filter((person) => person.status === "CONFIRMED")
-  // The proposal never fills an individual room (US-145), so only the other rooms count.
+  // The proposal never fills an individual room, so only the other rooms count.
   const hasProposableRooms = data.rooms.some((room) => !room.individual)
   const canPropose =
     hasProposableRooms && confirmedWaiting.some((person) => !person.individualAccommodation)
@@ -83,7 +84,7 @@ export function RoomProposal({
       } catch {
         return
       }
-      await client.invalidateQueries({ queryKey: ["events", term.eventId] })
+      await client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
       notify.success(
         t("roomProposal.savedTitle"),
         [
