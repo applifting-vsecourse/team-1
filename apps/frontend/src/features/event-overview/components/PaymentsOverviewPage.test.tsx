@@ -6,12 +6,19 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { SheetData } from "write-excel-file/browser"
 
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
+
+const { writeXlsxFile } = vi.hoisted(() => ({
+  writeXlsxFile:
+    vi.fn<(sheets: { data: SheetData }[]) => { toFile: (name: string) => Promise<void> }>(),
+}))
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 
 const entries: PaymentOverviewEntry[] = [
   {
@@ -22,6 +29,8 @@ const entries: PaymentOverviewEntry[] = [
     payableCzk: 2900,
     firstName: "Adam",
     lastName: "Dvořák",
+    email: "participant@example.com",
+    phone: null,
     termId: "t1",
     termName: "Summer week",
     startsOn: "2027-07-01",
@@ -42,6 +51,8 @@ const entries: PaymentOverviewEntry[] = [
     payableCzk: 4900,
     firstName: "Jana",
     lastName: "Nováková",
+    email: "participant@example.com",
+    phone: null,
     termId: "t1",
     termName: "Summer week",
     startsOn: "2027-07-01",
@@ -62,6 +73,8 @@ const entries: PaymentOverviewEntry[] = [
     payableCzk: 0,
     firstName: "Petr",
     lastName: "Černý",
+    email: "participant@example.com",
+    phone: null,
     termId: "t1",
     termName: "Summer week",
     startsOn: "2027-07-01",
@@ -135,6 +148,32 @@ function renderPage(visibleEntries = entries) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("PaymentsOverviewPage", () => {
+  it("exports zero debt for an overpayment without reducing other debts", async () => {
+    const saveFile = vi.fn<(name: string) => Promise<void>>().mockResolvedValue(undefined)
+    writeXlsxFile.mockReturnValue({ toFile: saveFile })
+    renderPage([
+      entries[0]!,
+      {
+        ...entries[2]!,
+        paymentStatus: "OVERPAID",
+        amountPaidCzk: 5400,
+        amountOwedCzk: -500,
+      },
+    ])
+    await userEvent.click(await screen.findByRole("button", { name: "Export" }))
+
+    await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
+    const [header, ...rows] = writeXlsxFile.mock.calls[0]![0][0]!.data
+    expect(header?.[5]).toMatchObject({ value: "Debt" })
+    const exportedDebts = rows.map((row) => [row[0], row[5]])
+    expect(exportedDebts).toEqual(
+      expect.arrayContaining([
+        ["Adam Dvořák", 2900],
+        ["Petr Černý", 0],
+      ]),
+    )
+  })
+
   it("shows the unfiltered debt total and opens the existing payment history", async () => {
     renderPage()
     expect((await screen.findByText("Debt across the event")).parentElement).toHaveTextContent(

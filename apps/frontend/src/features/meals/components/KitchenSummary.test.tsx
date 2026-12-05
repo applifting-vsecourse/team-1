@@ -9,9 +9,19 @@ import {
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { SheetData } from "write-excel-file/browser"
 
 import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
+
+const { writeXlsxFile, toFile } = vi.hoisted(() => {
+  const toFile = vi.fn().mockResolvedValue(undefined)
+  const writeXlsxFile = vi
+    .fn<(sheets: { sheet: string; data: SheetData }[]) => { toFile: typeof toFile }>()
+    .mockReturnValue({ toFile })
+  return { writeXlsxFile, toFile }
+})
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 
 const terms: KitchenTerm[] = [
   {
@@ -51,14 +61,30 @@ const terms: KitchenTerm[] = [
       { id: "gf", name: "Gluten-free", count: 2 },
     ],
     allergies: [
-      { applicationId: "a1", firstName: "Adam", lastName: "Dvořák", allergies: "Peanuts" },
-      { applicationId: "a2", firstName: "Jana", lastName: "Nováková", allergies: "Milk protein" },
+      {
+        applicationId: "a1",
+        firstName: "Adam",
+        lastName: "Dvořák",
+        email: "test@example.com",
+        phone: null,
+        allergies: "Peanuts",
+      },
+      {
+        applicationId: "a2",
+        firstName: "Jana",
+        lastName: "Nováková",
+        email: "test@example.com",
+        phone: null,
+        allergies: "Milk protein",
+      },
     ],
     specialRequests: [
       {
         applicationId: "a1",
         firstName: "Adam",
         lastName: "Dvořák",
+        email: "test@example.com",
+        phone: null,
         specialRequest: "Early dinner",
       },
     ],
@@ -67,6 +93,8 @@ const terms: KitchenTerm[] = [
         applicationId: "a1",
         firstName: "Adam",
         lastName: "Dvořák",
+        email: "test@example.com",
+        phone: null,
         lateArrival: "2027-07-13T10:30",
         earlyDeparture: "2027-07-18T16:00",
       },
@@ -74,6 +102,8 @@ const terms: KitchenTerm[] = [
         applicationId: "a3",
         firstName: "Petr",
         lastName: "Svoboda",
+        email: "test@example.com",
+        phone: null,
         lateArrival: null,
         earlyDeparture: "2027-07-17T15:00",
       },
@@ -333,6 +363,105 @@ describe("KitchenSummary", () => {
     expect(within(notes).getAllByRole("row")).toHaveLength(3)
   })
 
+  it("exports daily totals, combinations and notes with the participant count for the term", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole("button", { name: "Export" }))
+    await waitFor(() => expect(toFile).toHaveBeenCalledWith("Kitchen summary.xlsx"))
+    const [daily, notes, summary] = writeXlsxFile.mock.calls[0]![0]
+    const term = "12–19 Jul 2027 · Summer week"
+    expect(writeXlsxFile.mock.calls[0]![0].map((sheet) => sheet.sheet)).toEqual([
+      "Meal counts by day",
+      "Participant notes",
+      "Term",
+    ])
+    expect(daily?.data).toEqual([
+      ["Day", "Combination", "Breakfast", "Lunch", "Dinner"].map((value) => ({
+        value,
+        fontWeight: "bold",
+      })),
+      ["12 Jul 2027", "Daily total", 0, 9, 9],
+      ["12 Jul 2027", "Regular", 0, 5, 5],
+      ["12 Jul 2027", "Vegetarian", 0, 3, 3],
+      ["12 Jul 2027", "Vegetarian + gluten-free", 0, 1, 1],
+      ["13 Jul 2027", "Daily total", 9, 10, 10],
+      ["13 Jul 2027", "Regular", 6, 6, 6],
+      ["13 Jul 2027", "Vegetarian", 3, 3, 3],
+      ["13 Jul 2027", "Gluten-free", 0, 1, 1],
+    ])
+    expect(notes?.data).toContainEqual([
+      term,
+      "Adam Dvořák",
+      "Peanuts",
+      "Early dinner",
+      expect.stringContaining("10:30"),
+      expect.stringContaining("16:00"),
+      "test@example.com",
+      null,
+    ])
+    expect(notes?.data).toContainEqual([
+      term,
+      "Petr Svoboda",
+      undefined,
+      undefined,
+      null,
+      expect.stringContaining("15:00"),
+      "test@example.com",
+      null,
+    ])
+    expect(summary?.data).toEqual([
+      ["Term", "Participant count"].map((value) => ({ value, fontWeight: "bold" })),
+      [term, 10],
+    ])
+  })
+
+  it("exports the selected term's scheduled meals in column order", async () => {
+    const user = userEvent.setup()
+    const customTerm: KitchenTerm = {
+      ...terms[1]!,
+      total: 3,
+      meals: [
+        { id: "snack", name: "Morning snack", time: "10:00" },
+        { id: "lunch", name: "Late lunch", time: "14:00" },
+        { id: "supper", name: "Supper", time: "19:00" },
+        { id: "night-snack", name: "Night snack", time: "21:00" },
+      ],
+      dailyMeals: [
+        {
+          date: "2027-08-02",
+          counts: { "night-snack": 0, supper: 3, lunch: 2, snack: 1 },
+          combinations: [
+            {
+              optionIds: ["veg"],
+              counts: { lunch: 2, snack: 0, "night-snack": 0, supper: 2 },
+            },
+            {
+              optionIds: ["gf"],
+              counts: { snack: 1, supper: 1, "night-snack": 0, lunch: 0 },
+            },
+          ],
+        },
+      ],
+    }
+    writeXlsxFile.mockClear()
+    renderPage([terms[0]!, customTerm])
+
+    await user.click(await screen.findByRole("combobox", { name: "Term" }))
+    await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
+    await user.click(screen.getByRole("button", { name: "Export" }))
+
+    await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+    const [daily] = writeXlsxFile.mock.calls[0]![0]
+    expect(daily?.data).toEqual([
+      ["Day", "Combination", "Morning snack", "Late lunch", "Supper", "Night snack"].map(
+        (value) => ({ value, fontWeight: "bold" }),
+      ),
+      ["2 Aug 2027", "Daily total", 1, 2, 3, 0],
+      ["2 Aug 2027", "Vegetarian", 0, 2, 2, 0],
+      ["2 Aug 2027", "Gluten-free", 1, 0, 1, 0],
+    ])
+  })
+
   it("switches the term", async () => {
     const user = userEvent.setup()
     renderPage()
@@ -436,7 +565,14 @@ describe("KitchenSummary", () => {
       {
         ...terms[0]!,
         allergies: [
-          { applicationId: "a1", firstName: "Adam", lastName: "Dvořák", allergies: note },
+          {
+            applicationId: "a1",
+            firstName: "Adam",
+            lastName: "Dvořák",
+            email: "test@example.com",
+            phone: null,
+            allergies: note,
+          },
         ],
       },
     ]

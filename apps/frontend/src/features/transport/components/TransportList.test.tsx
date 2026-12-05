@@ -76,14 +76,14 @@ const ownParticipants = {
   ],
 }
 
-function renderList() {
+function renderList(data = listing) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
     if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
     if (url.endsWith("/t1/participants?forPrint=true")) {
       return Promise.resolve(Response.json(busParticipants))
     }
-    return Promise.resolve(Response.json(listing))
+    return Promise.resolve(Response.json(data))
   })
   const root = createRootRoute()
   const page = createRoute({
@@ -118,6 +118,13 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("keeps export available alongside the empty term's add action", async () => {
+    renderList({ ...listing, terms: listing.terms.map((term) => ({ ...term, transports: [] })) })
+
+    expect(await screen.findByRole("button", { name: "Export" })).toBeEnabled()
+    expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
   })
 
   it("opens the preview and allows keyboard access to the applications and full list", async () => {

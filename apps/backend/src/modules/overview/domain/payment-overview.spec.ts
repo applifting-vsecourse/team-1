@@ -7,6 +7,8 @@ const term: PaymentOverviewTerm = {
   termNumber: 3,
   firstName: "Adam",
   lastName: "Dvořák",
+  email: "test@example.com",
+  phone: null,
   termId: "t1",
   termName: "Letní týden",
   startsOn: new Date("2027-07-01T00:00:00Z"),
