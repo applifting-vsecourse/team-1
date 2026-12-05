@@ -25,12 +25,15 @@ export const sectionMenuItemClassName = "min-h-control px-3 text-base"
 export function SectionActions({
   primary,
   secondary,
+  pinnedSecondary,
   menu,
   hasDesktopMenu = false,
   className,
 }: {
   primary?: ReactNode
   secondary?: ReactNode
+  /** Secondary action shown next to the primary even below lg. */
+  pinnedSecondary?: ReactNode
   menu?: ReactNode
   hasDesktopMenu?: boolean
   className?: string
@@ -44,6 +47,9 @@ export function SectionActions({
         className,
       )}
     >
+      {pinnedSecondary ? (
+        <div className="flex min-w-0 max-lg:flex-1 max-lg:*:w-full">{pinnedSecondary}</div>
+      ) : null}
       {secondary ? (
         <div
           className={cn(
@@ -54,7 +60,11 @@ export function SectionActions({
           {secondary}
         </div>
       ) : null}
-      {primary ? <div className="flex max-lg:flex-1 max-lg:*:w-full">{primary}</div> : null}
+      {primary ? (
+        <div className={cn("flex max-lg:flex-1 max-lg:*:w-full", pinnedSecondary && "min-w-0")}>
+          {primary}
+        </div>
+      ) : null}
       {hasMenu ? (
         // Not modal: an item may open a dialog, which a modal menu would leave without pointer events.
         <DropdownMenu modal={false}>

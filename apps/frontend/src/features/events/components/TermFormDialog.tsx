@@ -75,7 +75,6 @@ type FormValues = z.infer<ReturnType<typeof createSchema>>
 
 type TermFormDialogProps = {
   eventId: string
-  eventName: string
   /** The term being edited; without it the dialog adds a new one. */
   term: EventTerm | null
   onClose: () => void
@@ -90,7 +89,6 @@ type TermFormDialogProps = {
  */
 export function TermFormDialog({
   eventId,
-  eventName,
   term,
   onClose,
   onSaved,
@@ -108,6 +106,12 @@ export function TermFormDialog({
     },
   })
   const [startsOn, endsOn] = useWatch({ control: form.control, name: ["startsOn", "endsOn"] })
+  const hasChangedDates =
+    term &&
+    isIsoDate(startsOn) &&
+    isIsoDate(endsOn) &&
+    startsOn <= endsOn &&
+    (startsOn !== term.startsOn || endsOn !== term.endsOn)
   const create = useCreateTerm(eventId)
   const update = useUpdateTerm(eventId, term?.id ?? "")
   const mutation = term ? update : create
@@ -139,7 +143,6 @@ export function TermFormDialog({
         }}
       >
         <DialogHeader>
-          <p className="text-xs font-medium text-muted-foreground uppercase">{eventName}</p>
           <DialogTitle className="text-lg tracking-tight">
             {term ? t("terms.form.editTitle") : t("terms.form.addTitle")}
           </DialogTitle>
@@ -249,6 +252,12 @@ export function TermFormDialog({
                 }}
               />
             </div>
+            {hasChangedDates ? (
+              <Alert variant="warning">
+                <CircleAlert />
+                <AlertDescription>{t("terms.form.clearStayWarning")}</AlertDescription>
+              </Alert>
+            ) : null}
             {mutation.isError ? (
               <Alert variant="destructive">
                 <CircleAlert />

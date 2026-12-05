@@ -12,7 +12,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -62,13 +61,15 @@ export function DeleteEventDialog({
         if (!isOpen && !mutation.isPending) onClose()
       }}
     >
-      <DialogContent className="gap-3 rounded-md p-4 sm:max-w-160 sm:p-6">
+      <DialogContent
+        className="gap-3 rounded-md p-4 sm:max-w-160 sm:p-6"
+        aria-describedby="delete-event-description"
+      >
         <DialogHeader className="text-left">
           <DialogTitle className="pr-8 text-2xl leading-8 tracking-tight">
             {isBlocked ? t("delete.blockedTitle") : t("delete.title")}
           </DialogTitle>
         </DialogHeader>
-        <DialogDescription className="text-base text-foreground">{event.name}</DialogDescription>
         {isBlocked ? (
           <Alert
             variant="destructive"
@@ -76,7 +77,9 @@ export function DeleteEventDialog({
           >
             <CircleAlert />
             <AlertTitle className="line-clamp-none">{t("delete.blockedAlertTitle")}</AlertTitle>
-            <AlertDescription>{t("delete.blockedAlertDescription")}</AlertDescription>
+            <AlertDescription id="delete-event-description">
+              {t("delete.blockedAlertDescription")}
+            </AlertDescription>
           </Alert>
         ) : (
           <>
@@ -86,7 +89,9 @@ export function DeleteEventDialog({
             >
               <CircleAlert />
               <AlertTitle className="line-clamp-none">{t("delete.alertTitle")}</AlertTitle>
-              <AlertDescription>{t("delete.alertDescription")}</AlertDescription>
+              <AlertDescription id="delete-event-description">
+                {t("delete.alertDescription")}
+              </AlertDescription>
             </Alert>
             {mutation.isError ? (
               <ErrorState

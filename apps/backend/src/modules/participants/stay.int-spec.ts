@@ -17,7 +17,7 @@ describe("later arrival and earlier departure (integration)", () => {
   const makeApplication = async (
     status: "CONFIRMED" | "WAITLISTED" | "TO_EVALUATE" | "CANCELLED" | "ARCHIVED",
     names = { firstName: "Test", lastName: "Příjezd" },
-  ): Promise<{ applicationId: string; applicationTermId: string }> => {
+  ): Promise<{ applicationId: string; applicationTermId: string; email: string }> => {
     counter += 1
     const user = await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
     const application = await prisma.application.create({
@@ -35,7 +35,11 @@ describe("later arrival and earlier departure (integration)", () => {
       },
       include: { terms: true },
     })
-    return { applicationId: application.id, applicationTermId: application.terms[0].id }
+    return {
+      applicationId: application.id,
+      applicationTermId: application.terms[0].id,
+      email: application.email,
+    }
   }
   const save = (applicationId: string, body: unknown, cookie = participantCookie) =>
     fetch(api(`/participant/applications/${applicationId}/terms/${termId}/stay`), {
@@ -232,6 +236,8 @@ describe("later arrival and earlier departure (integration)", () => {
     const stays = await kitchenStays()
     expect(stays).toContainEqual({
       applicationId: confirmed.applicationId,
+      email: confirmed.email,
+      phone: null,
       firstName: "Adam",
       lastName: "Dvořák",
       lateArrival: "2027-07-13T10:30",
@@ -243,5 +249,70 @@ describe("later arrival and earlier departure (integration)", () => {
       headers: { Cookie: organizerCookie },
     })
     expect(((await after.json()) as { total: number }[])[0].total).toBe(totalBefore)
+  })
+  it("clears only stay values outside the changed Prague dates and records each affected application", async () => {
+    const changed = await makeApplication("CONFIRMED")
+    const cleared = await makeApplication("WAITLISTED")
+    const retained = await makeApplication("CONFIRMED")
+    const arrivalOutside = "2027-07-13T23:59"
+    const arrivalOnStart = "2027-07-14T00:00"
+    const departureOnEnd = "2027-07-17T23:59"
+    const departureOutside = "2027-07-18T00:00"
+    for (const [applicationId, lateArrival, earlyDeparture] of [
+      [changed.applicationId, arrivalOutside, departureOnEnd],
+      [cleared.applicationId, arrivalOutside, departureOutside],
+      [retained.applicationId, arrivalOnStart, departureOnEnd],
+    ]) {
+      expect((await save(applicationId, { lateArrival, earlyDeparture })).status).toBe(204)
+    }
+
+    const historyOf = async (applicationId: string) => {
+      const response = await fetch(api(`/organizer/applications/${applicationId}/history`), {
+        headers: { Cookie: organizerCookie },
+      })
+      expect(response.status).toBe(200)
+      return ((await response.json()) as { kind: string; field?: string }[]).filter(
+        ({ kind, field }) => kind === "LOGISTICS" && field === "stay",
+      )
+    }
+    const patch = () =>
+      fetch(api(`/organizer/events/${eventId}/terms/${termId}`), {
+        method: "PATCH",
+        headers: { Cookie: organizerCookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ startsOn: "2027-07-14", endsOn: "2027-07-17", priceCzk: 1000 }),
+      })
+    expect((await patch()).status).toBe(200)
+
+    expect(await stayOf(changed.applicationId)).toEqual({
+      lateArrival: null,
+      earlyDeparture: departureOnEnd,
+    })
+    expect(await stayOf(cleared.applicationId)).toEqual({ lateArrival: null, earlyDeparture: null })
+    expect(await stayOf(retained.applicationId)).toEqual({
+      lateArrival: arrivalOnStart,
+      earlyDeparture: departureOnEnd,
+    })
+
+    const organizer = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+      select: { name: true },
+    })
+    expect(await historyOf(changed.applicationId)).toEqual([
+      expect.objectContaining({
+        author: organizer.name,
+        startsOn: "2027-07-14",
+        endsOn: "2027-07-17",
+        from: `${arrivalOutside}|${departureOnEnd}`,
+        to: `|${departureOnEnd}`,
+      }),
+    ])
+    expect(await historyOf(cleared.applicationId)).toEqual([
+      expect.objectContaining({ from: `${arrivalOutside}|${departureOutside}`, to: null }),
+    ])
+    expect(await historyOf(retained.applicationId)).toEqual([])
+
+    expect((await patch()).status).toBe(200)
+    expect(await historyOf(changed.applicationId)).toHaveLength(1)
+    expect(await historyOf(cleared.applicationId)).toHaveLength(1)
   })
 })

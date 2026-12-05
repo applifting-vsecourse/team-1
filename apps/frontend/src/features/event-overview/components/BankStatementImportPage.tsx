@@ -37,13 +37,7 @@ import { downloadCsv, resultFileName } from "@/features/event-overview/lib/downl
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024
 
 // Design proposal, no Figma frame exists yet; the structure and copy still need the designer's review.
-export function BankStatementImportPage({
-  eventId,
-  eventName,
-}: {
-  eventId: string
-  eventName?: string
-}) {
+export function BankStatementImportPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("eventOverview")
   const queryClient = useQueryClient()
   const [result, setResult] = useState<{
@@ -76,7 +70,6 @@ export function BankStatementImportPage({
         </BackLink>
         <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
           <h2 className="text-2xl font-bold tracking-tight">{t("bankStatement.title")}</h2>
-          {eventName ? <p>{eventName}</p> : null}
           <p className="text-muted-foreground">{t("bankStatement.description")}</p>
         </div>
       </div>
@@ -226,21 +219,40 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
                           : "max-md:flex max-md:flex-col"
                       }
                     >
-                      <TableCell className="px-4 py-4">{formatDate(row.bookedOn)}</TableCell>
-                      <TableCell className="px-4 py-4">{row.variableSymbol ?? "–"}</TableCell>
                       <TableCell className="px-4 py-4">
+                        <MobileTransactionLabel>
+                          {t("bankStatement.unmatchedList.date")}
+                        </MobileTransactionLabel>
+                        {formatDate(row.bookedOn)}
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        <MobileTransactionLabel>
+                          {t("bankStatement.unmatchedList.variableSymbol")}
+                        </MobileTransactionLabel>
+                        {row.variableSymbol ?? "–"}
+                      </TableCell>
+                      <TableCell className="px-4 py-4">
+                        <MobileTransactionLabel>
+                          {t("bankStatement.unmatchedList.amount")}
+                        </MobileTransactionLabel>
                         {/* Cents stay visible: a statement amount is not rounded to whole crowns. */}
                         <span className="whitespace-nowrap tabular-nums">
                           {formatCurrencyAmount(row.amountCents / 100, row.currency)}
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-4 whitespace-normal">
+                        <MobileTransactionLabel>
+                          {t("bankStatement.unmatchedList.payer")}
+                        </MobileTransactionLabel>
                         {row.counterpartyName}
                         {row.message ? (
                           <span className="block text-muted-foreground">{row.message}</span>
                         ) : null}
                       </TableCell>
                       <TableCell className="px-4 py-4 whitespace-normal">
+                        <MobileTransactionLabel>
+                          {t("bankStatement.unmatchedList.reason")}
+                        </MobileTransactionLabel>
                         {t(`bankStatement.unmatchedList.reasons.${row.reason}`)}
                       </TableCell>
                       <TableCell className="px-4 py-4">
@@ -280,5 +292,16 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
         </div>
       )}
     </div>
+  )
+}
+
+function MobileTransactionLabel({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="block text-muted-foreground md:hidden"
+    >
+      {children}
+    </span>
   )
 }

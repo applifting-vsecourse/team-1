@@ -19,6 +19,7 @@ import { termDates } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { KitchenTerm } from "@/features/meals/api/meals"
+import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
 import { useMealLabel } from "@/features/meals/lib/meal-label"
 
 // Figma (Design system v2): #630 Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-247641 (mobile 27789-247829, print 27789-249044).
@@ -35,7 +36,7 @@ export function KitchenDailyMeals({
   const { t } = useTranslation("meals")
   const mealLabel = useMealLabel()
   const participants = t("kitchen.participantCount", { count: term.total })
-  const combinationName = useCombinationName(term.options)
+  const combinationName = getKitchenCombinationName(term.options, t("kitchen.regularCombination"))
 
   return (
     <div className={cn("space-y-6 print:space-y-4", className)}>
@@ -155,25 +156,6 @@ function KitchenStayChanges({ stays }: { stays: KitchenTerm["stays"] }) {
 
 type Day = KitchenTerm["dailyMeals"][number]
 type NameOf = (optionIds: string[]) => string
-
-/** "Regular" for no restriction, otherwise the option names joined with " + " ("Vegetarian + gluten-free"). */
-function useCombinationName(options: KitchenTerm["options"]): NameOf {
-  const { t } = useTranslation("meals")
-  const names = new Map(options.map((option) => [option.id, option.name]))
-  return (optionIds) =>
-    optionIds.length === 0
-      ? t("kitchen.regularCombination")
-      : optionIds
-          .map((id, index) => {
-            const name = names.get(id) ?? ""
-            // Keep abbreviations ("BLP") intact: only a capitalised word loses its capital.
-            const isWord = name.length > 1 && name.charAt(1) === name.charAt(1).toLocaleLowerCase()
-            return index === 0 || !isWord
-              ? name
-              : name.charAt(0).toLocaleLowerCase() + name.slice(1)
-          })
-          .join(" + ")
-}
 
 /** The day and, once expanded, its combinations: a row each on desktop, grouped by meal on mobile. */
 function DayRows({

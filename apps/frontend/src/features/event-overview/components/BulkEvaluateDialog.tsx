@@ -131,10 +131,12 @@ export function BulkEvaluateDialog({
           ) : (
             <>
               <p className="rounded-lg bg-status-success-bg px-4 py-3 text-sm font-medium">
-                {t("bulkEvaluation.previewSummary", {
-                  confirmed: data.confirm.total,
-                  selected: data.selected.total,
-                })}
+                {data.rest.total === 0
+                  ? t("bulkEvaluation.previewAllFit", { selected: data.selected.total })
+                  : t("bulkEvaluation.previewSummary", {
+                      confirmed: data.confirm.total,
+                      selected: data.selected.total,
+                    })}
               </p>
               {data.confirm.total > 0 && (
                 <BulkDetail
@@ -147,7 +149,11 @@ export function BulkEvaluateDialog({
                 <>
                   <BulkDetail
                     className="gap-1"
-                    label={t("bulkEvaluation.doesNotFit", { count: data.rest.total })}
+                    label={
+                      data.confirm.total === 0
+                        ? t("bulkEvaluation.doesNotFit")
+                        : t("bulkEvaluation.doesNotFitCount", { count: data.rest.total })
+                    }
                     value={<BulkNames names={data.rest.applications.map(({ name }) => name)} />}
                   />
                   <RestChoice

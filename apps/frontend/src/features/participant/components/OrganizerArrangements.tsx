@@ -58,7 +58,7 @@ export function OrganizerArrangements({
         <div className="min-w-0 flex-1 wrap-anywhere">
           <SectionHeader
             title={t("organizerArrangements.title")}
-            description={`${data.firstName} ${data.lastName} · ${data.eventName}`}
+            description={`${data.firstName} ${data.lastName}`}
           />
         </div>
       </div>

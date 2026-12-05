@@ -40,6 +40,8 @@ const row = (id: string, firstName: string, gender: "MALE" | "FEMALE", minute: n
   gender,
   individualAccommodation: false,
   email: `${id}@example.com`,
+  phone: null,
+  variableSymbol: "1000",
   submittedAt: `2027-03-10T09:${String(minute).padStart(2, "0")}:00Z`,
   amountDueCzk: 0,
   amountPaidCzk: 0,
@@ -181,9 +183,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     const user = userEvent.setup()
     const dialog = await openDialog(user)
 
-    expect(
-      await within(dialog).findByText("To confirm: 3 / 3 (by order received)"),
-    ).toBeInTheDocument()
+    expect(await within(dialog).findByText("To confirm: 3 (by order received)")).toBeInTheDocument()
     expect(within(dialog).queryByRole("radio")).toBeNull()
     expect(within(dialog).queryByRole("alert")).toBeNull()
     const submit = within(dialog).getByRole("button", { name: "Evaluate" })
@@ -315,7 +315,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     setup()
     const user = userEvent.setup()
     const dialog = await openDialog(user)
-    await within(dialog).findByText("To confirm: 3 / 3 (by order received)")
+    await within(dialog).findByText("To confirm: 3 (by order received)")
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
@@ -352,13 +352,23 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     expect(within(dialog).getByText("Do not fit: 12")).toBeInTheDocument()
   })
 
-  it("says when none of the selected is confirmed", async () => {
-    post.mockImplementation(() => json(sharedPreview(0, 3, 0)))
+  it("keeps the heading and shows the selected count once when none fit", async () => {
+    const preview = Promise.withResolvers<ReturnType<typeof sharedPreview>>()
+    post.mockImplementation(() => ({ json: () => preview.promise }))
     setup()
     const dialog = await openDialog(userEvent.setup())
+
+    expect(within(dialog).getByRole("heading", { name: "Evaluate" })).toBeVisible()
+    expect(within(dialog).getByText("Loading…")).toBeVisible()
+    preview.resolve(sharedPreview(0, 3, 0))
+
     expect(
       await within(dialog).findByText("To confirm: 0 / 3 (by order received)"),
     ).toBeInTheDocument()
+    expect(within(dialog).getByRole("heading", { name: "Evaluate" })).toBeVisible()
+    expect(within(dialog).getByText("Do not fit")).toBeVisible()
+    expect(within(dialog).queryByText("Do not fit: 3")).not.toBeInTheDocument()
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3)
   })
 
   it("requires a fresh overflow choice when the preview names change with the same totals", async () => {

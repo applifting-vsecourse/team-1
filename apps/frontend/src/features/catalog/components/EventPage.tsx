@@ -54,7 +54,7 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
             value={new URL(window.location.pathname, window.location.origin).href}
             label={t("event.copyLink")}
             showLabel
-            labelClassName="max-md:sr-only"
+            shouldHideLabelBelowMd
           />
         </div>
         <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl/10">
@@ -192,12 +192,9 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-card px-4 py-3 md:hidden">
         {price !== null ? (
-          <p className="flex flex-col text-xs font-medium text-muted-foreground">
-            <span className="text-base font-semibold whitespace-nowrap text-foreground">
-              {event.terms.length > 1 ? `${t("price.from")} ` : null}
-              {formatTermPrice(price)}
-            </span>
-            {t("price.perParticipant")}
+          <p className="text-base font-semibold whitespace-nowrap text-foreground">
+            {event.terms.length > 1 ? `${t("price.from")} ` : null}
+            {formatTermPrice(price)}
           </p>
         ) : null}
         <Button

@@ -18,6 +18,8 @@ export type PaymentOverviewTerm = {
   applicationId: string
   firstName: string
   lastName: string
+  email: string
+  phone: string | null
   termId: string
   termName: string | null
   startsOn: Date
@@ -32,7 +34,12 @@ export type PaymentOverviewTerm = {
 
 export type OutstandingOverpaymentTerm = Omit<
   PaymentOverviewTerm,
-  "evaluatedAt" | "confirmedAt" | "paymentPeriodStartedAt" | "paymentReminderSentAt"
+  | "evaluatedAt"
+  | "confirmedAt"
+  | "paymentPeriodStartedAt"
+  | "paymentReminderSentAt"
+  | "email"
+  | "phone"
 > & { status: ApplicationTermStatus }
 
 export function outstandingOverpayments(terms: OutstandingOverpaymentTerm[]) {
@@ -61,6 +68,8 @@ export type PaymentOverviewEntry = {
   applicationId: string
   firstName: string
   lastName: string
+  email: string
+  phone: string | null
   termId: string
   termName: string | null
   startsOn: Date
@@ -121,6 +130,8 @@ export function paymentOverview(
       payableCzk: computePayableAmount([amountOwedCzk]),
       firstName: term.firstName,
       lastName: term.lastName,
+      email: term.email,
+      phone: term.phone,
       termId: term.termId,
       termName: term.termName,
       startsOn: term.startsOn,

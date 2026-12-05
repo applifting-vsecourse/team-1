@@ -81,7 +81,6 @@ function setup(terms = [term]) {
     component: () => (
       <ManualApplicationPage
         eventId="e1"
-        eventName="Camp"
         terms={terms}
         organizerName="Organizer"
       />

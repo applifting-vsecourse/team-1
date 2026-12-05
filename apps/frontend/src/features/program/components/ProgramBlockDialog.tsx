@@ -156,8 +156,8 @@ export function ProgramBlockDialog({
     name: ["date", "startTime", "endTime"],
   })
   // A warning, not an error: parallel activities are allowed, but a clash is usually a slip.
-  const start = parseTimeInput(startTime)
-  const end = parseTimeInput(endTime)
+  const start = parseTimeInput(startTime, { canAcceptBareHour: false })
+  const end = parseTimeInput(endTime, { canAcceptBareHour: false })
   const clashes =
     start && end && start < end
       ? overlapping(term.blocks, { date, startTime: start, endTime: end }, block?.id)

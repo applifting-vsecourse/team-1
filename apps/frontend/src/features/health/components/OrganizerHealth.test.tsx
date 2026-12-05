@@ -56,7 +56,8 @@ describe("OrganizerHealth", () => {
   it("shows the note and when the consent was given", async () => {
     setup(health)
     expect(await screen.findByRole("heading", { name: "Health restriction" })).toBeInTheDocument()
-    expect(screen.getByText(`Adam Dvořák · ${health.eventName}`)).toBeInTheDocument()
+    expect(screen.getByText("Adam Dvořák")).toBeInTheDocument()
+    expect(screen.queryByText(health.eventName, { exact: false })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Go to meals" })).toHaveAttribute(
       "href",
       "/organizer/events/$eventId/meals",

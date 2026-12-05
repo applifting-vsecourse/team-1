@@ -49,6 +49,18 @@ describe("API error messages", () => {
   })
 
   it.each([
+    ["cs", "Přehled po nocích už není dostupný, protože termín skončil."],
+    ["en", "The nightly occupancy report is no longer available because the term has ended."],
+  ] as const)(
+    "explains why the nightly occupancy report is unavailable in %s",
+    async (language, message) => {
+      await i18n.changeLanguage(language)
+      const error = await requestError({ code: "NIGHTLY_OCCUPANCY_TERM_ENDED" })
+      expect((error as Error).message).toBe(message)
+    },
+  )
+
+  it.each([
     ["cs", "Přihláška už existuje. Účastník: Jan Novák, termín: „T1“."],
     ["en", "Jan Novák is already registered for the term “T1”"],
   ] as const)("fills the error params into the translation in %s", async (language, expected) => {

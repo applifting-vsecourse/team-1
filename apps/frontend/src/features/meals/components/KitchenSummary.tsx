@@ -33,28 +33,12 @@ import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
+import { useKitchenSpreadsheetExport } from "@/features/meals/hooks/useKitchenSpreadsheetExport"
+import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 
 import { KitchenDailyMeals } from "./KitchenDailyMeals"
 import { AddScheduledMeal, MealScheduleEditor } from "./MealScheduleEditor"
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
-
-/** Keep all the kitchen's notes for the same application together, also for namesakes. */
-function participantNotes(term: KitchenTerm) {
-  const people = new Map<
-    string,
-    {
-      applicationId: string
-      firstName: string
-      lastName: string
-      allergies?: string
-      specialRequest?: string
-    }
-  >()
-  for (const entry of [...term.allergies, ...term.specialRequests]) {
-    people.set(entry.applicationId, { ...people.get(entry.applicationId), ...entry })
-  }
-  return Array.from(people.values())
-}
 
 /** A small table inside a section: the header row names the columns, the cells wrap on a phone. */
 function KitchenTable({
@@ -139,7 +123,7 @@ function KitchenSection({
 // Figma v2: US-143 souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256).
 function ParticipantNotes({ term }: { term: KitchenTerm }) {
   const { t } = useTranslation("meals")
-  const people = participantNotes(term)
+  const people = getKitchenParticipantNotes(term)
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
@@ -175,6 +159,7 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   )
 }
 
+// Figma (Design system v2): Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
 export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
   const { t } = useTranslation("meals")
   const [termId, setTermId] = useState<string | null>(null)
@@ -189,6 +174,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
+  const spreadsheet = useKitchenSpreadsheetExport(term)
 
   return (
     <section
@@ -219,6 +205,8 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           <SectionActions primary={<AddScheduledMeal eventId={eventId} />} />
         ) : (
           <SectionActions
+            className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
+            pinnedSecondary={term && !error && view === "summary" ? spreadsheet.button : undefined}
             secondary={
               <Button
                 asChild
