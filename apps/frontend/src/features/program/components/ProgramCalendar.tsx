@@ -358,26 +358,26 @@ function CalendarBlock({
   const hasControls = Boolean(onAction ?? onMoveKeyDown)
   const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
   const place = minutes >= 60 ? block.place : null
-  const contentRef = useRef<HTMLDivElement>(null)
-  const placeRef = useRef<HTMLSpanElement>(null)
+  const controlSize = place ? "icon-sm" : "icon-xs"
+  const labelRef = useRef<HTMLSpanElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
-  const [placeInset, setPlaceInset] = useState(0)
+  const [labelInset, setLabelInset] = useState(0)
 
   useLayoutEffect(() => {
-    const content = contentRef.current
-    const placeRow = placeRef.current
+    const label = labelRef.current
+    const content = label?.parentElement
     const controls = controlsRef.current
     const card = content?.parentElement
-    if (!content || !placeRow || !controls || !card) return
+    if (!content || !label || !controls || !card) return
 
     // The grid can stretch this block when a different day needs more space.
-    // Reserve room only when the location and the controls share the same height.
+    // Keep the label full-width whenever it fits above the overlaid controls.
     const updateInset = () => {
-      const locationBounds = placeRow.getBoundingClientRect()
+      const labelBounds = label.getBoundingClientRect()
       const controlBounds = controls.getBoundingClientRect()
       const hasVerticalOverlap =
-        locationBounds.bottom > controlBounds.top && locationBounds.top < controlBounds.bottom
-      setPlaceInset(hasVerticalOverlap ? controlBounds.width : 0)
+        labelBounds.bottom > controlBounds.top && labelBounds.top < controlBounds.bottom
+      setLabelInset(hasVerticalOverlap ? controlBounds.width : 0)
     }
 
     updateInset()
@@ -417,20 +417,25 @@ function CalendarBlock({
         }}
       />
       <div
-        ref={contentRef}
         className={cn(
           "pointer-events-none relative flex min-w-0 flex-col gap-0.5 px-2 py-1",
-          hasControls && place && "pb-1.5",
-          hasControls && !place && "pb-8",
+          hasControls && (place ? "pb-1.5" : "pt-0.5"),
         )}
       >
-        <span className="text-sm leading-tight font-medium break-words text-foreground">
+        <span
+          ref={place ? undefined : labelRef}
+          style={{ marginInlineEnd: hasControls && !place ? labelInset : undefined }}
+          className={cn(
+            "text-sm leading-tight font-medium break-words text-foreground",
+            hasControls && !place && minutes < 90 && "line-clamp-2",
+          )}
+        >
           {block.name}
         </span>
         {place && (
           <span
-            ref={placeRef}
-            style={{ marginInlineEnd: hasControls ? placeInset : 0 }}
+            ref={labelRef}
+            style={{ marginInlineEnd: hasControls ? labelInset : undefined }}
             className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
           >
             <MapPin
@@ -451,7 +456,7 @@ function CalendarBlock({
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size={controlSize}
               ref={setActivatorNodeRef}
               {...attributes}
               {...listeners}
@@ -462,18 +467,15 @@ function CalendarBlock({
               onKeyDown={(event) => onMoveKeyDown(event, block)}
               className="min-w-0 shrink cursor-grab touch-none rounded-checkbox text-primary focus-visible:-outline-offset-2 active:cursor-grabbing"
             >
-              <GripVertical
-                aria-hidden
-                className="size-4"
-              />
+              <GripVertical aria-hidden />
             </Button>
           )}
           {onAction && (
-            <div className="w-8 min-w-0 shrink group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
+            <div className="min-w-0 shrink group-focus-within/block:opacity-100 group-hover/block:opacity-100 has-[[data-state=open]]:opacity-100 [@media(hover:hover)]:opacity-0">
               <ProgramBlockMenu
                 block={block}
                 onAction={onAction}
-                isCompact
+                size={controlSize}
               />
             </div>
           )}
