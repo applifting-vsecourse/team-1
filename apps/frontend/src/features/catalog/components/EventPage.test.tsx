@@ -61,7 +61,7 @@ describe("EventPage", () => {
     expect(screen.getByText("Organized by")).toBeVisible()
     expect(screen.getByText("Alpine Collective")).toBeVisible()
     expect(screen.getByText("Term")).toBeVisible()
-    expect(screen.getByText("Price / participant")).toBeVisible()
+    expect(screen.getByText("Price")).toBeVisible()
     expect(
       screen.getByText("You can apply without registering, for several participants too."),
     ).toBeVisible()
@@ -95,7 +95,7 @@ describe("EventPage", () => {
 
     expect(screen.getAllByRole("link", { name: "Submit application" })).toHaveLength(2)
     expect(screen.getByText("from CZK 4,900")).toBeInTheDocument()
-    expect(screen.getByText("/ participant")).toBeInTheDocument()
+    expect(screen.queryByText(/\/ participant/)).not.toBeInTheDocument()
   })
 
   it("shows the exact price in the bar of an event with one term", async () => {
