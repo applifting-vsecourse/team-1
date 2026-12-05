@@ -51,6 +51,7 @@ export class RoomsController {
   @Get("rooms/nightly-occupancy")
   @ApiOperation({ summary: "Planned occupied beds for each night of a term" })
   @ApiResponse({ status: 200, type: NightlyOccupancyResponseDto })
+  @ApiResponse({ status: 409, description: "Term has ended (NIGHTLY_OCCUPANCY_TERM_ENDED)" })
   async nightlyOccupancy(
     @User() user: Identity,
     @Param("eventId") eventId: string,

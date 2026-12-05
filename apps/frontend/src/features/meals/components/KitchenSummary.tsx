@@ -9,7 +9,6 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import {
@@ -30,37 +29,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatDate, formatDateTime } from "@/lib/date"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
-import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
+import { useKitchenSpreadsheetExport } from "@/features/meals/hooks/useKitchenSpreadsheetExport"
+import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 
 import { KitchenDailyMeals } from "./KitchenDailyMeals"
+import { AddScheduledMeal, MealScheduleEditor } from "./MealScheduleEditor"
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
-
-/** Keep all the kitchen's notes for the same application together, also for namesakes. */
-function participantNotes(term: KitchenTerm, stays: KitchenTerm["stays"] = []) {
-  const people = new Map<
-    string,
-    {
-      applicationId: string
-      firstName: string
-      lastName: string
-      email: string
-      phone: string | null
-      allergies?: string
-      specialRequest?: string
-      lateArrival?: string | null
-      earlyDeparture?: string | null
-    }
-  >()
-  for (const entry of [...term.allergies, ...term.specialRequests, ...stays]) {
-    people.set(entry.applicationId, { ...people.get(entry.applicationId), ...entry })
-  }
-  return Array.from(people.values())
-}
 
 /** A small table inside a section: the header row names the columns, the cells wrap on a phone. */
 function KitchenTable({
@@ -145,7 +123,7 @@ function KitchenSection({
 // Figma v2: US-143 souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256).
 function ParticipantNotes({ term }: { term: KitchenTerm }) {
   const { t } = useTranslation("meals")
-  const people = participantNotes(term)
+  const people = getKitchenParticipantNotes(term)
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
@@ -181,100 +159,22 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   )
 }
 
-// Figma v2: #736 Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
+// Figma (Design system v2): Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
 export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
-  const { t } = useTranslation(["meals", "common"])
-  const { data, isPending, error, refetch } = useQuery(kitchenSummaryQueryOptions(eventId))
+  const { t } = useTranslation("meals")
   const [termId, setTermId] = useState<string | null>(null)
 
-  // Two views: what the kitchen gets and editing the participants' meals. How the summary is grouped
-  // is a choice inside it, not a view (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126801).
-  const [view, setView] = useState<"summary" | "edit">("summary")
+  const [view, setView] = useState<"summary" | "schedule" | "edit">("summary")
+  const { data, isPending, error, refetch } = useQuery({
+    ...kitchenSummaryQueryOptions(eventId),
+    enabled: view !== "schedule",
+  })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
   const [grouping, setGrouping] = useState<"participant" | "category">("participant")
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
-  const spreadsheet = useSpreadsheetExport(
-    t("kitchen.summaryView"),
-    () => {
-      if (!term) return []
-      const termLabel = termDatesLine(term)
-      const email = t("spreadsheetExport.email", { ns: "common" })
-      const phone = t("spreadsheetExport.phone", { ns: "common" })
-      const termHeader = t("kitchen.termLabel")
-      const name = t("kitchen.nameColumn")
-      const combinationName = getKitchenCombinationName(
-        term.options,
-        t("kitchen.regularCombination"),
-      )
-      return [
-        {
-          sheet: t("kitchen.dailyMeals"),
-          headers: [
-            t("kitchen.day"),
-            t("kitchen.exportCombination"),
-            t("kitchen.breakfast"),
-            t("kitchen.lunch"),
-            t("kitchen.dinner"),
-          ],
-          rows: term.dailyMeals.flatMap((day) => {
-            const date = formatDate(day.date)
-            return [
-              [date, t("kitchen.exportDayTotal"), day.breakfast, day.lunch, day.dinner],
-              ...day.combinations.map(({ optionIds, breakfast, lunch, dinner }) => [
-                date,
-                combinationName(optionIds),
-                breakfast,
-                lunch,
-                dinner,
-              ]),
-            ]
-          }),
-        },
-        {
-          sheet: t("kitchen.exportParticipantNotes"),
-          headers: [
-            termHeader,
-            name,
-            t("kitchen.allergiesColumn"),
-            t("kitchen.requestColumn"),
-            t("kitchen.lateArrival"),
-            t("kitchen.earlyDeparture"),
-            email,
-            phone,
-          ],
-          rows: participantNotes(term, term.stays).map((person) => [
-            termLabel,
-            `${person.firstName} ${person.lastName}`,
-            person.allergies,
-            person.specialRequest,
-            person.lateArrival ? formatDateTime(person.lateArrival) : null,
-            person.earlyDeparture ? formatDateTime(person.earlyDeparture) : null,
-            person.email,
-            person.phone,
-          ]),
-        },
-        {
-          sheet: termHeader,
-          headers: [termHeader, t("kitchen.exportParticipantCount")],
-          rows: [[termLabel, term.total]],
-        },
-      ]
-    },
-    !term,
-  )
-
-  if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("kitchen.title")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
+  const spreadsheet = useKitchenSpreadsheetExport(term)
 
   return (
     <section
@@ -288,63 +188,77 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
         />
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
-        {term ? (
-          <ViewToggleGroup
-            aria-label={t("kitchen.viewLabel")}
-            value={view}
-            onValueChange={(next) => {
-              // Pressing the active view again must not leave the group empty.
-              if (next === "summary" || next === "edit") setView(next)
-            }}
-          >
-            <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
-            <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
-          </ViewToggleGroup>
-        ) : null}
-        <SectionActions
-          className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
-          pinnedSecondary={term && view === "summary" ? spreadsheet.button : undefined}
-          secondary={
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-            >
-              <Link
-                to={ROUTES.organizer.eventMealOptions}
-                params={{ eventId }}
-              >
-                {t("kitchen.setUpOptions")}
-              </Link>
-            </Button>
-          }
-          menu={
-            <DropdownMenuItem
-              asChild
-              className={sectionMenuItemClassName}
-            >
-              <Link
-                to={ROUTES.organizer.eventMealOptions}
-                params={{ eventId }}
-              >
-                {t("kitchen.setUpOptions")}
-              </Link>
-            </DropdownMenuItem>
-          }
-          primary={
-            term && view === "summary" ? (
+        <ViewToggleGroup
+          isGrid
+          aria-label={t("kitchen.viewLabel")}
+          value={view}
+          onValueChange={(next) => {
+            // Pressing the active view again must not leave the group empty.
+            if (next === "summary" || next === "schedule" || next === "edit") setView(next)
+          }}
+        >
+          <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
+          <ViewToggleGroupItem value="schedule">{t("schedule.view")}</ViewToggleGroupItem>
+          <ViewToggleGroupItem value="edit">{t("edit.view")}</ViewToggleGroupItem>
+        </ViewToggleGroup>
+        {view === "schedule" ? (
+          <SectionActions primary={<AddScheduledMeal eventId={eventId} />} />
+        ) : (
+          <SectionActions
+            className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
+            pinnedSecondary={term && !error && view === "summary" ? spreadsheet.button : undefined}
+            secondary={
               <Button
-                size="lg"
+                asChild
                 variant="outline"
-                onClick={() => window.print()}
+                size="lg"
               >
-                {t("kitchen.print")}
+                <Link
+                  to={ROUTES.organizer.eventMealOptions}
+                  params={{ eventId }}
+                >
+                  {t("kitchen.setUpOptions")}
+                </Link>
               </Button>
-            ) : undefined
-          }
-        />
+            }
+            menu={
+              <DropdownMenuItem
+                asChild
+                className={sectionMenuItemClassName}
+              >
+                <Link
+                  to={ROUTES.organizer.eventMealOptions}
+                  params={{ eventId }}
+                >
+                  {t("kitchen.setUpOptions")}
+                </Link>
+              </DropdownMenuItem>
+            }
+            primary={
+              term && view === "summary" ? (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => window.print()}
+                >
+                  {t("kitchen.print")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
       </div>
-      {term ? (
+      {view === "schedule" ? (
+        <MealScheduleEditor eventId={eventId} />
+      ) : isPending ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState
+          title={t("kitchen.title")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
+      ) : term && data ? (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
             <Select

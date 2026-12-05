@@ -72,7 +72,7 @@ function subscribeToLayout(onChange: () => void) {
 }
 const isMobileLayout = () => mobileLayout()?.matches ?? false
 
-// Figma v2: #736 Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
+// Figma (Design system v2): Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
 // Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)

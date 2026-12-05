@@ -1,7 +1,14 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import {
+  MealScheduleTerm,
+  orderedMeals,
+  ScheduledMeal,
+  TermMealBounds,
+} from "@/modules/meals/domain/meal-schedule"
 import {
   decideSelection,
   KitchenTermInput,
@@ -12,7 +19,35 @@ import {
 } from "@/modules/meals/domain/meals"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { AppException } from "@/shared/errors/app.exception"
+import { isoDate } from "@/shared/utils/iso-date"
 import { HttpStatus, Injectable } from "@nestjs/common"
+
+const scheduleSelect = { mealSchedule: true } as const
+const termMealSelect = {
+  id: true,
+  name: true,
+  startsOn: true,
+  endsOn: true,
+  firstMealId: true,
+  lastMealId: true,
+} as const
+
+function readSchedule(row: { mealSchedule: Prisma.JsonValue }): ScheduledMeal[] {
+  // The migration and the writes in this repository share the same schedule structure.
+  return orderedMeals(row.mealSchedule as ScheduledMeal[])
+}
+
+async function scopedEvent(
+  client: Prisma.TransactionClient,
+  organizationId: string,
+  eventId: string,
+) {
+  const event = await client.event.findUnique({
+    where: { id: eventId, organizationId },
+    select: scheduleSelect,
+  })
+  return event && readSchedule(event)
+}
 
 const ownSelect = {
   id: true,
@@ -63,8 +98,138 @@ const organizerRecord = mealRecord
 export class MealsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listOptions(eventId: string): Promise<MealOption[]> {
-    return this.prisma.mealOption.findMany({
+  async kitchenData(
+    organizationId: string,
+    eventId: string,
+  ): Promise<{ meals: ScheduledMeal[]; terms: KitchenTermInput[]; options: MealOption[] } | null> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const meals = await scopedEvent(tx, organizationId, eventId)
+        if (!meals) return null
+        return {
+          meals,
+          terms: await this.kitchenTerms(tx, organizationId, eventId),
+          options: await this.listOptions(eventId, tx),
+        }
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
+  }
+
+  async mealSchedule(
+    organizationId: string,
+    eventId: string,
+  ): Promise<{ meals: ScheduledMeal[]; terms: MealScheduleTerm[] } | null> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const meals = await scopedEvent(tx, organizationId, eventId)
+        if (!meals) return null
+        const terms = await tx.term.findMany({
+          where: { organizationId, eventId, cancelledAt: null },
+          orderBy: [{ startsOn: "asc" }, { number: "asc" }],
+          select: termMealSelect,
+        })
+        return {
+          meals,
+          terms: terms.map(({ id, name, startsOn, endsOn, firstMealId, lastMealId }) => ({
+            termId: id,
+            name,
+            startsOn: isoDate(startsOn),
+            endsOn: isoDate(endsOn),
+            firstMealId,
+            lastMealId,
+          })),
+        }
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
+  }
+
+  async scheduledMeals(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+  ): Promise<ScheduledMeal[] | null> {
+    return scopedEvent(prismaTransaction(tx), organizationId, eventId)
+  }
+
+  async singleDayMealBounds(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+  ): Promise<TermMealBounds[]> {
+    const client = prismaTransaction(tx)
+    return client.term.findMany({
+      where: {
+        organizationId,
+        eventId,
+        cancelledAt: null,
+        startsOn: { equals: client.term.fields.endsOn },
+      },
+      select: { firstMealId: true, lastMealId: true },
+    })
+  }
+
+  async termMealDates(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+  ): Promise<(TermMealBounds & { startsOn: Date; endsOn: Date }) | null> {
+    return prismaTransaction(tx).term.findUnique({
+      where: { id: termId, organizationId, eventId, cancelledAt: null },
+      select: { startsOn: true, endsOn: true, firstMealId: true, lastMealId: true },
+    })
+  }
+
+  async clearTermMealReferences(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    mealId: string,
+  ): Promise<void> {
+    const client = prismaTransaction(tx)
+    const where = { organizationId, eventId }
+    await client.term.updateMany({
+      where: { ...where, firstMealId: mealId },
+      data: { firstMealId: null },
+    })
+    await client.term.updateMany({
+      where: { ...where, lastMealId: mealId },
+      data: { lastMealId: null },
+    })
+  }
+
+  async writeSchedule(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    meals: ScheduledMeal[],
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id: eventId, organizationId },
+      data: { mealSchedule: meals },
+    })
+  }
+
+  async saveTermMealBounds(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    termId: string,
+    bounds: TermMealBounds,
+  ): Promise<void> {
+    await prismaTransaction(tx).term.update({
+      where: { id: termId, organizationId, eventId, cancelledAt: null },
+      data: bounds,
+    })
+  }
+
+  async listOptions(
+    eventId: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<MealOption[]> {
+    return tx.mealOption.findMany({
       where: { eventId },
       orderBy: { position: "asc" },
       select: { id: true, name: true },
@@ -213,15 +378,16 @@ export class MealsRepository {
   }
 
   /** Active terms of the event with the applications confirmed in them. */
-  async kitchenTerms(organizationId: string, eventId: string): Promise<KitchenTermInput[]> {
-    const terms = await this.prisma.term.findMany({
+  private async kitchenTerms(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    eventId: string,
+  ): Promise<KitchenTermInput[]> {
+    const terms = await tx.term.findMany({
       where: { organizationId, eventId, cancelledAt: null },
       orderBy: [{ startsOn: "asc" }, { number: "asc" }],
       select: {
-        id: true,
-        name: true,
-        startsOn: true,
-        endsOn: true,
+        ...termMealSelect,
         applicationTerms: {
           where: { status: "CONFIRMED" },
           select: {
@@ -249,6 +415,8 @@ export class MealsRepository {
       name: term.name,
       startsOn: term.startsOn,
       endsOn: term.endsOn,
+      firstMealId: term.firstMealId,
+      lastMealId: term.lastMealId,
       people: term.applicationTerms.map(({ application, lateArrivalAt, earlyDepartureAt }) => ({
         applicationId: application.id,
         firstName: application.firstName,

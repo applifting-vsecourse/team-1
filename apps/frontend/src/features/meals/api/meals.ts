@@ -9,6 +9,7 @@ export const mealKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "meals"] as const,
   options: (eventId: string) => [...mealKeys.event(eventId), "options"] as const,
   summary: (eventId: string) => [...mealKeys.event(eventId), "summary"] as const,
+  schedule: (eventId: string) => [...mealKeys.event(eventId), "schedule"] as const,
   application: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application", applicationId] as const,
   roster: (eventId: string, termId: string) =>
@@ -46,25 +47,52 @@ const kitchenContactSchema = z.object({
   phone: z.string().nullable(),
 })
 
+const mealSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  time: z.iso.time({ precision: -1 }),
+})
+export type ScheduledMeal = z.infer<typeof mealSchema>
+
+const termMealBoundsSchema = z.object({
+  firstMealId: z.string().nullable(),
+  lastMealId: z.string().nullable(),
+})
+export type TermMealBounds = z.infer<typeof termMealBoundsSchema>
+
+const mealScheduleSchema = z.object({
+  meals: z.array(mealSchema),
+  defaultMealId: z.string().nullable(),
+  terms: z.array(
+    termMealBoundsSchema.extend({
+      termId: z.string(),
+      name: z.string().nullable(),
+      startsOn: z.iso.date(),
+      endsOn: z.iso.date(),
+    }),
+  ),
+})
+export type MealSchedule = z.infer<typeof mealScheduleSchema>
+export type MealScheduleTerm = MealSchedule["terms"][number]
+
+const mealCountsSchema = z.record(z.string(), z.number().int().nonnegative())
+
 const kitchenTermSchema = z.object({
   termId: z.string(),
   name: z.string().nullable(),
   /** ISO date, `2027-07-04`. */
   startsOn: z.string(),
   endsOn: z.string(),
+  meals: z.array(mealSchema),
   dailyMeals: z.array(
     z.object({
       date: z.iso.date(),
-      breakfast: z.number().int().nonnegative(),
-      lunch: z.number().int().nonnegative(),
-      dinner: z.number().int().nonnegative(),
+      counts: mealCountsSchema,
       /** Counts per combination of ticked options among those present; regular meal has no option ids. */
       combinations: z.array(
         z.object({
           optionIds: z.array(z.string()),
-          breakfast: z.number().int().nonnegative(),
-          lunch: z.number().int().nonnegative(),
-          dinner: z.number().int().nonnegative(),
+          counts: mealCountsSchema,
         }),
       ),
     }),
@@ -177,4 +205,34 @@ export async function saveOrganizerMeals(eventId: string, id: string, values: Me
   return organizerMealsSchema.parse(
     await api.put(applicationPath(eventId, id), { json: values }).json(),
   )
+}
+
+const schedulePath = (eventId: string) => `${eventPath(eventId)}/schedule`
+
+export const mealScheduleQueryOptions = (eventId: string) =>
+  queryOptions({
+    queryKey: mealKeys.schedule(eventId),
+    queryFn: async () => mealScheduleSchema.parse(await api.get(schedulePath(eventId)).json()),
+  })
+
+export async function saveScheduledMeal(
+  eventId: string,
+  mealId: string | undefined,
+  values: Pick<ScheduledMeal, "name" | "time">,
+): Promise<void> {
+  if (mealId === undefined) {
+    await api.post(schedulePath(eventId), { json: values })
+  } else {
+    await api.put(`${schedulePath(eventId)}/${encodeURIComponent(mealId)}`, { json: values })
+  }
+}
+
+export async function deleteScheduledMeal(eventId: string, mealId: string): Promise<void> {
+  await api.delete(`${schedulePath(eventId)}/${encodeURIComponent(mealId)}`)
+}
+
+export async function saveTermMealBounds(eventId: string, termId: string, values: TermMealBounds) {
+  await api.put(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/schedule`, {
+    json: values,
+  })
 }

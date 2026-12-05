@@ -1,3 +1,9 @@
+import {
+  defaultTermMeal,
+  orderedMeals,
+  ScheduledMeal,
+  TermMealBounds,
+} from "@/modules/meals/domain/meal-schedule"
 import { isoDate } from "@/shared/utils/iso-date"
 
 export const MEAL_OPTION_NAME_MAX_LENGTH = 100
@@ -122,7 +128,7 @@ export function isMealsDecided(person: {
   )
 }
 
-export type KitchenTermInput = {
+export type KitchenTermInput = TermMealBounds & {
   termId: string
   name: string | null
   startsOn: Date
@@ -131,7 +137,7 @@ export type KitchenTermInput = {
   people: KitchenPerson[]
 }
 
-type MealCounts = { breakfast: number; lunch: number; dinner: number }
+type MealCounts = { counts: Record<string, number> }
 
 /** Participants who tick exactly this set of options (empty = regular meal), counted per meal. */
 export type MealCombinationCounts = MealCounts & { optionIds: string[] }
@@ -147,6 +153,7 @@ export type KitchenTermSummary = {
   name: string | null
   startsOn: Date
   endsOn: Date
+  meals: ScheduledMeal[]
   dailyMeals: DailyMeals[]
   total: number
   /** Confirmed participants without any ticked restriction (includes those who did not fill meals in). */
@@ -163,13 +170,16 @@ export type KitchenTermSummary = {
 export function kitchenSummary(
   terms: KitchenTermInput[],
   options: MealOption[],
+  schedule: ScheduledMeal[],
 ): KitchenTermSummary[] {
+  const meals = orderedMeals(schedule)
   return terms.map((term) => ({
     termId: term.termId,
     name: term.name,
     startsOn: term.startsOn,
     endsOn: term.endsOn,
-    dailyMeals: countDailyMeals(term, options),
+    meals,
+    dailyMeals: countDailyMeals(term, options, meals),
     total: term.people.length,
     regular: term.people.filter((person) => person.optionIds.length === 0).length,
     options: options.map((option) => ({
@@ -204,22 +214,22 @@ export function kitchenSummary(
   }))
 }
 
-const MEALS = [
-  ["breakfast", "08:00"],
-  ["lunch", "12:00"],
-  ["dinner", "18:00"],
-] as const
-
 function countDailyMeals(
-  { startsOn, endsOn, people }: KitchenTermInput,
+  { startsOn, endsOn, people, firstMealId, lastMealId }: KitchenTermInput,
   options: MealOption[],
+  meals: ScheduledMeal[],
 ): DailyMeals[] {
   const firstDay = isoDate(startsOn)
   const lastDay = isoDate(endsOn)
+  const defaultTime = defaultTermMeal(meals)?.time
+  const firstTime = meals.find(({ id }) => id === firstMealId)?.time
+  const lastTime = meals.find(({ id }) => id === lastMealId)?.time
+  const firstMeal = `${firstDay}T${firstTime ?? defaultTime}`
+  const lastMeal = `${lastDay}T${lastTime ?? defaultTime}`
   const order = new Map(options.map((option, index) => [option.id, index]))
   const stays = people.map(({ lateArrival, earlyDeparture, optionIds }) => ({
-    from: lateArrival ?? `${firstDay}T12:00`,
-    until: earlyDeparture ?? `${lastDay}T12:00`,
+    from: lateArrival && (!firstTime || lateArrival > firstMeal) ? lateArrival : firstMeal,
+    until: earlyDeparture && (!lastTime || earlyDeparture < lastMeal) ? earlyDeparture : lastMeal,
     // The combination: ticked options of the event in the event's order (deleted ones are gone).
     combination: optionIds
       .filter((id) => order.has(id))
@@ -245,25 +255,21 @@ function countDailyMeals(
       const meal = `${date}T${time}`
       return stays.filter(({ from, until }) => from <= meal && meal <= until)
     }
-    const [breakfast, lunch, dinner] = MEALS.map(([, time]) => present(time))
+    const presentByMeal = meals.map(({ id, time }) => ({ id, people: present(time) }))
     days.push({
       date,
-      breakfast: breakfast!.length,
-      lunch: lunch!.length,
-      dinner: dinner!.length,
+      counts: Object.fromEntries(presentByMeal.map(({ id, people }) => [id, people.length])),
       combinations: combinations
-        .map((optionIds) => {
-          const key = optionIds.join()
-          const count = (list: typeof stays) =>
-            list.filter(({ combination }) => combination.join() === key).length
-          return {
-            optionIds,
-            breakfast: count(breakfast!),
-            lunch: count(lunch!),
-            dinner: count(dinner!),
-          }
-        })
-        .filter(({ breakfast, lunch, dinner }) => breakfast + lunch + dinner > 0),
+        .map((optionIds) => ({
+          optionIds,
+          counts: Object.fromEntries(
+            presentByMeal.map(({ id, people }) => [
+              id,
+              people.filter(({ combination }) => combination.join() === optionIds.join()).length,
+            ]),
+          ),
+        }))
+        .filter(({ counts }) => Object.values(counts).some((count) => count > 0)),
     })
   }
   return days

@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
-import type { KitchenTerm } from "@/features/meals/api/meals"
+import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
 
 const { writeXlsxFile, toFile } = vi.hoisted(() => {
@@ -30,27 +30,28 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
     total: 10,
+    meals: [
+      { id: "breakfast", name: null, time: "08:00" },
+      { id: "lunch", name: null, time: "12:00" },
+      { id: "dinner", name: null, time: "18:00" },
+    ],
     dailyMeals: [
       {
         date: "2027-07-12",
-        breakfast: 0,
-        lunch: 9,
-        dinner: 9,
+        counts: { breakfast: 0, lunch: 9, dinner: 9 },
         combinations: [
-          { optionIds: [], breakfast: 0, lunch: 5, dinner: 5 },
-          { optionIds: ["veg"], breakfast: 0, lunch: 3, dinner: 3 },
-          { optionIds: ["veg", "gf"], breakfast: 0, lunch: 1, dinner: 1 },
+          { optionIds: [], counts: { breakfast: 0, lunch: 5, dinner: 5 } },
+          { optionIds: ["veg"], counts: { breakfast: 0, lunch: 3, dinner: 3 } },
+          { optionIds: ["veg", "gf"], counts: { breakfast: 0, lunch: 1, dinner: 1 } },
         ],
       },
       {
         date: "2027-07-13",
-        breakfast: 9,
-        lunch: 10,
-        dinner: 10,
+        counts: { breakfast: 9, lunch: 10, dinner: 10 },
         combinations: [
-          { optionIds: [], breakfast: 6, lunch: 6, dinner: 6 },
-          { optionIds: ["veg"], breakfast: 3, lunch: 3, dinner: 3 },
-          { optionIds: ["gf"], breakfast: 0, lunch: 1, dinner: 1 },
+          { optionIds: [], counts: { breakfast: 6, lunch: 6, dinner: 6 } },
+          { optionIds: ["veg"], counts: { breakfast: 3, lunch: 3, dinner: 3 } },
+          { optionIds: ["gf"], counts: { breakfast: 0, lunch: 1, dinner: 1 } },
         ],
       },
     ],
@@ -114,13 +115,16 @@ const terms: KitchenTerm[] = [
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
     total: 1,
+    meals: [
+      { id: "breakfast", name: null, time: "08:00" },
+      { id: "lunch", name: null, time: "12:00" },
+      { id: "dinner", name: null, time: "18:00" },
+    ],
     dailyMeals: [
       {
         date: "2027-08-02",
-        breakfast: 0,
-        lunch: 1,
-        dinner: 1,
-        combinations: [{ optionIds: [], breakfast: 0, lunch: 1, dinner: 1 }],
+        counts: { breakfast: 0, lunch: 1, dinner: 1 },
+        combinations: [{ optionIds: [], counts: { breakfast: 0, lunch: 1, dinner: 1 } }],
       },
     ],
     regular: 1,
@@ -187,7 +191,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe("KitchenSummary", () => {
   // F6: the view is a segment in the toolbar row with the actions, the term a prefixed select below it.
-  // Two views (summary, editing); the grouping of the summary is a prefixed select next to the term.
+  // The grouping of the summary is a prefixed select next to the term.
   it("starts with the merged table per participant, as drawn", async () => {
     renderPage()
     const views = await screen.findByRole("radiogroup", { name: "View" })
@@ -196,8 +200,10 @@ describe("KitchenSummary", () => {
       within(views)
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Kitchen summary", "Edit meal preferences"])
-    expect(screen.getByRole("combobox", { name: "Grouping" })).toHaveTextContent("By participant")
+    ).toEqual(["Kitchen summary", "Meals and times", "Edit meal preferences"])
+    expect(await screen.findByRole("combobox", { name: "Grouping" })).toHaveTextContent(
+      "By participant",
+    )
     // The overlapping counts are gone: the kitchen sees the combinations only.
     expect(screen.queryByRole("button", { name: "Portions by diet" })).not.toBeInTheDocument()
     expect(screen.queryByText("Restrictions may overlap.")).not.toBeInTheDocument()
@@ -409,6 +415,53 @@ describe("KitchenSummary", () => {
     ])
   })
 
+  it("exports the selected term's scheduled meals in column order", async () => {
+    const user = userEvent.setup()
+    const customTerm: KitchenTerm = {
+      ...terms[1]!,
+      total: 3,
+      meals: [
+        { id: "snack", name: "Morning snack", time: "10:00" },
+        { id: "lunch", name: "Late lunch", time: "14:00" },
+        { id: "supper", name: "Supper", time: "19:00" },
+        { id: "night-snack", name: "Night snack", time: "21:00" },
+      ],
+      dailyMeals: [
+        {
+          date: "2027-08-02",
+          counts: { "night-snack": 0, supper: 3, lunch: 2, snack: 1 },
+          combinations: [
+            {
+              optionIds: ["veg"],
+              counts: { lunch: 2, snack: 0, "night-snack": 0, supper: 2 },
+            },
+            {
+              optionIds: ["gf"],
+              counts: { snack: 1, supper: 1, "night-snack": 0, lunch: 0 },
+            },
+          ],
+        },
+      ],
+    }
+    writeXlsxFile.mockClear()
+    renderPage([terms[0]!, customTerm])
+
+    await user.click(await screen.findByRole("combobox", { name: "Term" }))
+    await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
+    await user.click(screen.getByRole("button", { name: "Export" }))
+
+    await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+    const [daily] = writeXlsxFile.mock.calls[0]![0]
+    expect(daily?.data).toEqual([
+      ["Day", "Combination", "Morning snack", "Late lunch", "Supper", "Night snack"].map(
+        (value) => ({ value, fontWeight: "bold" }),
+      ),
+      ["2 Aug 2027", "Daily total", 1, 2, 3, 0],
+      ["2 Aug 2027", "Vegetarian", 0, 2, 2, 0],
+      ["2 Aug 2027", "Gluten-free", 1, 0, 1, 0],
+    ])
+  })
+
   it("switches the term", async () => {
     const user = userEvent.setup()
     renderPage()
@@ -454,6 +507,48 @@ describe("KitchenSummary", () => {
   })
 
   // Editing is not printed and has no grouping: its only action is the meal options, kept in sight.
+  it("saves an explicit lunch independently of the inherited lunch and can reset it", async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole("combobox", { name: "Grouping" })
+    const { meals, termId, name, startsOn, endsOn } = terms[0]!
+    let bounds: TermMealBounds = { firstMealId: null, lastMealId: null }
+    const save = vi.fn<(next: TermMealBounds) => void>((next) => {
+      bounds = next
+    })
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) => {
+      if (!(input instanceof Request)) throw new Error("Expected a request")
+      if (input.method === "PUT") {
+        save((await input.json()) as TermMealBounds)
+        return new Response(null, { status: 204 })
+      }
+      return Response.json({
+        meals,
+        defaultMealId: "lunch",
+        terms: [{ termId, name, startsOn, endsOn, ...bounds }],
+      })
+    })
+
+    await user.click(screen.getByRole("radio", { name: "Meals and times" }))
+    const edit = await screen.findByRole("button", { name: /^Edit term meals/ })
+    await user.click(edit)
+    const first = await screen.findByRole("combobox", { name: "First meal" })
+    expect(first).toHaveTextContent("Default · Mon 12 Jul · Lunch")
+    await user.click(first)
+    await user.click(await screen.findByRole("option", { name: "Mon 12 Jul · Lunch" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(save).toHaveBeenLastCalledWith({ firstMealId: "lunch", lastMealId: null })
+
+    await user.click(edit)
+    await user.click(await screen.findByRole("combobox", { name: "First meal" }))
+    await user.click(await screen.findByRole("option", { name: "Default · Mon 12 Jul · Lunch" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await vi.waitFor(() => {
+      expect(save).toHaveBeenLastCalledWith({ firstMealId: null, lastMealId: null })
+    })
+  })
+
   it("drops the print and the grouping in the editing view", async () => {
     const user = userEvent.setup()
     renderPage()
