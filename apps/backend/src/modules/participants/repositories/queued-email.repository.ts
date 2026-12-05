@@ -14,8 +14,11 @@ export class QueuedEmailRepository {
         return this.isStatusChangeOutdated(email.basis.statusChangeId)
       case "PAYMENT_RECEIVED":
         return this.isPaymentOutdated(email.basis.receiptId, email.basis.settledTermIds)
-      // A cancelled term stays cancelled.
+      // A cancelled term stays cancelled; the others announce something that stays true.
       case "TERM_CANCELLED":
+      case "SUBMISSION_CONFIRMATION":
+      case "CHANGE_REQUEST_STATUS":
+      case "PAYMENT_CORRECTION":
         return false
     }
   }

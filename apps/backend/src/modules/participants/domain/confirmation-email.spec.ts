@@ -1,5 +1,9 @@
 import type { ApplicationChangeProps } from "@/core/email/templates/application-change"
-import { buildChangeProps, buildConfirmationApplications } from "./confirmation-email"
+import {
+  buildChangeProps,
+  buildConfirmationApplications,
+  buildSubmissionConfirmation,
+} from "./confirmation-email"
 import { ApplicationChange, SubmittedApplication } from "./submission-confirmation"
 
 const application: SubmittedApplication = {
@@ -322,5 +326,52 @@ describe("payment details of the e-mails (US-137)", () => {
     )
 
     expect(props.payment).toMatchObject({ variableSymbol: "12345000", terms: [] })
+  })
+})
+
+describe("buildSubmissionConfirmation", () => {
+  const event = {
+    name: "Letní kemp",
+    organizationName: "Alpine Collective",
+    bankAccount: "2900123456/2010",
+    terms: [
+      { id: "t1", name: "1. týden", startsOn: "2027-07-04", endsOn: "2027-07-10", number: 3 },
+    ],
+  }
+  const input = {
+    event,
+    email: "a@example.com",
+    locale: "cs" as const,
+    mustSetPassword: true,
+    submitted: [{ accessToken: "tok", lastName: "Nováková" }],
+    saved: [
+      {
+        id: "a1",
+        number: 7,
+        accessToken: "tok",
+        firstName: "Eva",
+        terms: [{ termId: "t1", status: "CONFIRMED" as const, priceCzk: 4500 }],
+      },
+    ],
+  }
+
+  it("makes one message of the stored applications with the term numbers of the event", () => {
+    expect(buildSubmissionConfirmation(input)).toMatchObject({
+      email: "a@example.com",
+      mustSetPassword: true,
+      applications: [
+        {
+          number: 7,
+          lastName: "Nováková",
+          terms: [{ name: "1. týden", termNumber: 3, status: "CONFIRMED", priceCzk: 4500 }],
+        },
+      ],
+    })
+  })
+
+  it("fails on a term the event does not have rather than invent a variable symbol", () => {
+    expect(() => buildSubmissionConfirmation({ ...input, event: { ...event, terms: [] } })).toThrow(
+      "Term t1 is missing",
+    )
   })
 })

@@ -1,7 +1,10 @@
 import { NewEmailJob } from "@/core/email/queue/email-job.repository"
+import { ChangeRequestStatusProps } from "@/core/email/templates/change-request-status"
+import { PaymentCorrectionEmailProps } from "@/core/email/templates/payment-correction"
 import { PaymentReceivedEmailProps } from "@/core/email/templates/payment-received"
 import {
   ApplicationChange,
+  SubmissionConfirmation,
   TermCancelledNotice,
 } from "@/modules/participants/domain/submission-confirmation"
 
@@ -11,8 +14,14 @@ export type PaymentReceivedMessage = { email: string; accessToken: string } & Om
   "confirmationUrl"
 >
 
+/** E-mail no. 16 as the payments module hands it over; the link is built at the first attempt. */
+export type PaymentCorrectionMessage = { email: string; accessToken: string } & Omit<
+  PaymentCorrectionEmailProps,
+  "confirmationUrl"
+>
+
 /**
- * The e-mails a bulk action puts in the queue instead of sending them in the request (#737).
+ * The e-mails an action puts in the queue instead of sending them in the request (#737).
  * `basis` is what the message announces: when it no longer holds, the message is not sent.
  */
 export type QueuedEmail =
@@ -28,6 +37,10 @@ export type QueuedEmail =
       /** `settledTermIds` are application terms. */
       basis: { receiptId: string; settledTermIds: string[] }
     }
+  // What these announce stays true, so there is no `basis` to check before sending.
+  | { template: "SUBMISSION_CONFIRMATION"; data: SubmissionConfirmation }
+  | { template: "CHANGE_REQUEST_STATUS"; data: { email: string } & ChangeRequestStatusProps }
+  | { template: "PAYMENT_CORRECTION"; data: PaymentCorrectionMessage }
 
 export function queuedEmailJob(
   about: { organizationId: string; eventId: string; applicationId: string },
