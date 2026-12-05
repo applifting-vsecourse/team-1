@@ -1,8 +1,23 @@
 import {
   CatalogEvent,
+  offeredTerms,
   organizationsOf,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
+
+describe("offeredTerms", () => {
+  it("drops terms that start today or earlier (D-271)", () => {
+    const term = (startsOn: string) => ({
+      startsOn: new Date(startsOn),
+      endsOn: new Date("2027-07-31"),
+    })
+    const later = term("2027-07-02")
+
+    expect(
+      offeredTerms([term("2027-06-30"), term("2027-07-01"), later], new Date("2027-07-01")),
+    ).toEqual([later])
+  })
+})
 
 describe("summarizeTerms", () => {
   it("counts the terms and takes the lowest price", () => {

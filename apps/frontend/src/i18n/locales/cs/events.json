@@ -148,6 +148,7 @@
     "statusColumn": "Stav",
     "statusFilter": "Stav akce",
     "statusOpen": "Publikováno",
+    "statusRegistrationClosed": "Přihlašování uzavřeno",
     "termsSummary": "Termíny: {{count}} · {{months}}",
     "title": "Akce"
   },
@@ -179,6 +180,7 @@
     "title": "Obsazenost po nocích"
   },
   "overview": {
+    "allTermsStarted": "Všechny termíny akce už začaly.",
     "copied": "Odkaz zkopírován do schránky",
     "copiedHint": "Odkaz je ve schránce.",
     "copy": "Kopírovat odkaz na přihlášku",
@@ -205,6 +207,7 @@
     }
   },
   "publicPage": {
+    "allTermsStarted": "Akce není v katalogu, protože všechny její termíny už začaly.",
     "cancel": "Zrušit",
     "catalogAwaitingRegistration": "Akce se v katalogu zobrazí, až bude přihlašování funkční.",
     "catalogDirectApplication": "Akce není zveřejněna v katalogu. Přihlásit se lze přes veřejný formulář přihlášky.",
@@ -226,6 +229,7 @@
     "listed": "V katalogu",
     "location": "Místo konání",
     "name": "Název akce",
+    "noOfferedTerms": "Žádný termín se nenabízí.",
     "notListed": "Mimo katalog",
     "photoTitle": "Fotografie akce",
     "preview": "Náhled veřejné stránky",

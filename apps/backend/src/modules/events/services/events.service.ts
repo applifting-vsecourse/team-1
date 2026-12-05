@@ -55,20 +55,21 @@ export class EventsService {
       location: blankToNull(input.location),
       publicToken: generateToken(),
     })
-    return toOrganizerEvent(event)
+    return toOrganizerEvent(event, todayInPrague(new Date()))
   }
 
   async list(user: Identity): Promise<OrganizerEvent[]> {
     const organizationIds = await this.organizationAccess.getOrganizationIds(user)
     const events = await this.repository.findByOrganizations(organizationIds)
-    return events.map(toOrganizerEvent)
+    const today = todayInPrague(new Date())
+    return events.map((event) => toOrganizerEvent(event, today))
   }
 
   async get(user: Identity, eventId: string): Promise<OrganizerEvent> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const event = await this.repository.findById(eventId)
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return toOrganizerEvent(event)
+    return toOrganizerEvent(event, todayInPrague(new Date()))
   }
 
   /** Before the application link opens only; afterwards 409 (US-101). */

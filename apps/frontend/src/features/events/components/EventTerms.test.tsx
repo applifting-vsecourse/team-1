@@ -32,6 +32,7 @@ const event = {
   startsOn: "2027-07-12",
   endsOn: "2027-08-08",
   applicationsOpen: true,
+  allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,

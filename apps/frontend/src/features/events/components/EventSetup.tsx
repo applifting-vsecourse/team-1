@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowUpRight, CircleCheck } from "lucide-react"
+import { ArrowUpRight, CircleCheck, TriangleAlert } from "lucide-react"
 import { Trans, useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -10,6 +10,7 @@ import { CARD_GRID_WIDE, CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { TaskCard } from "@/components/molecules/TaskCard"
+import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -21,8 +22,9 @@ import { applicationLink } from "@/features/events/lib/application-link"
 /**
  * The event overview under the event header: either the steps still missing before the application
  * link works (the „Příprava přihlášky“ card) or the link itself with its copy button; a toast
- * confirms the copy.
+ * confirms the copy. Once every term has started there is neither, only the line saying so (D-271).
  */
+// Figma (Design system v2): #916 / Přehled · přihlašování uzavřeno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-17742 (mobile 28040-18321)
 // Figma v2: US-13 Přehled akce · Termíny, ceny a sdílení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15409-10508 (mobile 15409-10575)
 export function EventSetup({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
@@ -36,6 +38,15 @@ export function EventSetup({ eventId }: { eventId: string }) {
         error={error}
         onRetry={() => void refetch()}
       />
+    )
+  }
+
+  if (event.allTermsStarted) {
+    return (
+      <Alert role="status">
+        <TriangleAlert aria-hidden />
+        <AlertTitle>{t("overview.allTermsStarted")}</AlertTitle>
+      </Alert>
     )
   }
 

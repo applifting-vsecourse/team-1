@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   CatalogEvent,
   CatalogEventDetail,
+  offeredTerms,
   summarizeTerms,
 } from "@/modules/applications/domain/public-catalog"
 import { isOpenForTerms } from "@/modules/applications/domain/public-event"
@@ -64,6 +65,7 @@ export class PublicCatalogRepository {
     const today = todayInPrague(new Date())
     return events
       .filter((event) => hasWorkingApplicationForm(event, today))
+      .map((event) => ({ ...event, terms: offeredTerms(event.terms, today) }))
       .map((event) => ({
         publicToken: event.publicToken,
         name: event.name,
@@ -107,7 +109,8 @@ export class PublicCatalogRepository {
       },
     })
     if (!event) return null
-    if (!hasWorkingApplicationForm(event, todayInPrague(new Date()))) return null
+    const today = todayInPrague(new Date())
+    if (!hasWorkingApplicationForm(event, today)) return null
 
     return {
       publicToken: event.publicToken,
@@ -117,7 +120,7 @@ export class PublicCatalogRepository {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
-      terms: event.terms.map((term) => ({
+      terms: offeredTerms(event.terms, today).map((term) => ({
         id: term.id,
         name: term.name,
         startsOn: isoDate(term.startsOn),

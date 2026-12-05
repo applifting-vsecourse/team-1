@@ -46,6 +46,8 @@ export const organizerEventSchema = z.object({
   endsOn: z.string().nullable(),
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
+  /** Every offered term has started: registration is closed (D-271). */
+  allTermsStarted: z.boolean(),
   evaluationMode: evaluationModeSchema,
   /** The organizer has not chosen the mode yet; `evaluationMode` is then only the stored default. */
   evaluationModePending: z.boolean(),
