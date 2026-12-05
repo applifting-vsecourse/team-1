@@ -163,6 +163,7 @@ describe("organizer payments (US-44)", () => {
       ]),
     })
     expect((await summary()).amountPaidCzk).toBe(6900)
+    await latestEmailTo(applicantEmail)
     expect(allEmailsTo(applicantEmail).map((mail) => mail.subject)).toEqual([
       expect.stringMatching(/^Payment received: .+$/),
     ])
@@ -195,6 +196,12 @@ describe("organizer payments (US-44)", () => {
         (row) => row.cancelledAt !== null,
       ),
     ).toBe(true)
+    // The correction goes through the queue: wait for it to reach the console.
+    for (let wait = 0; wait < 50; wait++) {
+      if (allEmailsTo(applicantEmail).some((mail) => mail.subject.includes("Payment correction")))
+        break
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
     expect((await latestEmailTo(applicantEmail))?.subject).toContain("Payment correction")
     expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
     const stalePreview = await request("POST", `/${original.id}/preview`, {
@@ -286,6 +293,7 @@ describe("organizer payments (US-44)", () => {
     ).toBe(204)
     expect((await summary()).terms[0].owedCzk).toBe(-300)
     // only e-mail 8 of the first payment; neither the refund nor its correction sent anything
+    await latestEmailTo(applicantEmail)
     expect(allEmailsTo(applicantEmail)).toHaveLength(1)
   })
 
@@ -350,6 +358,7 @@ describe("organizer payments (US-44)", () => {
 
   it("sends no further e-mail 8 for an overpayment or a retry", async () => {
     expect((await request("POST", "", {})).status).toBe(204)
+    await latestEmailTo(applicantEmail)
     expect(allEmailsTo(applicantEmail)).toHaveLength(1)
     // already paid: a further payment (overpayment) and a retry send nothing
     const requestId = randomUUID()
@@ -375,6 +384,7 @@ describe("organizer payments (US-44)", () => {
         })
       ).status,
     ).toBe(204)
+    await latestEmailTo(applicantEmail)
     expect(allEmailsTo(applicantEmail).map((mail) => mail.subject)).toEqual([
       expect.stringMatching(/^Payment received: .+$/),
     ])
@@ -387,6 +397,7 @@ describe("organizer payments (US-44)", () => {
     })
     expect((await request("POST", "", {})).status).toBe(204)
     expect((await summary()).amountOwedCzk).toBe(0)
+    await latestEmailTo(applicantEmail)
     const mails = allEmailsTo(applicantEmail)
     expect(mails).toHaveLength(1)
     expect(mails[0].subject).toBe(`Payment received: ${eventName}`)

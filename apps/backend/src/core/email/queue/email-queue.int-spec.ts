@@ -4,6 +4,8 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { LEASE_MS, PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
+import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { SubstitutesRepository } from "@/modules/applications/repositories/substitutes.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
@@ -335,6 +337,156 @@ describe("e-mail queue (integration)", () => {
         template: "PAYMENT_RECEIVED",
         status,
       })
+    })
+  })
+
+  describe("messages that used to be sent in the request", () => {
+    const jobs = () => new PrismaEmailJobRepository(prisma)
+    const worker = (email: EmailService) =>
+      new EmailQueueWorker(
+        jobs(),
+        email,
+        async (job) => ({ subject: (job.payload as QueuedEmail).template, html: "" }),
+        0,
+      )
+    const down: EmailService = {
+      sendEmail: async () => {
+        throw new EmailDeliveryError("Provider is down", "NOT_SENT")
+      },
+    }
+    const working = () => {
+      const sent: string[] = []
+      return { sent, sendEmail: async (_to: string, subject: string) => void sent.push(subject) }
+    }
+    const later = (ms: number) => () => new Date(Date.now() + ms)
+    let actorId: string
+
+    beforeAll(async () => {
+      actorId = (
+        await prisma.user.findUniqueOrThrow({ where: { email: "organizator@example.com" } })
+      ).id
+    })
+    beforeEach(async () => {
+      await prisma.emailJob.deleteMany()
+      termId = (
+        await prisma.term.create({
+          data: {
+            organizationId,
+            eventId,
+            number: 100 + ++counter,
+            startsOn: new Date("2027-09-01"),
+            endsOn: new Date("2027-09-08"),
+            priceCzk: 1000,
+          },
+        })
+      ).id
+    })
+
+    it("keeps the confirmation of a submission when the provider is down and sends it once later", async () => {
+      const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+      const person = (lastName: string) => ({
+        firstName: "Eva",
+        lastName,
+        birthDate: "2014-05-18",
+        gender: "FEMALE" as const,
+        email: `submission-${counter}@example.com`,
+        locale: "cs" as const,
+        userId: actorId,
+        consentAt: new Date(),
+        accessToken: `token-${lastName}-${counter}`,
+        termIds: [termId],
+      })
+
+      const saved = await new ApplicationsRepository(prisma, jobs()).saveEvaluated(
+        event,
+        [person("Prvni"), person("Druha")],
+        () => [
+          [{ termId, status: "WAITLISTED", priceCzk: 1000 }],
+          [{ termId, status: "WAITLISTED", priceCzk: 1000 }],
+        ],
+        () => ({
+          template: "SUBMISSION_CONFIRMATION",
+          data: { email: "submission@example.com", locale: "cs" } as never,
+        }),
+      )
+
+      // One e-mail for the submission, kept with its first application.
+      const queued = await prisma.emailJob.findMany()
+      expect(queued).toHaveLength(1)
+      expect(queued[0]).toMatchObject({
+        template: "SUBMISSION_CONFIRMATION",
+        applicationId: saved[0].id,
+        dedupeKey: `submission-confirmation:${saved[0].id}`,
+      })
+
+      await worker(down).drain()
+      expect(await prisma.emailJob.findMany()).toMatchObject([
+        { status: "PENDING", attempts: 1, lastError: "Provider is down" },
+      ])
+      const up = working()
+      await worker(up).drain(later(2 * 60_000))
+      expect(up.sent).toEqual(["SUBMISSION_CONFIRMATION"])
+      expect(await prisma.emailJob.findMany()).toMatchObject([{ status: "SENT", attempts: 2 }])
+    })
+
+    it("queues the decline of a change request with the decision", async () => {
+      const [application] = await addApplications(1)
+      const request = await prisma.changeRequest.create({
+        data: {
+          organizationId,
+          eventId,
+          applicationId: application.id,
+          applicantId: actorId,
+          currentTermIds: [termId],
+          requestedTermIds: [termId],
+        },
+      })
+
+      await new ChangeRequestRepository(prisma, jobs()).reject(
+        organizationId,
+        eventId,
+        request.id,
+        actorId,
+        "Full",
+      )
+
+      expect(await prisma.emailJob.findMany()).toMatchObject([
+        {
+          template: "CHANGE_REQUEST_STATUS",
+          applicationId: application.id,
+          recipient: application.email,
+          dedupeKey: `change-request-status:${request.id}:REJECTED`,
+        },
+      ])
+      const up = working()
+      await worker(up).drain()
+      expect(up.sent).toEqual(["CHANGE_REQUEST_STATUS"])
+    })
+
+    it("queues the confirmation of a manually recorded payment and the notice of its removal", async () => {
+      const [application] = await addApplications(1)
+      await prisma.applicationTerm.updateMany({
+        where: { applicationId: application.id },
+        data: { status: "CONFIRMED" },
+      })
+      const payments = new PaymentsRepository(prisma, new NotificationsRepository(prisma), jobs())
+      const receiptId = `manual-receipt-${application.id}`
+
+      await payments.record({
+        applicationId: application.id,
+        organizationId,
+        recordedById: actorId,
+        requestId: receiptId,
+      })
+      await payments.remove(application.id, organizationId, receiptId)
+
+      const queued = await jobsOf([application])
+      expect(queued.map((job) => job.template).sort()).toEqual([
+        "PAYMENT_CORRECTION",
+        "PAYMENT_RECEIVED",
+      ])
+      await worker(down).drain()
+      expect((await jobsOf([application])).every((job) => job.status === "PENDING")).toBe(true)
     })
   })
 })
