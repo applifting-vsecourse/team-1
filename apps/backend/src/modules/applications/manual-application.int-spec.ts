@@ -243,6 +243,20 @@ describe("organizer adds an application (US-83)", () => {
     expect(((await history.json()) as { history: { kind: string }[] }[])[0].history[0].kind).toBe(
       "CREATED_BY_ORGANIZER",
     )
+    const audit = await fetch(api(`/organizer/applications/${created.applicationId}/history`), {
+      headers: { Cookie: cookie },
+    })
+    const organizer = await prisma.user.findUniqueOrThrow({ where: { id: organizerId } })
+    expect(audit.status).toBe(200)
+    expect(await audit.json()).toEqual([
+      {
+        id: "created",
+        kind: "APPLICATION_CREATED",
+        createdByOrganizer: true,
+        author: organizer.name,
+        at: application.terms[0].statusChanges[0].createdAt.toISOString(),
+      },
+    ])
   })
 
   it("requires conscious confirmation over capacity and permits choosing waitlist instead", async () => {

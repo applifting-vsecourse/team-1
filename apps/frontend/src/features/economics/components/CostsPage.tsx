@@ -69,9 +69,11 @@ const openers = (dialog: OpenDialog): string[] => {
 export function CostsPage({
   eventId,
   onShowResult,
+  onShowScenarios,
 }: {
   eventId: string
   onShowResult: () => void
+  onShowScenarios: () => void
 }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
@@ -145,7 +147,10 @@ export function CostsPage({
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <EconomicsViews
           view="costs"
-          onChange={onShowResult}
+          onChange={(view) => {
+            if (view === "result") onShowResult()
+            else onShowScenarios()
+          }}
         />
         {hasFailed ? null : (
           <div
