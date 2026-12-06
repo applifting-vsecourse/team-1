@@ -154,7 +154,7 @@ export function TransportDialog({
           transport ? "sm:max-w-132" : "sm:max-w-170",
         )}
       >
-        <p className="text-xs font-medium text-muted-foreground uppercase">
+        <p className="pr-dialog-close text-xs font-medium wrap-anywhere text-muted-foreground uppercase">
           {termTitle({ ...term, name: term.termName })}
         </p>
         <DialogTitle className="pr-8">{title}</DialogTitle>
@@ -168,7 +168,7 @@ export function TransportDialog({
           >
             <fieldset
               disabled={isPending}
-              className="flex flex-col gap-4"
+              className="flex min-w-0 flex-col gap-4"
             >
               {!transport && canAddOwn ? (
                 <div className="flex flex-col gap-2">
@@ -187,7 +187,7 @@ export function TransportDialog({
                         <RadioGroupItem
                           value={value}
                           id={`transport-kind-${value}`}
-                          className="size-5"
+                          className="size-5 shrink-0"
                         />
                         <div className="flex flex-col">
                           <Label htmlFor={`transport-kind-${value}`}>
@@ -216,7 +216,7 @@ export function TransportDialog({
                   >
                     <SelectTrigger
                       id="transport-copy"
-                      className="w-full"
+                      className="[&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]>span]:truncate"
                     >
                       <SelectValue placeholder={t("copyPlaceholder")} />
                     </SelectTrigger>
@@ -226,7 +226,9 @@ export function TransportDialog({
                           key={item.id}
                           value={item.id}
                         >
-                          {item.name} · {item.departurePlace}
+                          <span className="min-w-0 wrap-anywhere">
+                            {item.name} · {item.departurePlace}
+                          </span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -277,6 +279,7 @@ export function TransportDialog({
                         <FormControl>
                           <DateField
                             hasTime
+                            isCompact
                             openOn={term.startsOn}
                             max={term.endsOn}
                             {...field}
@@ -298,6 +301,7 @@ export function TransportDialog({
                     <FormControl>
                       <Textarea
                         {...field}
+                        className="resize-y"
                         rows={4}
                         placeholder={t("instructionsPlaceholder")}
                         maxLength={2000}

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -9,23 +9,13 @@ import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Pagination } from "@/components/molecules/Pagination"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { usePagination } from "@/hooks/usePagination"
 import { termLine, termTitle } from "@/lib/term-label"
 
-import {
-  transportParticipantsQueryOptions,
-  type TransportParticipant,
-} from "@/features/transport/api/transport"
+import { transportParticipantsQueryOptions } from "@/features/transport/api/transport"
+
+import { TransportParticipantTable } from "./TransportParticipantTable"
 
 // Participants of one way of transport.
 // Figma v2: US-65 Účastníci · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64991 (360 px: node-id=21206-65212)
@@ -97,93 +87,11 @@ export function TransportParticipants({
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-          <ParticipantTable
+          <TransportParticipantTable
             key={transportId}
             participants={shown}
             summary={t("termParticipants", { term: termTitle(termValue), count: shown.length })}
-            term={termLine(termValue)}
             resetKey={search}
-          />
-        </>
-      )}
-    </div>
-  )
-}
-
-function ParticipantTable({
-  participants,
-  summary,
-  term,
-  resetKey,
-}: {
-  participants: TransportParticipant[]
-  summary: string
-  term: string
-  resetKey: string
-}) {
-  const { t } = useTranslation("transport")
-  const accordionId = useId()
-  const { pageItems, ...pagination } = usePagination(participants, resetKey)
-  const [expandedIds, setExpandedIds] = useState<string[]>([])
-  const expanded = new Set(expandedIds)
-  const participantIds = new Set(participants.map(({ applicationId }) => applicationId))
-  const isEntireListExpanded = [...participantIds].every((id) => expanded.has(id))
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p aria-live="polite">{summary}</p>
-        {participants.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            aria-controls={accordionId}
-            onClick={() =>
-              setExpandedIds(
-                isEntireListExpanded
-                  ? expandedIds.filter((id) => !participantIds.has(id))
-                  : [...new Set([...expandedIds, ...participantIds])],
-              )
-            }
-          >
-            {t(isEntireListExpanded ? "collapseAllContacts" : "expandAllContacts")}
-          </Button>
-        )}
-      </div>
-      {participants.length === 0 ? (
-        <EmptyState message={t("noSearchResults")} />
-      ) : (
-        <>
-          <Accordion
-            id={accordionId}
-            type="multiple"
-            value={expandedIds}
-            onValueChange={setExpandedIds}
-            className="rounded-lg border border-border-strong bg-card nested:border-border"
-          >
-            {pageItems.map((participant) => (
-              <AccordionItem
-                key={participant.applicationId}
-                value={participant.applicationId}
-                className="px-3"
-              >
-                <AccordionTrigger className="min-h-control items-center gap-2 py-2">
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 wrap-anywhere">
-                    <span className="text-base font-semibold">{participant.name}</span>
-                    <span className="text-muted-foreground">{term}</span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent className="pb-2 wrap-anywhere text-muted-foreground">
-                  <p>{participant.email}</p>
-                  {participant.phone ? <p>{participant.phone}</p> : null}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-          <Pagination
-            {...pagination}
-            onPageChange={pagination.setPage}
           />
         </>
       )}
