@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -11,15 +10,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
 
 import {
   CANCELLATION_TERMS_MAX_LENGTH,
   eventQueryOptions,
-  setCancellationTerms,
   type OrganizerEvent,
 } from "@/features/events/api/events"
+import { useCancellationTermsForm } from "@/features/events/hooks/useCancellationTermsForm"
 
 export function CancellationTermsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
@@ -45,34 +42,17 @@ export function CancellationTermsPage({ eventId }: { eventId: string }) {
 
 function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
-  const queryClient = useQueryClient()
-  const [text, setText] = useState(event.cancellationTerms ?? "")
-  const [hasAttempted, setHasAttempted] = useState(false)
-  const normalized = text.trim()
-  const isTooLong = normalized.length > CANCELLATION_TERMS_MAX_LENGTH
-  const validationMessage = isTooLong
-    ? t("cancellationTerms.tooLong", { max: CANCELLATION_TERMS_MAX_LENGTH })
-    : hasAttempted && !normalized
-      ? t("cancellationTerms.required")
-      : null
-  const detailKey = eventKeys.detail(event.id)
-  const mutation = useMutation({
-    mutationFn: (terms: string) => setCancellationTerms(event.id, terms),
-    onSuccess: async (saved) => {
-      queryClient.setQueryData(detailKey, saved)
-      setText(saved.cancellationTerms ?? "")
-      setHasAttempted(false)
-      await queryClient.invalidateQueries({ queryKey: eventKeys.all() })
-      notify.success(t("cancellationTerms.saved"))
-    },
-  })
-
-  const submit = (submission: FormEvent) => {
-    submission.preventDefault()
-    setHasAttempted(true)
-    if (!normalized || isTooLong || mutation.isPending) return
-    mutation.mutate(normalized)
-  }
+  const {
+    text,
+    length,
+    validationMessage,
+    isPending,
+    saveError,
+    mayDiscard,
+    updateText,
+    discard,
+    submit,
+  } = useCancellationTermsForm(event)
 
   return (
     <form
@@ -88,11 +68,8 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
           className="field-sizing-fixed"
           rows={8}
           value={text}
-          disabled={mutation.isPending}
-          onChange={(e) => {
-            setText(e.target.value)
-            if (mutation.isError) mutation.reset()
-          }}
+          disabled={isPending}
+          onChange={(e) => updateText(e.target.value)}
           aria-invalid={Boolean(validationMessage) || undefined}
           aria-describedby={
             validationMessage ? "cancellation-terms-error" : "cancellation-terms-count"
@@ -103,7 +80,7 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
           className="text-sm text-muted-foreground tabular-nums"
         >
           {t("cancellationTerms.characterCount", {
-            count: normalized.length,
+            count: length,
             max: CANCELLATION_TERMS_MAX_LENGTH,
           })}
         </p>
@@ -121,10 +98,10 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
         <AlertTitle>{t("cancellationTerms.alertTitle")}</AlertTitle>
         <AlertDescription>{t("cancellationTerms.alertDescription")}</AlertDescription>
       </Alert>
-      {mutation.isError ? (
+      {saveError ? (
         <ErrorState
           title={t("cancellationTerms.saveFailed")}
-          error={mutation.error}
+          error={saveError}
         />
       ) : null}
       <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
@@ -133,17 +110,13 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
           variant="outline"
           size="lg"
           className="h-auto min-h-control whitespace-normal"
-          disabled={text === (event.cancellationTerms ?? "") || mutation.isPending}
-          onClick={() => {
-            setText(event.cancellationTerms ?? "")
-            setHasAttempted(false)
-            mutation.reset()
-          }}
+          disabled={!mayDiscard}
+          onClick={discard}
         >
           {t("cancellationTerms.discard")}
         </Button>
         <PendingButton
-          isPending={mutation.isPending}
+          isPending={isPending}
           type="submit"
           size="lg"
           className="h-auto min-h-control whitespace-normal"

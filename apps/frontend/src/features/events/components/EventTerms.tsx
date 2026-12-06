@@ -10,7 +10,7 @@ import { DateTile } from "@/components/atoms/DateTile"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,7 +55,6 @@ type CancelResult = { term: EventTerm; cancelledApplications: number }
 // Figma v2: #735 Duplikace · menu ⋯ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-5539 (mobile 27828-5860).
 // Figma v2: #735 Hromadná cena · výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7211 (mobile 27828-7577).
 // Figma v2: #735 Hromadná cena · uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-8669 (mobile 27828-8991).
-// The approved 360 px frames keep both add actions visible in the toolbar.
 export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const event = useQuery(eventQueryOptions(eventId))
@@ -112,33 +111,70 @@ export function EventTerms({ eventId }: { eventId: string }) {
         title={t("terms.title")}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center justify-between gap-3">
+        {isEditing ? (
+          <p
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
+            {t("terms.batch.selected", { count: selected.length })}
+          </p>
+        ) : (
           <p className="text-sm text-muted-foreground">
             {t("terms.batch.total", { count: terms.data.length })}
           </p>
-          {!isEditing && active.length > 0 ? (
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => setIsEditing(true)}
-            >
-              <Pencil aria-hidden />
-              {t("terms.batch.editTerms")}
-            </Button>
-          ) : null}
-        </div>
-        {!isEditing ? (
+        )}
+        {isEditing ? (
           <SectionActions
-            className="gap-3 md:w-auto"
             secondary={
               <Button
                 size="lg"
                 variant="outline"
-                onClick={() => setDialog({ kind: "series" })}
+                onClick={finishEditing}
               >
-                <Plus aria-hidden />
-                {t("terms.batch.addSeries")}
+                {t("terms.batch.finishEditing")}
               </Button>
+            }
+            primary={
+              <Button
+                size="lg"
+                disabled={!isSelecting}
+                onClick={() => setDialog({ kind: "price", termIds: selected })}
+              >
+                {t("terms.batch.changePrice")}
+              </Button>
+            }
+            menu={
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                onSelect={finishEditing}
+              >
+                {t("terms.batch.finishEditing")}
+              </DropdownMenuItem>
+            }
+          />
+        ) : (
+          <SectionActions
+            secondary={
+              <>
+                {active.length > 0 ? (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
+                  </Button>
+                ) : null}
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "series" })}
+                >
+                  <Plus aria-hidden />
+                  {t("terms.batch.addSeries")}
+                </Button>
+              </>
             }
             primary={
               <Button
@@ -149,33 +185,29 @@ export function EventTerms({ eventId }: { eventId: string }) {
                 {t("terms.add")}
               </Button>
             }
+            menu={
+              <>
+                {active.length > 0 ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setIsEditing(true)}
+                  >
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setDialog({ kind: "series" })}
+                >
+                  <Plus aria-hidden />
+                  {t("terms.batch.addSeries")}
+                </DropdownMenuItem>
+              </>
+            }
           />
-        ) : null}
+        )}
       </div>
-      {isEditing ? (
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <p
-            role="status"
-            className="mr-auto text-sm text-muted-foreground"
-          >
-            {t("terms.batch.selected", { count: selected.length })}
-          </p>
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={finishEditing}
-          >
-            {t("terms.batch.finishEditing")}
-          </Button>
-          <Button
-            size="lg"
-            disabled={!isSelecting}
-            onClick={() => setDialog({ kind: "price", termIds: selected })}
-          >
-            {t("terms.batch.changePrice")}
-          </Button>
-        </div>
-      ) : null}
       {cancelResult ? (
         <CancelledResult
           eventId={eventId}

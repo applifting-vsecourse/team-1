@@ -93,10 +93,10 @@ describe("BoardAdminPage", () => {
     ])
     renderPage()
 
-    const summary = await screen.findByText("Terms: 3")
-    expect(summary.parentElement).not.toHaveAttribute("open")
-    await userEvent.click(summary)
-    expect(summary.parentElement).toHaveAttribute("open")
+    const trigger = await screen.findByRole("button", { name: "Terms: 3" })
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute("aria-expanded", "true")
     expect(screen.getByText("Třetí týden")).toBeVisible()
   })
 
