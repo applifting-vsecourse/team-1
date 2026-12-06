@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
@@ -7,11 +7,10 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { DateTile } from "@/components/atoms/DateTile"
-import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions } from "@/components/molecules/SectionActions"
+import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -56,7 +55,6 @@ type CancelResult = { term: EventTerm; cancelledApplications: number }
 // Figma v2: #735 Duplikace · menu ⋯ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-5539 (mobile 27828-5860).
 // Figma v2: #735 Hromadná cena · výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7211 (mobile 27828-7577).
 // Figma v2: #735 Hromadná cena · uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-8669 (mobile 27828-8991).
-// The approved 360 px frames keep both add actions visible in the toolbar.
 export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const event = useQuery(eventQueryOptions(eventId))
@@ -64,7 +62,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [changedIds, setChangedIds] = useState<string[]>([])
-  const selectAllId = useId()
+  const [isEditing, setIsEditing] = useState(false)
   const [cancelResult, setCancelResult] = useState<CancelResult | null>(null)
 
   const error = event.error ?? terms.error
@@ -90,6 +88,10 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const selectAll = (checked: boolean | "indeterminate") =>
     setSelectedIds(checked === true ? active.map((term) => term.id) : [])
   const close = () => setDialog(null)
+  const finishEditing = () => {
+    setSelectedIds([])
+    setIsEditing(false)
+  }
   const finish = ({ kind, term }: Change) => {
     notify.success(t(`terms.notice.${kind}`, { name: termTitle(term) }))
     setChangedIds([term.id])
@@ -108,22 +110,71 @@ export function EventTerms({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("terms.title")}
       />
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {t("terms.batch.total", { count: terms.data.length })}
-        </p>
-        {!isSelecting ? (
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {isEditing ? (
+          <p
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
+            {t("terms.batch.selected", { count: selected.length })}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("terms.batch.total", { count: terms.data.length })}
+          </p>
+        )}
+        {isEditing ? (
           <SectionActions
-            className="gap-3 md:w-auto"
             secondary={
               <Button
                 size="lg"
                 variant="outline"
-                onClick={() => setDialog({ kind: "series" })}
+                onClick={finishEditing}
               >
-                <Plus aria-hidden />
-                {t("terms.batch.addSeries")}
+                {t("terms.batch.finishEditing")}
               </Button>
+            }
+            primary={
+              <Button
+                size="lg"
+                disabled={!isSelecting}
+                onClick={() => setDialog({ kind: "price", termIds: selected })}
+              >
+                {t("terms.batch.changePrice")}
+              </Button>
+            }
+            menu={
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                onSelect={finishEditing}
+              >
+                {t("terms.batch.finishEditing")}
+              </DropdownMenuItem>
+            }
+          />
+        ) : (
+          <SectionActions
+            secondary={
+              <>
+                {active.length > 0 ? (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
+                  </Button>
+                ) : null}
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "series" })}
+                >
+                  <Plus aria-hidden />
+                  {t("terms.batch.addSeries")}
+                </Button>
+              </>
             }
             primary={
               <Button
@@ -134,40 +185,29 @@ export function EventTerms({ eventId }: { eventId: string }) {
                 {t("terms.add")}
               </Button>
             }
+            menu={
+              <>
+                {active.length > 0 ? (
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setIsEditing(true)}
+                  >
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setDialog({ kind: "series" })}
+                >
+                  <Plus aria-hidden />
+                  {t("terms.batch.addSeries")}
+                </DropdownMenuItem>
+              </>
+            }
           />
-        ) : null}
+        )}
       </div>
-      {isSelecting ? (
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4 md:rounded-lg md:border md:bg-card md:p-4">
-          <div className="md:hidden">
-            <CheckboxRow
-              id={selectAllId}
-              label={t("terms.batch.selectAll")}
-              checked={selectionState}
-              onCheckedChange={selectAll}
-            />
-          </div>
-          <p
-            role="status"
-            className="mr-auto text-sm text-muted-foreground"
-          >
-            {t("terms.batch.selected", { count: selected.length })}
-          </p>
-          <Button
-            className="hidden md:inline-flex"
-            variant="ghost"
-            onClick={() => setSelectedIds([])}
-          >
-            {t("terms.batch.clearSelection")}
-          </Button>
-          <Button
-            size="lg"
-            onClick={() => setDialog({ kind: "price", termIds: selected })}
-          >
-            {t("terms.batch.changePrice")}
-          </Button>
-        </div>
-      ) : null}
       {cancelResult ? (
         <CancelledResult
           eventId={eventId}
@@ -186,17 +226,19 @@ export function EventTerms({ eventId }: { eventId: string }) {
           >
             <TableHeader>
               <TableRow className="hover:bg-card">
-                <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
-                  <Checkbox
-                    aria-label={t("terms.batch.selectAll")}
-                    checked={selectionState}
-                    disabled={active.length === 0}
-                    onCheckedChange={selectAll}
-                  />
-                </TableHead>
+                {isEditing ? (
+                  <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
+                    <Checkbox
+                      aria-label={t("terms.batch.selectAll")}
+                      checked={selectionState}
+                      disabled={active.length === 0}
+                      onCheckedChange={selectAll}
+                    />
+                  </TableHead>
+                ) : null}
                 <TableHead
                   scope="col"
-                  className="px-1 md:px-2"
+                  className={cn("px-1 md:px-2", !isEditing && "pl-3 md:pl-4")}
                 >
                   {t("terms.batch.termColumn")}
                 </TableHead>
@@ -219,22 +261,26 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     key={term.id}
                     data-state={isSelected || isHighlighted ? "selected" : undefined}
                   >
-                    <TableCell className="pl-3 md:pl-4">
-                      <Checkbox
-                        aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
-                        checked={isSelected}
-                        disabled={Boolean(term.cancelledAt)}
-                        onCheckedChange={(checked) => {
-                          setChangedIds([])
-                          setSelectedIds(
-                            checked === true
-                              ? [...selected, term.id]
-                              : selected.filter((id) => id !== term.id),
-                          )
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell className="px-1 whitespace-normal md:px-2">
+                    {isEditing ? (
+                      <TableCell className="pl-3 md:pl-4">
+                        <Checkbox
+                          aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
+                          checked={isSelected}
+                          disabled={Boolean(term.cancelledAt)}
+                          onCheckedChange={(checked) => {
+                            setChangedIds([])
+                            setSelectedIds(
+                              checked === true
+                                ? [...selected, term.id]
+                                : selected.filter((id) => id !== term.id),
+                            )
+                          }}
+                        />
+                      </TableCell>
+                    ) : null}
+                    <TableCell
+                      className={cn("px-1 whitespace-normal md:px-2", !isEditing && "pl-3 md:pl-4")}
+                    >
                       <div className="flex items-start gap-2 md:items-center md:gap-4">
                         <DateTile
                           date={term.startsOn}
@@ -284,7 +330,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
               price: t("terms.batch.priceChanged", { count }),
             }
             notify.success(message[dialog.kind])
-            setSelectedIds([])
+            finishEditing()
             setChangedIds(ids)
             setCancelResult(null)
             close()
