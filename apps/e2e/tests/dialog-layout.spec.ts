@@ -395,6 +395,8 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(payment).toBeHidden()
     await expect(cancelRecord).toBeEnabled()
 
+    // Meals are a row of the Logistics section: it opens to the editor.
+    await page.getByRole("button", { name: /^Meals/ }).click()
     await page.getByRole("button", { name: "Edit meals for Tomáš Dvořák" }).click()
     const meals = page.getByRole("dialog", { name: "Edit meal preferences" })
     const cancel = meals.getByRole("button", { name: "Cancel", exact: true })
@@ -455,10 +457,7 @@ test("participant details stay reachable when the mobile visual viewport pans", 
     .getByRole("link", { name: /^Application detail/ })
     .first()
     .click()
-  await page
-    .getByRole("group", { name: "Participant details" })
-    .getByRole("button", { name: "Edit", exact: true })
-    .click()
+  await page.getByRole("button", { name: "Edit details", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Edit participant details" })
   await dialog.getByLabel("First name").fill("")
   await simulateVisualViewport(page, 360, 80)

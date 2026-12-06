@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 
 import { BoardEntryCard } from "@/features/board/components/BoardEntryCard"
-import { ApplicationDetail } from "@/features/participant/components/ApplicationDetail"
+
+import { ParticipantApplicationDetail } from "./-ParticipantApplicationDetail"
 
 export const Route = createFileRoute("/participant/_app/applications/$applicationId")({
   component: ParticipantApplicationPage,
@@ -19,7 +20,7 @@ function ParticipantApplicationPage() {
   return (
     <>
       <Seo title={t("detail.title")} />
-      <ApplicationDetail
+      <ParticipantApplicationDetail
         applicationId={applicationId}
         boardEntry={<BoardEntryCard applicationId={applicationId} />}
       />

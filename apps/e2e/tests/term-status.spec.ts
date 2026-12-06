@@ -127,6 +127,8 @@ for (const device of ["desktop", "360 px phone"]) {
         } else {
           await expect(toast).toHaveCSS("transition-duration", "0.18s")
         }
+        // The history of changes is a row that stays closed until it is opened.
+        await activate(page.getByRole("button", { name: /History of changes/ }))
         await expect(page.getByText(/Confirmed → Cancelled/).first()).toBeVisible()
         await expect(page.getByRole("button", { name: "Withdraw", exact: true })).not.toBeVisible()
       })

@@ -60,23 +60,19 @@
     "title": "Kontakt organizace"
   },
   "detail": {
-    "applicantContact": "Kontakt přihlašovatele",
+    "anchors": "Na této stránce",
     "archivedText": "Termín skončil, už není co vyřizovat.",
     "archivedTitle": "Archivovaná přihláška",
     "back": "Zpět na Moje přihlášky",
-    "before": {
-      "chosen": "Vybráno",
-      "filled": "Vyplněno",
-      "notFilled": "Nevyplněno",
-      "title": "Před akcí"
-    },
-    "birthGender": "Datum narození a pohlaví",
     "errorTitle": "Přihlášku se nepodařilo načíst",
     "female": "žena",
     "health": "Zdravotní omezení",
+    "logistics": {
+      "filled": "Vyplněno",
+      "remaining": "Zbývá"
+    },
     "male": "muž",
     "meals": "Stravování",
-    "participantCard": "Údaje účastníka",
     "program": "Program",
     "roomBeds": "Lůžka",
     "roomNotAssigned": "Zatím nemáte přiřazený pokoj.",
@@ -84,7 +80,10 @@
     "roomSelf": "(vy)",
     "roomVacant": "Volné",
     "sections": {
-      "room": "Pokoj",
+      "logistics": "Logistika",
+      "onSite": "Na místě",
+      "participant": "Údaje účastníka",
+      "payments": "Platby",
       "terms": "Termíny"
     },
     "steps": {
@@ -94,8 +93,12 @@
     },
     "subtitle": "{{event}} · přihláška {{code}}",
     "tasks": {
+      "and": " a ",
+      "enterRestriction": "Zadat omezení",
+      "enterWishes": "Zadat přání",
       "hideQr": "Skrýt QR kód",
       "pay": "Zaplatit {{amount}}",
+      "paymentDetails": "Platební údaje",
       "showQr": "Zobrazit QR kód",
       "title": "Co zbývá zařídit",
       "transport": "Vybrat dopravu"
@@ -217,6 +220,13 @@
     "PARTIALLY_PAID": "Částečně zaplaceno",
     "UNPAID": "Nezaplaceno"
   },
+  "paymentsSection": {
+    "amountDue": "Částka k úhradě: {{amount}}",
+    "paid": "Zaplaceno: {{amount}}",
+    "remaining": "Zbývá zaplatit: {{amount}}",
+    "vs": "VS {{vs}}",
+    "wholeApplication": "Celá přihláška"
+  },
   "request": {
     "cancelTitle": "Požadované odhlášení",
     "changeTitle": "Požadovaná změna termínu",
@@ -306,5 +316,17 @@
       "saved": "Příjezd a odjezd byly uloženy."
     }
   },
-  "termClosed": "Termín skončil, údaje už nelze změnit."
+  "termClosed": "Termín skončil, údaje už nelze změnit.",
+  "termDetail": {
+    "choose": "Vybrat",
+    "chosen": "Změnit výběr",
+    "edit": "Upravit",
+    "enter": "Zadat",
+    "enterWishes": "Zadat přání",
+    "noWishes": "Nemám přání",
+    "room": "Pokoj",
+    "roomWishes": "Přání spolubydlení",
+    "stay": "Pozdější příjezd nebo dřívější odjezd",
+    "transport": "Doprava"
+  }
 }

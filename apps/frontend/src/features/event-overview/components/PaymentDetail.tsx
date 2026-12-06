@@ -2,13 +2,11 @@ import { useState, type ReactNode } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
-import { BackLink } from "@/components/atoms/BackLink"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
-import { DetailItem } from "@/components/molecules/DetailItem"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { PageSection } from "@/components/molecules/PageSection"
 import { TermPaymentCard, TermPaymentCards } from "@/components/molecules/TermPaymentCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -22,9 +20,6 @@ import type {
   PaymentApplication,
   PaymentTerm,
 } from "@/features/event-overview/api/payments"
-import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
-import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
 import {
@@ -51,13 +46,9 @@ const isShown = (term: PaymentTerm): boolean =>
 // Figma v2: US-111 Detail plateb · dluh po termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-70991 (360 px: node-id=21524-71302)
 // Figma v2: US-112 Historie plateb · akce Upravit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21569-72401 (360 px: node-id=21569-72747)
 export function PaymentDetail({
-  applicationId,
   query: { data, isPending, error, refetch },
-  termStatuses,
 }: {
-  applicationId: string
   query: UseQueryResult<PaymentApplication>
-  termStatuses: TermStatusDetail[] | undefined
 }) {
   const { t } = useTranslation("eventOverview")
   // The record dialog: for one term or the whole application, opened on a payment or a refund.
@@ -96,47 +87,11 @@ export function PaymentDetail({
   const hasConfirmedTerm = data.terms.some((term) => term.status === "CONFIRMED")
 
   return (
-    <div className="flex flex-col gap-4">
+    <PageSection
+      id="payments"
+      title={t("detail.sections.payments")}
+    >
       <Seo title={t("payment.title")} />
-      <div className="flex flex-col gap-3">
-        <BackLink
-          to={ROUTES.organizer.eventApplications}
-          params={{ eventId: data.eventId }}
-        >
-          {t("payment.back")}
-        </BackLink>
-        <div className="flex min-w-0 flex-1 flex-col gap-3 wrap-anywhere md:flex-row md:items-center">
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
-              {data.firstName} {data.lastName}
-            </h2>
-            <p>{t("payment.applicationCode", { code: data.code })}</p>
-          </div>
-        </div>
-      </div>
-      <AutoConfirmedNotice
-        applicationId={applicationId}
-        firstName={data.firstName}
-        gender={data.gender}
-        terms={termStatuses}
-      />
-      <ParticipantDetails application={data} />
-      {/* Who asked to settle the accommodation individually, with the note; only for organizers. Hidden when nobody asked. */}
-      {data.individualAccommodation ? (
-        <Card
-          role="group"
-          aria-label={t("payment.individualAccommodation")}
-          className="gap-3 p-4"
-        >
-          <h3 className="text-lg font-semibold">{t("payment.individualAccommodation")}</h3>
-          <DetailItem
-            label={t("payment.individualAccommodationNote")}
-            className="whitespace-pre-wrap"
-          >
-            {data.accommodationRequest ?? t("payment.individualAccommodationNoNote")}
-          </DetailItem>
-        </Card>
-      ) : null}
       {/* Nothing to pay without a confirmed term: record a payment once a place is confirmed. */}
       {hasConfirmedTerm ? null : (
         <Alert className="border-status-info bg-status-info-bg">
@@ -210,40 +165,29 @@ export function PaymentDetail({
         ))}
       </TermPaymentCards>
       {hasConfirmedTerm || hasOverpayment ? (
-        // One payment split over the terms, or a refund of an overpayment (Figma "Akce plateb").
-        <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
-          {hasConfirmedTerm ? (
-            <Button
-              variant="ghost"
-              size="lg"
-              onClick={() => setEditor({ type: "payment" })}
+        // A refund of an overpayment (Figma "Akce plateb"); „Zapsat platbu“ is the page's main action.
+        <div className="flex flex-col gap-1">
+          <Button
+            variant="ghost"
+            size="lg"
+            disabled={!hasOverpayment}
+            aria-describedby={hasOverpayment ? undefined : "refund-unavailable"}
+            onClick={() => setEditor({ type: "refund" })}
+          >
+            {t("payment.recordRefundAction")}
+          </Button>
+          {hasOverpayment ? null : (
+            <p
+              id="refund-unavailable"
+              className="text-center text-sm text-muted-foreground"
             >
-              {t("payment.record")}
-            </Button>
-          ) : null}
-          <div className="flex flex-col gap-1">
-            <Button
-              variant="ghost"
-              size="lg"
-              disabled={!hasOverpayment}
-              aria-describedby={hasOverpayment ? undefined : "refund-unavailable"}
-              onClick={() => setEditor({ type: "refund" })}
-            >
-              {t("payment.recordRefundAction")}
-            </Button>
-            {hasOverpayment ? null : (
-              <p
-                id="refund-unavailable"
-                className="text-center text-sm text-muted-foreground"
-              >
-                {t("payment.refundUnavailableHint")}
-              </p>
-            )}
-          </div>
+              {t("payment.refundUnavailableHint")}
+            </p>
+          )}
         </div>
       ) : null}
       <Card className="gap-3 p-4">
-        <h2 className="text-xl font-bold tracking-tight md:text-2xl">{t("payment.history")}</h2>
+        <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("payment.history")}</h3>
         {data.payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("payment.empty")}</p>
         ) : (
@@ -281,7 +225,7 @@ export function PaymentDetail({
           onClose={() => setEditor(null)}
         />
       ) : null}
-    </div>
+    </PageSection>
   )
 }
 

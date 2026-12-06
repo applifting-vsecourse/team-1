@@ -91,11 +91,11 @@ for (const viewport of [
       await action.click()
 
       const title = page.getByRole("heading", { name: participant })
-      const statuses = page.getByRole("region", { name: "Status by term" })
+      const statuses = page.getByRole("region", { name: "Terms", exact: true })
       await expectFitsViewport(
         page,
         title,
-        statuses.getByRole("heading", { name: "Status by term" }),
+        statuses.getByRole("heading", { name: "Terms", exact: true }),
       )
       await expectCompactHeading(title)
       const firstTerm = statuses.getByRole("listitem").filter({

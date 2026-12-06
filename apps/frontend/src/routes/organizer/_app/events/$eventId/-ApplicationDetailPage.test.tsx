@@ -1,0 +1,245 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router"
+import { render, screen, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { ApplicationDetailPage } from "./-ApplicationDetailPage"
+
+const { get } = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  api: { get },
+}))
+
+const STATUSES = ["CONFIRMED", "CONFIRMED", "WAITLISTED", "CANCELLED"] as const
+
+const terms = (count: number) =>
+  Array.from({ length: count }, (_, index) => {
+    const status = STATUSES[index % STATUSES.length]
+    return {
+      termId: `t${index + 1}`,
+      name: `Week ${index + 1}`,
+      startsOn: `2027-07-${String(index * 7 + 1).padStart(2, "0")}`,
+      endsOn: `2027-07-${String(index * 7 + 6).padStart(2, "0")}`,
+      status,
+      priceCzk: 1000,
+    }
+  })
+
+const paymentOf = (count: number) => {
+  const rows = terms(count).map((item, index) => ({
+    termId: item.termId,
+    termNumber: index + 1,
+    name: item.name,
+    variableSymbol: String(12000 + index + 1),
+    status: item.status,
+    priceCzk: item.priceCzk,
+    startsOn: item.startsOn,
+    endsOn: item.endsOn,
+    dueCzk: item.status === "CONFIRMED" ? 1000 : 0,
+    paidCzk: 0,
+    owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
+    refundableCzk: 0,
+    paymentStatus: item.status === "CONFIRMED" ? "UNPAID" : "NOTHING_DUE",
+    paymentDueAt: null,
+  }))
+  return {
+    id: "a1",
+    eventId: "e1",
+    eventName: "Camp",
+    firstName: "Adam",
+    lastName: "Test",
+    individualAccommodation: false,
+    accommodationRequest: null,
+    code: "C-0047",
+    birthDate: "2011-05-04",
+    gender: "MALE",
+    pronouns: null,
+    email: "eva.mala@example.cz",
+    phone: null,
+    isEditable: true,
+    bankAccount: "123456789/0100",
+    amountDueCzk: rows.reduce((sum, row) => sum + row.dueCzk, 0),
+    amountPaidCzk: 0,
+    amountOwedCzk: rows.reduce((sum, row) => sum + row.owedCzk, 0),
+    payableCzk: rows.reduce((sum, row) => sum + row.owedCzk, 0),
+    refundableTermId: null,
+    terms: rows,
+    payments: [],
+  }
+}
+
+const termStatusesOf = (count: number) =>
+  terms(count).map((item) => ({
+    ...item,
+    owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
+    debtCzk: 0,
+    confirmationExceedsCapacity: false,
+    confirmationNextOccupied: 1,
+    capacity: 10,
+    occupied: 1,
+    confirmationCapacity: 10,
+    confirmationOccupied: 1,
+    confirmationDueCzk: 1000,
+    waitlistPosition: null,
+    allowedStatuses: [],
+    history: [],
+    substituteRecords: [],
+  }))
+
+const meals = {
+  applicationId: "a1",
+  eventName: "Camp",
+  firstName: "Adam",
+  lastName: "Test",
+  options: [],
+  selectedOptionIds: [],
+  allergies: null,
+  specialRequest: null,
+  noRestrictions: false,
+  editable: true,
+}
+
+function respond(count: number) {
+  get.mockImplementation((path: string) => ({
+    json: () =>
+      Promise.resolve(
+        path.endsWith("/payments")
+          ? paymentOf(count)
+          : path.endsWith("/terms")
+            ? termStatusesOf(count)
+            : path.endsWith("/history")
+              ? []
+              : meals,
+      ),
+  }))
+}
+
+function setup() {
+  const root = createRootRoute({
+    component: () => (
+      <ApplicationDetailPage
+        eventId="e1"
+        applicationId="a1"
+      />
+    ),
+  })
+  const route = createRoute({ getParentRoute: () => root, path: "/" })
+  const router = createRouter({
+    routeTree: root.addChildren([route]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  })
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {
+        return undefined
+      }
+      unobserve() {
+        return undefined
+      }
+      disconnect() {
+        return undefined
+      }
+    },
+  )
+})
+
+describe("organizer application detail (one page in sections)", () => {
+  it("shows Terms, Payments, Logistics and Participant details in that order", async () => {
+    respond(3)
+    setup()
+
+    await screen.findByRole("region", { name: "Payments" })
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent)
+      .filter((name) =>
+        ["Terms", "Payments", "Logistics", "Participant details"].includes(name ?? ""),
+      )
+    expect(headings).toEqual(["Terms", "Payments", "Logistics", "Participant details"])
+  })
+
+  it("links to every section from „On this page“", async () => {
+    respond(3)
+    setup()
+
+    const nav = await screen.findByRole("navigation", { name: "On this page" })
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["#terms", "#payments", "#logistics", "#participant"])
+  })
+
+  it("makes recording a payment the main action and shows the debt in the summary", async () => {
+    respond(3)
+    setup()
+
+    const [main] = await screen.findAllByRole("button", { name: "Record payment" })
+    expect(main).toBeVisible()
+    expect(screen.getAllByText(/Debt: /)[0]).toBeVisible()
+  })
+
+  it("offers no main action without a confirmed term", async () => {
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("/payments")
+            ? {
+                ...paymentOf(3),
+                terms: paymentOf(3).terms.map((row) => ({ ...row, status: "WAITLISTED" })),
+              }
+            : path.endsWith("/terms")
+              ? termStatusesOf(3)
+              : path.endsWith("/history")
+                ? []
+                : meals,
+        ),
+    }))
+    setup()
+
+    await screen.findByRole("region", { name: "Payments" })
+    expect(screen.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument()
+  })
+
+  it("keeps a term to one row each for any number of terms", async () => {
+    respond(4)
+    setup()
+
+    const terms = await screen.findByRole("region", { name: "Terms" })
+    expect(within(terms).getAllByRole("heading", { level: 3 })).toHaveLength(4)
+  })
+
+  it("links logistics to the event's accommodation and transport tabs", async () => {
+    respond(3)
+    setup()
+
+    const logistics = await screen.findByRole("region", { name: "Logistics" })
+    expect(within(logistics).getByRole("link", { name: "Accommodation" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms",
+    )
+    expect(within(logistics).getByRole("link", { name: "Transport" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/transport",
+    )
+  })
+})

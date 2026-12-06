@@ -140,8 +140,8 @@ function requestCount(path: string) {
 
 function expectOtherSections() {
   expect(screen.getByRole("heading", { name: "Eva Nováková" })).toBeVisible()
-  expect(screen.getByRole("heading", { name: "Meals" })).toBeVisible()
-  expect(screen.getByRole("heading", { name: "Status by term" })).toBeVisible()
+  expect(screen.getByRole("button", { name: /^Meals/ })).toBeVisible()
+  expect(screen.getByRole("heading", { name: "Terms" })).toBeVisible()
 }
 
 beforeEach(() => {
@@ -162,7 +162,7 @@ it("shows one loading state and requests each section once on the first visit", 
 
   act(() => history.resolve([]))
 
-  expect(await screen.findByRole("heading", { name: "History of changes" })).toBeVisible()
+  expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
   expect(screen.queryByText("Loading…")).not.toBeInTheDocument()
   for (const path of Object.values(paths)) {
@@ -197,7 +197,7 @@ it("keeps the other sections usable when history fails and retries only on reque
 
   await user.click(screen.getByRole("button", { name: "Try again" }))
 
-  expect(await screen.findByRole("heading", { name: "History of changes" })).toBeVisible()
+  expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
   expect(loadHistory).toHaveBeenCalledTimes(3)
   expect(requestCount(paths.payment)).toBe(1)

@@ -376,6 +376,27 @@
     "reviewedDate": "Reviewed {{date}}",
     "submitted": "Submitted {{date}} · participation unchanged so far"
   },
+  "detail": {
+    "anchors": "On this page",
+    "logistics": {
+      "accommodation": "Accommodation",
+      "onBehalf": "Entering for the participant",
+      "transport": "Transport"
+    },
+    "participant": {
+      "edit": "Edit details"
+    },
+    "sections": {
+      "logistics": "Logistics",
+      "participant": "Participant details",
+      "payments": "Payments",
+      "terms": "Terms"
+    },
+    "summary": {
+      "debt": "Debt: {{amount}}",
+      "terms": "Terms: {{count}}"
+    }
+  },
   "editDetails": {
     "afterSave": "After saving: the change is written to the application history. The applicant will not get an e-mail.",
     "birthDate": "Date of birth *",
@@ -436,6 +457,7 @@
   },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
+    "count": "Entries: {{count}}",
     "created": "Application created",
     "createdByOrganizer": "Added by organiser",
     "edit": "{{changes}}",
@@ -956,7 +978,7 @@
     "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
     "system": "System",
-    "title": "Status by term",
+    "title": "Terms",
     "waitlistImpact": "Nothing is payable for this term yet.",
     "waitlistPosition": "#{{position}} on the waitlist",
     "waitlistedTitle": "Waitlisted · Allowed changes"
