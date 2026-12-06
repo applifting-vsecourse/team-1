@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type ReactNode,
 } from "react"
 import {
   DndContext,
@@ -33,6 +34,7 @@ import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
 
 const BLOCK_COLUMN_MIN_WIDTH = 150
+const READ_ONLY_BLOCK_COLUMN_MIN_WIDTH = 104
 const AGENDA_QUERY = "(width < 48rem)"
 
 function subscribeToAgendaViewport(onChange: () => void) {
@@ -56,27 +58,34 @@ type CalendarProps = {
 }
 
 export function ProgramCalendar({
+  compactView,
   onDayChange,
   shownDay,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void; shownDay?: string }) {
+}: CalendarProps & {
+  compactView?: ReactNode
+  onDayChange?: (day: string) => void
+  shownDay?: string
+}) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
-  return isCompact ? (
-    <ProgramDayAgenda
-      term={props.term}
-      onSelect={props.onSelect}
-      selectedDay={shownDay ?? selectedDay}
-      onAction={props.onAction}
-      highlightedId={props.copyHighlight?.id}
-      onCopyDay={props.onCopyDay}
-      onDayChange={(day) => {
-        setSelectedDay(day)
-        onDayChange?.(day)
-      }}
-    />
-  ) : (
-    <ProgramTimeline {...props} />
+  if (!isCompact) return <ProgramTimeline {...props} />
+
+  return (
+    compactView ?? (
+      <ProgramDayAgenda
+        term={props.term}
+        onSelect={props.onSelect}
+        selectedDay={shownDay ?? selectedDay}
+        onAction={props.onAction}
+        highlightedId={props.copyHighlight?.id}
+        onCopyDay={props.onCopyDay}
+        onDayChange={(day) => {
+          setSelectedDay(day)
+          onDayChange?.(day)
+        }}
+      />
+    )
   )
 }
 
@@ -102,10 +111,11 @@ function ProgramTimeline({
   const { from, to } = hourRange(term.blocks, Boolean(onCreate))
   const hours = Array.from({ length: to - from }, (_, index) => from + index)
   // Keep overlapping blocks readable by letting the existing calendar scroll by day.
+  const blockMinWidth = onAction ? BLOCK_COLUMN_MIN_WIDTH : READ_ONLY_BLOCK_COLUMN_MIN_WIDTH
   const dayLayouts = days.map((day) => {
     const blocks = placeBlocks(term.blocks.filter((block) => block.date === day))
     const columns = blocks.reduce((max, block) => Math.max(max, block.columns), 1)
-    return { day, blocks, minWidth: columns * BLOCK_COLUMN_MIN_WIDTH }
+    return { day, blocks, minWidth: columns * blockMinWidth }
   })
   const columns = [
     "var(--time-column)",
@@ -159,31 +169,25 @@ function ProgramTimeline({
         >
           <div className="sticky left-0 z-20 bg-card" />
           {days.map((day) => {
-            const header = formatDayHeader(day)
+            const { weekday } = formatDayHeader(day)
             return (
               <div
                 key={day}
                 data-highlighted={copyHighlight?.date === day}
                 className="flex min-h-12 items-center gap-2 border-l px-2 text-sm data-[highlighted=true]:bg-wash"
               >
-                {onCopyDay && (
-                  <DateTile
-                    date={day}
-                    className="my-1 w-10"
-                  />
-                )}
+                <DateTile
+                  date={day}
+                  className="my-1 w-10"
+                />
                 <h2 className="relative flex items-center gap-2">
                   <span
                     className="font-medium"
-                    aria-hidden={onCopyDay ? true : undefined}
+                    aria-hidden
                   >
-                    {header.weekday}
+                    {weekday}
                   </span>
-                  {onCopyDay ? (
-                    <span className="sr-only">{formatDay(day)}</span>
-                  ) : (
-                    <span className="text-muted-foreground">{header.date}</span>
-                  )}
+                  <span className="sr-only">{formatDay(day)}</span>
                 </h2>
                 {onCopyDay && day >= term.startsOn && day <= term.endsOn && (
                   <ProgramDayMenu

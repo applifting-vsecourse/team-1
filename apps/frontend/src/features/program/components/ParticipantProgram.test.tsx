@@ -85,13 +85,11 @@ describe("ParticipantProgram", () => {
   it("draws the calendar of the term and opens a block read-only", async () => {
     renderPage([term("t1", "Letní týden", "2027-07-12", [block])])
     expect(await screen.findByText("Dílny")).toBeInTheDocument()
-    expect(
-      within(screen.getByRole("region", { name: "Program calendar" })).getAllByRole("heading"),
-    ).toHaveLength(7)
+    const calendar = screen.getByRole("region", { name: "Program calendar" })
+    expect(within(calendar).getAllByRole("heading")).toHaveLength(7)
+    expect(within(calendar).queryByText("Blocks: 1")).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show details of Dílny · 10:00–12:00 · Chata A–C" }),
-    )
+    await userEvent.click(within(calendar).getByRole("button", { name: "Show details of Dílny" }))
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Výroba suvenýrů a hudební dílna")).toBeInTheDocument()
     expect(within(dialog).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()

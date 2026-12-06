@@ -22,6 +22,7 @@ import { termDatesLine } from "@/lib/term-label"
 import { applicationProgramQueryOptions, type ProgramBlock } from "@/features/program/api/program"
 import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgramDayList"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
+import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
 
 // The program of the terms the participant is confirmed in: days and blocks by time, with a switch
 // between terms when there are more. Waitlisted, cancelled and archived terms have none.
@@ -93,9 +94,16 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
         </div>
       ) : null}
       {term?.blocks.length ? (
-        <ParticipantProgramDayList
+        <ProgramCalendar
+          key={term.termId}
           term={term}
           onSelect={setViewing}
+          compactView={
+            <ParticipantProgramDayList
+              term={term}
+              onSelect={setViewing}
+            />
+          }
         />
       ) : (
         <EmptyState message={t("own.empty")} />

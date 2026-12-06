@@ -175,6 +175,16 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(detail.getByText(monday)).toBeVisible()
   await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(detail).toBeHidden()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(calendar.getByText("07:00", { exact: true })).toBeVisible()
+  await expect(calendar.getByRole("heading", { name: monday })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
+  await calendar.getByRole("button", { name: `Show details of ${brief}` }).click()
+  await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
+  await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
 
 test("organizer copies a day and the participant sees its blocks on the destination day at 360 px", async ({
