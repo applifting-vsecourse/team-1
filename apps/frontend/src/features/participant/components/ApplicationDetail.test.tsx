@@ -206,7 +206,13 @@ const renderDetail = (
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <ApplicationDetail applicationId="a1" />
+        <ApplicationDetail
+          applicationId="a1"
+          noRestrictionActions={{
+            meals: <button type="button">No meal restriction</button>,
+            health: <button type="button">No health restriction</button>,
+          }}
+        />
       </QueryClientProvider>
     ),
   })
@@ -619,7 +625,11 @@ describe("ApplicationDetail", () => {
   )
 
   it("has no to-do card once everything is paid", async () => {
-    renderDetail(withTerms([termPayment(1, 4500, 4500, "PAID")], [confirmed]))
+    renderDetail({
+      ...withTerms([termPayment(1, 4500, 4500, "PAID")], [confirmed]),
+      mealsDecided: true,
+      healthDecided: true,
+    })
 
     await screen.findByRole("region", { name: "Terms" })
     expect(screen.queryByRole("region", { name: "Still to arrange" })).not.toBeInTheDocument()
@@ -669,7 +679,12 @@ describe("ApplicationDetail", () => {
   it("shows a term to evaluate as awaiting evaluation, never as waitlisted (US-102)", async () => {
     const user = userEvent.setup()
     renderDetail(
-      application({ terms: [{ ...confirmed, status: "TO_EVALUATE" }], paymentDetails: null }),
+      application({
+        terms: [{ ...confirmed, status: "TO_EVALUATE" }],
+        paymentDetails: null,
+        mealsDecided: true,
+        healthDecided: true,
+      }),
     )
 
     const terms = within(await screen.findByRole("region", { name: "Terms" }))
@@ -793,6 +808,85 @@ describe("ApplicationDetail", () => {
     })
   })
 
+  describe("what is still to arrange (D-270)", () => {
+    const card = async () => within(await screen.findByRole("region", { name: "Still to arrange" }))
+
+    it.each(["TO_EVALUATE", "WAITLISTED", "CONFIRMED"] as const)(
+      "asks for transport, meals, health and wishes in a %s term, in this order",
+      async (status) => {
+        renderDetail(
+          application({
+            terms: [{ ...confirmed, status, transportOffered: true, roomWishes: [] }],
+            paymentDetails: null,
+          }),
+        )
+
+        const tasks = await card()
+        const titles = tasks
+          .getAllByText(/^(Transport|Meals|Health restriction|Roommate wishes)$/)
+          .map((node) => node.textContent)
+        expect(titles).toEqual(["Transport", "Meals", "Health restriction", "Roommate wishes"])
+      },
+    )
+
+    it("puts the debt before everything else and makes it the main action", async () => {
+      renderDetail(application({ terms: [{ ...confirmed, roomWishes: [] }] }))
+
+      const tasks = await card()
+      const [first] = tasks.getAllByRole("link")
+      expect(first).toHaveTextContent("Payment details")
+      expect(first).toHaveAttribute("data-variant", "default")
+    })
+
+    it("makes the first unfinished step the main action when nothing is owed", async () => {
+      renderDetail(
+        application({
+          terms: [{ ...confirmed, roomWishes: [] }],
+          paymentDetails: null,
+          mealsDecided: true,
+        }),
+      )
+
+      const tasks = await card()
+      const main = tasks.getByRole("link", { name: /^Enter restriction/ })
+      expect(main).toHaveAttribute("data-variant", "default")
+      expect(tasks.getByRole("button", { name: "No health restriction" })).toBeVisible()
+      expect(tasks.getByRole("button", { name: "Enter wishes" })).toHaveAttribute(
+        "data-variant",
+        "outline",
+      )
+    })
+
+    it("offers „No wishes“ only while no room is published", async () => {
+      renderDetail(
+        application({
+          terms: [{ ...confirmed, roomWishes: [], room: { name: null } }],
+          paymentDetails: null,
+          mealsDecided: true,
+          healthDecided: true,
+        }),
+      )
+
+      const tasks = await card()
+      expect(tasks.getByRole("button", { name: "Enter wishes" })).toBeVisible()
+      expect(tasks.queryByRole("button", { name: "No wishes" })).not.toBeInTheDocument()
+    })
+
+    it("drops the rows that are answered", async () => {
+      renderDetail(
+        application({
+          terms: [{ ...confirmed, roomWishes: [], noRoomWishes: true, transportOffered: false }],
+          paymentDetails: null,
+          mealsDecided: true,
+          healthDecided: true,
+        }),
+      )
+
+      await screen.findByRole("region", { name: "Terms" })
+      expect(screen.queryByRole("region", { name: "Still to arrange" })).not.toBeInTheDocument()
+    })
+  })
+
   describe("logistics, on site and transport (D-270)", () => {
     const logistics = async () => within(await screen.findByRole("region", { name: "Logistics" }))
 
@@ -856,8 +950,10 @@ describe("ApplicationDetail", () => {
       async (status) => {
         renderDetail(
           application({
-            terms: [{ ...confirmed, status, transportOffered: true }],
+            terms: [{ ...confirmed, status }],
             paymentDetails: null,
+            mealsDecided: true,
+            healthDecided: true,
           }),
         )
 

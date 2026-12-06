@@ -94,6 +94,8 @@
     "subtitle": "{{event}} · přihláška {{code}}",
     "tasks": {
       "and": " a ",
+      "enterRestriction": "Zadat omezení",
+      "enterWishes": "Zadat přání",
       "hideQr": "Skrýt QR kód",
       "pay": "Zaplatit {{amount}}",
       "paymentDetails": "Platební údaje",

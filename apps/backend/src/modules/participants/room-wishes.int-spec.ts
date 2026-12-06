@@ -193,14 +193,15 @@ describe("room wishes (integration)", () => {
     expect((await save(applicationId, ["Eva"], participantCookie, termId, true)).status).toBe(400)
   })
 
-  it("is not offered without a confirmed term", async () => {
+  it("is offered while the application takes part in the term, also before confirmation (D-270)", async () => {
     for (const status of ["WAITLISTED", "TO_EVALUATE"] as const) {
       const { applicationId } = await makeApplication(status)
-      expect(await wishesOf(applicationId)).toBeUndefined()
-      const response = await save(applicationId, ["Eva Černá"])
-      expect(response.status).toBe(409)
-      expect((await response.json()).code).toBe("ROOM_WISHES_NOT_AVAILABLE")
+      expect(await wishesOf(applicationId)).toMatchObject({ names: [] })
+      expect((await save(applicationId, ["Eva Černá"])).status).toBe(204)
     }
+  })
+
+  it("is not offered to an individually accommodated participant", async () => {
     const { applicationId } = await makeApplication("CONFIRMED", undefined, true)
     expect(await wishesOf(applicationId)).toBeUndefined()
     expect((await save(applicationId, ["Eva Černá"])).status).toBe(409)
@@ -255,7 +256,7 @@ describe("room wishes (integration)", () => {
     expect(participants.find((p) => p.lastName === "Individuální")?.wishes).toEqual([])
   })
 
-  describe("deletes the wishes when the confirmation lapses", () => {
+  describe("deletes the wishes when the application leaves the term", () => {
     const setStatus = (applicationId: string, status: string): Promise<Response> =>
       fetch(api(`/organizer/applications/${applicationId}/terms/${termId}/status`), {
         method: "PATCH",
@@ -266,18 +267,25 @@ describe("room wishes (integration)", () => {
       (await prisma.applicationTerm.findUniqueOrThrow({ where: { id: applicationTermId } }))
         .roomWishes
 
-    it.each(["CANCELLED", "WAITLISTED"])("when the organizer sets %s", async (status) => {
+    it("when the organizer cancels the application in the term", async () => {
       const row = await makeApplication("CONFIRMED")
       expect((await save(row.applicationId, ["Eva Černá"])).status).toBe(204)
       expect(await stored(row.applicationTermId)).toEqual(["Eva Černá"])
-      expect((await setStatus(row.applicationId, status)).status).toBeLessThan(300)
+      expect((await setStatus(row.applicationId, "CANCELLED")).status).toBeLessThan(300)
       expect(await stored(row.applicationTermId)).toEqual([])
     })
 
-    it("clears the no-wishes response when confirmation lapses", async () => {
+    it("keeps the wishes when the organizer moves the application to the waitlist", async () => {
+      const row = await makeApplication("CONFIRMED")
+      expect((await save(row.applicationId, ["Eva Černá"])).status).toBe(204)
+      expect((await setStatus(row.applicationId, "WAITLISTED")).status).toBeLessThan(300)
+      expect(await stored(row.applicationTermId)).toEqual(["Eva Černá"])
+    })
+
+    it("clears the no-wishes response when the application is cancelled", async () => {
       const row = await makeApplication("CONFIRMED")
       expect((await save(row.applicationId, [], participantCookie, termId, true)).status).toBe(204)
-      expect((await setStatus(row.applicationId, "WAITLISTED")).status).toBeLessThan(300)
+      expect((await setStatus(row.applicationId, "CANCELLED")).status).toBeLessThan(300)
       expect(
         await prisma.applicationTerm.findUniqueOrThrow({
           where: { id: row.applicationTermId },

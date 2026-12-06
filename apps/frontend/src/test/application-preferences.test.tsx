@@ -109,7 +109,12 @@ async function openDialog(editor: Editor) {
       path: ROUTES.participant.application,
       // Lets a test hold a navigation to the detail while the dialog is still on screen.
       beforeLoad: () => detail.navigation,
-      component: () => <ApplicationDetail applicationId="a1" />,
+      component: () => (
+        <ApplicationDetail
+          applicationId="a1"
+          noRestrictionActions={{ meals: null, health: null }}
+        />
+      ),
     }),
     createRoute({
       getParentRoute: () => root,

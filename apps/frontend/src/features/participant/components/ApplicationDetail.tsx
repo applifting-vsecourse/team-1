@@ -27,6 +27,8 @@ type ApplicationDetailProps = {
   applicationId: string
   /** The card leading to the board; a route composes it, as features do not import each other. */
   boardEntry?: ReactNode
+  /** The „I have no restriction“ answers of the to-do card, composed by the route like `boardEntry`. */
+  noRestrictionActions: { meals: ReactNode; health: ReactNode }
 }
 
 /**
@@ -35,7 +37,11 @@ type ApplicationDetailProps = {
  * terms stays a short page.
  */
 // Figma (Design system v2): #633 Moje přihláška (přihlašovatel) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-14684 (360 px: 28045-15271; bez dluhu: 28130-14148 / 28130-14662; rozbalené řádky: 28130-15493 / 28130-16023)
-export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDetailProps) {
+export function ApplicationDetail({
+  applicationId,
+  boardEntry,
+  noRestrictionActions,
+}: ApplicationDetailProps) {
   const { t } = useTranslation("participant")
   const { data, isPending, error, refetch } = useQuery(myApplicationQueryOptions(applicationId))
   const edit = useQuery({ ...applicationEditQueryOptions(applicationId), enabled: Boolean(data) })
@@ -85,7 +91,14 @@ export function ApplicationDetail({ applicationId, boardEntry }: ApplicationDeta
         description={t("detail.subtitle", { event: data.eventName, code: data.code })}
       />
       <div className="flex flex-col gap-4">
-        {isArchived ? <ArchivedApplicationCard /> : <ApplicationTodoCard application={data} />}
+        {isArchived ? (
+          <ArchivedApplicationCard />
+        ) : (
+          <ApplicationTodoCard
+            application={data}
+            noRestrictionActions={noRestrictionActions}
+          />
+        )}
         <AnchorNav
           title={t("detail.anchors")}
           links={sections.filter(({ isShown }) => isShown)}

@@ -9,7 +9,7 @@ export function TodoRow({
   action,
 }: {
   title: string
-  description: string
+  description?: string
   action: ReactNode
 }) {
   return (

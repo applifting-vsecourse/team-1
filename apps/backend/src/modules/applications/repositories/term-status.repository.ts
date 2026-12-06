@@ -77,6 +77,7 @@ import {
 } from "@/modules/applications/repositories/substitutes.repository"
 import { buildNotification, isoDay } from "@/modules/notifications/domain/notification"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
+import { ROOM_WISHES_STATUSES } from "@/modules/participants/domain/arrangement-rules"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
@@ -1103,11 +1104,11 @@ export class TermStatusRepository {
 
       await tx.applicationTerm.update({
         where: { id: current.id },
-        // US-146: wishes live only while the term is confirmed; leaving it deletes them.
-        data:
-          command.to === "CONFIRMED"
-            ? { status: command.to }
-            : { status: command.to, roomWishes: [], noRoomWishes: false },
+        // Wishes live while the application takes part in the term (to evaluate, confirmed,
+        // waitlisted); leaving it for good deletes them.
+        data: (ROOM_WISHES_STATUSES as readonly string[]).includes(command.to)
+          ? { status: command.to }
+          : { status: command.to, roomWishes: [], noRoomWishes: false },
       })
       // US-35: leaving confirmed / to evaluate frees the bed the application had in a room.
       if (!isAssignable(command.to)) await releaseAssignments(tx, { applicationTermId: current.id })

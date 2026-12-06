@@ -348,10 +348,14 @@ describe("buildMyApplication", () => {
       expect(wishes({ roomWishes: [] })).toEqual([])
     })
 
-    it("hides the field for a term that is not confirmed", () => {
-      expect(wishes({ status: "WAITLISTED" })).toBeUndefined()
-      expect(wishes({ status: "TO_EVALUATE" })).toBeUndefined()
+    it("gives the wishes of a term to evaluate and of a substitute too (D-270)", () => {
+      expect(wishes({ status: "WAITLISTED" })).toEqual(["Eva Černá"])
+      expect(wishes({ status: "TO_EVALUATE" })).toEqual(["Eva Černá"])
+    })
+
+    it("hides the field for a term the application has left", () => {
       expect(wishes({ status: "CANCELLED" })).toBeUndefined()
+      expect(wishes({ status: "ARCHIVED" })).toBeUndefined()
     })
 
     it("hides the field for a cancelled term and for individual accommodation", () => {

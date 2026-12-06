@@ -94,6 +94,8 @@
     "subtitle": "{{event}} · application {{code}}",
     "tasks": {
       "and": " and ",
+      "enterRestriction": "Enter restriction",
+      "enterWishes": "Enter wishes",
       "hideQr": "Hide QR code",
       "pay": "Pay {{amount}}",
       "paymentDetails": "Payment details",

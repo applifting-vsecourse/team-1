@@ -23,7 +23,12 @@ export function TermDetails({
   term: MyApplicationTerm
 }) {
   const { t } = useTranslation("participant")
-  const hasTransport = term.status === "CONFIRMED" && term.transportOffered
+  // Transport is chosen from the moment the application is sent, also for a term to evaluate (D-270).
+  const hasTransport =
+    (term.status === "CONFIRMED" ||
+      term.status === "WAITLISTED" ||
+      term.status === "TO_EVALUATE") &&
+    term.transportOffered
   return (
     <dl className="flex flex-col">
       <TermNote
