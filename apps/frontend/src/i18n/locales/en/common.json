@@ -120,10 +120,6 @@
     "hide": "Hide password",
     "show": "Show password"
   },
-  "preferences": {
-    "language": "Language",
-    "theme": "Appearance"
-  },
   "price": {
     "free": "Free"
   },

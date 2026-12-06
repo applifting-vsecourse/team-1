@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type ReactNode,
 } from "react"
 import {
   DndContext,
@@ -56,27 +57,34 @@ type CalendarProps = {
 }
 
 export function ProgramCalendar({
+  compactView,
   onDayChange,
   shownDay,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void; shownDay?: string }) {
+}: CalendarProps & {
+  compactView?: ReactNode
+  onDayChange?: (day: string) => void
+  shownDay?: string
+}) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
-  return isCompact ? (
-    <ProgramDayAgenda
-      term={props.term}
-      onSelect={props.onSelect}
-      selectedDay={shownDay ?? selectedDay}
-      onAction={props.onAction}
-      highlightedId={props.copyHighlight?.id}
-      onCopyDay={props.onCopyDay}
-      onDayChange={(day) => {
-        setSelectedDay(day)
-        onDayChange?.(day)
-      }}
-    />
-  ) : (
-    <ProgramTimeline {...props} />
+  if (!isCompact) return <ProgramTimeline {...props} />
+
+  return (
+    compactView ?? (
+      <ProgramDayAgenda
+        term={props.term}
+        onSelect={props.onSelect}
+        selectedDay={shownDay ?? selectedDay}
+        onAction={props.onAction}
+        highlightedId={props.copyHighlight?.id}
+        onCopyDay={props.onCopyDay}
+        onDayChange={(day) => {
+          setSelectedDay(day)
+          onDayChange?.(day)
+        }}
+      />
+    )
   )
 }
 
@@ -159,31 +167,25 @@ function ProgramTimeline({
         >
           <div className="sticky left-0 z-20 bg-card" />
           {days.map((day) => {
-            const header = formatDayHeader(day)
+            const { weekday } = formatDayHeader(day)
             return (
               <div
                 key={day}
                 data-highlighted={copyHighlight?.date === day}
                 className="flex min-h-12 items-center gap-2 border-l px-2 text-sm data-[highlighted=true]:bg-wash"
               >
-                {onCopyDay && (
-                  <DateTile
-                    date={day}
-                    className="my-1 w-10"
-                  />
-                )}
+                <DateTile
+                  date={day}
+                  className="my-1 w-10"
+                />
                 <h2 className="relative flex items-center gap-2">
                   <span
                     className="font-medium"
-                    aria-hidden={onCopyDay ? true : undefined}
+                    aria-hidden
                   >
-                    {header.weekday}
+                    {weekday}
                   </span>
-                  {onCopyDay ? (
-                    <span className="sr-only">{formatDay(day)}</span>
-                  ) : (
-                    <span className="text-muted-foreground">{header.date}</span>
-                  )}
+                  <span className="sr-only">{formatDay(day)}</span>
                 </h2>
                 {onCopyDay && day >= term.startsOn && day <= term.endsOn && (
                   <ProgramDayMenu
@@ -394,8 +396,7 @@ function CalendarBlock({
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
-        onAction ? "bg-wash" : "bg-accent",
+        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary bg-wash text-foreground transition-colors data-[moving=true]:opacity-40",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}
       style={{

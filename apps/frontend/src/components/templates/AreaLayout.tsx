@@ -65,7 +65,7 @@ export function AreaLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-1 border-b border-border bg-card px-4 lg:hidden">
           <Logo to={logoTo} />
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-2">
             {notifications}
             {mobileMenu}
           </div>

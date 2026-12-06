@@ -23,8 +23,7 @@ type HeaderProps = {
 
 /**
  * The public header (Luma): logo, „Katalog akcí“ and „Pro organizátory“ on the left; language,
- * theme and „Přihlásit se“ on the right. On a phone only the logo and „Přihlásit se“ stay: the
- * hero entries lead on, and language and theme move to the top of the footer.
+ * theme and „Přihlásit se“ on the right. On a phone the language switcher uses an icon.
  */
 // Figma (Design system v2): Togena / Navigation / Public header · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27609-4438 (desktop 27609-4370, mobile 27609-4424)
 export function Header({
@@ -69,9 +68,9 @@ export function Header({
             </Button>
           ) : null}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
-          <div className="hidden items-center gap-4 md:flex">
-            <LanguageSwitcher />
+        <div className="ml-auto flex items-center gap-2 md:gap-4">
+          <LanguageSwitcher isCompactOnMobile />
+          <div className="hidden md:block">
             <ThemeSwitcher />
           </div>
           {action ??

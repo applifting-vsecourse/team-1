@@ -83,6 +83,7 @@ export function DateField({
 }: DateFieldProps) {
   const { t } = useTranslation("common")
   const language = currentLanguage()
+  const isCompactDateTime = isCompact && hasTime
   const [isOpen, setIsOpen] = useState(false)
   const parse = hasTime ? parseDateTimeInput : parseDateInput
   const show = (iso: string) =>
@@ -199,13 +200,17 @@ export function DateField({
       </PopoverAnchor>
       <PopoverContent
         ref={setCalendar}
-        align="start"
+        align={isCompactDateTime ? "end" : "start"}
         sideOffset={CALENDAR_GAP - lift}
         collisionPadding={SCREEN_EDGE}
-        className="w-auto max-w-[calc(100vw-1rem)] rounded-2xl border-0 p-0"
+        className={cn(
+          "max-w-[calc(100vw-1rem)] p-0",
+          isCompactDateTime ? "w-72 bg-card" : "w-auto rounded-2xl border-0",
+        )}
       >
         <DateCalendar
           isCompact={isCompact}
+          className={isCompactDateTime ? "w-full gap-1 border-0 bg-transparent p-2" : undefined}
           mode="single"
           required
           selected={selected}
@@ -231,8 +236,10 @@ export function DateField({
           max={maxDate}
         />
         {hasTime ? (
-          <div className="flex items-end gap-3 border-t p-3">
-            <div className="flex flex-1 flex-col gap-1.5">
+          <div
+            className={cn("flex items-end border-t", isCompactDateTime ? "gap-2 p-2" : "gap-3 p-3")}
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Label htmlFor={`${inputProps.id ?? "date"}-time`}>{t("dateField.time")}</Label>
               <Input
                 id={`${inputProps.id ?? "date"}-time`}

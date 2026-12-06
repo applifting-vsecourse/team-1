@@ -267,8 +267,17 @@ function MealDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          if (
+            window.matchMedia?.("(width < 40rem)").matches &&
+            event.target instanceof HTMLElement
+          ) {
+            // Let the organizer choose a field before opening the phone keyboard.
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
         closeButtonDisabled={mutation.isPending}
-        className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:data-[visual-viewport-constrained=true]:top-[var(--dialog-viewport-center)] max-sm:data-[visual-viewport-constrained=true]:bottom-auto max-sm:data-[visual-viewport-constrained=true]:-translate-y-1/2"
       >
         <DialogHeader>
           <DialogTitle className="text-xl">
@@ -276,7 +285,7 @@ function MealDialog({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid grid-cols-[minmax(0,1fr)] gap-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
