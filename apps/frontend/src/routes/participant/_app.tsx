@@ -34,6 +34,7 @@ function ParticipantLayout() {
   // Figma F4: Moje přihlášky first, then the public catalog (the sidebar and the mobile account menu).
   // Moje přihlášky stays marked on an application and its pages, but not on the account settings.
   const isAccount = Boolean(matchRoute({ to: ROUTES.participant.account }))
+  const isProgram = Boolean(matchRoute({ to: ROUTES.participant.applicationProgram }))
   const nav: AccountMenuItem[] = [
     {
       to: ROUTES.participant.applications,
@@ -48,7 +49,7 @@ function ParticipantLayout() {
     <>
       <Seo title={t("area.participant")} />
       <AreaLayout
-        width="reading"
+        width={isProgram ? "wide" : "reading"}
         nav={nav.map(({ label, ...link }) => (
           <SidebarLink
             key={label}

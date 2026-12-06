@@ -6,23 +6,19 @@ import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"
-import { cn } from "@/lib/utils"
 
 import type { ParticipantPostItem } from "@/features/board/api/board"
 import { termsLabel } from "@/features/board/lib/post-label"
 
 /**
- * The posts of the account, newest first: a row is a link to the post, the open one is tinted
- * (desktop), a new one carries the „Nové“ badge, and on a phone the chevron says it opens.
+ * The posts of the account, newest first. Each row opens the post; new ones have the „Nové“ badge.
  */
 export function BoardPostList({
   posts,
-  selectedId,
   applicationId,
   isShowingEvent,
 }: {
   posts: ParticipantPostItem[]
-  selectedId?: string
   /** Kept in the link, so the way back from a post still leads to the application. */
   applicationId?: string
   /** More events on the board: the name of the event is part of the line above the title. */
@@ -41,16 +37,13 @@ export function BoardPostList({
           return (
             <li
               key={post.id}
-              className={cn(index > 0 && "border-t border-border")}
+              className={index > 0 ? "border-t border-border" : undefined}
             >
               <Link
                 to={ROUTES.participant.boardPost}
                 params={{ postId: post.id }}
                 search={{ applicationId }}
-                aria-current={post.id === selectedId ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2 rounded-md p-4 hover:bg-accent/40 aria-[current=page]:bg-accent",
-                )}
+                className="flex items-center gap-2 rounded-md p-4 hover:bg-accent/40"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -62,7 +55,7 @@ export function BoardPostList({
                 </span>
                 <ChevronRight
                   aria-hidden
-                  className="size-5 shrink-0 text-muted-foreground lg:hidden"
+                  className="size-5 shrink-0 text-muted-foreground"
                 />
               </Link>
             </li>
