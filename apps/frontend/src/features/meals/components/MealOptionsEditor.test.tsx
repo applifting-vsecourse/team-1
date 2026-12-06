@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { MealOptionsEditor } from "@/features/meals/components/MealOptionsEditor"
 
+const { success } = vi.hoisted(() => ({ success: vi.fn() }))
+vi.mock("@/lib/notify", () => ({ notify: { success } }))
+
 const { getOptions, saveMealOptions } = vi.hoisted(() => ({
   getOptions: vi.fn(),
   saveMealOptions: vi.fn(),
@@ -43,10 +46,15 @@ describe("MealOptionsEditor", () => {
 
   it("lists the offered restrictions", async () => {
     setup()
-    const inputs = await screen.findAllByRole("textbox", { name: /^Option \d+$/ })
-    expect(inputs.map((i) => (i as HTMLInputElement).value)).toEqual(["Vegetarian", "Gluten-free"])
-    // The page title and „Zpět“ live in the route; there is no preview of the choice beside the form.
-    expect(screen.queryByRole("heading")).toBeNull()
+    // The page title and „Zpět“ live in the route under the event header; the editor starts with its card.
+    expect(await screen.findByRole("heading", { name: "Available options" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: "Meal options" })).toBeNull()
+    expect(
+      screen
+        .getAllByRole("textbox", { name: /^Option \d+$/ })
+        .map((i) => (i as HTMLInputElement).value),
+    ).toEqual(["Vegetarian", "Gluten-free"])
+    // No preview of the choice beside the form.
     expect(screen.queryByRole("checkbox")).toBeNull()
   })
 
@@ -65,5 +73,6 @@ describe("MealOptionsEditor", () => {
         { id: undefined, name: "Vegan" },
       ]),
     )
+    await waitFor(() => expect(success).toHaveBeenCalledWith("Meal options saved"))
   })
 })

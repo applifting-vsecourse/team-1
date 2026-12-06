@@ -64,10 +64,12 @@
   "options": {
     "add": "Add restriction",
     "back": "Back to summary",
+    "cardTitle": "Available options",
     "instructions": "Applicants can select several options and enter allergies in the text field.",
     "nameLabel": "Option {{number}}",
     "remove": "Remove {{name}}",
     "save": "Save options",
+    "saved": "Meal options saved",
     "title": "Meal options"
   },
   "own": {

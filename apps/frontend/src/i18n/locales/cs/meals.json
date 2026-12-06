@@ -64,10 +64,12 @@
   "options": {
     "add": "Přidat omezení",
     "back": "Zpět na souhrn",
+    "cardTitle": "Nabízené možnosti",
     "instructions": "Přihlašovatel může vybrat více možností. Alergie doplní do textového pole.",
     "nameLabel": "Možnost {{number}}",
     "remove": "Odebrat {{name}}",
     "save": "Uložit varianty",
+    "saved": "Varianty uloženy",
     "title": "Varianty stravování"
   },
   "own": {
