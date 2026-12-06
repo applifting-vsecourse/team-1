@@ -69,6 +69,25 @@ async function expectDialogToFit(dialog: Locator, width: number, height: number,
     .toBe(true)
 }
 
+async function expectCenteredDialog(dialog: Locator, width: number, height: number) {
+  await expectDialogToFit(dialog, width, height)
+  await expect
+    .poll(() =>
+      dialog.evaluate(
+        (element, viewport) => {
+          const rect = element.getBoundingClientRect()
+          return (
+            rect.left >= 12 &&
+            Math.abs(rect.left + rect.right - viewport.width) <= 2 &&
+            Math.abs(rect.top + rect.bottom - viewport.height) <= 2
+          )
+        },
+        { width, height },
+      ),
+    )
+    .toBe(true)
+}
+
 async function expectScrollable(dialog: Locator) {
   await expect
     .poll(() => dialog.evaluate((element) => element.scrollHeight - element.clientHeight))
@@ -255,7 +274,7 @@ for (const [index, width] of [360, 1280].entries()) {
     }
     await selectTerm(page, /Třetí týden/)
     const sourceExtraBeds = await editExtraBeds()
-    await expectDialogToFit(sourceExtraBeds, width, 480)
+    await expectCenteredDialog(sourceExtraBeds, width, 480)
     await expectActionOrder(
       sourceExtraBeds.getByRole("button", { name: "Cancel", exact: true }),
       sourceExtraBeds.getByRole("button", { name: "Save", exact: true }),
@@ -312,6 +331,34 @@ for (const [index, width] of [360, 1280].entries()) {
         copiedExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" }),
       ).toHaveValue("2")
     }
+  })
+
+  test(`opening meal schedule dialogs centers them at ${width} px`, async ({ page }) => {
+    const height = 800
+    await openEventSection(page, "Meals", width, height)
+    await page.getByRole("radio", { name: "Meals and times" }).click()
+
+    await page.getByRole("button", { name: "Add meal", exact: true }).click()
+    const add = page.getByRole("dialog", { name: "Add meal", exact: true })
+    await expectCenteredDialog(add, width, height)
+    await expectActionOrder(
+      add.getByRole("button", { name: "Cancel", exact: true }),
+      add.getByRole("button", { name: "Save", exact: true }),
+      direction,
+    )
+    await add.getByRole("button", { name: "Cancel", exact: true }).click()
+    await expect(add).toBeHidden()
+
+    await page.getByRole("button", { name: /^Edit meal · / }).first().click()
+    const edit = page.getByRole("dialog", { name: "Edit meal", exact: true })
+    await expectCenteredDialog(edit, width, height)
+    await expectActionOrder(
+      edit.getByRole("button", { name: "Cancel", exact: true }),
+      edit.getByRole("button", { name: "Save", exact: true }),
+      direction,
+    )
+    await page.keyboard.press("Escape")
+    await expect(edit).toBeHidden()
   })
 
   test(`room proposal dialogs can edit, discard and save at ${width} px`, async ({ page }) => {
