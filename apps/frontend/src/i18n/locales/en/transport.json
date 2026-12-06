@@ -45,6 +45,7 @@
   "editTitle": "Edit transport",
   "empty": "There are no transport options yet.",
   "expandAllContacts": "Expand all contacts",
+  "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",
   "instructionsPlaceholder": "Meeting time, address, parking, luggage…",
   "instructionsTitle": "Transport instructions",
@@ -77,14 +78,13 @@
   "saveFailed": "Couldn't save the transport",
   "saved": "Transport saved",
   "searchParticipant": "Search participants",
+  "showContact": "Show contact",
   "showParticipants": "Show participants",
   "stay": {
-    "arrival": "Arrival",
-    "dateAndTime": "Date and time",
-    "departure": "Departure",
+    "arrival": "Late arrival",
+    "departure": "Early departure",
     "empty": "Nobody is arriving late or leaving early in this term.",
     "error": "Could not load arrivals and departures.",
-    "kind": "Type",
     "name": "Name"
   },
   "termLabel": "Term",
@@ -102,7 +102,7 @@
   "views": {
     "connections": "Transport options",
     "label": "Transport view",
-    "stay": "Arrivals and departures"
+    "stay": "Late arrival and early departure"
   },
   "whenHint": "Type the date and time or choose from the calendar. E.g. 12/07/2027 08:00.",
   "whenInvalid": "Enter a valid date and time.",

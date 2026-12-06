@@ -317,8 +317,14 @@ for (const viewport of [
         `${eventPath}/transport/${transportId}/participants`,
       )
       await showParticipants.click()
-      const participantTrigger = page.getByRole("button", {
-        name: new RegExp(`^${participant}.*${firstTermDates.source}`),
+      const table = page.getByRole("table")
+      await expectFitsViewport(
+        page,
+        table.getByRole("columnheader", { name: "Name", exact: true }),
+        table.getByRole("columnheader", { name: "Applicant contact" }),
+      )
+      const participantTrigger = table.getByRole("button", {
+        name: new RegExp(`^${participant} · (Show|Hide) contact$`),
       })
       await expectFitsViewport(page, participantTrigger)
       await expect(page.getByText(PARTICIPANT.email)).toBeHidden()

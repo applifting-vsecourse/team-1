@@ -4,11 +4,9 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import Empty from "@/assets/illustrations/empty.svg?react"
-import { DateTile } from "@/components/atoms/DateTile"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -17,9 +15,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatDate } from "@/lib/date"
 
 import { stayChangesQueryOptions, type StayChange } from "@/features/transport/api/transport"
+
+import { StayChangeTime } from "./StayChangeTime"
+
+type ParticipantStay = Pick<StayChange, "name" | "applicationId"> &
+  Partial<Record<StayChange["kind"], string>>
+
+function groupByParticipant(changes: StayChange[]) {
+  const participants = new Map<string, ParticipantStay>()
+  for (const { applicationId, name, kind, at } of changes) {
+    const participant = participants.get(applicationId) ?? { applicationId, name }
+    participant[kind] = at
+    participants.set(applicationId, participant)
+  }
+  return [...participants.values()]
+}
 
 // Figma: #661 Příjezdy a odjezdy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299 · 360 px 27803-7325
 // Empty states · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7945 · 360 px 27803-7971
@@ -48,84 +60,56 @@ export function StayChanges({ eventId, termId }: { eventId: string; termId: stri
     )
   }
 
-  const name = (change: StayChange) => (
-    <Link
-      to={ROUTES.organizer.application}
-      params={{ eventId, applicationId: change.applicationId }}
-      className="inline-flex min-h-control min-w-0 items-center rounded-sm wrap-anywhere text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      {change.name}
-    </Link>
-  )
-  const kind = (change: StayChange) => (
-    <Badge className="bg-wash">
-      {t(change.kind === "ARRIVAL" ? "stay.arrival" : "stay.departure")}
-    </Badge>
-  )
-  const keyOf = (change: StayChange) => `${change.applicationId}:${change.kind}`
-
   return (
     <section
       aria-label={t("views.stay")}
       className="min-w-0 overflow-hidden rounded-lg border border-border-strong bg-card"
     >
-      <div className="hidden lg:block">
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[19%] ps-4">{t("stay.dateAndTime")}</TableHead>
-              <TableHead className="w-[25%]">{t("stay.name")}</TableHead>
-              <TableHead>{t("stay.kind")}</TableHead>
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead
+              scope="col"
+              className="ps-4"
+            >
+              {t("stay.name")}
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="whitespace-normal"
+            >
+              {t("stay.arrival")}
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="pe-4 whitespace-normal"
+            >
+              {t("stay.departure")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {groupByParticipant(changes.data).map(({ applicationId, name, ARRIVAL, DEPARTURE }) => (
+            <TableRow key={applicationId}>
+              <TableCell className="py-2 ps-4 whitespace-normal">
+                <Link
+                  to={ROUTES.organizer.application}
+                  params={{ eventId, applicationId }}
+                  className="inline-flex min-h-control items-center rounded-sm wrap-anywhere text-link underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {name}
+                </Link>
+              </TableCell>
+              <TableCell className="py-2 whitespace-normal">
+                {ARRIVAL ? <StayChangeTime at={ARRIVAL} /> : "—"}
+              </TableCell>
+              <TableCell className="py-2 pe-4 whitespace-normal">
+                {DEPARTURE ? <StayChangeTime at={DEPARTURE} /> : "—"}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {changes.data.map((change) => (
-              <TableRow key={keyOf(change)}>
-                <TableCell className="py-3 ps-4">
-                  <div className="flex items-center gap-3">
-                    <DateTile date={change.at.slice(0, 10)} />
-                    <ChangeTime at={change.at} />
-                  </div>
-                </TableCell>
-                <TableCell className="whitespace-normal">{name(change)}</TableCell>
-                <TableCell>{kind(change)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <ul className="divide-y lg:hidden">
-        {changes.data.map((change) => (
-          <li
-            key={keyOf(change)}
-            className="flex min-w-0 items-start gap-3 px-4 py-3"
-          >
-            <DateTile date={change.at.slice(0, 10)} />
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                {name(change)}
-                <ChangeTime
-                  at={change.at}
-                  className="text-base font-semibold"
-                />
-              </div>
-              {kind(change)}
-            </div>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </TableBody>
+      </Table>
     </section>
-  )
-}
-
-function ChangeTime({ at, className = "" }: { at: string; className?: string }) {
-  return (
-    <time
-      dateTime={at}
-      className={`shrink-0 tabular-nums ${className}`}
-    >
-      <span className="sr-only">{formatDate(at.slice(0, 10))} </span>
-      {at.slice(11)}
-    </time>
   )
 }
