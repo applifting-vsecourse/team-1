@@ -51,6 +51,28 @@ const gridStep = (top: number): number => {
   return [5, 4, 3, 2.5, 2, 1].map((k) => k * magnitude).find((step) => step * 2 <= top) ?? magnitude
 }
 
+function breakEvenIntersection(
+  costs: readonly (readonly [count: number, amount: number])[],
+  price: number,
+  breakEven: number | null,
+) {
+  if (breakEven === null || breakEven === 0) return breakEven
+
+  // The crossing can occur between integers or on either side of a bend in costs.
+  const rightIndex = costs.findIndex(
+    ([count, amount], index) => index > 0 && count * price >= amount,
+  )
+  // At extreme counts, the plotted amounts can lose precision before the integer estimate does.
+  if (rightIndex < 0) return breakEven
+
+  const [leftCount, leftCost] = costs[rightIndex - 1]!
+  const [rightCount, rightCost] = costs[rightIndex]!
+  const shortfall = leftCost - leftCount * price
+  const surplus = rightCount * price - rightCost
+  if (shortfall <= 0) return leftCount
+  return leftCount + ((rightCount - leftCount) * shortfall) / (shortfall + surplus)
+}
+
 /** What „Kdy se akce zaplatí“ draws: both lines from no participant to the end of the axis. */
 export function breakEvenChart(overview: CostOverview, scenario: Scenario, countMax: number) {
   const breakEven = breakEvenCount(overview, scenario.price)
@@ -67,5 +89,6 @@ export function breakEvenChart(overview: CostOverview, scenario: Scenario, count
   const topPrice = Math.max(scenario.price, defaultScenario(overview).price)
   const yMax = Math.max(xMax * topPrice, ...costs.map(([, value]) => value), 1)
   const step = gridStep(yMax)
-  return { breakEven, xMax, yMax, costs, yTicks: [0, step, 2 * step] }
+  const intersection = breakEvenIntersection(costs, scenario.price, breakEven)
+  return { breakEven, intersection, xMax, yMax, costs, yTicks: [0, step, 2 * step] }
 }
