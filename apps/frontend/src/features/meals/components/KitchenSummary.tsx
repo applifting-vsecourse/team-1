@@ -307,7 +307,8 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           ) : null}
           <CardGrid
             className={cn(
-              "items-stretch print:flex print:flex-col",
+              // Each card keeps its own height; in print the column of cards takes the full width.
+              "print:flex print:flex-col print:items-stretch",
               view === "edit" && "lg:grid-cols-1",
             )}
           >
