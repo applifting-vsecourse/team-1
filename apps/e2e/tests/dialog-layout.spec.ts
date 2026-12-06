@@ -349,7 +349,10 @@ for (const [index, width] of [360, 1280].entries()) {
     await add.getByRole("button", { name: "Cancel", exact: true }).click()
     await expect(add).toBeHidden()
 
-    await page.getByRole("button", { name: /^Edit meal · / }).first().click()
+    await page
+      .getByRole("button", { name: /^Edit meal · / })
+      .first()
+      .click()
     const edit = page.getByRole("dialog", { name: "Edit meal", exact: true })
     await expectCenteredDialog(edit, width, height)
     await expectActionOrder(
