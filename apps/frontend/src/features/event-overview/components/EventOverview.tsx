@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
   CheckCircle2,
@@ -24,7 +24,7 @@ import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
 import { attentionQueryOptions, type Attention } from "@/features/event-overview/api/attention"
-import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
+import { occupancyQueryOptions, type EventOccupancy } from "@/features/event-overview/api/occupancy"
 import { FreedBedBanner } from "@/features/event-overview/components/FreedBedBanner"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
@@ -45,22 +45,31 @@ export function EventOverview({
   /** Setup steps the event still needs before its link can be shared; shown above the cards. */
   setup?: ReactNode
 }) {
+  const attention = useQuery(attentionQueryOptions(eventId))
+  const occupancy = useQuery(occupancyQueryOptions(eventId))
+
   return (
     <div className="flex flex-col gap-4">
       {setup}
       <FreedBedBanner eventId={eventId} />
-      <AttentionCards eventId={eventId} />
-      <Occupancy eventId={eventId} />
+      {attention.isPending || occupancy.isPending ? <LoadingState /> : null}
+      <AttentionCards
+        eventId={eventId}
+        query={attention}
+      />
+      <Occupancy
+        eventId={eventId}
+        query={occupancy}
+      />
     </div>
   )
 }
 
 // Figma: Přehled s kartou Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-18612
-function AttentionCards({ eventId }: { eventId: string }) {
+function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryResult<Attention> }) {
   const { t } = useTranslation("eventOverview")
-  const { data, isPending, error, refetch } = useQuery(attentionQueryOptions(eventId))
+  const { data, error, refetch } = query
 
-  if (isPending) return <LoadingState />
   if (error) {
     return (
       <ErrorState
@@ -70,6 +79,7 @@ function AttentionCards({ eventId }: { eventId: string }) {
       />
     )
   }
+  if (!data) return null
   const cards = attentionCards(data, t)
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
@@ -206,11 +216,10 @@ function AttentionCard({
   )
 }
 
-function Occupancy({ eventId }: { eventId: string }) {
+function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<EventOccupancy> }) {
   const { t } = useTranslation("eventOverview")
-  const { data, isPending, error, refetch } = useQuery(occupancyQueryOptions(eventId))
+  const { data, error, refetch } = query
 
-  if (isPending) return <LoadingState />
   if (error) {
     return (
       <ErrorState
@@ -221,7 +230,7 @@ function Occupancy({ eventId }: { eventId: string }) {
     )
   }
   // An event without rooms has nothing to occupy; the setup block below says what is missing.
-  if (data.terms.every((term) => term.roomCount === 0)) return null
+  if (!data || data.terms.every((term) => term.roomCount === 0)) return null
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-2xl font-semibold">{t("overview.occupancy")}</h2>
