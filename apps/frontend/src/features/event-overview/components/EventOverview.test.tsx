@@ -49,8 +49,13 @@ const proposal = (overrides: object = {}) => ({
   ...overrides,
 })
 
-function renderOverview(attention: Attention, setup?: ReactNode, proposals: object[] = []) {
-  vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+function renderOverview(
+  attention: Attention,
+  setup?: ReactNode,
+  proposals: object[] = [],
+  waitForOverview?: Promise<void>,
+) {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
     const body = url.endsWith("/attention")
       ? attention
@@ -63,12 +68,11 @@ function renderOverview(attention: Attention, setup?: ReactNode, proposals: obje
               { ...occupancy.terms[0], id: "t2", name: "Autumn week", waitlisted: 0 },
             ],
           }
-    return Promise.resolve(
-      new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    )
+    if (url.endsWith("/attention") || url.endsWith("/occupancy")) await waitForOverview
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })
   })
   const root = createRootRoute()
   const page = createRoute({
@@ -97,6 +101,31 @@ function renderOverview(attention: Attention, setup?: ReactNode, proposals: obje
 afterEach(() => vi.restoreAllMocks())
 
 describe("EventOverview", () => {
+  it("shows only one shared loading indicator while both sections are pending", async () => {
+    let resolve!: () => void
+    const promise = new Promise<void>((ready) => {
+      resolve = ready
+    })
+    renderOverview(
+      {
+        toEvaluateCount: 1,
+        substituteCount: 0,
+        debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
+        changeRequestCount: 0,
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      },
+      undefined,
+      [],
+      promise,
+    )
+
+    expect(await screen.findAllByRole("status")).toHaveLength(1)
+    resolve()
+    expect(await screen.findByRole("link", { name: /Awaiting evaluation/ })).toBeVisible()
+    expect(await screen.findByRole("heading", { name: "Occupancy by term" })).toBeVisible()
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
   it("shows a card with a count per kind of work, each linking to the list filtered by it", async () => {
     renderOverview({
       toEvaluateCount: 12,

@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -21,8 +22,8 @@ import { formatDate } from "@/lib/date"
 
 import { eventPostsQueryOptions, type OrganizerPostItem } from "@/features/board/api/board"
 import { BoardPostDialog } from "@/features/board/components/BoardPostDialog"
+import { BoardPostTerms } from "@/features/board/components/BoardPostTerms"
 import { DeleteBoardPostDialog } from "@/features/board/components/DeleteBoardPostDialog"
-import { termsLabel } from "@/features/board/lib/post-label"
 
 type Editor = { postId?: string }
 
@@ -64,14 +65,18 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
       ) : posts.length === 0 ? (
         <EmptyState message={t("admin.empty")} />
       ) : (
-        <div className="rounded-lg border border-border-strong bg-card nested:border-border">
-          <Table className="min-w-160">
+        <Card className="block overflow-hidden p-0">
+          <Table
+            className="table-fixed"
+            aria-label={t("admin.title")}
+          >
             <TableHeader>
               <TableRow>
-                <TableHead className="px-4">{t("admin.columns.title")}</TableHead>
-                <TableHead className="w-40 px-4">{t("admin.columns.terms")}</TableHead>
-                <TableHead className="w-30 px-4">{t("admin.columns.published")}</TableHead>
-                <TableHead className="w-24 px-4">
+                <TableHead className="px-3 md:px-4">{t("admin.columns.title")}</TableHead>
+                <TableHead className="w-28 px-2 sm:w-48 md:w-64 md:px-4">
+                  {t("admin.columns.terms")}
+                </TableHead>
+                <TableHead className="w-14 px-2 sm:w-24">
                   <span className="sr-only">{t("admin.columns.actions")}</span>
                 </TableHead>
               </TableRow>
@@ -79,17 +84,18 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
             <TableBody>
               {posts.map((post) => (
                 <TableRow key={post.id}>
-                  <TableCell className="px-4 py-1.5 font-medium whitespace-normal">
-                    {post.title}
+                  <TableCell className="px-3 py-3 align-top whitespace-normal md:px-4">
+                    <p className="font-medium wrap-anywhere">{post.title}</p>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      <span className="sr-only">{t("admin.columns.published")} </span>
+                      {formatDate(post.createdAt)}
+                    </p>
                   </TableCell>
-                  <TableCell className="px-4 py-1.5 whitespace-normal">
-                    {termsLabel(post.terms, post.eventTermCount, t)}
+                  <TableCell className="px-2 py-3 align-top text-sm wrap-anywhere whitespace-normal md:px-4">
+                    <BoardPostTerms post={post} />
                   </TableCell>
-                  <TableCell className="px-4 py-1.5 tabular-nums">
-                    {formatDate(post.createdAt)}
-                  </TableCell>
-                  <TableCell className="px-4 py-1.5">
-                    <div className="flex items-center justify-end gap-2">
+                  <TableCell className="px-2 py-2 align-top">
+                    <div className="flex flex-col items-center justify-end sm:flex-row sm:gap-2">
                       <Button
                         type="button"
                         variant="ghost"
@@ -120,7 +126,7 @@ export function BoardAdminPage({ eventId }: { eventId: string }) {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </Card>
       )}
       {editor ? (
         <BoardPostDialog
