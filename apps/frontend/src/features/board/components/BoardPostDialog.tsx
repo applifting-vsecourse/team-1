@@ -71,7 +71,7 @@ export function BoardPostDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="max-h-[92dvh] gap-4 overflow-y-auto bg-card p-4 sm:max-w-148 sm:p-6">
+      <DialogContent className="gap-4 p-4 sm:max-w-148 sm:p-6">
         <DialogTitle className="pr-8 text-2xl">
           {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
         </DialogTitle>
@@ -197,25 +197,43 @@ function PostForm({
             name="termIds"
             render={({ field }) => (
               <FormItem>
-                <fieldset className="flex flex-col">
+                <fieldset className="min-w-0">
                   <legend className="mb-2 text-sm leading-5 font-medium">
                     {t("dialog.termsLabel")}
                   </legend>
-                  {terms.map((term) => (
+                  {terms.length > 1 ? (
                     <CheckboxRow
-                      key={term.id}
-                      id={`board-term-${term.id}`}
-                      label={termLine(term)}
-                      checked={field.value.includes(term.id)}
-                      onCheckedChange={(isChecked) => {
-                        field.onChange(
-                          isChecked
-                            ? [...field.value, term.id]
-                            : field.value.filter((id) => id !== term.id),
-                        )
-                      }}
+                      id="board-term-select-all"
+                      label={t("dialog.selectAllTerms")}
+                      checked={
+                        field.value.length === terms.length ||
+                        (field.value.length > 0 ? "indeterminate" : false)
+                      }
+                      onCheckedChange={(checked) =>
+                        field.onChange(checked === true ? terms.map((term) => term.id) : [])
+                      }
                     />
-                  ))}
+                  ) : null}
+                  <div className="max-h-48 overflow-y-auto overscroll-contain rounded-md border border-border px-3">
+                    {terms.length === 0 ? (
+                      <p className="py-2 text-sm text-muted-foreground">{t("dialog.noTerms")}</p>
+                    ) : null}
+                    {terms.map((term) => (
+                      <CheckboxRow
+                        key={term.id}
+                        id={`board-term-${term.id}`}
+                        label={termLine(term)}
+                        checked={field.value.includes(term.id)}
+                        onCheckedChange={(isChecked) => {
+                          field.onChange(
+                            isChecked
+                              ? [...field.value, term.id]
+                              : field.value.filter((id) => id !== term.id),
+                          )
+                        }}
+                      />
+                    ))}
+                  </div>
                 </fieldset>
                 <FormMessage />
               </FormItem>
@@ -228,7 +246,7 @@ function PostForm({
             error={mutation.error}
           />
         ) : null}
-        <DialogFooter className="gap-2 max-sm:flex-col-reverse sm:items-center sm:justify-end">
+        <DialogFooter className="grid grid-cols-2 gap-3">
           <DialogClose asChild>
             <Button
               type="button"

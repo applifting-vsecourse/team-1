@@ -55,11 +55,15 @@ async function expectDayList(page: Page, long: string, brief: string) {
     [long, "07:00", "08:00"],
     [brief, "07:10", "07:15"],
   ]) {
-    const block = list.getByRole("button", { name: `Show details of ${name} · ${start}–${end}` })
+    const item = list.getByRole("listitem").filter({
+      has: page.getByRole("button", { name: `Show details of ${name} · ${start}–${end}` }),
+    })
+    const block = item.getByRole("button")
     await block.scrollIntoViewIfNeeded()
     await expect(block.getByText(name, { exact: true })).toBeInViewport()
     await expect(block.getByText(start, { exact: true })).toBeInViewport()
     await expect(block.getByText(end, { exact: true })).toBeInViewport()
+    await expect(item).toHaveClass(/\bbg-accent\b/)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 }
@@ -150,6 +154,11 @@ test("organizer moves a short block into an overlap and the participant can read
   await page.setViewportSize({ width: 1280, height: 800 })
   const move = page.getByRole("button", { name: `Move block ${brief}` })
   await expect(move).toBeVisible()
+  const organizerBlock = calendar.getByRole("article").filter({ has: move })
+  const organizerBackground = await organizerBlock.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  )
+  const organizerBlockWidth = (await organizerBlock.boundingBox())!.width
   const calendarOverflow = await calendar.evaluate(
     (element) => element.scrollWidth - element.clientWidth,
   )
@@ -173,6 +182,21 @@ test("organizer moves a short block into an overlap and the participant can read
   await expectDayList(page, long, brief)
   await page.getByRole("button", { name: `Show details of ${brief} · 07:10–07:15` }).click()
   await expect(detail.getByText(monday)).toBeVisible()
+  await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
+  await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(detail).toBeHidden()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const participantBlock = calendar.getByRole("article").filter({
+    has: page.getByRole("button", { name: `Show details of ${brief}`, exact: true }),
+  })
+  await expect(participantBlock).toHaveCSS("background-color", organizerBackground)
+  expect((await participantBlock.boundingBox())!.width).toBeCloseTo(organizerBlockWidth)
+  await expect(calendar.getByText("07:00", { exact: true })).toBeVisible()
+  await expect(calendar.getByRole("heading", { name: monday })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
+  await participantBlock.getByRole("button").click()
   await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })

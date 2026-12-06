@@ -66,8 +66,8 @@ export function BoardPostDetail({ postId }: { postId: string }) {
       <p className="text-sm text-muted-foreground">
         {formatDate(post.createdAt)} · {termsLabel(post.terms, post.eventTermCount, t)}
       </p>
-      <h2 className="text-2xl font-bold break-words">{post.title}</h2>
-      <p className="break-words whitespace-pre-line">{post.body}</p>
+      <h1 className="text-2xl font-bold wrap-anywhere">{post.title}</h1>
+      <p className="wrap-anywhere whitespace-pre-line">{post.body}</p>
     </Card>
   )
 }

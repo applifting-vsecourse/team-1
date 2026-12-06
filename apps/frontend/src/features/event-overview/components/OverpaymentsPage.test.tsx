@@ -137,6 +137,10 @@ describe("OverpaymentsPage", () => {
     ])
     const table = await screen.findByRole("table")
     const search = screen.getByRole("searchbox")
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+    await userEvent.type(search, " ")
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+    await userEvent.clear(search)
     const row = within(table).getByRole("row", { name: /\b23001\b/ })
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
     expect(
@@ -148,7 +152,7 @@ describe("OverpaymentsPage", () => {
     await userEvent.type(search, "dvorak 23002")
     expect(within(table).queryByRole("row", { name: /\b23001\b/ })).not.toBeInTheDocument()
     expect(within(table).getByRole("row", { name: /23002/ })).toBeInTheDocument()
-    expect(screen.getByText(/outstanding in selection/)).toHaveTextContent(/1,000/)
+    expect(screen.queryByText(/outstanding in selection/)).not.toBeInTheDocument()
     await userEvent.clear(search)
     await userEvent.type(search, "dvorak 23000")
     expect(within(table).getByRole("row", { name: /\b23001\b/ })).toBeInTheDocument()
@@ -156,6 +160,45 @@ describe("OverpaymentsPage", () => {
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }))
     expect(within(table).getByRole("row", { name: /\b23001\b/ })).toBeInTheDocument()
+  })
+
+  it("pages results inside the table panel and resets to page one when the term filter changes", async () => {
+    const user = userEvent.setup()
+    setup(
+      Array.from({ length: 21 }, (_, index) => ({
+        ...first,
+        applicationId: `a${index}`,
+        applicationNumber: 23 + index,
+        variableSymbol: String((23 + index) * 1000 + 1),
+      })),
+    )
+    const table = await screen.findByRole("table")
+    const pagination = screen.getByRole("navigation", { name: "Pagination" })
+    expect(table.parentElement?.parentElement).toContainElement(pagination)
+    expect(screen.queryByRole("combobox", { name: "Results per page" })).not.toBeInTheDocument()
+    await user.click(within(pagination).getByRole("button", { name: "Next page" }))
+    expect(within(table).getByRole("row", { name: /43001/ })).toBeVisible()
+    expect(within(table).queryByRole("row", { name: /23001/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("combobox", { name: "Term" }))
+    await user.click(screen.getByRole("option", { name: /Summer week/ }))
+    expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Clear filters" }))
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+  })
+
+  it("applies and removes the term from the mobile filter sheet", async () => {
+    const user = userEvent.setup()
+    setup([first, second])
+    await user.click(await screen.findByRole("button", { name: "Filters" }))
+    const sheet = screen.getByRole("dialog", { name: "Filters" })
+    await user.click(within(sheet).getByRole("combobox", { name: "Term" }))
+    await user.click(screen.getByRole("option", { name: /Second week/ }))
+    await user.click(within(sheet).getByRole("button", { name: "Close filters" }))
+    const table = screen.getByRole("table")
+    expect(within(table).queryByRole("row", { name: /23001/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /Remove filter: Second week/ }))
+    expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
   })
 
   it("keeps the typed refund during and after a background refresh on return", async () => {

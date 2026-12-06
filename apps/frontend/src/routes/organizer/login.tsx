@@ -39,13 +39,11 @@ function OrganizerLoginPage() {
       <AuthLayout isCentered>
         <h1 className="text-center text-2xl font-bold">{t("organizerLogin.title")}</h1>
         <p className="text-center">{t("organizerLogin.description")}</p>
-        <div className="mt-8">
-          <SignInWithRedirect
-            from={from}
-            accountType="ORGANIZER"
-            fallback={ROUTES.organizer.home}
-          />
-        </div>
+        <SignInWithRedirect
+          from={from}
+          accountType="ORGANIZER"
+          fallback={ROUTES.organizer.home}
+        />
         <div className="flex flex-col gap-4 border-t border-border pt-4">
           <Button
             asChild

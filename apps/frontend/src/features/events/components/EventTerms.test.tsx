@@ -122,13 +122,18 @@ describe("EventTerms", () => {
     expect(screen.getByRole("progressbar", { name: "Beds: 18 / 60" })).toBeInTheDocument()
     const cancelled = within(table).getByRole("row", { name: /Zrušený/ })
     expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
+    expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
     expect(within(cancelled).getByRole("checkbox")).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "Done" }))
+    expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
   it("changes the price of selected active terms and clears selection after save", async () => {
     const success = vi.spyOn(notify, "success")
     renderTerms()
     const table = await screen.findByRole("table", { name: "Terms" })
+    await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
     await userEvent.click(within(table).getByRole("checkbox", { name: "Select all on this page" }))
     expect(screen.getByText("Selected: 2")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Change price" }))
@@ -138,9 +143,7 @@ describe("EventTerms", () => {
 
     await waitFor(() => expect(success).toHaveBeenCalledWith("Price changed · Terms: 2"))
     expect(sentBodies).toEqual([{ termIds: ["t1", "t2"], priceCzk: 5500 }])
-    expect(
-      within(table).getByRole("checkbox", { name: "Select all on this page" }),
-    ).not.toBeChecked()
+    expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
   it("prefills a duplicate one week later and only includes extra beds when selected", async () => {

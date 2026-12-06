@@ -83,6 +83,23 @@ describe("BoardAdminPage", () => {
     expect(within(rows[2]!).getByText("Both terms")).toBeVisible()
   })
 
+  it("condenses a long term list and keeps every assigned term available", async () => {
+    serve([
+      {
+        ...posts[0],
+        terms: [...terms, term("t3", "Třetí týden", "2027-07-26", "2027-08-01")],
+        eventTermCount: 5,
+      },
+    ])
+    renderPage()
+
+    const trigger = await screen.findByRole("button", { name: "Terms: 3" })
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText("Třetí týden")).toBeVisible()
+  })
+
   it("says what will appear when there is no post", async () => {
     serve([])
     renderPage()
@@ -105,7 +122,7 @@ describe("BoardAdminPage", () => {
 
     const dialog = within(await screen.findByRole("dialog"))
     const checkboxes = await dialog.findAllByRole("checkbox")
-    expect(checkboxes).toHaveLength(2)
+    expect(checkboxes).toHaveLength(3)
     for (const checkbox of checkboxes) expect(checkbox).toBeChecked()
 
     await userEvent.type(dialog.getByLabelText("Title"), "Odjezd")
@@ -124,9 +141,7 @@ describe("BoardAdminPage", () => {
     renderPage()
     await userEvent.click(await screen.findByRole("button", { name: "New post" }))
     const dialog = within(await screen.findByRole("dialog"))
-    for (const checkbox of await dialog.findAllByRole("checkbox")) {
-      await userEvent.click(checkbox)
-    }
+    await userEvent.click(await dialog.findByRole("checkbox", { name: "Select all terms" }))
 
     await userEvent.click(dialog.getByRole("button", { name: "Add post" }))
 
@@ -160,7 +175,8 @@ describe("BoardAdminPage", () => {
     const dialog = within(await screen.findByRole("dialog"))
     expect(await dialog.findByLabelText("Title")).toHaveValue("Změna programu")
     expect(dialog.getByLabelText("Text")).toHaveValue("Výlet je ve čtvrtek.")
-    const [first, second] = dialog.getAllByRole("checkbox")
+    const [selectAll, first, second] = dialog.getAllByRole("checkbox")
+    expect(selectAll).toBePartiallyChecked()
     expect(first).toBeChecked()
     expect(second).not.toBeChecked()
 
