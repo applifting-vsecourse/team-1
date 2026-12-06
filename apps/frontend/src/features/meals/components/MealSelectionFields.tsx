@@ -23,6 +23,15 @@ export function useMealDraft(meals: OwnMeals) {
       return next
     })
 
+  // „No restrictions“ saves nothing else, so the ticks and texts go too instead of staying greyed out.
+  const chooseNone = (isNone: boolean) => {
+    setHasNone(isNone)
+    if (!isNone) return
+    setOptionIds(new Set())
+    setAllergies("")
+    setSpecialRequest("")
+  }
+
   const values: MealSelection = hasNone
     ? { optionIds: [], allergies: "", specialRequest: "", noRestrictions: true }
     : {
@@ -40,7 +49,7 @@ export function useMealDraft(meals: OwnMeals) {
     specialRequest,
     setSpecialRequest,
     hasNone,
-    setHasNone,
+    chooseNone,
     toggle,
   }
 }
@@ -61,7 +70,7 @@ export function MealSelectionFields({
     specialRequest,
     setSpecialRequest,
     hasNone,
-    setHasNone,
+    chooseNone,
     toggle,
   } = draft
   return (
@@ -70,7 +79,7 @@ export function MealSelectionFields({
         id="meal-none"
         label={noneLabel}
         checked={hasNone}
-        onCheckedChange={(isChecked) => setHasNone(isChecked === true)}
+        onCheckedChange={(isChecked) => chooseNone(isChecked === true)}
       />
       {options.length > 0 ? (
         <div className="flex flex-col gap-2">

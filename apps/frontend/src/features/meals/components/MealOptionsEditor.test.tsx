@@ -43,14 +43,11 @@ describe("MealOptionsEditor", () => {
 
   it("lists the offered restrictions", async () => {
     setup()
-    // The page title and „Zpět“ live in the route under the event header; the editor starts with its cards.
-    expect(await screen.findByRole("heading", { name: "Available options" })).toBeVisible()
-    expect(screen.queryByRole("heading", { name: "Meal options" })).toBeNull()
-    expect(
-      screen
-        .getAllByRole("textbox", { name: /^Option \d+$/ })
-        .map((i) => (i as HTMLInputElement).value),
-    ).toEqual(["Vegetarian", "Gluten-free"])
+    const inputs = await screen.findAllByRole("textbox", { name: /^Option \d+$/ })
+    expect(inputs.map((i) => (i as HTMLInputElement).value)).toEqual(["Vegetarian", "Gluten-free"])
+    // The page title and „Zpět“ live in the route; there is no preview of the choice beside the form.
+    expect(screen.queryByRole("heading")).toBeNull()
+    expect(screen.queryByRole("checkbox")).toBeNull()
   })
 
   it("adds, renames and removes restrictions and saves the whole list", async () => {
@@ -60,9 +57,6 @@ describe("MealOptionsEditor", () => {
     await user.click(screen.getByRole("button", { name: "Add restriction" }))
     const inputs = screen.getAllByRole("textbox", { name: /^Option \d+$/ })
     await user.type(inputs[1]!, "Vegan")
-    expect(screen.getByRole("checkbox", { name: "Vegan" })).toBeDisabled()
-    expect(screen.queryByRole("checkbox", { name: "Gluten-free" })).not.toBeInTheDocument()
-    expect(screen.getByText("Allergies and other requests are entered separately.")).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Save options" }))
 
     await waitFor(() =>

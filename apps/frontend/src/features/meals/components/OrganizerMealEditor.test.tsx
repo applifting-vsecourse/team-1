@@ -64,6 +64,27 @@ describe("organizer meal editor", () => {
     })
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
+  it("unticks the chosen options once „no restrictions“ is chosen and saves none", async () => {
+    const writes: Request[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
+      writes.push((request as Request).clone())
+      return Promise.resolve(Response.json({ ...person, noRestrictions: true }))
+    })
+    const user = userEvent.setup()
+    renderEditor()
+    await user.click(screen.getByRole("button", { name: /Edit meals for Adam/ }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.click(dialog.getByRole("checkbox", { name: "Vegetarian" }))
+    await user.click(dialog.getByRole("checkbox", { name: "No restrictions" }))
+    expect(dialog.getByRole("checkbox", { name: "Vegetarian" })).not.toBeChecked()
+    await user.click(dialog.getByRole("button", { name: /save/i }))
+    expect(await writes[0]!.json()).toEqual({
+      optionIds: [],
+      allergies: "",
+      specialRequest: "",
+      noRestrictions: true,
+    })
+  })
   it("keeps the dialog open and shows the error when saving fails", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json(
@@ -112,6 +133,8 @@ describe("organizer meal roster", () => {
     )
     const filters = await screen.findByRole("radiogroup", { name: "Meal preferences status" })
     expect(within(filters).getByRole("radio", { name: "All · 2" })).toBeChecked()
+    // On a phone the four filters wrap into a grid, none is cut off at the edge (jsdom has no layout).
+    expect(filters).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
     const restricted = within(filters).getByRole("radio", { name: "With restrictions · 1" })
     await user.click(restricted)
     expect(restricted).toBeChecked()

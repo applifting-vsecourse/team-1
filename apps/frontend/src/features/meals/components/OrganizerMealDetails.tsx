@@ -126,6 +126,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
         onChange={(e) => setSearch(e.target.value)}
       />
       <ViewToggleGroup
+        isGrid
         aria-label={t("edit.rosterFilter")}
         value={filter}
         onValueChange={(value) => {
