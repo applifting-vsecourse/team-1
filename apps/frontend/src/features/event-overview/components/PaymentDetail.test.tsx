@@ -347,7 +347,7 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
   })
 
-  it("keeps the previous preview's space while preventing a save with that preview", async () => {
+  it("shows loading in the preview's space and waits for the current result before saving", async () => {
     respondWith(() =>
       application(
         [{ ...first, paidCzk: 500 }],
@@ -372,6 +372,7 @@ describe("PaymentDetail", () => {
     post.mockReturnValueOnce({ json: () => pending.promise })
     await user.type(amount, "1")
     expect(dialog.getByText("After correction")).toBeVisible()
+    expect(dialog.getByText("Loading preview…")).toBeVisible()
     expect(dialog.getByText(/to.*777/).parentElement).toHaveClass("invisible")
     expect(save).toBeDisabled()
     await user.keyboard("{Enter}")
@@ -382,6 +383,7 @@ describe("PaymentDetail", () => {
       terms: [{ termId: "t1", owedCzk: 888, changeCzk: 400 }],
     })
     expect(await dialog.findByText(/to.*888/)).toBeVisible()
+    expect(dialog.queryByText("Loading preview…")).not.toBeInTheDocument()
     expect(save).toBeEnabled()
   })
 

@@ -631,6 +631,7 @@
     "correctionPreview": "{{old}} → {{amount}}. {{balanceLabel}} after correction: {{owed}}. The original entry stays in the history.",
     "correctionPreviewDebtPayment": "Payment {{old}} → {{amount}}. The debt for this term will {{direction}} by {{change}} to {{owed}}.",
     "correctionPreviewDebtRefund": "Refund {{old}} → {{amount}}. The debt will {{direction}} by {{change}} to {{owed}}. The original value stays in the history.",
+    "correctionPreviewLoading": "Loading preview…",
     "correctionPreviewMove": "The debt for {{originalTerm}} will {{originalDirection}} by {{old}}. The debt for {{targetTerm}} will {{targetDirection}} by {{amount}}. The original entry stays in the history.",
     "correctionPreviewRefund": "Refund {{old}} → {{amount}}. {{balanceLabel}} for this term after correction: {{owed}}. The original entry remains in the history.",
     "correctionPreviewTerm": "Payment {{old}} → {{amount}}. {{balanceLabel}} for this term after correction: {{owed}}.",

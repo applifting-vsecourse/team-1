@@ -631,6 +631,7 @@
     "correctionPreview": "{{old}} → {{amount}}. {{balanceLabel}} po opravě: {{owed}}. Původní hodnota zůstane v historii.",
     "correctionPreviewDebtPayment": "Platba {{old}} → {{amount}}. Dluh tohoto termínu se {{direction}} o {{change}} na {{owed}}.",
     "correctionPreviewDebtRefund": "Vratka {{old}} → {{amount}}. Dluh se {{direction}} o {{change}} na {{owed}}. Původní hodnota zůstane v historii.",
+    "correctionPreviewLoading": "Načítání náhledu…",
     "correctionPreviewMove": "Dluh {{originalTerm}} se {{originalDirection}} o {{old}}. Dluh {{targetTerm}} se {{targetDirection}} o {{amount}}. Původní záznam zůstane v historii.",
     "correctionPreviewRefund": "Vratka {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}. Původní hodnota zůstane v historii.",
     "correctionPreviewTerm": "Platba {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}.",
