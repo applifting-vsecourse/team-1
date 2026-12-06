@@ -43,6 +43,7 @@
     "participant": "Participant",
     "payment": "Payment",
     "paymentFilter": "Payment",
+    "receivedOn": "Received {{date}}",
     "removeFilter": "Remove filter: {{filter}}",
     "search": "Search applications",
     "searchPlaceholder": "Name, e-mail, VS",

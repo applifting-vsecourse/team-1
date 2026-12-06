@@ -381,7 +381,8 @@ for (const [index, width] of [360, 1280].entries()) {
     await openEventSection(page, "Applications", width, 800)
     await page.getByRole("searchbox", { name: "Search applications" }).fill("Tomáš Dvořák")
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
-    await page.getByRole("link", { name: /^Record payment/ }).click()
+    // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
+    await page.getByRole("link", { name: /^(Record payment|Application detail)/ }).click()
     const cancelRecord = page
       .getByRole("list", { name: "Payment history" })
       .getByRole("button", { name: "Cancel record", exact: true })
@@ -450,7 +451,10 @@ test("participant details stay reachable when the mobile visual viewport pans", 
   page,
 }) => {
   await openEventSection(page, "Applications", 360, 800)
-  await page.getByRole("link", { name: "Record payment" }).first().click()
+  await page
+    .getByRole("link", { name: /^Application detail/ })
+    .first()
+    .click()
   await page
     .getByRole("group", { name: "Participant details" })
     .getByRole("button", { name: "Edit", exact: true })

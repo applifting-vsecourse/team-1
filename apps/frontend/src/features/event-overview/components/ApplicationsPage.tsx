@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { BedDouble, FilterX, Plus, Printer, Search } from "lucide-react"
@@ -12,14 +12,7 @@ import { ListSkeleton } from "@/components/molecules/ListSkeleton"
 import { Pagination } from "@/components/molecules/Pagination"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -35,9 +28,8 @@ import {
 } from "@/components/ui/table"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
-import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
+import { formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
-import { cn } from "@/lib/utils"
 
 import {
   applicationsQueryOptions,
@@ -46,8 +38,13 @@ import {
 import type { BulkEvaluationResult } from "@/features/event-overview/api/bulkEvaluation"
 import { occupancyQueryOptions, type TermOccupancy } from "@/features/event-overview/api/occupancy"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+import { ApplicationCards } from "@/features/event-overview/components/ApplicationCards"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
+import { ApplicationIdentity } from "@/features/event-overview/components/ApplicationIdentity"
+import { ApplicationPaymentStatus } from "@/features/event-overview/components/ApplicationPaymentStatus"
 import { ApplicationPrintTermDialog } from "@/features/event-overview/components/ApplicationPrintTermDialog"
+import { ApplicationSelectRow } from "@/features/event-overview/components/ApplicationSelectRow"
+import { ApplicationTerms } from "@/features/event-overview/components/ApplicationTerms"
 import { ApplicationViews } from "@/features/event-overview/components/ApplicationViews"
 import { BulkDecisionDialog } from "@/features/event-overview/components/BulkDecisionDialog"
 import { BulkEvaluateDialog } from "@/features/event-overview/components/BulkEvaluateDialog"
@@ -62,10 +59,7 @@ import { SubstituteTaken } from "@/features/event-overview/components/Substitute
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
 import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
-import {
-  APPLICATION_PAYMENT_LABEL,
-  APPLICATION_STATUS_LABEL,
-} from "@/features/event-overview/lib/application-status-labels"
+import { opensDetail } from "@/features/event-overview/lib/application-row-click"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")
@@ -580,21 +574,7 @@ export function ApplicationsPage({
                           data-state={selectedIds.has(row.id) ? "selected" : undefined}
                           className="cursor-pointer data-[state=selected]:bg-accent [&>td]:px-4 [&>td]:py-2"
                           onClick={(event) => {
-                            // The detail link in the row stays the keyboard and new-tab path; the row only
-                            // widens the mouse target. Controls and disclosed details keep their own behaviour.
-                            if (
-                              event.defaultPrevented ||
-                              event.button !== 0 ||
-                              event.metaKey ||
-                              event.ctrlKey ||
-                              event.shiftKey ||
-                              event.altKey ||
-                              (event.target as HTMLElement).closest(
-                                "a, button, input, label, [role=checkbox], [data-slot=accordion-content]",
-                              )
-                            ) {
-                              return
-                            }
+                            if (!opensDetail(event)) return
                             void navigate({
                               to: ROUTES.organizer.application,
                               params: { eventId, applicationId: row.id },
@@ -603,7 +583,7 @@ export function ApplicationsPage({
                         >
                           {bulkTerm && (
                             <TableCell onClick={(event) => event.stopPropagation()}>
-                              <SelectRow
+                              <ApplicationSelectRow
                                 row={row}
                                 selectedIds={selectedIds}
                                 onChange={setSelectedIds}
@@ -614,13 +594,13 @@ export function ApplicationsPage({
                             <ApplicationIdentity application={row} />
                           </TableCell>
                           <TableCell className="whitespace-normal">
-                            <Terms
+                            <ApplicationTerms
                               application={row}
                               filters={filters}
                             />
                           </TableCell>
                           <TableCell>
-                            <PaymentStatus application={row} />
+                            <ApplicationPaymentStatus application={row} />
                           </TableCell>
                           <TableCell>
                             <p className="tabular-nums">
@@ -653,62 +633,14 @@ export function ApplicationsPage({
                     </TableBody>
                   </Table>
                 </div>
-                <ul className="flex flex-col gap-2 md:hidden">
-                  {visibleRows.map((row) => (
-                    <li
-                      key={row.id}
-                      className={cn(
-                        "flex flex-col gap-1 rounded-lg border border-border-strong bg-card px-3 nested:border-border",
-                        selectedIds.has(row.id) && "bg-accent",
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        {bulkTerm && (
-                          <div className="flex min-h-control items-center">
-                            <SelectRow
-                              row={row}
-                              selectedIds={selectedIds}
-                              onChange={setSelectedIds}
-                            />
-                          </div>
-                        )}
-                        <ApplicationIdentity application={row} />
-                      </div>
-                      <Terms
-                        application={row}
-                        filters={filters}
-                      />
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t py-1 text-sm">
-                        <PaymentStatus application={row} />
-                        <span className="font-medium">
-                          {t("applications.owed")}: <MoneyAmount amountCzk={row.amountOwedCzk} />
-                        </span>
-                        <Button
-                          asChild
-                          variant="outline"
-                          size="sm"
-                          className="ms-auto h-auto min-h-control max-w-full whitespace-normal"
-                        >
-                          <Link
-                            to={ROUTES.organizer.application}
-                            params={{ eventId, applicationId: row.id }}
-                            aria-label={`${t(
-                              row.amountOwedCzk > 0
-                                ? "payment.record"
-                                : "applications.applicationDetail",
-                            )} · ${row.firstName} ${row.lastName}`}
-                          >
-                            {t(
-                              row.amountOwedCzk > 0
-                                ? "payment.record"
-                                : "applications.applicationDetail",
-                            )}
-                          </Link>
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <ApplicationCards
+                  rows={visibleRows}
+                  eventId={eventId}
+                  filters={filters}
+                  isSelectable={Boolean(bulkTerm)}
+                  selectedIds={selectedIds}
+                  onSelectedChange={setSelectedIds}
+                />
                 <Pagination
                   page={currentPage}
                   pageCount={pageCount}
@@ -754,180 +686,6 @@ export function ApplicationsPage({
         />
       )}
     </div>
-  )
-}
-
-function ApplicationIdentity({ application }: { application: ListedApplication }) {
-  const { t } = useTranslation("eventOverview")
-  return (
-    <Accordion
-      type="single"
-      collapsible
-      className="min-w-0 flex-1"
-    >
-      <AccordionItem value={application.id}>
-        <AccordionTrigger className="min-h-control items-center gap-2 py-2 text-base font-semibold">
-          <span className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
-            <span>
-              {application.firstName} {application.lastName}
-            </span>
-            {application.individualAccommodation && (
-              <Badge
-                variant="secondary"
-                className="print:hidden"
-              >
-                {t("applications.individualAccommodation")}
-              </Badge>
-            )}
-          </span>
-        </AccordionTrigger>
-        <AccordionContent className="cursor-text pb-2 wrap-anywhere whitespace-normal text-muted-foreground">
-          <p>
-            {formatDate(application.birthDate)} ·{" "}
-            {t(application.gender === "FEMALE" ? "applications.female" : "applications.male")}
-          </p>
-          <p>{application.email}</p>
-          <p>
-            {t("applications.submitted")} · {formatDateTime(application.submittedAt)}
-          </p>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
-  )
-}
-
-function SelectRow({
-  row,
-  selectedIds,
-  onChange,
-}: {
-  row: ListedApplication
-  selectedIds: ReadonlySet<string>
-  onChange: (ids: ReadonlySet<string>) => void
-}) {
-  const { t } = useTranslation("eventOverview")
-  return (
-    <Checkbox
-      className="relative size-6 after:absolute after:-inset-2.5 md:after:hidden"
-      checked={selectedIds.has(row.id)}
-      aria-label={t("bulk.selectRow", { name: `${row.firstName} ${row.lastName}` })}
-      onCheckedChange={(checked) => {
-        const next = new Set(selectedIds)
-        if (checked === true) next.add(row.id)
-        else next.delete(row.id)
-        onChange(next)
-      }}
-    />
-  )
-}
-
-// Each status has its own colour; the waitlist and the cancelled ones use tokens the badge has no variant for.
-const STATUS_BADGE = {
-  TO_EVALUATE: { variant: "neutral", className: undefined },
-  CONFIRMED: { variant: "success", className: undefined },
-  WAITLISTED: { variant: "waitlist", className: undefined },
-  ARCHIVED: { variant: "secondary", className: undefined },
-  CANCELLED: { variant: "inactive", className: undefined },
-} as const
-
-/** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
-const VISIBLE_TERMS = 3
-
-function Terms({
-  application,
-  filters,
-}: {
-  application: ListedApplication
-  filters: ApplicationsSearch
-}) {
-  const { t } = useTranslation("eventOverview")
-  const [isExpanded, setIsExpanded] = useState(false)
-  const listId = useId()
-  // The term and status the list is filtered by come first, so the reason the row matches is always in view.
-  const rank = (term: ListedApplication["terms"][number]) =>
-    (filters.term && term.id === filters.term ? 0 : 2) +
-    (filters.status && term.status === filters.status ? 0 : 1)
-  const sorted =
-    application.terms.length > VISIBLE_TERMS
-      ? [...application.terms].sort((a, b) => rank(a) - rank(b))
-      : application.terms
-  const isCollapsible = sorted.length > VISIBLE_TERMS
-  const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_TERMS) : sorted
-  const hidden = sorted.slice(VISIBLE_TERMS)
-  const summary = (
-    Object.keys(APPLICATION_STATUS_LABEL) as (keyof typeof APPLICATION_STATUS_LABEL)[]
-  )
-    .map((status) => ({ status, count: hidden.filter((term) => term.status === status).length }))
-    .filter((entry) => entry.count > 0)
-    .map((entry) => t(`applications.termCount.${entry.status}`, { count: entry.count }))
-    .join(", ")
-  return (
-    <div className="flex flex-col gap-2">
-      <div
-        id={listId}
-        className="flex flex-col gap-2"
-      >
-        {shown.map((term) => (
-          <div
-            key={term.id}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span>{formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}</span>
-            <Badge
-              variant={STATUS_BADGE[term.status].variant}
-              className={STATUS_BADGE[term.status].className}
-            >
-              {term.status === "WAITLISTED" && term.waitlistPosition !== null
-                ? t("applications.waitlistedPosition", { position: term.waitlistPosition })
-                : t(`applications.${APPLICATION_STATUS_LABEL[term.status]}`)}
-            </Badge>
-          </div>
-        ))}
-      </div>
-      {isCollapsible ? (
-        <div className="flex flex-col items-start gap-1">
-          {isExpanded ? null : (
-            <p className="text-sm whitespace-normal text-muted-foreground">
-              {t("applications.termsHidden", { count: hidden.length, summary })}
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto min-h-control p-0 whitespace-normal"
-            aria-expanded={isExpanded}
-            aria-controls={listId}
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {t(isExpanded ? "applications.hideTerms" : "applications.showAllTerms", {
-              count: sorted.length,
-            })}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function PaymentStatus({ application }: { application: ListedApplication }) {
-  const { t } = useTranslation("eventOverview")
-  return (
-    <Badge
-      variant={
-        // Unpaid and partly paid are critical: a full red / amber fill (user decision 2026-11-29).
-        application.paymentStatus === "PAID"
-          ? "success"
-          : application.paymentStatus === "UNPAID"
-            ? "critical"
-            : application.paymentStatus === "PARTIALLY_PAID"
-              ? "attention"
-              : application.paymentStatus === "OVERPAID"
-                ? "warning"
-                : "secondary"
-      }
-    >
-      {t(`applications.${APPLICATION_PAYMENT_LABEL[application.paymentStatus]}`)}
-    </Badge>
   )
 }
 
