@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { EmailJobTemplate } from "@/generated/prisma/client"
 
 export type EmailContent = { subject: string; html: string }
 
@@ -8,7 +9,7 @@ export type NewEmailJob = {
   organizationId: string
   eventId: string
   applicationId: string
-  template: "APPLICATION_CHANGE" | "TERM_CANCELLED" | "PAYMENT_RECEIVED"
+  template: EmailJobTemplate
   recipient: string
   locale: Locale
   dedupeKey: string

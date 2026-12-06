@@ -1,7 +1,12 @@
-import { SubmissionEvent } from "@/modules/applications/domain/application-submission"
+import {
+  SavedApplication,
+  SubmissionEvent,
+} from "@/modules/applications/domain/application-submission"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
-import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
+import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+import { SubmissionConfirmation } from "@/modules/participants/domain/submission-confirmation"
 import { ParticipantAccountsService } from "@/modules/participants/services/participant-accounts.service"
+import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -47,20 +52,36 @@ const savedApplication = {
 describe("ApplicationsService", () => {
   let repository: MockProxy<ApplicationsRepository>
   let accounts: MockProxy<ParticipantAccountsService>
-  let mailer: MockProxy<ApplicationConfirmationMailer>
+  let emailQueue: MockProxy<QueuedEmailDispatcher>
+  let queued: QueuedEmail[]
   let access: MockProxy<OrganizationAccessService>
   let service: ApplicationsService
+  let savedResult: SavedApplication[]
+  const confirmation = (index = 0): SubmissionConfirmation => {
+    const job = queued[index]
+    if (job?.template !== "SUBMISSION_CONFIRMATION") throw new Error("No confirmation queued")
+    return job.data
+  }
 
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date("2026-11-29T12:00:00Z") })
+    savedResult = [savedApplication]
     repository = mock<ApplicationsRepository>()
     accounts = mock<ParticipantAccountsService>()
-    mailer = mock<ApplicationConfirmationMailer>()
+    emailQueue = mock<QueuedEmailDispatcher>()
+    queued = []
     access = mock<OrganizationAccessService>()
-    service = new ApplicationsService(repository, accounts, mailer, access)
+    service = new ApplicationsService(repository, accounts, emailQueue, access)
     repository.findEventForSubmission.mockResolvedValue(event)
     accounts.ensureAccount.mockResolvedValue({ userId: "u1", isNew: true, mustSetPassword: true })
-    repository.saveEvaluated.mockResolvedValue([savedApplication])
+    // What the transaction does: the account is created inside it, then the e-mail is made.
+    repository.saveEvaluated.mockImplementation(async (_event, applications, _evaluate, make) => {
+      const userId = applications[0].userId
+      if (typeof userId === "function") await userId()
+      const saved = savedResult
+      queued.push(make(saved))
+      return saved
+    })
   })
 
   afterEach(() => {
@@ -77,11 +98,6 @@ describe("ApplicationsService", () => {
     )
     access.assertCanAccessEvent.mockResolvedValue({ organizationId: "o1" })
     repository.findEventForOrganizer.mockResolvedValue(event)
-    repository.saveEvaluated.mockImplementationOnce(async (_event, applications) => {
-      const userId = applications[0].userId
-      if (typeof userId === "function") await userId()
-      return [savedApplication]
-    })
 
     await service.submitByOrganizer(
       organizer,
@@ -103,15 +119,17 @@ describe("ApplicationsService", () => {
       event,
       [expect.objectContaining({ phone: "+420777123456", consentAt: expect.any(Date) })],
       expect.any(Function),
+      expect.any(Function),
       "organizer",
     )
-    expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledWith(
+    expect(confirmation()).toEqual(
       expect.objectContaining({
         email: "a@example.com",
         mustSetPassword: true,
         applications: [expect.objectContaining({ number: 7, firstName: "Eva" })],
       }),
     )
+    expect(emailQueue.kick).toHaveBeenCalledTimes(1)
   })
 
   describe("phone of a manually added application", () => {
@@ -144,6 +162,7 @@ describe("ApplicationsService", () => {
         event,
         [expect.not.objectContaining({ phone: expect.anything() })],
         expect.any(Function),
+        expect.any(Function),
         "organizer",
       )
     })
@@ -155,12 +174,12 @@ describe("ApplicationsService", () => {
           service.submitByOrganizer(organizer, "e1", { ...manualInput, phone }, "cs"),
         ).rejects.toMatchObject(new AppException(HttpStatus.BAD_REQUEST, "INVALID_PHONE"))
         expect(repository.saveEvaluated).not.toHaveBeenCalled()
-        expect(mailer.sendSubmissionConfirmation).not.toHaveBeenCalled()
+        expect(emailQueue.kick).not.toHaveBeenCalled()
       },
     )
   })
 
-  it("stores, then sends one summary e-mail", async () => {
+  it("stores one summary e-mail with the application and starts the queue", async () => {
     await service.submit("link", { email: "A@Example.com", participants: [participant] }, "cs")
 
     expect(accounts.ensureAccount).toHaveBeenCalledWith(
@@ -170,9 +189,11 @@ describe("ApplicationsService", () => {
       event,
       [expect.objectContaining({ userId: "u1" })],
       expect.any(Function),
+      expect.any(Function),
     )
-    expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledTimes(1)
-    expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledWith(
+    expect(queued).toHaveLength(1)
+    expect(emailQueue.kick).toHaveBeenCalledTimes(1)
+    expect(confirmation()).toEqual(
       expect.objectContaining({
         email: "a@example.com",
         locale: "cs",
@@ -207,8 +228,7 @@ describe("ApplicationsService", () => {
 
     await service.submit("link", { email: "a@example.com", participants: [participant] }, "cs")
 
-    const [confirmation] = mailer.sendSubmissionConfirmation.mock.calls[0]
-    expect(confirmation.applications[0].terms).toEqual([
+    expect(confirmation().applications[0].terms).toEqual([
       {
         name: "4.–10. 7. 2027",
         dates: "4.–10. 7. 2027",
@@ -219,8 +239,8 @@ describe("ApplicationsService", () => {
     ])
   })
 
-  it("sends still one e-mail when the submission holds two participants", async () => {
-    repository.saveEvaluated.mockResolvedValue([
+  it("queues still one e-mail when the submission holds two participants", async () => {
+    savedResult = [
       {
         id: "a1",
         number: 7,
@@ -235,7 +255,7 @@ describe("ApplicationsService", () => {
         firstName: "Adam",
         terms: [{ termId: "t1", status: "WAITLISTED", priceCzk: 4500 }],
       },
-    ])
+    ]
 
     await service.submit(
       "link",
@@ -246,16 +266,8 @@ describe("ApplicationsService", () => {
       "en",
     )
 
-    expect(mailer.sendSubmissionConfirmation).toHaveBeenCalledTimes(1)
-    const [confirmation] = mailer.sendSubmissionConfirmation.mock.calls[0]
-    expect(confirmation.applications.map((a) => a.number)).toEqual([7, 8])
-  })
-
-  it("still succeeds when the confirmation e-mail fails", async () => {
-    mailer.sendSubmissionConfirmation.mockRejectedValue(new Error("smtp down"))
-    await expect(
-      service.submit("link", { email: "a@example.com", participants: [participant] }, "en"),
-    ).resolves.toHaveLength(1)
+    expect(queued).toHaveLength(1)
+    expect(confirmation().applications.map((a) => a.number)).toEqual([7, 8])
   })
 
   it("rejects a term that is not in the event before touching accounts", async () => {

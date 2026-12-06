@@ -7,15 +7,15 @@ import { evaluateManualSubmission } from "@/modules/applications/domain/manual-s
 import { isOpenForApplications } from "@/modules/applications/domain/public-event"
 import { evaluateSubmission, isValidBirthDate } from "@/modules/applications/domain/submission"
 import { hasEndedTerm } from "@/modules/applications/domain/term-ended"
-import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationsRepository,
   ApplicationToSave,
 } from "@/modules/applications/repositories/applications.repository"
-import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
+import { buildSubmissionConfirmation } from "@/modules/participants/domain/confirmation-email"
 import { ParticipantAccountsService } from "@/modules/participants/services/participant-accounts.service"
+import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
 import { normalizeAccommodation } from "@/shared/domain/accommodation"
 import { Gender } from "@/shared/domain/gender"
@@ -25,7 +25,7 @@ import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { KeyedMutex } from "@/shared/utils/keyed-mutex"
 import { generateToken } from "@/shared/utils/token"
-import { HttpStatus, Injectable, Logger } from "@nestjs/common"
+import { HttpStatus, Injectable } from "@nestjs/common"
 
 export type SubmitApplicationInput = {
   email: string
@@ -58,13 +58,12 @@ export type ManualApplicationInput = {
 
 @Injectable()
 export class ApplicationsService {
-  private readonly logger = new Logger(ApplicationsService.name)
   private readonly eventLocks = new KeyedMutex()
 
   constructor(
     private readonly repository: ApplicationsRepository,
     private readonly accounts: ParticipantAccountsService,
-    private readonly mailer: ApplicationConfirmationMailer,
+    private readonly emailQueue: QueuedEmailDispatcher,
     private readonly access: OrganizationAccessService,
   ) {}
 
@@ -115,7 +114,7 @@ export class ApplicationsService {
       termIds: requestedIds,
     }
     const email = input.email.trim().toLowerCase()
-    const { mustSetPassword, submitted, saved } = await this.eventLocks.run(event.id, async () => {
+    const saved = await this.eventLocks.run(event.id, async () => {
       await this.repository.assertNoDuplicate(event.id, [participant], locale)
       let mustSetPassword = false
       const submitted: ApplicationToSave = {
@@ -156,11 +155,22 @@ export class ApplicationsService {
           }
           return [result.terms]
         },
+        (stored) => ({
+          template: "SUBMISSION_CONFIRMATION",
+          data: buildSubmissionConfirmation({
+            event,
+            email,
+            locale,
+            mustSetPassword,
+            submitted: [submitted],
+            saved: stored,
+          }),
+        }),
         user.id,
       )
-      return { mustSetPassword, submitted, saved: saved[0] }
+      return saved[0]
     })
-    await this.sendConfirmation(event, email, locale, mustSetPassword, [submitted], [saved])
+    this.emailQueue.kick()
     return saved
   }
 
@@ -203,7 +213,7 @@ export class ApplicationsService {
     // this two identical requests with new e-mails would both create an account
     // before one of them is rejected (US-23). Single backend instance only —
     // the check under the event lock stays as the guard for the data itself.
-    const { account, applications, saved } = await this.eventLocks.run(event.id, async () => {
+    const saved = await this.eventLocks.run(event.id, async () => {
       // Before the account is created: a rejected duplicate must leave nothing behind.
       await this.repository.assertNoDuplicate(event.id, input.participants, locale)
 
@@ -244,77 +254,37 @@ export class ApplicationsService {
         accessToken: generateToken(),
       }))
 
-      const saved = await this.repository.saveEvaluated(event, applications, (snapshot, mode) =>
-        evaluateSubmission(
-          applications.map((application) => ({
-            gender: application.gender,
-            terms: application.termIds.map((termId) => ({
-              termId,
-              priceCzk: priceByTerm.get(termId) as number,
+      const saved = await this.repository.saveEvaluated(
+        event,
+        applications,
+        (snapshot, mode) =>
+          evaluateSubmission(
+            applications.map((application) => ({
+              gender: application.gender,
+              terms: application.termIds.map((termId) => ({
+                termId,
+                priceCzk: priceByTerm.get(termId) as number,
+              })),
             })),
-          })),
-          snapshot,
-          mode,
-        ),
+            snapshot,
+            mode,
+          ),
+        (stored) => ({
+          template: "SUBMISSION_CONFIRMATION",
+          data: buildSubmissionConfirmation({
+            event,
+            email,
+            locale,
+            mustSetPassword: account.mustSetPassword,
+            submitted: applications,
+            saved: stored,
+          }),
+        }),
       )
-      return { account, applications, saved }
+      return saved
     })
 
-    await this.sendConfirmation(event, email, locale, account.mustSetPassword, applications, saved)
+    this.emailQueue.kick()
     return saved
-  }
-
-  /**
-   * ONE summary e-mail for the whole submission, however many participants it
-   * holds (PO decision 2026-10-21, docs/PROJEKT.md §10). The mailer logs a
-   * failed delivery itself; the catch keeps a stored application a success
-   * whatever happens.
-   */
-  private async sendConfirmation(
-    event: {
-      organizationName: string
-      name: string
-      bankAccount: string
-      terms: { id: string; name: string | null; startsOn: string; endsOn: string; number: number }[]
-    },
-    email: string,
-    locale: Locale,
-    mustSetPassword: boolean,
-    submitted: Pick<NewApplication, "accessToken" | "lastName">[],
-    saved: SavedApplication[],
-  ): Promise<void> {
-    const termsById = new Map(event.terms.map((term) => [term.id, term]))
-    const lastNames = new Map(submitted.map((a) => [a.accessToken, a.lastName]))
-    try {
-      await this.mailer.sendSubmissionConfirmation({
-        email,
-        locale,
-        eventName: event.name,
-        organizationName: event.organizationName,
-        bankAccount: event.bankAccount,
-        mustSetPassword,
-        applications: saved.map((application) => ({
-          number: application.number,
-          firstName: application.firstName,
-          lastName: lastNames.get(application.accessToken) ?? "",
-          accessToken: application.accessToken,
-          terms: application.terms.map((term) => {
-            const eventTerm = termsById.get(term.termId)
-            // A missing term must not fall back to number 0 (= the summary variable symbol).
-            if (!eventTerm) throw new Error(`Term ${term.termId} is missing in the event`)
-            return {
-              name: termLabel(eventTerm, locale),
-              dates: formatTermDates(eventTerm.startsOn, eventTerm.endsOn, locale),
-              termNumber: eventTerm.number,
-              status: term.status,
-              priceCzk: term.priceCzk,
-            }
-          }),
-        })),
-      })
-    } catch (error) {
-      // The application is stored; a failed e-mail must not turn it into an error.
-      this.logger.error("Confirmation e-mail of a submission failed", error)
-    }
   }
 }

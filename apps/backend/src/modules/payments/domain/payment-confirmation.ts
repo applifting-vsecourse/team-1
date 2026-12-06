@@ -1,6 +1,10 @@
 import { Locale } from "@/core/email/locale"
 import { termLabel } from "@/modules/applications/domain/term-label"
-import { PaymentReceivedMessage } from "@/modules/participants/domain/queued-email"
+import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
+import {
+  PaymentCorrectionMessage,
+  PaymentReceivedMessage,
+} from "@/modules/participants/domain/queued-email"
 
 type TermBalance = { id: string; owedCzk: number }
 
@@ -41,5 +45,47 @@ export function paymentReceivedMessage(
     organizationName: context.organizationName,
     participant: `${context.firstName} ${context.lastName}`,
     termName: terms.map((term) => termLabel(term, context.locale)).join(", "),
+  }
+}
+
+/** E-mail no. 16: the debt a correction or a removed payment brought back, per term. */
+export function paymentCorrectionMessage(
+  context: {
+    email: string
+    accessToken: string
+    locale: Locale
+    eventName: string
+    organizationName: string
+    bankAccount: string
+    number: number
+    firstName: string
+    lastName: string
+  },
+  debt: {
+    amountOwedCzk: number
+    terms: {
+      name: string | null
+      startsOn: Date
+      endsOn: Date
+      termNumber: number
+      amountOwedCzk: number
+    }[]
+  },
+): PaymentCorrectionMessage {
+  return {
+    email: context.email,
+    accessToken: context.accessToken,
+    locale: context.locale,
+    eventName: context.eventName,
+    organizationName: context.organizationName,
+    bankAccount: context.bankAccount,
+    name: `${context.firstName} ${context.lastName}`,
+    amountOwedCzk: debt.amountOwedCzk,
+    debts: debt.terms.map((term) => ({
+      termLabel: termLabel(term, context.locale),
+      termNumber: term.termNumber,
+      amountCzk: term.amountOwedCzk,
+      variableSymbol: variableSymbol(context.number, term.termNumber),
+    })),
   }
 }

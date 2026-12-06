@@ -69,8 +69,10 @@ const setup = (
   mailer: ApplicationConfirmationMailer
   sendEmail: jest.Mock
   createLink: jest.Mock
+  /** What the queue worker does with a queued confirmation: render it, then send it. */
+  deliver: (data: SubmissionConfirmation) => Promise<void>
 } => {
-  const sendEmail = jest.fn(() =>
+  const sendEmail: jest.Mock = jest.fn(() =>
     options.sendError ? Promise.reject(options.sendError) : Promise.resolve(),
   )
   const createLink = jest.fn(() =>
@@ -81,7 +83,14 @@ const setup = (
     { createLink } as unknown as MagicLinkService,
     { frontendUrl: FRONTEND } as unknown as Config,
   )
-  return { mailer, sendEmail, createLink }
+  const deliver = async (data: SubmissionConfirmation): Promise<void> => {
+    const { subject, html } = await mailer.renderQueued({
+      template: "SUBMISSION_CONFIRMATION",
+      data,
+    })
+    await sendEmail(data.email, subject, html)
+  }
+  return { mailer, sendEmail, createLink, deliver }
 }
 
 /** Subject and body of the one e-mail that went out. */
@@ -91,13 +100,13 @@ const sent = (sendEmail: jest.Mock): { to: string; subject: string; html: string
   return { to, subject, html: plain(html) }
 }
 
-describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
+describe("ApplicationConfirmationMailer.renderQueued: submission confirmation", () => {
   afterEach(() => jest.restoreAllMocks())
 
   it("sends exactly one e-mail for one participant", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(confirmation())
+    await deliver(confirmation())
 
     const email = sent(sendEmail)
     expect(email.to).toBe("petra@example.com")
@@ -107,9 +116,9 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("sends still one e-mail for two participants, each with its own variable symbol and amount", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
+    await deliver(
       confirmation({
         applications: [
           application(),
@@ -140,9 +149,9 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("shows the status of every term and charges only the confirmed ones", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
+    await deliver(
       confirmation({
         applications: [
           application({
@@ -165,9 +174,9 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("leaves out the payment details when everyone is waitlisted in every term, and says why", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
+    await deliver(
       confirmation({
         applications: [waitlisted(), waitlisted({ number: 50, accessToken: "t50" })],
       }),
@@ -182,9 +191,9 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("shows payment details only for the application that has a confirmed term", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
+    await deliver(
       confirmation({
         applications: [application(), waitlisted({ number: 50, accessToken: "t50" })],
       }),
@@ -196,18 +205,18 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("links the magic link to an account without a password", async () => {
-    const { mailer, sendEmail, createLink } = setup()
+    const { sendEmail, createLink, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(confirmation({ mustSetPassword: true }))
+    await deliver(confirmation({ mustSetPassword: true }))
 
     expect(createLink).toHaveBeenCalledWith("petra@example.com")
     expect(sent(sendEmail).html).toContain(MAGIC_LINK.replace(/&/g, "&amp;"))
   })
 
   it("links the sign-in page to an account with a password and issues no magic link", async () => {
-    const { mailer, sendEmail, createLink } = setup()
+    const { sendEmail, createLink, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(confirmation({ mustSetPassword: false }))
+    await deliver(confirmation({ mustSetPassword: false }))
 
     expect(createLink).not.toHaveBeenCalled()
     const { html } = sent(sendEmail)
@@ -217,18 +226,18 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
 
   it("falls back to the sign-in page and warns when no magic link can be issued", async () => {
     const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined)
-    const { mailer, sendEmail } = setup({ link: null })
+    const { sendEmail, deliver } = setup({ link: null })
 
-    await mailer.sendSubmissionConfirmation(confirmation({ mustSetPassword: true }))
+    await deliver(confirmation({ mustSetPassword: true }))
 
     expect(sent(sendEmail).html).toContain(`${FRONTEND}/participant/login`)
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it("links the confirmation page of every application", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
+    await deliver(
       confirmation({
         applications: [application(), application({ number: 49, accessToken: "token-49" })],
       }),
@@ -240,11 +249,9 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
   })
 
   it("writes the e-mail in English with English amounts when the application is English", async () => {
-    const { mailer, sendEmail } = setup()
+    const { sendEmail, deliver } = setup()
 
-    await mailer.sendSubmissionConfirmation(
-      confirmation({ locale: "en", eventName: "Summer camp 2027" }),
-    )
+    await deliver(confirmation({ locale: "en", eventName: "Summer camp 2027" }))
 
     const { subject, html } = sent(sendEmail)
     expect(subject).toBe("Application received: Summer camp 2027")
@@ -253,25 +260,12 @@ describe("ApplicationConfirmationMailer.sendSubmissionConfirmation", () => {
     expect(html).toContain("Whole application variable symbol")
   })
 
-  it("does not fail the caller when delivery fails, and logs only the recipient address", async () => {
-    const error = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined)
-    const { mailer } = setup({ sendError: new Error("Resend delivery failed") })
-
-    await expect(mailer.sendSubmissionConfirmation(confirmation())).resolves.toBeUndefined()
-
-    expect(error).toHaveBeenCalledTimes(1)
-    const logged = String(error.mock.calls[0][0])
-    expect(logged).toContain("petra@example.com")
-    expect(logged).not.toContain("Nováková")
-    expect(logged).not.toContain("2900123456")
-  })
-
-  it("does not fail the caller when the magic link cannot even be created", async () => {
+  it("falls back to the sign-in page when the magic link cannot even be created", async () => {
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined)
-    const { mailer, sendEmail, createLink } = setup()
+    const { sendEmail, createLink, deliver } = setup()
     createLink.mockRejectedValue(new Error("db down"))
 
-    await expect(mailer.sendSubmissionConfirmation(confirmation())).resolves.toBeUndefined()
+    await expect(deliver(confirmation())).resolves.toBeUndefined()
 
     expect(sent(sendEmail).html).toContain(`${FRONTEND}/participant/login`)
   })
