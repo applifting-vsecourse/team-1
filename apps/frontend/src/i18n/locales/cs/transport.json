@@ -45,6 +45,7 @@
   "editTitle": "Upravit dopravu",
   "empty": "Zatím tu nejsou žádné spoje.",
   "expandAllContacts": "Rozbalit všechny kontakty",
+  "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",
   "instructionsPlaceholder": "Čas srazu, adresa, parkování, zavazadla…",
   "instructionsTitle": "Pokyny k dopravě",
@@ -77,14 +78,13 @@
   "saveFailed": "Dopravu se nepodařilo uložit",
   "saved": "Doprava uložena",
   "searchParticipant": "Vyhledat účastníka",
+  "showContact": "Kontakt zobrazit",
   "showParticipants": "Zobrazit účastníky",
   "stay": {
-    "arrival": "Příjezd",
-    "dateAndTime": "Datum a čas",
-    "departure": "Odjezd",
+    "arrival": "Pozdní příjezd",
+    "departure": "Dřívější odjezd",
     "empty": "V tomto termínu nikdo nepřijede později ani neodjede dřív.",
     "error": "Příjezdy a odjezdy se nepodařilo načíst.",
-    "kind": "Typ",
     "name": "Jméno"
   },
   "termLabel": "Termín",
@@ -102,7 +102,7 @@
   "views": {
     "connections": "Spoje",
     "label": "Pohled dopravy",
-    "stay": "Příjezdy a odjezdy"
+    "stay": "Pozdní příjezd a dřívější odjezd"
   },
   "whenHint": "Datum a čas napište nebo vyberte z kalendáře. Např. 12. 7. 2027 8:00.",
   "whenInvalid": "Zadejte platné datum a čas.",
