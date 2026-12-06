@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -104,6 +104,7 @@ export function PaymentCorrection({
       termChoice === WHOLE_APPLICATION ? undefined : termChoice,
     ),
     enabled: isValid && !mutation.isPending && !isUncertain,
+    placeholderData: keepPreviousData,
   })
   const originalPreview = preview.data?.terms.find((term) => term.termId === originalTerm?.termId)
   const targetPreview = preview.data?.terms.find((term) => term.termId === targetTerm?.termId)
@@ -112,6 +113,9 @@ export function PaymentCorrection({
     isSameTerm && originalPreview ? originalPreview.owedCzk : (preview.data?.amountOwedCzk ?? 0)
   const balanceChange = originalPreview?.changeCzk ?? 0
   const formError = mutation.error ?? preview.error
+  // Keep the preview's space while a new amount is checked without exposing the old balance.
+  const isPreviewCurrent = isValid && Boolean(preview.data) && !preview.isPlaceholderData
+  const canSave = isPreviewCurrent && !preview.isFetching && !preview.isError
 
   const isStale = apiErrorCode(formError) === "PAYMENT_RECEIPT_ALREADY_CANCELLED"
   // The refund limit is a fault of the amount: it is shown under the field (Figma 21569-79733).
@@ -158,7 +162,7 @@ export function PaymentCorrection({
               setIsInvalid(true)
               return
             }
-            if (!preview.data || preview.isFetching || preview.isError) return
+            if (isUnchanged || !canSave) return
             mutation.mutate()
           }}
         >
@@ -251,90 +255,93 @@ export function PaymentCorrection({
               </div>
             </div>
           )}
-          {!isStale && isUnchanged ? (
-            <div aria-live="polite">
-              <span className="text-sm text-muted-foreground">{t("payment.correctionAfter")}</span>
-              <p className="mt-2">{t("payment.correctionUnchanged")}</p>
-            </div>
-          ) : !isStale && isValid && preview.data ? (
+          {!isStale ? (
             <div
-              className="text-base"
               aria-live="polite"
+              aria-busy={isValid && preview.isFetching}
             >
               <span className="text-sm text-muted-foreground">{t("payment.correctionAfter")}</span>
-              <p className="mt-2">
-                {t(
-                  shouldShowMove
-                    ? "payment.correctionPreviewMove"
-                    : isSameTerm &&
-                        termOwedAfter !== null &&
-                        termOwedAfter > 0 &&
-                        balanceChange !== 0
-                      ? isRefund
-                        ? "payment.correctionPreviewDebtRefund"
-                        : "payment.correctionPreviewDebtPayment"
-                      : isSameTerm && termOwedAfter !== null
-                        ? isRefund
-                          ? "payment.correctionPreviewRefund"
-                          : "payment.correctionPreviewTerm"
-                        : "payment.correctionPreview",
-                  {
-                    old: formatCzk(Math.abs(payment.amountCzk)),
-                    amount: formatCzk(parsed),
-                    balanceLabel: t(
-                      previewOwed < 0 ? "payment.overpaid" : "payment.remainingToPay",
-                    ),
-                    owed: formatCzk(Math.abs(previewOwed)),
-                    change: formatCzk(Math.abs(balanceChange)),
-                    direction: t(
-                      balanceChange < 0
-                        ? "payment.correctionDecreases"
-                        : "payment.correctionIncreases",
-                    ),
-                    originalDirection: t(
-                      (originalPreview?.changeCzk ?? 0) < 0
-                        ? "payment.correctionDecreases"
-                        : "payment.correctionIncreases",
-                    ),
-                    targetDirection: t(
-                      (targetPreview?.changeCzk ?? 0) > 0
-                        ? "payment.correctionIncreases"
-                        : "payment.correctionDecreases",
-                    ),
-                    originalTerm: originalTerm
-                      ? formatDateRange(originalTerm.startsOn, originalTerm.endsOn)
-                      : "",
-                    targetTerm: targetTerm
-                      ? formatDateRange(targetTerm.startsOn, targetTerm.endsOn)
-                      : "",
-                  },
-                )}
-              </p>
-              {termChoice === WHOLE_APPLICATION && (
-                <ul className="mt-2 space-y-1">
-                  {preview.data.terms.map((item) => {
-                    const term = application.terms.find((entry) => entry.termId === item.termId)
-                    if (
-                      !term ||
-                      item.allocatedCzk === undefined ||
-                      (!item.allocatedCzk && !item.changeCzk)
-                    ) {
-                      return null
-                    }
-                    return (
-                      <li key={term.termId}>
-                        {t("payment.correctionAllocation", {
-                          term: termDates(term),
-                          amount: formatCzk(item.allocatedCzk),
-                          balanceLabel: t(
-                            item.owedCzk < 0 ? "payment.overpaid" : "payment.remainingToPay",
-                          ),
-                          balance: formatCzk(Math.abs(item.owedCzk)),
-                        })}
-                      </li>
-                    )
-                  })}
-                </ul>
+              {isUnchanged || !preview.data ? (
+                <p className={cn("mt-2", !isUnchanged && "invisible")}>
+                  {t("payment.correctionUnchanged")}
+                </p>
+              ) : (
+                <div className={cn(!isPreviewCurrent && "invisible")}>
+                  <p className="mt-2">
+                    {t(
+                      shouldShowMove
+                        ? "payment.correctionPreviewMove"
+                        : isSameTerm &&
+                            termOwedAfter !== null &&
+                            termOwedAfter > 0 &&
+                            balanceChange !== 0
+                          ? isRefund
+                            ? "payment.correctionPreviewDebtRefund"
+                            : "payment.correctionPreviewDebtPayment"
+                          : isSameTerm && termOwedAfter !== null
+                            ? isRefund
+                              ? "payment.correctionPreviewRefund"
+                              : "payment.correctionPreviewTerm"
+                            : "payment.correctionPreview",
+                      {
+                        old: formatCzk(Math.abs(payment.amountCzk)),
+                        amount: formatCzk(parsed),
+                        balanceLabel: t(
+                          previewOwed < 0 ? "payment.overpaid" : "payment.remainingToPay",
+                        ),
+                        owed: formatCzk(Math.abs(previewOwed)),
+                        change: formatCzk(Math.abs(balanceChange)),
+                        direction: t(
+                          balanceChange < 0
+                            ? "payment.correctionDecreases"
+                            : "payment.correctionIncreases",
+                        ),
+                        originalDirection: t(
+                          (originalPreview?.changeCzk ?? 0) < 0
+                            ? "payment.correctionDecreases"
+                            : "payment.correctionIncreases",
+                        ),
+                        targetDirection: t(
+                          (targetPreview?.changeCzk ?? 0) > 0
+                            ? "payment.correctionIncreases"
+                            : "payment.correctionDecreases",
+                        ),
+                        originalTerm: originalTerm
+                          ? formatDateRange(originalTerm.startsOn, originalTerm.endsOn)
+                          : "",
+                        targetTerm: targetTerm
+                          ? formatDateRange(targetTerm.startsOn, targetTerm.endsOn)
+                          : "",
+                      },
+                    )}
+                  </p>
+                  {termChoice === WHOLE_APPLICATION && (
+                    <ul className="mt-2 space-y-1">
+                      {preview.data.terms.map((item) => {
+                        const term = application.terms.find((entry) => entry.termId === item.termId)
+                        if (
+                          !term ||
+                          item.allocatedCzk === undefined ||
+                          (!item.allocatedCzk && !item.changeCzk)
+                        ) {
+                          return null
+                        }
+                        return (
+                          <li key={term.termId}>
+                            {t("payment.correctionAllocation", {
+                              term: termDates(term),
+                              amount: formatCzk(item.allocatedCzk),
+                              balanceLabel: t(
+                                item.owedCzk < 0 ? "payment.overpaid" : "payment.remainingToPay",
+                              ),
+                              balance: formatCzk(Math.abs(item.owedCzk)),
+                            })}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
           ) : null}
@@ -371,13 +378,7 @@ export function PaymentCorrection({
                 isPending={mutation.isPending}
                 type="submit"
                 size="lg"
-                disabled={
-                  isUnchanged ||
-                  mutation.isPending ||
-                  preview.isError ||
-                  !preview.data ||
-                  preview.isFetching
-                }
+                disabled={isUnchanged || mutation.isPending || !canSave}
                 className="w-full sm:flex-1"
               >
                 {t(mutation.isPending ? "payment.saving" : "payment.saveCorrection")}

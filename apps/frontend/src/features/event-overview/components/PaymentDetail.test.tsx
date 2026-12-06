@@ -347,6 +347,44 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
   })
 
+  it("keeps the previous preview's space while preventing a save with that preview", async () => {
+    respondWith(() =>
+      application(
+        [{ ...first, paidCzk: 500 }],
+        [receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 500 }])],
+      ),
+    )
+    setup()
+    const user = userEvent.setup()
+    await user.click(
+      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
+        name: "Edit",
+      }),
+    )
+    const dialog = within(screen.getByRole("dialog"))
+    const amount = dialog.getByRole("textbox", { name: "New amount *" })
+    const save = dialog.getByRole("button", { name: "Save correction" })
+    await user.clear(amount)
+    await user.type(amount, "600")
+    expect(await dialog.findByText(/to.*777/)).toBeVisible()
+
+    const pending = Promise.withResolvers<unknown>()
+    post.mockReturnValueOnce({ json: () => pending.promise })
+    await user.type(amount, "1")
+    expect(dialog.getByText("After correction")).toBeVisible()
+    expect(dialog.getByText(/to.*777/).parentElement).toHaveClass("invisible")
+    expect(save).toBeDisabled()
+    await user.keyboard("{Enter}")
+    expect(patch).not.toHaveBeenCalled()
+
+    pending.resolve({
+      amountOwedCzk: 888,
+      terms: [{ termId: "t1", owedCzk: 888, changeCzk: 400 }],
+    })
+    expect(await dialog.findByText(/to.*888/)).toBeVisible()
+    expect(save).toBeEnabled()
+  })
+
   it("reloads payment history without previewing the cancelled original after a lost correction response", async () => {
     const original = receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 500 }])
     const data = application([{ ...first, paidCzk: 500 }], [original])
