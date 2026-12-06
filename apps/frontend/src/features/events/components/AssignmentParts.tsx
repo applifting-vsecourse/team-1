@@ -148,15 +148,15 @@ export function ParticipantChip({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto overscroll-contain rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
-          <SheetTitle className="text-lg wrap-anywhere">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-3 wrap-anywhere">{roomTitle(room)}</SheetDescription>
+          <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
+          <SheetDescription className="mt-1 mb-2">{roomTitle(room)}</SheetDescription>
           <div className="divide-y divide-border border-t border-border">
             <SheetClose asChild>
               <Button
                 variant="ghost"
-                className="h-auto min-h-14 w-full justify-start rounded-none px-2 py-2 text-left text-base font-normal wrap-anywhere whitespace-normal"
+                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
                 onClick={onMove}
               >
                 {t("roomAssignments.move")}
@@ -165,7 +165,7 @@ export function ParticipantChip({
             <SheetClose asChild>
               <Button
                 variant="ghost"
-                className="h-auto min-h-14 w-full justify-start rounded-none px-2 py-2 text-left text-base font-normal whitespace-normal text-destructive"
+                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
                 onClick={onRemove}
               >
                 {t("roomAssignments.remove")}
@@ -201,12 +201,7 @@ export function ParticipantChip({
           {name}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
-        <DropdownMenuItem
-          variant="destructive"
-          onSelect={onRemove}
-        >
-          {t("roomAssignments.remove")}
-        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

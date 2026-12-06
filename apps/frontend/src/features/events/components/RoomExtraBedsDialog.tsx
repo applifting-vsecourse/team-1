@@ -77,6 +77,16 @@ export function RoomExtraBedsDialog({
         aria-describedby={hintId}
         closeButtonDisabled={isPending}
         onCloseAutoFocus={onCloseAutoFocus}
+        onOpenAutoFocus={(event) => {
+          if (
+            window.matchMedia?.("(width < 40rem)").matches &&
+            event.target instanceof HTMLElement
+          ) {
+            // Let the organizer choose a field before opening the phone keyboard.
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
         className="max-sm:top-[calc(var(--dialog-viewport-top,0px)+var(--dialog-viewport-height,100dvh))] max-sm:max-w-full max-sm:-translate-y-full max-sm:rounded-b-none max-sm:px-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:shadow-none"
       >
         <DialogHeader>
