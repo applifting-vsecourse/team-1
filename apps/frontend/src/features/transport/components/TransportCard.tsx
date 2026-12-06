@@ -91,7 +91,7 @@ export function TransportCard({
           </div>
           <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
             {/* Share the accordion's focus and expanded state across the whole row. */}
-            <AccordionTrigger className="min-h-control items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 after:absolute after:inset-0 after:cursor-pointer after:content-[''] [&>svg]:size-5">
+            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
               <span>
                 {t("participantCount", { count: participantsCount })}
                 <span className="sr-only"> · {name}</span>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -45,23 +45,22 @@ export function TransportParticipantsPreview({
 
   return (
     <>
-      <ul className="grid lg:grid-cols-2 lg:gap-x-6">
+      <ul className="grid gap-2 lg:grid-cols-2 lg:gap-x-4">
         {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
           <li
             key={applicationId}
-            className={cn(
-              "min-w-0",
-              index >= 2 && "lg:border-t",
-              index > 0 && "max-lg:border-t",
-              index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden",
-            )}
+            className={cn("min-w-0", index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden")}
           >
             <Link
               to={ROUTES.organizer.application}
               params={{ eventId, applicationId }}
-              className="flex min-h-control items-center rounded-sm px-2 py-2 text-sm font-medium wrap-anywhere text-link underline underline-offset-4 hover:bg-action-subtle"
+              className="flex h-full min-h-control items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm font-medium text-link hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {name}
+              <span className="wrap-anywhere">{name}</span>
+              <ChevronRight
+                aria-hidden
+                className="size-4 shrink-0"
+              />
             </Link>
           </li>
         ))}

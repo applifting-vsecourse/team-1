@@ -276,9 +276,28 @@ for (const viewport of [
         page.getByRole("menuitem", { name: "Edit", exact: true }),
         page.getByRole("menuitem", { name: "Print list", exact: true }),
       )
-      await page.keyboard.press("Escape")
+      await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
       await expect(page.getByRole("menu")).toBeHidden()
-      await expect(trigger).toHaveAttribute("aria-expanded", "false")
+
+      const dialog = page.getByRole("dialog", { name: "Edit transport" })
+      const calendarButton = dialog.getByRole("button", { name: "Choose a date in the calendar" })
+      await calendarButton.click()
+      const picker = page.locator('[data-slot="popover-content"]').filter({
+        has: page.getByRole("grid"),
+      })
+      const grid = picker.getByRole("grid")
+      const done = picker.getByRole("button", { name: "Done" })
+      await expectFitsViewport(page, picker, grid, done)
+      const pickerWidth = (await picker.boundingBox())!.width
+      const gridWidth = (await grid.boundingBox())!.width
+      expect(pickerWidth - gridWidth).toBeLessThanOrEqual(24)
+      const time = picker.getByRole("textbox", { name: "Time" })
+      await time.fill("14:35")
+      await done.click()
+      await expect(dialog.getByRole("textbox", { name: /Departure date and time/ })).toHaveValue(
+        /14:35$/,
+      )
+      await dialog.getByRole("button", { name: "Discard changes" }).click()
 
       const baseURL = new URL(page.url()).origin
       const guest = await browser.newContext({ baseURL, locale: "en-GB" })
