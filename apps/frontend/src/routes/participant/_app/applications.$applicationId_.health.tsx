@@ -5,8 +5,9 @@ import { useTranslation } from "react-i18next"
 import { BoardEntryCard } from "@/features/board/components/BoardEntryCard"
 import { ownHealthQueryOptions } from "@/features/health/api/health"
 import { ParticipantHealthForm } from "@/features/health/components/ParticipantHealthForm"
-import { ApplicationDetail } from "@/features/participant/components/ApplicationDetail"
 import { ApplicationPreferencesDialog } from "@/features/participant/components/ApplicationPreferencesDialog"
+
+import { ParticipantApplicationDetail } from "./-ParticipantApplicationDetail"
 
 export const Route = createFileRoute("/participant/_app/applications/$applicationId_/health")({
   component: ParticipantHealthPage,
@@ -20,7 +21,7 @@ function ParticipantHealthPage() {
 
   return (
     <>
-      <ApplicationDetail
+      <ParticipantApplicationDetail
         applicationId={applicationId}
         boardEntry={<BoardEntryCard applicationId={applicationId} />}
       />

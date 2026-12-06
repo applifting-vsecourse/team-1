@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { BedDouble, Bus, ChevronRight, HeartPulse } from "lucide-react"
+import { BedDouble, Bus, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -21,13 +21,12 @@ export function OnBehalfLinks({
   const links = [
     [ROUTES.organizer.applicationTransport, Bus, t("payment.transportLink")],
     [ROUTES.organizer.applicationArrangements, BedDouble, t("payment.arrangementsLink")],
-    [ROUTES.organizer.applicationHealth, HeartPulse, t("payment.health")],
   ] as const
 
   return (
     <nav
       aria-label={t("payment.onBehalf")}
-      className="grid gap-2 sm:grid-cols-3"
+      className="grid gap-2 sm:grid-cols-2"
     >
       {links.map(([to, Icon, label]) => (
         <Button

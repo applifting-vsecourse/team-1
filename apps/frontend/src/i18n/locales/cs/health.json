@@ -29,6 +29,7 @@
   "requestSent": "Žádost byla odeslána",
   "requestSubmit": "Odeslat žádost",
   "save": "Uložit zdravotní údaje",
+  "saveFailed": "Odpověď se nepodařilo uložit.",
   "saved": "Zdravotní omezení uloženo",
   "title": "Zdravotní omezení"
 }

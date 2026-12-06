@@ -203,7 +203,7 @@ function TermStayCard({
 // Figma (Design system v2): US-143 Přihlašovatel · Zadání příjezdu nebo odjezdu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-9260 (mobile 24969-11177)
 // Figma (Design system v2): US-143 Přihlašovatel · Datum mimo termín / Odjezd před příjezdem · node-id=24969-9682 / 24969-9890
 // Figma (Design system v2): US-143 Přihlašovatel · Smazat údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10383 (mobile 24969-11988)
-function StayDialog({
+export function StayDialog({
   applicationId,
   term,
   writer,
