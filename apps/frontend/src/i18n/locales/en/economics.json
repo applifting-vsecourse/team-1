@@ -147,7 +147,6 @@
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
   "perParticipant": {
-    "confirmed": "Confirmed:",
     "cost": "Cost per participant",
     "difference": "Difference",
     "price": "Price",
