@@ -1,8 +1,11 @@
 import { formatCzk } from "@/core/email/format-czk"
+import { Locale } from "@/core/email/locale"
 import type { ApplicationChangeProps } from "@/core/email/templates/application-change"
 import type { ConfirmationWithdrawnProps } from "@/core/email/templates/application-change-confirmation-withdrawn"
 import type { ConfirmationApplicationProps } from "@/core/email/templates/application-confirmation"
+import { SavedApplication } from "@/modules/applications/domain/application-submission"
 import { computeSelectionPrice, computeTermDue } from "@/modules/applications/domain/pricing"
+import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import {
   ApplicationChange,
@@ -134,5 +137,53 @@ export function buildTermNoticeProps(
     gender: change.gender,
     term: change.termName,
     confirmationUrl: confirmationUrl(frontendUrl, application.accessToken),
+  }
+}
+
+/**
+ * The summary of one submission of the form from what the transaction stored: one message,
+ * however many participants were signed up.
+ */
+export function buildSubmissionConfirmation(input: {
+  event: {
+    name: string
+    organizationName: string
+    bankAccount: string
+    terms: { id: string; name: string | null; startsOn: string; endsOn: string; number: number }[]
+  }
+  email: string
+  locale: Locale
+  mustSetPassword: boolean
+  submitted: { accessToken: string; lastName: string }[]
+  saved: SavedApplication[]
+}): SubmissionConfirmation {
+  const { event, email, locale, mustSetPassword, submitted, saved } = input
+  const termsById = new Map(event.terms.map((term) => [term.id, term]))
+  const lastNames = new Map(submitted.map((a) => [a.accessToken, a.lastName]))
+  return {
+    email,
+    locale,
+    eventName: event.name,
+    organizationName: event.organizationName,
+    bankAccount: event.bankAccount,
+    mustSetPassword,
+    applications: saved.map((application) => ({
+      number: application.number,
+      firstName: application.firstName,
+      lastName: lastNames.get(application.accessToken) ?? "",
+      accessToken: application.accessToken,
+      terms: application.terms.map((term) => {
+        const eventTerm = termsById.get(term.termId)
+        // A missing term must not fall back to number 0 (= the summary variable symbol).
+        if (!eventTerm) throw new Error(`Term ${term.termId} is missing in the event`)
+        return {
+          name: termLabel(eventTerm, locale),
+          dates: formatTermDates(eventTerm.startsOn, eventTerm.endsOn, locale),
+          termNumber: eventTerm.number,
+          status: term.status,
+          priceCzk: term.priceCzk,
+        }
+      }),
+    })),
   }
 }

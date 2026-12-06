@@ -39,6 +39,9 @@ const changeMessage = {
 function messageKey({ template, applicationChangeKind }: EmailDeliveryIssue) {
   if (template === "TERM_CANCELLED") return "termCancelled"
   if (template === "PAYMENT_RECEIVED") return "paymentReceived"
+  if (template === "SUBMISSION_CONFIRMATION") return "submissionConfirmation"
+  if (template === "CHANGE_REQUEST_STATUS") return "changeRequestStatus"
+  if (template === "PAYMENT_CORRECTION") return "paymentCorrection"
   if (applicationChangeKind && Object.hasOwn(changeMessage, applicationChangeKind)) {
     return changeMessage[applicationChangeKind as keyof typeof changeMessage]
   }

@@ -4,6 +4,7 @@ import { TermStatusRepository } from "@/modules/applications/repositories/term-s
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { decideHealth, HealthInput } from "@/modules/health/domain/health"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
+import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -16,17 +17,13 @@ export class ChangeRequestService {
     private readonly terms: TermStatusRepository,
     private readonly access: OrganizationAccessService,
     private readonly mailer: ApplicationConfirmationMailer,
+    private readonly emailQueue: QueuedEmailDispatcher,
     private readonly statuses: TermStatusService,
   ) {}
 
   async submit(user: Identity, applicationId: string, termIds: string[]): Promise<ChangeRequest> {
     const request = await this.requests.create(user.id, applicationId, termIds)
-    await this.mailer.sendChangeRequestStatus(request.email, {
-      locale: request.locale,
-      status: "PENDING",
-      participantName: request.participantName,
-      eventName: request.eventName,
-    })
+    this.emailQueue.kick()
     return request
   }
 
@@ -86,20 +83,7 @@ export class ChangeRequestService {
 
   async reject(user: Identity, eventId: string, requestId: string, reason: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const request = await this.requests.reject(
-      organizationId,
-      eventId,
-      requestId,
-      user.id,
-      reason.trim(),
-    )
-    if (request.kind === "HEALTH") return
-    await this.mailer.sendChangeRequestStatus(request.email, {
-      locale: request.locale,
-      status: "REJECTED",
-      participantName: request.participantName,
-      eventName: request.eventName,
-      reason: request.rejectionReason,
-    })
+    await this.requests.reject(organizationId, eventId, requestId, user.id, reason.trim())
+    this.emailQueue.kick()
   }
 }

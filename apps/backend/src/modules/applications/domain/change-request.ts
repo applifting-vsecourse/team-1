@@ -1,3 +1,5 @@
+import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+
 export type ChangeRequest = {
   id: string
   applicationId: string
@@ -42,5 +44,34 @@ export function termChangeApprovalPolicy(
   return {
     evaluationMode: approvedRequest ? "AUTOMATIC" : eventMode,
     hasCapacity: !approvedRequest || addedTerms.every((term) => term.freePlaces[gender] > 0),
+  }
+}
+
+/**
+ * E-mail to the applicant about the state of a request to change terms: that it waits for the
+ * organizer, or that it was declined. A health request and an approval send nothing here (an
+ * approval is reported by the change of the terms).
+ */
+export function changeRequestStatusEmail(
+  request: Pick<
+    ChangeRequest,
+    "kind" | "status" | "email" | "locale" | "participantName" | "eventName" | "rejectionReason"
+  >,
+): { dedupeSuffix: "PENDING" | "REJECTED"; email: QueuedEmail } | null {
+  const { status } = request
+  if (request.kind === "HEALTH" || status === "APPROVED") return null
+  return {
+    dedupeSuffix: status,
+    email: {
+      template: "CHANGE_REQUEST_STATUS",
+      data: {
+        email: request.email,
+        locale: request.locale,
+        status,
+        participantName: request.participantName,
+        eventName: request.eventName,
+        reason: request.rejectionReason,
+      },
+    },
   }
 }

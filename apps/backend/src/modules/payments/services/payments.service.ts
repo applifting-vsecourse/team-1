@@ -3,16 +3,9 @@ import {
   computePaymentCorrectionPreview,
   PaymentCorrectionPreview,
 } from "@/modules/applications/domain/payment-correction-preview"
-import { termLabel } from "@/modules/applications/domain/term-label"
-import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
-import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
+import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
-import { paymentReceivedMessage } from "@/modules/payments/domain/payment-confirmation"
-import {
-  PaidTermNotice,
-  PaymentDebtNotice,
-  PaymentsRepository,
-} from "@/modules/payments/repositories/payments.repository"
+import { PaymentsRepository } from "@/modules/payments/repositories/payments.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
@@ -24,7 +17,7 @@ export class PaymentsService {
   constructor(
     private readonly repository: PaymentsRepository,
     private readonly access: OrganizationAccessService,
-    private readonly mailer: ApplicationConfirmationMailer,
+    private readonly emailQueue: QueuedEmailDispatcher,
     private readonly config: Config,
   ) {}
 
@@ -83,7 +76,7 @@ export class PaymentsService {
     termId?: string,
   ): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    const paid = await this.repository.record({
+    await this.repository.record({
       applicationId,
       organizationId,
       recordedById: user.id,
@@ -91,7 +84,7 @@ export class PaymentsService {
       amountCzk,
       termId,
     })
-    await this.sendPaymentReceived(applicationId, organizationId, paid)
+    this.emailQueue.kick()
   }
 
   /**
@@ -103,7 +96,7 @@ export class PaymentsService {
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const organizationId = await this.repository.findOrganizationOfUser(user.id, applicationId)
     if (!organizationId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const paid = await this.repository.record({
+    await this.repository.record({
       applicationId,
       organizationId,
       recordedById: user.id,
@@ -111,7 +104,7 @@ export class PaymentsService {
       termId,
       source: "SIMULATION",
     })
-    await this.sendPaymentReceived(applicationId, organizationId, paid)
+    this.emailQueue.kick()
   }
 
   /** A refund is always one negative row of one term, so `termId` is required. */
@@ -136,8 +129,8 @@ export class PaymentsService {
 
   async remove(user: Identity, applicationId: string, receiptId: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
-    const newDebt = await this.repository.remove(applicationId, organizationId, receiptId)
-    if (newDebt !== null) await this.sendDebtNotice(applicationId, organizationId, newDebt)
+    await this.repository.remove(applicationId, organizationId, receiptId)
+    this.emailQueue.kick()
   }
 
   async correct(
@@ -155,7 +148,7 @@ export class PaymentsService {
       (receipt) => receipt.id === receiptId,
     )
     if (!original) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const { debt: newDebt, paid } = await this.repository.correct({
+    await this.repository.correct({
       applicationId,
       organizationId,
       recordedById: user.id,
@@ -165,40 +158,6 @@ export class PaymentsService {
       termId,
       isRefund: original.amountCzk < 0,
     })
-    if (newDebt !== null) await this.sendDebtNotice(applicationId, organizationId, newDebt)
-    await this.sendPaymentReceived(applicationId, organizationId, paid)
-  }
-
-  /** E-mail no. 8: one per payment for the terms whose debt was closed, in the language of the other change e-mails. */
-  private async sendPaymentReceived(
-    applicationId: string,
-    organizationId: string,
-    terms: PaidTermNotice[],
-  ): Promise<void> {
-    if (!terms.length) return
-    const context = await this.repository.findEmailContext(applicationId, organizationId)
-    if (!context) return
-    await this.mailer.sendPaymentReceived(paymentReceivedMessage(context, terms))
-  }
-
-  private async sendDebtNotice(
-    applicationId: string,
-    organizationId: string,
-    notice: PaymentDebtNotice,
-  ): Promise<void> {
-    const context = await this.repository.findEmailContext(applicationId, organizationId)
-    if (!context) return
-    await this.mailer.sendPaymentCorrection({
-      ...context,
-      name: `${context.firstName} ${context.lastName}`,
-      amountOwedCzk: notice.amountOwedCzk,
-      debts: notice.terms.map((term) => ({
-        termLabel: termLabel(term, context.locale),
-        termNumber: term.termNumber,
-        amountCzk: term.amountOwedCzk,
-        variableSymbol: variableSymbol(context.number, term.termNumber),
-        paymentDueAt: term.paymentDueAt,
-      })),
-    })
+    this.emailQueue.kick()
   }
 }
