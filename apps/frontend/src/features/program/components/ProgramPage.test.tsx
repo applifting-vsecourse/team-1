@@ -289,6 +289,63 @@ describe("ProgramPage", () => {
     await waitFor(() => expect(preview()).not.toBeInTheDocument())
   })
 
+  // WebKit stops a day column from following the shared time rows when a preview is inserted straight
+  // into it. jsdom has no layout, so these tests hold the structure that avoids it.
+  const busyDay = {
+    ...term,
+    blocks: [
+      ["08:00", "08:30"],
+      ["08:30", "09:15"],
+      ["12:00", "13:00"],
+    ].map(([startTime, endTime], i) => ({
+      ...term.blocks[0]!,
+      id: `busy${String(i)}`,
+      name: `Block ${String(i)}`,
+      startTime,
+      endTime,
+    })),
+  }
+  const snapshotDay = (day: HTMLElement) => ({
+    children: [...day.children],
+    blocks: [...day.querySelectorAll("article")].map((block) => block.getAttribute("style")),
+    rows: day.parentElement!.style.gridTemplateRows,
+  })
+
+  it.each([
+    { where: "after the last block", start: "18:15", end: "22:15" },
+    { where: "between blocks", start: "09:30", end: "11:00" },
+    { where: "across a block", start: "11:00", end: "14:00" },
+  ])("leaves the day as it was while selecting $where", async ({ start, end }) => {
+    renderPage(program([busyDay]))
+    const { grid, tuesday, mouseAt } = await mockCalendarLayout()
+    const before = snapshotDay(tuesday)
+
+    fireEvent.pointerDown(tuesday, mouseAt(start))
+    fireEvent.pointerMove(grid, mouseAt(end))
+    expect(within(tuesday).getByText(`${start}–${end}`)).toBeVisible()
+    expect(snapshotDay(tuesday)).toStrictEqual(before)
+
+    fireEvent.pointerUp(grid, mouseAt(end))
+    const dialog = await screen.findByRole("dialog", { name: "Add block" })
+    expect(within(tuesday).getByText(`${start}–${end}`)).toBeInTheDocument()
+    expect(snapshotDay(tuesday)).toStrictEqual(before)
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(snapshotDay(tuesday)).toStrictEqual(before)
+  })
+
+  it("leaves the day as it was while previewing a moved block", async () => {
+    renderPage(program([busyDay]))
+    const handle = await screen.findByRole("button", { name: "Move block Block 2" })
+    const day = handle.closest<HTMLElement>("[data-program-day]")!
+    const before = snapshotDay(day)
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowDown}")
+    expect(day.querySelector("[data-program-preview]")).toBeInTheDocument()
+    expect(snapshotDay(day)).toStrictEqual(before)
+  })
+
   it("keeps twenty overlapping blocks readable in aligned, scrollable day columns", async () => {
     const blocks = Array.from({ length: 20 }, (_, i) => ({
       ...term.blocks[0],
