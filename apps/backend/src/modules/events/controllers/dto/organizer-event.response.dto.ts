@@ -127,6 +127,12 @@ export class OrganizerEventResponseDto {
   applicationsOpen!: boolean
 
   @ApiProperty({
+    description:
+      "Every offered term has already started: registration is closed and the event is not in the catalog (D-271).",
+  })
+  allTermsStarted!: boolean
+
+  @ApiProperty({
     enum: ["TERM", "ROOM", "EVALUATION_MODE"],
     isArray: true,
     description: "What is still missing before the application link works.",
@@ -158,6 +164,7 @@ export class OrganizerEventResponseDto {
       startsOn: event.startsOn,
       endsOn: event.endsOn,
       applicationsOpen: event.applicationsOpen,
+      allTermsStarted: event.allTermsStarted,
       missing: event.missing,
       evaluationMode: event.evaluationMode,
       evaluationModePending: event.evaluationModePending,

@@ -39,6 +39,7 @@ import { termsSummary } from "@/features/events/lib/terms-summary"
  */
 // Figma (Design system v2): F5 / Akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15376-2 (mobile 15376-98)
 // Figma (Design system v2): F5 / Akce · filtr organizace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15376-300 (mobile 15376-361)
+// Figma (Design system v2): #916 / Seznam akcí · přihlašování uzavřeno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-16261 (mobile 28047-16781); filtr Neaktivní 28128-33996 (mobile 28128-34462)
 // Figma (Design system v2): F5 / Akce · první spuštění · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-148660 (mobile 27777-148725)
 export function EventList({ createdEventId }: { createdEventId?: string }) {
   const { t } = useTranslation("events")
@@ -316,9 +317,13 @@ function EventRow({ event, hasOrganization }: { event: OrganizerEvent; hasOrgani
           <p className="text-sm text-muted-foreground">{meta}</p>
         </div>
         <div className="pt-1 lg:w-50 lg:shrink-0 lg:pt-0">
-          <Badge variant={event.applicationsOpen ? "success" : "warning"}>
-            {event.applicationsOpen ? t("list.statusOpen") : t("list.statusClosed")}
-          </Badge>
+          {event.allTermsStarted ? (
+            <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
+          ) : (
+            <Badge variant={event.applicationsOpen ? "success" : "warning"}>
+              {event.applicationsOpen ? t("list.statusOpen") : t("list.statusClosed")}
+            </Badge>
+          )}
         </div>
         <Occupancy event={event} />
       </div>

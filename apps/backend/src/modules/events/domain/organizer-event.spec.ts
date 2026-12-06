@@ -26,50 +26,75 @@ const stored: StoredEvent = {
   terms: [],
 }
 
+const today = new Date("2027-07-05")
+const term = (startsOn: string, endsOn: string) => ({
+  id: startsOn,
+  name: null,
+  startsOn,
+  endsOn,
+  roomMode: "GENDERED" as const,
+  roomCount: 1,
+  capacity: 10,
+  confirmedCount: 0,
+})
+const toView = (event: StoredEvent) => toOrganizerEvent(event, today)
+
 describe("toOrganizerEvent", () => {
   it("reports a new event as closed and lists what is missing", () => {
-    expect(toOrganizerEvent(stored)).toMatchObject({
+    expect(toView(stored)).toMatchObject({
       applicationsOpen: false,
       missing: ["TERM"],
     })
   })
 
   it("opens the application link once every term has a room", () => {
-    expect(toOrganizerEvent({ ...stored, termCount: 2, termsWithoutRooms: 0 })).toMatchObject({
+    expect(toView({ ...stored, termCount: 2, termsWithoutRooms: 0 })).toMatchObject({
       applicationsOpen: true,
       missing: [],
     })
   })
 
   it("closes the link again while a newly added term has no room (US-99)", () => {
-    expect(toOrganizerEvent({ ...stored, termCount: 2, termsWithoutRooms: 1 })).toMatchObject({
+    expect(toView({ ...stored, termCount: 2, termsWithoutRooms: 1 })).toMatchObject({
       applicationsOpen: false,
       missing: ["ROOM"],
     })
   })
 
   it("keeps the link closed and lists the mode until the organizer chooses it (US-560)", () => {
-    expect(
-      toOrganizerEvent({ ...stored, termCount: 2, evaluationModePending: true }),
-    ).toMatchObject({
+    expect(toView({ ...stored, termCount: 2, evaluationModePending: true })).toMatchObject({
       applicationsOpen: false,
       missing: ["EVALUATION_MODE"],
     })
   })
 
   it("does not lock the evaluation mode when applications open, only with the first application (D-083)", () => {
-    expect(toOrganizerEvent(stored).evaluationModeLocked).toBe(false)
-    expect(toOrganizerEvent({ ...stored, termCount: 1, termsWithoutRooms: 0 })).toMatchObject({
+    expect(toView(stored).evaluationModeLocked).toBe(false)
+    expect(toView({ ...stored, termCount: 1, termsWithoutRooms: 0 })).toMatchObject({
       applicationsOpen: true,
       evaluationModeLocked: false,
     })
     expect(
-      toOrganizerEvent({ ...stored, termCount: 1, termsWithoutRooms: 0, applicationCount: 1 })
+      toView({ ...stored, termCount: 1, termsWithoutRooms: 0, applicationCount: 1 })
         .evaluationModeLocked,
     ).toBe(true)
   })
 
   it("keeps the evaluation mode locked after the setup was reduced", () => {
-    expect(toOrganizerEvent({ ...stored, applicationCount: 1 }).evaluationModeLocked).toBe(true)
+    expect(toView({ ...stored, applicationCount: 1 }).evaluationModeLocked).toBe(true)
+  })
+
+  it("closes registration once every term has started, the first day included (D-137, D-271)", () => {
+    const event = { ...stored, termCount: 2, terms: [term("2027-07-01", "2027-07-10")] }
+    expect(
+      toView({ ...event, terms: [...event.terms, term("2027-07-05", "2027-07-11")] }),
+    ).toMatchObject({ allTermsStarted: true, applicationsOpen: false, missing: [] })
+    expect(
+      toView({ ...event, terms: [...event.terms, term("2027-07-06", "2027-07-11")] }),
+    ).toMatchObject({ allTermsStarted: false, applicationsOpen: true })
+  })
+
+  it("does not call an event without terms started", () => {
+    expect(toView(stored).allTermsStarted).toBe(false)
   })
 })

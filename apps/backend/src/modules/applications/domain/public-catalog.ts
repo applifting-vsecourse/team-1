@@ -1,4 +1,5 @@
 import { PublicTerm } from "@/modules/applications/domain/public-event"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 
 /** One card of the catalog: only what the Figma card shows (US-123). */
 export type CatalogEvent = {
@@ -37,6 +38,14 @@ export type CatalogEventDetail = {
   contactPhone: string | null
   terms: PublicTerm[]
   hasPhoto: boolean
+}
+
+/** Started terms are neither listed nor priced on public pages (D-271). */
+export function offeredTerms<T extends { startsOn: Date; endsOn: Date }>(
+  terms: T[],
+  today: Date,
+): T[] {
+  return terms.filter((term) => termAcceptsSelection(term, today, false))
 }
 
 /** Number of terms and the lowest price over them, as the card summarizes the event. */

@@ -208,6 +208,40 @@ describe("public catalog (integration)", () => {
     }
   })
 
+  it("neither lists nor prices a started term, on the card and on the event page (D-271)", async () => {
+    const token = "demo-letni-kemp-plny"
+    const { terms } = await prisma.event.findUniqueOrThrow({
+      where: { publicToken: token },
+      select: {
+        terms: {
+          orderBy: { priceCzk: "asc" },
+          select: { id: true, startsOn: true, priceCzk: true },
+        },
+      },
+    })
+    const [cheapest, remaining] = terms
+    try {
+      await prisma.term.update({
+        where: { id: cheapest.id },
+        data: { startsOn: todayInPrague(new Date()) },
+      })
+      const list = (await (await fetch(api("/public/catalog"))).json()) as CatalogBody
+      expect(list.events.find((entry) => entry.publicToken === token)).toMatchObject({
+        termCount: 1,
+        fromPriceCzk: remaining.priceCzk,
+      })
+      const page = (await (await fetch(api(`/public/events/${token}/page`))).json()) as {
+        terms: { id: string }[]
+      }
+      expect(page.terms.map((term) => term.id)).toEqual([remaining.id])
+    } finally {
+      await prisma.term.update({
+        where: { id: cheapest.id },
+        data: { startsOn: cheapest.startsOn },
+      })
+    }
+  })
+
   it("drops an event from the catalog once unpublished, but its page stays open", async () => {
     await unpublish("demo-letni-kemp-plny")
     const body = (await (await fetch(api("/public/catalog"))).json()) as CatalogBody

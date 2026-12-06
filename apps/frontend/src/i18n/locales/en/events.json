@@ -148,6 +148,7 @@
     "statusColumn": "Status",
     "statusFilter": "Event status",
     "statusOpen": "Published",
+    "statusRegistrationClosed": "Registration closed",
     "termsSummary": "Terms: {{count}} · {{months}}",
     "title": "Events"
   },
@@ -179,6 +180,7 @@
     "title": "Nightly occupancy"
   },
   "overview": {
+    "allTermsStarted": "All terms of this event have already started.",
     "copied": "Link copied to the clipboard",
     "copiedHint": "The link is on the clipboard.",
     "copy": "Copy application link",
@@ -205,6 +207,7 @@
     }
   },
   "publicPage": {
+    "allTermsStarted": "The event is not in the catalog because all its terms have already started.",
     "cancel": "Cancel",
     "catalogAwaitingRegistration": "The event will appear in the catalog once registration is working.",
     "catalogDirectApplication": "The event is not listed in the catalog. People can apply via the public application form.",
@@ -226,6 +229,7 @@
     "listed": "Listed in the catalog",
     "location": "Venue",
     "name": "Event name",
+    "noOfferedTerms": "No term is on offer.",
     "notListed": "Not listed",
     "photoTitle": "Event photo",
     "preview": "Preview public page",
