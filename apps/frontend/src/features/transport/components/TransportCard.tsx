@@ -1,12 +1,7 @@
-import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { Ellipsis, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { DateTile } from "@/components/atoms/DateTile"
-import { ErrorState } from "@/components/molecules/ErrorState"
-import { LoadingState } from "@/components/molecules/LoadingState"
 import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import {
   Accordion,
@@ -23,15 +18,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatDate, formatTime } from "@/lib/date"
-import { cn } from "@/lib/utils"
 
-import {
-  transportParticipantsQueryOptions,
-  type TransportSummary,
-} from "@/features/transport/api/transport"
+import type { TransportSummary } from "@/features/transport/api/transport"
 
-const MOBILE_PREVIEW_SIZE = 4
-const DESKTOP_PREVIEW_SIZE = 8
+import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
@@ -101,7 +91,7 @@ export function TransportCard({
           </div>
           <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
             {/* Share the accordion's focus and expanded state across the whole row. */}
-            <AccordionTrigger className="min-h-control items-center gap-3 px-1 py-0 text-base font-normal text-link underline underline-offset-2 after:absolute after:inset-0 after:cursor-pointer after:content-[''] [&>svg]:size-5">
+            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
               <span>
                 {t("participantCount", { count: participantsCount })}
                 <span className="sr-only"> · {name}</span>
@@ -148,8 +138,8 @@ export function TransportCard({
             </DropdownMenuContent>
           </DropdownMenu>
           <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
-            <AccordionContent className="border-t pt-2 pb-0">
-              <ParticipantsPreview
+            <AccordionContent className="border-t pt-3 pb-0">
+              <TransportParticipantsPreview
                 eventId={eventId}
                 transportId={id}
               />
@@ -158,75 +148,5 @@ export function TransportCard({
         </AccordionItem>
       </Accordion>
     </Card>
-  )
-}
-
-function ParticipantsPreview({ eventId, transportId }: { eventId: string; transportId: string }) {
-  const { t } = useTranslation("transport")
-  const query = useQuery(transportParticipantsQueryOptions(eventId, transportId))
-
-  if (!query.data) {
-    return query.isError ? (
-      <ErrorState
-        title={t("loadFailed")}
-        error={query.error}
-        onRetry={() => {
-          void query.refetch()
-        }}
-      />
-    ) : (
-      <LoadingState />
-    )
-  }
-  const { participants } = query.data
-  if (participants.length === 0) {
-    return <p className="py-2 text-muted-foreground">{t("noParticipants")}</p>
-  }
-
-  return (
-    <>
-      <ul className="grid px-2 lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-4 lg:gap-x-12">
-        {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
-          <li
-            key={applicationId}
-            className={cn(
-              "min-w-0 border-b last:border-b-0",
-              index === MOBILE_PREVIEW_SIZE - 1 && "border-b-0",
-              index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden",
-            )}
-          >
-            <Link
-              to={ROUTES.organizer.application}
-              params={{ eventId, applicationId }}
-              className="flex min-h-control items-center px-1 py-2 text-base wrap-anywhere text-link underline underline-offset-2"
-            >
-              {name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Button
-        asChild
-        variant="ghost"
-        size="lg"
-        className="mt-1 text-sm"
-      >
-        <Link
-          to={ROUTES.organizer.eventTransportParticipants}
-          params={{ eventId, transportId }}
-        >
-          <span className="lg:hidden">
-            {participants.length > MOBILE_PREVIEW_SIZE
-              ? t("moreParticipants", { count: participants.length - MOBILE_PREVIEW_SIZE })
-              : t("showParticipants")}
-          </span>
-          <span className="max-lg:hidden">
-            {participants.length > DESKTOP_PREVIEW_SIZE
-              ? t("moreParticipants", { count: participants.length - DESKTOP_PREVIEW_SIZE })
-              : t("showParticipants")}
-          </span>
-        </Link>
-      </Button>
-    </>
   )
 }

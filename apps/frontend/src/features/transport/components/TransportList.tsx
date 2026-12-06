@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { SelectedLabel } from "@/components/atoms/SelectedLabel"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -122,6 +123,7 @@ export function TransportList({ eventId }: { eventId: string }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <ViewToggleGroup
+            isGrid
             aria-label={t("views.label")}
             value={view}
             onValueChange={(value) => {
@@ -129,7 +131,11 @@ export function TransportList({ eventId }: { eventId: string }) {
             }}
           >
             <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
-            <ViewToggleGroupItem value="stay">{t("views.stay")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="stay">
+              <span className="text-center whitespace-normal">
+                <SelectedLabel>{t("views.stay")}</SelectedLabel>
+              </span>
+            </ViewToggleGroupItem>
           </ViewToggleGroup>
           {view === "connections" ? (
             <SectionActions
