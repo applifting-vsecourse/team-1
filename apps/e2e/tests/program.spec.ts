@@ -179,10 +179,14 @@ test("organizer moves a short block into an overlap and the participant can read
   await expect(detail).toBeHidden()
 
   await page.setViewportSize({ width: 1280, height: 800 })
+  const desktopBlock = calendar
+    .getByRole("article")
+    .getByRole("button", { name: `Show details of ${brief}`, exact: true })
+  await expect(desktopBlock).toBeVisible()
   await expect(calendar.getByText("07:00", { exact: true })).toBeVisible()
   await expect(calendar.getByRole("heading", { name: monday })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
-  await calendar.getByRole("button", { name: `Show details of ${brief}` }).click()
+  await desktopBlock.click()
   await expect(detail.getByText("07:10–07:15", { exact: false })).toBeVisible()
   await expect(detail.getByRole("button", { name: "Edit" })).toHaveCount(0)
 })
