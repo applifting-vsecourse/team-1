@@ -158,7 +158,10 @@ describe("cost categories dialog (US-823)", () => {
     // Without a primary action there is no „⋯“ menu: the button is in the toolbar at every width.
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
-    expect(screen.getByRole("button", { name: "Manage categories" })).not.toHaveClass("lg:hidden")
+    const manage = screen.getByRole("button", { name: "Manage categories" })
+    expect(manage.previousElementSibling).toBe(
+      screen.getByRole("button", { name: "Record expense" }),
+    )
 
     const { user, dialog } = await openCategories()
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
@@ -173,14 +176,21 @@ describe("cost categories dialog (US-823)", () => {
 
     const more = await screen.findByRole("button", { name: "More actions" })
     expect(more).toHaveClass("lg:hidden")
-    expect(screen.getByRole("button", { name: "Manage categories" })).toHaveClass("max-lg:hidden")
+    const manage = screen.getByRole("button", { name: "Manage categories" })
+    expect(manage.previousElementSibling).toBe(
+      screen.getByRole("button", { name: "Record expense" }),
+    )
     await user.click(more)
-    await user.click(await screen.findByRole("menuitem", { name: "Manage categories" }))
+    const manageOnPhone = await screen.findByRole("menuitem", { name: "Manage categories" })
+    expect(manageOnPhone.previousElementSibling).toBe(
+      screen.getByRole("menuitem", { name: "Record expense" }),
+    )
+    await user.click(manageOnPhone)
     const dialog = within(await screen.findByRole("dialog", { name: "Cost categories" }))
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    // jsdom has no widths: both openers take the focus in turn and the last one keeps it.
+    // jsdom has no responsive layout, so the desktop button can still take focus.
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-cost-categories"))
   })
 

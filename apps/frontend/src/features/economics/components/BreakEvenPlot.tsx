@@ -14,7 +14,7 @@ export function BreakEvenPlot({
   scenario: Scenario
 }) {
   const { count, price } = scenario
-  const { breakEven, xMax, yMax, costs, yTicks } = chart
+  const { breakEven, intersection, xMax, yMax, costs, yTicks } = chart
   // The axis is in crowns without the currency, as drawn.
   const axis = new Intl.NumberFormat(INTL_LOCALES[currentLanguage()])
   const labels = yTicks.map((value) => axis.format(value))
@@ -74,17 +74,17 @@ export function BreakEvenPlot({
             points={points(costs)}
           />
         </svg>
-        {breakEven === null ? null : (
+        {intersection === null ? null : (
           <div
             data-marker="break-even"
             className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-foreground"
-            style={{ left: x(breakEven), top: y(breakEven * price) }}
+            style={{ left: x(intersection), top: y(intersection * price) }}
           >
             <span
               className={cn(
                 "absolute top-2 text-sm text-foreground",
                 // At the right end the number goes before the point, so it stays on the card.
-                breakEven / xMax > 0.85 ? "right-full mr-1" : "left-full ml-1",
+                intersection / xMax > 0.85 ? "right-full mr-1" : "left-full ml-1",
               )}
             >
               {breakEven}

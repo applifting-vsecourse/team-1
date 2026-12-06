@@ -10,7 +10,7 @@ import type { CostOverview } from "@/features/economics/api/costs"
 export function ParticipantCostCard({ overview }: { overview: CostOverview }) {
   const { t } = useTranslation("economics")
   const { participantCount, result, estimate } = overview
-  const { averagePrice, capacity } = estimate
+  const { averagePrice } = estimate
   // No price without a term, same as the break-even card.
   if (averagePrice === null) return null
 
@@ -29,11 +29,6 @@ export function ParticipantCostCard({ overview }: { overview: CostOverview }) {
         difference !== null && difference > 0 && "text-status-success",
         difference !== null && difference < 0 && "text-status-critical",
       ),
-    },
-    {
-      label: t("perParticipant.confirmed"),
-      // No rooms set up = no capacity to show.
-      value: capacity > 0 ? `${participantCount} / ${capacity}` : participantCount,
     },
   ]
 
