@@ -59,7 +59,7 @@ export function useCancellationTermsForm(event: OrganizerEvent) {
     validationMessage,
     isPending: mutation.isPending,
     saveError: mutation.error,
-    mayDiscard: text !== (event.cancellationTerms ?? "") && !mutation.isPending,
+    canDiscard: text !== (event.cancellationTerms ?? "") && !mutation.isPending,
     updateText,
     discard,
     submit,

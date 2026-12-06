@@ -48,7 +48,7 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
     validationMessage,
     isPending,
     saveError,
-    mayDiscard,
+    canDiscard,
     updateText,
     discard,
     submit,
@@ -110,7 +110,7 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
           variant="outline"
           size="lg"
           className="h-auto min-h-control whitespace-normal"
-          disabled={!mayDiscard}
+          disabled={!canDiscard}
           onClick={discard}
         >
           {t("cancellationTerms.discard")}

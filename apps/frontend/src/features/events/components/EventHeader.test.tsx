@@ -95,11 +95,13 @@ describe("EventHeader sections", () => {
     expect(trigger).toHaveTextContent(/^Capacity$/)
   })
 
-  it("opens a dialog with every section in its group and marks the current one", async () => {
+  it("opens a modal sheet with every section in its group and marks the current one", async () => {
     renderHeader("/organizer/events/e1")
     await userEvent.click(await screen.findByRole("button", { name: /Overview/ }))
 
     const dialog = await screen.findByRole("dialog", { name: "Event sections" })
+    expect(dialog).toHaveAttribute("data-slot", "sheet-content")
+    expect(within(dialog).getByRole("button", { name: "Close event sections" })).toBeVisible()
     const groups = within(dialog).getAllByRole("list")
     expect(
       groups.map((group) =>
