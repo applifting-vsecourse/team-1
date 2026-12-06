@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CircleX } from "lucide-react"
+import { CircleX, Settings2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
@@ -146,14 +146,7 @@ export function CostsPage({
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    // The removal confirmation took over and keeps the focus.
-    if (document.querySelector('[role="dialog"]')) return
-    // The „⋯“ menu below `lg`, the button otherwise; a hidden one does not take the focus.
-    for (const opener of document.querySelectorAll<HTMLElement>(
-      "[data-expense-actions] [aria-haspopup=menu], [data-cost-categories]",
-    )) {
-      opener.focus()
-    }
+    returnFocus(["[data-cost-categories]", "[data-expense-actions] [aria-haspopup=menu]"])
   }
 
   return (
@@ -188,17 +181,15 @@ export function CostsPage({
                     >
                       {t("expense.record")}
                     </Button>
-                    {/* The empty state has no list to put it above, and no primary for a „⋯“ menu. */}
-                    {isEmpty ? (
-                      <Button
-                        data-cost-categories
-                        variant="outline"
-                        size="lg"
-                        onClick={manageCategories}
-                      >
-                        {t("categories.manage")}
-                      </Button>
-                    ) : null}
+                    <Button
+                      data-cost-categories
+                      variant="outline"
+                      size="lg"
+                      onClick={manageCategories}
+                    >
+                      <Settings2 aria-hidden />
+                      {t("categories.manage")}
+                    </Button>
                   </>
                 ) : null
               }
@@ -226,6 +217,7 @@ export function CostsPage({
                       className={sectionMenuItemClassName}
                       onSelect={manageCategories}
                     >
+                      <Settings2 aria-hidden />
                       {t("categories.manage")}
                     </DropdownMenuItem>
                   </>
@@ -316,15 +308,6 @@ export function CostsPage({
                 {t("categoryFilter.clear")}
               </Button>
             ) : null}
-            {/* Above the list; below `lg` it is in the „⋯“ menu. */}
-            <Button
-              data-cost-categories
-              variant="ghost"
-              className="ml-auto h-9 px-3 font-semibold max-lg:hidden"
-              onClick={manageCategories}
-            >
-              {t("categories.manage")}
-            </Button>
           </div>
           {selectedCategory ? null : (
             <p className="text-sm text-muted-foreground">
