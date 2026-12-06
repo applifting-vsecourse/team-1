@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { formatDateRange } from "@/lib/date"
+import { todayIsoInAppZone } from "@/lib/date-input"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
@@ -68,6 +69,7 @@ const isAcceptedType = (file: File): boolean =>
  * A section of the event settings, closed until opened. The photo is sent as soon as it
  * is chosen; the rest is saved with the button, which closes the section again.
  */
+// Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
 // Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
@@ -84,11 +86,13 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   // The catalog lists a published event only while its registration works.
   const isListed = event.publishedInCatalog && event.applicationsOpen
 
-  const catalogReason = event.publishedInCatalog
+  const publicationReason = event.publishedInCatalog
     ? "publicPage.catalogAwaitingRegistration"
     : event.applicationsOpen
       ? "publicPage.catalogDirectApplication"
       : "publicPage.catalogUnpublished"
+  // Started terms outrank every other reason (D-284).
+  const catalogReason = event.allTermsStarted ? "publicPage.allTermsStarted" : publicationReason
 
   // Errors show after the first try to save and then follow the fields as they are fixed.
   const errors = hasSubmitted ? validatePublicPage(values) : {}
@@ -102,7 +106,10 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const save = useMutation({
     mutationFn: () => savePublicPage(event.id, values),
     onSuccess: async (saved) => {
-      if (saved.publishedInCatalog && saved.applicationsOpen) {
+      // Started terms outrank every other reason the event is not in the catalog (D-284).
+      if (saved.allTermsStarted) {
+        notify.success(t("publicPage.saved"), t("publicPage.allTermsStarted"))
+      } else if (saved.publishedInCatalog && saved.applicationsOpen) {
         notify.success(t("publicPage.saved"), t("publicPage.savedPublished"))
       } else {
         notify.success(t("publicPage.saved"))
@@ -148,7 +155,11 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const offeredTerms = (terms ?? []).filter((term) => term.cancelledAt === null)
+  // What the public page lists: neither cancelled nor started terms (D-271).
+  const today = todayIsoInAppZone()
+  const offeredTerms = (terms ?? []).filter(
+    (term) => term.cancelledAt === null && term.startsOn > today,
+  )
 
   return (
     <Accordion
@@ -303,7 +314,10 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
               <h4 className="text-lg font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
-              <ul className="flex flex-col gap-3">
+              {event.allTermsStarted ? (
+                <p className="text-sm text-muted-foreground">{t("publicPage.noOfferedTerms")}</p>
+              ) : null}
+              <ul className="flex flex-col gap-3 empty:hidden">
                 {offeredTerms.map((term) => (
                   <li
                     key={term.id}
