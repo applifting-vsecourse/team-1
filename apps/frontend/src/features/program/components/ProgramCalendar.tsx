@@ -34,7 +34,6 @@ import { ProgramDayMenu, type CopyDayAction } from "./ProgramDayMenu"
 import { ProgramDayColumn, useProgramDrag } from "./ProgramDrag"
 
 const BLOCK_COLUMN_MIN_WIDTH = 150
-const READ_ONLY_BLOCK_COLUMN_MIN_WIDTH = 104
 const AGENDA_QUERY = "(width < 48rem)"
 
 function subscribeToAgendaViewport(onChange: () => void) {
@@ -111,11 +110,10 @@ function ProgramTimeline({
   const { from, to } = hourRange(term.blocks, Boolean(onCreate))
   const hours = Array.from({ length: to - from }, (_, index) => from + index)
   // Keep overlapping blocks readable by letting the existing calendar scroll by day.
-  const blockMinWidth = onAction ? BLOCK_COLUMN_MIN_WIDTH : READ_ONLY_BLOCK_COLUMN_MIN_WIDTH
   const dayLayouts = days.map((day) => {
     const blocks = placeBlocks(term.blocks.filter((block) => block.date === day))
     const columns = blocks.reduce((max, block) => Math.max(max, block.columns), 1)
-    return { day, blocks, minWidth: columns * blockMinWidth }
+    return { day, blocks, minWidth: columns * BLOCK_COLUMN_MIN_WIDTH }
   })
   const columns = [
     "var(--time-column)",
@@ -398,8 +396,7 @@ function CalendarBlock({
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
-        onAction ? "bg-wash" : "bg-accent",
+        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary bg-wash text-foreground transition-colors data-[moving=true]:opacity-40",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}
       style={{
