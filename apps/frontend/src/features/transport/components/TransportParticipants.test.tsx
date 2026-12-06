@@ -66,6 +66,8 @@ it("expands contacts across the filtered pages and keeps individual disclosure a
   const firstContact = participants[0]!
   const lastContact = participants.at(-1)!
   const expandAll = await screen.findByRole("button", { name: "Expand all contacts" })
+  expect(screen.getByRole("columnheader", { name: "Name" })).toBeVisible()
+  expect(screen.getByRole("columnheader", { name: "Applicant contact" })).toBeVisible()
   expect(screen.queryByText(firstContact.email)).not.toBeInTheDocument()
   await user.click(expandAll)
   expect(screen.getByText(firstContact.email)).toBeVisible()

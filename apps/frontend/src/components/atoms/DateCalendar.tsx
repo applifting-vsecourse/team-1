@@ -34,6 +34,7 @@ type Props = (PropsRangeRequired | PropsSingleRequired) & {
    * texts under the grid. What is selected is only announced to screen readers.
    */
   isCompact?: boolean
+  className?: string
   min?: Date
   max?: Date
 }
@@ -54,6 +55,7 @@ export function DateCalendar({
   max,
   isDisabled = false,
   isCompact = false,
+  className,
   ...selection
 }: Props) {
   const { t } = useTranslation("common")
@@ -189,6 +191,7 @@ export function DateCalendar({
       className={cn(
         "relative flex max-w-full min-w-0 flex-col rounded-2xl border border-border-strong bg-card text-card-foreground disabled:opacity-45 nested:border-border",
         isCompact ? "w-72 gap-2 p-3" : "w-81 gap-4 p-6 md:w-102",
+        className,
       )}
     >
       <div className="flex items-center gap-2">
