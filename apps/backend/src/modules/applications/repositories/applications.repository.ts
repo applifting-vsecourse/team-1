@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import {
@@ -14,6 +15,7 @@ import { termLabel } from "@/modules/applications/domain/term-label"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
+import { QueuedEmail, queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import { AppException } from "@/shared/errors/app.exception"
 import { isoDate } from "@/shared/utils/iso-date"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -43,7 +45,10 @@ export type ApplicationToSave = Omit<NewApplication, "userId"> & {
 
 @Injectable()
 export class ApplicationsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailJobs: PrismaEmailJobRepository,
+  ) {}
 
   async findEventForSubmission(publicToken: string): Promise<SubmissionEvent | null> {
     return this.findEvent({ publicToken })
@@ -99,11 +104,17 @@ export class ApplicationsRepository {
    *
    * Receive time is taken after the lock is won, so `submittedAt` follows the
    * order of evaluation.
+   *
+   * `confirmation` makes the e-mail to the applicant of what was stored; it is queued in the same
+   * transaction, so a stored application never lacks it and a failed send is retried. The job
+   * belongs to the first application of the submission: the required `applicationId` has no other
+   * owner when one e-mail covers several.
    */
   async saveEvaluated(
     event: Pick<SubmissionEvent, "id" | "organizationId">,
     applications: ApplicationToSave[],
     evaluate: Evaluate,
+    confirmation: (saved: SavedApplication[]) => QueuedEmail,
     organizerId?: string,
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
@@ -210,6 +221,13 @@ export class ApplicationsRepository {
           terms,
         })
       }
+      await this.emailJobs.enqueue(tx, [
+        queuedEmailJob(
+          { organizationId: event.organizationId, eventId: event.id, applicationId: saved[0].id },
+          `submission-confirmation:${saved[0].id}`,
+          confirmation(saved),
+        ),
+      ])
       return saved
     })
   }

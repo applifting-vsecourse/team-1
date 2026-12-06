@@ -24,7 +24,6 @@ import {
 } from "@/core/email/templates/change-request-status"
 import {
   PaymentCorrectionEmail,
-  PaymentCorrectionEmailProps,
   paymentCorrectionSubject,
 } from "@/core/email/templates/payment-correction"
 import {
@@ -38,7 +37,11 @@ import {
   confirmationUrl,
   loginUrl,
 } from "@/modules/participants/domain/confirmation-email"
-import { PaymentReceivedMessage, QueuedEmail } from "@/modules/participants/domain/queued-email"
+import {
+  PaymentCorrectionMessage,
+  PaymentReceivedMessage,
+  QueuedEmail,
+} from "@/modules/participants/domain/queued-email"
 import {
   ApplicationChange,
   SubmissionConfirmation,
@@ -51,9 +54,8 @@ import { Inject, Injectable, Logger } from "@nestjs/common"
 /**
  * Contract between the applications module and the e-mails, US-56.
  *
- * - `sendSubmissionConfirmation`: ONE summary e-mail per submission of the
- *   form, however many participants were signed up. The applications module
- *   calls it once, after every application of the submission is stored.
+ * - `renderQueued`: the messages that wait in the e-mail queue, among them ONE summary e-mail
+ *   per submission of the form, however many participants were signed up.
  * - `sendApplicationChange`: one e-mail about one changed application; the
  *   callers are the status changes of an organizer (US-28, US-102) and the system (US-106);
  *   the applicant's cancellation (no. 11, US-84) is added with its story.
@@ -70,26 +72,6 @@ export class ApplicationConfirmationMailer {
     private readonly magicLinks: MagicLinkService,
     private readonly config: Config,
   ) {}
-
-  async sendSubmissionConfirmation(confirmation: SubmissionConfirmation): Promise<void> {
-    try {
-      const access = await this.accessLink(confirmation)
-      const html = await renderEmail(ApplicationConfirmationEmail, {
-        locale: confirmation.locale,
-        eventName: confirmation.eventName,
-        organizationName: confirmation.organizationName,
-        access,
-        applications: buildConfirmationApplications(confirmation, this.config.frontendUrl),
-      })
-      await this.email.sendEmail(
-        confirmation.email,
-        applicationConfirmationSubject(confirmation.locale, confirmation.eventName),
-        html,
-      )
-    } catch (error) {
-      this.logFailure("confirmation", confirmation.email, error)
-    }
-  }
 
   async sendApplicationChange(change: ApplicationChange): Promise<void> {
     await this.send("change", change.email, () => this.renderApplicationChange(change))
@@ -109,42 +91,13 @@ export class ApplicationConfirmationMailer {
         return this.renderTermCancelled(queued.data)
       case "PAYMENT_RECEIVED":
         return this.renderPaymentReceived(queued.data)
+      case "SUBMISSION_CONFIRMATION":
+        return this.renderSubmissionConfirmation(queued.data)
+      case "CHANGE_REQUEST_STATUS":
+        return this.renderChangeRequestStatus(queued.data)
+      case "PAYMENT_CORRECTION":
+        return this.renderPaymentCorrection(queued.data)
     }
-  }
-
-  async sendChangeRequestStatus(email: string, details: ChangeRequestStatusProps): Promise<void> {
-    try {
-      const html = await renderEmail(ChangeRequestStatus, details)
-      await this.email.sendEmail(email, changeRequestStatusSubject(details.locale), html)
-    } catch (error) {
-      this.logFailure("change request", email, error)
-    }
-  }
-
-  async sendPaymentCorrection(
-    input: { email: string; accessToken: string } & Omit<
-      PaymentCorrectionEmailProps,
-      "confirmationUrl"
-    >,
-  ): Promise<void> {
-    try {
-      const html = await renderEmail(PaymentCorrectionEmail, {
-        ...input,
-        confirmationUrl: `${this.config.frontendUrl}/apply/confirmation/${encodeURIComponent(input.accessToken)}`,
-      })
-      await this.email.sendEmail(
-        input.email,
-        paymentCorrectionSubject(input.locale, input.eventName),
-        html,
-      )
-    } catch (error) {
-      this.logFailure("payment correction", input.email, error)
-    }
-  }
-
-  /** E-mail no. 8 (US-117): one per application for all terms settled by the payment; carries no amount. */
-  async sendPaymentReceived(input: PaymentReceivedMessage): Promise<void> {
-    await this.send("payment received", input.email, () => this.renderPaymentReceived(input))
   }
 
   private async send(
@@ -157,6 +110,42 @@ export class ApplicationConfirmationMailer {
       await this.email.sendEmail(recipient, subject, html)
     } catch (error) {
       this.logFailure(kind, recipient, error)
+    }
+  }
+
+  /** The magic link is made here, at the first attempt: a job waiting in the queue holds none. */
+  private async renderSubmissionConfirmation(
+    confirmation: SubmissionConfirmation,
+  ): Promise<EmailContent> {
+    const access = await this.accessLink(confirmation)
+    return {
+      subject: applicationConfirmationSubject(confirmation.locale, confirmation.eventName),
+      html: await renderEmail(ApplicationConfirmationEmail, {
+        locale: confirmation.locale,
+        eventName: confirmation.eventName,
+        organizationName: confirmation.organizationName,
+        access,
+        applications: buildConfirmationApplications(confirmation, this.config.frontendUrl),
+      }),
+    }
+  }
+
+  private async renderChangeRequestStatus(
+    details: ChangeRequestStatusProps,
+  ): Promise<EmailContent> {
+    return {
+      subject: changeRequestStatusSubject(details.locale),
+      html: await renderEmail(ChangeRequestStatus, details),
+    }
+  }
+
+  private async renderPaymentCorrection(input: PaymentCorrectionMessage): Promise<EmailContent> {
+    return {
+      subject: paymentCorrectionSubject(input.locale, input.eventName),
+      html: await renderEmail(PaymentCorrectionEmail, {
+        ...input,
+        confirmationUrl: confirmationUrl(this.config.frontendUrl, input.accessToken),
+      }),
     }
   }
 

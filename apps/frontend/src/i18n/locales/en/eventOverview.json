@@ -406,10 +406,13 @@
     "message": "Message",
     "messages": {
       "applicationChange": "Application change",
+      "changeRequestStatus": "Change request status",
       "confirmed": "Participation confirmed",
       "noBedFreed": "No bed freed up",
+      "paymentCorrection": "Payment correction",
       "paymentReceived": "Payment confirmation",
       "rejected": "Application rejected",
+      "submissionConfirmation": "Application received confirmation",
       "termCancelled": "Event term cancelled",
       "waitlisted": "Added to the waitlist"
     },

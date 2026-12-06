@@ -11,7 +11,14 @@ const emailDeliveryIssueSchema = z.object({
   recipient: z.string(),
   recipientName: z.string().nullable(),
   status: z.enum(["FAILED", "UNCERTAIN"]),
-  template: z.enum(["APPLICATION_CHANGE", "TERM_CANCELLED", "PAYMENT_RECEIVED"]),
+  template: z.enum([
+    "APPLICATION_CHANGE",
+    "TERM_CANCELLED",
+    "PAYMENT_RECEIVED",
+    "SUBMISSION_CONFIRMATION",
+    "CHANGE_REQUEST_STATUS",
+    "PAYMENT_CORRECTION",
+  ]),
   applicationChangeKind: z.string().nullable(),
   lastAttemptAt: z.iso.datetime(),
 })
