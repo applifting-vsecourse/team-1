@@ -21,6 +21,7 @@ import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import { manualMatchReason, UnmatchedReason } from "@/modules/payments/domain/bank-statement"
 import { PaymentApplication } from "@/modules/payments/domain/payment"
 import {
+  paymentCorrectionMessage,
   paymentReceivedMessage,
   planPaymentConfirmations,
 } from "@/modules/payments/domain/payment-confirmation"
@@ -207,7 +208,7 @@ export class PaymentsRepository {
     const owedBefore = await this.confirmedTermBalances(tx, applicationId)
     await this.createReceipt(tx, input)
     const paid = await this.closedDebts(tx, applicationId, owedBefore)
-    if (input.source === "BANK_IMPORT") await this.queuePaymentReceived(tx, input, paid)
+    await this.queuePaymentReceived(tx, input, paid)
     return paid
   }
 
@@ -232,6 +233,29 @@ export class PaymentsRepository {
         template: "PAYMENT_RECEIVED",
         data: paymentReceivedMessage(context, paid),
         basis: { receiptId: requestId, settledTermIds },
+      }),
+    ])
+  }
+
+  /** E-mail no. 16 in the transaction that brought the debt back; `key` is one per business event. */
+  private async queuePaymentCorrection(
+    tx: Prisma.TransactionClient,
+    { applicationId, organizationId }: { applicationId: string; organizationId: string },
+    key: string,
+    debt: PaymentDebtNotice | null,
+  ): Promise<void> {
+    if (debt === null) return
+    const context = await this.findEmailContext(applicationId, organizationId, tx)
+    if (!context) return
+    const { eventId } = await tx.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      select: { eventId: true },
+    })
+    const hash = createHash("sha256").update(`${applicationId}:${key}`).digest("hex")
+    await this.emailJobs.enqueue(tx, [
+      queuedEmailJob({ organizationId, eventId, applicationId }, `payment-correction:${hash}`, {
+        template: "PAYMENT_CORRECTION",
+        data: paymentCorrectionMessage(context, debt),
       }),
     ])
   }
@@ -291,10 +315,11 @@ export class PaymentsRepository {
         data: { cancelledAt: new Date() },
       })
       await this.createReceipt(tx, { ...input, correctsReceiptId: receiptId })
-      return {
-        debt: await this.createdDebt(tx, applicationId, paidBefore),
-        paid: await this.closedDebts(tx, applicationId, paidBefore),
-      }
+      const debt = await this.createdDebt(tx, applicationId, paidBefore)
+      const paid = await this.closedDebts(tx, applicationId, paidBefore)
+      await this.queuePaymentCorrection(tx, input, requestId, debt)
+      await this.queuePaymentReceived(tx, input, paid)
+      return { debt, paid }
     })
   }
 
@@ -614,7 +639,9 @@ export class PaymentsRepository {
         kind: "PAYMENT_CANCELLED",
         rows: cancelled,
       })
-      return this.createdDebt(tx, applicationId, paidBefore)
+      const debt = await this.createdDebt(tx, applicationId, paidBefore)
+      await this.queuePaymentCorrection(tx, { applicationId, organizationId }, receiptId, debt)
+      return debt
     })
   }
 }

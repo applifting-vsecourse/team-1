@@ -1,4 +1,9 @@
-import { sameSelection, selectionPriceCzk, termChangeApprovalPolicy } from "./change-request"
+import {
+  changeRequestStatusEmail,
+  sameSelection,
+  selectionPriceCzk,
+  termChangeApprovalPolicy,
+} from "./change-request"
 
 describe("change request selection", () => {
   it("compares selected terms regardless of order", () => {
@@ -28,5 +33,37 @@ describe("change request selection", () => {
     expect(
       termChangeApprovalPolicy("MANUAL", false, "MALE", [{ freePlaces: { FEMALE: 0, MALE: 0 } }]),
     ).toEqual({ evaluationMode: "MANUAL", hasCapacity: true })
+  })
+})
+
+describe("changeRequestStatusEmail", () => {
+  const request = {
+    kind: "TERMS" as const,
+    status: "PENDING" as const,
+    email: "a@example.com",
+    locale: "cs" as const,
+    participantName: "Eva Nováková",
+    eventName: "Letní kemp",
+    rejectionReason: null,
+  }
+
+  it("announces a request that waits for the organizer", () => {
+    expect(changeRequestStatusEmail(request)).toMatchObject({
+      dedupeSuffix: "PENDING",
+      email: { template: "CHANGE_REQUEST_STATUS", data: { status: "PENDING", reason: null } },
+    })
+  })
+
+  it("carries the reason of a declined request", () => {
+    expect(
+      changeRequestStatusEmail({ ...request, status: "REJECTED", rejectionReason: "Full" }),
+    ).toMatchObject({ dedupeSuffix: "REJECTED", email: { data: { reason: "Full" } } })
+  })
+
+  it.each([
+    ["a health request", { kind: "HEALTH" as const }],
+    ["an approval", { status: "APPROVED" as const }],
+  ])("sends nothing for %s", (_name, overrides) => {
+    expect(changeRequestStatusEmail({ ...request, ...overrides })).toBeNull()
   })
 })

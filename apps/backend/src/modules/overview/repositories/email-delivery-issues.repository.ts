@@ -1,6 +1,6 @@
 import { EMAIL_JOB_OUTDATED } from "@/core/email/queue/email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { Prisma } from "@/generated/prisma/client"
+import { EmailJobTemplate, Prisma } from "@/generated/prisma/client"
 import { Injectable } from "@nestjs/common"
 
 export type EmailDeliveryIssueCounts = { failed: number; uncertain: number }
@@ -11,7 +11,7 @@ export type EmailDeliveryIssue = {
   recipient: string
   recipientName: string | null
   status: "FAILED" | "UNCERTAIN"
-  template: "APPLICATION_CHANGE" | "TERM_CANCELLED" | "PAYMENT_RECEIVED"
+  template: EmailJobTemplate
   applicationChangeKind: string | null
   lastAttemptAt: Date
 }

@@ -13,7 +13,7 @@ describe("PaymentsService.simulate", () => {
     const service = new PaymentsService(
       repository as never,
       {} as never,
-      {} as never,
+      { kick: jest.fn() } as never,
       { paymentSimulationEnabled: enabled } as never,
     )
     return { repository, service }

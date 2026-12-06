@@ -1,7 +1,9 @@
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import {
   ChangeRequest,
+  changeRequestStatusEmail,
   sameSelection,
   selectionPriceCzk,
 } from "@/modules/applications/domain/change-request"
@@ -10,6 +12,7 @@ import { termAcceptsSelection } from "@/modules/applications/domain/term-selecti
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { HealthDecision } from "@/modules/health/domain/health"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
+import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
@@ -43,7 +46,10 @@ const include = {
 
 @Injectable()
 export class ChangeRequestRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailJobs: PrismaEmailJobRepository,
+  ) {}
 
   async create(
     applicantId: string,
@@ -127,8 +133,26 @@ export class ChangeRequestRepository {
         },
         include,
       })
-      return this.toDomain(created)
+      return this.queueStatusEmail(tx, application.organizationId, this.toDomain(created))
     })
+  }
+
+  /** In the transaction of the decision, so a stored status never lacks its message. */
+  private async queueStatusEmail(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    request: ChangeRequest,
+  ): Promise<ChangeRequest> {
+    const message = changeRequestStatusEmail(request)
+    if (!message) return request
+    await this.emailJobs.enqueue(tx, [
+      queuedEmailJob(
+        { organizationId, eventId: request.eventId, applicationId: request.applicationId },
+        `change-request-status:${request.id}:${message.dedupeSuffix}`,
+        message.email,
+      ),
+    ])
+    return request
   }
 
   /** US-68: the applicant asks to change health data that is already filled in. */
@@ -296,7 +320,7 @@ export class ChangeRequestRepository {
         },
         include,
       })
-      return this.toDomain(updated)
+      return this.queueStatusEmail(tx, organizationId, this.toDomain(updated))
     })
   }
 

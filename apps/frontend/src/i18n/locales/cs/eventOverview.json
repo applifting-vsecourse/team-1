@@ -427,10 +427,13 @@
     "message": "Zpráva",
     "messages": {
       "applicationChange": "Změna přihlášky",
+      "changeRequestStatus": "Stav žádosti o změnu",
       "confirmed": "Potvrzení účasti",
       "noBedFreed": "Neuvolnění lůžka",
+      "paymentCorrection": "Oprava platby",
       "paymentReceived": "Potvrzení zaplacení",
       "rejected": "Zamítnutí přihlášky",
+      "submissionConfirmation": "Potvrzení přijetí přihlášky",
       "termCancelled": "Zrušení termínu akce",
       "waitlisted": "Zařazení mezi náhradníky"
     },

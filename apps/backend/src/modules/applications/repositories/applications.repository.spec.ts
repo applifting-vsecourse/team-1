@@ -1,8 +1,16 @@
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { evaluateManualSubmission } from "@/modules/applications/domain/manual-submission"
+import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+import { SubmissionConfirmation } from "@/modules/participants/domain/submission-confirmation"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus } from "@nestjs/common"
 import { ApplicationsRepository, ApplicationToSave } from "./applications.repository"
+
+const confirmation = (): QueuedEmail => ({
+  template: "SUBMISSION_CONFIRMATION",
+  data: {} as SubmissionConfirmation,
+})
 
 describe("ApplicationsRepository deferred account creation", () => {
   const setup = () => {
@@ -41,8 +49,13 @@ describe("ApplicationsRepository deferred account creation", () => {
       termIds: ["t1"],
       userId: resolveUserId,
     }
+    const emailJobs = { enqueue: jest.fn().mockResolvedValue(undefined) }
     return {
-      repository: new ApplicationsRepository(prisma as unknown as PrismaService),
+      repository: new ApplicationsRepository(
+        prisma as unknown as PrismaService,
+        emailJobs as unknown as PrismaEmailJobRepository,
+      ),
+      emailJobs,
       tx,
       application,
       resolveUserId,
@@ -52,18 +65,23 @@ describe("ApplicationsRepository deferred account creation", () => {
   it("rejects current occupancy under the database lock before creating an account", async () => {
     const { repository, tx, application, resolveUserId } = setup()
     await expect(
-      repository.saveEvaluated({ id: "e1", organizationId: "o1" }, [application], (snapshot) => {
-        expect(tx.$queryRaw).toHaveBeenCalledTimes(2)
-        const result = evaluateManualSubmission(
-          [{ termId: "t1", status: "CONFIRMED", priceCzk: 1000 }],
-          "FEMALE",
-          snapshot,
-        )
-        if (result.overCapacity.length) {
-          throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
-        }
-        return [result.terms]
-      }),
+      repository.saveEvaluated(
+        { id: "e1", organizationId: "o1" },
+        [application],
+        (snapshot) => {
+          expect(tx.$queryRaw).toHaveBeenCalledTimes(2)
+          const result = evaluateManualSubmission(
+            [{ termId: "t1", status: "CONFIRMED", priceCzk: 1000 }],
+            "FEMALE",
+            snapshot,
+          )
+          if (result.overCapacity.length) {
+            throw new AppException(HttpStatus.CONFLICT, "CAPACITY_EXCEEDED")
+          }
+          return [result.terms]
+        },
+        confirmation,
+      ),
     ).rejects.toMatchObject({ status: 409 })
     expect(resolveUserId).not.toHaveBeenCalled()
     expect(tx.application.create).not.toHaveBeenCalled()
@@ -81,21 +99,48 @@ describe("ApplicationsRepository deferred account creation", () => {
       .fn()
       .mockReturnValue([[{ termId: "t1", status: "TO_EVALUATE", priceCzk: 1000 }]])
 
-    await repository.saveEvaluated({ id: "e1", organizationId: "o1" }, [application], evaluate)
+    await repository.saveEvaluated(
+      { id: "e1", organizationId: "o1" },
+      [application],
+      evaluate,
+      confirmation,
+    )
 
     expect(evaluate).toHaveBeenCalledWith(expect.anything(), "MANUAL")
   })
 
   it("connects the deferred account when a waitlisted application is accepted", async () => {
     const { repository, tx, application, resolveUserId } = setup()
-    await repository.saveEvaluated({ id: "e1", organizationId: "o1" }, [application], () => [
-      [{ termId: "t1", status: "WAITLISTED", priceCzk: 1000 }],
-    ])
+    await repository.saveEvaluated(
+      { id: "e1", organizationId: "o1" },
+      [application],
+      () => [[{ termId: "t1", status: "WAITLISTED", priceCzk: 1000 }]],
+      confirmation,
+    )
     expect(resolveUserId).toHaveBeenCalledTimes(1)
     expect(tx.application.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ user: { connect: { id: "u1" } } }),
       }),
     )
+  })
+
+  it("queues one confirmation of the submission with the first application, in the transaction", async () => {
+    const { repository, tx, emailJobs, application } = setup()
+    tx.application.create.mockResolvedValueOnce({ id: "a1", number: 1 })
+    await repository.saveEvaluated(
+      { id: "e1", organizationId: "o1" },
+      [application],
+      () => [[{ termId: "t1", status: "WAITLISTED", priceCzk: 1000 }]],
+      confirmation,
+    )
+    expect(emailJobs.enqueue).toHaveBeenCalledTimes(1)
+    expect(emailJobs.enqueue).toHaveBeenCalledWith(tx, [
+      expect.objectContaining({
+        applicationId: "a1",
+        template: "SUBMISSION_CONFIRMATION",
+        dedupeKey: "submission-confirmation:a1",
+      }),
+    ])
   })
 })

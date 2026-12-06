@@ -1,8 +1,15 @@
 // US-27: submitting an application evaluates every term by free beds, also under concurrency.
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
-import { api, connectTestPrisma, nextTermNumber, resetAndSeed } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  latestEmailTo,
+  nextTermNumber,
+  resetAndSeed,
+} from "@/test/integration/test-api"
 
 type Gender = "FEMALE" | "MALE"
 type SubmitBody = {
@@ -200,6 +207,27 @@ describe("submit application (integration)", () => {
     expect(await prisma.application.count({ where: { eventId } })).toBe(before)
   })
 
+  it("queues the confirmation with the application and sends it from the queue", async () => {
+    const email = `queued-${++counter}@example.com`
+    const response = await submit([participant("FEMALE", [termIds[0]])], email)
+    expect(response.status).toBe(201)
+    const { applications } = (await response.json()) as SubmitBody
+
+    const application = await prisma.application.findFirstOrThrow({
+      where: { eventId, email, number: applications[0].number },
+    })
+    expect(
+      await prisma.emailJob.findMany({ where: { applicationId: application.id } }),
+    ).toMatchObject([
+      {
+        template: "SUBMISSION_CONFIRMATION",
+        recipient: email,
+        dedupeKey: `submission-confirmation:${application.id}`,
+      },
+    ])
+    expect((await latestEmailTo(email))?.subject).toContain("US-27")
+  })
+
   it("confirms nothing in a term cancelled after the event was read", async () => {
     const term = await prisma.term.create({
       data: {
@@ -219,7 +247,7 @@ describe("submit application (integration)", () => {
     const evaluate = jest.fn()
 
     await expect(
-      new ApplicationsRepository(prisma).saveEvaluated(
+      new ApplicationsRepository(prisma, new PrismaEmailJobRepository(prisma)).saveEvaluated(
         event,
         [
           {
@@ -236,6 +264,7 @@ describe("submit application (integration)", () => {
           },
         ],
         evaluate,
+        () => ({ template: "SUBMISSION_CONFIRMATION", data: {} as never }),
       ),
     ).rejects.toMatchObject({ status: 400 })
     expect(evaluate).not.toHaveBeenCalled()
