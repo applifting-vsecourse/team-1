@@ -196,7 +196,7 @@ describe("room wishes (integration)", () => {
   it("is offered while the application takes part in the term, also before confirmation (D-270)", async () => {
     for (const status of ["WAITLISTED", "TO_EVALUATE"] as const) {
       const { applicationId } = await makeApplication(status)
-      expect(await wishesOf(applicationId)).toMatchObject({ names: [] })
+      expect(await wishesOf(applicationId)).toEqual([])
       expect((await save(applicationId, ["Eva Černá"])).status).toBe(204)
     }
   })
