@@ -11,6 +11,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -76,15 +77,22 @@ export function RoomExtraBedsDialog({
         aria-describedby={hintId}
         closeButtonDisabled={isPending}
         onCloseAutoFocus={onCloseAutoFocus}
-        className="max-sm:top-[calc(var(--dialog-viewport-top,0px)+var(--dialog-viewport-height,100dvh))] max-sm:max-w-full max-sm:-translate-y-full max-sm:rounded-b-none max-sm:px-6 max-sm:pt-12 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:shadow-none max-sm:[&>[data-slot=dialog-close]]:top-8"
+        onOpenAutoFocus={(event) => {
+          if (
+            window.matchMedia?.("(width < 40rem)").matches &&
+            event.target instanceof HTMLElement
+          ) {
+            // Let the organizer choose a field before opening the phone keyboard.
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
       >
-        <span
-          aria-hidden
-          className="absolute top-5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-border sm:hidden"
-        />
-        <DialogTitle className="max-sm:text-xl">
-          {t("rooms.extraBedsTitle", { room: room.name })}
-        </DialogTitle>
+        <DialogHeader>
+          <DialogTitle className="max-sm:text-xl">
+            {t("rooms.extraBedsTitle", { room: room.name })}
+          </DialogTitle>
+        </DialogHeader>
         <form
           noValidate
           className="flex flex-col gap-5"
