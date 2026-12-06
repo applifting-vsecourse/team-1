@@ -85,6 +85,7 @@ function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
         <Label htmlFor="cancellation-terms">{t("cancellationTerms.label")}</Label>
         <Textarea
           id="cancellation-terms"
+          className="field-sizing-fixed"
           rows={8}
           value={text}
           disabled={mutation.isPending}
