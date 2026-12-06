@@ -6,12 +6,9 @@ import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
-import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { usePagination } from "@/hooks/usePagination"
 import { notify } from "@/lib/notify"
 
 import {
@@ -22,18 +19,15 @@ import {
   paymentQueryOptions,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
-import { OverpaymentRow } from "@/features/event-overview/components/OverpaymentRow"
-import {
-  ALL_TERMS,
-  OverpaymentsFilters,
-  type TermOption,
-} from "@/features/event-overview/components/OverpaymentsFilters"
+import { OverpaymentsFilters } from "@/features/event-overview/components/OverpaymentsFilters"
+import { OverpaymentsTable } from "@/features/event-overview/components/OverpaymentsTable"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
-import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
-import { paymentSearch } from "@/features/event-overview/lib/payment-search"
-
-const rowKey = (entry: Pick<Overpayment, "applicationId" | "termId">) =>
-  `${entry.applicationId}:${entry.termId}`
+import {
+  ALL_OVERPAYMENT_TERMS,
+  overpaymentRowKey,
+  selectOverpayments,
+  type TermOption,
+} from "@/features/event-overview/lib/overpayment-selection"
 
 // Figma (Design system v2): #371 Přehled nevrácených přeplatků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23402-93403 (360 px: 23402-93706)
 // Figma (Design system v2): #371 Po částečné vratce 23402-93907 (360 px: 23402-94218), po úplné 23402-94427 (360 px: 23402-94721), prázdný stav 23402-94910 (360 px: 23402-95075)
@@ -41,28 +35,15 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
   const { t } = useTranslation("eventOverview")
   const query = useQuery(overpaymentsQueryOptions(eventId))
   const [search, setSearch] = useState("")
-  const [termId, setTermId] = useState(ALL_TERMS)
+  const [termId, setTermId] = useState(ALL_OVERPAYMENT_TERMS)
   const [editor, setEditor] = useState<Overpayment | null>(null)
   const [refundedKey, setRefundedKey] = useState<string | null>(null)
-  const entries = query.data ?? []
-  const options = new Map(terms.map((term) => [term.id, term]))
-  for (const entry of entries) {
-    if (!options.has(entry.termId)) {
-      options.set(entry.termId, {
-        id: entry.termId,
-        name: entry.termName,
-        startsOn: entry.startsOn,
-        endsOn: entry.endsOn,
-      })
-    }
-  }
-  const searchFilter = paymentSearch(search, entries)
-  const matches = entries.filter(
-    (entry) => (termId === ALL_TERMS || entry.termId === termId) && searchFilter.matches(entry),
+  const { options, matches, total, applicationCount, isFiltered } = selectOverpayments(
+    query.data ?? [],
+    terms,
+    search,
+    termId,
   )
-  const total = entries.reduce((sum, entry) => sum + entry.amountCzk, 0)
-  const isFiltered = searchFilter.hasSearch || termId !== ALL_TERMS
-  const { pageItems, ...pagination } = usePagination(matches, JSON.stringify([search, termId]))
   const openRefund = (entry: Overpayment) => {
     setRefundedKey(null)
     setEditor(entry)
@@ -100,7 +81,7 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
             />
             <p className="text-sm text-muted-foreground">
               {t("overpayments.totalScope", {
-                count: new Set(entries.map((entry) => entry.applicationId)).size,
+                count: applicationCount,
               })}
             </p>
           </div>
@@ -108,7 +89,7 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
             search={search}
             isFiltered={isFiltered}
             termId={termId}
-            terms={[...options.values()]}
+            terms={options}
             onSearchChange={(value) => {
               setRefundedKey(null)
               setSearch(value)
@@ -120,54 +101,17 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
             onClear={() => {
               setRefundedKey(null)
               setSearch("")
-              setTermId(ALL_TERMS)
+              setTermId(ALL_OVERPAYMENT_TERMS)
             }}
           />
-          {matches.length > 0 ? (
-            <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
-              <Table className="block w-full md:table">
-                <caption className="sr-only">{t("overpayments.title")}</caption>
-                <TableHeader className="sr-only md:not-sr-only md:table-header-group">
-                  <TableRow>
-                    <TableHead className="h-12 px-4 md:pl-6">
-                      {t("overpayments.participant")}
-                    </TableHead>
-                    <TableHead className="px-3 xl:px-4">{t("overpayments.term")}</TableHead>
-                    <TableHead className="px-3 xl:px-4">{t("overpayments.status")}</TableHead>
-                    <TableHead className="px-3 text-right xl:px-4">
-                      {t("overpayments.amount")}
-                    </TableHead>
-                    <TableHead className="px-3 xl:px-4">
-                      {t("overpayments.variableSymbol")}
-                    </TableHead>
-                    <TableHead className="px-3 xl:px-4">
-                      <span className="sr-only">{t("overpayments.refund")}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="grid gap-4 md:table-row-group">
-                  {pageItems.map((entry) => (
-                    <OverpaymentRow
-                      key={rowKey(entry)}
-                      eventId={eventId}
-                      entry={entry}
-                      isRefunded={refundedKey === rowKey(entry)}
-                      onRefund={() => openRefund(entry)}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-              <PaymentListPagination
-                {...pagination}
-                onPageChange={pagination.setPage}
-              />
-            </div>
-          ) : (
-            <EmptyState
-              title={t(isFiltered ? "overpayments.noMatches" : "overpayments.emptyTitle")}
-              message={isFiltered ? undefined : t("overpayments.emptyDescription")}
-            />
-          )}
+          <OverpaymentsTable
+            eventId={eventId}
+            entries={matches}
+            isFiltered={isFiltered}
+            resetKey={JSON.stringify([search, termId])}
+            refundedKey={refundedKey}
+            onRefund={openRefund}
+          />
         </>
       )}
       {editor ? (
@@ -178,7 +122,7 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
           onRecorded={(type, termId) => {
             if (type === "refund" && termId) {
               notify.success(t("overpayments.refundRecorded"))
-              setRefundedKey(rowKey({ applicationId: editor.applicationId, termId }))
+              setRefundedKey(overpaymentRowKey({ applicationId: editor.applicationId, termId }))
             }
           }}
         />

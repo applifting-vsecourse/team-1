@@ -16,10 +16,10 @@ import {
 import { termTitle } from "@/lib/term-label"
 
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
-
-export const ALL_TERMS = "all"
-
-export type TermOption = { id: string; name: string | null; startsOn: string; endsOn: string }
+import {
+  ALL_OVERPAYMENT_TERMS,
+  type TermOption,
+} from "@/features/event-overview/lib/overpayment-selection"
 
 // Figma: F6 / Lišta sekce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27922-126549 (360 px: 27923-126659)
 export function OverpaymentsFilters({
@@ -49,7 +49,7 @@ export function OverpaymentsFilters({
     >
       {trigger}
       <SelectContent>
-        <SelectItem value={ALL_TERMS}>{t("overpayments.allTerms")}</SelectItem>
+        <SelectItem value={ALL_OVERPAYMENT_TERMS}>{t("overpayments.allTerms")}</SelectItem>
         {terms.map((term) => (
           <SelectItem
             key={term.id}
@@ -81,14 +81,20 @@ export function OverpaymentsFilters({
         {termSelect(
           <ToolbarSelectTrigger
             label={termLabel}
-            isAll={termId === ALL_TERMS}
+            isAll={termId === ALL_OVERPAYMENT_TERMS}
           />,
         )}
       </div>
       <PaymentFiltersSheet
         chips={
           selectedTerm
-            ? [{ key: "term", name: termTitle(selectedTerm), clear: () => onTermChange(ALL_TERMS) }]
+            ? [
+                {
+                  key: "term",
+                  name: termTitle(selectedTerm),
+                  clear: () => onTermChange(ALL_OVERPAYMENT_TERMS),
+                },
+              ]
             : []
         }
       >
