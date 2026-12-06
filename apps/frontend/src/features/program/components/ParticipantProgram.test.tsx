@@ -89,7 +89,9 @@ describe("ParticipantProgram", () => {
       within(screen.getByRole("region", { name: "Program calendar" })).getAllByRole("heading"),
     ).toHaveLength(7)
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Show details of Dílny" }))
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show details of Dílny · 10:00–12:00 · Chata A–C" }),
+    )
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Výroba suvenýrů a hudební dílna")).toBeInTheDocument()
     expect(within(dialog).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
