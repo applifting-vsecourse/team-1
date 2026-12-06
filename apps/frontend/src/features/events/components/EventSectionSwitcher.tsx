@@ -78,7 +78,7 @@ export function EventSectionSwitcher({ eventId }: { eventId: string }) {
               </Button>
             </SheetClose>
           </SheetHeader>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <EventSectionLinks
               eventId={eventId}
               size="touch"
