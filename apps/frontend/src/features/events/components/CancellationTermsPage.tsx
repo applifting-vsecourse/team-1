@@ -9,7 +9,6 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { notify } from "@/lib/notify"
@@ -22,10 +21,6 @@ import {
   type OrganizerEvent,
 } from "@/features/events/api/events"
 
-/**
- * Cancellation terms of an event: free text the organizer writes, then a preview of
- * what applicants read, with a way back to editing.
- */
 export function CancellationTermsPage({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
@@ -41,191 +36,120 @@ export function CancellationTermsPage({ eventId }: { eventId: string }) {
     )
   }
   return (
-    <CancellationTerms
+    <CancellationTermsForm
       key={event.id}
       event={event}
     />
   )
 }
 
-function CancellationTerms({ event }: { event: OrganizerEvent }) {
-  const [isEditing, setIsEditing] = useState(event.cancellationTerms === null)
-  return isEditing ? (
-    <CancellationTermsForm
-      event={event}
-      onSaved={() => setIsEditing(false)}
-    />
-  ) : (
-    <CancellationTermsPreview
-      text={event.cancellationTerms ?? ""}
-      onEdit={() => setIsEditing(true)}
-    />
-  )
-}
-
-function CancellationTermsForm({ event, onSaved }: { event: OrganizerEvent; onSaved: () => void }) {
+function CancellationTermsForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const queryClient = useQueryClient()
   const [text, setText] = useState(event.cancellationTerms ?? "")
-  const [isPreview, setPreview] = useState(false)
-  const isDirty = text !== (event.cancellationTerms ?? "")
   const [hasAttempted, setHasAttempted] = useState(false)
-  const isInvalid = hasAttempted && text.trim() === ""
+  const normalized = text.trim()
+  const isTooLong = normalized.length > CANCELLATION_TERMS_MAX_LENGTH
+  const validationMessage = isTooLong
+    ? t("cancellationTerms.tooLong", { max: CANCELLATION_TERMS_MAX_LENGTH })
+    : hasAttempted && !normalized
+      ? t("cancellationTerms.required")
+      : null
+  const detailKey = eventKeys.detail(event.id)
   const mutation = useMutation({
-    mutationFn: () => setCancellationTerms(event.id, text.trim()),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),
-        queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
-      ])
+    mutationFn: (terms: string) => setCancellationTerms(event.id, terms),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(detailKey, saved)
+      setText(saved.cancellationTerms ?? "")
+      setHasAttempted(false)
+      await queryClient.invalidateQueries({ queryKey: eventKeys.all() })
       notify.success(t("cancellationTerms.saved"))
-      onSaved()
     },
   })
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  const submit = (submission: FormEvent) => {
+    submission.preventDefault()
     setHasAttempted(true)
-    if (text.trim() === "") return
-    mutation.mutate()
+    if (!normalized || isTooLong || mutation.isPending) return
+    mutation.mutate(normalized)
   }
 
   return (
     <form
       noValidate
-      className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] lg:items-start"
+      className="flex min-w-0 flex-col gap-6"
       onSubmit={submit}
     >
-      <div className="flex min-w-0 flex-col gap-6">
-        {!isPreview && (
-          <>
-            <SectionHeader
-              title={t("cancellationTerms.title")}
-              description={t("cancellationTerms.subtitle")}
-            />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="cancellation-terms">{t("cancellationTerms.label")}</Label>
-              <Textarea
-                id="cancellation-terms"
-                rows={4}
-                maxLength={CANCELLATION_TERMS_MAX_LENGTH}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={isInvalid ? "cancellation-terms-error" : undefined}
-              />
-              {isInvalid ? (
-                <p
-                  id="cancellation-terms-error"
-                  className="text-sm text-destructive"
-                >
-                  {t("cancellationTerms.required")}
-                </p>
-              ) : null}
-            </div>
-            <Alert className="bg-accent">
-              <TriangleAlert aria-hidden="true" />
-              <AlertTitle>{t("cancellationTerms.alertTitle")}</AlertTitle>
-              <AlertDescription>{t("cancellationTerms.alertDescription")}</AlertDescription>
-            </Alert>
-          </>
-        )}
-        {isPreview && (
-          <CancellationTermsPreview
-            text={text}
-            onEdit={() => setPreview(false)}
-          />
-        )}
-        {isDirty && (
+      <SectionHeader title={t("cancellationTerms.title")} />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="cancellation-terms">{t("cancellationTerms.label")}</Label>
+        <Textarea
+          id="cancellation-terms"
+          rows={8}
+          value={text}
+          disabled={mutation.isPending}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (mutation.isError) mutation.reset()
+          }}
+          aria-invalid={Boolean(validationMessage) || undefined}
+          aria-describedby={
+            validationMessage ? "cancellation-terms-error" : "cancellation-terms-count"
+          }
+        />
+        <p
+          id="cancellation-terms-count"
+          className="text-sm text-muted-foreground tabular-nums"
+        >
+          {t("cancellationTerms.characterCount", {
+            count: normalized.length,
+            max: CANCELLATION_TERMS_MAX_LENGTH,
+          })}
+        </p>
+        {validationMessage ? (
           <p
-            className={
-              isPreview
-                ? "text-sm text-muted-foreground"
-                : "text-sm text-muted-foreground lg:hidden"
-            }
+            id="cancellation-terms-error"
+            className="text-sm text-destructive"
           >
-            {t("cancellationTerms.unsaved")}
+            {validationMessage}
           </p>
-        )}
-        {!isPreview && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!text.trim() || mutation.isPending}
-            onClick={() => setPreview(true)}
-          >
-            {t("cancellationTerms.previewTitle")}
-          </Button>
-        )}
-        {isDirty && !isPreview && (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={mutation.isPending}
-            onClick={() => {
-              setText(event.cancellationTerms ?? "")
-              setHasAttempted(false)
-              mutation.reset()
-            }}
-          >
-            {t("cancellationTerms.discard")}
-          </Button>
-        )}
-        {mutation.isError ? (
-          <ErrorState
-            title={t("cancellationTerms.saveFailed")}
-            error={mutation.error}
-          />
         ) : null}
+      </div>
+      <Alert className="bg-accent">
+        <TriangleAlert aria-hidden="true" />
+        <AlertTitle>{t("cancellationTerms.alertTitle")}</AlertTitle>
+        <AlertDescription>{t("cancellationTerms.alertDescription")}</AlertDescription>
+      </Alert>
+      {mutation.isError ? (
+        <ErrorState
+          title={t("cancellationTerms.saveFailed")}
+          error={mutation.error}
+        />
+      ) : null}
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-auto min-h-control whitespace-normal"
+          disabled={text === (event.cancellationTerms ?? "") || mutation.isPending}
+          onClick={() => {
+            setText(event.cancellationTerms ?? "")
+            setHasAttempted(false)
+            mutation.reset()
+          }}
+        >
+          {t("cancellationTerms.discard")}
+        </Button>
         <PendingButton
           isPending={mutation.isPending}
           type="submit"
           size="lg"
+          className="h-auto min-h-control whitespace-normal"
         >
           {t("cancellationTerms.save")}
         </PendingButton>
       </div>
-      {!isPreview && (
-        <aside className="hidden min-w-0 flex-col gap-4 self-start lg:flex">
-          <h2 className="text-xl font-semibold">{t("cancellationTerms.forApplicant")}</h2>
-          <CancellationText text={text} />
-          {isDirty && (
-            <p className="text-sm text-muted-foreground">{t("cancellationTerms.unsaved")}</p>
-          )}
-        </aside>
-      )}
     </form>
-  )
-}
-
-function CancellationTermsPreview({ text, onEdit }: { text: string; onEdit: () => void }) {
-  const { t } = useTranslation("events")
-
-  return (
-    <div className="flex max-w-form flex-col gap-6">
-      <SectionHeader title={t("cancellationTerms.previewTitle")} />
-      <CancellationText text={text} />
-      <Button
-        type="button"
-        variant="ghost"
-        size="lg"
-        onClick={onEdit}
-      >
-        {t("cancellationTerms.edit")}
-      </Button>
-    </div>
-  )
-}
-
-function CancellationText({ text }: { text: string }) {
-  const { t } = useTranslation("events")
-  const paragraphs = text.split("\n").filter((line) => line.trim() !== "")
-  return (
-    <Card className="gap-4 p-4">
-      <h3 className="text-2xl font-bold tracking-tight">{t("cancellationTerms.label")}</h3>
-      {paragraphs.map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
-      ))}
-    </Card>
   )
 }

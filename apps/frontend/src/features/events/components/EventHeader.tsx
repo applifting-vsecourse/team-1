@@ -1,13 +1,13 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, X } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { BrandDivider } from "@/components/atoms/BrandDivider"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { EventSectionLinks } from "@/features/events/components/EventSectionLinks"
@@ -19,13 +19,12 @@ import { termsSummary } from "@/features/events/lib/terms-summary"
  * Head of every event page, the same on all sections: the event name with whether the application is
  * open, „organization · dates“ and the orange BrandDivider (no band, no
  * illustration). From `lg` the sections are in the contextual sidebar (EventSidebarNav); below it one
- * button with the current section sticks under the 56 px header and opens a bottom sheet with all of
+ * button with the current section sticks under the 56 px header and opens a dialog with all of
  * them, so any section is two taps away. The way back to all events is the sidebar's first item
  * from `lg`; below it the quiet back link above the name. A sub-page shows its own „← Zpět na …“
  * instead, so a screen never has two ways back stacked.
  */
 // Figma (Design system v2): F5 / Přehled akce · záhlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-536 (mobile 15398-598)
-// Figma (Design system v2): Navigace A / Spodní panel sekcí akce · Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18359-20490 (component 27892-4897)
 export function EventHeader({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: event } = useQuery(eventQueryOptions(eventId))
@@ -66,10 +65,18 @@ export function EventHeader({ eventId }: { eventId: string }) {
   )
 }
 
-/** Below `lg`: the current section, and a bottom sheet with every section in its group. */
+/** Below `lg`: the current section, and a dialog with every section in its group. */
 function EventSectionSwitcher({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia?.("(min-width: 64rem)")
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsOpen(false)
+    }
+    desktop?.addEventListener("change", closeOnDesktop)
+    return () => desktop?.removeEventListener("change", closeOnDesktop)
+  }, [])
   const current = useCurrentEventSection(eventId)
   const CurrentIcon = current.icon
 
@@ -79,11 +86,11 @@ function EventSectionSwitcher({ eventId }: { eventId: string }) {
       // Its 8 px padding (room under the header when stuck) is taken out of the page's 16 px gaps.
       className="sticky top-14 z-20 -mx-4 -my-2 bg-background px-4 py-2 md:-mx-8 md:px-8 lg:hidden"
     >
-      <Sheet
+      <Dialog
         open={isOpen}
         onOpenChange={setIsOpen}
       >
-        <SheetTrigger asChild>
+        <DialogTrigger asChild>
           <Button
             variant="outline"
             size="lg"
@@ -99,35 +106,21 @@ function EventSectionSwitcher({ eventId }: { eventId: string }) {
               className="ml-auto size-5"
             />
           </Button>
-        </SheetTrigger>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
+        </DialogTrigger>
+        <DialogContent
           aria-describedby={undefined}
-          className="max-h-[85dvh] gap-4 overflow-y-auto rounded-t-xl border-x-0 px-4 pt-4 pb-6"
+          className="gap-4 lg:hidden"
         >
-          <div className="flex items-center justify-between gap-2">
-            <SheetTitle className="text-lg">{t("nav.eventSectionsTitle")}</SheetTitle>
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={t("nav.closeEventSections")}
-              >
-                <X
-                  aria-hidden
-                  className="size-5"
-                />
-              </Button>
-            </SheetClose>
-          </div>
+          <DialogTitle className="min-h-control content-center">
+            {t("nav.eventSectionsTitle")}
+          </DialogTitle>
           <EventSectionLinks
             eventId={eventId}
             size="touch"
             onNavigate={() => setIsOpen(false)}
           />
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </nav>
   )
 }

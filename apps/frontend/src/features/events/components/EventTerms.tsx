@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { DateTile } from "@/components/atoms/DateTile"
-import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
@@ -64,7 +63,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [changedIds, setChangedIds] = useState<string[]>([])
-  const selectAllId = useId()
+  const [isEditing, setIsEditing] = useState(false)
   const [cancelResult, setCancelResult] = useState<CancelResult | null>(null)
 
   const error = event.error ?? terms.error
@@ -90,6 +89,10 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const selectAll = (checked: boolean | "indeterminate") =>
     setSelectedIds(checked === true ? active.map((term) => term.id) : [])
   const close = () => setDialog(null)
+  const finishEditing = () => {
+    setSelectedIds([])
+    setIsEditing(false)
+  }
   const finish = ({ kind, term }: Change) => {
     notify.success(t(`terms.notice.${kind}`, { name: termTitle(term) }))
     setChangedIds([term.id])
@@ -108,11 +111,23 @@ export function EventTerms({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("terms.title")}
       />
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {t("terms.batch.total", { count: terms.data.length })}
-        </p>
-        {!isSelecting ? (
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {t("terms.batch.total", { count: terms.data.length })}
+          </p>
+          {!isEditing && active.length > 0 ? (
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setIsEditing(true)}
+            >
+              <Pencil aria-hidden />
+              {t("terms.batch.editTerms")}
+            </Button>
+          ) : null}
+        </div>
+        {!isEditing ? (
           <SectionActions
             className="gap-3 md:w-auto"
             secondary={
@@ -137,16 +152,8 @@ export function EventTerms({ eventId }: { eventId: string }) {
           />
         ) : null}
       </div>
-      {isSelecting ? (
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4 md:rounded-lg md:border md:bg-card md:p-4">
-          <div className="md:hidden">
-            <CheckboxRow
-              id={selectAllId}
-              label={t("terms.batch.selectAll")}
-              checked={selectionState}
-              onCheckedChange={selectAll}
-            />
-          </div>
+      {isEditing ? (
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <p
             role="status"
             className="mr-auto text-sm text-muted-foreground"
@@ -154,14 +161,15 @@ export function EventTerms({ eventId }: { eventId: string }) {
             {t("terms.batch.selected", { count: selected.length })}
           </p>
           <Button
-            className="hidden md:inline-flex"
-            variant="ghost"
-            onClick={() => setSelectedIds([])}
+            size="lg"
+            variant="outline"
+            onClick={finishEditing}
           >
-            {t("terms.batch.clearSelection")}
+            {t("terms.batch.finishEditing")}
           </Button>
           <Button
             size="lg"
+            disabled={!isSelecting}
             onClick={() => setDialog({ kind: "price", termIds: selected })}
           >
             {t("terms.batch.changePrice")}
@@ -186,17 +194,19 @@ export function EventTerms({ eventId }: { eventId: string }) {
           >
             <TableHeader>
               <TableRow className="hover:bg-card">
-                <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
-                  <Checkbox
-                    aria-label={t("terms.batch.selectAll")}
-                    checked={selectionState}
-                    disabled={active.length === 0}
-                    onCheckedChange={selectAll}
-                  />
-                </TableHead>
+                {isEditing ? (
+                  <TableHead className="w-10 pl-3 md:w-14 md:pl-4">
+                    <Checkbox
+                      aria-label={t("terms.batch.selectAll")}
+                      checked={selectionState}
+                      disabled={active.length === 0}
+                      onCheckedChange={selectAll}
+                    />
+                  </TableHead>
+                ) : null}
                 <TableHead
                   scope="col"
-                  className="px-1 md:px-2"
+                  className={cn("px-1 md:px-2", !isEditing && "pl-3 md:pl-4")}
                 >
                   {t("terms.batch.termColumn")}
                 </TableHead>
@@ -219,22 +229,26 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     key={term.id}
                     data-state={isSelected || isHighlighted ? "selected" : undefined}
                   >
-                    <TableCell className="pl-3 md:pl-4">
-                      <Checkbox
-                        aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
-                        checked={isSelected}
-                        disabled={Boolean(term.cancelledAt)}
-                        onCheckedChange={(checked) => {
-                          setChangedIds([])
-                          setSelectedIds(
-                            checked === true
-                              ? [...selected, term.id]
-                              : selected.filter((id) => id !== term.id),
-                          )
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell className="px-1 whitespace-normal md:px-2">
+                    {isEditing ? (
+                      <TableCell className="pl-3 md:pl-4">
+                        <Checkbox
+                          aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
+                          checked={isSelected}
+                          disabled={Boolean(term.cancelledAt)}
+                          onCheckedChange={(checked) => {
+                            setChangedIds([])
+                            setSelectedIds(
+                              checked === true
+                                ? [...selected, term.id]
+                                : selected.filter((id) => id !== term.id),
+                            )
+                          }}
+                        />
+                      </TableCell>
+                    ) : null}
+                    <TableCell
+                      className={cn("px-1 whitespace-normal md:px-2", !isEditing && "pl-3 md:pl-4")}
+                    >
                       <div className="flex items-start gap-2 md:items-center md:gap-4">
                         <DateTile
                           date={term.startsOn}
@@ -284,7 +298,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
               price: t("terms.batch.priceChanged", { count }),
             }
             notify.success(message[dialog.kind])
-            setSelectedIds([])
+            finishEditing()
             setChangedIds(ids)
             setCancelResult(null)
             close()
