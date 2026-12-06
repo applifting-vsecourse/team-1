@@ -51,9 +51,11 @@ test.describe("Evaluation mode", () => {
       (await page.getByRole("link", { name: "Open page" }).getAttribute("href")) ?? ""
     await sections(page).getByRole("link", { name: "Settings" }).click()
     await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked()
+    const savedNotice = page.getByText("Evaluation mode saved.", { exact: true })
+    await expect(savedNotice).toHaveCount(0)
     await page.getByRole("radio", { name: "Manual" }).click()
     await page.getByRole("button", { name: "Save mode" }).click()
-    await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
+    await expect(savedNotice).toBeVisible()
 
     // The first application arrives.
     await page.goto(new URL(applyLink).pathname)

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Search, SlidersHorizontal, Upload, X } from "lucide-react"
+import { ArrowRight, Clock, Search, Upload } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -9,7 +9,6 @@ import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Pagination } from "@/components/molecules/Pagination"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
@@ -26,14 +25,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import {
   Table,
   TableBody,
   TableCell,
@@ -49,6 +40,8 @@ import {
   paymentOverviewQueryOptions,
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
+import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
+import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
@@ -169,7 +162,6 @@ export function PaymentsOverviewPage({
           },
         ]),
   ]
-  const filterCount = chips.length
   // The term, status and reminder filters: in the toolbar from lg (the name is the field's prefix),
   // in the bottom sheet below lg (the name is a label above the field).
   const filterFields = (isSheet: boolean) => {
@@ -394,75 +386,7 @@ export function PaymentsOverviewPage({
           />
         </div>
         <div className="hidden flex-wrap gap-2 lg:flex">{filterFields(false)}</div>
-        {/* Below lg the filters are in a bottom sheet behind an icon button, as in the applications. */}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon-lg"
-              aria-label={
-                filterCount > 0
-                  ? t("applications.filtersCount", { count: filterCount })
-                  : t("applications.filters")
-              }
-              className="relative shrink-0 lg:hidden"
-            >
-              <SlidersHorizontal aria-hidden />
-              {filterCount > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-warm px-1.5 text-xs font-semibold text-brand-warm-foreground"
-                >
-                  {filterCount}
-                </span>
-              ) : null}
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="bottom"
-            showCloseButton={false}
-            className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
-          >
-            <div className="flex items-center justify-between">
-              <SheetTitle className="text-lg">{t("applications.filters")}</SheetTitle>
-              <SheetClose asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  aria-label={t("applications.closeFilters")}
-                >
-                  <X aria-hidden />
-                </Button>
-              </SheetClose>
-            </div>
-            <SheetDescription>{t("applications.filtersImmediate")}</SheetDescription>
-            {filterFields(true)}
-          </SheetContent>
-        </Sheet>
-        {chips.length > 0 ? (
-          <div
-            className="flex basis-full flex-wrap gap-2 lg:hidden"
-            role="group"
-            aria-label={t("applications.activeFilters")}
-          >
-            {chips.map((chip) => (
-              <Button
-                key={chip.key}
-                variant="outline"
-                size="lg"
-                className="h-auto min-h-control max-w-full"
-                aria-label={t("applications.removeFilter", { filter: chip.name })}
-                onClick={chip.clear}
-              >
-                <span className="min-w-0 text-left break-words whitespace-normal">{chip.name}</span>
-                <X
-                  className="size-4 shrink-0"
-                  aria-hidden="true"
-                />
-              </Button>
-            ))}
-          </div>
-        ) : null}
+        <PaymentFiltersSheet chips={chips}>{filterFields(true)}</PaymentFiltersSheet>
       </div>
       <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:px-6 md:py-5">
@@ -523,44 +447,38 @@ function PaymentEntries({
   const { t } = useTranslation("eventOverview")
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Table className="block w-full md:table">
-          <caption className="sr-only">{t("paymentsOverview.list")}</caption>
-          <TableHeader className="sr-only md:not-sr-only md:table-header-group">
-            <TableRow>
-              <TableHead className="h-12 px-4 md:pl-6">
-                {t("paymentsOverview.participant")}
-              </TableHead>
-              <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
-              <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
-              <TableHead className="px-3 text-right xl:px-4">
-                {t("paymentsOverview.debt")}
-              </TableHead>
-              <TableHead className="px-3 whitespace-normal xl:px-4">
-                {t("paymentsOverview.dueAndReminders")}
-              </TableHead>
-              <TableHead className="px-3 xl:px-4">
-                <span className="sr-only">{t("paymentsOverview.detail")}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="grid gap-4 md:table-row-group">
-            {pageItems.map((entry) => (
-              <PaymentOverviewRow
-                key={entry.termId + entry.applicationId}
-                entry={entry}
-                eventId={eventId}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <Pagination
+    <>
+      <Table className="block w-full md:table">
+        <caption className="sr-only">{t("paymentsOverview.list")}</caption>
+        <TableHeader className="sr-only md:not-sr-only md:table-header-group">
+          <TableRow>
+            <TableHead className="h-12 px-4 md:pl-6">{t("paymentsOverview.participant")}</TableHead>
+            <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
+            <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
+            <TableHead className="px-3 text-right xl:px-4">{t("paymentsOverview.debt")}</TableHead>
+            <TableHead className="px-3 whitespace-normal xl:px-4">
+              {t("paymentsOverview.dueAndReminders")}
+            </TableHead>
+            <TableHead className="px-3 xl:px-4">
+              <span className="sr-only">{t("paymentsOverview.detail")}</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="grid gap-4 md:table-row-group">
+          {pageItems.map((entry) => (
+            <PaymentOverviewRow
+              key={entry.termId + entry.applicationId}
+              entry={entry}
+              eventId={eventId}
+            />
+          ))}
+        </TableBody>
+      </Table>
+      <PaymentListPagination
         {...pagination}
         onPageChange={pagination.setPage}
       />
-    </div>
+    </>
   )
 }
 
@@ -601,12 +519,16 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {termDates({ startsOn: entry.startsOn, endsOn: entry.endsOn })}
         </span>
       </TableCell>
-      <TableCell className="flex flex-wrap gap-2 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 xl:px-4">
-        {/* Like the payment badge in Přihlášky: unpaid and overdue a full red, partly paid a full amber. */}
-        <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
-        {entry.overdue ? (
-          <Badge variant="critical">{t("paymentsOverview.statuses.OVERDUE")}</Badge>
-        ) : null}
+      <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 xl:px-4">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
+          {entry.overdue ? (
+            <Badge variant="critical">
+              <Clock aria-hidden />
+              {t("paymentsOverview.statuses.OVERDUE")}
+            </Badge>
+          ) : null}
+        </div>
       </TableCell>
       <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 md:text-right md:text-sm xl:px-4">
         {entry.amountOwedCzk >= 0 && (
