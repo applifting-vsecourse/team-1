@@ -76,7 +76,7 @@ export function KitchenDailyMeals({
                   key={meal.id}
                   role="columnheader"
                   scope="col"
-                  className="w-32 px-4 text-right wrap-anywhere whitespace-normal"
+                  className="w-32 px-4 text-right whitespace-normal"
                 >
                   {mealLabel(meal)}
                 </TableHead>
@@ -177,7 +177,7 @@ function DayRows({
     <>
       <TableRow
         role="row"
-        className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:px-4 max-sm:py-2"
+        className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-2 max-sm:px-4 max-sm:py-2"
       >
         <th
           scope="row"
@@ -216,7 +216,7 @@ function DayRows({
           >
             <span
               aria-hidden="true"
-              className="block text-xs wrap-anywhere whitespace-normal text-muted-foreground sm:hidden"
+              className="block text-xs wrap-break-word whitespace-normal text-muted-foreground sm:hidden"
             >
               {mealLabel(meal)}
             </span>
@@ -301,7 +301,7 @@ function PrintDailyMeals({ term, nameOf }: { term: KitchenTerm; nameOf: NameOf }
           {term.meals.map((meal) => (
             <th
               key={meal.id}
-              className="px-2 py-1 text-right font-semibold wrap-anywhere"
+              className="px-2 py-1 text-right font-semibold"
             >
               {mealLabel(meal)}
             </th>
