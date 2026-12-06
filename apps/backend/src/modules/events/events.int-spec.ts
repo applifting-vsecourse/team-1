@@ -204,6 +204,21 @@ describe("organizer events (integration)", () => {
       ],
     })
     expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(200)
+
+    // Once the only term has started, the organizer is told what the public sees (D-271).
+    await prisma.term.update({
+      where: { id: term.id },
+      data: { startsOn: new Date("2020-10-01") },
+    })
+    const started = await fetch(api(`/organizer/events/${created.id}`), {
+      headers: { Cookie: cookieA },
+    })
+    expect(await started.json()).toMatchObject({
+      allTermsStarted: true,
+      applicationsOpen: false,
+      missing: [],
+    })
+    expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(404)
   })
 
   it("rejects a missing name", async () => {

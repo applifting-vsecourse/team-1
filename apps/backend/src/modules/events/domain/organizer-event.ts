@@ -7,6 +7,7 @@ import {
   missingForApplications,
   MissingForApplications,
 } from "@/modules/applications/domain/public-event"
+import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -62,6 +63,8 @@ export type StoredEvent = {
 }
 
 export type OrganizerEvent = StoredEvent & {
+  /** Every offered term has started, so nobody can apply any more (D-271). */
+  allTermsStarted: boolean
   /** The application link works (public page answers 200). */
   applicationsOpen: boolean
   /** What the organizer still has to add before it does. */
@@ -79,15 +82,26 @@ export type NewEvent = {
 }
 
 /** Readiness comes only from `applications/domain/public-event` — never recomputed here. */
-export function toOrganizerEvent(event: StoredEvent): OrganizerEvent {
+export function toOrganizerEvent(event: StoredEvent, today: Date): OrganizerEvent {
   const setup = {
     termCount: event.termCount,
     termsWithoutRooms: event.termsWithoutRooms,
     evaluationModePending: event.evaluationModePending,
   }
+  const allTermsStarted =
+    event.terms.length > 0 &&
+    event.terms.every(
+      (term) =>
+        !termAcceptsSelection(
+          { startsOn: new Date(term.startsOn), endsOn: new Date(term.endsOn) },
+          today,
+          false,
+        ),
+    )
   return {
     ...event,
-    applicationsOpen: isOpenForApplications(setup),
+    allTermsStarted,
+    applicationsOpen: !allTermsStarted && isOpenForApplications(setup),
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
   }
