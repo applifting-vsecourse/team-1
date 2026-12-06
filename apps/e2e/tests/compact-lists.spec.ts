@@ -78,8 +78,10 @@ for (const viewport of [
       await expect(row.getByText(firstTermDates)).toBeVisible()
       await expect(row.getByText(PARTICIPANT.email)).toBeHidden()
       const action = row.getByRole("link", { name: /Record payment|Application detail/ })
-      const received = row.getByText(/^Received ·/)
-      await expect(received).toBeHidden()
+      // Behind the disclosure on desktop; the phone card shows the date received on its own line.
+      const received = row.getByText(touch ? /^Received \d/ : /^Received ·/)
+      if (touch) await expect(received).toBeVisible()
+      else await expect(received).toBeHidden()
       await expectFitsViewport(page, action)
       await disclose(trigger, touch)
       const email = row.getByText(PARTICIPANT.email)

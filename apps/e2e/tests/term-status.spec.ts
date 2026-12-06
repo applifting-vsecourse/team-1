@@ -42,7 +42,8 @@ async function openApplication(page: Page, activate: Activate, lastName: string,
   const search = page.getByRole("searchbox", { name: "Search applications" })
   await search.fill(lastName)
   await search.press("Enter")
-  const detail = page.getByRole("link", { name: "Record payment" })
+  // The phone card has no payment action; its arrow opens the same detail.
+  const detail = page.getByRole("link", { name: /^(Record payment|Application detail)/ })
   await expect(detail).toHaveCount(1)
   await activate(detail)
 }

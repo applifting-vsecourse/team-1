@@ -43,6 +43,7 @@
     "participant": "Účastník",
     "payment": "Platba",
     "paymentFilter": "Úhrada",
+    "receivedOn": "Přijato {{date}}",
     "removeFilter": "Odebrat filtr: {{filter}}",
     "search": "Hledat přihlášky",
     "searchPlaceholder": "Jméno, e-mail, VS",
