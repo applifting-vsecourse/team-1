@@ -360,16 +360,24 @@ describe("accommodation by term", () => {
     }
   })
 
-  it("lists who asked for individual accommodation in the term with the full request and a link to the application (#514)", async () => {
-    renderRooms("t1", "requests")
+  it("previews individual accommodation requests and can reveal the full text (#1104)", async () => {
+    const { user } = renderRooms("t1", "requests")
     expect(
       await screen.findByRole("heading", { name: "Individual accommodation requests", level: 3 }),
     ).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/individual-requests")
     expect(screen.getByRole("radio", { name: "Individual requests" })).toBeChecked()
-    expect(screen.getByText("Barbora Šimková")).toBeInTheDocument()
+    const name = screen.getByRole("button", { name: "Barbora Šimková" })
+    const note = screen.getByText("Prosím o pokoj v přízemí.")
+    expect(name).toHaveAttribute("aria-expanded", "false")
+    expect(note).toHaveAttribute("data-state", "closed")
+    await user.click(name)
+    expect(name).toHaveAttribute("aria-expanded", "true")
+    expect(note).toHaveAttribute("data-state", "open")
     // Line breaks the participant typed stay visible.
-    expect(screen.getByText("Prosím o pokoj v přízemí.")).toHaveClass("whitespace-pre-wrap")
+    expect(note).toHaveClass("whitespace-pre-wrap")
+    await user.click(name)
+    expect(note).toHaveAttribute("data-state", "closed")
     expect(screen.getByText("Filip Horák")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "Open the application detail: Barbora Šimková" }),
