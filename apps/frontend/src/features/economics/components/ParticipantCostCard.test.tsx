@@ -21,8 +21,8 @@ const rows = (data: CostOverview) => {
 }
 
 describe("ParticipantCostCard", () => {
-  it("shows the price, the rounded cost per participant, the difference and the confirmed", () => {
-    expect(rows(overview)).toEqual([amount(5200), amount(4788), `+${amount(412)}`, "96 / 120"])
+  it("shows the price, the rounded cost per participant, and the difference", () => {
+    expect(rows(overview)).toEqual([amount(5200), amount(4788), `+${amount(412)}`])
     expect(screen.getByText(`+${formatCzk(412)}`.replaceAll(" ", " "))).toHaveClass(
       "text-status-success",
     )
@@ -35,11 +35,7 @@ describe("ParticipantCostCard", () => {
   })
 
   it("has no cost nor difference without a participation", () => {
-    expect(rows({ ...overview, participantCount: 0 })).toEqual([amount(5200), "–", "–", "0 / 120"])
-  })
-
-  it("shows only the count when no rooms are set up", () => {
-    expect(rows({ ...overview, estimate: { ...overview.estimate, capacity: 0 } })[3]).toBe("96")
+    expect(rows({ ...overview, participantCount: 0 })).toEqual([amount(5200), "–", "–"])
   })
 
   it("is not shown without a price", () => {

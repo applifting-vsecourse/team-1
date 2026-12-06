@@ -70,6 +70,7 @@ describe("scenario", () => {
       yMax: 624_000,
       yTicks: [0, 300_000, 600_000],
     })
+    expect(chart.intersection).toBeCloseTo(258_000 / (5_200 - 2_100))
     // The food is already paid up to 95 000 Kč, so its cost grows only past 45.45 participants.
     expect(chart.costs.map(([count]) => count)).toEqual([0, 95_000 / 2090, 120])
     expect(chart.costs[0]).toEqual([0, 353_000])
