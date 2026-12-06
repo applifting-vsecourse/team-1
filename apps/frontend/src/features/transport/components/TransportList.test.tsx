@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -79,6 +79,15 @@ const ownParticipants = {
 function renderList(data = listing) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
+    if (url.endsWith("/term1/stay-changes")) {
+      return Promise.resolve(
+        Response.json([
+          { applicationId: "a1", name: "Jana Test", kind: "ARRIVAL", at: "2027-07-12T13:15" },
+          { applicationId: "a2", name: "Jana Test", kind: "DEPARTURE", at: "2027-07-17T09:30" },
+          { applicationId: "a1", name: "Jana Test", kind: "DEPARTURE", at: "2027-07-18T16:45" },
+        ]),
+      )
+    }
     if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
     if (url.endsWith("/t1/participants?forPrint=true")) {
       return Promise.resolve(Response.json(busParticipants))
@@ -118,6 +127,29 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("shows each application once with its late arrival and early departure", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByText("Late arrival and early departure"))
+    expect(await screen.findByRole("columnheader", { name: "Late arrival" })).toBeVisible()
+    expect(screen.getByRole("columnheader", { name: "Early departure" })).toBeVisible()
+    const rows = screen.getAllByRole("row")
+    expect(rows).toHaveLength(3)
+    const [, first, second] = rows
+    expect(
+      within(first!)
+        .getAllByRole("cell")
+        .slice(1)
+        .map((cell) => cell.querySelector("time")?.dateTime),
+    ).toEqual(["2027-07-12T13:15", "2027-07-18T16:45"])
+    expect(
+      within(second!)
+        .getAllByRole("cell")
+        .slice(1)
+        .map((cell) => cell.querySelector("time")?.dateTime),
+    ).toEqual([undefined, "2027-07-17T09:30"])
   })
 
   it("keeps export available alongside the empty term's add action", async () => {
