@@ -33,28 +33,31 @@ export function IndividualRequestsCard({ eventId, termId }: { eventId: string; t
   }
   const { requests } = query.data
   return (
-    <Card className="gap-3 p-4">
+    <Card className="min-w-0 gap-4 px-4 py-4 sm:px-6">
       <h3 className="text-xl font-semibold">{t("individualRequests.title")}</h3>
       {requests.length === 0 ? (
         <p>{t("individualRequests.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y border-t">
           {requests.map((item) => {
             const name = participantName(item)
             return (
               <li
                 key={item.applicationTermId}
-                className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 py-4 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6"
               >
-                <div className="min-w-0 break-words">
-                  <p className="text-sm text-muted-foreground">{name}</p>
-                  {item.request ? <p className="whitespace-pre-wrap">{item.request}</p> : null}
+                <div className="min-w-0 space-y-1 wrap-anywhere">
+                  <p className="font-semibold">{name}</p>
+                  {item.request ? (
+                    <p className="line-clamp-2 text-sm whitespace-pre-line text-muted-foreground">
+                      {item.request}
+                    </p>
+                  ) : null}
                 </div>
                 <Button
                   asChild
-                  variant="ghost"
-                  size="lg"
-                  className="max-sm:self-start"
+                  variant="outline"
+                  className="justify-self-start"
                 >
                   <Link
                     to={ROUTES.organizer.application}

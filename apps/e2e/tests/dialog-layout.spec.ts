@@ -255,6 +255,12 @@ for (const [index, width] of [360, 1280].entries()) {
     }
     await selectTerm(page, /Třetí týden/)
     const sourceExtraBeds = await editExtraBeds()
+    await expectDialogToFit(sourceExtraBeds, width, 480)
+    await expectActionOrder(
+      sourceExtraBeds.getByRole("button", { name: "Cancel", exact: true }),
+      sourceExtraBeds.getByRole("button", { name: "Save", exact: true }),
+      direction,
+    )
     await sourceExtraBeds.getByRole("spinbutton", { name: "Number of extra beds" }).fill("2")
     await sourceExtraBeds.getByRole("button", { name: "Save", exact: true }).click()
     await expect(sourceExtraBeds).toBeHidden()
