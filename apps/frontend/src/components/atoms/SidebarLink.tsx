@@ -20,8 +20,9 @@ const SIZES = {
   default: "min-h-12 gap-4 text-base",
   // The sections of an open event in the sidebar: twelve of them fit a laptop's height.
   compact: "min-h-10 gap-3 text-sm",
-  // The same sections in the phone's bottom sheet: a 44 px touch target.
-  touch: "min-h-control gap-4 text-base",
+  // The icon sits above the label so long names fit in the sheet's narrow columns.
+  touch:
+    "h-full min-h-control flex-col items-start justify-center gap-1 px-4 text-sm wrap-anywhere",
 }
 
 type SidebarLinkProps = LinkProps & {
