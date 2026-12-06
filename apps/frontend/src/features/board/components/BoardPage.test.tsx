@@ -140,7 +140,7 @@ describe("BoardPage", () => {
       expect(post).toHaveBeenCalledWith("participant/board/posts/p1/read")
     })
     expect(screen.queryByRole("link", { name: /Příspěvek p1/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole("link", { name: "Back", exact: true }))
+    await userEvent.click(screen.getByRole("link", { name: /^Back$/ }))
     expect(await screen.findByRole("link", { name: /Příspěvek p1/ })).not.toHaveTextContent("New")
   })
 
