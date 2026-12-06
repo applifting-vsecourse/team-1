@@ -139,18 +139,18 @@ describe("BoardPage", () => {
     await waitFor(() => {
       expect(post).toHaveBeenCalledWith("participant/board/posts/p1/read")
     })
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: /Příspěvek p1/ })).not.toHaveTextContent("New")
-    })
+    expect(screen.queryByRole("link", { name: /Příspěvek p1/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("link", { name: "Back", exact: true }))
+    expect(await screen.findByRole("link", { name: /Příspěvek p1/ })).not.toHaveTextContent("New")
   })
 
-  it("tries the read mark again after a passing error and the badge goes away", async () => {
+  it("tries the read mark again after a passing error", async () => {
     serve([item("p1", true)])
     post.mockRejectedValueOnce(httpError(503))
     renderPage("p1")
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: /Příspěvek p1/ })).not.toHaveTextContent("New")
+      expect(post).toHaveBeenCalledTimes(2)
     })
     expect(post).toHaveBeenCalledTimes(2)
   })

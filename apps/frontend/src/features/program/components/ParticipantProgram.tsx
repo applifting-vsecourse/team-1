@@ -5,10 +5,10 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { Seo } from "@/components/atoms/Seo"
+import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -22,8 +22,6 @@ import { termDatesLine } from "@/lib/term-label"
 import { applicationProgramQueryOptions, type ProgramBlock } from "@/features/program/api/program"
 import { ParticipantProgramDayList } from "@/features/program/components/ParticipantProgramDayList"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
-import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
-import { useCompactViewport } from "@/features/program/hooks/useCompactViewport"
 
 // The program of the terms the participant is confirmed in: days and blocks by time, with a switch
 // between terms when there are more. Waitlisted, cancelled and archived terms have none.
@@ -32,7 +30,6 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
   const query = useQuery(applicationProgramQueryOptions(applicationId))
   const [termId, setTermId] = useState<string | null>(null)
   const [viewing, setViewing] = useState<ProgramBlock | null>(null)
-  const isCompact = useCompactViewport()
 
   if (!query.data) {
     return query.isError ? (
@@ -53,20 +50,22 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("own.pageTitle")} />
-      <div className="flex flex-col gap-3">
-        <BackLink
-          to={ROUTES.participant.application}
-          params={{ applicationId }}
-        >
-          {t("own.back")}
-        </BackLink>
-        <div className="min-w-0 flex-1 wrap-anywhere">
-          <SectionHeader
-            title={t("own.title")}
-            description={`${eventName} · ${participantName}`}
-          />
-        </div>
-      </div>
+      <BrandPageHeader
+        title={t("own.title")}
+        description={
+          <span className="wrap-anywhere">
+            {eventName} · {participantName}
+          </span>
+        }
+        back={
+          <BackLink
+            to={ROUTES.participant.application}
+            params={{ applicationId }}
+          >
+            {t("own.back")}
+          </BackLink>
+        }
+      />
       {terms.length > 1 && term ? (
         <div className="flex flex-col gap-2">
           <Label htmlFor="program-term">{t("termLabel")}</Label>
@@ -93,14 +92,8 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
           </Select>
         </div>
       ) : null}
-      {term?.blocks.length && isCompact ? (
+      {term?.blocks.length ? (
         <ParticipantProgramDayList
-          term={term}
-          onSelect={setViewing}
-        />
-      ) : term?.blocks.length ? (
-        <ProgramCalendar
-          key={term.termId}
           term={term}
           onSelect={setViewing}
         />

@@ -16,13 +16,12 @@ export function LanguageSwitcher({
   value,
   onChange,
   disabled: isDisabled = false,
-  isOutlined = false,
+  isCompactOnMobile = false,
 }: {
   value?: Language
   onChange?: (language: Language) => void
   disabled?: boolean
-  /** The ink-edged trigger of the preferences row in the public footer (Figma 27609:4328). */
-  isOutlined?: boolean
+  isCompactOnMobile?: boolean
 }) {
   const { t, i18n } = useTranslation()
 
@@ -30,14 +29,14 @@ export function LanguageSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant={isOutlined ? "outline" : "ghost"}
+          variant="ghost"
           size="lg"
           className={
             value
               ? "w-full justify-start gap-4 px-3 text-base font-normal"
               : cn(
-                  "w-28 gap-3 px-2 text-base font-normal has-[>svg]:px-2",
-                  isOutlined ? "gap-2 pr-2.5 pl-3 has-[>svg]:pr-2.5 has-[>svg]:pl-3" : "rounded-md",
+                  "w-28 gap-3 rounded-md px-2 text-base font-normal has-[>svg]:px-2",
+                  isCompactOnMobile && "max-md:w-11",
                 )
           }
           disabled={isDisabled}
@@ -47,9 +46,13 @@ export function LanguageSwitcher({
           {value ? (
             <span className="flex-1 text-left">{t(`language.${value}`)}</span>
           ) : (
-            <span className="flex-1 text-left uppercase">{currentLanguage()}</span>
+            <span
+              className={cn("flex-1 text-left uppercase", isCompactOnMobile && "max-md:hidden")}
+            >
+              {currentLanguage()}
+            </span>
           )}
-          <ChevronDown className="size-5" />
+          <ChevronDown className={cn("size-5", isCompactOnMobile && "max-md:hidden")} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

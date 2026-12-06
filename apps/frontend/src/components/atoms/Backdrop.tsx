@@ -14,7 +14,7 @@ export function Backdrop() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <BackdropMobile
-        preserveAspectRatio="xMidYMin slice"
+        preserveAspectRatio="xMidYMax slice"
         className="size-full md:hidden"
       />
       <BackdropDesktop
