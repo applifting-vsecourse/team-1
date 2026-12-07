@@ -398,15 +398,18 @@ export const seedDatabase = async (
 
   // The demo participant gets a real mailbox, so e-mails of the demo arrive somewhere a person can
   // open them. Everything stays under the one account (see CONTRIBUTING.md).
-  const demoEmail = "togena.team1@gmail.com"
-  await prisma.user.update({
-    where: { id: participant.id },
-    data: { email: demoEmail, name: "Karel Kamarádský" },
-  })
-  await prisma.application.updateMany({
-    where: { userId: participant.id },
-    data: { email: demoEmail },
-  })
+  // Not in tests: they sign in as ucastnik@example.com.
+  if (!isTest) {
+    const demoEmail = "togena.team1@gmail.com"
+    await prisma.user.update({
+      where: { id: participant.id },
+      data: { email: demoEmail, name: "Karel Kamarádský" },
+    })
+    await prisma.application.updateMany({
+      where: { userId: participant.id },
+      data: { email: demoEmail },
+    })
+  }
 
   await seedEconomicsEvents(prisma, {
     organizationId: summerCamp.id,
