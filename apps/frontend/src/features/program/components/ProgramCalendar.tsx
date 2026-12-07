@@ -233,6 +233,46 @@ function ProgramTimeline({
               date={day}
               index={index}
               isReadOnly={!onMove || day < term.startsOn || day > term.endsOn}
+              previews={
+                <>
+                  {rangePreview?.range.date === day && (
+                    <div
+                      aria-hidden
+                      data-program-range
+                      className={cn(
+                        "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15",
+                        rangePreview.phase === "cancelled" &&
+                          "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
+                      )}
+                      style={{ top: rangePreview.top, height: rangePreview.height }}
+                    >
+                      {rangePreview.phase !== "cancelled" && (
+                        <span
+                          className={cn(
+                            "absolute left-2 text-sm leading-4 font-semibold whitespace-nowrap text-foreground tabular-nums",
+                            rangePreview.height >= 32 ? "top-2" : "top-1/2 -translate-y-1/2",
+                          )}
+                        >
+                          {timeRange(rangePreview.range)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {drag.preview?.date === day && (
+                    <div
+                      aria-hidden
+                      data-program-preview
+                      data-status="active"
+                      style={drag.previewStyle()}
+                      className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
+                    >
+                      <span className="truncate font-medium">{drag.preview.name}</span>
+                      <span className="text-xs">{timeRange(drag.preview)}</span>
+                      {!conflictNames && <ActiveCorners />}
+                    </div>
+                  )}
+                </>
+              }
             >
               {blocks.map((item) => (
                 <CalendarBlock
@@ -247,42 +287,6 @@ function ProgramTimeline({
                   isSource={drag.preview?.id === item.block.id}
                 />
               ))}
-              {rangePreview?.range.date === day && (
-                <div
-                  aria-hidden
-                  data-program-range
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15",
-                    rangePreview.phase === "cancelled" &&
-                      "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
-                  )}
-                  style={{ top: rangePreview.top, height: rangePreview.height }}
-                >
-                  {rangePreview.phase !== "cancelled" && (
-                    <span
-                      className={cn(
-                        "absolute left-2 text-sm leading-4 font-semibold whitespace-nowrap text-foreground tabular-nums",
-                        rangePreview.height >= 32 ? "top-2" : "top-1/2 -translate-y-1/2",
-                      )}
-                    >
-                      {timeRange(rangePreview.range)}
-                    </span>
-                  )}
-                </div>
-              )}
-              {drag.preview?.date === day && (
-                <div
-                  aria-hidden
-                  data-program-preview
-                  data-status="active"
-                  style={drag.previewStyle()}
-                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
-                >
-                  <span className="truncate font-medium">{drag.preview.name}</span>
-                  <span className="text-xs">{timeRange(drag.preview)}</span>
-                  {!conflictNames && <ActiveCorners />}
-                </div>
-              )}
             </ProgramDayColumn>
           ))}
         </div>
