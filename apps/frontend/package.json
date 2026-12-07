@@ -51,7 +51,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/eslint-plugin-query": "catalog:lint",
     "@tanstack/eslint-plugin-router": "catalog:lint",
-    "@tanstack/router-plugin": "^1.169.0",
+    "@tanstack/router-plugin": "^1.170.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
