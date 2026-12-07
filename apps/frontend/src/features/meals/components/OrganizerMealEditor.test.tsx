@@ -134,7 +134,7 @@ describe("organizer meal roster", () => {
     const filters = await screen.findByRole("radiogroup", { name: "Meal preferences status" })
     expect(within(filters).getByRole("radio", { name: "All · 2" })).toBeChecked()
     // On a phone the four filters wrap into a grid, none is cut off at the edge (jsdom has no layout).
-    expect(filters).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
+    expect(filters).toHaveClass("max-lg:grid", "max-lg:grid-cols-2", "max-lg:*:whitespace-normal")
     const restricted = within(filters).getByRole("radio", { name: "With restrictions · 1" })
     await user.click(restricted)
     expect(restricted).toBeChecked()
