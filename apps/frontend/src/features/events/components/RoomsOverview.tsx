@@ -549,8 +549,8 @@ function BedRow({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              size="icon"
-              className="-my-1.5 print:hidden"
+              size="icon-lg"
+              className="-my-1.5 shrink-0 print:hidden"
               aria-label={t("roomAssignments.participantMenu", {
                 name: participantName(participant),
               })}
@@ -558,14 +558,25 @@ function BedRow({
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-              {participantName(participant)}
+          <DropdownMenuContent
+            align="end"
+            collisionPadding={12}
+            className="w-64 max-w-(--radix-dropdown-menu-content-available-width)"
+          >
+            <DropdownMenuLabel className="px-3 py-2 text-xs font-normal text-muted-foreground">
+              <span className="line-clamp-2 wrap-anywhere">{participantName(participant)}</span>
             </DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => controls.onMove(participant)}>
+            <DropdownMenuItem
+              className="min-h-control px-3 whitespace-normal"
+              onSelect={() => controls.onMove(participant)}
+            >
               {t("roomAssignments.move")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => controls.onRemove(participant)}>
+            <DropdownMenuItem
+              variant="destructive"
+              className="min-h-control px-3 whitespace-normal"
+              onSelect={() => controls.onRemove(participant)}
+            >
               {t("roomAssignments.remove")}
             </DropdownMenuItem>
           </DropdownMenuContent>

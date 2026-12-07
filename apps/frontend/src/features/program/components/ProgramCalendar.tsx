@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type ReactNode,
 } from "react"
 import {
   DndContext,
@@ -56,27 +57,34 @@ type CalendarProps = {
 }
 
 export function ProgramCalendar({
+  compactView,
   onDayChange,
   shownDay,
   ...props
-}: CalendarProps & { onDayChange?: (day: string) => void; shownDay?: string }) {
+}: CalendarProps & {
+  compactView?: ReactNode
+  onDayChange?: (day: string) => void
+  shownDay?: string
+}) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
-  return isCompact ? (
-    <ProgramDayAgenda
-      term={props.term}
-      onSelect={props.onSelect}
-      selectedDay={shownDay ?? selectedDay}
-      onAction={props.onAction}
-      highlightedId={props.copyHighlight?.id}
-      onCopyDay={props.onCopyDay}
-      onDayChange={(day) => {
-        setSelectedDay(day)
-        onDayChange?.(day)
-      }}
-    />
-  ) : (
-    <ProgramTimeline {...props} />
+  if (!isCompact) return <ProgramTimeline {...props} />
+
+  return (
+    compactView ?? (
+      <ProgramDayAgenda
+        term={props.term}
+        onSelect={props.onSelect}
+        selectedDay={shownDay ?? selectedDay}
+        onAction={props.onAction}
+        highlightedId={props.copyHighlight?.id}
+        onCopyDay={props.onCopyDay}
+        onDayChange={(day) => {
+          setSelectedDay(day)
+          onDayChange?.(day)
+        }}
+      />
+    )
   )
 }
 
@@ -159,31 +167,25 @@ function ProgramTimeline({
         >
           <div className="sticky left-0 z-20 bg-card" />
           {days.map((day) => {
-            const header = formatDayHeader(day)
+            const { weekday } = formatDayHeader(day)
             return (
               <div
                 key={day}
                 data-highlighted={copyHighlight?.date === day}
                 className="flex min-h-12 items-center gap-2 border-l px-2 text-sm data-[highlighted=true]:bg-wash"
               >
-                {onCopyDay && (
-                  <DateTile
-                    date={day}
-                    className="my-1 w-10"
-                  />
-                )}
+                <DateTile
+                  date={day}
+                  className="my-1 w-10"
+                />
                 <h2 className="relative flex items-center gap-2">
                   <span
                     className="font-medium"
-                    aria-hidden={onCopyDay ? true : undefined}
+                    aria-hidden
                   >
-                    {header.weekday}
+                    {weekday}
                   </span>
-                  {onCopyDay ? (
-                    <span className="sr-only">{formatDay(day)}</span>
-                  ) : (
-                    <span className="text-muted-foreground">{header.date}</span>
-                  )}
+                  <span className="sr-only">{formatDay(day)}</span>
                 </h2>
                 {onCopyDay && day >= term.startsOn && day <= term.endsOn && (
                   <ProgramDayMenu
@@ -231,6 +233,46 @@ function ProgramTimeline({
               date={day}
               index={index}
               isReadOnly={!onMove || day < term.startsOn || day > term.endsOn}
+              previews={
+                <>
+                  {rangePreview?.range.date === day && (
+                    <div
+                      aria-hidden
+                      data-program-range
+                      className={cn(
+                        "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15",
+                        rangePreview.phase === "cancelled" &&
+                          "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
+                      )}
+                      style={{ top: rangePreview.top, height: rangePreview.height }}
+                    >
+                      {rangePreview.phase !== "cancelled" && (
+                        <span
+                          className={cn(
+                            "absolute left-2 text-sm leading-4 font-semibold whitespace-nowrap text-foreground tabular-nums",
+                            rangePreview.height >= 32 ? "top-2" : "top-1/2 -translate-y-1/2",
+                          )}
+                        >
+                          {timeRange(rangePreview.range)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {drag.preview?.date === day && (
+                    <div
+                      aria-hidden
+                      data-program-preview
+                      data-status="active"
+                      style={drag.previewStyle()}
+                      className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
+                    >
+                      <span className="truncate font-medium">{drag.preview.name}</span>
+                      <span className="text-xs">{timeRange(drag.preview)}</span>
+                      {!conflictNames && <ActiveCorners />}
+                    </div>
+                  )}
+                </>
+              }
             >
               {blocks.map((item) => (
                 <CalendarBlock
@@ -245,42 +287,6 @@ function ProgramTimeline({
                   isSource={drag.preview?.id === item.block.id}
                 />
               ))}
-              {rangePreview?.range.date === day && (
-                <div
-                  aria-hidden
-                  data-program-range
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0.5 z-20 rounded-md border-2 border-primary bg-primary/15",
-                    rangePreview.phase === "cancelled" &&
-                      "border-dashed opacity-40 motion-safe:animate-out motion-safe:fade-out-0",
-                  )}
-                  style={{ top: rangePreview.top, height: rangePreview.height }}
-                >
-                  {rangePreview.phase !== "cancelled" && (
-                    <span
-                      className={cn(
-                        "absolute left-2 text-sm leading-4 font-semibold whitespace-nowrap text-foreground tabular-nums",
-                        rangePreview.height >= 32 ? "top-2" : "top-1/2 -translate-y-1/2",
-                      )}
-                    >
-                      {timeRange(rangePreview.range)}
-                    </span>
-                  )}
-                </div>
-              )}
-              {drag.preview?.date === day && (
-                <div
-                  aria-hidden
-                  data-program-preview
-                  data-status="active"
-                  style={drag.previewStyle()}
-                  className={`group pointer-events-none absolute inset-x-0.5 z-20 flex min-h-control flex-col justify-center overflow-hidden rounded-lg border px-3 text-sm ${conflictNames ? "border-destructive bg-card text-destructive" : "border-border bg-accent text-accent-foreground opacity-[.92]"}`}
-                >
-                  <span className="truncate font-medium">{drag.preview.name}</span>
-                  <span className="text-xs">{timeRange(drag.preview)}</span>
-                  {!conflictNames && <ActiveCorners />}
-                </div>
-              )}
             </ProgramDayColumn>
           ))}
         </div>
@@ -394,8 +400,7 @@ function CalendarBlock({
       data-moving={isSource}
       data-highlighted={isHighlighted}
       className={cn(
-        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary text-foreground transition-colors data-[moving=true]:opacity-40",
-        onAction ? "bg-wash" : "bg-accent",
+        "group/block relative col-start-1 my-px min-h-control min-w-0 rounded-checkbox border-l-4 border-l-primary bg-wash text-foreground transition-colors data-[moving=true]:opacity-40",
         isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
       )}
       style={{

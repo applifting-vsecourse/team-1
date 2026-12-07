@@ -20,8 +20,8 @@ const SIZES = {
   default: "min-h-12 gap-4 text-base",
   // The sections of an open event in the sidebar: twelve of them fit a laptop's height.
   compact: "min-h-10 gap-3 text-sm",
-  // The same sections in the phone's bottom sheet: a 44 px touch target.
-  touch: "min-h-control gap-4 text-base",
+  // Leave room for the active bar and the longest label in the sheet's narrow columns.
+  touch: "h-full min-h-control gap-1 pr-0.5 pl-3 text-sm",
 }
 
 type SidebarLinkProps = LinkProps & {
@@ -55,9 +55,12 @@ export function SidebarLink({
       />
       <Icon
         aria-hidden
-        className="size-5 shrink-0 text-muted-foreground group-data-[status=active]:text-sidebar-foreground"
+        className={cn(
+          "shrink-0 text-muted-foreground group-data-[status=active]:text-sidebar-foreground",
+          size === "touch" ? "size-4" : "size-5",
+        )}
       />
-      <span>{children}</span>
+      <span className={size === "touch" ? "truncate" : undefined}>{children}</span>
     </Link>
   )
 }

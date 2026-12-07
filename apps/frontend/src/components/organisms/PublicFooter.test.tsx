@@ -6,13 +6,11 @@ import {
   RouterProvider,
 } from "@tanstack/react-router"
 import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import "@/i18n"
 
 import { PublicFooter } from "@/components/organisms/PublicFooter"
-
-vi.mock("@/hooks/useTheme", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }))
 
 const renderInRouter = (ui: ReactNode) => {
   const router = createRouter({
@@ -23,14 +21,6 @@ const renderInRouter = (ui: ReactNode) => {
 }
 
 describe("PublicFooter", () => {
-  it("starts with language and theme (the phone header has no room for them)", async () => {
-    renderInRouter(<PublicFooter />)
-
-    const preferences = await screen.findByRole("group", { name: "Language and appearance" })
-    expect(within(preferences).getByText("Language")).toBeInTheDocument()
-    expect(within(preferences).getByRole("radiogroup", { name: "Appearance" })).toBeInTheDocument()
-  })
-
   it("leads participants to the catalog and the sign-in, organizers to registration and their sign-in", async () => {
     renderInRouter(<PublicFooter />)
 
@@ -54,13 +44,11 @@ describe("PublicFooter", () => {
     )
   })
 
-  it("minimal: only the preferences and the signature, no links", async () => {
+  it("minimal: only the signature", async () => {
     renderInRouter(<PublicFooter isMinimal />)
 
-    expect(
-      await screen.findByRole("group", { name: "Language and appearance" }),
-    ).toBeInTheDocument()
-    expect(screen.getByText("Togena · Managing multi-term events")).toBeInTheDocument()
+    expect(await screen.findByText("Togena · Managing multi-term events")).toBeInTheDocument()
+    expect(screen.queryByRole("group", { name: "Language and appearance" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
   })
 })
