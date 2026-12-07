@@ -162,6 +162,21 @@ describe("ParticipantMeals", () => {
     )
   })
 
+  it("unticks the options and empties the texts once „no restriction“ is chosen", async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole("checkbox", { name: "Vegetarian" }))
+    const none = screen.getByRole("checkbox", { name: "I have no dietary restriction" })
+    await user.click(none)
+    expect(screen.getByRole("checkbox", { name: "Vegetarian" })).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Gluten-free" })).not.toBeChecked()
+    expect(screen.getByLabelText("Allergies and other dietary requirements")).toHaveValue("")
+    expect(screen.getByLabelText("Special request")).toHaveValue("")
+    // Taking the confirmation back doesn't bring the dropped choice back.
+    await user.click(none)
+    expect(screen.getByRole("checkbox", { name: "Gluten-free" })).not.toBeChecked()
+  })
+
   it("shows the saved confirmation and lets a restriction cancel it", async () => {
     const user = userEvent.setup()
     setup({

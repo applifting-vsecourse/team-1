@@ -50,7 +50,8 @@ export function KitchenDailyMeals({
         </div>
         <Logo isSmall />
       </header>
-      <Card className="gap-0 p-0 print:hidden">
+      {/* Clipped, so that the hover of the last row follows the corners of the card. */}
+      <Card className="gap-0 overflow-hidden p-0 print:hidden">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-xl font-bold">{t("kitchen.dailyMeals")}</h3>
           <p className="text-sm text-muted-foreground">{participants}</p>
@@ -198,7 +199,10 @@ function DayRows({
             >
               <ChevronDown className={cn("transition-transform", isOpen && "rotate-180")} />
             </Button>
-            <DateTile date={day.date} />
+            <DateTile
+              date={day.date}
+              className="max-sm:w-10 max-sm:pb-0.5 max-sm:[&>:last-child]:text-base/5"
+            />
             <span className="max-sm:flex-1 sm:sr-only">{label}</span>
             <span
               aria-hidden="true"
@@ -212,11 +216,11 @@ function DayRows({
           <TableCell
             key={meal.id}
             role="cell"
-            className="px-4 tabular-nums max-sm:p-0 max-sm:font-medium sm:text-right"
+            className="px-4 tabular-nums max-sm:p-0 max-sm:text-xl max-sm:font-bold sm:text-right"
           >
             <span
               aria-hidden="true"
-              className="block text-xs wrap-break-word whitespace-normal text-muted-foreground sm:hidden"
+              className="block text-xs font-normal wrap-break-word whitespace-normal text-muted-foreground sm:hidden"
             >
               {mealLabel(meal)}
             </span>

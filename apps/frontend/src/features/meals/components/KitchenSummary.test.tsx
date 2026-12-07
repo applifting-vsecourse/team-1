@@ -253,6 +253,19 @@ describe("KitchenSummary", () => {
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
     ).toEqual(["Breakfast0", "Lunch9", "Dinner9"])
+    // The card clips the hover of the last row to its corners; on a phone the counts are big
+    // and the date tile small (jsdom has no layout).
+    expect(table.closest("[data-slot=card]")).toHaveClass("overflow-hidden")
+    expect(within(rows[1]!).getAllByRole("cell")[0]).toHaveClass("max-sm:text-xl")
+    expect(rows[1]!.querySelector("[data-slot=date-tile]")).toHaveClass("max-sm:w-10")
+  })
+
+  it("lets each category card keep its own height", async () => {
+    renderPage()
+    await showByCategory()
+    const grid = screen.getByRole("button", { name: /^Allergies/ }).closest(".grid")
+    expect(grid).toHaveClass("items-start")
+    expect(grid).not.toHaveClass("items-stretch")
   })
 
   it("expands a day into its combinations, one row each, and collapses it again", async () => {
@@ -534,6 +547,10 @@ describe("KitchenSummary", () => {
     await user.click(edit)
     const first = await screen.findByRole("combobox", { name: "First meal" })
     expect(first).toHaveTextContent("Default · Mon 12 Jul · Lunch")
+    // Both meals are labelled fields of the same kind, the term describes the dialog.
+    expect(screen.getByText("First meal", { selector: "label" })).toBeVisible()
+    expect(screen.getByText("Last meal", { selector: "label" })).toBeVisible()
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/Jul/)
     await user.click(first)
     await user.click(await screen.findByRole("option", { name: "Mon 12 Jul · Lunch" }))
     await user.click(screen.getByRole("button", { name: "Save" }))
