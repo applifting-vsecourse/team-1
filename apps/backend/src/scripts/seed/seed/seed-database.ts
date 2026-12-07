@@ -13,9 +13,8 @@ import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
 import { generateToken } from "@/shared/utils/token"
 import { createUser } from "./create-user"
+import { seedEconomicsEvents } from "./economics-data"
 import { seedParticipantNotifications } from "./notifications-data"
-import { seedPresentationData } from "./presentation-data"
-import { seedProgramEvent } from "./program-data"
 import { SEED_PHOTOS } from "./seed-photos"
 import { seedSprintDemo } from "./sprint-demo-data"
 
@@ -37,6 +36,7 @@ export type SeedApplicant = {
   userId?: string
   /** Same submission as the previous applicant: same arrival time and consent (siblings under one e-mail). */
   groupWithPrevious?: boolean
+  phone?: string
   /** Names to room with (US-146); kept only in the terms where the applicant is confirmed. */
   roomWishes?: string[]
   /** The applicant asks for individual accommodation (US-38), with an optional note. */
@@ -396,16 +396,25 @@ export const seedDatabase = async (
     payments: {},
   })
 
-  await seedPresentationData(prisma, {
+  // The demo participant gets a real mailbox, so e-mails of the demo arrive somewhere a person can
+  // open them. Everything stays under the one account (see CONTRIBUTING.md).
+  // Not in tests: they sign in as ucastnik@example.com.
+  if (!isTest) {
+    const demoEmail = "togena.team1@gmail.com"
+    await prisma.user.update({
+      where: { id: participant.id },
+      data: { email: demoEmail, name: "Karel Kamarádský" },
+    })
+    await prisma.application.updateMany({
+      where: { userId: participant.id },
+      data: { email: demoEmail },
+    })
+  }
+
+  await seedEconomicsEvents(prisma, {
     organizationId: summerCamp.id,
     recordedById: organizerA.id,
     participantId: participant.id,
-    createEvent,
-  })
-
-  await seedProgramEvent(prisma, {
-    organizationId: summerCamp.id,
-    recordedById: organizerA.id,
     createEvent,
   })
 
@@ -537,6 +546,7 @@ export async function createEvent(prisma: PrismaService, params: CreateEventPara
         birthDate: date(applicant.birthDate),
         gender: applicant.gender,
         email: applicant.email,
+        phone: applicant.phone,
         ...(applicant.individualAccommodation && {
           individualAccommodation: true,
           accommodationRequest: applicant.individualAccommodation.note,
