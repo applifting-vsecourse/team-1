@@ -643,7 +643,6 @@ async function seedCampDetails(
     })
   }
 
-  // The board.
   const posts: [string, string, string[], string][] = [
     [
       "Vítejte na kempu!",
