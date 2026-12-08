@@ -24,8 +24,11 @@ export const costsAt = (costs: Costs, count: number): number =>
 export const isOverCapacity = (count: number, capacity: number): boolean =>
   capacity > 0 && count > capacity
 
-/** The smallest count with count × price ≥ costs at that count; null when there is none. */
-export function breakEvenCount(costs: Costs, price: number): number | null {
+/**
+ * The smallest count with count × price + other income ≥ costs at that count; null when there is
+ * none.
+ */
+export function breakEvenCount(costs: Costs, price: number, otherIncome = 0): number | null {
   const items = perParticipant(costs)
   // Costs grow by at most the unit prices per participant. A lower price never catches up, even
   // when nothing would be lost with no participant at all.
@@ -33,7 +36,10 @@ export function breakEvenCount(costs: Costs, price: number): number | null {
   if (gain < 0) return null
   // `costsAt(count) − count × price` taken apart: with huge counts the difference of the two large
   // numbers would lose crowns, while here the parts that cancel out are never added up.
-  const fixed = items.reduce((total, item) => total - item.forecast, costs.total.forecast)
+  const fixed = items.reduce(
+    (total, item) => total - item.forecast,
+    costs.total.forecast - otherIncome,
+  )
   const pays = (count: number) =>
     gain * count >=
     items.reduce((total, item) => total + Math.max(item.paid - item.amount * count, 0), fixed)

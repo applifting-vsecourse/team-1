@@ -9,6 +9,7 @@ import {
 } from "@/modules/economics/domain/cost-item"
 import { Estimate, estimate } from "@/modules/economics/domain/estimate"
 import { eventResult, EventResult } from "@/modules/economics/domain/event-result"
+import { IncomeItem } from "@/modules/economics/domain/income-item"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
@@ -30,7 +31,7 @@ export class CostItemsService {
   async overview(
     user: Identity,
     eventId: string,
-  ): Promise<CostOverview & { result: EventResult; estimate: Estimate }> {
+  ): Promise<CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const [categories, items, terms, expenses, estimateTerms] = await Promise.all([
       this.categories.findByOrganization(organizationId),
@@ -41,9 +42,12 @@ export class CostItemsService {
     ])
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses)
+    // Income items have no table yet.
+    const incomes: IncomeItem[] = []
     return {
       ...overview,
-      result: eventResult(terms, overview.total),
+      incomes,
+      result: eventResult(terms, overview.total, incomes),
       estimate: estimate(terms, estimateTerms),
     }
   }

@@ -29,7 +29,7 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
   if (averagePrice === null) return null
 
   const price = formatCzk(averagePrice)
-  const count = breakEvenCount(overview, averagePrice)
+  const count = breakEvenCount(overview, averagePrice, overview.result.otherIncome)
   const isFromTerms = priceSource === "TERMS"
   const isOver = count !== null && isOverCapacity(count, capacity)
   // The basis names the price only where nothing else on the card does: with nothing to cover.

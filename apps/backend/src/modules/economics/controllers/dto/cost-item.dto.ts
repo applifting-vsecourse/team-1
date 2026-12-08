@@ -1,5 +1,6 @@
 import { Locale } from "@/core/email/locale"
 import { ExpenseDto, UnassignedExpensesDto } from "@/modules/economics/controllers/dto/expense.dto"
+import { IncomeItemDto } from "@/modules/economics/controllers/dto/income-item.dto"
 import { CostCategoryKey, costCategoryName } from "@/modules/economics/domain/cost-category"
 import {
   COST_CALCULATIONS,
@@ -11,6 +12,7 @@ import {
 } from "@/modules/economics/domain/cost-item"
 import { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
+import { IncomeItem } from "@/modules/economics/domain/income-item"
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import { Allow, IsIn, IsInt, IsOptional, IsString, Min } from "class-validator"
@@ -109,6 +111,8 @@ export class CostTotalDto {
 
 export class EventResultDto implements EventResult {
   @ApiProperty() collected!: number
+  @ApiProperty({ description: "Income items, apart from the participants' payments" })
+  otherIncome!: number
   @ApiProperty() costs!: number
   @ApiProperty() paid!: number
   @ApiProperty() remaining!: number
@@ -145,8 +149,11 @@ export class CostOverviewResponseDto {
 
   @ApiProperty({ type: EstimateDto }) estimate!: EstimateDto
 
+  @ApiProperty({ type: [IncomeItemDto], description: "Oldest day first" })
+  incomes!: IncomeItemDto[]
+
   static fromDomain(
-    overview: CostOverview & { result: EventResult; estimate: Estimate },
+    overview: CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] },
     locale: Locale,
   ): CostOverviewResponseDto {
     return {
@@ -189,6 +196,7 @@ export class CostOverviewResponseDto {
       total: overview.total,
       result: overview.result,
       estimate: overview.estimate,
+      incomes: overview.incomes.map(IncomeItemDto.fromDomain),
     }
   }
 }

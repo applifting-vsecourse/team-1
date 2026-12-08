@@ -48,7 +48,9 @@ const overview = (...expenses: Expense[]) => {
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: amounts,
+    incomes: [],
     result: {
+      otherIncome: 0,
       collected: 0,
       costs: amounts.forecast,
       paid: amounts.paid,

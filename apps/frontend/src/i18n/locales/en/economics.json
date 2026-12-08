@@ -142,6 +142,20 @@
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
+  "income": {
+    "add": "Add income",
+    "added": "Income added",
+    "delete": "Delete income",
+    "deleteDescription": "The income {{name}} ({{amount}}) will be permanently deleted.",
+    "deleteNamed": "Delete income: {{name}}",
+    "deleteTitle": "Delete income?",
+    "editNamed": "Edit income: {{name}}",
+    "editTitle": "Edit income",
+    "namePlaceholder": "E.g. Municipal grant",
+    "summary": "Other income {{amount}}",
+    "title": "Other income",
+    "total": "Total other income"
+  },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",

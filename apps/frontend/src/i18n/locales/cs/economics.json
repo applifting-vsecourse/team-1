@@ -142,6 +142,20 @@
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
   },
+  "income": {
+    "add": "Přidat příjem",
+    "added": "Příjem přidán",
+    "delete": "Smazat příjem",
+    "deleteDescription": "Příjem {{name}} ({{amount}}) bude trvale smazán.",
+    "deleteNamed": "Smazat příjem: {{name}}",
+    "deleteTitle": "Smazat příjem?",
+    "editNamed": "Upravit příjem: {{name}}",
+    "editTitle": "Upravit příjem",
+    "namePlaceholder": "Např. Dotace obce",
+    "summary": "Další příjmy {{amount}}",
+    "title": "Další příjmy",
+    "total": "Další příjmy celkem"
+  },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
