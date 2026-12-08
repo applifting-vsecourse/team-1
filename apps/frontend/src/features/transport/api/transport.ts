@@ -91,6 +91,7 @@ export type AbsentParticipant = z.infer<typeof absentSchema>[number]
 export type TransportSummary = z.infer<typeof summarySchema>
 export type TransportOption = z.infer<typeof optionSchema>
 export type TermTransport = z.infer<typeof eventTransportSchema>["terms"][number]
+export type TransportParticipants = z.infer<typeof participantsSchema>
 export type TransportParticipant = z.infer<typeof participantsSchema>["participants"][number]
 export type TransportKind = z.infer<typeof kindSchema>
 export type TransportInput = {
