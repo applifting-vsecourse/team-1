@@ -52,6 +52,7 @@ import {
 import { CostCalculationResult } from "@/features/economics/components/CostCalculationResult"
 import {
   groupAmount,
+  groupAmountInput,
   MAX_AMOUNT_CZK,
   MAX_QUANTITY,
   parseAmount,
@@ -321,6 +322,7 @@ export function CostItemDialog({
                         <Input
                           {...field}
                           onChange={(event) => {
+                            groupAmountInput(event.target, field.value, language)
                             typedPrices.current[calculation] = event.target.value
                             field.onChange(event)
                           }}

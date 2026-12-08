@@ -6,12 +6,11 @@ import { useTranslation } from "react-i18next"
 import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ListSkeleton } from "@/components/molecules/ListSkeleton"
-import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { currentLanguage } from "@/i18n"
 import { notify } from "@/lib/notify"
@@ -36,6 +35,12 @@ import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
 
 const ALL_CATEGORIES = "all"
+// On a phone all three actions stay in sight, one under another and a size lower; the shared row
+// would keep the secondary ones in „⋯“.
+// The shared row grows its children; in a column that would squash them, hence the `flex-none`.
+const stackedActions =
+  "max-lg:flex-col max-lg:items-stretch max-lg:*:flex-none! max-lg:*:flex-col max-lg:*:items-stretch max-lg:*:*:flex-none!"
+const toolbarAction = "max-lg:h-10"
 
 type OpenDialog =
   | { kind: "add" }
@@ -47,7 +52,7 @@ type OpenDialog =
 const openers = (dialog: OpenDialog): string[] => {
   if (dialog.kind === "add") return []
   if (!dialog.item) {
-    const toolbar = "[data-expense-toolbar], [data-expense-actions] [aria-haspopup=menu]"
+    const toolbar = "[data-expense-toolbar]"
     if (!("expense" in dialog)) {
       return dialog.kind === "record" && dialog.isFromToolbar
         ? [toolbar]
@@ -66,7 +71,6 @@ const openers = (dialog: OpenDialog): string[] => {
 
 // Figma (Design system v2): #814 Náklady · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27769-124257; prázdný stav 27775-21797 / 27775-22008, načítání 27775-22129 / 27775-22346, chyba 27775-22473 / 27775-22684
 // Figma (Design system v2): #825 Náklady · filtr podle kategorie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-153140 (360 px: node-id=27782-155840)
-// Figma (Design system v2): #820 nabídka v mobilní liště · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28021-33367
 export function CostsPage({
   eventId,
   organizationName,
@@ -146,7 +150,7 @@ export function CostsPage({
 
   const focusCategoriesOpener = (event: Event) => {
     event.preventDefault()
-    returnFocus(["[data-cost-categories]", "[data-expense-actions] [aria-haspopup=menu]"])
+    returnFocus(["[data-cost-categories]"])
   }
 
   return (
@@ -165,66 +169,46 @@ export function CostsPage({
           }}
         />
         {hasFailed ? null : (
-          <div
-            data-expense-actions
-            className="contents"
-          >
-            <SectionActions
-              secondary={
-                overview ? (
-                  <>
-                    <Button
-                      data-expense-toolbar
-                      variant="outline"
-                      size="lg"
-                      onClick={openExpense}
-                    >
-                      {t("expense.record")}
-                    </Button>
-                    <Button
-                      data-cost-categories
-                      variant="outline"
-                      size="lg"
-                      onClick={manageCategories}
-                    >
-                      <Settings2 aria-hidden />
-                      {t("categories.manage")}
-                    </Button>
-                  </>
-                ) : null
-              }
-              primary={
-                isEmpty ? null : (
+          <SectionActions
+            className={stackedActions}
+            secondary={
+              overview ? (
+                <>
                   <Button
-                    data-cost-add
+                    data-expense-toolbar
+                    variant="outline"
                     size="lg"
-                    onClick={open}
+                    className={toolbarAction}
+                    onClick={openExpense}
                   >
-                    {t("add")}
+                    {t("expense.record")}
                   </Button>
-                )
-              }
-              menu={
-                overview ? (
-                  <>
-                    <DropdownMenuItem
-                      className={sectionMenuItemClassName}
-                      onSelect={openExpense}
-                    >
-                      {t("expense.record")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className={sectionMenuItemClassName}
-                      onSelect={manageCategories}
-                    >
-                      <Settings2 aria-hidden />
-                      {t("categories.manage")}
-                    </DropdownMenuItem>
-                  </>
-                ) : null
-              }
-            />
-          </div>
+                  <Button
+                    data-cost-categories
+                    variant="outline"
+                    size="lg"
+                    className={toolbarAction}
+                    onClick={manageCategories}
+                  >
+                    <Settings2 aria-hidden />
+                    {t("categories.manage")}
+                  </Button>
+                </>
+              ) : null
+            }
+            primary={
+              isEmpty ? null : (
+                <Button
+                  data-cost-add
+                  size="lg"
+                  className={toolbarAction}
+                  onClick={open}
+                >
+                  {t("add")}
+                </Button>
+              )
+            }
+          />
         )}
       </div>
       {overview ? <EventResultSummary result={overview.result} /> : null}

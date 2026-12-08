@@ -414,6 +414,24 @@ describe("CostsPage", () => {
     ).toBeInTheDocument()
   })
 
+  it("separates thousands of a price while it is typed and sends the number", async () => {
+    let sent: unknown
+    renderPage({
+      overview: answering(empty),
+      create: (body) => {
+        sent = body
+        return Promise.resolve(json({ id: "bus" }, 201))
+      },
+    })
+    const form = await openDialog()
+    await fill(form, "45000")
+
+    expect(form.dialog.getByLabelText("Amount (CZK) *")).toHaveValue("45,000")
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+
+    await waitFor(() => expect(sent).toMatchObject({ amount: 45_000 }))
+  })
+
   it("limits the name to 200 characters and the amount to 100 million", async () => {
     let isSent = false
     renderPage({

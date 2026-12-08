@@ -3,10 +3,12 @@ import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Card } from "@/components/ui/card"
+import { currentLanguage } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import type { CostOverview } from "@/features/economics/api/costs"
-import { breakEvenCount, isOverCapacity } from "@/features/economics/lib/break-even"
+import { groupAmount } from "@/features/economics/lib/amount"
+import { breakEvenCount, costsAt, isOverCapacity } from "@/features/economics/lib/break-even"
 
 export function Warning({ children }: { children: ReactNode }) {
   return (
@@ -30,7 +32,8 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
   const count = breakEvenCount(overview, averagePrice)
   const isFromTerms = priceSource === "TERMS"
   const isOver = count !== null && isOverCapacity(count, capacity)
-  const isWarning = count === null || isOver
+  // The basis names the price only where nothing else on the card does: with nothing to cover.
+  const hasPriceInBasis = count === 0
   const reserve = overview.participantCount - (count ?? 0)
 
   return (
@@ -60,12 +63,25 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
           )}
         </>
       )}
-      <p className="text-xs/4.5 font-medium text-muted-foreground">
-        {isWarning
-          ? t(isFromTerms ? "breakEven.basisTerms" : "breakEven.basisParticipations")
-          : t(isFromTerms ? "breakEven.basisTermsPrice" : "breakEven.basisParticipationsPrice", {
+      {/* How the count came out: revenue against the costs at that same count. */}
+      {count && !isOver ? (
+        <div className="text-sm tabular-nums">
+          <p>
+            {t("breakEven.revenue", {
+              participants: groupAmount(String(count), currentLanguage()),
               price,
+              revenue: formatCzk(count * averagePrice),
             })}
+          </p>
+          <p>{t("breakEven.costs", { costs: formatCzk(costsAt(overview, count)) })}</p>
+        </div>
+      ) : null}
+      <p className="text-xs/4.5 font-medium text-muted-foreground">
+        {hasPriceInBasis
+          ? t(isFromTerms ? "breakEven.basisTermsPrice" : "breakEven.basisParticipationsPrice", {
+              price,
+            })
+          : t(isFromTerms ? "breakEven.basisTerms" : "breakEven.basisParticipations")}
       </p>
     </Card>
   )

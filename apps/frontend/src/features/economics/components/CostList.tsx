@@ -1,4 +1,4 @@
-import { Fragment, useId } from "react"
+import { Fragment, useId, type MouseEvent } from "react"
 import { ChevronDown, Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -38,6 +38,9 @@ import { calculationText } from "@/features/economics/lib/calculation"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 
 const box = "overflow-hidden rounded-lg border border-border-strong bg-card"
+// Mint while pointed at or while its menu is open, not just for being opened.
+const openingRow =
+  "cursor-pointer hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent"
 const amountCell = "px-2 text-right tabular-nums"
 // The wash stays while the menu is open.
 const rowButton =
@@ -56,6 +59,18 @@ type ListProps = {
   openIds: ReadonlySet<string>
   onOpenChange: (itemId: string, isOpen: boolean) => void
   actions: Actions
+}
+
+/** A click anywhere on the row outside its buttons opens or closes it. */
+const onRowClick = (toggle: () => void) => (event: MouseEvent<HTMLTableRowElement>) => {
+  // Portaled menu events bubble through React even though they are outside the row.
+  if (
+    event.target instanceof Element &&
+    event.currentTarget.contains(event.target) &&
+    !event.target.closest("button")
+  ) {
+    toggle()
+  }
 }
 
 /**
@@ -137,19 +152,11 @@ export function CostList({
                 const isOpen = openIds.has(item.id)
                 return (
                   <Fragment key={item.id}>
-                    {/* Mint while pointed at or while its menu is open, not just for being opened. */}
                     <TableRow
-                      className="group h-15 cursor-pointer hover:bg-accent has-aria-expanded:bg-card has-aria-expanded:hover:bg-accent has-[[aria-haspopup=menu][aria-expanded=true]]:bg-accent"
-                      onClick={(event) => {
-                        // Portaled menu events bubble through React even though they are outside the row.
-                        if (
-                          event.target instanceof Element &&
-                          event.currentTarget.contains(event.target) &&
-                          !event.target.closest("button")
-                        ) {
-                          onOpenChange(item.id, !isOpen)
-                        }
-                      }}
+                      className={cn("group h-15", openingRow)}
+                      onClick={onRowClick(() => {
+                        onOpenChange(item.id, !isOpen)
+                      })}
                     >
                       <TableCell className="pr-2 pl-4 text-base font-semibold wrap-anywhere whitespace-normal">
                         <span className="flex flex-wrap items-center gap-2">
@@ -233,7 +240,12 @@ export function CostList({
           ))}
           {hasUnassignedExpenses ? (
             <TableBody>
-              <TableRow className="h-15 border-b hover:bg-accent">
+              <TableRow
+                className={cn("h-15 border-b", openingRow)}
+                onClick={onRowClick(() => {
+                  onOpenChange(UNASSIGNED_EXPENSES, !isUnassignedOpen)
+                })}
+              >
                 <TableCell className="pr-2 pl-4 text-base font-semibold">
                   {unassignedLabel}
                 </TableCell>

@@ -152,8 +152,12 @@ describe("EventResultPage", () => {
       })
       for (const text of texts) expect(screen.getByText(text)).toBeInTheDocument()
       expect(
-        screen.getByText(/^Estimate from confirmed participations and the average price/),
+        screen.getByText("Estimate from confirmed participations and the average price"),
       ).toBeInTheDocument()
+      // Only the usual state says how the count came out.
+      expect(screen.queryAllByText(/^Revenue:/)).toHaveLength(
+        texts[0] === "Break-even point: 89" && texts.length > 1 ? 1 : 0,
+      )
     },
   )
 
@@ -164,10 +168,53 @@ describe("EventResultPage", () => {
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
     expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
+    expect(screen.getByText("Estimate from the average term price")).toBeInTheDocument()
     expect(
-      screen.getByText(`Estimate from the average term price ${amount(4900)}`),
+      screen.getByText(`Revenue: 94 × ${amount(4900)} = ${amount(460_600)}`),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
+  })
+
+  it("keeps the price in the basis when there is nothing to cover", () => {
+    renderPage({ ...overview, total: { plan: 0, paid: 0, forecast: 0 } })
+
+    expect(screen.getByRole("heading", { name: "Break-even point: 0" })).toBeInTheDocument()
+    expect(screen.queryByText(/^Revenue:/)).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `Estimate from confirmed participations and the average price ${amount(5200)}`,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("explains the break-even point with the costs at that very count", () => {
+    const food = {
+      id: "food",
+      name: "Food",
+      calculation: "PER_PARTICIPANT" as const,
+      amount: 1_000,
+      quantity: null,
+      participantCount: 96,
+      plan: 96_000,
+      paid: 0,
+      forecast: 96_000,
+      closed: false,
+      saved: 0,
+      expenses: [],
+    }
+    renderPage({
+      ...overview,
+      categories: [
+        { id: "food", name: "Food", plan: 96_000, paid: 0, forecast: 96_000, items: [food] },
+      ],
+    })
+
+    // 459 600 − 96 000 fixed, then 1 000 for each participant: 87 × 5 200 covers 450 600.
+    expect(screen.getByRole("heading", { name: "Break-even point: 87" })).toBeInTheDocument()
+    expect(
+      screen.getByText(`Revenue: 87 × ${amount(5200)} = ${amount(452_400)}`),
+    ).toBeInTheDocument()
+    expect(screen.getByText(`Costs at this count: ${amount(450_600)}`)).toBeInTheDocument()
   })
 
   it("shows loading and allows a retry after failure", async () => {

@@ -15,9 +15,11 @@
     "basisParticipationsPrice": "Odhad z potvrzených účastí a průměrné ceny {{price}}",
     "basisTerms": "Odhad z průměrné ceny termínů",
     "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
+    "costs": "Náklady při tomto počtu: {{costs}}",
     "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
     "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
     "reserve": "Rezerva: {{total}}",
+    "revenue": "Příjmy: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
     "value": "Bod zvratu: {{total}}"
@@ -44,7 +46,6 @@
     "remove": "Odebrat kategorii: {{name}}",
     "removeConfirm": "Odebrat",
     "removeDescription": "Kategorie {{name}} bude odebrána.",
-    "removeTitle": "Odebrat kategorii?",
     "save": "Uložit",
     "scope": "Platí pro všechny akce organizace {{organization}}.",
     "title": "Nákladové kategorie"

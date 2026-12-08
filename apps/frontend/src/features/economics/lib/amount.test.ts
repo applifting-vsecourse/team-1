@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { groupAmount, parseAmount } from "@/features/economics/lib/amount"
+import { groupAmount, groupTypedAmount, parseAmount } from "@/features/economics/lib/amount"
 
 describe("parseAmount", () => {
   it.each([
@@ -28,5 +28,45 @@ describe("parseAmount", () => {
     expect(groupAmount("-5", "cs")).toBe("-5")
     expect(groupAmount("100000001", "en")).toBe("100,000,001")
     expect(groupAmount("99999999999999999999", "en")).toBe("99999999999999999999")
+  })
+})
+
+describe("groupTypedAmount", () => {
+  /** The field after typing the keys one by one. */
+  const type = (keys: string, language: "cs" | "en") => {
+    let value = ""
+    for (const key of keys) {
+      value = groupTypedAmount(value + key, value.length + 1, value, language).text
+    }
+    return value
+  }
+  /** One change of the field; `|` marks the caret. */
+  const edit = (text: string, previous: string, language: "cs" | "en" = "cs") => {
+    const next = groupTypedAmount(text.replace("|", ""), text.indexOf("|"), previous, language)
+    return `${next.text.slice(0, next.caret)}|${next.text.slice(next.caret)}`
+  }
+
+  it("separates thousands while typing", () => {
+    expect(type("45000", "cs")).toBe("45\u00a0000")
+    expect(type("45000", "en")).toBe("45,000")
+    expect(type("1500000", "en")).toBe("1,500,000")
+  })
+
+  it("keeps the caret behind the same digit", () => {
+    expect(edit("49|5\u00a0000", "45\u00a0000")).toBe("49|5\u00a0000")
+    expect(edit("19|\u00a0500", "1\u00a0500")).toBe("19|\u00a0500")
+    expect(edit("9|1\u00a0500", "1\u00a0500")).toBe("9|1\u00a0500")
+    // Backspace over the separator leaves the caret before it, so the next one takes a digit.
+    expect(edit("45|000", "45\u00a0000")).toBe("45|\u00a0000")
+    expect(edit("45,00|", "45,000", "en")).toBe("4,500|")
+  })
+
+  it.each(["10,5", "-5", "10.5", "abc"])("leaves %j as typed in English", (text) => {
+    expect(type(text, "en")).toBe(text)
+  })
+
+  it("does not drop the zeros left after the first digit is deleted", () => {
+    expect(edit("|0\u00a0000", "10\u00a0000")).toBe("|0\u00a0000")
+    expect(edit("2|0\u00a0000", "0\u00a0000")).toBe("2|0\u00a0000")
   })
 })

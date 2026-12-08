@@ -48,7 +48,12 @@ import {
   type ExpenseInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
-import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
+import {
+  groupAmount,
+  groupAmountInput,
+  MAX_AMOUNT_CZK,
+  parseAmount,
+} from "@/features/economics/lib/amount"
 
 import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
 
@@ -235,6 +240,10 @@ export function ExpenseDialog({
                     <FormControl>
                       <Input
                         {...field}
+                        onChange={(event) => {
+                          groupAmountInput(event.target, field.value, language)
+                          field.onChange(event)
+                        }}
                         onBlur={() => {
                           field.onChange(groupAmount(field.value, language))
                           field.onBlur()

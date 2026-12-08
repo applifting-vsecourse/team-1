@@ -20,3 +20,59 @@ export function groupAmount(text: string, language: Language): string {
     ? text
     : new Intl.NumberFormat(INTL_LOCALES[language]).format(amount)
 }
+
+const digitsIn = (text: string) => text.replace(/\D/g, "").length
+
+/** Where the caret stands after `count` digits. */
+function afterDigits(text: string, count: number): number {
+  let index = 0
+  for (let seen = 0; seen < count && index < text.length; index++) {
+    if (/\d/.test(text[index]!)) seen++
+  }
+  return index
+}
+
+/**
+ * Separates thousands in a field while it is typed in. `previous` is the value before this change;
+ * `caret` stays behind the same digit. What can't be read as an amount stays as typed.
+ */
+export function groupTypedAmount(
+  text: string,
+  caret: number,
+  previous: string,
+  language: Language,
+): { text: string; caret: number } {
+  let digits = text.replace(/\s/g, "")
+  // In English a digit typed into `4,500` leaves its comma out of place. A comma the user has just
+  // typed is not regrouped: `10,5` must not become 105.
+  const commas = (value: string) => value.split(",").length
+  if (
+    language === "en" &&
+    parseAmount(previous, language) !== null &&
+    commas(text) <= commas(previous)
+  ) {
+    digits = digits.replaceAll(",", "")
+  }
+  // A leading zero is on the way to another number (`10 000` → `0 000` → `20 000`).
+  if (/^0\d/.test(digits)) return { text, caret }
+  if (parseAmount(digits, language) === null) return { text, caret }
+  const grouped = groupAmount(digits, language)
+  return { text: grouped, caret: afterDigits(grouped, digitsIn(text.slice(0, caret))) }
+}
+
+/** `groupTypedAmount` on the field itself, in its `onChange`, before the form reads the value. */
+export function groupAmountInput(
+  input: HTMLInputElement,
+  previous: string,
+  language: Language,
+): void {
+  const next = groupTypedAmount(
+    input.value,
+    input.selectionStart ?? input.value.length,
+    previous,
+    language,
+  )
+  if (next.text === input.value) return
+  input.value = next.text
+  input.setSelectionRange(next.caret, next.caret)
+}
