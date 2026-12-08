@@ -146,6 +146,7 @@ export class TransportOptionDto {
 export class AbsentParticipantDto {
   @ApiProperty() applicationId!: string
   @ApiProperty() name!: string
+  @ApiProperty({ nullable: true, type: String }) phone!: string | null
   @ApiProperty({ enum: ["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"] })
   reason!: AbsentParticipant["reason"]
   @ApiProperty({

@@ -124,20 +124,23 @@ describe("stayChangesForTerm (#661)", () => {
 
 describe("absentFromRide (D-240)", () => {
   const endsOn = new Date("2027-07-18")
-  const bus = { kind: "SCHEDULED" as const, capacity: 45 }
+  const term = { startsOn: new Date("2027-07-12"), endsOn }
+  const ride = { kind: "SCHEDULED" as const, capacity: 45 }
+  const there = { ...ride, departureAt: new Date("2027-07-12T06:00:00Z") }
+  const home = { ...ride, departureAt: new Date("2027-07-18T13:00:00Z") }
   const arrival = new Date("2027-07-12T16:30:00Z")
   const departure = new Date("2027-07-16T13:00:00Z")
   const stay = (applicationId: string, change: Partial<TermStay> = {}): TermStay => ({
     applicationId,
-    application: { firstName: "Jan", lastName: applicationId },
+    application: { firstName: "Jan", lastName: applicationId, phone: null },
     status: "CONFIRMED",
     lateArrivalAt: null,
     earlyDepartureAt: null,
     chosenKind: "SCHEDULED",
     ...change,
   })
-  const reasons = (stays: TermStay[], today = endsOn) =>
-    absentFromRide(bus, stays, endsOn, today).map(({ applicationId, reason, at }) => [
+  const reasons = (stays: TermStay[], today = endsOn, bus = there) =>
+    absentFromRide(bus, stays, term, today).map(({ applicationId, reason, at }) => [
       applicationId,
       reason,
       at,
@@ -145,11 +148,34 @@ describe("absentFromRide (D-240)", () => {
 
   it.each([
     ["a late arrival", { lateArrivalAt: arrival }, "LATE_ARRIVAL", arrival],
-    ["an early departure", { earlyDepartureAt: departure }, "EARLY_DEPARTURE", departure],
     ["own transport", { chosenKind: "OWN" as const }, "OWN_TRANSPORT", null],
     ["no transport", { chosenKind: null }, "NOT_CHOSEN", null],
-  ])("lists %s with its reason", (_, change, reason, at) => {
+  ])("lists %s on the way there", (_, change, reason, at) => {
     expect(reasons([stay("a", change)])).toEqual([["a", reason, at]])
+  })
+
+  it("lists only early departures on the way home, the ride of the last day", () => {
+    const stays = [
+      stay("early", { earlyDepartureAt: departure, lateArrivalAt: arrival }),
+      stay("late", { lateArrivalAt: arrival }),
+      stay("own", { chosenKind: "OWN" }),
+      stay("none", { chosenKind: null }),
+    ]
+    expect(reasons(stays, endsOn, home)).toEqual([["early", "EARLY_DEPARTURE", departure]])
+  })
+
+  it("does not count an early departure against the way there", () => {
+    expect(reasons([stay("a", { earlyDepartureAt: departure })])).toEqual([])
+    expect(reasons([stay("a", { earlyDepartureAt: departure, chosenKind: null })])).toEqual([
+      ["a", "NOT_CHOSEN", null],
+    ])
+  })
+
+  it("counts every reason where the direction can't be told", () => {
+    const stays = [stay("a", { earlyDepartureAt: departure })]
+    const oneDay = { startsOn: endsOn, endsOn }
+    expect(absentFromRide(home, stays, oneDay, endsOn)).toHaveLength(1)
+    expect(absentFromRide({ ...ride, departureAt: null }, stays, term, endsOn)).toHaveLength(1)
   })
 
   it("leaves out who goes by an organized ride for the whole term", () => {
@@ -160,11 +186,11 @@ describe("absentFromRide (D-240)", () => {
     expect(
       reasons([
         stay("a", { lateArrivalAt: arrival, earlyDepartureAt: departure, chosenKind: "OWN" }),
-        stay("b", { earlyDepartureAt: departure, chosenKind: null }),
+        stay("b", { chosenKind: null }),
       ]),
     ).toEqual([
       ["a", "LATE_ARRIVAL", arrival],
-      ["b", "EARLY_DEPARTURE", departure],
+      ["b", "NOT_CHOSEN", null],
     ])
   })
 
@@ -190,7 +216,8 @@ describe("absentFromRide (D-240)", () => {
 
   it("has no list for own transport or a ride without a capacity", () => {
     const stays = [stay("a", { chosenKind: null })]
-    expect(absentFromRide({ kind: "OWN", capacity: null }, stays, endsOn, endsOn)).toEqual([])
-    expect(absentFromRide({ kind: "SCHEDULED", capacity: null }, stays, endsOn, endsOn)).toEqual([])
+    const own = { ...there, kind: "OWN" as const }
+    expect(absentFromRide(own, stays, term, endsOn)).toEqual([])
+    expect(absentFromRide({ ...there, capacity: null }, stays, term, endsOn)).toEqual([])
   })
 })

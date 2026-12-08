@@ -29,6 +29,7 @@ export type AbsenceReason = "LATE_ARRIVAL" | "EARLY_DEPARTURE" | "OWN_TRANSPORT"
 export type AbsentParticipant = {
   applicationId: string
   name: string
+  phone: string | null
   reason: AbsenceReason
   /** The late arrival or early departure; `null` for the other reasons. */
   at: Date | null
@@ -79,9 +80,12 @@ type StayChangeSource = {
 }
 
 export type TermStay = StayChangeSource & {
+  application: { phone: string | null }
   /** The kind of the chosen transport; `null` when none is chosen. */
   chosenKind: TransportKind | null
 }
+
+type TermDays = { startsOn: Date; endsOn: Date }
 
 // Also the order of the list.
 const absenceReasons: AbsenceReason[] = [
@@ -91,34 +95,59 @@ const absenceReasons: AbsenceReason[] = [
   "NOT_CHOSEN",
 ]
 
-function absenceOf(stay: TermStay): Pick<AbsentParticipant, "reason" | "at"> | null {
-  if (stay.lateArrivalAt) return { reason: "LATE_ARRIVAL", at: stay.lateArrivalAt }
-  if (stay.earlyDepartureAt) return { reason: "EARLY_DEPARTURE", at: stay.earlyDepartureAt }
-  if (stay.chosenKind === "OWN") return { reason: "OWN_TRANSPORT", at: null }
-  return stay.chosenKind === null ? { reason: "NOT_CHOSEN", at: null } : null
+/**
+ * A ride has no direction in the data: one that leaves on the last day of the term takes people
+ * home, an earlier one brings them. A one-day term or a ride without a time can't be told apart,
+ * so every reason counts there.
+ */
+function reasonsOfRide(departureAt: Date | null, term: TermDays): AbsenceReason[] {
+  const lastDay = term.endsOn.toISOString().slice(0, 10)
+  if (!departureAt || term.startsOn.getTime() === term.endsOn.getTime()) return absenceReasons
+  return departureDay(departureAt) === lastDay
+    ? ["EARLY_DEPARTURE"]
+    : ["LATE_ARRIVAL", "OWN_TRANSPORT", "NOT_CHOSEN"]
+}
+
+function absenceOf(
+  stay: TermStay,
+  reasons: AbsenceReason[],
+): Pick<AbsentParticipant, "reason" | "at"> | null {
+  const applies: Record<AbsenceReason, boolean> = {
+    LATE_ARRIVAL: stay.lateArrivalAt !== null,
+    EARLY_DEPARTURE: stay.earlyDepartureAt !== null,
+    OWN_TRANSPORT: stay.chosenKind === "OWN",
+    NOT_CHOSEN: stay.chosenKind === null,
+  }
+  const reason = absenceReasons.find((item) => applies[item] && reasons.includes(item))
+  if (!reason) return null
+  const times: Partial<Record<AbsenceReason, Date | null>> = {
+    LATE_ARRIVAL: stay.lateArrivalAt,
+    EARLY_DEPARTURE: stay.earlyDepartureAt,
+  }
+  return { reason, at: times[reason] ?? null }
 }
 
 /**
- * D-240: who of the term will not be on a ride, each once with the first reason that applies. A
- * ride has no direction, so every reason counts for every ride. Only a ride with a capacity (a
- * bus) has the list.
+ * D-240: who of the term will not be on a ride, each once with the first reason that applies to
+ * its direction. Only a ride with a capacity (a bus) has the list.
  */
 export function absentFromRide(
-  ride: { kind: TransportKind; capacity: number | null },
+  ride: { kind: TransportKind; capacity: number | null; departureAt: Date | null },
   stays: TermStay[],
-  endsOn: Date,
+  term: TermDays,
   today: Date,
 ): AbsentParticipant[] {
   if (ride.kind !== "SCHEDULED" || ride.capacity === null) return []
-  const status = transportReportStatus(endsOn, today)
+  const status = transportReportStatus(term.endsOn, today)
+  const reasons = reasonsOfRide(ride.departureAt, term)
   return stays
     .filter((stay) => stay.status === status)
     .flatMap((stay) => {
-      const absence = absenceOf(stay)
+      const absence = absenceOf(stay, reasons)
       if (!absence) return []
       const { applicationId, application } = stay
       const name = fullName(application.firstName, application.lastName)
-      return [{ applicationId, name, ...absence }]
+      return [{ applicationId, name, phone: application.phone, ...absence }]
     })
     .sort(
       (a, b) =>

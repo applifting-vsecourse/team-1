@@ -13,11 +13,11 @@ export type Checklist = {
   rows: { id: string; name: string; detail: string | null }[]
   /** Appended to the line with the number of participants. */
   summary?: string
-  /** A second table below the list, without checkboxes. */
+  /** A second table below the list: the same columns plus a reason, without checkboxes. */
   absent?: {
     title: string
-    detailHeading: string
-    rows: { id: string; name: string; detail: string }[]
+    reasonHeading: string
+    rows: { id: string; name: string; detail: string | null; reason: string }[]
   }
   /** Repeats the heading on every page and words the page number, „Strana 1 z 2“. */
   isHeaderRepeated?: boolean
@@ -31,9 +31,10 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
   if (!checklist) return null
   const { absent, isHeaderRepeated } = checklist
   const header = <PrintChecklistHeader checklist={checklist} />
-  // The transport list has a fourth column, so that the wider „reason“ can span the last two.
-  const nameSpan = absent ? 2 : 1
-  const columns = absent ? 4 : 3
+  // A fourth column for the reason; the participants' last cell spans it.
+  const hasAbsent = Boolean(absent?.rows.length)
+  const detailSpan = hasAbsent ? 2 : 1
+  const columns = hasAbsent ? 4 : 3
   return (
     <>
       {/* Page margin boxes can't read the app's translations from the stylesheet. */}
@@ -49,8 +50,14 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
           <colgroup>
             <col className="w-7" />
             <col />
-            {absent ? <col className="w-[10%]" /> : null}
-            <col className="w-1/4" />
+            {hasAbsent ? (
+              <>
+                <col className="w-[23%]" />
+                <col className="w-[34%]" />
+              </>
+            ) : (
+              <col className="w-1/4" />
+            )}
           </colgroup>
           <thead>
             {isHeaderRepeated ? (
@@ -67,13 +74,13 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
               <td />
               <th
                 scope="col"
-                colSpan={nameSpan}
                 className="py-2"
               >
                 {t("checklist.name")}
               </th>
               <th
                 scope="col"
+                colSpan={detailSpan}
                 className="py-2"
               >
                 {checklist.detailHeading}
@@ -92,17 +99,22 @@ export function PrintChecklist({ checklist }: { checklist: Checklist | null }) {
                     className="block size-4 rounded-sm border border-black"
                   />
                 </td>
+                <td className="py-2 pr-2 wrap-anywhere">{name}</td>
                 <td
-                  colSpan={nameSpan}
-                  className="py-2 pr-2 wrap-anywhere"
+                  colSpan={detailSpan}
+                  className="py-2 wrap-anywhere"
                 >
-                  {name}
+                  {detail ?? "—"}
                 </td>
-                <td className="py-2 wrap-anywhere">{detail ?? "—"}</td>
               </tr>
             ))}
           </tbody>
-          {absent && absent.rows.length > 0 ? <PrintAbsentRows absent={absent} /> : null}
+          {absent && hasAbsent ? (
+            <PrintAbsentRows
+              absent={absent}
+              detailHeading={checklist.detailHeading}
+            />
+          ) : null}
           {/* Reserve room for the bottom line on every printed page. */}
           <tfoot
             aria-hidden

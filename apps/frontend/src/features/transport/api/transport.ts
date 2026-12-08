@@ -24,6 +24,7 @@ const absentSchema = z.array(
   z.object({
     applicationId: z.string(),
     name: z.string(),
+    phone: z.string().nullable(),
     reason: z.enum(["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"]),
     /** Prague wall time of the late arrival or early departure. */
     at: z.string().nullable(),

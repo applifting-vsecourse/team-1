@@ -111,7 +111,7 @@ export class TransportRepository {
           transports: term.transports.map((transport) => ({
             ...option(transport),
             capacity: transport.capacity,
-            absent: absentFromRide(transport, inTerm, term.endsOn, today),
+            absent: absentFromRide(transport, inTerm, term, today),
             participantsCount: chosenBy.get(transport.id) ?? 0,
           })),
         }
@@ -138,7 +138,7 @@ export class TransportRepository {
         status: true,
         lateArrivalAt: true,
         earlyDepartureAt: true,
-        application: { select: { firstName: true, lastName: true } },
+        application: { select: { firstName: true, lastName: true, phone: true } },
         transport: { select: { kind: true } },
       },
     })
@@ -292,7 +292,7 @@ export class TransportRepository {
       name: transport.name,
       kind: transport.kind,
       capacity: transport.capacity,
-      absent: absentFromRide(transport, stays, transport.term.endsOn, today),
+      absent: absentFromRide(transport, stays, transport.term, today),
       participants: rows.map(({ application }) => ({
         applicationId: application.id,
         name: fullName(application.firstName, application.lastName),

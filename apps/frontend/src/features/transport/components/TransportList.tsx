@@ -113,11 +113,12 @@ export function TransportList({ eventId }: { eventId: string }) {
         summary: data.capacity === null ? undefined : t("capacityValue", { count: data.capacity }),
         absent: {
           title: t("absent.title", { count: data.absent.length }),
-          detailHeading: t("absent.reasonColumn"),
+          reasonHeading: t("absent.reasonColumn"),
           rows: data.absent.map((person) => ({
             id: person.applicationId,
             name: person.name,
-            detail: absenceLabel(t, person),
+            detail: person.phone,
+            reason: absenceLabel(t, person),
           })),
         },
         rows: data.participants.map(({ applicationId, name, phone }) => ({

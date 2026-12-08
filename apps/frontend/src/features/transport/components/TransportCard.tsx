@@ -159,6 +159,7 @@ export function TransportCard({
             <div className="relative z-10 col-span-full border-t">
               <TransportAbsentList
                 eventId={eventId}
+                transportName={name}
                 absent={absent}
               />
             </div>

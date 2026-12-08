@@ -22,8 +22,14 @@ const bus = {
   participantsCount: 24,
   capacity: 45,
   absent: [
-    { applicationId: "a3", name: "Tereza Test", reason: "LATE_ARRIVAL", at: "2027-07-12T18:30" },
-    { applicationId: "a4", name: "Nela Test", reason: "NOT_CHOSEN", at: null },
+    {
+      applicationId: "a3",
+      name: "Tereza Test",
+      phone: "+420 333",
+      reason: "LATE_ARRIVAL",
+      at: "2027-07-12T18:30",
+    },
+    { applicationId: "a4", name: "Nela Test", phone: null, reason: "NOT_CHOSEN", at: null },
   ],
 }
 const own = {
@@ -140,13 +146,16 @@ describe("TransportList", () => {
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
-  it("shows the capacity and who will not be on the bus, also with the card collapsed", async () => {
+  it("shows the capacity and, once opened, who will not be on the bus", async () => {
     renderList({ ...listing, terms: [listing.terms[0]!] })
 
     expect(await screen.findByText("Capacity: 45")).toBeVisible()
     // Only the bus has a capacity, own transport has neither it nor the list.
     expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
-    expect(screen.getByRole("heading", { name: "Not on the bus: 2" })).toBeVisible()
+    const absent = screen.getByRole("button", { name: /^Not on the bus: 2.*Autobus z Prahy/ })
+    expect(absent).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
+    await userEvent.setup().click(absent)
     expect(screen.getByRole("link", { name: "Tereza Test" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a3",
@@ -250,8 +259,9 @@ describe("TransportList", () => {
     expect(area).toHaveTextContent("Mon 12 Jul 2027")
     expect(area).toHaveTextContent("Participants: 2 · Capacity: 45")
     expect(area).toHaveTextContent("Not on the bus: 2")
-    expect(area).toHaveTextContent(/Tereza TestArrives later · Mon.*18:30/)
-    expect(area).toHaveTextContent("Nela TestNo transport chosen")
+    expect(area).toHaveTextContent("NameParticipant phoneReason")
+    expect(area).toHaveTextContent(/Tereza Test\+420 333Arrives later · Mon.*18:30/)
+    expect(area).toHaveTextContent("Nela Test—No transport chosen")
     // The heading is part of the table head, so it repeats on every page.
     expect(area.querySelector("thead h2")).toHaveTextContent("Transport participant list")
     expect(document.body.innerHTML).toContain('counter(page) " of " counter(pages)')
