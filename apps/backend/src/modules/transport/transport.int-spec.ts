@@ -230,7 +230,7 @@ describe("transport (integration)", () => {
     }
   })
 
-  it("stores an informative capacity and lists who will not be on the bus (#874)", async () => {
+  it("stores an informative capacity and lists who will not be on the bus", async () => {
     const people = await prisma.application.findMany({
       where: { eventId },
       orderBy: { id: "asc" },

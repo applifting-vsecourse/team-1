@@ -66,7 +66,7 @@ const isCapacity = (value: string) =>
 
 // Add or edit a way of transport of a term: a ride (name, place and time of departure) or own
 // transport (only instructions). Both can carry optional instructions for the participant.
-// Figma (Design system v2): #874 Upravit dopravu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-37588 (360 px: 28020-38100)
+// Figma (Design system v2): Upravit dopravu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-37588 (360 px: 28020-38100)
 // Figma v2: US-65 Přidat způsob dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64321 (360 px: node-id=21206-64486); edit own transport 21206-64053.
 export function TransportDialog({
   eventId,

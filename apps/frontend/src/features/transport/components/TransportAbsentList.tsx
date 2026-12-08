@@ -6,7 +6,7 @@ import { ROUTES } from "@/app/routes"
 import type { AbsentParticipant } from "@/features/transport/api/transport"
 import { absenceLabel } from "@/features/transport/lib/absence"
 
-// Figma (Design system v2): #874 Spoje · kapacita a „v autobusu nebudou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
+// Figma (Design system v2): Spoje · kapacita a „v autobusu nebudou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
 export function TransportAbsentList({
   eventId,
   absent,
