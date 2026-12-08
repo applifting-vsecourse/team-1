@@ -42,7 +42,8 @@ describe("groupTypedAmount", () => {
   }
   /** One change of the field; `|` marks the caret. */
   const edit = (text: string, previous: string, language: "cs" | "en" = "cs") => {
-    const next = groupTypedAmount(text.replace("|", ""), text.indexOf("|"), previous, language)
+    const [before = "", after = ""] = text.split("|")
+    const next = groupTypedAmount(before + after, before.length, previous, language)
     return `${next.text.slice(0, next.caret)}|${next.text.slice(next.caret)}`
   }
 
@@ -63,6 +64,19 @@ describe("groupTypedAmount", () => {
 
   it.each(["10,5", "-5", "10.5", "abc"])("leaves %j as typed in English", (text) => {
     expect(type(text, "en")).toBe(text)
+  })
+
+  it.each([
+    ["10,5", "45,000"],
+    ["1,5", "1,500"],
+  ])("leaves a pasted %j as it is instead of dropping its comma", (text, previous) => {
+    const next = groupTypedAmount(text, text.length, previous, "en", "insertFromPaste")
+    expect(next.text).toBe(text)
+  })
+
+  it("groups a pasted amount that can be read", () => {
+    expect(groupTypedAmount("45000", 5, "", "en", "insertFromPaste").text).toBe("45,000")
+    expect(groupTypedAmount("10,500", 6, "45,000", "en", "insertFromPaste").text).toBe("10,500")
   })
 
   it("does not drop the zeros left after the first digit is deleted", () => {

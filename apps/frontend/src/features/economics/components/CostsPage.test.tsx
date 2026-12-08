@@ -432,6 +432,21 @@ describe("CostsPage", () => {
     await waitFor(() => expect(sent).toMatchObject({ amount: 45_000 }))
   })
 
+  it("refuses a pasted decimal price instead of dropping its comma", async () => {
+    renderPage({ overview: answering(empty) })
+    const form = await openDialog()
+    await fill(form, "45000")
+    const price = form.dialog.getByLabelText("Amount (CZK) *")
+    await form.user.tripleClick(price)
+    await form.user.paste("10,5")
+
+    expect(price).toHaveValue("10,5")
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+    expect(
+      await form.dialog.findByText("Enter the amount in whole crowns, 0 or more."),
+    ).toBeInTheDocument()
+  })
+
   it("limits the name to 200 characters and the amount to 100 million", async () => {
     let isSent = false
     renderPage({

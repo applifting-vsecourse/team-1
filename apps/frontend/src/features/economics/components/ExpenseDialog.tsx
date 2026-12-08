@@ -241,7 +241,7 @@ export function ExpenseDialog({
                       <Input
                         {...field}
                         onChange={(event) => {
-                          groupAmountInput(event.target, field.value, language)
+                          groupAmountInput(event, field.value, language)
                           field.onChange(event)
                         }}
                         onBlur={() => {

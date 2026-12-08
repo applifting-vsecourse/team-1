@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react"
+
 import { INTL_LOCALES, type Language } from "@/i18n"
 
 /** Same limit as the API. */
@@ -21,6 +23,9 @@ export function groupAmount(text: string, language: Language): string {
     : new Intl.NumberFormat(INTL_LOCALES[language]).format(amount)
 }
 
+/** Input events that bring in text from elsewhere, commas included. */
+const BROUGHT_IN = ["insertFromPaste", "insertFromDrop", "insertReplacementText", "insertFromYank"]
+
 const digitsIn = (text: string) => text.replace(/\D/g, "").length
 
 /** Where the caret stands after `count` digits. */
@@ -35,19 +40,23 @@ function afterDigits(text: string, count: number): number {
 /**
  * Separates thousands in a field while it is typed in. `previous` is the value before this change;
  * `caret` stays behind the same digit. What can't be read as an amount stays as typed.
+ * `inputType` is the one of the input event.
  */
 export function groupTypedAmount(
   text: string,
   caret: number,
   previous: string,
   language: Language,
+  inputType = "insertText",
 ): { text: string; caret: number } {
   let digits = text.replace(/\s/g, "")
   // In English a digit typed into `4,500` leaves its comma out of place. A comma the user has just
-  // typed is not regrouped: `10,5` must not become 105.
+  // typed or pasted is not regrouped: `10,5` must not become 105. The text alone can't tell a pasted
+  // `1,5` from `1,500` with two zeros deleted, hence `inputType`.
   const commas = (value: string) => value.split(",").length
   if (
     language === "en" &&
+    !BROUGHT_IN.includes(inputType) &&
     parseAmount(previous, language) !== null &&
     commas(text) <= commas(previous)
   ) {
@@ -62,15 +71,17 @@ export function groupTypedAmount(
 
 /** `groupTypedAmount` on the field itself, in its `onChange`, before the form reads the value. */
 export function groupAmountInput(
-  input: HTMLInputElement,
+  event: ChangeEvent<HTMLInputElement>,
   previous: string,
   language: Language,
 ): void {
+  const input = event.target
   const next = groupTypedAmount(
     input.value,
     input.selectionStart ?? input.value.length,
     previous,
     language,
+    (event.nativeEvent as Partial<InputEvent>).inputType,
   )
   if (next.text === input.value) return
   input.value = next.text
