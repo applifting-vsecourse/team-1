@@ -3,6 +3,7 @@ import {
   ApplicationTransport,
   EventTransport,
   isDepartureWithinTerm,
+  isValidCapacity,
   normalizeInput,
   TransportInput,
   TransportKind,
@@ -65,6 +66,9 @@ export class TransportService {
   private valid(kind: TransportKind, raw: Partial<TransportInput>): TransportInput {
     const input = normalizeInput(kind, raw)
     if (!input) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    if (!isValidCapacity(input.capacity)) {
+      throw new AppException(HttpStatus.BAD_REQUEST, "TRANSPORT_CAPACITY_INVALID")
+    }
     return input
   }
 

@@ -1,4 +1,12 @@
 {
+  "absent": {
+    "EARLY_DEPARTURE": "Leaves early",
+    "LATE_ARRIVAL": "Arrives later",
+    "NOT_CHOSEN": "No transport chosen",
+    "OWN_TRANSPORT": "Own transport",
+    "reasonColumn": "Reason",
+    "title": "Not on the bus: {{count}}"
+  },
   "actionsColumn": "Actions",
   "actionsOf": "Actions for transport {{name}}",
   "add": "Add transport",
@@ -10,6 +18,9 @@
   "backToApplication": "Application",
   "cancel": "Cancel",
   "cancelChanges": "Discard changes",
+  "capacityInvalid": "Enter a whole number greater than 0.",
+  "capacityLabel": "Bus capacity",
+  "capacityValue": "Capacity: {{count}}",
   "choiceLabel": "Transport",
   "choicePlaceholder": "Choose transport",
   "chooseSave": "Save transport choice",
@@ -74,6 +85,7 @@
     "title": "Transport participant list"
   },
   "required": "Fill in this field.",
+  "requiredNote": "* Required fields.",
   "save": "Save transport",
   "saveFailed": "Couldn't save the transport",
   "saved": "Transport saved",
@@ -102,7 +114,7 @@
   "views": {
     "connections": "Transport options",
     "label": "Transport view",
-    "stay": "Late arrival and early departure"
+    "stay": "Arrivals and departures"
   },
   "whenHint": "Type the date and time or choose from the calendar. E.g. 12/07/2027 08:00.",
   "whenInvalid": "Enter a valid date and time.",

@@ -14,14 +14,37 @@ export type TransportInput = {
   departureAt: Date | null
   /** Free text for the participant: address, where to park, what to bring. */
   instructions: string | null
+  /** Seats of a ride, only informative; `null` when not given and for own transport. */
+  capacity: number | null
 }
 
-export type TransportOption = TransportInput & { id: string; kind: TransportKind }
-
-export type TransportSummary = TransportOption & {
-  /** Participants with an active term of this transport that chose it. */
-  participantsCount: number
+/** What the participant chooses from: the capacity is for the organizer only. */
+export type TransportOption = Omit<TransportInput, "capacity"> & {
+  id: string
+  kind: TransportKind
 }
+
+export type AbsenceReason = "LATE_ARRIVAL" | "EARLY_DEPARTURE" | "OWN_TRANSPORT" | "NOT_CHOSEN"
+
+export type AbsentParticipant = {
+  applicationId: string
+  name: string
+  reason: AbsenceReason
+  /** The late arrival or early departure; `null` for the other reasons. */
+  at: Date | null
+}
+
+type TransportReport = {
+  capacity: number | null
+  /** Participants of the term who will not be on this ride. */
+  absent: AbsentParticipant[]
+}
+
+export type TransportSummary = TransportOption &
+  TransportReport & {
+    /** Participants with an active term of this transport that chose it. */
+    participantsCount: number
+  }
 
 export type TermInfo = {
   termId: string
@@ -53,6 +76,57 @@ type StayChangeSource = {
   status: ApplicationTermStatus
   lateArrivalAt: Date | null
   earlyDepartureAt: Date | null
+}
+
+export type TermStay = StayChangeSource & {
+  /** The kind of the chosen transport; `null` when none is chosen. */
+  chosenKind: TransportKind | null
+}
+
+// Also the order of the list.
+const absenceReasons: AbsenceReason[] = [
+  "LATE_ARRIVAL",
+  "EARLY_DEPARTURE",
+  "OWN_TRANSPORT",
+  "NOT_CHOSEN",
+]
+
+function absenceOf(stay: TermStay): Pick<AbsentParticipant, "reason" | "at"> | null {
+  if (stay.lateArrivalAt) return { reason: "LATE_ARRIVAL", at: stay.lateArrivalAt }
+  if (stay.earlyDepartureAt) return { reason: "EARLY_DEPARTURE", at: stay.earlyDepartureAt }
+  if (stay.chosenKind === "OWN") return { reason: "OWN_TRANSPORT", at: null }
+  return stay.chosenKind === null ? { reason: "NOT_CHOSEN", at: null } : null
+}
+
+/**
+ * D-240: who of the term will not be on a ride, each once with the first reason that applies. A
+ * ride has no direction, so every reason counts for every ride. Only a ride with a capacity (a
+ * bus) has the list.
+ */
+export function absentFromRide(
+  ride: { kind: TransportKind; capacity: number | null },
+  stays: TermStay[],
+  endsOn: Date,
+  today: Date,
+): AbsentParticipant[] {
+  if (ride.kind !== "SCHEDULED" || ride.capacity === null) return []
+  const status = transportReportStatus(endsOn, today)
+  return stays
+    .filter((stay) => stay.status === status)
+    .flatMap((stay) => {
+      const absence = absenceOf(stay)
+      if (!absence) return []
+      const { applicationId, application } = stay
+      const name = fullName(application.firstName, application.lastName)
+      return [{ applicationId, name, ...absence }]
+    })
+    .sort(
+      (a, b) =>
+        absenceReasons.indexOf(a.reason) - absenceReasons.indexOf(b.reason) ||
+        (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0) ||
+        a.name.localeCompare(b.name, "cs") ||
+        a.applicationId.localeCompare(b.applicationId),
+    )
 }
 
 /** Transport reports count confirmed applications through the last day in Prague, then archived ones. */
@@ -91,12 +165,13 @@ export type TransportParticipant = {
   phone: string | null
 }
 
-export type TransportParticipants = TermInfo & {
-  /** Empty for own transport (the frontend translates it). */
-  name: string
-  kind: TransportKind
-  participants: TransportParticipant[]
-}
+export type TransportParticipants = TermInfo &
+  TransportReport & {
+    /** Empty for own transport (the frontend translates it). */
+    name: string
+    kind: TransportKind
+    participants: TransportParticipant[]
+  }
 
 export type ApplicationTransport = {
   participantName: string
@@ -123,6 +198,9 @@ export function isDepartureWithinTerm(departureAt: Date, termEndsOn: string): bo
   return departureDay(departureAt) <= termEndsOn
 }
 
+export const isValidCapacity = (capacity: number | null | undefined): boolean =>
+  capacity === null || capacity === undefined || capacity > 0
+
 /**
  * What is stored for a transport of this kind: a ride needs a name, a place and a time (`null`
  * when one is missing), own transport keeps only the instructions.
@@ -132,8 +210,10 @@ export function normalizeInput(
   input: Partial<TransportInput>,
 ): TransportInput | null {
   const instructions = input.instructions?.trim() || null
-  if (kind === "OWN") return { name: "", departurePlace: null, departureAt: null, instructions }
-  const { name, departurePlace, departureAt } = input
+  if (kind === "OWN") {
+    return { name: "", departurePlace: null, departureAt: null, instructions, capacity: null }
+  }
+  const { name, departurePlace, departureAt, capacity = null } = input
   if (!name || !departurePlace || !departureAt) return null
-  return { name, departurePlace, departureAt, instructions }
+  return { name, departurePlace, departureAt, instructions, capacity }
 }

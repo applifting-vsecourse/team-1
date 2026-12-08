@@ -31,6 +31,8 @@ function renderParticipants() {
         endsOn: "2027-07-18",
         name: "Bus",
         kind: "SCHEDULED",
+        capacity: null,
+        absent: [],
         participants,
       }),
       { headers: { "Content-Type": "application/json" } },

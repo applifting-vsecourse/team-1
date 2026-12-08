@@ -130,6 +130,8 @@ export class OrganizerTransportController {
     @Param("id") id: string,
     @Query("forPrint") forPrint?: string,
   ): Promise<TransportParticipantsResponseDto> {
-    return this.transport.participants(user, eventId, id, forPrint === "true")
+    return TransportParticipantsResponseDto.fromDomain(
+      await this.transport.participants(user, eventId, id, forPrint === "true"),
+    )
   }
 }

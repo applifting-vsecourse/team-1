@@ -21,10 +21,12 @@ import { formatDate, formatTime } from "@/lib/date"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 
+import { TransportAbsentList } from "./TransportAbsentList"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
+// Figma (Design system v2): #874 Spoje · kapacita a „v autobusu nebudou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
 export function TransportCard({
   eventId,
   transport,
@@ -41,7 +43,7 @@ export function TransportCard({
   onDelete: () => void
 }) {
   const { t } = useTranslation("transport")
-  const { departureAt, departurePlace, id, participantsCount } = transport
+  const { absent, capacity, departureAt, departurePlace, id, participantsCount } = transport
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
   return (
@@ -52,7 +54,7 @@ export function TransportCard({
       >
         <AccordionItem
           value={id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:grid-cols-[minmax(0,1fr)_12.5rem_auto_auto] lg:items-center"
         >
           <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-4">
             {departureAt ? (
@@ -89,11 +91,18 @@ export function TransportCard({
               </div>
             </div>
           </div>
-          <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
+          {capacity === null ? null : (
+            <p className="col-span-full text-sm font-medium lg:col-span-1 lg:col-start-2 lg:row-start-1">
+              {t("capacityValue", { count: capacity })}
+            </p>
+          )}
+          <div className="col-span-full justify-self-start lg:col-span-1 lg:col-start-3 lg:row-start-1">
             {/* Share the accordion's focus and expanded state across the whole row. */}
-            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
+            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-base font-normal text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
               <span>
-                {t("participantCount", { count: participantsCount })}
+                <span className="underline">
+                  {t("participantCount", { count: participantsCount })}
+                </span>
                 <span className="sr-only"> · {name}</span>
               </span>
             </AccordionTrigger>
@@ -104,7 +113,7 @@ export function TransportCard({
                 variant="ghost"
                 size="icon-lg"
                 aria-label={t("actionsOf", { name })}
-                className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
+                className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-4"
               >
                 <Ellipsis aria-hidden />
               </Button>
@@ -145,6 +154,15 @@ export function TransportCard({
               />
             </AccordionContent>
           </div>
+          {absent.length > 0 && (
+            // Above the row's stretched trigger, so the names can be clicked.
+            <div className="relative z-10 col-span-full border-t">
+              <TransportAbsentList
+                eventId={eventId}
+                absent={absent}
+              />
+            </div>
+          )}
         </AccordionItem>
       </Accordion>
     </Card>

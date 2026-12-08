@@ -4,12 +4,14 @@ import { isEditWindowOpen, isTermEditable } from "@/modules/applications/domain/
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
 import {
+  absentFromRide,
   ApplicationTransport,
   EventTransport,
   fullName,
   StayChange,
   stayChangesForTerm,
   TermInfo,
+  TermStay,
   TransportInput,
   TransportKind,
   TransportOption,
@@ -80,7 +82,8 @@ export class TransportRepository {
       select: { name: true },
     })
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const [terms, chosen] = await Promise.all([
+    const today = todayInPrague(new Date())
+    const [terms, chosen, stays] = await Promise.all([
       this.prisma.term.findMany({
         where: { eventId, organizationId, cancelledAt: null },
         orderBy: [{ startsOn: "asc" }, { number: "asc" }],
@@ -96,18 +99,50 @@ export class TransportRepository {
         },
         _count: { _all: true },
       }),
+      this.termStays({ eventId, organizationId }),
     ])
     const chosenBy = new Map(chosen.map((row) => [row.transportId, row._count._all]))
     return {
       eventName: event.name,
-      terms: terms.map((term) => ({
-        ...termInfo(term),
-        transports: term.transports.map((transport) => ({
-          ...option(transport),
-          participantsCount: chosenBy.get(transport.id) ?? 0,
-        })),
-      })),
+      terms: terms.map((term) => {
+        const inTerm = stays.filter((stay) => stay.termId === term.id)
+        return {
+          ...termInfo(term),
+          transports: term.transports.map((transport) => ({
+            ...option(transport),
+            capacity: transport.capacity,
+            absent: absentFromRide(transport, inTerm, term.endsOn, today),
+            participantsCount: chosenBy.get(transport.id) ?? 0,
+          })),
+        }
+      }),
     }
+  }
+
+  /** Confirmed and archived applications in the active terms of the event, with their choice. */
+  private async termStays(
+    { eventId, organizationId }: Scope,
+    termId?: string,
+  ): Promise<(TermStay & { termId: string })[]> {
+    const rows = await this.prisma.applicationTerm.findMany({
+      where: {
+        organizationId,
+        termId,
+        term: { eventId, ...activeTerm },
+        application: { eventId, organizationId },
+        status: { in: ["CONFIRMED", "ARCHIVED"] },
+      },
+      select: {
+        termId: true,
+        applicationId: true,
+        status: true,
+        lateArrivalAt: true,
+        earlyDepartureAt: true,
+        application: { select: { firstName: true, lastName: true } },
+        transport: { select: { kind: true } },
+      },
+    })
+    return rows.map(({ transport, ...row }) => ({ ...row, chosenKind: transport?.kind ?? null }))
   }
 
   async stayChanges({ eventId, organizationId }: Scope, termId: string): Promise<StayChange[]> {
@@ -235,15 +270,15 @@ export class TransportRepository {
       include: { term: true },
     })
     if (!transport) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const today = todayInPrague(new Date())
+    const stays = await this.termStays({ eventId, organizationId }, transport.termId)
     const rows = await this.prisma.applicationTerm.findMany({
       where: {
         termId: transport.termId,
         organizationId,
         transportId: transport.id,
         term: activeTerm,
-        status: forPrint
-          ? transportReportStatus(transport.term.endsOn, todayInPrague(new Date()))
-          : taking.status,
+        status: forPrint ? transportReportStatus(transport.term.endsOn, today) : taking.status,
       },
       orderBy: [{ application: { lastName: "asc" } }, { application: { firstName: "asc" } }],
       select: {
@@ -256,6 +291,8 @@ export class TransportRepository {
       ...termInfo(transport.term),
       name: transport.name,
       kind: transport.kind,
+      capacity: transport.capacity,
+      absent: absentFromRide(transport, stays, transport.term.endsOn, today),
       participants: rows.map(({ application }) => ({
         applicationId: application.id,
         name: fullName(application.firstName, application.lastName),

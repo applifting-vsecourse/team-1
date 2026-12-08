@@ -1,8 +1,11 @@
 import {
+  absentFromRide,
   departureDay,
   isDepartureWithinTerm,
+  isValidCapacity,
   normalizeInput,
   stayChangesForTerm,
+  type TermStay,
 } from "./transport"
 
 describe("departure within the term", () => {
@@ -38,7 +41,19 @@ describe("normalizeInput", () => {
       departurePlace: null,
       departureAt: null,
       instructions: "Parking",
+      capacity: null,
     })
+  })
+
+  it("keeps the capacity of a ride and drops it for own transport", () => {
+    expect(normalizeInput("SCHEDULED", { ...ride, capacity: 45 })).toMatchObject({ capacity: 45 })
+    expect(normalizeInput("SCHEDULED", ride)).toMatchObject({ capacity: null })
+    expect(normalizeInput("OWN", { capacity: 45 })).toMatchObject({ capacity: null })
+  })
+
+  it("accepts a missing or positive capacity only", () => {
+    expect([null, undefined, 1].map(isValidCapacity)).toEqual([true, true, true])
+    expect([0, -1].map(isValidCapacity)).toEqual([false, false])
   })
 })
 
@@ -104,5 +119,78 @@ describe("stayChangesForTerm (#661)", () => {
       ["after", "DEPARTURE"],
       ["b-confirmed", "DEPARTURE"],
     ])
+  })
+})
+
+describe("absentFromRide (D-240)", () => {
+  const endsOn = new Date("2027-07-18")
+  const bus = { kind: "SCHEDULED" as const, capacity: 45 }
+  const arrival = new Date("2027-07-12T16:30:00Z")
+  const departure = new Date("2027-07-16T13:00:00Z")
+  const stay = (applicationId: string, change: Partial<TermStay> = {}): TermStay => ({
+    applicationId,
+    application: { firstName: "Jan", lastName: applicationId },
+    status: "CONFIRMED",
+    lateArrivalAt: null,
+    earlyDepartureAt: null,
+    chosenKind: "SCHEDULED",
+    ...change,
+  })
+  const reasons = (stays: TermStay[], today = endsOn) =>
+    absentFromRide(bus, stays, endsOn, today).map(({ applicationId, reason, at }) => [
+      applicationId,
+      reason,
+      at,
+    ])
+
+  it.each([
+    ["a late arrival", { lateArrivalAt: arrival }, "LATE_ARRIVAL", arrival],
+    ["an early departure", { earlyDepartureAt: departure }, "EARLY_DEPARTURE", departure],
+    ["own transport", { chosenKind: "OWN" as const }, "OWN_TRANSPORT", null],
+    ["no transport", { chosenKind: null }, "NOT_CHOSEN", null],
+  ])("lists %s with its reason", (_, change, reason, at) => {
+    expect(reasons([stay("a", change)])).toEqual([["a", reason, at]])
+  })
+
+  it("leaves out who goes by an organized ride for the whole term", () => {
+    expect(reasons([stay("this-or-another-ride")])).toEqual([])
+  })
+
+  it("lists a combination once, by the first reason that applies", () => {
+    expect(
+      reasons([
+        stay("a", { lateArrivalAt: arrival, earlyDepartureAt: departure, chosenKind: "OWN" }),
+        stay("b", { earlyDepartureAt: departure, chosenKind: null }),
+      ]),
+    ).toEqual([
+      ["a", "LATE_ARRIVAL", arrival],
+      ["b", "EARLY_DEPARTURE", departure],
+    ])
+  })
+
+  it("orders by reason, then time, then name", () => {
+    const later = new Date("2027-07-13T08:00:00Z")
+    expect(
+      reasons([
+        stay("none", { chosenKind: null }),
+        stay("own", { chosenKind: "OWN" }),
+        stay("late-2", { lateArrivalAt: later }),
+        stay("late-1", { lateArrivalAt: arrival }),
+      ]).map(([id]) => id),
+    ).toEqual(["late-1", "late-2", "own", "none"])
+  })
+
+  it("counts confirmed applications through the last day, archived ones afterwards", () => {
+    const stays = (
+      ["CONFIRMED", "ARCHIVED", "WAITLISTED", "TO_EVALUATE", "CANCELLED"] as const
+    ).map((status) => stay(status, { status, chosenKind: null }))
+    expect(reasons(stays).map(([id]) => id)).toEqual(["CONFIRMED"])
+    expect(reasons(stays, new Date("2027-07-19")).map(([id]) => id)).toEqual(["ARCHIVED"])
+  })
+
+  it("has no list for own transport or a ride without a capacity", () => {
+    const stays = [stay("a", { chosenKind: null })]
+    expect(absentFromRide({ kind: "OWN", capacity: null }, stays, endsOn, endsOn)).toEqual([])
+    expect(absentFromRide({ kind: "SCHEDULED", capacity: null }, stays, endsOn, endsOn)).toEqual([])
   })
 })
