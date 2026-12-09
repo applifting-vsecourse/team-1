@@ -1,3 +1,4 @@
+import { sendHeartbeat } from "@/core/heartbeat/heartbeat"
 import { WaitlistExpiryService } from "@/modules/applications/services/waitlist-expiry.service"
 import { Config } from "@/shared/config/config.service"
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common"
@@ -6,6 +7,8 @@ import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } fro
  * Runs `WaitlistExpiryService` shortly after start and then every
  * `WAITLIST_EXPIRY_INTERVAL_MS` (default an hour; 0 switches it off). The repo has no scheduler
  * library, and a timer is enough because the job is idempotent and safe across instances.
+ * Every run pings the job's heartbeat (`WAITLIST_EXPIRY_HEARTBEAT_URL`), so the uptime monitor
+ * notices when the job stops running or fails.
  */
 @Injectable()
 export class WaitlistExpiryScheduler implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -36,8 +39,10 @@ export class WaitlistExpiryScheduler implements OnApplicationBootstrap, OnApplic
     try {
       const cancelled = await this.expiry.cancelExpired()
       if (cancelled > 0) this.logger.log(`Cancelled ${cancelled} waitlisted application(s)`)
+      await sendHeartbeat(this.config.waitlistExpiryHeartbeatUrl, true)
     } catch (error) {
       this.logger.error(`Waitlist expiry failed: ${error instanceof Error ? error.message : error}`)
+      await sendHeartbeat(this.config.waitlistExpiryHeartbeatUrl, false)
     } finally {
       this.isRunning = false
     }

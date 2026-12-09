@@ -115,6 +115,13 @@ export class Config {
   @Env("WAITLIST_EXPIRY_INTERVAL_MS", { expose: true, defaultValue: 3_600_000 })
   readonly waitlistExpiryIntervalMs!: number
 
+  // Heartbeat of the waitlist expiry job (#1140, docs/MONITORING.md): pinged after every run,
+  // `/fail` appended after a failed one. Unset or empty = no pings (dev, tests); not validated
+  // as a URL because the deploy image sets it to "" when the secret is missing.
+  @Env("WAITLIST_EXPIRY_HEARTBEAT_URL")
+  @IsOptional()
+  readonly waitlistExpiryHeartbeatUrl?: string
+
   // How often the e-mail queue retries failed sends and picks up leftovers (#737); 0 = off.
   // New jobs are sent right after the action that added them, whatever this says.
   @Env("EMAIL_QUEUE_INTERVAL_MS", { expose: true, defaultValue: 30_000 })
