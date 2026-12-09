@@ -15,7 +15,7 @@ describe("WaitlistExpiryScheduler heartbeat (#1140)", () => {
     jest.useFakeTimers()
     jest.mocked(sendHeartbeat).mockReset()
     jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined)
-    cancelExpired = jest.fn().mockResolvedValue(0)
+    cancelExpired = jest.fn().mockResolvedValue({ cancelled: 0, failed: 0 })
     scheduler = new WaitlistExpiryScheduler(
       { cancelExpired } as unknown as WaitlistExpiryService,
       { waitlistExpiryIntervalMs: 3_600_000, waitlistExpiryHeartbeatUrl: url } as Config,
@@ -33,6 +33,15 @@ describe("WaitlistExpiryScheduler heartbeat (#1140)", () => {
     await jest.advanceTimersByTimeAsync(5_000)
 
     expect(sendHeartbeat).toHaveBeenCalledWith(url, true)
+  })
+
+  it("reports a run that couldn't cancel every application as failed", async () => {
+    cancelExpired.mockResolvedValue({ cancelled: 2, failed: 1 })
+
+    scheduler.onApplicationBootstrap()
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    expect(sendHeartbeat).toHaveBeenCalledWith(url, false)
   })
 
   it("reports a failed run", async () => {

@@ -37,9 +37,10 @@ export class WaitlistExpiryScheduler implements OnApplicationBootstrap, OnApplic
     if (this.isRunning) return
     this.isRunning = true
     try {
-      const cancelled = await this.expiry.cancelExpired()
+      const { cancelled, failed } = await this.expiry.cancelExpired()
       if (cancelled > 0) this.logger.log(`Cancelled ${cancelled} waitlisted application(s)`)
-      await sendHeartbeat(this.config.waitlistExpiryHeartbeatUrl, true)
+      // A run that left applications behind is a failure for the monitor, too.
+      await sendHeartbeat(this.config.waitlistExpiryHeartbeatUrl, failed === 0)
     } catch (error) {
       this.logger.error(`Waitlist expiry failed: ${error instanceof Error ? error.message : error}`)
       await sendHeartbeat(this.config.waitlistExpiryHeartbeatUrl, false)
