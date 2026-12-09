@@ -59,6 +59,11 @@ export const submissionStatusQueryOptions = (accessToken: string) =>
     queryKey: applicationFormKeys.submissionStatus(accessToken),
     queryFn: async (): Promise<SubmissionStatus> =>
       submissionStatusSchema.parse(
-        await api.get(`public/applications/${encodeURIComponent(accessToken)}`).json(),
+        await api
+          // The application is already saved. Retry only loading its confirmation on a temporary failure.
+          .get(`public/applications/${encodeURIComponent(accessToken)}`, {
+            retry: { limit: 2, statusCodes: [500, 502, 503, 504], retryOnTimeout: true },
+          })
+          .json(),
       ),
   })

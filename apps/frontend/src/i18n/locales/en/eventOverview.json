@@ -43,6 +43,7 @@
     "participant": "Participant",
     "payment": "Payment",
     "paymentFilter": "Payment",
+    "receivedOn": "Received {{date}}",
     "removeFilter": "Remove filter: {{filter}}",
     "search": "Search applications",
     "searchPlaceholder": "Name, e-mail, VS",
@@ -375,6 +376,27 @@
     "reviewedDate": "Reviewed {{date}}",
     "submitted": "Submitted {{date}} · participation unchanged so far"
   },
+  "detail": {
+    "anchors": "On this page",
+    "logistics": {
+      "accommodation": "Accommodation",
+      "onBehalf": "Entering for the participant",
+      "transport": "Transport"
+    },
+    "participant": {
+      "edit": "Edit details"
+    },
+    "sections": {
+      "logistics": "Logistics",
+      "participant": "Participant details",
+      "payments": "Payments",
+      "terms": "Terms"
+    },
+    "summary": {
+      "debt": "Debt: {{amount}}",
+      "terms": "Terms: {{count}}"
+    }
+  },
   "editDetails": {
     "afterSave": "After saving: the change is written to the application history. The applicant will not get an e-mail.",
     "birthDate": "Date of birth *",
@@ -435,6 +457,7 @@
   },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
+    "count": "Entries: {{count}}",
     "created": "Application created",
     "createdByOrganizer": "Added by organiser",
     "edit": "{{changes}}",
@@ -534,18 +557,12 @@
     "emptyTitle": "No outstanding overpayments",
     "error": "Could not load overpayments",
     "noMatches": "No overpayments match the filters",
-    "pageSize": "Results per page",
     "participant": "Participant",
-    "perPage": "{{size}} per page",
     "refund": "Record refund",
     "refundNoLongerAvailable": "There is no remaining overpayment for this term.",
     "refundRecorded": "Refund recorded",
     "remaining": "Remaining overpayment",
     "search": "Search by name or payment reference",
-    "selection_few": "{{count}} applications in terms · outstanding in selection {{amount}}",
-    "selection_many": "{{count}} applications in terms · outstanding in selection {{amount}}",
-    "selection_one": "{{count}} application in a term · outstanding in selection {{amount}}",
-    "selection_other": "{{count}} applications in terms · outstanding in selection {{amount}}",
     "status": "Application status",
     "symbol": "VS {{symbol}}",
     "term": "Term",
@@ -614,6 +631,7 @@
     "correctionPreview": "{{old}} → {{amount}}. {{balanceLabel}} after correction: {{owed}}. The original entry stays in the history.",
     "correctionPreviewDebtPayment": "Payment {{old}} → {{amount}}. The debt for this term will {{direction}} by {{change}} to {{owed}}.",
     "correctionPreviewDebtRefund": "Refund {{old}} → {{amount}}. The debt will {{direction}} by {{change}} to {{owed}}. The original value stays in the history.",
+    "correctionPreviewLoading": "Loading preview…",
     "correctionPreviewMove": "The debt for {{originalTerm}} will {{originalDirection}} by {{old}}. The debt for {{targetTerm}} will {{targetDirection}} by {{amount}}. The original entry stays in the history.",
     "correctionPreviewRefund": "Refund {{old}} → {{amount}}. {{balanceLabel}} for this term after correction: {{owed}}. The original entry remains in the history.",
     "correctionPreviewTerm": "Payment {{old}} → {{amount}}. {{balanceLabel}} for this term after correction: {{owed}}.",
@@ -955,7 +973,7 @@
     "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
     "system": "System",
-    "title": "Status by term",
+    "title": "Terms",
     "waitlistImpact": "Nothing is payable for this term yet.",
     "waitlistPosition": "#{{position}} on the waitlist",
     "waitlistedTitle": "Waitlisted · Allowed changes"

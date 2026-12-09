@@ -2,8 +2,8 @@ import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { ExpandableRow } from "@/components/molecules/ExpandableRow"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { Card } from "@/components/ui/card"
 import { formatDate, formatDateTime, formatTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { termTitle } from "@/lib/term-label"
@@ -11,7 +11,7 @@ import { termTitle } from "@/lib/term-label"
 import type { HistoryEntry } from "@/features/event-overview/api/applicationHistory"
 
 /**
- * Every change of the application with its time, author and what changed — the creation,
+ * A row of the participant's section: every change of the application with its time, author and what changed — the creation,
  * the status in a term, the recorded payments and the edits of the details, newest first. The author is the person who made
  * the change, the system for an automatic one. The server decides what the history holds.
  */
@@ -106,9 +106,11 @@ export function ApplicationHistory({
   }
 
   return (
-    <Card className="gap-4 p-4 md:p-6">
-      <h2 className="text-lg font-semibold">{t("history.title")}</h2>
-      <ul className="flex flex-col gap-3">
+    <ExpandableRow
+      title={t("history.title")}
+      description={t("history.count", { count: data.length })}
+    >
+      <ul className="flex flex-col gap-3 pt-1">
         {data.map((entry) => (
           <li
             key={entry.id}
@@ -126,6 +128,6 @@ export function ApplicationHistory({
           </li>
         ))}
       </ul>
-    </Card>
+    </ExpandableRow>
   )
 }

@@ -29,6 +29,7 @@
   "requestSent": "Request sent",
   "requestSubmit": "Send request",
   "save": "Save health information",
+  "saveFailed": "The answer could not be saved.",
   "saved": "Health restriction saved",
   "title": "Health restriction"
 }

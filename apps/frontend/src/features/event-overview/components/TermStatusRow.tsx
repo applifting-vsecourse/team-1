@@ -39,7 +39,7 @@ export function TermStatusRow({
   const isConfirmed = term.status === "CONFIRMED"
   const payment = application?.terms.find((row) => row.termId === term.termId)
   return (
-    <li className="flex flex-col gap-3 border-t p-4 sm:px-6">
+    <li className="flex flex-col gap-3 border-t p-4 first:border-t-0 sm:px-6">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h3 className="font-semibold wrap-anywhere">{termLine(term)}</h3>

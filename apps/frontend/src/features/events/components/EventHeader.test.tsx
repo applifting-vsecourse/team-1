@@ -95,13 +95,14 @@ describe("EventHeader sections", () => {
     expect(trigger).toHaveTextContent(/^Capacity$/)
   })
 
-  // Navigation A (Figma 18359:20490): a bottom sheet with the sections in their groups, not a dropdown.
-  it("opens a bottom sheet with every section in its group and marks the current one", async () => {
+  it("opens a modal sheet with every section in its group and marks the current one", async () => {
     renderHeader("/organizer/events/e1")
     await userEvent.click(await screen.findByRole("button", { name: /Overview/ }))
 
-    const sheet = await screen.findByRole("dialog", { name: "Event sections" })
-    const groups = within(sheet).getAllByRole("list")
+    const dialog = await screen.findByRole("dialog", { name: "Event sections" })
+    expect(dialog).toHaveAttribute("data-slot", "sheet-content")
+    expect(within(dialog).getByRole("button", { name: "Close event sections" })).toBeVisible()
+    const groups = within(dialog).getAllByRole("list")
     expect(
       groups.map((group) =>
         within(group)
@@ -114,14 +115,14 @@ describe("EventHeader sections", () => {
       ["Program", "Board"],
       ["Settings"],
     ])
-    const overview = within(sheet).getByRole("link", { name: "Overview" })
+    const overview = within(dialog).getByRole("link", { name: "Overview" })
     expect(overview).toHaveAttribute("aria-current", "page")
     expect(overview).toHaveClass("data-[status=active]:bg-nav-active", "min-h-control")
-    expect(within(sheet).getByRole("link", { name: "Economics" })).toHaveAttribute(
+    expect(within(dialog).getByRole("link", { name: "Economics" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/economics",
     )
-    const capacity = within(sheet).getByRole("link", { name: "Capacity" })
+    const capacity = within(dialog).getByRole("link", { name: "Capacity" })
     expect(capacity).toHaveAttribute("href", "/organizer/events/e1/capacity")
 
     await userEvent.click(capacity)

@@ -3,16 +3,12 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Logo } from "@/components/atoms/Logo"
-import { PreferencesRow } from "@/components/molecules/PreferencesRow"
 import { cn } from "@/lib/utils"
 
 const LINK = "text-muted-foreground hover:text-foreground"
 
 /**
- * The footer of every public page. On a phone it starts with the language and theme row: the
- * header keeps only the logo and „Přihlásit se“ there. The full footer (landing, catalog, event
- * page) adds the brand and the two link groups; the minimal one (sign-in, system pages, the
- * application form) only the signature.
+ * The full public footer has the brand and two link groups; the minimal footer has the signature.
  */
 // Figma (Design system v2): Patička (veřejná) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27427-16472 (minimal: US-02 / Přihlášení přihlašovatele / Mobil 15315-52)
 export function PublicFooter({
@@ -27,10 +23,7 @@ export function PublicFooter({
 
   if (isMinimal) {
     return (
-      <footer className="relative max-md:border-t max-md:border-border max-md:bg-card">
-        <div className="px-4 pt-4 md:hidden">
-          <PreferencesRow />
-        </div>
+      <footer className="relative">
         <p className="p-4 text-center text-sm text-muted-foreground">
           {t("publicFooter.signature")}
         </p>
@@ -46,9 +39,6 @@ export function PublicFooter({
           contentClassName,
         )}
       >
-        <div className="md:hidden">
-          <PreferencesRow />
-        </div>
         <div className="flex flex-col gap-2">
           <Logo isSmall />
           <p className="text-sm text-muted-foreground">{t("publicFooter.tagline")}</p>

@@ -11,10 +11,14 @@ import userEvent from "@testing-library/user-event"
 import { NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { RowList } from "@/components/molecules/RowList"
+
 import {
   paymentQueryOptions,
   type PaymentApplication,
 } from "@/features/event-overview/api/payments"
+import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
+import { ParticipantDetails } from "@/features/event-overview/components/ParticipantDetails"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 
 const { get, remove, post, patch } = vi.hoisted(() => ({
@@ -139,11 +143,15 @@ const historyItem = (text: RegExp) => historyItems().find((item) => text.test(it
 function PaymentDetailUnderTest() {
   const query = useQuery(paymentQueryOptions("a1"))
   return (
-    <PaymentDetail
-      applicationId="a1"
-      query={query}
-      termStatuses={undefined}
-    />
+    <>
+      <ApplicationHeader query={query} />
+      <PaymentDetail query={query} />
+      {query.data ? (
+        <RowList>
+          <ParticipantDetails application={query.data} />
+        </RowList>
+      ) : null}
+    </>
   )
 }
 
@@ -207,10 +215,7 @@ describe("PaymentDetail", () => {
   it("shows the participant's saved pronouns in their details", async () => {
     respondWith(() => ({ ...application([first]), pronouns: "they/them" }))
     setup()
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(within(details).getByText("Pronouns").parentElement).toHaveTextContent(
-      "Pronouns · they/them",
-    )
+    expect(await screen.findByText("4 May 2011 · Male · they/them")).toBeVisible()
   })
 
   it("shows the applicant's request for individual accommodation and its note (US-38)", async () => {
@@ -221,24 +226,18 @@ describe("PaymentDetail", () => {
     }))
     setup()
 
-    expect(await screen.findByRole("heading", { name: "Individual accommodation" })).toBeVisible()
-    const card = within(screen.getByRole("group", { name: "Individual accommodation" }))
-    expect(card.getByText("Note")).toBeVisible()
-    expect(card.queryByText("Request")).not.toBeInTheDocument()
-    expect(card.getByText("Ground floor, please.")).toBeVisible()
+    expect(await screen.findByText("Individual accommodation")).toBeVisible()
+    expect(screen.getByText("Note")).toBeVisible()
+    expect(screen.queryByText("Request")).not.toBeInTheDocument()
+    expect(screen.getByText(/Ground floor, please\./)).toBeVisible()
   })
 
-  it("hides the individual accommodation block when there is no request (#544)", async () => {
+  it("hides the individual accommodation row when there is no request (#544)", async () => {
     respondWith(() => application([first]))
     setup()
 
-    expect(await screen.findByRole("group", { name: "Participant details" })).toBeVisible()
-    expect(
-      screen.queryByRole("heading", { name: "Individual accommodation" }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole("group", { name: "Individual accommodation" }),
-    ).not.toBeInTheDocument()
+    expect(await screen.findByText("4 May 2011 · Male")).toBeVisible()
+    expect(screen.queryByText("Individual accommodation")).not.toBeInTheDocument()
     expect(screen.queryByText(/no request for individual accommodation/)).not.toBeInTheDocument()
   })
 
@@ -246,43 +245,29 @@ describe("PaymentDetail", () => {
     respondWith(() => application([first]))
     setup()
 
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(within(details).getByText("Date of birth").parentElement).toHaveTextContent(
-      "Date of birth · 4 May 2011",
-    )
-    expect(within(details).getByText("Gender").parentElement).toHaveTextContent("Gender · Male")
-    expect(within(details).getByText("Applicant")).toBeInTheDocument()
-    expect(within(details).getByText(/eva\.mala@example\.cz/)).toBeInTheDocument()
-    expect(within(details).getByText(/\+420777123456/)).toBeInTheDocument()
+    expect(await screen.findByText("4 May 2011 · Male")).toBeVisible()
+    expect(screen.getByText("Applicant")).toBeInTheDocument()
+    expect(screen.getByText(/eva\.mala@example\.cz/)).toBeInTheDocument()
+    expect(screen.getByText(/\+420777123456/)).toBeInTheDocument()
   })
 
   it("says the phone is not provided when the application has none (#515)", async () => {
     respondWith(() => ({ ...application([first]), phone: null }))
     setup()
 
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(within(details).getByText(/No phone provided/)).toBeInTheDocument()
+    expect(await screen.findByText(/No phone provided/)).toBeInTheDocument()
   })
 
   it("offers the edit button only while the application can be edited (#515)", async () => {
     respondWith(() => application([first]))
     setup()
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(within(details).getByRole("button", { name: "Edit" })).toBeVisible()
-  })
-
-  it("lays the participant and applicant cards out at the same height (#754)", async () => {
-    respondWith(() => application([first]))
-    setup()
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(details).not.toHaveClass("items-start")
+    expect(await screen.findByRole("button", { name: "Edit details" })).toBeVisible()
   })
 
   it("opens the participant edit as a modal, not a full-screen page, on a phone (#754)", async () => {
     respondWith(() => application([first]))
     setup()
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    await userEvent.setup().click(within(details).getByRole("button", { name: "Edit" }))
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Edit details" }))
     const dialog = await screen.findByRole("dialog")
     expect(dialog.className).not.toContain("max-sm:h-dvh")
     expect(dialog.className).not.toContain("max-sm:rounded-none")
@@ -310,8 +295,8 @@ describe("PaymentDetail", () => {
   it("hides the edit button when the application can no longer be edited (#515)", async () => {
     respondWith(() => ({ ...application([first]), isEditable: false }))
     setup()
-    const details = await screen.findByRole("group", { name: "Participant details" })
-    expect(within(details).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
+    expect(await screen.findByText("4 May 2011 · Male")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument()
   })
 
   it("prefills a payment correction and submits the replacement for a different term", async () => {
@@ -360,6 +345,46 @@ describe("PaymentDetail", () => {
     expect(screen.getByRole("heading", { name: "System record" })).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Back to payments" }))
     expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
+  })
+
+  it("shows loading in the preview's space and waits for the current result before saving", async () => {
+    respondWith(() =>
+      application(
+        [{ ...first, paidCzk: 500 }],
+        [receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 500 }])],
+      ),
+    )
+    setup()
+    const user = userEvent.setup()
+    await user.click(
+      within(await screen.findByRole("list", { name: "Payment history" })).getByRole("button", {
+        name: "Edit",
+      }),
+    )
+    const dialog = within(screen.getByRole("dialog"))
+    const amount = dialog.getByRole("textbox", { name: "New amount *" })
+    const save = dialog.getByRole("button", { name: "Save correction" })
+    await user.clear(amount)
+    await user.type(amount, "600")
+    expect(await dialog.findByText(/to.*777/)).toBeVisible()
+
+    const pending = Promise.withResolvers<unknown>()
+    post.mockReturnValueOnce({ json: () => pending.promise })
+    await user.type(amount, "1")
+    expect(dialog.getByText("After correction")).toBeVisible()
+    expect(dialog.getByText("Loading preview…")).toBeVisible()
+    expect(dialog.getByText(/to.*777/).parentElement).toHaveClass("invisible")
+    expect(save).toBeDisabled()
+    await user.keyboard("{Enter}")
+    expect(patch).not.toHaveBeenCalled()
+
+    pending.resolve({
+      amountOwedCzk: 888,
+      terms: [{ termId: "t1", owedCzk: 888, changeCzk: 400 }],
+    })
+    expect(await dialog.findByText(/to.*888/)).toBeVisible()
+    expect(dialog.queryByText("Loading preview…")).not.toBeInTheDocument()
+    expect(save).toBeEnabled()
   })
 
   it("reloads payment history without previewing the cancelled original after a lost correction response", async () => {

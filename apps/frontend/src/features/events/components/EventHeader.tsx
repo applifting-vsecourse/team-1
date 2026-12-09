@@ -1,18 +1,13 @@
-import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { BrandDivider } from "@/components/atoms/BrandDivider"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
 import { eventQueryOptions } from "@/features/events/api/events"
-import { EventSectionLinks } from "@/features/events/components/EventSectionLinks"
+import { EventSectionSwitcher } from "@/features/events/components/EventSectionSwitcher"
 import { EventStatusBadge } from "@/features/events/components/EventStatusBadge"
-import { useCurrentEventSection } from "@/features/events/lib/event-sections"
 import { termsSummary } from "@/features/events/lib/terms-summary"
 
 /**
@@ -25,7 +20,6 @@ import { termsSummary } from "@/features/events/lib/terms-summary"
  * instead, so a screen never has two ways back stacked.
  */
 // Figma (Design system v2): F5 / Přehled akce · záhlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-536 (mobile 15398-598)
-// Figma (Design system v2): Navigace A / Spodní panel sekcí akce · Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18359-20490 (component 27892-4897)
 export function EventHeader({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: event } = useQuery(eventQueryOptions(eventId))
@@ -63,71 +57,5 @@ export function EventHeader({ eventId }: { eventId: string }) {
       </header>
       <EventSectionSwitcher eventId={eventId} />
     </>
-  )
-}
-
-/** Below `lg`: the current section, and a bottom sheet with every section in its group. */
-function EventSectionSwitcher({ eventId }: { eventId: string }) {
-  const { t } = useTranslation()
-  const [isOpen, setIsOpen] = useState(false)
-  const current = useCurrentEventSection(eventId)
-  const CurrentIcon = current.icon
-
-  return (
-    <nav
-      aria-label={t("nav.eventSections")}
-      // Its 8 px padding (room under the header when stuck) is taken out of the page's 16 px gaps.
-      className="sticky top-14 z-20 -mx-4 -my-2 bg-background px-4 py-2 md:-mx-8 md:px-8 lg:hidden"
-    >
-      <Sheet
-        open={isOpen}
-        onOpenChange={setIsOpen}
-      >
-        <SheetTrigger asChild>
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full justify-start gap-3 px-4 font-semibold data-[state=open]:bg-wash"
-          >
-            <CurrentIcon
-              aria-hidden
-              className="size-5"
-            />
-            {t(`eventTabs.${current.key}`)}
-            <ChevronDown
-              aria-hidden
-              className="ml-auto size-5"
-            />
-          </Button>
-        </SheetTrigger>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          aria-describedby={undefined}
-          className="max-h-[85dvh] gap-4 overflow-y-auto rounded-t-xl border-x-0 px-4 pt-4 pb-6"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <SheetTitle className="text-lg">{t("nav.eventSectionsTitle")}</SheetTitle>
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={t("nav.closeEventSections")}
-              >
-                <X
-                  aria-hidden
-                  className="size-5"
-                />
-              </Button>
-            </SheetClose>
-          </div>
-          <EventSectionLinks
-            eventId={eventId}
-            size="touch"
-            onNavigate={() => setIsOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
-    </nav>
   )
 }

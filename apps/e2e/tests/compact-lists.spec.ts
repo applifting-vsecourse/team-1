@@ -78,8 +78,10 @@ for (const viewport of [
       await expect(row.getByText(firstTermDates)).toBeVisible()
       await expect(row.getByText(PARTICIPANT.email)).toBeHidden()
       const action = row.getByRole("link", { name: /Record payment|Application detail/ })
-      const received = row.getByText(/^Received ·/)
-      await expect(received).toBeHidden()
+      // Behind the disclosure on desktop; the phone card shows the date received on its own line.
+      const received = row.getByText(touch ? /^Received \d/ : /^Received ·/)
+      if (touch) await expect(received).toBeVisible()
+      else await expect(received).toBeHidden()
       await expectFitsViewport(page, action)
       await disclose(trigger, touch)
       const email = row.getByText(PARTICIPANT.email)
@@ -89,11 +91,11 @@ for (const viewport of [
       await action.click()
 
       const title = page.getByRole("heading", { name: participant })
-      const statuses = page.getByRole("region", { name: "Status by term" })
+      const statuses = page.getByRole("region", { name: "Terms", exact: true })
       await expectFitsViewport(
         page,
         title,
-        statuses.getByRole("heading", { name: "Status by term" }),
+        statuses.getByRole("heading", { name: "Terms", exact: true }),
       )
       await expectCompactHeading(title)
       const firstTerm = statuses.getByRole("listitem").filter({
@@ -274,9 +276,28 @@ for (const viewport of [
         page.getByRole("menuitem", { name: "Edit", exact: true }),
         page.getByRole("menuitem", { name: "Print list", exact: true }),
       )
-      await page.keyboard.press("Escape")
+      await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
       await expect(page.getByRole("menu")).toBeHidden()
-      await expect(trigger).toHaveAttribute("aria-expanded", "false")
+
+      const dialog = page.getByRole("dialog", { name: "Edit transport" })
+      const calendarButton = dialog.getByRole("button", { name: "Choose a date in the calendar" })
+      await calendarButton.click()
+      const picker = page.locator('[data-slot="popover-content"]').filter({
+        has: page.getByRole("grid"),
+      })
+      const grid = picker.getByRole("grid")
+      const done = picker.getByRole("button", { name: "Done" })
+      await expectFitsViewport(page, picker, grid, done)
+      const pickerWidth = (await picker.boundingBox())!.width
+      const gridWidth = (await grid.boundingBox())!.width
+      expect(pickerWidth - gridWidth).toBeLessThanOrEqual(24)
+      const time = picker.getByRole("textbox", { name: "Time" })
+      await time.fill("14:35")
+      await done.click()
+      await expect(dialog.getByRole("textbox", { name: /Departure date and time/ })).toHaveValue(
+        /14:35$/,
+      )
+      await dialog.getByRole("button", { name: "Discard changes" }).click()
 
       const baseURL = new URL(page.url()).origin
       const guest = await browser.newContext({ baseURL, locale: "en-GB" })
@@ -315,8 +336,14 @@ for (const viewport of [
         `${eventPath}/transport/${transportId}/participants`,
       )
       await showParticipants.click()
-      const participantTrigger = page.getByRole("button", {
-        name: new RegExp(`^${participant}.*${firstTermDates.source}`),
+      const table = page.getByRole("table")
+      await expectFitsViewport(
+        page,
+        table.getByRole("columnheader", { name: "Name", exact: true }),
+        table.getByRole("columnheader", { name: "Applicant contact" }),
+      )
+      const participantTrigger = table.getByRole("button", {
+        name: new RegExp(`^${participant} · (Show|Hide) contact$`),
       })
       await expectFitsViewport(page, participantTrigger)
       await expect(page.getByText(PARTICIPANT.email)).toBeHidden()

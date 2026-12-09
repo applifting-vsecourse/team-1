@@ -60,23 +60,19 @@
     "title": "Organization contact"
   },
   "detail": {
-    "applicantContact": "Applicant contact",
+    "anchors": "On this page",
     "archivedText": "The term has ended, there is nothing left to arrange.",
     "archivedTitle": "Archived application",
     "back": "Back to my applications",
-    "before": {
-      "chosen": "Chosen",
-      "filled": "Filled in",
-      "notFilled": "Not filled in",
-      "title": "Before the event"
-    },
-    "birthGender": "Date of birth and gender",
     "errorTitle": "Couldn't load the application",
     "female": "woman",
     "health": "Health restriction",
+    "logistics": {
+      "filled": "Filled in",
+      "remaining": "Remaining"
+    },
     "male": "man",
     "meals": "Meals",
-    "participantCard": "Participant details",
     "program": "Program",
     "roomBeds": "Beds",
     "roomNotAssigned": "You have no room assigned yet.",
@@ -84,7 +80,10 @@
     "roomSelf": "(you)",
     "roomVacant": "Vacant",
     "sections": {
-      "room": "Room",
+      "logistics": "Logistics",
+      "onSite": "On site",
+      "participant": "Participant details",
+      "payments": "Payments",
       "terms": "Terms"
     },
     "steps": {
@@ -94,8 +93,12 @@
     },
     "subtitle": "{{event}} · application {{code}}",
     "tasks": {
+      "and": " and ",
+      "enterRestriction": "Enter restriction",
+      "enterWishes": "Enter wishes",
       "hideQr": "Hide QR code",
       "pay": "Pay {{amount}}",
+      "paymentDetails": "Payment details",
       "showQr": "Show QR code",
       "title": "Still to arrange",
       "transport": "Choose transport"
@@ -217,6 +220,13 @@
     "PARTIALLY_PAID": "Partly paid",
     "UNPAID": "Unpaid"
   },
+  "paymentsSection": {
+    "amountDue": "Amount due: {{amount}}",
+    "paid": "Paid: {{amount}}",
+    "remaining": "Left to pay: {{amount}}",
+    "vs": "VS {{vs}}",
+    "wholeApplication": "Whole application"
+  },
   "request": {
     "cancelTitle": "Requested cancellation",
     "changeTitle": "Requested term change",
@@ -306,5 +316,17 @@
       "saved": "Arrival and departure saved."
     }
   },
-  "termClosed": "The term is over, the details can no longer be changed."
+  "termClosed": "The term is over, the details can no longer be changed.",
+  "termDetail": {
+    "choose": "Choose",
+    "chosen": "Change choice",
+    "edit": "Edit",
+    "enter": "Enter",
+    "enterWishes": "Enter wishes",
+    "noWishes": "No wishes",
+    "room": "Room",
+    "roomWishes": "Roommate wishes",
+    "stay": "Later arrival or earlier departure",
+    "transport": "Transport"
+  }
 }

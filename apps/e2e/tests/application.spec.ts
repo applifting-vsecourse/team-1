@@ -75,12 +75,32 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await page.getByLabel(/I agree to the processing/).check()
     await page.getByRole("button", { name: "Continue to review" }).click()
     await expect(page.getByRole("heading", { name: "Review your application" })).toBeVisible()
+    // A temporary failure reading the result must not turn a successful submission into an error.
+    let confirmationRequests = 0
+    await page.route("**/api/public/applications/*", async (route) => {
+      confirmationRequests += 1
+      if (confirmationRequests === 1) {
+        await route.fulfill({ status: 503, json: { code: "INTERNAL" } })
+        return
+      }
+      await route.continue()
+    })
+    await page.evaluate(() => {
+      document.documentElement.dataset.confirmationErrorShown = "false"
+      new MutationObserver(() => {
+        if (document.querySelector("h1")?.textContent?.trim() === "Something went wrong") {
+          document.documentElement.dataset.confirmationErrorShown = "true"
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true })
+    })
     await page.getByRole("button", { name: "Submit application" }).click()
 
     await expect(page).toHaveURL(/\/apply\/confirmation\//)
     await expect(
       page.getByRole("heading", { level: 1, name: "We've received your application" }),
     ).toBeVisible()
+    expect(confirmationRequests).toBeGreaterThanOrEqual(2)
+    await expect(page.locator("html")).toHaveAttribute("data-confirmation-error-shown", "false")
     // US-25: the term status and where to pay.
     await expect(
       page.getByRole("heading", { level: 2, name: "Your place is confirmed" }),
@@ -111,7 +131,7 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     const termDates = terms.getByText(/4.*10 Jul/).first()
     // The title is the participant's name (Figma F4), so a long one may wrap: only the fit is checked.
     await expectFitsViewport(page, applicationTitle, terms, termStatus, termDates)
-    await expect(page.getByRole("heading", { name: "Organization contact" })).toBeVisible()
+    await expect(page.getByText("Organization contact", { exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "info@letni-kemp.example" })).toHaveAttribute(
       "href",
       "mailto:info@letni-kemp.example",

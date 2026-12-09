@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { CardGrid } from "@/components/molecules/CardGrid"
+import { CARD_GRID_WIDE, CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
@@ -127,7 +127,7 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
-      className={people.length === 0 ? "print:hidden" : undefined}
+      className={cn(CARD_GRID_WIDE, people.length === 0 && "print:hidden")}
     >
       {people.length > 0 && (
         <Table aria-label={t("kitchen.participantNotesTitle")}>
@@ -307,7 +307,8 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           ) : null}
           <CardGrid
             className={cn(
-              "items-stretch print:flex print:flex-col",
+              // Each card keeps its own height; in print the column of cards takes the full width.
+              "print:flex print:flex-col print:items-stretch",
               view === "edit" && "lg:grid-cols-1",
             )}
           >

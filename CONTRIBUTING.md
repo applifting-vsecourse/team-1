@@ -128,7 +128,7 @@ pnpm format                         # Prettier na celý repozitář
 
 ### Účty ze seedu
 
-> Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). V dev a na stagingu se seedují jen data pro demo: akce „Jarní prázdniny 2028“ (`apps/backend/src/scripts/seed/seed/presentation-data.ts`). „Letní kemp 2027 – demo“ a další akce ze Sprint Demo níže se tam nevytvářejí. Tabulky níže popisují sadu pro testy; v demo sadě přibývají data podle potřeb prezentace.
+> Seed má dvě sady dat. S `NODE_ENV=test` (integrační a E2E testy) se vytvoří všechny fixtures, na kterých testy stojí („Letní kemp 2027“, „Horský víkend 2027“, „Rodinný víkend 2027“, „Zimní výjezd 2028“, `ucastnik2@example.com` apod.). V dev a na stagingu vznikají účty, organizace, stress data a pět akcí pro ukázku ekonomiky pod `organizator@example.com` (`apps/backend/src/scripts/seed/seed/economics-data.ts`): A plánování nákladů před otevřením přihlášek, B přihlášky běží a akce je ve ztrátě, C přihlášky běží a akce je v zisku (na ní i účastník `togena.team1@gmail.com`, rozřazené ubytování, doprava, strava, program a nástěnka pro souhrny a exporty), D po termínech s dalšími výdaji k zadání, E hotová s uzavřenými položkami kromě „Pronájmu chaty“, který se uzavírá při ukázce. Názvy akcí začínají písmenem scénáře. Tabulky níže popisují sadu pro testy.
 
 Registrace je vypnutá (ve sprintu 1 se nikdo neregistruje), takže se přihlašuj účty ze seedu:
 
@@ -137,7 +137,7 @@ Registrace je vypnutá (ve sprintu 1 se nikdo neregistruje), takže se přihlaš
 | `organizator@example.com`  | `password1` | organizátor | Letní kemp z. s. — „Letní kemp 2027“ a akce pro Sprint Demo (níže) |
 | `organizator2@example.com` | `password2` | organizátor | Horský spolek Sněžka — akce „Horský víkend 2027“ (s náhradnicí)    |
 | `organizator3@example.com` | `password3` | organizátor | obě organizace (akce seskupené podle pořadatele)                   |
-| `togena.team1@gmail.com`   | `password4` | účastník    | přihláška na oba týdny Letního kempu, zaplaceno                    |
+| `togena.team1@gmail.com`   | `password4` | účastník    | přihláška na oba termíny akce C (v testech jiné účty, viz níže)    |
 
 Pozor: `ucastnik@example.com` (heslo `password4`) existuje jen v seedu pro automatické testy (`*.int-spec.ts`, `*.spec.ts`); lokálně ani na stagingu se pod ním nejde přihlásit. Pro ruční průchody a Playwright scénáře používej účty z tabulky výše.
 

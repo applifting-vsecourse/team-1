@@ -50,7 +50,8 @@ export function KitchenDailyMeals({
         </div>
         <Logo isSmall />
       </header>
-      <Card className="gap-0 p-0 print:hidden">
+      {/* Clipped, so that the hover of the last row follows the corners of the card. */}
+      <Card className="gap-0 overflow-hidden p-0 print:hidden">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-xl font-bold">{t("kitchen.dailyMeals")}</h3>
           <p className="text-sm text-muted-foreground">{participants}</p>
@@ -76,7 +77,7 @@ export function KitchenDailyMeals({
                   key={meal.id}
                   role="columnheader"
                   scope="col"
-                  className="w-32 px-4 text-right wrap-anywhere whitespace-normal"
+                  className="w-32 px-4 text-right whitespace-normal"
                 >
                   {mealLabel(meal)}
                 </TableHead>
@@ -177,7 +178,7 @@ function DayRows({
     <>
       <TableRow
         role="row"
-        className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-1 max-sm:px-4 max-sm:py-2"
+        className="max-sm:grid max-sm:grid-cols-3 max-sm:gap-2 max-sm:px-4 max-sm:py-2"
       >
         <th
           scope="row"
@@ -198,7 +199,10 @@ function DayRows({
             >
               <ChevronDown className={cn("transition-transform", isOpen && "rotate-180")} />
             </Button>
-            <DateTile date={day.date} />
+            <DateTile
+              date={day.date}
+              className="max-sm:w-10 max-sm:pb-0.5 max-sm:[&>:last-child]:text-base/5"
+            />
             <span className="max-sm:flex-1 sm:sr-only">{label}</span>
             <span
               aria-hidden="true"
@@ -212,11 +216,11 @@ function DayRows({
           <TableCell
             key={meal.id}
             role="cell"
-            className="px-4 tabular-nums max-sm:p-0 max-sm:font-medium sm:text-right"
+            className="px-4 tabular-nums max-sm:p-0 max-sm:text-xl max-sm:font-bold sm:text-right"
           >
             <span
               aria-hidden="true"
-              className="block text-xs wrap-anywhere whitespace-normal text-muted-foreground sm:hidden"
+              className="block text-xs font-normal wrap-break-word whitespace-normal text-muted-foreground sm:hidden"
             >
               {mealLabel(meal)}
             </span>
@@ -301,7 +305,7 @@ function PrintDailyMeals({ term, nameOf }: { term: KitchenTerm; nameOf: NameOf }
           {term.meals.map((meal) => (
             <th
               key={meal.id}
-              className="px-2 py-1 text-right font-semibold wrap-anywhere"
+              className="px-2 py-1 text-right font-semibold"
             >
               {mealLabel(meal)}
             </th>

@@ -7,7 +7,6 @@ import { DateTile } from "@/components/atoms/DateTile"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -267,8 +266,17 @@ function MealDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          if (
+            window.matchMedia?.("(width < 40rem)").matches &&
+            event.target instanceof HTMLElement
+          ) {
+            // Let the organizer choose a field before opening the phone keyboard.
+            event.preventDefault()
+            event.target.focus({ preventScroll: true })
+          }
+        }}
         closeButtonDisabled={mutation.isPending}
-        className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:data-[visual-viewport-constrained=true]:top-[var(--dialog-viewport-center)] max-sm:data-[visual-viewport-constrained=true]:bottom-auto max-sm:data-[visual-viewport-constrained=true]:-translate-y-1/2"
       >
         <DialogHeader>
           <DialogTitle className="text-xl">
@@ -276,7 +284,7 @@ function MealDialog({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid grid-cols-[minmax(0,1fr)] gap-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
@@ -343,6 +351,7 @@ function MealDialog({
 }
 
 // Figma (Design system v2): #805 / Dialog jídla termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27814-6164 (mobile 27814-6208).
+// Unlike the frames the first meal is a labelled field like the last one: the usual dialog layout.
 function TermMealDialog({
   eventId,
   term,
@@ -405,12 +414,13 @@ function TermMealDialog({
           <Pencil />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-sm:max-w-full">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="text-xl">{t("schedule.termTitle")}</DialogTitle>
+          <DialogDescription>{termLine(term)}</DialogDescription>
         </DialogHeader>
         <form
-          className="flex flex-col gap-4"
+          className="grid grid-cols-[minmax(0,1fr)] gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             if (!mutation.isPending) {
@@ -420,25 +430,20 @@ function TermMealDialog({
             }
           }}
         >
-          <DialogDescription className="order-2 text-sm text-muted-foreground sm:order-1 sm:text-center">
-            {termLine(term)}
-          </DialogDescription>
-          <div className="order-1 sm:order-2 sm:self-center">
+          <div className="grid gap-2">
+            <Label htmlFor="term-first-meal">{t("schedule.first")}</Label>
             <Select
               value={firstMealId ?? inherited}
               onValueChange={(id) => setFirstMealId(id === inherited ? null : id)}
               disabled={mutation.isPending}
             >
-              <ToolbarSelectTrigger
-                label={t("kitchen.termLabel")}
-                aria-labelledby={undefined}
-                aria-label={t("schedule.first")}
-                className="sm:w-auto"
-              />
+              <SelectTrigger id="term-first-meal">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>{items(term.startsOn)}</SelectContent>
             </Select>
           </div>
-          <div className="order-3 grid gap-2">
+          <div className="grid gap-2">
             <Label htmlFor="term-last-meal">{t("schedule.last")}</Label>
             <Select
               value={lastMealId ?? inherited}
@@ -451,12 +456,10 @@ function TermMealDialog({
               <SelectContent>{items(term.endsOn)}</SelectContent>
             </Select>
           </div>
-          <div className="order-4 space-y-4">
-            <SaveFooter
-              isPending={mutation.isPending}
-              error={mutation.error}
-            />
-          </div>
+          <SaveFooter
+            isPending={mutation.isPending}
+            error={mutation.error}
+          />
         </form>
       </DialogContent>
     </Dialog>

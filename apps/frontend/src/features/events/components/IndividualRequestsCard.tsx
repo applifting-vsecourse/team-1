@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -7,6 +8,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import { individualRequestsQueryOptions } from "@/features/events/api/individual-requests"
 import { participantName } from "@/features/events/components/room-assignment-labels"
@@ -33,38 +35,61 @@ export function IndividualRequestsCard({ eventId, termId }: { eventId: string; t
   }
   const { requests } = query.data
   return (
-    <Card className="gap-3 p-4">
+    <Card className="min-w-0 gap-4 px-4 py-4 sm:px-6">
       <h3 className="text-xl font-semibold">{t("individualRequests.title")}</h3>
       {requests.length === 0 ? (
         <p>{t("individualRequests.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y border-t">
           {requests.map((item) => {
             const name = participantName(item)
             return (
-              <li
+              <Collapsible
+                asChild
                 key={item.applicationTermId}
-                className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               >
-                <div className="min-w-0 break-words">
-                  <p className="text-sm text-muted-foreground">{name}</p>
-                  {item.request ? <p className="whitespace-pre-wrap">{item.request}</p> : null}
-                </div>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="lg"
-                  className="max-sm:self-start"
-                >
-                  <Link
-                    to={ROUTES.organizer.application}
-                    params={{ eventId, applicationId: item.applicationId }}
-                    aria-label={t("individualRequests.openApplication", { name })}
+                <li className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 py-4 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                  <div className="min-w-0 wrap-anywhere">
+                    {item.request ? (
+                      <>
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            className="group -ml-2 h-auto min-h-control max-w-full justify-start px-2 text-left text-base font-semibold whitespace-normal"
+                          >
+                            <span className="min-w-0 wrap-anywhere">{name}</span>
+                            <ChevronDown
+                              aria-hidden
+                              className="group-data-[state=open]:rotate-180"
+                            />
+                          </Button>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent
+                          forceMount
+                          className="text-sm whitespace-pre-wrap text-muted-foreground data-[state=closed]:line-clamp-2"
+                        >
+                          {item.request}
+                        </CollapsibleContent>
+                      </>
+                    ) : (
+                      <p className="font-semibold">{name}</p>
+                    )}
+                  </div>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="justify-self-start"
                   >
-                    {t("individualRequests.openApplicationShort")}
-                  </Link>
-                </Button>
-              </li>
+                    <Link
+                      to={ROUTES.organizer.application}
+                      params={{ eventId, applicationId: item.applicationId }}
+                      aria-label={t("individualRequests.openApplication", { name })}
+                    >
+                      {t("individualRequests.openApplicationShort")}
+                    </Link>
+                  </Button>
+                </li>
+              </Collapsible>
             )
           })}
         </ul>

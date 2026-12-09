@@ -1,7 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { ApplicationScope, OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
-import { canWriteRoomWishes } from "@/modules/participants/domain/arrangement-rules"
+import {
+  canWriteRoomWishes,
+  ROOM_WISHES_STATUSES,
+} from "@/modules/participants/domain/arrangement-rules"
 import { Injectable } from "@nestjs/common"
 
 export type RoomWishesTarget =
@@ -82,7 +85,7 @@ export class RoomWishesRepository {
       const { count } = await tx.applicationTerm.updateMany({
         where: {
           id: target.id,
-          status: "CONFIRMED",
+          status: { in: [...ROOM_WISHES_STATUSES] },
           roomWishes: { isEmpty: true },
           application: { ...scope, individualAccommodation: false },
           term: { cancelledAt: null, roomsPublishedAt: null },

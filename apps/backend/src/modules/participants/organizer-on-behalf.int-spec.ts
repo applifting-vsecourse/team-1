@@ -237,11 +237,11 @@ describe("organizer writes for the participant (integration)", () => {
       expect(late.status).toBe(409)
     })
 
-    it("has the conditions of the participant: confirmed term, no individual accommodation, own organization", async () => {
+    it("has the conditions of the participant: a term taken part in, no individual accommodation, own organization", async () => {
       const waitlisted = await makeApplication([{ termId: futureTermId, status: "WAITLISTED" }])
-      const response = await wishes(waitlisted, organizer, futureTermId, { names: ["Eva"] })
-      expect(response.status).toBe(409)
-      expect(await response.json()).toMatchObject({ code: "ROOM_WISHES_NOT_AVAILABLE" })
+      expect(
+        (await wishes(waitlisted, organizer, futureTermId, { names: ["Eva"] })).status,
+      ).toBeLessThan(300)
       const individual = await makeApplication([{ termId: futureTermId }], true)
       expect((await wishes(individual, organizer, futureTermId, { names: ["Eva"] })).status).toBe(
         409,

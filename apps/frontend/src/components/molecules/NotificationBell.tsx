@@ -35,9 +35,9 @@ export function NotificationBell({ unreadCount, onClick }: NotificationBellProps
       {unreadCount > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute top-1 left-6 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-warm px-1.5 text-xs font-semibold text-brand-warm-foreground"
+          className="absolute top-1 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-warm px-1.5 text-xs font-semibold text-brand-warm-foreground"
         >
-          {unreadCount}
+          {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       ) : null}
     </Button>

@@ -43,7 +43,7 @@ export function AuthLayout({
         contentClassName="max-w-224"
       />
       <div className="relative flex flex-1 flex-col">
-        {isCentered ? null : <Backdrop />}
+        <Backdrop />
         <main
           className={cn(
             "relative flex flex-1 flex-col items-center gap-6 px-4 md:px-6",

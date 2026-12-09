@@ -88,6 +88,8 @@ const correctionPreviewSchema = z.object({
   ),
 })
 
+export type CorrectionPreview = z.infer<typeof correctionPreviewSchema>
+
 export const correctionPreviewQueryOptions = (
   applicationId: string,
   receiptId: string,

@@ -111,6 +111,23 @@ describe("ScenariosPage", () => {
     expect(marker("break-even")).not.toBeInTheDocument()
   })
 
+  it("plots the exact intersection and labels it with the first whole count that pays off", () => {
+    renderPage({
+      ...summerCamp,
+      categories: [],
+      participantCount: 11,
+      total: { plan: 36_000, paid: 0, forecast: 36_000 },
+      estimate: { ...summerCamp.estimate, averagePrice: 4_800, capacity: 13 },
+    })
+
+    const marker = document.querySelector<HTMLElement>('[data-marker="break-even"]')
+    expect(marker).toHaveTextContent("8")
+    expect(Number.parseFloat(marker?.style.left ?? "")).toBeCloseTo((7.5 / 13) * 100)
+    expect(Number.parseFloat(marker?.style.top ?? "")).toBeCloseTo(
+      (1 - 36_000 / (13 * 4_800)) * 100,
+    )
+  })
+
   it("takes a value edited together with the currency", () => {
     renderPage(summerCamp)
     fireEvent.change(price(), { target: { value: "CZK 1,500" } })
