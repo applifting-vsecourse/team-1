@@ -11,6 +11,11 @@ import { verificationDelivery } from "@/shared/auth/email-change/verification-de
 import { createEmailVerificationBypassPlugin } from "@/shared/auth/email-verification-bypass/email-verification-bypass.plugin"
 import { EMAIL_VERIFICATION_TTL_SECONDS } from "@/shared/auth/email-verification-ttl"
 import { createMagicLinkPlugin } from "@/shared/auth/magic-link/magic-link.plugin"
+import {
+  hashPasswordResetIdentifier,
+  PASSWORD_RESET_RAW_PREFIX,
+  passwordResetFailureReason,
+} from "@/shared/auth/password-reset/password-reset"
 import { AuthUserRepository } from "@/shared/auth/repositories/auth-user.repository"
 import { Config } from "@/shared/config/config.service"
 import { AUTH_RATE_LIMIT_RULES } from "@/shared/rate-limit/rate-limits"
@@ -39,6 +44,12 @@ const createAuth = (
     // Spread first: anything below extends it. Spread last, it replaced the whole
     // `emailAndPassword` object and silently dropped `sendResetPassword`.
     ...betterAuthCoreConfig,
+    verification: {
+      storeIdentifier: {
+        default: "plain",
+        overrides: { [PASSWORD_RESET_RAW_PREFIX]: { hash: hashPasswordResetIdentifier } },
+      },
+    },
     databaseHooks: {
       verification: {
         create: {
@@ -67,9 +78,9 @@ const createAuth = (
       disableSignUp: false,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
-        if (!user.emailVerified) await authUsers.verifyOrganizerEmail(user.id, user.email)
+        await authUsers.completeOrganizerPasswordReset(user.id, user.email, user.emailVerified)
       },
-      sendResetPassword: ({ user, url }) => {
+      sendResetPassword: ({ user, url, token }) => {
         const callback = new URL(url)
         // The destination belongs to Togena, independently of the caller's redirectTo.
         callback.searchParams.set(
@@ -86,8 +97,10 @@ const createAuth = (
               locale,
             })
             await emailProvider.sendEmail(user.email, resetPasswordSubject(locale), html)
-          } catch {
-            logger.error("Password reset e-mail delivery failed")
+          } catch (error) {
+            logger.error(
+              `Password reset e-mail delivery failed for user ${user.id}: ${passwordResetFailureReason(error, token)}`,
+            )
           }
         })()
         return Promise.resolve()

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react"
 import { Ellipsis, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -23,6 +24,15 @@ import type { TransportSummary } from "@/features/transport/api/transport"
 
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
+const desktopLayout = () => window.matchMedia?.("(width >= 64rem)")
+const isDesktopLayout = () => desktopLayout()?.matches ?? true
+
+function subscribeToLayout(onChange: () => void) {
+  const media = desktopLayout()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
 export function TransportCard({
@@ -43,6 +53,67 @@ export function TransportCard({
   const { t } = useTranslation("transport")
   const { departureAt, departurePlace, id, participantsCount } = transport
   const name = transport.kind === "OWN" ? t("own") : transport.name
+
+  const isDesktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout)
+  // Follow the position of the controls without duplicating focusable elements.
+  const renderParticipantCount = () => (
+    <div
+      key="participants"
+      className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1"
+    >
+      {/* Share the accordion's focus and expanded state across the whole row. */}
+      <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
+        <span>
+          {t("participantCount", { count: participantsCount })}
+          <span className="sr-only"> · {name}</span>
+        </span>
+      </AccordionTrigger>
+    </div>
+  )
+  const renderMenu = () => (
+    <DropdownMenu
+      key="menu"
+      modal={false}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label={t("actionsOf", { name })}
+          className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
+        >
+          <Ellipsis aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="w-60"
+      >
+        <DropdownMenuItem
+          className={sectionMenuItemClassName}
+          onSelect={onEdit}
+        >
+          {t("editAction")}
+        </DropdownMenuItem>
+        {transport.kind === "SCHEDULED" && (
+          <DropdownMenuItem
+            className={sectionMenuItemClassName}
+            disabled={isPrintPreparing}
+            onSelect={onPrint}
+          >
+            {t("printChecklist.action")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          className={sectionMenuItemClassName}
+          variant="destructive"
+          onSelect={onDelete}
+        >
+          {t("deleteAction")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 
   return (
     <Card className="relative isolate min-w-0 p-4 lg:px-5">
@@ -89,54 +160,9 @@ export function TransportCard({
               </div>
             </div>
           </div>
-          <div className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1">
-            {/* Share the accordion's focus and expanded state across the whole row. */}
-            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
-              <span>
-                {t("participantCount", { count: participantsCount })}
-                <span className="sr-only"> · {name}</span>
-              </span>
-            </AccordionTrigger>
-          </div>
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={t("actionsOf", { name })}
-                className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
-              >
-                <Ellipsis aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-60"
-            >
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                onSelect={onEdit}
-              >
-                {t("editAction")}
-              </DropdownMenuItem>
-              {transport.kind === "SCHEDULED" && (
-                <DropdownMenuItem
-                  className={sectionMenuItemClassName}
-                  disabled={isPrintPreparing}
-                  onSelect={onPrint}
-                >
-                  {t("printChecklist.action")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                variant="destructive"
-                onSelect={onDelete}
-              >
-                {t("deleteAction")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
+            control === "menu" ? renderMenu() : renderParticipantCount(),
+          )}
           <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
             <AccordionContent className="border-t pt-3 pb-0">
               <TransportParticipantsPreview

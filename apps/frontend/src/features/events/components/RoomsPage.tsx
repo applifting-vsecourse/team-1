@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react"
@@ -165,9 +165,7 @@ export function RoomsPage({
   const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
   const assignments = useQuery({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
-    enabled:
-      selected !== undefined &&
-      (view === "wishes" || (view === "assignment" && proposal?.termId !== selected.id)),
+    enabled: selected !== undefined,
   })
   // Shared by the toolbar and room lists across pages; another term or view starts collapsed.
   const bedsKey = `${view}:${selected?.id}`
@@ -246,7 +244,13 @@ export function RoomsPage({
       {toggleAllBedsLabel}
     </Button>
   ) : undefined
-  const renderViewBar = (wishCount = 0) => (
+  const wishCount = [
+    ...(assignments.data?.rooms.flatMap((room) => room.participants) ?? []),
+    ...(assignments.data?.unassigned ?? []),
+  ]
+    .flatMap((participant) => participant.wishes)
+    .filter((wish) => wish.status !== "fulfilled").length
+  const renderViewBar = () => (
     <div className="flex flex-col gap-3 print:hidden">
       <div
         className={cn(
@@ -357,44 +361,45 @@ export function RoomsPage({
       {termSelect}
     </div>
   )
-  if (view === "nightly") {
-    return (
-      <div className="flex flex-col gap-6">
-        <Seo title={t("nightlyOccupancy.title")} />
-        <SectionHeader
-          isTitleHidden
-          title={t("rooms.title")}
-        />
-        {renderViewBar()}
-        {selected ? (
-          <NightlyOccupancyPanel
-            eventId={eventId}
-            termId={selected.id}
-            termLabel={termDatesLine(selected)}
-            hasNights={selected.startsOn < selected.endsOn}
-            onShowAssignment={() => selectView("assignment")}
-          />
-        ) : (
-          <EmptyState
-            className="px-6 pt-12 pb-6 lg:pt-29 print:hidden"
-            title={t("nightlyOccupancy.noCurrentTerms")}
-          />
+  const renderPage = (content: ReactNode) => (
+    <div className="flex flex-col gap-6">
+      <Seo
+        title={t(
+          view === "nightly"
+            ? "nightlyOccupancy.title"
+            : view === "wishes"
+              ? "roomWishes.title"
+              : "rooms.title",
         )}
-      </div>
-    )
-  }
-  if (!selected) {
-    return (
-      <div className="flex flex-col gap-6">
-        <Seo title={t("rooms.title")} />
-        <SectionHeader
-          isTitleHidden
-          title={t("rooms.title")}
+      />
+      <SectionHeader
+        isTitleHidden
+        title={t("rooms.title")}
+      />
+      {selected || view === "nightly" ? renderViewBar() : null}
+      {content}
+    </div>
+  )
+  if (view === "nightly") {
+    return renderPage(
+      selected ? (
+        <NightlyOccupancyPanel
+          eventId={eventId}
+          termId={selected.id}
+          termLabel={termDatesLine(selected)}
+          hasNights={selected.startsOn < selected.endsOn}
+          onShowAssignment={() => selectView("assignment")}
         />
-        <p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>
-      </div>
+      ) : (
+        <EmptyState
+          className="px-6 pt-12 pb-6 lg:pt-29 print:hidden"
+          title={t("nightlyOccupancy.noCurrentTerms")}
+        />
+      ),
     )
   }
+  if (!selected)
+    {return renderPage(<p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>)}
   const term = query.data
   const printView = term && (
     <RoomsOverview
@@ -403,61 +408,36 @@ export function RoomsPage({
       onShowAssignment={() => onSelectView("assignment")}
     />
   )
+  const roomsError = query.isError && (
+    <ErrorState
+      title={t("rooms.loadFailed")}
+      error={query.error}
+      onRetry={() => void query.refetch()}
+    />
+  )
   if (view === "wishes") {
-    return (
-      <div className="flex flex-col gap-6">
-        <Seo title={t("roomWishes.title")} />
-        <SectionHeader
-          isTitleHidden
-          title={t("rooms.title")}
-        />
+    return renderPage(
+      <>
         <RoomWishesOverview
           eventId={eventId}
           termId={selected.id}
-          renderToolbar={renderViewBar}
+          isStandalone
         />
-        {query.isError ? (
-          <ErrorState
-            title={t("rooms.loadFailed")}
-            error={query.error}
-            onRetry={() => void query.refetch()}
-          />
-        ) : null}
+        {roomsError}
         {assignments.data && roomIds.length > 0 ? printView : null}
-      </div>
+      </>,
     )
   }
   if (view === "requests") {
-    // The requests do not depend on the rooms: a failed rooms query must not hide them or the term switcher.
-    return (
-      <div className="flex flex-col gap-6">
-        <Seo title={t("rooms.title")} />
-        <SectionHeader
-          isTitleHidden
-          title={t("rooms.title")}
-        />
-        {renderViewBar()}
-        <IndividualRequestsCard
-          key={selected.id}
-          eventId={eventId}
-          termId={selected.id}
-        />
-      </div>
+    return renderPage(
+      <IndividualRequestsCard
+        key={selected.id}
+        eventId={eventId}
+        termId={selected.id}
+      />,
     )
   }
-  if (!term) {
-    return query.isError ? (
-      <ErrorState
-        title={t("rooms.loadFailed")}
-        error={query.error}
-        onRetry={() => {
-          void query.refetch()
-        }}
-      />
-    ) : (
-      <LoadingState />
-    )
-  }
+  if (!term) return renderPage(query.isError ? roomsError : <LoadingState />)
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
   const isGendered = term.roomMode === "GENDERED"
@@ -522,23 +502,9 @@ export function RoomsPage({
             helper: t("rooms.sharedRooms"),
           },
         ]
-  return (
-    <div className="flex flex-col gap-6">
-      <Seo title={t("rooms.title")} />
-      <SectionHeader
-        isTitleHidden
-        title={t("rooms.title")}
-      />
-      {query.isError ? (
-        <ErrorState
-          title={t("rooms.loadFailed")}
-          error={query.error}
-          onRetry={() => {
-            void query.refetch()
-          }}
-        />
-      ) : null}
-      {renderViewBar()}
+  return renderPage(
+    <>
+      {roomsError}
       {view === "assignment" ? printView : null}
       <RoomProposal
         key={term.termId}
@@ -768,6 +734,6 @@ export function RoomsPage({
           onSaved={refresh}
         />
       ) : null}
-    </div>
+    </>,
   )
 }

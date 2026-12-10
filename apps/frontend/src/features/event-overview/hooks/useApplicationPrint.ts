@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -23,9 +23,17 @@ export function useApplicationPrint({
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
-  const { checklist, isPreparing, print } = usePrintChecklist()
+  const { checklist, isPreparing, print, cancel } = usePrintChecklist()
   const [isChoosingTerm, setIsChoosingTerm] = useState(false)
   const terms = occupancy.data?.terms ?? []
+
+  useEffect(() => {
+    const cancelWhenOffline = () => {
+      if (cancel()) notify.error(t("printChecklist.offline"))
+    }
+    window.addEventListener("offline", cancelWhenOffline)
+    return () => window.removeEventListener("offline", cancelWhenOffline)
+  }, [cancel, t])
 
   const printTerm = (term: TermOccupancy) => {
     if (!eventName) return
@@ -48,11 +56,17 @@ export function useApplicationPrint({
         context: termLine(term),
         detailHeading: t("printChecklist.birthDate"),
         footer: `${eventName} · ${title}`,
-        rows: applications.map(({ id, firstName, lastName, birthDate }) => ({
-          id,
-          name: `${firstName} ${lastName}`,
-          detail: formatDate(birthDate),
-        })),
+        rows: applications
+          .toSorted(
+            (a, b) =>
+              a.lastName.localeCompare(b.lastName, "cs") ||
+              a.firstName.localeCompare(b.firstName, "cs"),
+          )
+          .map(({ id, firstName, lastName, birthDate }) => ({
+            id,
+            name: `${firstName} ${lastName}`,
+            detail: formatDate(birthDate),
+          })),
       }
     })
   }
