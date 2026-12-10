@@ -150,6 +150,16 @@ async function selectTerm(page: Page, name: RegExp) {
   await page.getByRole("option", { name }).click()
 }
 
+async function confirmRepeatIfOffered(page: Page) {
+  // A term with existing assignments asks for confirmation before showing the draft.
+  const repeat = page.getByRole("dialog", { name: "Propose distribution?" })
+  const draft = page.getByRole("heading", { name: "Proposed distribution" })
+  await expect(repeat.or(draft)).toBeVisible()
+  if (await repeat.isVisible()) {
+    await repeat.getByRole("button", { name: "Propose distribution", exact: true }).press("Enter")
+  }
+}
+
 async function confirmRoomProposal(page: Page, width: number, title: string, action: string) {
   const launch = page.getByRole("button", { name: action, exact: true })
   await launch.click()
@@ -172,6 +182,7 @@ test("room proposal heading clears the sticky navigation at tablet width", async
   const title = page.getByRole("heading", { name: "Proposed distribution" })
 
   await page.getByRole("button", { name: "Propose distribution" }).click()
+  await confirmRepeatIfOffered(page)
 
   await expect(title).toBeFocused()
   await expect(title).toBeInViewport({ ratio: 1 })
@@ -400,6 +411,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await rooms.click()
 
     await launch.click()
+    await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await expect(publication).toBeVisible()
@@ -440,6 +452,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(rooms).toBeChecked()
     await assignment.click()
     await launch.press("Enter")
+    await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await rooms.click()
