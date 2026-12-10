@@ -13,7 +13,12 @@ export function useExceededByChoice(isOrganizer: boolean, eventId?: string) {
     select: (data) =>
       new Map(data.terms.flatMap((term) => term.transports).map((ride) => [ride.id, ride])),
   })
-  return (rideId: string, selectedRideId: string | null) =>
-    // Choosing the ride the person already has changes nothing.
-    rideId === selectedRideId ? 0 : (rides.data?.get(rideId)?.exceededByNextChoice ?? 0)
+  return {
+    // Saving before the capacity is known would skip the warning, so the dialog waits for it.
+    isLoading: rides.isLoading,
+    isFailed: rides.isError,
+    exceededBy: (rideId: string, selectedRideId: string | null) =>
+      // Choosing the ride the person already has changes nothing.
+      rideId === selectedRideId ? 0 : (rides.data?.get(rideId)?.exceededByNextChoice ?? 0),
+  }
 }

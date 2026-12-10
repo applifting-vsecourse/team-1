@@ -53,6 +53,8 @@ const eventTransportSchema = z.object({
 })
 const participantsSchema = termSchema.extend({
   ...reportShape,
+  /** Who chose the ride, the number `exceededBy` is counted from. */
+  taken: z.number().int(),
   /** Only for print; the phone is read for the printed list. */
   absent: z.array(z.object({ ...absentShape, phone: z.string().nullable() })),
   name: z.string(),

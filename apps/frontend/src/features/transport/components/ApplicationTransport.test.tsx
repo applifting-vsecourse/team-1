@@ -87,7 +87,9 @@ function renderPage(
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -126,7 +128,11 @@ describe("ApplicationTransport", () => {
     const fetchMock = renderPage(offer, { writer: "organizer", eventId: "e1" })
     await userEvent.click(await screen.findByRole("combobox", { name: "Transport" }))
     await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
-    await userEvent.click(screen.getByRole("button", { name: "Save transport choice" }))
+    const save = screen.getByRole("button", { name: "Save transport choice" })
+    await waitFor(() => {
+      expect(save).toBeEnabled()
+    })
+    await userEvent.click(save)
 
     expect(await screen.findByText("Organizer detail")).toBeInTheDocument()
     const urls = fetchMock.mock.calls.map(([input]) => (input instanceof Request ? input.url : ""))
@@ -208,6 +214,59 @@ describe("ApplicationTransport", () => {
     await userEvent.click(combobox)
     await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
     expect(await screen.findByText(/will be exceeded, excess: 1/)).toBeVisible()
+  })
+
+  describe("while the organizer's view of the capacity is not there", () => {
+    function renderOrganizer(eventTransport: () => Promise<Response>) {
+      vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+        const url = input instanceof Request ? input.url : String(input)
+        return url.includes("/applications/")
+          ? Promise.resolve(Response.json(offer))
+          : eventTransport()
+      })
+      const root = createRootRoute()
+      const router = createRouter({
+        routeTree: root.addChildren([
+          createRoute({
+            getParentRoute: () => root,
+            path: "/",
+            component: () => (
+              <ApplicationTransport
+                applicationId="a1"
+                writer="organizer"
+                eventId="e1"
+              />
+            ),
+          }),
+        ]),
+        history: createMemoryHistory({ initialEntries: ["/"] }),
+      })
+      render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      )
+    }
+
+    async function choose() {
+      await userEvent.click(await screen.findByRole("combobox", { name: "Transport" }))
+      await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
+    }
+
+    it("does not let the choice be saved before the capacity is known", async () => {
+      renderOrganizer(() => new Promise<Response>(() => undefined))
+      await choose()
+      expect(screen.getByRole("button", { name: "Save transport choice" })).toBeDisabled()
+    })
+
+    it("says the warning may be missing when the capacity could not be loaded, and still saves", async () => {
+      renderOrganizer(() => Promise.resolve(new Response(null, { status: 500 })))
+      await choose()
+      expect(await screen.findByText(/could not be loaded/)).toBeVisible()
+      expect(screen.getByRole("button", { name: "Save transport choice" })).toBeEnabled()
+    })
   })
 
   it("says so when no term of the application offers transport", async () => {

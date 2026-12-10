@@ -20,6 +20,7 @@
   "cancelChanges": "Zrušit změny",
   "capacityInvalid": "Zadejte celé číslo větší než 0.",
   "capacityLabel": "Kapacita dopravy",
+  "capacityUnknown": "Kapacitu spojů se nepodařilo načíst, upozornění na překročení nemusí být úplné.",
   "capacityValue": "Kapacita: {{count}}",
   "choiceLabel": "Způsob dopravy",
   "choicePlaceholder": "Vyberte způsob dopravy",
@@ -101,6 +102,7 @@
     "error": "Příjezdy a odjezdy se nepodařilo načíst.",
     "name": "Jméno"
   },
+  "takenValue": "Přihlášeno: {{count}}",
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",
   "termParticipants_many": "{{count}} účastníků · {{term}}",

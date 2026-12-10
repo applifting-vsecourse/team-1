@@ -67,6 +67,7 @@ const busParticipants = {
   name: bus.name,
   kind: bus.kind,
   capacity: bus.capacity,
+  taken: 24,
   exceededBy: 0,
   absent: [
     {
@@ -94,6 +95,7 @@ const ownParticipants = {
   name: "",
   kind: "OWN",
   capacity: null,
+  taken: 0,
   exceededBy: 0,
   absent: [],
   participants: [
@@ -285,7 +287,7 @@ describe("TransportList", () => {
     // Only the people who are expected on the ride get a checkbox.
     expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(2)
     expect(area).toHaveTextContent("Mon 12 Jul 2027")
-    expect(area).toHaveTextContent("Participants: 2 · Capacity: 45")
+    expect(area).toHaveTextContent("Participants: 2 · Capacity: 45 · Registered: 24")
     expect(area).toHaveTextContent("Not taking this ride: 2")
     expect(area).toHaveTextContent("NameParticipant phoneReason")
     expect(area).toHaveTextContent(/Tereza Test\+420 333Arrives later · Mon.*18:30/)

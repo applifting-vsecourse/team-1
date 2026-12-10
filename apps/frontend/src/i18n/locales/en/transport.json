@@ -20,6 +20,7 @@
   "cancelChanges": "Discard changes",
   "capacityInvalid": "Enter a whole number greater than 0.",
   "capacityLabel": "Transport capacity",
+  "capacityUnknown": "The capacity of the rides could not be loaded, so a warning about exceeding it may be missing.",
   "capacityValue": "Capacity: {{count}}",
   "choiceLabel": "Transport",
   "choicePlaceholder": "Choose transport",
@@ -101,6 +102,7 @@
     "error": "Could not load arrivals and departures.",
     "name": "Name"
   },
+  "takenValue": "Registered: {{count}}",
   "termLabel": "Term",
   "termParticipants_few": "{{count}} participants · {{term}}",
   "termParticipants_many": "{{count}} participants · {{term}}",

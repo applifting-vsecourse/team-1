@@ -229,6 +229,11 @@ export class TransportParticipantsResponseDto extends TermDto {
   @ApiProperty({ enum: ["SCHEDULED", "OWN"] }) kind!: TransportKind
   @ApiProperty({ type: [TransportParticipantDto] }) participants!: TransportParticipantDto[]
   @ApiProperty({ nullable: true, type: Number }) capacity!: number | null
+  @ApiProperty({
+    description:
+      "People who chose the ride, the number `exceededBy` is counted from; 0 without a capacity",
+  })
+  taken!: number
   @ApiProperty({ description: "People over the capacity; 0 while they fit or without a capacity" })
   exceededBy!: number
   @ApiProperty({

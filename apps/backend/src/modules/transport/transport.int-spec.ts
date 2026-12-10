@@ -22,6 +22,7 @@ type Participants = {
   kind: string
   termId: string
   capacity: number | null
+  taken: number
   exceededBy: number
   absent: { applicationId: string; reason: string; at: string | null; phone: string | null }[]
   participants: { applicationId: string }[]
@@ -352,7 +353,7 @@ describe("transport (integration)", () => {
         )
       // The people who will not be on the ride, with phones, are for the printed list only.
       const printed = await participants("?forPrint=true")
-      expect(printed).toMatchObject({ capacity: 1, exceededBy: 1 })
+      expect(printed).toMatchObject({ capacity: 1, taken: 2, exceededBy: 1 })
       expect(printed.absent.map(({ applicationId }) => applicationId)).toEqual(
         listed.absent.map(({ applicationId }) => applicationId),
       )

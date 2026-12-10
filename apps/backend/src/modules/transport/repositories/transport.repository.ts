@@ -322,6 +322,7 @@ export class TransportRepository {
       name: transport.name,
       kind: transport.kind,
       capacity: transport.capacity,
+      taken,
       exceededBy: capacityExceededBy(transport.capacity, taken),
       absent: absentFromRide(transport, stays, transport.term, today),
       participants: rows.map(({ application }) => ({

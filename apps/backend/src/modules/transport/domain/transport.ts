@@ -204,6 +204,8 @@ export type TransportParticipants = TermInfo &
     /** Empty for own transport (the frontend translates it). */
     name: string
     kind: TransportKind
+    /** Who chose the ride, counted like the card and `exceededBy`; 0 without a capacity. */
+    taken: number
     participants: TransportParticipant[]
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -8,6 +9,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -48,7 +50,7 @@ export function ApplicationTransport({
 }) {
   const { t } = useTranslation(["transport", "common"])
   const query = useQuery(applicationTransportQueryOptions(applicationId, writer))
-  const exceededByChoice = useExceededByChoice(writer === "organizer", eventId)
+  const capacity = useExceededByChoice(writer === "organizer", eventId)
   const client = useQueryClient()
   const navigate = useNavigate()
   const termHash = window.location.hash
@@ -150,7 +152,7 @@ export function ApplicationTransport({
         {terms.map((term) => {
           const value = changes[term.termId] ?? term.selectedTransportId ?? ""
           const selected = term.options.find((option) => option.id === value)
-          const exceededBy = exceededByChoice(value, term.selectedTransportId)
+          const exceededBy = capacity.exceededBy(value, term.selectedTransportId)
           const label = termTitle({ ...term, name: term.termName })
           return (
             <section
@@ -215,6 +217,12 @@ export function ApplicationTransport({
             </section>
           )
         })}
+        {capacity.isFailed ? (
+          <Alert variant="warning">
+            <TriangleAlert aria-hidden />
+            <AlertDescription>{t("capacityUnknown")}</AlertDescription>
+          </Alert>
+        ) : null}
         {mutation.isError ? (
           <ErrorState
             title={t("saveFailed")}
@@ -226,7 +234,7 @@ export function ApplicationTransport({
             size="lg"
             className="h-12 w-full"
             isPending={mutation.isPending}
-            disabled={mutation.isPending || Object.keys(changes).length === 0}
+            disabled={mutation.isPending || capacity.isLoading || Object.keys(changes).length === 0}
             onClick={() => {
               mutation.mutate()
             }}
