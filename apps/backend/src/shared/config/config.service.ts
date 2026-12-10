@@ -115,7 +115,7 @@ export class Config {
   @Env("WAITLIST_EXPIRY_INTERVAL_MS", { expose: true, defaultValue: 3_600_000 })
   readonly waitlistExpiryIntervalMs!: number
 
-  // Heartbeat of the waitlist expiry job (#1140, docs/MONITORING.md): pinged after every run,
+  // Heartbeat of the waitlist expiry job (docs/MONITORING.md): pinged after every run,
   // `/fail` appended after a failed one. Unset or empty = no pings (dev, tests); not validated
   // as a URL because the deploy image sets it to "" when the secret is missing.
   @Env("WAITLIST_EXPIRY_HEARTBEAT_URL")

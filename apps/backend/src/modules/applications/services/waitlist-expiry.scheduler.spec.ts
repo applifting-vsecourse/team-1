@@ -6,7 +6,7 @@ import { Logger } from "@nestjs/common"
 
 jest.mock("@/core/heartbeat/heartbeat", () => ({ sendHeartbeat: jest.fn() }))
 
-describe("WaitlistExpiryScheduler heartbeat (#1140)", () => {
+describe("WaitlistExpiryScheduler heartbeat", () => {
   const url = "https://uptime.example.com/api/v1/heartbeat/abc"
   let cancelExpired: jest.Mock
   let scheduler: WaitlistExpiryScheduler

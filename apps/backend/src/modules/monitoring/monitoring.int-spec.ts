@@ -1,4 +1,4 @@
-// #1140: status endpoints for the uptime monitor and the container healthcheck.
+// Status endpoints for the uptime monitor and the container healthcheck.
 import { api } from "@/test/integration/test-api"
 
 describe("monitoring (integration)", () => {
