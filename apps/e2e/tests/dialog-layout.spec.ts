@@ -445,6 +445,12 @@ for (const [index, width] of [360, 1280].entries()) {
     await rooms.click()
     await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution")
     await expect(page.getByText("Distribution saved", { exact: true })).toBeVisible()
+
+    await launch.click()
+    const repeatDialog = page.getByRole("dialog", { name: "Propose distribution?" })
+    await repeatDialog.getByRole("button", { name: "Propose distribution", exact: true }).click()
+    await expect(proposalHeading).toBeFocused()
+    await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
   })
 
   test(`payment cancellation and meal editing order actions for ${width} px`, async ({ page }) => {

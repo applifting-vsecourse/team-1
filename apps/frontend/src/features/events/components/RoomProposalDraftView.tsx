@@ -20,6 +20,7 @@ import {
   type RoomDraft,
 } from "@/features/events/components/room-proposal"
 
+// Figma: Návrh rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28116-23504 (mobile 28116-24142)
 // Figma (Design system v2): Neuložený návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-7903 (mobile 24910-8356)
 /** The unsaved proposal: rooms with the proposed people, who stays without a bed and which wishes fail. */
 export function RoomProposalDraftView({

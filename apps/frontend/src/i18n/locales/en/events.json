@@ -426,6 +426,7 @@
     "savedAssigned_many": "{{count}} participants were assigned to rooms.",
     "savedAssigned_one": "{{count}} participant was assigned to rooms.",
     "savedAssigned_other": "{{count}} participants were assigned to rooms.",
+    "savedMoves": "Moves: {{count}}",
     "savedNoBed_few": "{{count}} confirmed participant still has no bed.",
     "savedNoBed_many": "{{count}} confirmed participants still have no bed.",
     "savedNoBed_one": "{{count}} confirmed participant still has no bed.",

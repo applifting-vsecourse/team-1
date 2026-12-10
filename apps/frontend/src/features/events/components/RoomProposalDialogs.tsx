@@ -128,6 +128,7 @@ export function EditProposalDialog({
 
 type ProposalSummary = { assigned: number; moves: number; unplaced: number; wishes: number }
 
+// Figma: Uložit rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28136-34466 (mobile 28136-34983)
 // Figma: #621 Uložit rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19883
 // Figma: #621 Zahodit návrh · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-26179
 // Mobile: 28041-20348 (save), 28047-26618 (discard).

@@ -103,7 +103,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
   })
 
   assignmentTest(
-    "organizer assigns, moves and removes a participant at 360 px",
+    "organizer assigns, locks, moves and removes a participant at 360 px",
     async ({ page, assignment }) => {
       const { person } = assignment
       await openAssignments(page, assignment)
@@ -152,7 +152,13 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
         originalRoom.getByRole("button", { name: "Actions for " + person }),
       ).toBeVisible()
 
+      await openRoomAction(page, actions, "Lock in room")
+      await expect(originalRoom.getByText("Locked", { exact: true })).toBeVisible()
       await openRoomAction(page, actions, "Move to another room…")
+      await page
+        .getByRole("dialog", { name: "Move locked assignment?" })
+        .getByRole("button", { name: "Continue to move" })
+        .tap()
       await roomChoice(page, FIRST_ROOM).tap()
       await dialog.getByRole("button", { name: "Move", exact: true }).tap()
       const destinationRoom = roomCard(page, FIRST_ROOM)
@@ -160,7 +166,12 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(
         destinationRoom.getByRole("button", { name: "Actions for " + person }),
       ).toBeVisible()
+      await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
+      await page
+        .getByRole("dialog", { name: "Remove locked assignment?" })
+        .getByRole("button", { name: "Remove from room" })
+        .tap()
       await expect(assign).toBeVisible()
       await expect(actions).toHaveCount(0)
     },

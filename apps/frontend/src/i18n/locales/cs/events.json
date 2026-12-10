@@ -426,6 +426,7 @@
     "savedAssigned_many": "Do pokojů bylo přiřazeno {{count}} účastníků.",
     "savedAssigned_one": "Do pokojů byl přiřazen {{count}} účastník.",
     "savedAssigned_other": "Do pokojů bylo přiřazeno {{count}} účastníků.",
+    "savedMoves": "Přesuny: {{count}}",
     "savedNoBed_few": "Bez lůžka zůstávají {{count}} potvrzení účastníci.",
     "savedNoBed_many": "Bez lůžka zůstává {{count}} potvrzených účastníků.",
     "savedNoBed_one": "Bez lůžka zůstává {{count}} potvrzený účastník.",
