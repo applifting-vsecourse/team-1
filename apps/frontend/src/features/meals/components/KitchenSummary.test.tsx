@@ -237,6 +237,59 @@ describe("KitchenSummary", () => {
     expect(screen.getByText("Petr Svoboda · Sat 17 Jul 15:00")).toBeVisible()
   })
 
+  it("orders each stay list by time, surname and given name on screen and in print", async () => {
+    const term = terms[0]!
+    const stays = [
+      { firstName: "Běla", lastName: "Adamová", arrival: "13T10:30", departure: "17T15:00" },
+      { firstName: "Cyril", lastName: "Beneš", arrival: "13T10:30", departure: "17T15:00" },
+      { firstName: "Anna", lastName: "Adamová", arrival: "13T10:30", departure: "17T15:00" },
+      { firstName: "Zora", lastName: "Veselá", arrival: "12T18:00", departure: "18T16:00" },
+      { firstName: "Adam", lastName: "Dvořák", arrival: null, departure: "17T08:00" },
+      { firstName: "Eva", lastName: "Holá", arrival: "13T09:00", departure: null },
+    ].map(({ firstName, lastName, arrival, departure }, index) => ({
+      applicationId: `stay-${index}`,
+      firstName,
+      lastName,
+      email: "test@example.com",
+      phone: null,
+      lateArrival: arrival && `2027-07-${arrival}`,
+      earlyDeparture: departure && `2027-07-${departure}`,
+    }))
+    renderPage([{ ...term, stays }])
+
+    for (const [heading, action, expected] of [
+      [
+        "Later arrival",
+        "arrival",
+        [
+          "Zora Veselá · Mon 12 Jul 18:00",
+          "Eva Holá · Tue 13 Jul 09:00",
+          "Anna Adamová · Tue 13 Jul 10:30",
+          "Běla Adamová · Tue 13 Jul 10:30",
+          "Cyril Beneš · Tue 13 Jul 10:30",
+        ],
+      ],
+      [
+        "Earlier departure",
+        "departure",
+        [
+          "Adam Dvořák · Sat 17 Jul 08:00",
+          "Anna Adamová · Sat 17 Jul 15:00",
+          "Běla Adamová · Sat 17 Jul 15:00",
+          "Cyril Beneš · Sat 17 Jul 15:00",
+          "Zora Veselá · Sun 18 Jul 16:00",
+        ],
+      ],
+    ] as const) {
+      const section = (await screen.findByRole("heading", { name: heading })).parentElement!
+      const entries = within(section).getAllByRole("listitem")
+      expect(entries.map((entry) => entry.firstElementChild?.textContent)).toEqual(expected)
+      expect(entries.map((entry) => entry.lastElementChild?.textContent)).toEqual(
+        expected.map((line) => line.replace(" · ", ` · ${action} `)),
+      )
+    }
+  })
+
   it("shows one row per day with the three meals and zero counts", async () => {
     renderPage()
     const table = await screen.findByRole("table", { name: "Meal counts by day" })
