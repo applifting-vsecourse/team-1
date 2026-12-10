@@ -5578,6 +5578,8 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+  zmeneno_v:
+  - D-332
 - id: D-271
   nazev: 'Započaté termíny: přihlašování uzavřeno a skrytí z katalogu'
   text: 'Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“ Stejná věta je u takové akce i na kartě Veřejné údaje.'
@@ -6478,6 +6480,88 @@ rozhodnuti:
   - soubor: docs/SLOVNIK.md
     popis: 'Doprava: kapacita spoje jen informativní'
     stav: ceka
+- id: D-328
+  nazev: 'Export plateb: K úhradě, Přijato, Dluh'
+  text: XLSX export ze stránky Platby má sloupce „K úhradě“ (cena termínu uložená u přihlášky, zároveň původní dluh), „Přijato“ (skutečně přijaté platby minus vratky, přeplatek je vidět) a „Dluh“ (aktuální). Tabulka na stránce Platby se nemění.
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1120'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1120
+  us:
+  - label: '#1120'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1120
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-329
+  nazev: 'Zálohy: přijatelná ztráta dat'
+  text: Přijatelná ztráta dat je nejvýše jeden den, v týdnu otevření přihlášek nejvýše jedna hodina.
+  typ: byznys
+  oblast: technický základ
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-330
+  nazev: Dokumenty od třetí strany se nahrávají ze stránky přihlášky
+  text: Organizátor u požadovaného dokumentu akce zapne, že se nahrává online. Přihlašovatel k němu nahraje soubor na stránce své přihlášky; samostatná sekce „Moje dokumenty“ není. Libovolný nevyžádaný dokument nahrát nejde.
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  us:
+  - label: '#63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-331
+  nazev: 'Nedokončená akce: záložky zamčené, krok Nastavení akce'
+  text: Dokud akce není dokončená, její záložky nejdou otevřít. Místo sekce „Vyžaduje pozornost“ je text „Akce zatím není založená“. Seznam kroků tvorby akce má krok „Nastavení akce“, který se odškrtne po uložení nastavení.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1106'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1106
+  us:
+  - label: '#1106'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1106
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-332
+  nazev: Detail přihlášky ukazuje dopravu a pokoj účastníka
+  text: Sekce „Doprava a ubytování“ v detailu přihlášky ukazuje organizátorovi dopravu a pokoj tohoto účastníka v daném termínu, ne jen odkazy na záložky Ubytování a Doprava.
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1108'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1108
+  us:
+  - label: '#1108'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1108
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-270
+  z_otazek: []
 - id: D-333
   nazev: Hromadnou zprávu na nástěnce vidí jen adresáti
   text: Hromadná zpráva přihlašovatelům se na nástěnce akce zobrazí jen těm, komu byla odeslána. Story je zařazená ve sprintu 6.
