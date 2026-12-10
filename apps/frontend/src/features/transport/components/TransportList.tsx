@@ -15,8 +15,7 @@ import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/Vie
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { usePrintChecklist } from "@/hooks/usePrintChecklist"
-import { formatDate, formatTime } from "@/lib/date"
-import { termDatesLine, termLine } from "@/lib/term-label"
+import { termDatesLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
@@ -29,6 +28,7 @@ import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
 import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
+import { transportChecklist } from "@/features/transport/lib/transportChecklist"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
@@ -90,25 +90,7 @@ export function TransportList({ eventId }: { eventId: string }) {
         ...transportParticipantsQueryOptions(eventId, item.id, true),
         staleTime: 0,
       })
-      const { name } = item
-      return {
-        title: t("printChecklist.title"),
-        headline: [
-          name,
-          ...(item.departureAt ? [formatDate(item.departureAt), formatTime(item.departureAt)] : []),
-          item.departurePlace,
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        context: `${eventName} · ${termLine({ ...data, name: data.termName })}`,
-        detailHeading: t("printChecklist.phone"),
-        footer: name,
-        rows: data.participants.map(({ applicationId, name, phone }) => ({
-          id: applicationId,
-          name,
-          detail: phone,
-        })),
-      }
+      return transportChecklist(t, eventName, item, data)
     })
   }
 

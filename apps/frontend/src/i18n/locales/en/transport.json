@@ -1,4 +1,12 @@
 {
+  "absent": {
+    "EARLY_DEPARTURE": "Leaves early",
+    "LATE_ARRIVAL": "Arrives later",
+    "NOT_CHOSEN": "No transport chosen",
+    "OWN_TRANSPORT": "Own transport",
+    "reasonColumn": "Reason",
+    "title": "Not taking this ride: {{count}}"
+  },
   "actionsColumn": "Actions",
   "actionsOf": "Actions for transport {{name}}",
   "add": "Add transport",
@@ -10,6 +18,10 @@
   "backToApplication": "Application",
   "cancel": "Cancel",
   "cancelChanges": "Discard changes",
+  "capacityInvalid": "Enter a whole number greater than 0.",
+  "capacityLabel": "Transport capacity",
+  "capacityUnknown": "The capacity of the rides could not be loaded, so a warning about exceeding it may be missing.",
+  "capacityValue": "Capacity: {{count}}",
   "choiceLabel": "Transport",
   "choicePlaceholder": "Choose transport",
   "chooseSave": "Save transport choice",
@@ -44,6 +56,8 @@
   "editOwnTitle": "Edit own transport",
   "editTitle": "Edit transport",
   "empty": "There are no transport options yet.",
+  "exceededBy": "Excess: {{count}}",
+  "exceededWarning": "This ride is at capacity. After this choice the capacity will be exceeded, excess: {{count}}.",
   "expandAllContacts": "Expand all contacts",
   "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",
@@ -74,6 +88,7 @@
     "title": "Transport participant list"
   },
   "required": "Fill in this field.",
+  "requiredNote": "* Required fields.",
   "save": "Save transport",
   "saveFailed": "Couldn't save the transport",
   "saved": "Transport saved",
@@ -87,6 +102,7 @@
     "error": "Could not load arrivals and departures.",
     "name": "Name"
   },
+  "takenValue": "Registered: {{count}}",
   "termLabel": "Term",
   "termParticipants_few": "{{count}} participants · {{term}}",
   "termParticipants_many": "{{count}} participants · {{term}}",
@@ -102,7 +118,7 @@
   "views": {
     "connections": "Transport options",
     "label": "Transport view",
-    "stay": "Late arrival and early departure"
+    "stay": "Arrivals and departures"
   },
   "whenHint": "Type the date and time or choose from the calendar. E.g. 12/07/2027 08:00.",
   "whenInvalid": "Enter a valid date and time.",

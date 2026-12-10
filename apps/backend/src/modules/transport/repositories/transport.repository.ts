@@ -4,12 +4,15 @@ import { isEditWindowOpen, isTermEditable } from "@/modules/applications/domain/
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
 import {
+  absentFromRide,
   ApplicationTransport,
+  capacityExceededBy,
   EventTransport,
   fullName,
   StayChange,
   stayChangesForTerm,
   TermInfo,
+  TermStay,
   TransportInput,
   TransportKind,
   TransportOption,
@@ -80,6 +83,7 @@ export class TransportRepository {
       select: { name: true },
     })
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const today = todayInPrague(new Date())
     const [terms, chosen] = await Promise.all([
       this.prisma.term.findMany({
         where: { eventId, organizationId, cancelledAt: null },
@@ -97,17 +101,63 @@ export class TransportRepository {
         _count: { _all: true },
       }),
     ])
+    // Reading every confirmed application is only worth it for a term that has a ride with a capacity.
+    const termIds = terms
+      .filter(({ transports }) => transports.some(({ capacity }) => capacity !== null))
+      .map(({ id }) => id)
+    const stays =
+      termIds.length === 0 ? [] : await this.termStays({ eventId, organizationId }, termIds, false)
     const chosenBy = new Map(chosen.map((row) => [row.transportId, row._count._all]))
     return {
       eventName: event.name,
-      terms: terms.map((term) => ({
-        ...termInfo(term),
-        transports: term.transports.map((transport) => ({
-          ...option(transport),
-          participantsCount: chosenBy.get(transport.id) ?? 0,
-        })),
-      })),
+      terms: terms.map((term) => {
+        const inTerm = stays.filter((stay) => stay.termId === term.id)
+        return {
+          ...termInfo(term),
+          transports: term.transports.map((transport) => {
+            const participantsCount = chosenBy.get(transport.id) ?? 0
+            return {
+              ...option(transport),
+              capacity: transport.capacity,
+              exceededBy: capacityExceededBy(transport.capacity, participantsCount),
+              exceededByNextChoice: capacityExceededBy(transport.capacity, participantsCount + 1),
+              absent: absentFromRide(transport, inTerm, term, today),
+              participantsCount,
+            }
+          }),
+        }
+      }),
     }
+  }
+
+  /**
+   * Confirmed and archived applications in the given active terms of the event, with their choice.
+   * The phone is read only for the printed list.
+   */
+  private async termStays(
+    { eventId, organizationId }: Scope,
+    termIds: string[],
+    withPhone: boolean,
+  ): Promise<(TermStay & { termId: string })[]> {
+    const rows = await this.prisma.applicationTerm.findMany({
+      where: {
+        organizationId,
+        termId: { in: termIds },
+        term: { eventId, ...activeTerm },
+        application: { eventId, organizationId },
+        status: { in: ["CONFIRMED", "ARCHIVED"] },
+      },
+      select: {
+        termId: true,
+        applicationId: true,
+        status: true,
+        lateArrivalAt: true,
+        earlyDepartureAt: true,
+        application: { select: { firstName: true, lastName: true, phone: withPhone } },
+        transport: { select: { kind: true } },
+      },
+    })
+    return rows.map(({ transport, ...row }) => ({ ...row, chosenKind: transport?.kind ?? null }))
   }
 
   async stayChanges({ eventId, organizationId }: Scope, termId: string): Promise<StayChange[]> {
@@ -235,15 +285,18 @@ export class TransportRepository {
       include: { term: true },
     })
     if (!transport) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const today = todayInPrague(new Date())
+    // Only the printed list has the people who will not be on the ride; the page does not show them.
+    const stays = forPrint
+      ? await this.termStays({ eventId, organizationId }, [transport.termId], true)
+      : []
     const rows = await this.prisma.applicationTerm.findMany({
       where: {
         termId: transport.termId,
         organizationId,
         transportId: transport.id,
         term: activeTerm,
-        status: forPrint
-          ? transportReportStatus(transport.term.endsOn, todayInPrague(new Date()))
-          : taking.status,
+        status: forPrint ? transportReportStatus(transport.term.endsOn, today) : taking.status,
       },
       orderBy: [{ application: { lastName: "asc" } }, { application: { firstName: "asc" } }],
       select: {
@@ -252,10 +305,26 @@ export class TransportRepository {
         },
       },
     })
+    // The same people as on the card of the ride, also when the printed list shows only some of them.
+    const taken =
+      transport.capacity === null
+        ? 0
+        : await this.prisma.applicationTerm.count({
+            where: {
+              organizationId,
+              transportId: transport.id,
+              ...taking,
+              term: { eventId, ...activeTerm },
+            },
+          })
     return {
       ...termInfo(transport.term),
       name: transport.name,
       kind: transport.kind,
+      capacity: transport.capacity,
+      taken,
+      exceededBy: capacityExceededBy(transport.capacity, taken),
+      absent: absentFromRide(transport, stays, transport.term, today),
       participants: rows.map(({ application }) => ({
         applicationId: application.id,
         name: fullName(application.firstName, application.lastName),

@@ -94,6 +94,7 @@
   "TERM_TOO_LONG": "A term can last at most one year. Choose an earlier end date.",
   "TOO_MANY_REQUESTS": "Too many attempts in a short time. Wait a moment and try again.",
   "TRANSPORT_AFTER_TERM_END": "The departure can't be after the term ends ({{endsOn}}).",
+  "TRANSPORT_CAPACITY_INVALID": "Enter a whole number greater than 0.",
   "TRANSPORT_EDIT_CLOSED": "The transport can no longer be changed: the term is over.",
   "TRANSPORT_HAS_PARTICIPANTS": "This transport has {{count}} participant(s) who chose it. Confirm the deletion to continue.",
   "TRANSPORT_OWN_EXISTS": "Own transport is already added to this term.",
