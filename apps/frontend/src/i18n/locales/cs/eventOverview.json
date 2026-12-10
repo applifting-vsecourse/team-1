@@ -578,6 +578,7 @@
     "freeBeds": "Volná lůžka",
     "occupancy": "Obsazenost po termínech",
     "occupied": "Obsazeno",
+    "setupIncomplete": "Akce zatím není založená",
     "title": "Přehled akce",
     "viewApplications": "Zobrazit přihlášky",
     "viewWaitlist": "Zobrazit náhradníky"

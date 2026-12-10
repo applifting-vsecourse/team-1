@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { useMatchRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -5,7 +6,9 @@ import { ROUTES } from "@/app/routes"
 import { SidebarLink } from "@/components/atoms/SidebarLink"
 import { cn } from "@/lib/utils"
 
+import { eventQueryOptions } from "@/features/events/api/events"
 import { EVENT_SECTION_GROUPS } from "@/features/events/lib/event-sections"
+import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 /**
  * The event's sections in their groups, a hairline between the groups and no group headings. The
@@ -25,6 +28,8 @@ export function EventSectionLinks({
 }) {
   const { t } = useTranslation()
   const matchRoute = useMatchRoute()
+  const { data: event } = useQuery(eventQueryOptions(eventId))
+  const isLocked = event ? isEventSetupIncomplete(event) : true
   const isEmailDeliveryIssues = matchRoute({
     to: ROUTES.organizer.eventEmailDeliveryIssues,
     params: { eventId },
@@ -50,6 +55,7 @@ export function EventSectionLinks({
               <SidebarLink
                 to={to}
                 params={{ eventId }}
+                disabled={isLocked && key !== "overview"}
                 icon={icon}
                 size={size}
                 activeOptions={isExact ? { exact: true } : undefined}

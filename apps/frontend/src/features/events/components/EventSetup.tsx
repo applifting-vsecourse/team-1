@@ -2,7 +2,7 @@ import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowUpRight, CircleCheck, TriangleAlert } from "lucide-react"
-import { Trans, useTranslation } from "react-i18next"
+import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
@@ -113,15 +113,17 @@ function ShareLink({ link }: { link: string }) {
   )
 }
 
-const STEPS = ["TERM", "ROOM"] as const
+const STEPS = ["TERM", "ROOM", "EVALUATION_MODE"] as const
 type Step = (typeof STEPS)[number]
 
 // The evaluation mode is configured in event settings and still gates sharing the application link.
 function MissingSteps({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   // `missing` names ROOM only for a term without a room, so without a term the rooms are not done yet.
-  const isStepDone = (step: Step) =>
-    !event.missing.includes(step) && (step !== "ROOM" || event.termCount > 0)
+  const isStepDone = (step: Step) => {
+    if (step === "EVALUATION_MODE") return !event.evaluationModePending
+    return !event.missing.includes(step) && (step !== "ROOM" || event.termCount > 0)
+  }
   const current = STEPS.find((step) => !isStepDone(step))
   const done = STEPS.filter(isStepDone).length
   const steps = {
@@ -136,6 +138,12 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
       hint: t("overview.setup.roomNow"),
       action: t("overview.setup.setCapacity"),
       to: ROUTES.organizer.eventRooms,
+    },
+    EVALUATION_MODE: {
+      title: t("overview.setup.settingsStep"),
+      hint: t("overview.setup.settingsNow"),
+      action: t("overview.setup.openSettings"),
+      to: ROUTES.organizer.eventSettings,
     },
   } as const satisfies Record<Step, unknown>
 
@@ -154,6 +162,8 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
         {STEPS.map((step, index) => {
           const isDone = isStepDone(step)
           const isCurrent = step === current
+          // Keep the settings available during setup, including the action to delete a draft.
+          const hasAction = isCurrent || step === "EVALUATION_MODE"
           const { title, hint, action, to } = steps[step]
           return (
             <li
@@ -203,9 +213,10 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                   </h3>
                   {isCurrent ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
                 </div>
-                {isCurrent ? (
+                {hasAction ? (
                   <Button
                     asChild
+                    variant={isCurrent ? "default" : "outline"}
                     size="lg"
                     className="w-full md:w-auto"
                   >
@@ -225,23 +236,6 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
           )
         })}
       </ol>
-      {done === STEPS.length && event.missing.includes("EVALUATION_MODE") && (
-        <p className="text-sm text-muted-foreground">
-          <Trans
-            ns="events"
-            i18nKey="overview.setup.evaluationModePending"
-            components={{
-              settings: (
-                <Link
-                  to={ROUTES.organizer.eventSettings}
-                  params={{ eventId: event.id }}
-                  className="text-link underline"
-                />
-              ),
-            }}
-          />
-        </p>
-      )}
     </TaskCard>
   )
 }

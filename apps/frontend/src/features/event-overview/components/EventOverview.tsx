@@ -39,24 +39,34 @@ type Translate = ReturnType<typeof useTranslation<"eventOverview">>["t"]
 // Figma v2: US-51 Co vyžaduje pozornost · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20580-44169 (mobile 20580-44426).
 export function EventOverview({
   eventId,
+  isSetupIncomplete = false,
   setup,
 }: {
   eventId: string
+  isSetupIncomplete?: boolean
   /** Setup steps the event still needs before its link can be shared; shown above the cards. */
   setup?: ReactNode
 }) {
-  const attention = useQuery(attentionQueryOptions(eventId))
+  const { t } = useTranslation("eventOverview")
+  const attention = useQuery({
+    ...attentionQueryOptions(eventId),
+    enabled: !isSetupIncomplete,
+  })
   const occupancy = useQuery(occupancyQueryOptions(eventId))
 
   return (
     <div className="flex flex-col gap-4">
       {setup}
       <FreedBedBanner eventId={eventId} />
-      {attention.isPending || occupancy.isPending ? <LoadingState /> : null}
-      <AttentionCards
-        eventId={eventId}
-        query={attention}
-      />
+      {(!isSetupIncomplete && attention.isPending) || occupancy.isPending ? <LoadingState /> : null}
+      {isSetupIncomplete ? (
+        <p className="text-sm text-muted-foreground">{t("overview.setupIncomplete")}</p>
+      ) : (
+        <AttentionCards
+          eventId={eventId}
+          query={attention}
+        />
+      )}
       <Occupancy
         eventId={eventId}
         query={occupancy}

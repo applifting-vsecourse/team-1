@@ -578,6 +578,7 @@
     "freeBeds": "Free beds",
     "occupancy": "Occupancy by term",
     "occupied": "Occupied",
+    "setupIncomplete": "The event isn’t set up yet.",
     "title": "Event overview",
     "viewApplications": "View applications",
     "viewWaitlist": "View waitlist"

@@ -9,9 +9,10 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventSidebarNav } from "@/features/events/components/EventSidebarNav"
 
-const event = {
+const event: OrganizerEvent = {
   id: "e1",
   organizationId: "o1",
   organizationName: "Kemp Lipno",
@@ -40,9 +41,9 @@ const event = {
   terms: [],
 }
 
-function renderSidebar(path: string) {
+function renderSidebar(path: string, detail: OrganizerEvent = event) {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(event), { headers: { "Content-Type": "application/json" } }),
+    new Response(JSON.stringify(detail), { headers: { "Content-Type": "application/json" } }),
   )
   const root = createRootRoute({ component: () => <EventSidebarNav eventId="e1" /> })
   const paths = [
@@ -81,6 +82,22 @@ describe("EventSidebarNav", () => {
 
     expect(await screen.findByText("Letní kemp Lipno 2027")).toBeInTheDocument()
     expect(screen.getByText("Applications open")).toBeInTheDocument()
+  })
+
+  it("keeps only the overview link enabled during setup", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      applicationsOpen: false,
+      missing: ["TERM", "EVALUATION_MODE"],
+    })
+
+    await screen.findByText(event.name)
+    const nav = screen.getByRole("navigation", { name: "Event sections" })
+    expect(within(nav).getByRole("link", { name: "Overview" })).toHaveAttribute("href")
+    for (const link of within(nav).getAllByRole("link", { name: /^(?!Overview$)/ })) {
+      expect(link).toHaveAttribute("aria-disabled", "true")
+      expect(link).not.toHaveAttribute("href")
+    }
   })
 
   it("lists the sections in their groups and keeps the section marked on its sub-pages", async () => {
