@@ -13,6 +13,7 @@ import { IncomeItem } from "@/modules/economics/domain/income-item"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { CostItemsRepository } from "@/modules/economics/repositories/cost-items.repository"
 import { ExpensesRepository } from "@/modules/economics/repositories/expenses.repository"
+import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -24,6 +25,7 @@ export class CostItemsService {
     private readonly items: CostItemsRepository,
     private readonly categories: CostCategoriesRepository,
     private readonly expenses: ExpensesRepository,
+    private readonly incomeItems: IncomeItemsRepository,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
   ) {}
@@ -33,17 +35,16 @@ export class CostItemsService {
     eventId: string,
   ): Promise<CostOverview & { result: EventResult; estimate: Estimate; incomes: IncomeItem[] }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const [categories, items, terms, expenses, estimateTerms] = await Promise.all([
+    const [categories, items, terms, expenses, incomes, estimateTerms] = await Promise.all([
       this.categories.findByOrganization(organizationId),
       this.items.findByEvent(eventId, organizationId),
       this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
+      this.incomeItems.findByEvent(eventId, organizationId),
       this.items.findEstimateTerms(eventId, organizationId),
     ])
     const participantCount = terms.filter(({ status }) => countsParticipation(status)).length
     const overview = costOverview(categories, items, participantCount, expenses)
-    // Income items have no table yet.
-    const incomes: IncomeItem[] = []
     return {
       ...overview,
       incomes,

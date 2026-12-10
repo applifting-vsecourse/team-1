@@ -179,6 +179,7 @@ describe("planned cost items (integration)", () => {
       categorySummaries: [],
       unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
+      incomes: [],
       estimate: {
         averagePrice: expect.any(Number),
         priceSource: expect.any(String),
@@ -186,6 +187,7 @@ describe("planned cost items (integration)", () => {
       },
       result: {
         collected: expect.any(Number),
+        otherIncome: 0,
         costs: 0,
         paid: 0,
         remaining: 0,
@@ -589,6 +591,7 @@ describe("planned cost items (integration)", () => {
       expect(result.participantCount).toBe(96)
       expect(result.result).toEqual({
         collected: 410_000,
+        otherIncome: 0,
         costs: 459_600,
         paid: 215_000,
         remaining: 244_600,
