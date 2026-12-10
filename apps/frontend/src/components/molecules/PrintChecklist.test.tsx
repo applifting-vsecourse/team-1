@@ -33,8 +33,7 @@ describe("PrintChecklist", () => {
       "Telefon",
     ])
     expect(area.querySelectorAll("tbody tr")).toHaveLength(2)
-    expect(area.querySelectorAll("tbody td[colspan]")).toHaveLength(2)
-    expect(area.querySelectorAll("tbody td[colspan='1']")).toHaveLength(2)
+    expect(area.querySelectorAll("[colspan]")).toHaveLength(1) // only the footer spacer
     expect(area.querySelectorAll("tbody tr")[1]).toHaveTextContent("Adam Test—")
     expect(area.querySelector("tbody")?.nextElementSibling?.tagName).toBe("TFOOT")
     expect(area.querySelector("header p")).toHaveClass("text-sm")
@@ -59,7 +58,10 @@ describe("PrintChecklist", () => {
 
     expect(container.querySelector("style")?.textContent).toContain("counter(page)")
     expect(area.querySelector("thead h2")).toHaveTextContent("Letní kemp")
-    expect(area.querySelectorAll("col")).toHaveLength(4)
+    // The absent table has its own columns; the list above keeps three.
+    expect(area.querySelectorAll("table")).toHaveLength(2)
+    expect(area.querySelectorAll("table")[0]!.querySelectorAll("col")).toHaveLength(3)
+    expect(area.querySelectorAll("table")[1]!.querySelectorAll("col")).toHaveLength(4)
     expect(area).toHaveTextContent("Not taking this ride: 1")
     expect(area).toHaveTextContent("Tereza Test—Arrives later")
   })
