@@ -1,6 +1,7 @@
 import { ConfigModule } from "@applifting-io/nestjs-decorated-config"
 import { Module } from "@nestjs/common"
 import { SentryModule } from "@sentry/nestjs/setup"
+import { LoggerModule } from "nestjs-pino"
 import { AccountModule } from "./modules/account/account.module"
 import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
@@ -18,10 +19,13 @@ import { TransportModule } from "./modules/transport/transport.module"
 import { WelcomeModule } from "./modules/welcome/welcome.module"
 import { AuthModule } from "./shared/auth/auth.module"
 import { Config } from "./shared/config/config.service"
+import { loggerOptions } from "./shared/logging/logger-options"
 
 const imports = [
   // Names Sentry transactions after the route (#1141).
   SentryModule.forRoot(),
+  // JSON logs with the request ID on every line (#1142).
+  LoggerModule.forRoot(loggerOptions(process.env)),
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,
   WelcomeModule,

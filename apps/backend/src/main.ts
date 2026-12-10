@@ -12,7 +12,8 @@ import { Config } from "./shared/config/config.service"
  */
 async function main(): Promise<void> {
   // Create NestJS application instance
-  const app = await NestFactory.create(AppModule, { bufferLogs: false })
+  // Startup logs wait for the pino logger (configureApp) instead of going to the console.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true })
 
   // Get configuration service
   const config = app.get(Config)
