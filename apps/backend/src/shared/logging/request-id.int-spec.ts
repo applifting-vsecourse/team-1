@@ -1,4 +1,4 @@
-// #1142: every response carries the request's ID, the caller's own when it is safe to log.
+// Every response carries the request's ID, the caller's own when it is safe to log.
 import { api } from "@/test/integration/test-api"
 
 describe("request ID (integration)", () => {

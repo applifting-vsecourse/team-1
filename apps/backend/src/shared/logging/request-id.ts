@@ -16,7 +16,7 @@ export function resolveRequestId(
 }
 
 /**
- * First middleware of the app (#1142): gives every request an ID, also BetterAuth's, returns it
+ * First middleware of the app: gives every request an ID, also BetterAuth's, returns it
  * in `x-request-id` and tags the request's Sentry events with it, so an error in Sentry leads
  * to the request's lines in the log (pino-http reads `req.id`).
  */

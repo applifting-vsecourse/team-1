@@ -49,8 +49,8 @@ async function main(): Promise<void> {
   logger.log(`Application is running on: ${config.backendUrl}`)
 }
 
-// Start-up messages and a failed start go through pino too, once configureApp has switched to it
-// (#1142); a failure before that still reaches the console.
+// Start-up messages and a failed start go through pino too, once configureApp has switched to it;
+// a failure before that still reaches the console.
 const logger = new Logger("Bootstrap")
 
 // Execute the main function

@@ -5,7 +5,7 @@ import { resolveRequestId } from "./request-id"
 type Env = Record<string, string | undefined>
 
 /**
- * Logs of the backend (#1142, docs/MONITORING.md): JSON in production for the course's log
+ * Logs of the backend (docs/MONITORING.md): JSON in production for the course's log
  * store, readable lines elsewhere. Every line of a request carries its `reqId`. A request is
  * logged as method, URL without the query string and status only: no headers (cookies,
  * authorization), no body, no query (magic-link tokens). The uptime monitor's /api/health*

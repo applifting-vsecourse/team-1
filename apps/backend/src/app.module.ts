@@ -24,7 +24,7 @@ import { loggerOptions } from "./shared/logging/logger-options"
 const imports = [
   // Names Sentry transactions after the route.
   SentryModule.forRoot(),
-  // JSON logs with the request ID on every line (#1142).
+  // JSON logs with the request ID on every line.
   LoggerModule.forRoot(loggerOptions(process.env)),
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,

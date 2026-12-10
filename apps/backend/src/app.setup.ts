@@ -18,7 +18,7 @@ import { TRUSTED_PROXIES } from "./shared/rate-limit/trusted-proxies"
 export function configureApp(app: INestApplication): void {
   const config = app.get(Config)
 
-  // Nest's own logs (and every `new Logger(...)`) go through pino (#1142).
+  // Nest's own logs (and every `new Logger(...)`) go through pino.
   app.useLogger(app.get(Logger))
   // First of all, so every request gets an ID, BetterAuth's included.
   app.use(requestIdMiddleware)
