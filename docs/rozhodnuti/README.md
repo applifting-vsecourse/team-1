@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**318 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**322 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -115,6 +115,12 @@ _Nic._
 | [D-038](#d-038) | Organizátor: akce jako karty, sekce akce v sidebaru | 2026-10-21 | `tech-lead` | design |
 | [D-029](#d-029) | Redesign v původním Figma souboru a barvách | 2026-10-20 | `tech-lead` | design |
 | [D-022](#d-022) | Tokeny z Figmy, pravidla z DESIGN.md | 2026-10-16 | `tech-lead` | design |
+
+### doprava
+
+| ID | Rozhodnutí | Datum | Rozhodl | Typ |
+| --- | --- | --- | --- | --- |
+| [D-338](#d-338) | Doprava má tabulku účastníků s hromadným přiřazením | 2026-12-10 | `pm` | produkt |
 
 ### ekonomika
 
@@ -251,6 +257,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-339](#d-339) | Potvrzení po zápisu platby, vratky a zrušení zápisu | 2026-12-10 | `pm` | produkt |
 | [D-328](#d-328) | Export plateb: K úhradě, Přijato, Dluh | 2026-12-10 | `pm` | produkt |
 | [D-325](#d-325) | Výzva k zaplacení: výchozí stav a ruční odeslání | 2026-12-10 | `pm` | produkt |
 | [D-295](#d-295) | Texty zamítnutí v seznamu a „Zapsat vratku“ | 2026-12-03 | `pm` | produkt |
@@ -421,6 +428,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-337](#d-337) | Pozdější příjezdy a dřívější odjezdy po nocích jen v tabulce se jmény | 2026-12-10 | `pm` | produkt |
 | [D-296](#d-296) | „Nahradit“ při kopírování pokojů smí mazat obsazené pokoje a ruší zveřejnění | 2026-12-03 | `pm` | produkt |
 | [D-294](#d-294) | Upozornění u zamčeného: „Beru na vědomí“ | 2026-12-03 | `pm` | produkt |
 | [D-293](#d-293) | Zámek je potvrzovací krok, ne zákaz | 2026-12-03 | `pm` | produkt |
@@ -466,6 +474,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-336](#d-336) | Organizační tým zabírá lůžka a za účast neplatí | 2026-12-10 | `pm` | byznys |
 | [D-324](#d-324) | Další organizátoři: stejná oprávnění | 2026-12-10 | `pm` | produkt |
 | [D-253](#d-253) | Logo v onboardingu organizátora odhlašuje | 2026-11-29 | `pm` | produkt |
 | [D-225](#d-225) | Obnova hesla organizátora vyžaduje zopakování hesla | 2026-11-28 | `pm` | produkt |
@@ -4089,3 +4098,44 @@ _Nic._
 - **Text:** Datum příjmu smí být i v budoucnosti. Horní limit částky je 100 000 000 Kč. Když další příjmy pokryjí náklady, karta ukáže „Bod zvratu: 0“. Další příjmy se počítají i ve výsledku a bodu zvratu v „Co kdyby“. Sekce Další příjmy se ukazuje i u akce bez zapsaných nákladů.
 - **Dotčené US:** [#835](https://github.com/applifting-vsecourse/team-1/issues/835)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #835](https://github.com/applifting-vsecourse/team-1/issues/835#issuecomment-7594588528)
+
+<a id="d-336"></a>
+
+### D-336 – Organizační tým zabírá lůžka a za účast neplatí
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** účty
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Členové organizačního týmu zabírají lůžka v kapacitě akce a lze je přiřadit na lůžko. Za účast neplatí, žádná platba se po nich neeviduje.
+- **Dotčené US:** [US-93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Z otázek:** `Q-UCT-06`
+
+<a id="d-337"></a>
+
+### D-337 – Pozdější příjezdy a dřívější odjezdy po nocích jen v tabulce se jmény
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Samostatný seznam pozdějších příjezdů a dřívějších odjezdů v pohledu „Po nocích“ ani změna jeho tisku se nedělají. Značky v tabulce pokoje × noci (#974) ukazují i jméno účastníka.
+- **Dotčené US:** [#974](https://github.com/applifting-vsecourse/team-1/issues/974)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #974](https://github.com/applifting-vsecourse/team-1/issues/974)
+
+<a id="d-338"></a>
+
+### D-338 – Doprava má tabulku účastníků s hromadným přiřazením
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** doprava
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Karta Doprava má novou záložku s tabulkou potvrzených účastníků termínu. Dopravu jde změnit v řádku i hromadně pro více označených. Účastníkovi se po změně neposílá e-mail.
+- **Dotčené US:** [#1116](https://github.com/applifting-vsecourse/team-1/issues/1116)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1116](https://github.com/applifting-vsecourse/team-1/issues/1116)
+
+<a id="d-339"></a>
+
+### D-339 – Potvrzení po zápisu platby, vratky a zrušení zápisu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Po zápisu platby, vratky a po zrušení zápisu se ukáže toast; u souhrnné platby za více termínů jen s celkovou částkou. Při chybě uložení zůstane dialog otevřený s chybou a toast se neukazuje.
+- **Dotčené US:** [#255](https://github.com/applifting-vsecourse/team-1/issues/255)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #255](https://github.com/applifting-vsecourse/team-1/issues/255)
