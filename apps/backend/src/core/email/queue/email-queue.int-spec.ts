@@ -332,7 +332,7 @@ describe("e-mail queue (integration)", () => {
       const { data } = queued
       const balances = await new ApplicationChangeEmailRepository(prisma).balances(
         data.application.accessToken,
-        queued.basis.statusChangeId,
+        queued.basis?.statusChangeId,
       )
       expect(balances).toEqual({
         changedTermNumber: termNumber,
