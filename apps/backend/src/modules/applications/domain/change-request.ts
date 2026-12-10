@@ -1,4 +1,5 @@
-import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+import { QueuedEmail, queuedEmailJob } from "@/modules/participants/domain/queued-email"
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 
 export type ChangeRequest = {
   id: string
@@ -74,4 +75,16 @@ export function changeRequestStatusEmail(
       },
     },
   }
+}
+
+export function approvedTermChangeEmail(
+  organizationId: string,
+  { id, eventId, applicationId }: Pick<ChangeRequest, "id" | "eventId" | "applicationId">,
+  data: ApplicationChange,
+) {
+  return queuedEmailJob(
+    { organizationId, eventId, applicationId },
+    `change-request-status:${id}:APPROVED`,
+    { template: "APPLICATION_CHANGE", data },
+  )
 }

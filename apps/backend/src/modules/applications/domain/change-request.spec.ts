@@ -1,4 +1,6 @@
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 import {
+  approvedTermChangeEmail,
   changeRequestStatusEmail,
   sameSelection,
   selectionPriceCzk,
@@ -66,4 +68,42 @@ describe("changeRequestStatusEmail", () => {
   ])("sends nothing for %s", (_name, overrides) => {
     expect(changeRequestStatusEmail({ ...request, ...overrides })).toBeNull()
   })
+})
+
+describe("approvedTermChangeEmail", () => {
+  it.each(["CANCELLED", "TERMS_CHANGED"] as const)(
+    "queues the original %s message under a key unique to the approval",
+    (kind) => {
+      const change: ApplicationChange = {
+        email: "applicant@example.com",
+        locale: "cs",
+        eventName: "Letní kemp",
+        organizationName: "Klub",
+        bankAccount: "",
+        kind,
+        termName: "První termín",
+        gender: "FEMALE",
+        application: {
+          number: 7,
+          firstName: "Eva",
+          lastName: "Nováková",
+          accessToken: "test-token",
+          terms: [{ name: "První termín", termNumber: 1, status: "CANCELLED", priceCzk: 1000 }],
+        },
+        isAmountChanged: false,
+      }
+      const request = { id: "request", eventId: "event", applicationId: "application" }
+
+      expect(approvedTermChangeEmail("organization", request, change)).toEqual({
+        organizationId: "organization",
+        eventId: "event",
+        applicationId: "application",
+        dedupeKey: "change-request-status:request:APPROVED",
+        template: "APPLICATION_CHANGE",
+        recipient: change.email,
+        locale: change.locale,
+        data: { data: change },
+      })
+    },
+  )
 })

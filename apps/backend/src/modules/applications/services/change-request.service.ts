@@ -1,4 +1,8 @@
-import { ChangeRequest } from "@/modules/applications/domain/change-request"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import {
+  approvedTermChangeEmail,
+  ChangeRequest,
+} from "@/modules/applications/domain/change-request"
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
@@ -17,6 +21,7 @@ export class ChangeRequestService {
     private readonly access: OrganizationAccessService,
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly statuses: TermStatusService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async submit(user: Identity, applicationId: string, termIds: string[]): Promise<ChangeRequest> {
@@ -46,6 +51,14 @@ export class ChangeRequestService {
 
   async forOrganizer(user: Identity, eventId: string, requestId: string): Promise<ChangeRequest> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    return this.requireOrganizerRequest(organizationId, eventId, requestId)
+  }
+
+  private async requireOrganizerRequest(
+    organizationId: string,
+    eventId: string,
+    requestId: string,
+  ): Promise<ChangeRequest> {
     const request = await this.requests.findForOrganizer(organizationId, eventId, requestId)
     if (!request) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     return request
@@ -61,20 +74,23 @@ export class ChangeRequestService {
   }
 
   async approve(user: Identity, eventId: string, requestId: string): Promise<void> {
-    const request = await this.forOrganizer(user, eventId, requestId)
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const request = await this.requireOrganizerRequest(organizationId, eventId, requestId)
     if (request.kind === "HEALTH") {
-      const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
       return this.requests.approveHealth(organizationId, eventId, requestId, user.id)
     }
-    const changed = await this.terms.changeParticipantTerms(
-      request.applicantId,
-      request.applicationId,
-      request.requestedTermIds,
-      { id: request.id, reviewerId: user.id },
-      // The approved change may give up a confirmed bed, filled in its transaction (US-31, D-108).
-      (beds, within) => this.statuses.fillFreedBeds(beds, within),
-    )
-    if (!changed) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const change = await this.terms.applyApprovedTermChange(
+        tx,
+        organizationId,
+        request,
+        user.id,
+        // The approved change may give up a confirmed bed, filled in this transaction.
+        (beds, within) => this.statuses.fillFreedBeds(beds, within),
+      )
+      if (!change) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
+      await this.requests.saveEmailJob(tx, approvedTermChangeEmail(organizationId, request, change))
+    })
     this.emailQueue.kick()
   }
 
