@@ -22,11 +22,13 @@ export function receiptFileError(file: File): ReceiptError | undefined {
 export function ExpenseReceiptField({
   fileName,
   error,
+  isDisabled,
   onSelect,
   onRemove,
 }: {
   fileName?: string
   error?: ReceiptError
+  isDisabled: boolean
   onSelect: (file: File) => void
   onRemove: () => void
 }) {
@@ -34,6 +36,7 @@ export function ExpenseReceiptField({
   const id = useId()
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
+  const canDrop = !isDisabled && !fileName
   const fileInput = (isCamera: boolean) => (
     <Input
       ref={isCamera ? camera : picker}
@@ -57,6 +60,17 @@ export function ExpenseReceiptField({
       className="space-y-2"
       role="group"
       aria-labelledby={id}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = canDrop ? "copy" : "none"
+      }}
+      onDrop={(event) => {
+        const file = event.dataTransfer.files[0]
+        if (!file) return
+        event.preventDefault()
+        if (canDrop) onSelect(file)
+      }}
     >
       <Label id={id}>{t("receipt.label")}</Label>
       {fileInput(false)}
