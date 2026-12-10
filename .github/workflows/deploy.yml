@@ -43,11 +43,11 @@ jobs:
             WAITLIST_EXPIRY_HEARTBEAT_URL=${{ secrets.WAITLIST_EXPIRY_HEARTBEAT_URL }}
             SENTRY_DSN=${{ secrets.SENTRY_DSN }}
             SENTRY_ENVIRONMENT=staging
-          secrets: |
-            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
             PAYMENT_SIMULATION_ENABLED=true
             EMAIL_VERIFICATION_BYPASS_ENABLED=true
             STRESS_DATA_ENABLED=true
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: ${{ env.REGISTRY }}/${{ steps.slug.outputs.slug }}-backend:latest
       - name: Build & push frontend
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
