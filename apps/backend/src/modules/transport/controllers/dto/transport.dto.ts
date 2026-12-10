@@ -1,6 +1,8 @@
 import {
+  AbsentParticipant,
   ApplicationTransport,
   EventTransport,
+  MAX_CAPACITY,
   StayChange,
   TransportInput,
   TransportKind,
@@ -9,7 +11,16 @@ import {
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Transform } from "class-transformer"
-import { IsDateString, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator"
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  MinLength,
+} from "class-validator"
 
 export class StayChangeResponseDto {
   @ApiProperty()
@@ -28,6 +39,8 @@ export class StayChangeResponseDto {
     return { ...change, at: toPragueWallTime(change.at) }
   }
 }
+
+/** The largest value of the database column; there is no product limit. */
 
 const trim = ({ value }: { value: unknown }) => (typeof value === "string" ? value.trim() : value)
 
@@ -74,12 +87,28 @@ export class UpdateTransportRequestDto {
   @MaxLength(2000)
   instructions?: string
 
+  @ApiPropertyOptional({
+    example: 45,
+    minimum: 1,
+    nullable: true,
+    type: Number,
+    description:
+      "Seats of a ride, only informative (choosing is never blocked); ignored for own transport",
+  })
+  @IsOptional()
+  @IsInt()
+  @Max(MAX_CAPACITY)
+  // Not `@Min(1)`: a value of 0 or less must come back as TRANSPORT_CAPACITY_INVALID with its
+  // translated message, which a class-validator error has no code for.
+  capacity?: number | null
+
   toInput(): Partial<TransportInput> {
     return {
       name: this.name,
       departurePlace: this.departurePlace,
       departureAt: this.departureAt ? new Date(this.departureAt) : undefined,
       instructions: this.instructions ?? null,
+      capacity: this.capacity ?? null,
     }
   }
 }
@@ -116,8 +145,46 @@ export class TransportOptionDto {
   @ApiProperty({ nullable: true, type: String }) instructions!: string | null
 }
 
+export class AbsentParticipantDto {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() name!: string
+  @ApiProperty({ enum: ["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"] })
+  reason!: AbsentParticipant["reason"]
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: "2027-07-12T18:30",
+    description: "Europe/Prague wall time of the late arrival or early departure",
+  })
+  at!: string | null
+
+  static fromDomain(absent: AbsentParticipant): AbsentParticipantDto {
+    const { applicationId, name, reason, at } = absent
+    return { applicationId, name, reason, at: at ? toPragueWallTime(at) : null }
+  }
+}
+
+export class AbsentParticipantWithPhoneDto extends AbsentParticipantDto {
+  @ApiProperty({ nullable: true, type: String }) phone!: string | null
+
+  static override fromDomain(absent: AbsentParticipant): AbsentParticipantWithPhoneDto {
+    return { ...AbsentParticipantDto.fromDomain(absent), phone: absent.phone }
+  }
+}
+
 export class TransportSummaryDto extends TransportOptionDto {
   @ApiProperty() participantsCount!: number
+  @ApiProperty({ nullable: true, type: Number }) capacity!: number | null
+  @ApiProperty({ description: "People over the capacity; 0 while they fit or without a capacity" })
+  exceededBy!: number
+  @ApiProperty({ description: "`exceededBy` if one more person chose this ride" })
+  exceededByNextChoice!: number
+  @ApiProperty({
+    type: [AbsentParticipantDto],
+    description:
+      "Who will not be on the ride, by its direction; only for a ride with a capacity (no phones)",
+  })
+  absent!: AbsentParticipantDto[]
 }
 
 class TermDto {
@@ -143,6 +210,7 @@ export class EventTransportResponseDto {
         transports: term.transports.map((item) => ({
           ...item,
           departureAt: item.departureAt?.toISOString() ?? null,
+          absent: item.absent.map(AbsentParticipantDto.fromDomain),
         })),
       })),
     }
@@ -156,10 +224,27 @@ export class TransportParticipantDto {
   @ApiProperty({ type: String, nullable: true }) phone!: string | null
 }
 
-export class TransportParticipantsResponseDto extends TermDto implements TransportParticipants {
+export class TransportParticipantsResponseDto extends TermDto {
   @ApiProperty({ description: "Empty for own transport" }) name!: string
   @ApiProperty({ enum: ["SCHEDULED", "OWN"] }) kind!: TransportKind
   @ApiProperty({ type: [TransportParticipantDto] }) participants!: TransportParticipantDto[]
+  @ApiProperty({ nullable: true, type: Number }) capacity!: number | null
+  @ApiProperty({
+    description:
+      "People who chose the ride, the number `exceededBy` is counted from; 0 without a capacity",
+  })
+  taken!: number
+  @ApiProperty({ description: "People over the capacity; 0 while they fit or without a capacity" })
+  exceededBy!: number
+  @ApiProperty({
+    type: [AbsentParticipantWithPhoneDto],
+    description: "Who will not be on the ride, with phones; only with `forPrint=true`, else empty",
+  })
+  absent!: AbsentParticipantWithPhoneDto[]
+
+  static fromDomain(domain: TransportParticipants): TransportParticipantsResponseDto {
+    return { ...domain, absent: domain.absent.map(AbsentParticipantWithPhoneDto.fromDomain) }
+  }
 }
 
 export class TermChoiceDto extends TermDto {

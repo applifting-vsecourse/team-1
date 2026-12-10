@@ -1,8 +1,13 @@
 import {
+  absentFromRide,
+  capacityExceededBy,
   departureDay,
   isDepartureWithinTerm,
+  isValidCapacity,
+  MAX_CAPACITY,
   normalizeInput,
   stayChangesForTerm,
+  type TermStay,
 } from "./transport"
 
 describe("departure within the term", () => {
@@ -38,7 +43,19 @@ describe("normalizeInput", () => {
       departurePlace: null,
       departureAt: null,
       instructions: "Parking",
+      capacity: null,
     })
+  })
+
+  it("keeps the capacity of a ride and drops it for own transport", () => {
+    expect(normalizeInput("SCHEDULED", { ...ride, capacity: 45 })).toMatchObject({ capacity: 45 })
+    expect(normalizeInput("SCHEDULED", ride)).toMatchObject({ capacity: null })
+    expect(normalizeInput("OWN", { capacity: 45 })).toMatchObject({ capacity: null })
+  })
+
+  it("accepts a missing or positive capacity only", () => {
+    expect([null, undefined, 1].map(isValidCapacity)).toEqual([true, true, true])
+    expect([0, -1].map(isValidCapacity)).toEqual([false, false])
   })
 })
 
@@ -104,5 +121,125 @@ describe("stayChangesForTerm (#661)", () => {
       ["after", "DEPARTURE"],
       ["b-confirmed", "DEPARTURE"],
     ])
+  })
+})
+
+describe("absentFromRide (D-240)", () => {
+  const endsOn = new Date("2027-07-18")
+  const term = { startsOn: new Date("2027-07-12"), endsOn }
+  const ride = { kind: "SCHEDULED" as const, capacity: 45 }
+  const there = { ...ride, departureAt: new Date("2027-07-12T06:00:00Z") }
+  const home = { ...ride, departureAt: new Date("2027-07-18T13:00:00Z") }
+  const arrival = new Date("2027-07-12T16:30:00Z")
+  const departure = new Date("2027-07-16T13:00:00Z")
+  const stay = (applicationId: string, change: Partial<TermStay> = {}): TermStay => ({
+    applicationId,
+    application: { firstName: "Jan", lastName: applicationId, phone: null },
+    status: "CONFIRMED",
+    lateArrivalAt: null,
+    earlyDepartureAt: null,
+    chosenKind: "SCHEDULED",
+    ...change,
+  })
+  const reasons = (stays: TermStay[], today = endsOn, ride = there) =>
+    absentFromRide(ride, stays, term, today).map(({ applicationId, reason, at }) => [
+      applicationId,
+      reason,
+      at,
+    ])
+
+  it.each([
+    ["a late arrival", { lateArrivalAt: arrival }, "LATE_ARRIVAL", arrival],
+    ["own transport", { chosenKind: "OWN" as const }, "OWN_TRANSPORT", null],
+    ["no transport", { chosenKind: null }, "NOT_CHOSEN", null],
+  ])("lists %s on the way there", (_, change, reason, at) => {
+    expect(reasons([stay("a", change)])).toEqual([["a", reason, at]])
+  })
+
+  it("lists only early departures on the way home, the ride of the last day", () => {
+    const stays = [
+      stay("early", { earlyDepartureAt: departure, lateArrivalAt: arrival }),
+      stay("late", { lateArrivalAt: arrival }),
+      stay("own", { chosenKind: "OWN" }),
+      stay("none", { chosenKind: null }),
+    ]
+    expect(reasons(stays, endsOn, home)).toEqual([["early", "EARLY_DEPARTURE", departure]])
+  })
+
+  it("does not count an early departure against the way there", () => {
+    expect(reasons([stay("a", { earlyDepartureAt: departure })])).toEqual([])
+    expect(reasons([stay("a", { earlyDepartureAt: departure, chosenKind: null })])).toEqual([
+      ["a", "NOT_CHOSEN", null],
+    ])
+  })
+
+  it("counts every reason where the direction can't be told", () => {
+    const stays = [stay("a", { earlyDepartureAt: departure })]
+    const oneDay = { startsOn: endsOn, endsOn }
+    expect(absentFromRide(home, stays, oneDay, endsOn)).toHaveLength(1)
+    expect(absentFromRide({ ...ride, departureAt: null }, stays, term, endsOn)).toHaveLength(1)
+  })
+
+  it("leaves out who goes by an organized ride for the whole term", () => {
+    expect(reasons([stay("this-or-another-ride")])).toEqual([])
+  })
+
+  it("lists a combination once, by the first reason that applies", () => {
+    expect(
+      reasons([
+        stay("a", { lateArrivalAt: arrival, earlyDepartureAt: departure, chosenKind: "OWN" }),
+        stay("b", { chosenKind: null }),
+      ]),
+    ).toEqual([
+      ["a", "LATE_ARRIVAL", arrival],
+      ["b", "NOT_CHOSEN", null],
+    ])
+  })
+
+  it("orders by reason, then time, then name", () => {
+    const later = new Date("2027-07-13T08:00:00Z")
+    expect(
+      reasons([
+        stay("none", { chosenKind: null }),
+        stay("own", { chosenKind: "OWN" }),
+        stay("late-2", { lateArrivalAt: later }),
+        stay("late-1", { lateArrivalAt: arrival }),
+      ]).map(([id]) => id),
+    ).toEqual(["late-1", "late-2", "own", "none"])
+  })
+
+  it("counts confirmed applications through the last day, archived ones afterwards", () => {
+    const stays = (
+      ["CONFIRMED", "ARCHIVED", "WAITLISTED", "TO_EVALUATE", "CANCELLED"] as const
+    ).map((status) => stay(status, { status, chosenKind: null }))
+    expect(reasons(stays).map(([id]) => id)).toEqual(["CONFIRMED"])
+    expect(reasons(stays, new Date("2027-07-19")).map(([id]) => id)).toEqual(["ARCHIVED"])
+  })
+
+  it("has no list for own transport or a ride without a capacity", () => {
+    const stays = [stay("a", { chosenKind: null })]
+    const own = { ...there, kind: "OWN" as const }
+    expect(absentFromRide(own, stays, term, endsOn)).toEqual([])
+    expect(absentFromRide({ ...there, capacity: null }, stays, term, endsOn)).toEqual([])
+  })
+})
+
+describe("capacityExceededBy", () => {
+  it("is no excess up to exactly the capacity and one more is an excess of one", () => {
+    expect(capacityExceededBy(3, 2)).toBe(0)
+    expect(capacityExceededBy(3, 3)).toBe(0)
+    expect(capacityExceededBy(3, 4)).toBe(1)
+    expect(capacityExceededBy(3, 7)).toBe(4)
+  })
+
+  it("has no excess without a capacity", () => {
+    expect(capacityExceededBy(null, 100)).toBe(0)
+  })
+})
+
+describe("isValidCapacity range", () => {
+  it("accepts up to the column's largest value", () => {
+    expect(isValidCapacity(MAX_CAPACITY)).toBe(true)
+    expect(isValidCapacity(MAX_CAPACITY + 1)).toBe(false)
   })
 })
