@@ -25,6 +25,8 @@ export class EmailQueueWorker {
     private readonly pauseMs = SEND_PAUSE_MS,
     /** Whether a newer change overtook what the message announces. */
     private readonly isOutdated: (job: ClaimedEmailJob) => Promise<boolean> = async () => false,
+    /** Payment instructions can become stale between attempts. */
+    private readonly hasLiveContent: (job: ClaimedEmailJob) => boolean = () => false,
   ) {}
 
   /** Works until nothing is due. */
@@ -54,9 +56,17 @@ export class EmailQueueWorker {
         this.logger.warn(`Not sending an outdated e-mail to ${job.recipient}`)
         return
       }
-      if (!content) {
-        content = await this.render(job)
-        await this.jobs.saveContent(job.id, content)
+      if (!content || this.hasLiveContent(job)) {
+        const rendered = await this.render(job)
+        if (!content || rendered.subject !== content.subject || rendered.html !== content.html) {
+          if (mayHaveBeenSent) {
+            // The same idempotency key cannot be retried with a different message.
+            await this.jobs.giveUp(job.id, "UNCERTAIN", EMAIL_JOB_OUTDATED)
+            return
+          }
+          await this.jobs.saveContent(job.id, rendered)
+          content = rendered
+        }
       }
     } catch (error) {
       await this.recordFailure(job, error, "NOT_SENT", mayHaveBeenSent, now)
