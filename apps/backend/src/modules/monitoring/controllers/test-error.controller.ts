@@ -2,7 +2,7 @@ import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { Controller, Post } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
-/** Lets the admin check that errors reach Sentry (#1141, docs/MONITORING.md). */
+/** Lets the admin check that errors reach Sentry (docs/MONITORING.md). */
 @ApiTags("monitoring")
 @Controller("monitoring")
 @Auth("ADMIN")

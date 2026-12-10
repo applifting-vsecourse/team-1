@@ -20,7 +20,7 @@ import { AuthModule } from "./shared/auth/auth.module"
 import { Config } from "./shared/config/config.service"
 
 const imports = [
-  // Names Sentry transactions after the route (#1141).
+  // Names Sentry transactions after the route.
   SentryModule.forRoot(),
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,

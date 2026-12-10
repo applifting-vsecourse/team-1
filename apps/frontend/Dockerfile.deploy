@@ -21,7 +21,7 @@ ARG VITE_BETTER_AUTH_URL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_BETTER_AUTH_URL=$VITE_BETTER_AUTH_URL
 
-# Sentry (#1141): baked into the bundle like the API URL. Empty DSN = off.
+# Sentry: baked into the bundle like the API URL. Empty DSN = off.
 ARG VITE_SENTRY_DSN=""
 ARG VITE_SENTRY_RELEASE=""
 ARG VITE_SENTRY_ENVIRONMENT=""

@@ -1,4 +1,4 @@
-// Sentry configuration (#1141, docs/MONITORING.md). Imports nothing from Nest or Express: it runs
+// Sentry configuration (docs/MONITORING.md). Imports nothing from Nest or Express: it runs
 // in instrument.ts before they load, or the SDK couldn't instrument them.
 import type { Event, NodeOptions } from "@sentry/nestjs"
 

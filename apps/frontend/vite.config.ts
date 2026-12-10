@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
         },
         overlay: { initialIsOpen: false },
       }),
-      // Last, as Sentry asks. Only with SENTRY_AUTH_TOKEN (the deploy, #1141): it builds hidden
+      // Last, as Sentry asks. Only with SENTRY_AUTH_TOKEN (the deploy): it builds hidden
       // source maps, uploads them for the release and deletes them from the output.
       ...(process.env.SENTRY_AUTH_TOKEN
         ? [

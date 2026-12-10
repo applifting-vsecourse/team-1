@@ -1,4 +1,4 @@
-// #1141: the admin can throw a test error that shows up in Sentry; nobody else can.
+// The admin can throw a test error that shows up in Sentry; nobody else can.
 import { api, signIn } from "@/test/integration/test-api"
 
 describe("Sentry test error (integration)", () => {
