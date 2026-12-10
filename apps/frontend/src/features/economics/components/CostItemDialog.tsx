@@ -49,9 +49,11 @@ import {
   type CostItemInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
+import { AmountInput } from "@/features/economics/components/AmountInput"
 import { CostCalculationResult } from "@/features/economics/components/CostCalculationResult"
 import {
   groupAmount,
+  groupAmountInput,
   MAX_AMOUNT_CZK,
   MAX_QUANTITY,
   parseAmount,
@@ -318,9 +320,11 @@ export function CostItemDialog({
                     <FormItem className="w-full sm:flex-1">
                       <FormLabel>{t(PRICE_LABELS[calculation])}</FormLabel>
                       <FormControl>
-                        <Input
+                        <AmountInput
+                          language={language}
                           {...field}
                           onChange={(event) => {
+                            groupAmountInput(event, field.value, language)
                             typedPrices.current[calculation] = event.target.value
                             field.onChange(event)
                           }}
