@@ -48,6 +48,7 @@ import {
   type ExpenseInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
+import { AmountInput } from "@/features/economics/components/AmountInput"
 import {
   groupAmount,
   groupAmountInput,
@@ -238,7 +239,8 @@ export function ExpenseDialog({
                   <FormItem>
                     <FormLabel>{t("expense.amountLabel")}</FormLabel>
                     <FormControl>
-                      <Input
+                      <AmountInput
+                        language={language}
                         {...field}
                         onChange={(event) => {
                           groupAmountInput(event, field.value, language)

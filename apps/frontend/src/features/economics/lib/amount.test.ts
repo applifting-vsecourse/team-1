@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { groupAmount, groupTypedAmount, parseAmount } from "@/features/economics/lib/amount"
+import {
+  groupAmount,
+  groupBeforeInput,
+  groupTypedAmount,
+  parseAmount,
+} from "@/features/economics/lib/amount"
 
 describe("parseAmount", () => {
   it.each([
@@ -107,5 +112,81 @@ describe("groupTypedAmount", () => {
   it("does not drop the zeros left after the first digit is deleted", () => {
     expect(edit("|0\u00a0000", "10\u00a0000")).toBe("|0\u00a0000")
     expect(edit("2|0\u00a0000", "0\u00a0000")).toBe("2|0\u00a0000")
+  })
+})
+
+describe("groupBeforeInput", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "execCommand")
+  })
+
+  /** An amount field with the caret (or the selection) as it stands before the edit. */
+  const field = (value: string, start: number, end = start) => {
+    const input = document.createElement("input")
+    document.body.append(input)
+    input.value = value
+    input.setSelectionRange(start, end)
+    return input
+  }
+  const edit = (input: HTMLInputElement, inputType: string, data: string | null = null) => {
+    const event = new InputEvent("beforeinput", { inputType, data, cancelable: true })
+    Object.defineProperty(event, "target", { value: input })
+    groupBeforeInput(event, "en")
+    return event
+  }
+  /** The browser's `execCommand`: it writes the text over the selection as one edit. */
+  const stubExec = (input: HTMLInputElement) => {
+    const exec = vi.fn((_command: string, hasUi: boolean, text: string) => {
+      input.value = text
+      return true
+    })
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true })
+    return exec
+  }
+
+  it("writes the grouped text as one edit, so that the browser can undo it", () => {
+    const input = field("45,000", 6)
+    const exec = stubExec(input)
+
+    const event = edit(input, "insertText", "7")
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(exec).toHaveBeenCalledExactlyOnceWith("insertText", false, "450,007")
+    expect(input.selectionStart).toBe(7)
+  })
+
+  it("leaves an edit that needs no regrouping to the browser", () => {
+    const input = field("4", 1)
+    const exec = stubExec(input)
+
+    expect(edit(input, "insertText", "5").defaultPrevented).toBe(false)
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it("leaves a comma typed over part of the amount to the browser", () => {
+    const input = field("45,000", 2, 5)
+    stubExec(input)
+
+    expect(edit(input, "insertText", ",").defaultPrevented).toBe(false)
+  })
+
+  it("takes Backspace and Delete from the character beside the caret", () => {
+    const back = field("4,500", 5)
+    const execBack = stubExec(back)
+    edit(back, "deleteContentBackward")
+    expect(execBack).toHaveBeenCalledExactlyOnceWith("insertText", false, "450")
+
+    const forward = field("4,500", 1)
+    const execForward = stubExec(forward)
+    edit(forward, "deleteContentForward")
+    expect(execForward).toHaveBeenCalledExactlyOnceWith("insertText", false, "4,500")
+    expect(forward.selectionStart).toBe(2)
+  })
+
+  it("does nothing without execCommand or for a paste", () => {
+    const input = field("45,000", 6)
+    expect(edit(input, "insertText", "7").defaultPrevented).toBe(false)
+    stubExec(input)
+    expect(edit(input, "insertFromPaste", "7").defaultPrevented).toBe(false)
   })
 })

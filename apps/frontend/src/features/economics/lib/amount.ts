@@ -78,7 +78,42 @@ export function groupTypedAmount(
   return { text: grouped, caret: end }
 }
 
-/** `groupTypedAmount` on the field itself, in its `onChange`, before the form reads the value. */
+const EDITS = ["insertText", "deleteContentBackward", "deleteContentForward", "deleteByCut"]
+
+/**
+ * The `beforeinput` of an amount field: when the edit would leave the thousands apart, the grouped
+ * text is written instead, as one edit. Writing `input.value` afterwards would wipe the undo history
+ * of the field, so that Ctrl+Z could not take the last change back.
+ */
+export function groupBeforeInput(event: InputEvent, language: Language): void {
+  const input = event.target as HTMLInputElement
+  const { inputType, data } = event
+  // Without it (tests) `groupAmountInput` sets the value after the change.
+  if (typeof document.execCommand !== "function" || !EDITS.includes(inputType)) return
+  let start = input.selectionStart ?? input.value.length
+  let end = input.selectionEnd ?? start
+  if (start === end) {
+    // Nothing selected: Backspace takes the character before the caret, Delete the one behind it.
+    if (inputType === "deleteContentBackward") start = Math.max(0, start - 1)
+    if (inputType === "deleteContentForward") end = Math.min(input.value.length, end + 1)
+  }
+  const inserted = inputType === "insertText" ? (data ?? "") : ""
+  const text = input.value.slice(0, start) + inserted + input.value.slice(end)
+  const next = groupTypedAmount(text, start + inserted.length, input.value, language, {
+    inputType,
+    data,
+  })
+  if (next.text === text) return
+  event.preventDefault()
+  input.select()
+  document.execCommand("insertText", false, next.text)
+  input.setSelectionRange(next.caret, next.caret)
+}
+
+/**
+ * `groupTypedAmount` on the field itself, in its `onChange`, before the form reads the value: for
+ * what `groupBeforeInput` does not take (paste, drop, autofill).
+ */
 export function groupAmountInput(
   event: ChangeEvent<HTMLInputElement>,
   previous: string,
@@ -86,6 +121,8 @@ export function groupAmountInput(
 ): void {
   const input = event.target
   const { inputType, data } = event.nativeEvent as Partial<InputEvent>
+  // Undo and redo bring back a text that was grouped when it was written.
+  if (inputType?.startsWith("history")) return
   const next = groupTypedAmount(
     input.value,
     input.selectionStart ?? input.value.length,
