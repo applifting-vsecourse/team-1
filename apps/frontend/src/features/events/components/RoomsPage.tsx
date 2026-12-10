@@ -1,24 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { Seo } from "@/components/atoms/Seo"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
-import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
-import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -57,27 +50,10 @@ import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
-import { roomsViews, type RoomsView } from "@/features/events/lib/rooms-search"
+import type { RoomsView } from "@/features/events/lib/rooms-search"
 
-const VIEW_LABELS = {
-  assignment: "roomOverview.viewAssignment",
-  overview: "roomOverview.viewOverview",
-  wishes: "roomOverview.viewWishes",
-  requests: "roomOverview.viewRequests",
-  nightly: "roomOverview.viewNightly",
-} as const
-const MOBILE_TOOLBAR_QUERY = "(width < 64rem)"
-const assignmentMenuItemClassName = cn(sectionMenuItemClassName, "text-sm")
-
-function subscribeToMobileToolbar(onChange: () => void) {
-  const media = window.matchMedia?.(MOBILE_TOOLBAR_QUERY)
-  media?.addEventListener("change", onChange)
-  return () => media?.removeEventListener("change", onChange)
-}
-
-function isMobileToolbar() {
-  return window.matchMedia?.(MOBILE_TOOLBAR_QUERY).matches ?? false
-}
+import { RoomsPageLayout } from "./RoomsPageLayout"
+import type { RoomsViewToolbarProps } from "./RoomsViewToolbar"
 
 /** What the page needs to know about every active term; the route reads it from the occupancy. */
 export type AccommodationTerm = {
@@ -121,7 +97,6 @@ export function RoomsPage({
   const { t } = useTranslation("events")
   const client = useQueryClient()
   const roomMenuTrigger = useRef<HTMLButtonElement>(null)
-  const hasMobileToolbar = useSyncExternalStore(subscribeToMobileToolbar, isMobileToolbar)
   const [, setPragueDay] = useState(todayIsoInAppZone)
   useEffect(() => {
     if (view !== "nightly") return
@@ -188,9 +163,6 @@ export function RoomsPage({
     proposal?.termId !== selected?.id
   const toggleAllBeds = () =>
     setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
-  const toggleAllBedsLabel = t(
-    isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll",
-  )
   const toggleBeds = (roomId: string) =>
     setBeds(({ key, openIds }) => {
       const next = new Set(openIds)
@@ -203,203 +175,74 @@ export function RoomsPage({
     // The list, the event and everything loaded for it (rooms, capacity, occupancy).
     await client.invalidateQueries({ queryKey: eventKeys.all() })
   }
-  const termSelect = selected && (
-    <Select
-      value={selected.id}
-      onValueChange={(next) => {
-        setProposal(null)
-        onSelectTerm(next)
-      }}
-    >
-      <ToolbarSelectTrigger
-        label={t("rooms.termLabel")}
-        className="print:hidden"
-      />
-      <SelectContent>
-        {selectableTerms.map((item) => (
-          <SelectItem
-            key={item.id}
-            value={item.id}
-          >
-            {termDatesLine(item)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-  // The view switcher and its actions sit above the term selector.
-  const canPrint = selected !== undefined && view !== "requests"
   const canEditRooms = view === "assignment" && proposal?.termId !== selected?.id
-  const canCopyRooms = canEditRooms && terms.length > 1
-  const isPrintDisabled =
-    (view !== "nightly" && roomIds.length === 0) || (view === "wishes" && !assignments.data)
-  const toggleBedsAction = canToggleBeds ? (
-    <Button
-      variant="outline"
-      size="lg"
-      aria-expanded={isAnyBedListOpen}
-      onClick={toggleAllBeds}
-    >
-      {isAnyBedListOpen ? <ChevronsDownUp aria-hidden /> : <ChevronsUpDown aria-hidden />}
-      {toggleAllBedsLabel}
-    </Button>
-  ) : undefined
   const wishCount = [
     ...(assignments.data?.rooms.flatMap((room) => room.participants) ?? []),
     ...(assignments.data?.unassigned ?? []),
   ]
     .flatMap((participant) => participant.wishes)
     .filter((wish) => wish.status !== "fulfilled").length
-  const renderViewBar = () => (
-    <div className="flex flex-col gap-3 print:hidden">
-      <div
-        className={cn(
-          "flex flex-col gap-3 lg:flex-row lg:items-center",
-          canEditRooms && "lg:flex-wrap",
-        )}
-      >
-        <ViewToggleGroup
-          isGrid
-          aria-label={t("roomOverview.views")}
-          value={view}
-          onValueChange={(next) => {
-            // Pressing the active view again must not leave the group empty.
-            const selectedView = roomsViews.find((item) => item === next)
-            if (selectedView) selectView(selectedView)
-          }}
-        >
-          {roomsViews.map((item) => (
-            <ViewToggleGroupItem
-              key={item}
-              value={item}
-            >
-              {t(VIEW_LABELS[item])}
-              {item === "wishes" && wishCount > 0 ? (
-                <Badge className="min-w-5 bg-brand-warm px-1 py-0 text-xs text-brand-warm-foreground tabular-nums">
-                  <span aria-hidden>{wishCount}</span>
-                  <span className="sr-only">
-                    {t("roomWishes.showUnfulfilled", { count: wishCount })}
-                  </span>
-                </Badge>
-              ) : null}
-            </ViewToggleGroupItem>
-          ))}
-        </ViewToggleGroup>
-        {/* Printing is for the room views; a printed list of requests is out of scope. */}
-        {canPrint ? (
-          <SectionActions
-            hasDesktopMenu={canEditRooms}
-            primary={
-              canEditRooms ? (
-                <Button
-                  size="lg"
-                  onClick={openNewRoom}
-                >
-                  <Plus
-                    aria-hidden
-                    className="max-lg:hidden"
-                  />
-                  {t("rooms.add")}
-                </Button>
-              ) : undefined
-            }
-            menu={
-              canEditRooms ? (
-                <>
-                  {canToggleBeds && hasMobileToolbar ? (
-                    <DropdownMenuItem
-                      className={assignmentMenuItemClassName}
-                      onSelect={toggleAllBeds}
-                    >
-                      {toggleAllBedsLabel}
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    className={assignmentMenuItemClassName}
-                    disabled={isPrintDisabled}
-                    onSelect={() => window.print()}
-                  >
-                    {t("roomOverview.print")}
-                  </DropdownMenuItem>
-                  {canCopyRooms ? (
-                    <DropdownMenuItem
-                      className={assignmentMenuItemClassName}
-                      onSelect={() => setIsCopying(true)}
-                    >
-                      {t("rooms.copy.open")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    className={assignmentMenuItemClassName}
-                    onSelect={() => setIsBulk(true)}
-                  >
-                    {t("rooms.bulk.open")}
-                  </DropdownMenuItem>
-                </>
-              ) : undefined
-            }
-            secondary={
-              canEditRooms ? (
-                toggleBedsAction
-              ) : (
-                <>
-                  {toggleBedsAction}
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    disabled={isPrintDisabled}
-                    onClick={() => window.print()}
-                  >
-                    {t("roomOverview.print")}
-                  </Button>
-                </>
-              )
-            }
-          />
-        ) : null}
-      </div>
-      {termSelect}
-    </div>
-  )
-  const renderPage = (content: ReactNode) => (
-    <div className="flex flex-col gap-6">
-      <Seo
-        title={t(
-          view === "nightly"
-            ? "nightlyOccupancy.title"
-            : view === "wishes"
-              ? "roomWishes.title"
-              : "rooms.title",
-        )}
-      />
-      <SectionHeader
-        isTitleHidden
-        title={t("rooms.title")}
-      />
-      {selected || view === "nightly" ? renderViewBar() : null}
-      {content}
-    </div>
-  )
+  const toolbar: RoomsViewToolbarProps | undefined =
+    selected || view === "nightly"
+      ? {
+          view,
+          onSelectView: selectView,
+          selectedTermId: selected?.id,
+          terms: selectableTerms,
+          onSelectTerm: (next) => {
+            setProposal(null)
+            onSelectTerm(next)
+          },
+          wishCount,
+          actions:
+            selected && view !== "requests"
+              ? {
+                  isPrintDisabled:
+                    (view !== "nightly" && roomIds.length === 0) ||
+                    (view === "wishes" && !assignments.data),
+                  isAnyBedListOpen,
+                  onToggleBeds: canToggleBeds ? toggleAllBeds : undefined,
+                  onAddRoom: canEditRooms ? openNewRoom : undefined,
+                  onCopyRooms:
+                    canEditRooms && terms.length > 1 ? () => setIsCopying(true) : undefined,
+                  onBulkRooms: () => setIsBulk(true),
+                }
+              : undefined,
+        }
+      : undefined
   if (view === "nightly") {
-    return renderPage(
-      selected ? (
-        <NightlyOccupancyPanel
-          eventId={eventId}
-          termId={selected.id}
-          termLabel={termDatesLine(selected)}
-          hasNights={selected.startsOn < selected.endsOn}
-          onShowAssignment={() => selectView("assignment")}
-        />
-      ) : (
-        <EmptyState
-          className="px-6 pt-12 pb-6 lg:pt-29 print:hidden"
-          title={t("nightlyOccupancy.noCurrentTerms")}
-        />
-      ),
+    return (
+      <RoomsPageLayout
+        view={view}
+        toolbar={toolbar}
+      >
+        {selected ? (
+          <NightlyOccupancyPanel
+            eventId={eventId}
+            termId={selected.id}
+            termLabel={termDatesLine(selected)}
+            hasNights={selected.startsOn < selected.endsOn}
+            onShowAssignment={() => selectView("assignment")}
+          />
+        ) : (
+          <EmptyState
+            className="px-6 pt-12 pb-6 lg:pt-29 print:hidden"
+            title={t("nightlyOccupancy.noCurrentTerms")}
+          />
+        )}
+      </RoomsPageLayout>
     )
   }
-  if (!selected)
-    {return renderPage(<p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>)}
+  if (!selected) {
+    return (
+      <RoomsPageLayout
+        view={view}
+        toolbar={toolbar}
+      >
+        <p className="text-sm text-muted-foreground">{t("rooms.noTerms")}</p>
+      </RoomsPageLayout>
+    )
+  }
   const term = query.data
   const printView = term && (
     <RoomsOverview
@@ -408,36 +251,49 @@ export function RoomsPage({
       onShowAssignment={() => onSelectView("assignment")}
     />
   )
-  const roomsError = query.isError && (
-    <ErrorState
-      title={t("rooms.loadFailed")}
-      error={query.error}
-      onRetry={() => void query.refetch()}
-    />
-  )
+  const loadError = query.isError
+    ? { title: t("rooms.loadFailed"), error: query.error, onRetry: () => void query.refetch() }
+    : undefined
   if (view === "wishes") {
-    return renderPage(
-      <>
+    return (
+      <RoomsPageLayout
+        view={view}
+        toolbar={toolbar}
+      >
         <RoomWishesOverview
           eventId={eventId}
           termId={selected.id}
           isStandalone
         />
-        {roomsError}
+        {loadError ? <ErrorState {...loadError} /> : null}
         {assignments.data && roomIds.length > 0 ? printView : null}
-      </>,
+      </RoomsPageLayout>
     )
   }
   if (view === "requests") {
-    return renderPage(
-      <IndividualRequestsCard
-        key={selected.id}
-        eventId={eventId}
-        termId={selected.id}
-      />,
+    return (
+      <RoomsPageLayout
+        view={view}
+        toolbar={toolbar}
+      >
+        <IndividualRequestsCard
+          key={selected.id}
+          eventId={eventId}
+          termId={selected.id}
+        />
+      </RoomsPageLayout>
     )
   }
-  if (!term) return renderPage(query.isError ? roomsError : <LoadingState />)
+  if (!term) {
+    return (
+      <RoomsPageLayout
+        view={view}
+        toolbar={toolbar}
+      >
+        {loadError ? <ErrorState {...loadError} /> : <LoadingState />}
+      </RoomsPageLayout>
+    )
+  }
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
   const isGendered = term.roomMode === "GENDERED"
@@ -502,9 +358,12 @@ export function RoomsPage({
             helper: t("rooms.sharedRooms"),
           },
         ]
-  return renderPage(
-    <>
-      {roomsError}
+  return (
+    <RoomsPageLayout
+      view={view}
+      toolbar={toolbar}
+    >
+      {loadError ? <ErrorState {...loadError} /> : null}
       {view === "assignment" ? printView : null}
       <RoomProposal
         key={term.termId}
@@ -734,6 +593,6 @@ export function RoomsPage({
           onSaved={refresh}
         />
       ) : null}
-    </>,
+    </RoomsPageLayout>
   )
 }

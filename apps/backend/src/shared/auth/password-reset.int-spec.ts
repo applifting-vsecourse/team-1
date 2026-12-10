@@ -100,7 +100,7 @@ describe("organizer password reset (integration)", () => {
     const target = await follow(link)
     expect(`${target.origin}${target.pathname}`).toBe(`${frontend}/reset-password`)
     const token = target.searchParams.get("token")!
-    expect(token).toBeTruthy()
+    expect(token).toMatch(/^[a-zA-Z0-9]{24}$/)
     const identifier = await hashPasswordResetIdentifier(`${PASSWORD_RESET_RAW_PREFIX}${token}`)
     const row = await prisma.verification.findFirstOrThrow({ where: { identifier } })
     expect(row.identifier).not.toContain(token)

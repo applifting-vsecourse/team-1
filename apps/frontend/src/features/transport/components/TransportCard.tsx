@@ -1,27 +1,16 @@
 import { useSyncExternalStore } from "react"
-import { Ellipsis, MapPin } from "lucide-react"
+import { MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
-import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { Button } from "@/components/ui/button"
+import { Accordion, AccordionContent, AccordionItem } from "@/components/ui/accordion"
 import { Card } from "@/components/ui/card"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { formatDate, formatTime } from "@/lib/date"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 
+import { TransportCardMenu } from "./TransportCardMenu"
+import { TransportCardParticipantCount } from "./TransportCardParticipantCount"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
 const desktopLayout = () => window.matchMedia?.("(width >= 64rem)")
@@ -55,66 +44,6 @@ export function TransportCard({
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
   const isDesktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout)
-  // Follow the position of the controls without duplicating focusable elements.
-  const renderParticipantCount = () => (
-    <div
-      key="participants"
-      className="col-span-full row-start-2 justify-self-start lg:col-span-1 lg:col-start-2 lg:row-start-1"
-    >
-      {/* Share the accordion's focus and expanded state across the whole row. */}
-      <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-sm font-medium text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
-        <span>
-          {t("participantCount", { count: participantsCount })}
-          <span className="sr-only"> · {name}</span>
-        </span>
-      </AccordionTrigger>
-    </div>
-  )
-  const renderMenu = () => (
-    <DropdownMenu
-      key="menu"
-      modal={false}
-    >
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          aria-label={t("actionsOf", { name })}
-          className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
-        >
-          <Ellipsis aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-60"
-      >
-        <DropdownMenuItem
-          className={sectionMenuItemClassName}
-          onSelect={onEdit}
-        >
-          {t("editAction")}
-        </DropdownMenuItem>
-        {transport.kind === "SCHEDULED" && (
-          <DropdownMenuItem
-            className={sectionMenuItemClassName}
-            disabled={isPrintPreparing}
-            onSelect={onPrint}
-          >
-            {t("printChecklist.action")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          className={sectionMenuItemClassName}
-          variant="destructive"
-          onSelect={onDelete}
-        >
-          {t("deleteAction")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-
   return (
     <Card className="relative isolate min-w-0 p-4 lg:px-5">
       <Accordion
@@ -160,8 +89,25 @@ export function TransportCard({
               </div>
             </div>
           </div>
+          {/* Match focus order to the visual layout with one instance per control. */}
           {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
-            control === "menu" ? renderMenu() : renderParticipantCount(),
+            control === "menu" ? (
+              <TransportCardMenu
+                key={control}
+                name={name}
+                canPrint={transport.kind === "SCHEDULED"}
+                isPrintPreparing={isPrintPreparing}
+                onPrint={onPrint}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ) : (
+              <TransportCardParticipantCount
+                key={control}
+                name={name}
+                participantsCount={participantsCount}
+              />
+            ),
           )}
           <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
             <AccordionContent className="border-t pt-3 pb-0">
