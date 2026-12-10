@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**313 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**315 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -25,6 +25,7 @@ _Nic._
 | [D-320](#d-320) | Moduly se zapínají u akce | `docs/PROJEKT.md` | moduly akce a jejich zapínání |
 | [D-326](#d-326) | Auditní log zdravotních údajů | `docs/LEGAL.md` | záznam přístupů ke zdravotním údajům se nově dělá |
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | `docs/SLOVNIK.md` | Doprava: kapacita spoje jen informativní |
+| [D-334](#d-334) | Opakování akce řeší kopie celé akce | `docs/SLOVNIK.md` | pojem Areál: samostatně uložený areál se v US-81 nedělá |
 
 ## Změny dřívějších rozhodnutí
 
@@ -153,6 +154,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-333](#d-333) | Hromadnou zprávu na nástěnce vidí jen adresáti | 2026-12-10 | `pm` | produkt |
 | [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | 2026-12-03 | `pm` | produkt |
 | [D-286](#d-286) | Nedoručené e-maily: 30 dní, upozornění samostatně | 2026-12-03 | `pm` | produkt |
 | [D-219](#d-219) | E-maily z hromadných akcí jdou přes frontu | 2026-11-28 | `pm` | produkt |
@@ -212,6 +214,7 @@ _Nic._
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-334](#d-334) | Opakování akce řeší kopie celé akce | 2026-12-10 | `pm` | produkt |
 | [D-331](#d-331) | Nedokončená akce: záložky zamčené, krok Nastavení akce | 2026-12-10 | `pm` | produkt |
 | [D-297](#d-297) | Termín smí trvat nejvýš 1 rok | 2026-12-03 | `pm` | produkt |
 | [D-287](#d-287) | Spuštěná akce se započatými termíny: odkaz nefunguje | 2026-12-03 | `pm` | produkt |
@@ -4023,3 +4026,25 @@ _Nic._
 - **Dotčené US:** [#1108](https://github.com/applifting-vsecourse/team-1/issues/1108)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1108](https://github.com/applifting-vsecourse/team-1/issues/1108)
 - **Mění:** [D-270](#d-270)
+
+<a id="d-333"></a>
+
+### D-333 – Hromadnou zprávu na nástěnce vidí jen adresáti
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** komunikace
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Hromadná zpráva přihlašovatelům se na nástěnce akce zobrazí jen těm, komu byla odeslána. Story je zařazená ve sprintu 6.
+- **Dotčené US:** [US-57](https://github.com/applifting-vsecourse/team-1/issues/57)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #57](https://github.com/applifting-vsecourse/team-1/issues/57)
+
+<a id="d-334"></a>
+
+### D-334 – Opakování akce řeší kopie celé akce
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-10 · **Rozhodl:** `pm`
+- **Text:** Stačí kopie celé akce z minulého ročníku. Samostatně ukládaný areál a šablona formuláře, které by se vybíraly při zakládání akce, se nedělají.
+- **Dotčené US:** [US-81](https://github.com/applifting-vsecourse/team-1/issues/81)
+- **Zdroj:** [rozhodnutí PM 10. 12. 2026, #81](https://github.com/applifting-vsecourse/team-1/issues/81)
+- **Z otázek:** `Q-NAS-03`
+- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Areál: samostatně uložený areál se v US-81 nedělá

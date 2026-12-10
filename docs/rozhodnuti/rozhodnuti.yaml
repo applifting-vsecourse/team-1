@@ -6562,3 +6562,40 @@ rozhodnuti:
   meni:
   - D-270
   z_otazek: []
+- id: D-333
+  nazev: Hromadnou zprávu na nástěnce vidí jen adresáti
+  text: Hromadná zpráva přihlašovatelům se na nástěnce akce zobrazí jen těm, komu byla odeslána. Story je zařazená ve sprintu 6.
+  typ: produkt
+  oblast: komunikace
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #57'
+    url: https://github.com/applifting-vsecourse/team-1/issues/57
+  us:
+  - label: US-57
+    url: https://github.com/applifting-vsecourse/team-1/issues/57
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-334
+  nazev: Opakování akce řeší kopie celé akce
+  text: Stačí kopie celé akce z minulého ročníku. Samostatně ukládaný areál a šablona formuláře, které by se vybíraly při zakládání akce, se nedělají.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #81'
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  us:
+  - label: US-81
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek:
+  - Q-NAS-03
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: 'pojem Areál: samostatně uložený areál se v US-81 nedělá'
+    stav: ceka
