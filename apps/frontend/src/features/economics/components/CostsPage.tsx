@@ -30,6 +30,7 @@ import { DeleteExpenseDialog } from "@/features/economics/components/DeleteExpen
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
 import { ExpenseDialog } from "@/features/economics/components/ExpenseDialog"
+import { useIsDesktop } from "@/features/economics/hooks/useIsDesktop"
 import { closingChange, signedCzk } from "@/features/economics/lib/closing"
 import { UNASSIGNED_EXPENSES } from "@/features/economics/lib/expense"
 import { returnFocus } from "@/features/economics/lib/focus"
@@ -84,6 +85,7 @@ export function CostsPage({
 }) {
   const { t } = useTranslation(["economics", "common"])
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
+  const isDesktop = useIsDesktop()
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [isManagingCategories, setIsManagingCategories] = useState(false)
   const manageCategories = () => {
@@ -125,6 +127,8 @@ export function CostsPage({
     : undefined
   const isEmpty = overview?.itemCount === 0 && overview.unassignedExpenses.expenses.length === 0
   const hasFailed = !overview && query.isError
+  // The empty state has its own add button on a desktop; on a phone all three actions stay together in the header.
+  const isAddInEmptyState = isEmpty && isDesktop
   const open = () => {
     setDialog({ kind: "add" })
   }
@@ -197,7 +201,7 @@ export function CostsPage({
               ) : null
             }
             primary={
-              isEmpty ? null : (
+              isAddInEmptyState ? null : (
                 <Button
                   data-cost-add
                   size="lg"
@@ -241,14 +245,16 @@ export function CostsPage({
           title={t("empty.title")}
           message={t("empty.message")}
           action={
-            <Button
-              data-cost-add
-              size="lg"
-              className="h-12 w-full"
-              onClick={open}
-            >
-              {t("add")}
-            </Button>
+            isAddInEmptyState ? (
+              <Button
+                data-cost-add
+                size="lg"
+                className="h-12 w-full"
+                onClick={open}
+              >
+                {t("add")}
+              </Button>
+            ) : undefined
           }
           // The section and the component each have their inset (24 px; vertically 64 + 24 on desktop).
           className="mx-auto w-full max-w-102 px-12 py-12 md:px-6 md:py-22"

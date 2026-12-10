@@ -40,23 +40,26 @@ function afterDigits(text: string, count: number): number {
 /**
  * Separates thousands in a field while it is typed in. `previous` is the value before this change;
  * `caret` stays behind the same digit. What can't be read as an amount stays as typed.
- * `inputType` is the one of the input event.
+ * `change` is what the input event says about the change.
  */
 export function groupTypedAmount(
   text: string,
   caret: number,
   previous: string,
   language: Language,
-  inputType = "insertText",
+  change: { inputType?: string; data?: string | null } = {},
 ): { text: string; caret: number } {
   let digits = text.replace(/\s/g, "")
   // In English a digit typed into `4,500` leaves its comma out of place. A comma the user has just
-  // typed or pasted is not regrouped: `10,5` must not become 105. The text alone can't tell a pasted
-  // `1,5` from `1,500` with two zeros deleted, hence `inputType`.
+  // typed or pasted is not regrouped: `10,5` must not become 105. The text alone can't tell a typed
+  // `45,0` (the `,00` of `45,000` replaced by a comma) from `45,000` with two zeros deleted, hence
+  // what the event says.
+  const hasNewComma =
+    BROUGHT_IN.includes(change.inputType ?? "") || (change.data?.includes(",") ?? false)
   const commas = (value: string) => value.split(",").length
   if (
     language === "en" &&
-    !BROUGHT_IN.includes(inputType) &&
+    !hasNewComma &&
     parseAmount(previous, language) !== null &&
     commas(text) <= commas(previous)
   ) {
@@ -66,7 +69,13 @@ export function groupTypedAmount(
   if (/^0\d/.test(digits)) return { text, caret }
   if (parseAmount(digits, language) === null) return { text, caret }
   const grouped = groupAmount(digits, language)
-  return { text: grouped, caret: afterDigits(grouped, digitsIn(text.slice(0, caret))) }
+  let end = afterDigits(grouped, digitsIn(text.slice(0, caret)))
+  // Delete in front of a separator takes only the separator, and it is put back: the caret steps over
+  // it, so that the next Delete takes a digit instead of the same separator again.
+  if (change.inputType === "deleteContentForward" && digitsIn(text) === digitsIn(previous)) {
+    while (end < grouped.length && !/\d/.test(grouped[end]!)) end++
+  }
+  return { text: grouped, caret: end }
 }
 
 /** `groupTypedAmount` on the field itself, in its `onChange`, before the form reads the value. */
@@ -76,12 +85,13 @@ export function groupAmountInput(
   language: Language,
 ): void {
   const input = event.target
+  const { inputType, data } = event.nativeEvent as Partial<InputEvent>
   const next = groupTypedAmount(
     input.value,
     input.selectionStart ?? input.value.length,
     previous,
     language,
-    (event.nativeEvent as Partial<InputEvent>).inputType,
+    { inputType, data },
   )
   if (next.text === input.value) return
   input.value = next.text

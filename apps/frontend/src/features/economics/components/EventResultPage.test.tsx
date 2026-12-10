@@ -154,12 +154,25 @@ describe("EventResultPage", () => {
       expect(
         screen.getByText("Estimate from confirmed participations and the average price"),
       ).toBeInTheDocument()
-      // Only the usual state says how the count came out.
+      // Every shown count says how it came out, the one above the capacity too; „never“ has none.
       expect(screen.queryAllByText(/^Revenue:/)).toHaveLength(
-        texts[0] === "Break-even point: 89" && texts.length > 1 ? 1 : 0,
+        texts[0]?.startsWith("Break-even point") ? 1 : 0,
       )
     },
   )
+
+  it("explains a break-even point above the capacity too", () => {
+    renderPage({
+      ...overview,
+      participantCount: 70,
+      estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 80 },
+    })
+
+    expect(
+      screen.getByText(`Revenue: 89 × ${amount(5200)} = ${amount(462_800)}`),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Costs at this count:/)).toBeInTheDocument()
+  })
 
   it("estimates from the term prices before any participation, without a margin", () => {
     renderPage({

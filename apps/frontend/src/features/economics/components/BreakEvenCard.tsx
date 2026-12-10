@@ -63,8 +63,8 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
           )}
         </>
       )}
-      {/* How the count came out: revenue against the costs at that same count. */}
-      {count && !isOver ? (
+      {/* How the count came out: revenue against the costs at that same count, over capacity too. */}
+      {count ? (
         <div className="text-sm tabular-nums">
           <p>
             {t("breakEven.revenue", {

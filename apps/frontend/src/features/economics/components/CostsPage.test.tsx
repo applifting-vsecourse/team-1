@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -358,6 +358,24 @@ describe("CostsPage", () => {
     expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument()
   })
 
+  it("keeps the add button in the header on a phone, where the empty state has none", async () => {
+    // Below `lg` all three actions stay together in the header, one of them in the empty state would be a fourth.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    renderPage({ overview: answering(empty) })
+
+    await screen.findByRole("heading", { name: "No costs yet" })
+    const add = screen.getByRole("button", { name: "Add item" })
+    expect(screen.getAllByRole("button", { name: "Add item" })).toHaveLength(1)
+    expect(add).toHaveClass("max-lg:h-10")
+    expect(screen.getByRole("button", { name: "Manage categories" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Record expense" })).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
   it("shows the skeleton with the add button while loading", async () => {
     renderPage({ overview: () => new Promise<Response>(() => undefined) })
 
@@ -441,6 +459,25 @@ describe("CostsPage", () => {
     await form.user.paste("10,5")
 
     expect(price).toHaveValue("10,5")
+    await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
+    expect(
+      await form.dialog.findByText("Enter the amount in whole crowns, 0 or more."),
+    ).toBeInTheDocument()
+  })
+
+  it("keeps a comma typed over part of the price instead of saving 450", async () => {
+    renderPage({ overview: answering(empty) })
+    const form = await openDialog()
+    await fill(form, "45000")
+    const price = form.dialog.getByLabelText("Amount (CZK) *")
+    // `,00` of „45,000“ selected, then a comma typed.
+    act(() => {
+      price.focus()
+      ;(price as HTMLInputElement).setSelectionRange(2, 5)
+    })
+    await form.user.keyboard(",")
+
+    expect(price).toHaveValue("45,0")
     await form.user.click(form.dialog.getByRole("button", { name: "Add item" }))
     expect(
       await form.dialog.findByText("Enter the amount in whole crowns, 0 or more."),
