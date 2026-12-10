@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest"
+
+import { sampleRate, scrubEvent, sentryOptions } from "@/config/sentry"
+
+const config = { apiUrl: "https://togena.example/api", production: true }
+
+describe("sentryOptions", () => {
+  it("is off without a DSN", () => {
+    expect(sentryOptions(config, []).enabled).toBe(false)
+    expect(sentryOptions({ ...config, dsn: "" }, []).enabled).toBe(false)
+  })
+
+  it("sends the release and environment, and trace headers only to the API", () => {
+    const options = sentryOptions(
+      {
+        ...config,
+        dsn: "https://k@o1.ingest.de.sentry.io/2",
+        release: "abc",
+        environment: "staging",
+      },
+      [],
+    )
+
+    expect(options).toMatchObject({
+      enabled: true,
+      release: "abc",
+      environment: "staging",
+      tracePropagationTargets: ["https://togena.example/api"],
+    })
+  })
+
+  it("records a replay only around an error and collects no personal data", () => {
+    const options = sentryOptions(config, [])
+
+    expect(options.replaysSessionSampleRate).toBe(0)
+    expect(options.replaysOnErrorSampleRate).toBe(1)
+    expect(options.dataCollection).toEqual({
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    })
+  })
+
+  it("samples a fifth of the traces in production unless set", () => {
+    expect(sentryOptions(config, []).tracesSampleRate).toBe(0.2)
+    expect(sentryOptions({ ...config, production: false }, []).tracesSampleRate).toBe(1)
+    expect(sampleRate("0.5", 0.2)).toBe(0.5)
+    expect(sampleRate("2", 0.2)).toBe(0.2)
+  })
+})
+
+describe("scrubEvent", () => {
+  it("drops headers and query strings of the request and keeps only the user's ID", () => {
+    const event = scrubEvent({
+      type: undefined,
+      request: {
+        url: "https://togena.example/magic-link?token=secret",
+        headers: { "User-Agent": "x", Referer: "https://togena.example/?email=a@b.cz" },
+      },
+      user: { id: "u1", email: "eva@example.cz", ip_address: "{{auto}}" },
+    })
+
+    expect(event.request).toEqual({ url: "https://togena.example/magic-link" })
+    expect(event.user).toEqual({ id: "u1" })
+  })
+
+  it("drops query strings of navigation and fetch breadcrumbs", () => {
+    const event = scrubEvent({
+      type: undefined,
+      breadcrumbs: [
+        { category: "navigation", data: { from: "/a?token=1", to: "/b#x" } },
+        {
+          category: "fetch",
+          data: { url: "https://togena.example/api/x?email=a", status_code: 500 },
+        },
+      ],
+    })
+
+    expect(event.breadcrumbs?.map((b) => b.data)).toEqual([
+      { from: "/a", to: "/b" },
+      { url: "https://togena.example/api/x", status_code: 500 },
+    ])
+  })
+})

@@ -62,11 +62,42 @@ E-mail všem členům týmu v Better Stacku, volitelně týmový Slack. Incident
 4. Spusťte workflow Build & Deploy (nebo počkejte na merge do `main`): `deploy.yml` URL předá do image backendu. Do 5 minut po startu by měl heartbeat přijmout první ping.
 5. Vytvořte stavovou stránku a přidejte na ni oba veřejné monitory.
 
+## Sentry
+
+Chyby a výkon backendu i frontendu. Organizace `togena` na https://togena.sentry.io, data v regionu **EU (Frankfurt)**. Bezplatný plán Developer: cca 5 000 chyb měsíčně, tracing, 1 uživatel.
+
+| Projekt           | Co hlásí                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `togena-server`   | neošetřené výjimky a odpovědi 5xx (`HttpErrorFilter`), trace požadavků včetně dotazů do databáze |
+| `togena-frontend` | neošetřené chyby, pády vykreslení, navigace (TanStack Router), replay kolem chyby                |
+
+- Každá událost nese `release` = commit z `main` a `environment` (`staging`). Trace z frontendu pokračuje v backendu (hlavičky `sentry-trace` a `baggage` jdou jen na naše API).
+- Očekávané chyby (4xx, `AppException`) se nehlásí: to je API, které odpovídá podle návrhu.
+- **Source mapy** se nahrávají při deployi (`SENTRY_AUTH_TOKEN` jako BuildKit secret, do image se nedostane). Frontend je veřejně neservíruje, stack trace v Sentry ukazuje původní TypeScript.
+- **Vzorkování trace:** lokálně 100 %, v produkci 20 % (`SENTRY_TRACES_SAMPLE_RATE` / `VITE_SENTRY_TRACES_SAMPLE_RATE`).
+- **Testovací chyba:** přihlášený admin zavolá `POST /api/monitoring/test-error` (např. ze Swaggeru `/api/docs`); v Sentry se objeví „Sentry test error <čas>“. Ostatní dostanou 403.
+
+### Co se do Sentry posílá a co ne
+
+Aplikace zpracovává osobní a zdravotní údaje účastníků, často dětí. Proto:
+
+- **Neposílá se:** tělo požadavku a odpovědi, hlavičky, cookies, query string (magic-link tokeny), parametry dotazů do databáze, lokální proměnné, e-mail, jméno ani IP uživatele (`dataCollection` v `shared/monitoring/sentry-options.ts` a `config/sentry.ts`; `scrubEvent` jako pojistka).
+- **Posílá se:** chyba se stack tracem, metoda a URL bez query, název route, časy, ID uživatele.
+- **Replay** jen kolem chyby (běžné relace se nenahrávají), všechny texty a vstupy maskované, obrázky a média blokované.
+
+### Nastavení od nuly
+
+1. V Sentry (region EU) projekty `togena-server` (platforma Nest.js) a `togena-frontend` (React).
+2. GitHub Secrets: `SENTRY_DSN` (DSN `togena-server`), `VITE_SENTRY_DSN` (DSN `togena-frontend`), `SENTRY_AUTH_TOKEN` (Organization Token: Settings → Auth Tokens).
+3. Deploy; pak jako admin `POST /api/monitoring/test-error` a zkontrolovat, že issue má čitelný stack trace.
+4. Lokálně: DSN do `apps/backend/.env` (`SENTRY_DSN`) a `apps/frontend/.env` (`VITE_SENTRY_DSN`); bez nich je Sentry vypnuté.
+
 ## Když něco spadne
 
 1. **Co přesně nefunguje?** Stavová stránka nebo incident v Better Stacku: frontend, backend, databáze, nebo jen heartbeat.
 2. **Běží nová verze?** `GET /api/health` → `version` porovnejte s posledním commitem v `main` a s během workflow Build & Deploy v GitHub Actions.
-3. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází.
-4. **Databáze:** `/api/health/ready` vrací `"database":"down"` → zkontrolujte databázi v Admineru (https://db.vsepractical.applifting.dev). Prostředí spravuje kurz; výpadek databáze nebo serveru hlaste správcům kurzu.
-5. **Heartbeat:** chybí ping, ale backend běží → v logu hledejte `Waitlist expiry failed` nebo `Heartbeat failed`.
-6. Do incidentu v Better Stacku zapište příčinu a řešení; po vyřešení ho uzavřete.
+3. **Chyby:** Sentry → Issues, filtr `release` na nasazený commit — stack trace, route, kolik uživatelů chyba zasáhla.
+4. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází.
+5. **Databáze:** `/api/health/ready` vrací `"database":"down"` → zkontrolujte databázi v Admineru (https://db.vsepractical.applifting.dev). Prostředí spravuje kurz; výpadek databáze nebo serveru hlaste správcům kurzu.
+6. **Heartbeat:** chybí ping, ale backend běží → v logu hledejte `Waitlist expiry failed` nebo `Heartbeat failed`.
+7. Do incidentu v Better Stacku zapište příčinu a řešení; po vyřešení ho uzavřete.

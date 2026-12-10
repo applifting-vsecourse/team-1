@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Build context must be the repo root:
 #   docker build -f apps/frontend/Dockerfile.deploy -t frontend .
 
@@ -20,7 +21,19 @@ ARG VITE_BETTER_AUTH_URL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_BETTER_AUTH_URL=$VITE_BETTER_AUTH_URL
 
-RUN pnpm --filter frontend build
+# Sentry (#1141): baked into the bundle like the API URL. Empty DSN = off.
+ARG VITE_SENTRY_DSN=""
+ARG VITE_SENTRY_RELEASE=""
+ARG VITE_SENTRY_ENVIRONMENT=""
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
+ENV VITE_SENTRY_RELEASE=$VITE_SENTRY_RELEASE
+ENV VITE_SENTRY_ENVIRONMENT=$VITE_SENTRY_ENVIRONMENT
+
+# With the Sentry token (a BuildKit secret from deploy.yml, never in the image) the build uploads
+# its source maps to Sentry and removes them from the output (vite.config.ts).
+RUN --mount=type=secret,id=sentry_auth_token \
+    SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
+    pnpm --filter frontend build
 
 
 FROM nginx:1.31-alpine

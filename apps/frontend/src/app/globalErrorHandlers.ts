@@ -1,6 +1,6 @@
 /**
- * Errors React never sees (event handlers, timers, rejected promises) are only logged for now;
- * there is no monitoring yet. Call once at startup.
+ * Logs errors React never sees (event handlers, timers, rejected promises). Sentry reports them
+ * on its own (#1141). Call once at startup.
  */
 export function installGlobalErrorHandlers(target: Window = window) {
   const onError = (event: ErrorEvent) => console.error(event.error ?? event.message)

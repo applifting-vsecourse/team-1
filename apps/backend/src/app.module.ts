@@ -1,5 +1,6 @@
 import { ConfigModule } from "@applifting-io/nestjs-decorated-config"
 import { Module } from "@nestjs/common"
+import { SentryModule } from "@sentry/nestjs/setup"
 import { AccountModule } from "./modules/account/account.module"
 import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
@@ -19,6 +20,8 @@ import { AuthModule } from "./shared/auth/auth.module"
 import { Config } from "./shared/config/config.service"
 
 const imports = [
+  // Names Sentry transactions after the route (#1141).
+  SentryModule.forRoot(),
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,
   WelcomeModule,

@@ -41,6 +41,10 @@ jobs:
             CI_COMMIT_SHA=${{ github.sha }}
             RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
             WAITLIST_EXPIRY_HEARTBEAT_URL=${{ secrets.WAITLIST_EXPIRY_HEARTBEAT_URL }}
+            SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+            SENTRY_ENVIRONMENT=staging
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
             PAYMENT_SIMULATION_ENABLED=true
             EMAIL_VERIFICATION_BYPASS_ENABLED=true
             STRESS_DATA_ENABLED=true
@@ -54,6 +58,11 @@ jobs:
           build-args: |
             VITE_API_URL=${{ steps.slug.outputs.url }}/api
             VITE_BETTER_AUTH_URL=${{ steps.slug.outputs.url }}
+            VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
+            VITE_SENTRY_RELEASE=${{ github.sha }}
+            VITE_SENTRY_ENVIRONMENT=staging
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: ${{ env.REGISTRY }}/${{ steps.slug.outputs.slug }}-frontend:latest
       - name: Trigger Coolify deploy
         if: env.COOLIFY_WEBHOOK != ''
