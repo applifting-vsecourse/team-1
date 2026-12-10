@@ -6667,3 +6667,68 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+- id: D-336
+  nazev: Organizační tým zabírá lůžka a za účast neplatí
+  text: Členové organizačního týmu zabírají lůžka v kapacitě akce a lze je přiřadit na lůžko. Za účast neplatí, žádná platba se po nich neeviduje.
+  typ: byznys
+  oblast: účty
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93
+  us:
+  - label: 'US-93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: 
+  - Q-UCT-06
+- id: D-337
+  nazev: Pozdější příjezdy a dřívější odjezdy po nocích jen v tabulce se jmény
+  text: Samostatný seznam pozdějších příjezdů a dřívějších odjezdů v pohledu „Po nocích“ ani změna jeho tisku se nedělají. Značky v tabulce pokoje × noci (#974) ukazují i jméno účastníka.
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #974'
+    url: https://github.com/applifting-vsecourse/team-1/issues/974
+  us:
+  - label: '#974'
+    url: https://github.com/applifting-vsecourse/team-1/issues/974
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-338
+  nazev: Doprava má tabulku účastníků s hromadným přiřazením
+  text: Karta Doprava má novou záložku s tabulkou potvrzených účastníků termínu. Dopravu jde změnit v řádku i hromadně pro více označených. Účastníkovi se po změně neposílá e-mail.
+  typ: produkt
+  oblast: doprava
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1116'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1116
+  us:
+  - label: '#1116'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1116
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-339
+  nazev: Potvrzení po zápisu platby, vratky a zrušení zápisu
+  text: Po zápisu platby, vratky a po zrušení zápisu se ukáže toast; u souhrnné platby za více termínů jen s celkovou částkou. Při chybě uložení zůstane dialog otevřený s chybou a toast se neukazuje.
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #255'
+    url: https://github.com/applifting-vsecourse/team-1/issues/255
+  us:
+  - label: '#255'
+    url: https://github.com/applifting-vsecourse/team-1/issues/255
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
