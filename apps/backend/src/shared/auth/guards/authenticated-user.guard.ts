@@ -18,7 +18,7 @@ export class AuthenticatedUserGuard implements CanActivate {
     }
 
     request.session = session
-    // An error of this request in Sentry shows who hit it by ID only, never e-mail or name (#1141).
+    // An error of this request in Sentry shows who hit it by ID only, never e-mail or name.
     Sentry.setUser({ id: session.user.id })
     return true
   }

@@ -3,7 +3,7 @@ import { z } from "zod"
 const envSchema = z.object({
   VITE_API_URL: z.string().url(),
   VITE_BETTER_AUTH_URL: z.string().url(),
-  // Sentry (#1141): unset or empty = off.
+  // Sentry: unset or empty = off.
   VITE_SENTRY_DSN: z.string().optional(),
   VITE_SENTRY_RELEASE: z.string().optional(),
   VITE_SENTRY_ENVIRONMENT: z.string().optional(),

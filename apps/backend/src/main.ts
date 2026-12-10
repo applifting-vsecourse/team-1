@@ -1,4 +1,4 @@
-// Sentry first: it has to load before Nest and Express to instrument them (#1141).
+// Sentry first: it has to load before Nest and Express to instrument them.
 import "./instrument"
 import { Logger } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"

@@ -61,7 +61,7 @@ export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorFilter.name)
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    // Unexpected errors and 5xx go to Sentry (#1141); a no-op while Sentry is off.
+    // Unexpected errors and 5xx go to Sentry; a no-op while Sentry is off.
     if (isReportable(exception)) Sentry.captureException(exception)
     const body = toErrorBody(exception)
     if (body.statusCode >= 500) {

@@ -18,7 +18,7 @@ initSentry(router)
 installGlobalErrorHandlers()
 
 if (!rootElement.innerHTML) {
-  // React's errors go to Sentry too (#1141): caught by an error boundary (the router's error
+  // React's errors go to Sentry too: caught by an error boundary (the router's error
   // page, RootErrorBoundary) or not caught at all. The error pages still log them.
   ReactDOM.createRoot(rootElement, {
     onUncaughtError: reactErrorHandler((error) => console.error(error)),

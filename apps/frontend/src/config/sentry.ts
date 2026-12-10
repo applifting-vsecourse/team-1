@@ -16,7 +16,7 @@ export type SentryConfig = {
 }
 
 /**
- * Sentry of the frontend (#1141, docs/MONITORING.md). Off without VITE_SENTRY_DSN. Applicants
+ * Sentry of the frontend (docs/MONITORING.md). Off without VITE_SENTRY_DSN. Applicants
  * fill in personal and health data of participants, often children, so nothing is collected
  * automatically beyond the error, the route and the timings; a replay is recorded only around an
  * error, with every text and input masked and media blocked.

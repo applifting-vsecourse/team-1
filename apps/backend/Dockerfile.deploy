@@ -29,7 +29,7 @@ ENV CI_COMMIT_SHA=$CI_COMMIT_SHA
 # Runs `prisma generate && nest build`.
 RUN pnpm --filter backend build
 
-# Uploads the source maps of dist to Sentry (#1141), so stack traces show the TypeScript source.
+# Uploads the source maps of dist to Sentry, so stack traces show the TypeScript source.
 # The token is a BuildKit secret (deploy.yml), not a build argument: it never lands in the image.
 # Without it (local builds) nothing is uploaded.
 RUN --mount=type=secret,id=sentry_auth_token \
@@ -87,7 +87,7 @@ ARG STRESS_DATA_ENABLED="false"
 ENV STRESS_DATA_ENABLED=$STRESS_DATA_ENABLED
 ARG WAITLIST_EXPIRY_HEARTBEAT_URL=""
 ENV WAITLIST_EXPIRY_HEARTBEAT_URL=$WAITLIST_EXPIRY_HEARTBEAT_URL
-# Sentry (#1141); the DSN is no secret, it only says where to send errors. Empty = off.
+# Sentry; the DSN is no secret, it only says where to send errors. Empty = off.
 ARG SENTRY_DSN=""
 ENV SENTRY_DSN=$SENTRY_DSN
 ARG SENTRY_ENVIRONMENT=""
