@@ -60,24 +60,23 @@ export function ExpandableRow({
       </div>,
     )
   }
-  const trigger = (
-    <CollapsibleTrigger
-      className={cn(
-        rowLayout,
-        "transition-colors hover:bg-action-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-      )}
-    >
-      {text}
-      {statusCell}
-      <ChevronDown
-        aria-hidden
-        className="col-start-2 row-start-1 size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/row:rotate-180"
-      />
-    </CollapsibleTrigger>
-  )
   return (
     <Collapsible className="group/row">
-      {withAction(trigger)}
+      {withAction(
+        <CollapsibleTrigger
+          className={cn(
+            rowLayout,
+            "transition-colors hover:bg-action-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          )}
+        >
+          {text}
+          {statusCell}
+          <ChevronDown
+            aria-hidden
+            className="col-start-2 row-start-1 size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/row:rotate-180"
+          />
+        </CollapsibleTrigger>,
+      )}
       <CollapsibleContent className="px-4 pb-3">{children}</CollapsibleContent>
     </Collapsible>
   )

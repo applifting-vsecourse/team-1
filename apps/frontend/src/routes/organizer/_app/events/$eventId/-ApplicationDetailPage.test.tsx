@@ -114,7 +114,7 @@ const transportOf = (count: number) => ({
     ...term,
     termName: name,
     isEditable: true,
-    selectedTransportId: ["bus", "own", null][index] ?? null,
+    selectedTransportId: ["bus", "own", null, "bus"][index] ?? null,
     options: [
       {
         id: "bus",
@@ -261,7 +261,7 @@ describe("organizer application detail (one page in sections)", () => {
   })
 
   it("shows each term’s room and selected transport and keeps the participant edit actions", async () => {
-    respond(3)
+    respond(4)
     setup()
 
     const logistics = within(await screen.findByRole("region", { name: "Logistics" }))
@@ -273,6 +273,9 @@ describe("organizer application detail (one page in sections)", () => {
     expect(second).toHaveTextContent("No room assigned")
     expect(second).toHaveTextContent("Own transport")
     expect(third).toHaveTextContent("No transport selected")
+    const cancelled = logistics.getByRole("heading", { name: /Week 4/ }).parentElement!
+    expect(cancelled).toHaveTextContent("No transport selected")
+    expect(cancelled).not.toHaveTextContent("Term 4 bus")
     expect(logistics.queryByRole("link", { name: "Accommodation" })).not.toBeInTheDocument()
     expect(logistics.queryByRole("link", { name: "Transport" })).not.toBeInTheDocument()
     expect(logistics.getByRole("button", { name: "Edit meals for Adam Test" })).toBeVisible()

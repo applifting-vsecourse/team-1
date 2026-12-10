@@ -93,8 +93,7 @@ export const transportKeys = {
     [...transportKeys.event(eventId), id, "participants", isForPrint] as const,
   stayChanges: (eventId: string, termId: string) =>
     [...transportKeys.event(eventId), "stay-changes", termId] as const,
-  application: (applicationId: string, writer: TransportRole = "participant") =>
-    [...applicationKeys.detail(applicationId), "transport", writer] as const,
+  application: applicationKeys.transport,
 }
 
 export const eventTransportQueryOptions = (eventId: string) =>

@@ -50,7 +50,10 @@ export function ApplicationLogistics({
           }}
         />
         {terms?.map((term) => {
-          const choice = transport.data?.terms.find(({ termId }) => termId === term.termId)
+          const choice =
+            term.status === "CANCELLED"
+              ? undefined
+              : transport.data?.terms.find(({ termId }) => termId === term.termId)
           const selected = choice?.options.find(({ id }) => id === choice.selectedTransportId)
           return (
             <div

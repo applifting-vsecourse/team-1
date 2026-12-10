@@ -5,15 +5,6 @@ import { useTranslation } from "react-i18next"
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -22,6 +13,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
@@ -155,11 +154,11 @@ export function ApplicationFilters({
           idPrefix="desktop"
         />
       </div>
-      <Dialog
+      <Sheet
         open={isOpen}
         onOpenChange={setIsOpen}
       >
-        <DialogTrigger asChild>
+        <SheetTrigger asChild>
           {/* The same icon button with the orange count pill as the events list (DESIGN.md, list filters on a phone). */}
           <Button
             variant="outline"
@@ -181,12 +180,29 @@ export function ApplicationFilters({
               </span>
             ) : null}
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("applications.filters")}</DialogTitle>
-            <DialogDescription>{t("applications.filtersImmediate")}</DialogDescription>
-          </DialogHeader>
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          aria-modal="true"
+          showCloseButton={false}
+          className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
+        >
+          <div className="flex items-center justify-between">
+            <SheetTitle className="text-lg">{t("applications.filters")}</SheetTitle>
+            <SheetClose asChild>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label={t("applications.closeFilters")}
+              >
+                <X
+                  className="size-5"
+                  aria-hidden="true"
+                />
+              </Button>
+            </SheetClose>
+          </div>
+          <SheetDescription>{t("applications.filtersImmediate")}</SheetDescription>
           <FilterFields
             options={options}
             filters={filters}
@@ -201,11 +217,11 @@ export function ApplicationFilters({
           >
             {t("applications.clear")}
           </Button>
-          <DialogClose asChild>
+          <SheetClose asChild>
             <Button size="lg">{t("applications.showApplications")}</Button>
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
+          </SheetClose>
+        </SheetContent>
+      </Sheet>
       {activeCount > 0 && (
         <div
           className="flex basis-full flex-wrap gap-2 lg:hidden"
@@ -248,7 +264,7 @@ function FilterFields({
   idPrefix: string
 }) {
   const { t } = useTranslation("eventOverview")
-  const isMobile = idPrefix === "mobile"
+  const isSheet = idPrefix === "mobile"
   return options.map((option) => {
     const select = (
       <Select
@@ -262,7 +278,7 @@ function FilterFields({
           })
         }
       >
-        {isMobile ? (
+        {isSheet ? (
           <SelectTrigger
             id={`${idPrefix}-filter-${option.key}`}
             disabled={option.isLocked}
@@ -303,13 +319,13 @@ function FilterFields({
         key={option.key}
         className="flex min-w-0 flex-col gap-2"
       >
-        {isMobile ? (
+        {isSheet ? (
           <Label htmlFor={`${idPrefix}-filter-${option.key}`}>{option.label}</Label>
         ) : null}
         {option.isLocked ? (
           // A disabled control gets no pointer events, so the tooltip hangs on a wrapper.
           <TooltipProvider>
-            {isMobile ? (
+            {isSheet ? (
               select
             ) : (
               <Tooltip>
@@ -321,7 +337,7 @@ function FilterFields({
             )}
             <span
               id={`${idPrefix}-filter-${option.key}-locked`}
-              className={isMobile ? "text-sm text-muted-foreground" : "sr-only"}
+              className={isSheet ? "text-sm text-muted-foreground" : "sr-only"}
             >
               {t("applications.statusLocked")}
             </span>
