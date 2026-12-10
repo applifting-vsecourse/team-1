@@ -76,7 +76,6 @@ export class ChangeRequestService {
     )
     if (!changed) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
     this.emailQueue.kick()
-    this.statuses.sendFilledBedEmails(changed.freedBeds)
   }
 
   async reject(user: Identity, eventId: string, requestId: string, reason: string): Promise<void> {
