@@ -279,7 +279,8 @@ describe("EventResultPage", () => {
       result: { ...overview.result, otherIncome: 40_000 },
     })
     const rows = screen.getAllByRole("listitem")
-    expect(rows[0]).toHaveTextContent(`Municipal grant${formatDate(grant.date)}`)
+    expect(rows[0]).toHaveTextContent(formatDate(grant.date))
+    expect(rows[0]).toHaveTextContent(`Municipal grant${amount(20_000)}`)
     expect(rows[1]).toHaveTextContent("Fees")
     expect(screen.getByText("Total other income").parentElement).toHaveTextContent(amount(40_000))
     expect(screen.getByRole("button", { name: "Edit income: Municipal grant" })).toBeInTheDocument()

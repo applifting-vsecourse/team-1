@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { DateTile } from "@/components/atoms/DateTile"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatDate } from "@/lib/date"
@@ -14,7 +15,8 @@ import { returnFocus } from "@/features/economics/lib/focus"
 
 type OpenDialog = { type: "add" } | { type: "edit" | "delete"; income: Income }
 
-const iconButton = "size-control text-muted-foreground md:size-9"
+// The buttons of an expense row.
+const iconButton = "size-9 text-muted-foreground hover:bg-card active:bg-card"
 const addButton = "[data-income-add]"
 
 // Figma (Design system v2): #835 / Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144708 (360 px: 27777-145004)
@@ -55,23 +57,18 @@ export function IncomeCard({
       </div>
       {incomes.length ? (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col">
             {incomes.map((income) => (
               <li
                 key={income.id}
-                className="flex items-center gap-2"
+                className="-mx-2 flex min-h-13 items-center gap-2 rounded-md px-2 py-1.5 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-accent"
               >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm wrap-anywhere">{income.name}</span>
-                  <span className="text-xs/4.5 font-medium text-muted-foreground">
-                    {formatDate(income.date)}
-                  </span>
-                </span>
-                <span className="text-base/6 font-semibold tabular-nums">
-                  {formatCzk(income.amount)}
-                </span>
+                <DateTile date={income.date} />
+                <span className="sr-only">{formatDate(income.date)}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{income.name}</span>
+                <span className="font-medium tabular-nums">{formatCzk(income.amount)}</span>
                 {income.kind === "CANCELLATION_FEE" ? null : (
-                  <span className="flex shrink-0">
+                  <span className="flex shrink-0 justify-end">
                     <Button
                       data-income-edit={income.id}
                       variant="ghost"
@@ -83,10 +80,7 @@ export function IncomeCard({
                         setDialog({ type: "edit", income })
                       }}
                     >
-                      <Pencil
-                        aria-hidden
-                        className="size-5"
-                      />
+                      <Pencil aria-hidden />
                     </Button>
                     <Button
                       data-income-delete={income.id}
@@ -99,10 +93,7 @@ export function IncomeCard({
                         setDialog({ type: "delete", income })
                       }}
                     >
-                      <Trash2
-                        aria-hidden
-                        className="size-5"
-                      />
+                      <Trash2 aria-hidden />
                     </Button>
                   </span>
                 )}
