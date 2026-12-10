@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, Locale } from "@/core/email/locale"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { PasswordResetCompletion } from "@/shared/auth/domain/password-reset"
 import {
   PASSWORD_RESET_HASH_PREFIX,
   PASSWORD_RESET_RAW_PREFIX,
@@ -20,11 +21,10 @@ export class AuthUserRepository {
     )
   }
 
-  async completeOrganizerPasswordReset(
-    userId: string,
-    email: string,
-    isEmailVerified: boolean,
-  ): Promise<void> {
+  async savePasswordResetCompletion({
+    userId,
+    organizerEmailToVerify,
+  }: PasswordResetCompletion): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.verification.deleteMany({
         where: {
@@ -35,9 +35,14 @@ export class AuthUserRepository {
           ],
         },
       })
-      if (!isEmailVerified) {
+      if (organizerEmailToVerify !== undefined) {
         await tx.user.updateMany({
-          where: { id: userId, email, accountType: "ORGANIZER", emailVerified: false },
+          where: {
+            id: userId,
+            email: organizerEmailToVerify,
+            accountType: "ORGANIZER",
+            emailVerified: false,
+          },
           data: { emailVerified: true },
         })
       }

@@ -6,6 +6,7 @@ import { ResetPassword, resetPasswordSubject } from "@/core/email/templates/rese
 import { VerifyEmail, verifyEmailSubject } from "@/core/email/templates/verify-email"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { betterAuthCoreConfig } from "@/shared/auth/config/better-auth.config"
+import { decidePasswordResetCompletion } from "@/shared/auth/domain/password-reset"
 import { emailChangeHooks } from "@/shared/auth/email-change/email-change-hooks"
 import { verificationDelivery } from "@/shared/auth/email-change/verification-delivery"
 import { createEmailVerificationBypassPlugin } from "@/shared/auth/email-verification-bypass/email-verification-bypass.plugin"
@@ -78,7 +79,7 @@ const createAuth = (
       disableSignUp: false,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
-        await authUsers.completeOrganizerPasswordReset(user.id, user.email, user.emailVerified)
+        await authUsers.savePasswordResetCompletion(decidePasswordResetCompletion(user))
       },
       sendResetPassword: ({ user, url, token }) => {
         const callback = new URL(url)

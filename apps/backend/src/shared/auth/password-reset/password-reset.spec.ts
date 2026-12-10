@@ -1,3 +1,4 @@
+import { decidePasswordResetCompletion } from "@/shared/auth/domain/password-reset"
 import {
   hashPasswordResetIdentifier,
   PASSWORD_RESET_HASH_PREFIX,
@@ -21,5 +22,23 @@ describe("password reset identifiers and logs", () => {
     expect(passwordResetFailureReason(error, token)).toBe(
       "Provider refused: [link redacted] ID: [token redacted]",
     )
+  })
+})
+
+describe("decidePasswordResetCompletion", () => {
+  const account = { id: "organizer", email: "organizer@example.test" }
+
+  it("requests verification of the address used for an unverified reset", () => {
+    expect(decidePasswordResetCompletion({ ...account, emailVerified: false })).toEqual({
+      userId: account.id,
+      organizerEmailToVerify: account.email,
+    })
+  })
+
+  it("only requests reset-token cleanup for an already verified account", () => {
+    expect(decidePasswordResetCompletion({ ...account, emailVerified: true })).toEqual({
+      userId: account.id,
+      organizerEmailToVerify: undefined,
+    })
   })
 })
