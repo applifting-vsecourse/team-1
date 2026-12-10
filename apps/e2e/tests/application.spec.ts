@@ -17,6 +17,36 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await expect(firstName).toHaveAccessibleDescription(/first name/i)
   })
 
+  test("applicant opens the bilingual privacy policy and keeps a draft", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto(SUMMER_CAMP_LINK)
+    await page.getByLabel("First name").fill("Karel")
+    const consent = page.getByRole("checkbox", { name: /I agree to the processing/ })
+    const link = page.getByRole("link", { name: /Privacy policy.*opens in a new tab/ })
+    await expectFitsViewport(page, link)
+    const [policy] = await Promise.all([page.waitForEvent("popup"), link.press("Enter")])
+    if (testInfo.project.name === "mobile")
+      await policy.setViewportSize({ width: 360, height: 800 })
+    await expect(policy).toHaveURL(/\/privacy-policy$/)
+    await expectFitsViewport(
+      policy,
+      policy.getByRole("heading", { name: "Togena personal data processing policy" }),
+    )
+    await expect(policy.getByText("Version 1.1, effective 1 Dec 2026.")).toBeVisible()
+    await policy.getByRole("button", { name: "Change language" }).click()
+    await policy.getByRole("menuitemradio", { name: "Čeština" }).click()
+    await expectFitsViewport(
+      policy,
+      policy.getByRole("heading", { name: "Zásady zpracování osobních údajů platformy Togena" }),
+    )
+    await expect(policy.getByText("Verze 1.1, platné od 1. 12. 2026.")).toBeVisible()
+    await policy.close()
+    await expect(page.getByLabel("First name")).toHaveValue("Karel")
+    await expect(consent).not.toBeChecked()
+  })
+
   test("applicant sees the event and the price of the chosen terms", async ({ page }) => {
     await page.goto(SUMMER_CAMP_LINK)
     await expect(
