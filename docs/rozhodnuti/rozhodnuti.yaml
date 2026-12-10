@@ -756,6 +756,7 @@ rozhodnuti:
     url: https://github.com/applifting-vsecourse/team-1/issues/153
   stav: platne
   zmeneno_v:
+  - D-318
   - D-154
   z_otazek: []
   dokumentace: []
@@ -2584,6 +2585,7 @@ rozhodnuti:
   - pm
   stav: platne
   zmeneno_v:
+  - D-319
   - D-240
   z_otazek:
   - Q-LOG-03
@@ -2754,6 +2756,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
   z_otazek:
   - Q-UBY-04
   dokumentace: []
@@ -3487,6 +3491,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
   z_otazek:
   - Q-PRI-26
   dokumentace: []
@@ -5576,10 +5582,11 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-319
+  - D-332
   z_otazek: []
   dokumentace: []
-  zmeneno_v:
-  - D-332
 - id: D-271
   nazev: 'Započaté termíny: přihlašování uzavřeno a skrytí z katalogu'
   text: 'Když začaly všechny termíny, organizátor vidí „Přihlašování uzavřeno“ a „Všechny termíny akce už začaly.“; akce patří do filtru Neaktivní. Započaté termíny se v katalogu ani na stránce akce nezobrazují a nepočítají se do ceny „od X Kč“; ručně organizátor dál nic neskrývá. Po uložení veřejných údajů: „Akce není v katalogu, protože všechny její termíny už začaly.“ Stejná věta je u takové akce i na kartě Veřejné údaje.'
@@ -6317,6 +6324,50 @@ rozhodnuti:
   - soubor: docs/emaily/TEXTY.md
     popis: 'schválené texty CS/EN v PR #1025'
     stav: ceka
+- id: D-318
+  nazev: 'Karta přihlášky v seznamu na mobilu'
+  text: 'Karta přihlášky v seznamu na 360 px ukazuje pod štítky „Dluh: X Kč“, jen když je dluh větší než 0. Karta i šipka vedou do detailu a karta nemá platební akci. Ukazuje nejvýše tři termíny se stavy, zbytek sbalí.'
+  typ: produkt
+  oblast: přehledy
+  datum: '2026-12-05'
+  zdroj:
+  - popis: 'rozhodnutí PM 5. 12. 2026, #1061'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1061#issuecomment-7444788640
+  us:
+  - label: '#1061'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1061
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-044
+  z_otazek: []
+  dokumentace: []
+- id: D-319
+  nazev: 'Co zbývá zařídit: vše, co potřebujeme od každého, hned po odeslání'
+  text: 'Karta „Co zbývá zařídit“ v Moje přihláška naskočí hned po odeslání přihlášky a obsahuje v pořadí platbu (je-li dluh), dopravu (nabízí-li se), stravování, zdravotní omezení a přání spolubydlení (nabízí-li se); u posledních tří i u dopravy jde odpovědět, tedy i potvrdit, že omezení nebo přání není. Stravování a zdraví jsou jednou za přihlášku, doprava a přání po termínech, a to i u termínu ve stavu K vyhodnocení a Náhradník. Pozdější příjezd a dřívější odjezd do karty nepatří. Hlavní akce je první nevyřízený řádek. V sekci „Na místě“ je jen Program.'
+  typ: produkt
+  oblast: moje přihláška
+  datum: '2026-12-05'
+  zdroj:
+  - popis: 'rozhodnutí PM 5. 12. 2026, #964'
+    url: https://github.com/applifting-vsecourse/team-1/issues/964#issuecomment-7444788127
+  us:
+  - label: '#964'
+    url: https://github.com/applifting-vsecourse/team-1/issues/964
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-124
+  - D-131
+  - D-163
+  - D-270
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: doprava a přání spolubydlení i před potvrzením, obsah karty Co zbývá zařídit
+    stav: ceka
 - id: D-320
   nazev: Moduly se zapínají u akce
   text: 'Platforma má čtyři moduly: Základ (přihlášky, vyhodnocení, náhradníci, ubytování; vždy zapnutý) a volitelné Platby (QR platby, evidence plateb, import výpisu, upomínky), Dokumenty a logistika (dokumenty, doprava, stravování, program, nástěnka) a Ekonomika (náklady, výsledek akce, bod zvratu). Moduly se zapínají u každé akce zvlášť. Zapnout jde kdykoli, vypnout jen dokud akce nemá žádnou přihlášku. Při vypnutých Platbách se cena termínu dál zadává a zobrazuje, ale aplikace platby neřeší. Stávající akce mají zapnuté všechny moduly.'
@@ -6599,3 +6650,20 @@ rozhodnuti:
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Areál: samostatně uložený areál se v US-81 nedělá'
     stav: ceka
+- id: D-335
+  nazev: 'Další příjmy: datum, limit, bod zvratu a Co kdyby'
+  text: 'Datum příjmu smí být i v budoucnosti. Horní limit částky je 100 000 000 Kč. Když další příjmy pokryjí náklady, karta ukáže „Bod zvratu: 0“. Další příjmy se počítají i ve výsledku a bodu zvratu v „Co kdyby“. Sekce Další příjmy se ukazuje i u akce bez zapsaných nákladů.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835#issuecomment-7594588528
+  us:
+  - label: '#835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
