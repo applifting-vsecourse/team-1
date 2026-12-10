@@ -75,6 +75,7 @@ Chyby a výkon backendu i frontendu. Organizace `togena` na https://togena.sentr
 - Očekávané chyby (4xx, `AppException`) se nehlásí: to je API, které odpovídá podle návrhu.
 - **Source mapy** se nahrávají při deployi (`SENTRY_AUTH_TOKEN` jako BuildKit secret, do image se nedostane). Frontend je veřejně neservíruje, stack trace v Sentry ukazuje původní TypeScript.
 - **Vzorkování trace:** lokálně 100 %, v produkci 20 % (`SENTRY_TRACES_SAMPLE_RATE` / `VITE_SENTRY_TRACES_SAMPLE_RATE`).
+- **Upozornění:** oba projekty mají výchozí pravidlo „Send a notification for high priority issues“ — e-mail členům organizace při novém issue s vysokou prioritou (Sentry → Alerts).
 - **Testovací chyba:** přihlášený admin zavolá `POST /api/monitoring/test-error` (např. ze Swaggeru `/api/docs`); v Sentry se objeví „Sentry test error <čas>“. Ostatní dostanou 403.
 
 ### Co se do Sentry posílá a co ne
