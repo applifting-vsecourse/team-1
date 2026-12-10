@@ -59,6 +59,7 @@ type Values = {
 }
 
 /** The largest whole number the database column holds. */
+// Mirrors MAX_CAPACITY in the backend transport domain: there is no package shared by the apps.
 const MAX_CAPACITY = 2_147_483_647
 
 const isCapacity = (value: string) =>

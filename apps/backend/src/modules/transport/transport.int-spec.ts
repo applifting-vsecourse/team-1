@@ -11,6 +11,8 @@ type Summary = {
   instructions: string | null
   participantsCount: number
   capacity: number | null
+  exceededBy: number
+  exceededByNextChoice: number
   absent: { applicationId: string; reason: string; at: string | null }[]
 }
 type TermListing = { termId: string; transports: Summary[] }
@@ -19,6 +21,9 @@ type Participants = {
   name: string
   kind: string
   termId: string
+  capacity: number | null
+  exceededBy: number
+  absent: { applicationId: string; reason: string; at: string | null; phone: string | null }[]
   participants: { applicationId: string }[]
 }
 type Offer = {
@@ -230,7 +235,7 @@ describe("transport (integration)", () => {
     }
   })
 
-  it("stores an informative capacity and lists who will not be on the bus", async () => {
+  it("stores an informative capacity, shows an excess and lists who will not be on the ride", async () => {
     const people = await prisma.application.findMany({
       where: { eventId },
       orderBy: { id: "asc" },
@@ -253,7 +258,7 @@ describe("transport (integration)", () => {
     })
     try {
       const ride = {
-        name: "Capacity bus",
+        name: "Capacity ride",
         departurePlace: "Praha",
         departureAt: "2037-07-12T06:00:00.000Z",
       }
@@ -315,19 +320,44 @@ describe("transport (integration)", () => {
         expect(chosen.status).toBe(204)
       }
 
-      const bus = (await read())[0]
-      expect(bus).toMatchObject({ capacity: 1, participantsCount: 2 })
+      const listed = (await read())[0]
+      // Two people chose a ride of one seat; exactly the capacity is no excess, one more is.
+      expect(listed).toMatchObject({
+        capacity: 1,
+        participantsCount: 2,
+        exceededBy: 1,
+        exceededByNextChoice: 2,
+      })
+      expect((await edit(added.id, { ...ride, capacity: 2 })).status).toBe(204)
+      expect((await read())[0]).toMatchObject({ exceededBy: 0, exceededByNextChoice: 1 })
+      expect((await edit(added.id, { ...ride })).status).toBe(204)
+      expect((await read())[0]).toMatchObject({
+        capacity: null,
+        exceededBy: 0,
+        exceededByNextChoice: 0,
+        absent: [],
+      })
+      expect((await edit(added.id, { ...ride, capacity: 1 })).status).toBe(204)
       expect(
-        bus.absent.map(({ applicationId, reason, at }) => [applicationId, reason, at]),
+        listed.absent.map(({ applicationId, reason, at }) => [applicationId, reason, at]),
       ).toEqual([
         [late.id, "LATE_ARRIVAL", "2037-07-13T09:00"],
         [own.id, "OWN_TRANSPORT", null],
         [none.id, "NOT_CHOSEN", null],
       ])
-      const printed: Participants = await (
-        await send(`${base()}/${added.id}/participants?forPrint=true`, organizer)
-      ).json()
-      expect(printed).toMatchObject({ capacity: 1, absent: bus.absent })
+      expect(listed.absent[0]).not.toHaveProperty("phone")
+      const participants = (query: string): Promise<Participants> =>
+        send(`${base()}/${added.id}/participants${query}`, organizer).then((response) =>
+          response.json(),
+        )
+      // The people who will not be on the ride, with phones, are for the printed list only.
+      const printed = await participants("?forPrint=true")
+      expect(printed).toMatchObject({ capacity: 1, exceededBy: 1 })
+      expect(printed.absent.map(({ applicationId }) => applicationId)).toEqual(
+        listed.absent.map(({ applicationId }) => applicationId),
+      )
+      expect(printed.absent[0]).toHaveProperty("phone")
+      expect(await participants("")).toMatchObject({ capacity: 1, exceededBy: 1, absent: [] })
       expect((await send(`${base()}/${added.id}/participants`, otherOrganizer)).status).toBe(403)
     } finally {
       await prisma.term.delete({ where: { id: term.id } })

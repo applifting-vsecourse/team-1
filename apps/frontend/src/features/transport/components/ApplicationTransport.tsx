@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -8,6 +9,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -25,6 +27,7 @@ import { termTitle } from "@/lib/term-label"
 import {
   applicationTransportQueryOptions,
   chooseTransport,
+  eventTransportQueryOptions,
   transportKeys,
   type TransportRole,
 } from "@/features/transport/api/transport"
@@ -46,6 +49,13 @@ export function ApplicationTransport({
 }) {
   const { t } = useTranslation(["transport", "common"])
   const query = useQuery(applicationTransportQueryOptions(applicationId, writer))
+  // Only the organizer sees the capacity; a participant's choice is never held back by it.
+  const rides = useQuery({
+    ...eventTransportQueryOptions(eventId ?? ""),
+    enabled: writer === "organizer" && Boolean(eventId),
+    select: (data) =>
+      new Map(data.terms.flatMap((term) => term.transports).map((ride) => [ride.id, ride])),
+  })
   const client = useQueryClient()
   const navigate = useNavigate()
   const termHash = window.location.hash
@@ -106,6 +116,7 @@ export function ApplicationTransport({
       setChanges({})
       notify.success(t("saved"))
       void client.invalidateQueries({ queryKey: transportKeys.application(applicationId, writer) })
+      if (eventId) void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
       void client.invalidateQueries({ queryKey: participantKeys.all() })
       void client.invalidateQueries({ queryKey: organizerKeys.all() })
       // Saved and confirmed: back to the application, there is nothing more to do here.
@@ -146,6 +157,11 @@ export function ApplicationTransport({
         {terms.map((term) => {
           const value = changes[term.termId] ?? term.selectedTransportId ?? ""
           const selected = term.options.find((option) => option.id === value)
+          // Choosing a ride that is already the participant's own changes nothing.
+          const exceededBy =
+            value === term.selectedTransportId
+              ? 0
+              : (rides.data?.get(value)?.exceededByNextChoice ?? 0)
           const label = termTitle({ ...term, name: term.termName })
           return (
             <section
@@ -187,6 +203,12 @@ export function ApplicationTransport({
               {term.isEditable ? null : (
                 <p className="text-sm text-muted-foreground">{t("closed")}</p>
               )}
+              {exceededBy > 0 ? (
+                <Alert variant="warning">
+                  <TriangleAlert aria-hidden />
+                  <AlertDescription>{t("exceededWarning", { count: exceededBy })}</AlertDescription>
+                </Alert>
+              ) : null}
               {selected && (selected.departureAt || selected.instructions) ? (
                 <Card className="gap-4 p-4">
                   {selected.departureAt ? (

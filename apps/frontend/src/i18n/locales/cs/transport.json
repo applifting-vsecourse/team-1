@@ -5,7 +5,7 @@
     "NOT_CHOSEN": "Doprava nevybrána",
     "OWN_TRANSPORT": "Vlastní doprava",
     "reasonColumn": "Důvod",
-    "title": "V autobusu nebudou: {{count}}"
+    "title": "Nepojedou tímto spojem: {{count}}"
   },
   "actionsColumn": "Akce",
   "actionsOf": "Akce pro spoj {{name}}",
@@ -19,7 +19,7 @@
   "cancel": "Zrušit",
   "cancelChanges": "Zrušit změny",
   "capacityInvalid": "Zadejte celé číslo větší než 0.",
-  "capacityLabel": "Kapacita autobusu",
+  "capacityLabel": "Kapacita dopravy",
   "capacityValue": "Kapacita: {{count}}",
   "choiceLabel": "Způsob dopravy",
   "choicePlaceholder": "Vyberte způsob dopravy",
@@ -55,6 +55,8 @@
   "editOwnTitle": "Upravit vlastní dopravu",
   "editTitle": "Upravit dopravu",
   "empty": "Zatím tu nejsou žádné spoje.",
+  "exceededBy": "Překročeno o {{count}}",
+  "exceededWarning": "Kapacita tohoto spoje je plná. Po výběru bude překročena o {{count}}.",
   "expandAllContacts": "Rozbalit všechny kontakty",
   "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",

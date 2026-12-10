@@ -21,15 +21,11 @@ const bus = {
   instructions: null,
   participantsCount: 24,
   capacity: 45,
+  exceededBy: 0,
+  exceededByNextChoice: 0,
   absent: [
-    {
-      applicationId: "a3",
-      name: "Tereza Test",
-      phone: "+420 333",
-      reason: "LATE_ARRIVAL",
-      at: "2027-07-12T18:30",
-    },
-    { applicationId: "a4", name: "Nela Test", phone: null, reason: "NOT_CHOSEN", at: null },
+    { applicationId: "a3", name: "Tereza Test", reason: "LATE_ARRIVAL", at: "2027-07-12T18:30" },
+    { applicationId: "a4", name: "Nela Test", reason: "NOT_CHOSEN", at: null },
   ],
 }
 const own = {
@@ -41,6 +37,8 @@ const own = {
   instructions: "Parkoviště za bránou",
   participantsCount: 2,
   capacity: null,
+  exceededBy: 0,
+  exceededByNextChoice: 0,
   absent: [],
 }
 
@@ -69,7 +67,17 @@ const busParticipants = {
   name: bus.name,
   kind: bus.kind,
   capacity: bus.capacity,
-  absent: bus.absent,
+  exceededBy: 0,
+  absent: [
+    {
+      applicationId: "a3",
+      name: "Tereza Test",
+      phone: "+420 333",
+      reason: "LATE_ARRIVAL",
+      at: "2027-07-12T18:30",
+    },
+    { applicationId: "a4", name: "Nela Test", phone: null, reason: "NOT_CHOSEN", at: null },
+  ],
   participants: [
     {
       applicationId: "a1",
@@ -86,6 +94,7 @@ const ownParticipants = {
   name: "",
   kind: "OWN",
   capacity: null,
+  exceededBy: 0,
   absent: [],
   participants: [
     { applicationId: "a1", name: "Jana Nováková", email: "jana@example.com", phone: null },
@@ -93,7 +102,7 @@ const ownParticipants = {
   ],
 }
 
-function renderList(data = listing) {
+function renderList(data: object = listing) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
     if (url.endsWith("/term1/stay-changes")) {
@@ -146,13 +155,13 @@ describe("TransportList", () => {
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
-  it("shows the capacity and, once opened, who will not be on the bus", async () => {
+  it("shows the capacity and, once opened, who will not be on the ride", async () => {
     renderList({ ...listing, terms: [listing.terms[0]!] })
 
     expect(await screen.findByText("Capacity: 45")).toBeVisible()
-    // Only the bus has a capacity, own transport has neither it nor the list.
+    // Only the ride has a capacity, own transport has neither it nor the list.
     expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
-    const absent = screen.getByRole("button", { name: /^Not on the bus: 2.*Autobus z Prahy/ })
+    const absent = screen.getByRole("button", { name: /^Not taking this ride: 2.*Autobus z Prahy/ })
     expect(absent).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
     await userEvent.setup().click(absent)
@@ -162,6 +171,25 @@ describe("TransportList", () => {
     )
     expect(screen.getByText(/^Arrives later · Mon.*18:30$/)).toBeVisible()
     expect(screen.getByText("No transport chosen")).toBeVisible()
+  })
+
+  it("flags a ride that has more people than its capacity and leaves the others alone", async () => {
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over, own] }] })
+
+    expect(await screen.findByText("Exceeded by 2")).toBeVisible()
+    expect(screen.getAllByText(/^Exceeded by/)).toHaveLength(1)
+  })
+
+  it("leaves no empty capacity column on a card without capacity", async () => {
+    renderList({
+      ...listing,
+      terms: [{ ...listing.terms[0]!, transports: [{ ...bus, capacity: null, absent: [] }] }],
+    })
+
+    await screen.findByText("Autobus z Prahy")
+    expect(screen.queryByText(/^Capacity:/)).not.toBeInTheDocument()
+    expect(document.querySelector("[class*='12.5rem']")).toBeNull()
   })
 
   it("shows each application once with its late arrival and early departure", async () => {
@@ -254,11 +282,11 @@ describe("TransportList", () => {
     expect(area).toHaveTextContent("Adam Test")
     expect(area).toHaveTextContent("Participants: 2")
     expect(area).not.toHaveTextContent(/@example.com|Own transport/)
-    // Only the people who are expected on the bus get a checkbox.
+    // Only the people who are expected on the ride get a checkbox.
     expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(2)
     expect(area).toHaveTextContent("Mon 12 Jul 2027")
     expect(area).toHaveTextContent("Participants: 2 · Capacity: 45")
-    expect(area).toHaveTextContent("Not on the bus: 2")
+    expect(area).toHaveTextContent("Not taking this ride: 2")
     expect(area).toHaveTextContent("NameParticipant phoneReason")
     expect(area).toHaveTextContent(/Tereza Test\+420 333Arrives later · Mon.*18:30/)
     expect(area).toHaveTextContent("Nela Test—No transport chosen")
@@ -299,7 +327,7 @@ describe("TransportList capacity", () => {
   it("rejects a capacity that is not a positive whole number, then saves a valid one", async () => {
     const fetchTransport = renderList()
     const { user, dialog } = await openEdit("Autobus z Prahy")
-    const capacity = dialog.getByRole("textbox", { name: "Bus capacity" })
+    const capacity = dialog.getByRole("textbox", { name: "Transport capacity" })
     expect(capacity).toHaveValue("45")
     expect(dialog.getByRole("radio", { name: "Own transport" })).toBeDisabled()
     expect(dialog.getByText("* Required fields.")).toBeVisible()
@@ -328,7 +356,7 @@ describe("TransportList capacity", () => {
     renderList()
     const { dialog } = await openEdit("Own transport")
 
-    expect(dialog.queryByRole("textbox", { name: "Bus capacity" })).not.toBeInTheDocument()
+    expect(dialog.queryByRole("textbox", { name: "Transport capacity" })).not.toBeInTheDocument()
   })
 })
 

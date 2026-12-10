@@ -12,10 +12,8 @@ export function PrintChecklistHeader({ checklist }: { checklist: Checklist }) {
     <header className="flex break-inside-avoid items-start justify-between gap-4">
       <div className="min-w-0 wrap-anywhere">
         <h2 className="text-2xl font-bold">{title}</h2>
-        <p className={cn("text-sm", isHeaderRepeated ? "font-medium" : "font-normal")}>
-          {headline}
-        </p>
-        <p className="text-sm font-normal">
+        <p className={cn("text-sm", isHeaderRepeated && "font-medium")}>{headline}</p>
+        <p className="text-sm">
           {[context, t("checklist.participants", { count: rows.length }), summary]
             .filter(Boolean)
             .join(" · ")}

@@ -20,24 +20,25 @@ const optionSchema = z.object({
   instructions: z.string().nullable(),
 })
 /** Who will not be on a ride with a capacity (D-240); empty for the others. */
-const absentSchema = z.array(
-  z.object({
-    applicationId: z.string(),
-    name: z.string(),
-    phone: z.string().nullable(),
-    reason: z.enum(["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"]),
-    /** Prague wall time of the late arrival or early departure. */
-    at: z.string().nullable(),
-  }),
-)
+const absentShape = {
+  applicationId: z.string(),
+  name: z.string(),
+  reason: z.enum(["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"]),
+  /** Prague wall time of the late arrival or early departure. */
+  at: z.string().nullable(),
+}
 const reportShape = {
   /** Seats of a ride, only informative. */
   capacity: z.number().int().nullable(),
-  absent: absentSchema,
+  /** People over the capacity, counted by the server: 0 while they fit. */
+  exceededBy: z.number().int(),
 }
 const summarySchema = optionSchema.extend({
   participantsCount: z.number().int(),
   ...reportShape,
+  /** `exceededBy` if one more person chose it. */
+  exceededByNextChoice: z.number().int(),
+  absent: z.array(z.object(absentShape)),
 })
 const termSchema = z.object({
   termId: z.string(),
@@ -52,6 +53,8 @@ const eventTransportSchema = z.object({
 })
 const participantsSchema = termSchema.extend({
   ...reportShape,
+  /** Only for print; the phone is read for the printed list. */
+  absent: z.array(z.object({ ...absentShape, phone: z.string().nullable() })),
   name: z.string(),
   kind: kindSchema,
   participants: z.array(
@@ -87,7 +90,7 @@ const stayChangeSchema = z.object({
 
 export type StayChange = z.infer<typeof stayChangeSchema>
 
-export type AbsentParticipant = z.infer<typeof absentSchema>[number]
+export type AbsentParticipant = z.infer<typeof summarySchema>["absent"][number]
 export type TransportSummary = z.infer<typeof summarySchema>
 export type TransportOption = z.infer<typeof optionSchema>
 export type TermTransport = z.infer<typeof eventTransportSchema>["terms"][number]

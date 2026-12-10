@@ -7,6 +7,16 @@ import { termLine } from "@/lib/term-label"
 import type { TransportParticipants, TransportSummary } from "@/features/transport/api/transport"
 import { absenceLabel } from "@/features/transport/lib/absence"
 
+function capacitySummary(
+  t: TFunction<"transport">,
+  { capacity, exceededBy }: TransportParticipants,
+): string | undefined {
+  if (capacity === null) return undefined
+  const parts = [t("capacityValue", { count: capacity })]
+  if (exceededBy > 0) parts.push(t("exceededBy", { count: exceededBy }))
+  return parts.join(" · ")
+}
+
 /** What goes on paper for one ride. */
 export function transportChecklist(
   t: TFunction<"transport">,
@@ -24,7 +34,7 @@ export function transportChecklist(
     detailHeading: t("printChecklist.phone"),
     footer: name,
     isHeaderRepeated: true,
-    summary: data.capacity === null ? undefined : t("capacityValue", { count: data.capacity }),
+    summary: capacitySummary(t, data),
     rows: data.participants.map((person) => ({
       id: person.applicationId,
       name: person.name,

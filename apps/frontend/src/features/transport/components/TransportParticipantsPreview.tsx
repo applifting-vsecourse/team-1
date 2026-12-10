@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { ArrowRight, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -13,7 +14,7 @@ import { transportParticipantsQueryOptions } from "@/features/transport/api/tran
 const MOBILE_PREVIEW_SIZE = 4
 const DESKTOP_PREVIEW_SIZE = 8
 
-// Figma (Design system v2): Spoje · kapacita a „v autobusu nebudou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
+// Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114)
 export function TransportParticipantsPreview({
   eventId,
   transportId,
@@ -42,60 +43,53 @@ export function TransportParticipantsPreview({
     return <p className="py-2 text-muted-foreground">{t("noParticipants")}</p>
   }
 
-  const shown = participants.slice(0, DESKTOP_PREVIEW_SIZE)
-  const mobileLast = Math.min(shown.length, MOBILE_PREVIEW_SIZE) - 1
-  const firstColumnLast = Math.ceil(shown.length / 2) - 1
-  const allLink = (count: number, className?: string) => (
-    <Button
-      asChild
-      variant="ghost"
-      size="lg"
-      className={className}
-    >
-      <Link
-        to={ROUTES.organizer.eventTransportParticipants}
-        params={{ eventId, transportId }}
-      >
-        {count > 0 ? t("moreParticipants", { count }) : t("showParticipants")}
-      </Link>
-    </Button>
-  )
-  const mobileRest = Math.max(participants.length - MOBILE_PREVIEW_SIZE, 0)
-  const desktopRest = Math.max(participants.length - DESKTOP_PREVIEW_SIZE, 0)
-
   return (
-    <div className="px-3 lg:px-4">
-      <ul className="lg:columns-2 lg:gap-12">
-        {shown.map(({ applicationId, name }, index) => (
+    <>
+      <ul className="grid gap-2 lg:grid-cols-2 lg:gap-x-4">
+        {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
           <li
             key={applicationId}
-            className={cn(
-              "flex min-h-12 min-w-0 break-inside-avoid items-center border-b",
-              index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden",
-              index === mobileLast && "max-lg:border-b-0",
-              (index === firstColumnLast || index === shown.length - 1) && "lg:border-b-0",
-            )}
+            className={cn("min-w-0", index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden")}
           >
             <Link
               to={ROUTES.organizer.application}
               params={{ eventId, applicationId }}
-              className="rounded-sm p-1 text-base wrap-anywhere text-link underline focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex h-full min-h-control items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm font-medium text-link hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {name}
+              <span className="wrap-anywhere">{name}</span>
+              <ChevronRight
+                aria-hidden
+                className="size-4 shrink-0"
+              />
             </Link>
           </li>
         ))}
       </ul>
-      <div className="mt-1">
-        {mobileRest === desktopRest ? (
-          allLink(mobileRest)
-        ) : (
-          <>
-            {allLink(mobileRest, "lg:hidden")}
-            {allLink(desktopRest, "max-lg:hidden")}
-          </>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+        >
+          <Link
+            to={ROUTES.organizer.eventTransportParticipants}
+            params={{ eventId, transportId }}
+          >
+            {t("showParticipants")}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+        {participants.length > MOBILE_PREVIEW_SIZE && (
+          <span className="text-sm text-muted-foreground lg:hidden">
+            {t("moreParticipants", { count: participants.length - MOBILE_PREVIEW_SIZE })}
+          </span>
+        )}
+        {participants.length > DESKTOP_PREVIEW_SIZE && (
+          <span className="text-sm text-muted-foreground max-lg:hidden">
+            {t("moreParticipants", { count: participants.length - DESKTOP_PREVIEW_SIZE })}
+          </span>
         )}
       </div>
-    </div>
+    </>
   )
 }

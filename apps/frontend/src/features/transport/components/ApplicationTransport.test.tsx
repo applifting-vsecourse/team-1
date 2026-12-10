@@ -134,6 +134,82 @@ describe("ApplicationTransport", () => {
     expect(urls.some((url) => url.includes("/participant/"))).toBe(false)
   })
 
+  it("warns the organizer that a full ride will be exceeded by the choice, but not for the ride already chosen", async () => {
+    const ride = (id: string, exceededByNextChoice: number) => ({
+      id,
+      kind: "SCHEDULED",
+      name: id === "t1" ? "Autobus z Prahy" : "Vlak z Brna",
+      departurePlace: "Praha",
+      departureAt: "2027-07-12T06:00:00.000Z",
+      instructions: null,
+      participantsCount: 45,
+      capacity: 45,
+      exceededBy: exceededByNextChoice,
+      exceededByNextChoice,
+      absent: [],
+    })
+    const twoRides = {
+      ...offer,
+      terms: [
+        {
+          ...offer.terms[0]!,
+          selectedTransportId: "t2",
+          options: [
+            offer.terms[0]!.options[0]!,
+            { ...offer.terms[0]!.options[0]!, id: "t2", name: "Vlak z Brna" },
+          ],
+        },
+      ],
+    }
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = input instanceof Request ? input.url : String(input)
+      const body = url.includes("/applications/")
+        ? twoRides
+        : {
+            eventName: "Letní kemp",
+            terms: [
+              {
+                termId: "term1",
+                termName: "Letní týden",
+                startsOn: "2027-07-12",
+                endsOn: "2027-07-18",
+                transports: [ride("t1", 1), ride("t2", 1)],
+              },
+            ],
+          }
+      return Promise.resolve(Response.json(body))
+    })
+    const root = createRootRoute()
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({
+          getParentRoute: () => root,
+          path: "/",
+          component: () => (
+            <ApplicationTransport
+              applicationId="a1"
+              writer="organizer"
+              eventId="e1"
+            />
+          ),
+        }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    const combobox = await screen.findByRole("combobox", { name: "Transport" })
+    // The ride the participant already has is not made fuller by saving it again.
+    expect(screen.queryByText(/will be exceeded by/)).not.toBeInTheDocument()
+    await userEvent.click(combobox)
+    await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
+    expect(await screen.findByText(/will be exceeded by 1/)).toBeVisible()
+  })
+
   it("says so when no term of the application offers transport", async () => {
     renderPage({ ...offer, terms: [{ ...offer.terms[0]!, options: [] }] })
     expect(await screen.findByText(/No transport is offered/)).toBeVisible()

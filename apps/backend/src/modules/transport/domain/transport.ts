@@ -29,6 +29,7 @@ export type AbsenceReason = "LATE_ARRIVAL" | "EARLY_DEPARTURE" | "OWN_TRANSPORT"
 export type AbsentParticipant = {
   applicationId: string
   name: string
+  /** `null` when the person has none or the phone was not read (only the printed list needs it). */
   phone: string | null
   reason: AbsenceReason
   /** The late arrival or early departure; `null` for the other reasons. */
@@ -37,6 +38,8 @@ export type AbsentParticipant = {
 
 type TransportReport = {
   capacity: number | null
+  /** How many people the ride takes over its capacity; 0 while they fit or there is no capacity. */
+  exceededBy: number
   /** Participants of the term who will not be on this ride. */
   absent: AbsentParticipant[]
 }
@@ -45,6 +48,8 @@ export type TransportSummary = TransportOption &
   TransportReport & {
     /** Participants with an active term of this transport that chose it. */
     participantsCount: number
+    /** The same as `exceededBy` if one more person chose it: the organizer's warning before a choice. */
+    exceededByNextChoice: number
   }
 
 export type TermInfo = {
@@ -80,7 +85,7 @@ type StayChangeSource = {
 }
 
 export type TermStay = StayChangeSource & {
-  application: { phone: string | null }
+  application: { phone?: string | null }
   /** The kind of the chosen transport; `null` when none is chosen. */
   chosenKind: TransportKind | null
 }
@@ -129,7 +134,7 @@ function absenceOf(
 
 /**
  * D-240: who of the term will not be on a ride, each once with the first reason that applies to
- * its direction. Only a ride with a capacity (a bus) has the list.
+ * its direction. Only a ride with a capacity has the list.
  */
 export function absentFromRide(
   ride: { kind: TransportKind; capacity: number | null; departureAt: Date | null },
@@ -147,7 +152,7 @@ export function absentFromRide(
       if (!absence) return []
       const { applicationId, application } = stay
       const name = fullName(application.firstName, application.lastName)
-      return [{ applicationId, name, phone: application.phone, ...absence }]
+      return [{ applicationId, name, phone: application.phone ?? null, ...absence }]
     })
     .sort(
       (a, b) =>
@@ -222,13 +227,24 @@ export function departureDay(departureAt: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(departureAt)
 }
 
-/** A bus must not leave after the last day of the term; the day itself is fine. */
+/** A ride must not leave after the last day of the term; the day itself is fine. */
 export function isDepartureWithinTerm(departureAt: Date, termEndsOn: string): boolean {
   return departureDay(departureAt) <= termEndsOn
 }
 
+/** The largest value of the database column. */
+export const MAX_CAPACITY = 2_147_483_647
+
 export const isValidCapacity = (capacity: number | null | undefined): boolean =>
-  capacity === null || capacity === undefined || capacity > 0
+  capacity === null || capacity === undefined || (capacity > 0 && capacity <= MAX_CAPACITY)
+
+/**
+ * The one place that says whether a ride is over its capacity, for the card, the printed list and
+ * every overview. The capacity is only informative, so this never blocks a choice.
+ */
+export function capacityExceededBy(capacity: number | null, taken: number): number {
+  return capacity === null ? 0 : Math.max(0, taken - capacity)
+}
 
 /**
  * What is stored for a transport of this kind: a ride needs a name, a place and a time (`null`

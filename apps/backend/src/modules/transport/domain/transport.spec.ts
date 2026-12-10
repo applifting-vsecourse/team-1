@@ -1,8 +1,10 @@
 import {
   absentFromRide,
+  capacityExceededBy,
   departureDay,
   isDepartureWithinTerm,
   isValidCapacity,
+  MAX_CAPACITY,
   normalizeInput,
   stayChangesForTerm,
   type TermStay,
@@ -139,8 +141,8 @@ describe("absentFromRide (D-240)", () => {
     chosenKind: "SCHEDULED",
     ...change,
   })
-  const reasons = (stays: TermStay[], today = endsOn, bus = there) =>
-    absentFromRide(bus, stays, term, today).map(({ applicationId, reason, at }) => [
+  const reasons = (stays: TermStay[], today = endsOn, ride = there) =>
+    absentFromRide(ride, stays, term, today).map(({ applicationId, reason, at }) => [
       applicationId,
       reason,
       at,
@@ -219,5 +221,25 @@ describe("absentFromRide (D-240)", () => {
     const own = { ...there, kind: "OWN" as const }
     expect(absentFromRide(own, stays, term, endsOn)).toEqual([])
     expect(absentFromRide({ ...there, capacity: null }, stays, term, endsOn)).toEqual([])
+  })
+})
+
+describe("capacityExceededBy", () => {
+  it("is no excess up to exactly the capacity and one more is an excess of one", () => {
+    expect(capacityExceededBy(3, 2)).toBe(0)
+    expect(capacityExceededBy(3, 3)).toBe(0)
+    expect(capacityExceededBy(3, 4)).toBe(1)
+    expect(capacityExceededBy(3, 7)).toBe(4)
+  })
+
+  it("has no excess without a capacity", () => {
+    expect(capacityExceededBy(null, 100)).toBe(0)
+  })
+})
+
+describe("isValidCapacity range", () => {
+  it("accepts up to the column's largest value", () => {
+    expect(isValidCapacity(MAX_CAPACITY)).toBe(true)
+    expect(isValidCapacity(MAX_CAPACITY + 1)).toBe(false)
   })
 })

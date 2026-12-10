@@ -32,6 +32,7 @@ function renderParticipants() {
         name: "Bus",
         kind: "SCHEDULED",
         capacity: null,
+        exceededBy: 0,
         absent: [],
         participants,
       }),

@@ -1,4 +1,4 @@
-import { Ellipsis, MapPin } from "lucide-react"
+import { Ellipsis, MapPin, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
@@ -9,6 +9,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatDate, formatTime } from "@/lib/date"
+import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 
@@ -26,7 +28,7 @@ import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
-// Figma (Design system v2): Spoje · kapacita a „v autobusu nebudou“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
+// Figma (Design system v2): Spoje · kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
 export function TransportCard({
   eventId,
   transport,
@@ -43,7 +45,9 @@ export function TransportCard({
   onDelete: () => void
 }) {
   const { t } = useTranslation("transport")
-  const { absent, capacity, departureAt, departurePlace, id, participantsCount } = transport
+  const { absent, capacity, departureAt, departurePlace, exceededBy, id, participantsCount } =
+    transport
+  const hasCapacity = capacity !== null
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
   return (
@@ -54,7 +58,13 @@ export function TransportCard({
       >
         <AccordionItem
           value={id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:grid-cols-[minmax(0,1fr)_12.5rem_auto_auto] lg:items-center"
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:items-center",
+            // The capacity gets its own column only on a card that shows one.
+            hasCapacity
+              ? "lg:grid-cols-[minmax(0,1fr)_12.5rem_auto_auto]"
+              : "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
+          )}
         >
           <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-4">
             {departureAt ? (
@@ -91,12 +101,23 @@ export function TransportCard({
               </div>
             </div>
           </div>
-          {capacity === null ? null : (
-            <p className="col-span-full text-sm font-medium lg:col-span-1 lg:col-start-2 lg:row-start-1">
-              {t("capacityValue", { count: capacity })}
-            </p>
-          )}
-          <div className="col-span-full justify-self-start lg:col-span-1 lg:col-start-3 lg:row-start-1">
+          {hasCapacity ? (
+            <div className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+              <p className="text-sm font-medium">{t("capacityValue", { count: capacity })}</p>
+              {exceededBy > 0 ? (
+                <Badge variant="warning">
+                  <TriangleAlert aria-hidden />
+                  {t("exceededBy", { count: exceededBy })}
+                </Badge>
+              ) : null}
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "col-span-full justify-self-start lg:col-span-1 lg:row-start-1",
+              hasCapacity ? "lg:col-start-3" : "lg:col-start-2",
+            )}
+          >
             {/* Share the accordion's focus and expanded state across the whole row. */}
             <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-base font-normal text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
               <span>
@@ -113,7 +134,10 @@ export function TransportCard({
                 variant="ghost"
                 size="icon-lg"
                 aria-label={t("actionsOf", { name })}
-                className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-4"
+                className={cn(
+                  "z-10 col-start-2 row-start-1 text-muted-foreground",
+                  hasCapacity ? "lg:col-start-4" : "lg:col-start-3",
+                )}
               >
                 <Ellipsis aria-hidden />
               </Button>

@@ -5,7 +5,7 @@
     "NOT_CHOSEN": "No transport chosen",
     "OWN_TRANSPORT": "Own transport",
     "reasonColumn": "Reason",
-    "title": "Not on the bus: {{count}}"
+    "title": "Not taking this ride: {{count}}"
   },
   "actionsColumn": "Actions",
   "actionsOf": "Actions for transport {{name}}",
@@ -19,7 +19,7 @@
   "cancel": "Cancel",
   "cancelChanges": "Discard changes",
   "capacityInvalid": "Enter a whole number greater than 0.",
-  "capacityLabel": "Bus capacity",
+  "capacityLabel": "Transport capacity",
   "capacityValue": "Capacity: {{count}}",
   "choiceLabel": "Transport",
   "choicePlaceholder": "Choose transport",
@@ -55,6 +55,8 @@
   "editOwnTitle": "Edit own transport",
   "editTitle": "Edit transport",
   "empty": "There are no transport options yet.",
+  "exceededBy": "Exceeded by {{count}}",
+  "exceededWarning": "This ride is at capacity. After this choice the capacity will be exceeded by {{count}}.",
   "expandAllContacts": "Expand all contacts",
   "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",
