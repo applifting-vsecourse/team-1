@@ -445,7 +445,8 @@ otazky:
   us:
   - label: US-93
     url: https://github.com/applifting-vsecourse/team-1/issues/93
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-336
   priorita: P3
   priorita_duvod: Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
   ceka_na: po
