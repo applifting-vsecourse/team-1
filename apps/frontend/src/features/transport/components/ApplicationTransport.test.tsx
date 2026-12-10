@@ -204,10 +204,10 @@ describe("ApplicationTransport", () => {
 
     const combobox = await screen.findByRole("combobox", { name: "Transport" })
     // The ride the participant already has is not made fuller by saving it again.
-    expect(screen.queryByText(/will be exceeded by/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will be exceeded, excess/)).not.toBeInTheDocument()
     await userEvent.click(combobox)
     await userEvent.click(await screen.findByRole("option", { name: "Autobus z Prahy" }))
-    expect(await screen.findByText(/will be exceeded by 1/)).toBeVisible()
+    expect(await screen.findByText(/will be exceeded, excess: 1/)).toBeVisible()
   })
 
   it("says so when no term of the application offers transport", async () => {

@@ -177,8 +177,8 @@ describe("TransportList", () => {
     const over = { ...bus, participantsCount: 47, exceededBy: 2 }
     renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over, own] }] })
 
-    expect(await screen.findByText("Exceeded by 2")).toBeVisible()
-    expect(screen.getAllByText(/^Exceeded by/)).toHaveLength(1)
+    expect(await screen.findByText("Excess: 2")).toBeVisible()
+    expect(screen.getAllByText(/^Excess:/)).toHaveLength(1)
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
