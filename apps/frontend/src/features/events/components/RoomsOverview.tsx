@@ -215,11 +215,8 @@ export function RoomsOverview({
                           onAcknowledge: actions.acknowledge,
                           actions: roomActions?.(room.id),
                           onMove: (participant) => actions.openAssign(participant, room.id),
-                          onRemove: (participant) =>
-                            actions.removeFromRoom(
-                              participant.applicationTermId,
-                              participantName(participant),
-                            ),
+                          onRemove: actions.removeFromRoom,
+                          onToggleLock: (participant) => actions.toggleLock(participant, room),
                         }
                   }
                 />
@@ -307,6 +304,7 @@ type RoomControls = {
   actions: ReactNode
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
 }
 
 function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?: RoomControls }) {
@@ -533,6 +531,14 @@ function BedRow({
         isDraggable={controls !== undefined}
       >
         <span className="break-words">{participantName(participant)}</span>
+        {participant.isLocked ? (
+          <Badge
+            variant="secondary"
+            className="shrink-0 print:hidden"
+          >
+            {t("roomAssignmentLock.locked")}
+          </Badge>
+        ) : null}
         {participant.status === "TO_EVALUATE" ? (
           <Badge
             variant="secondary"
@@ -571,6 +577,12 @@ function BedRow({
               onSelect={() => controls.onMove(participant)}
             >
               {t("roomAssignments.move")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-control px-3 whitespace-normal"
+              onSelect={() => controls.onToggleLock(participant)}
+            >
+              {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"

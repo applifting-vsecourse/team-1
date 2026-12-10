@@ -12,14 +12,17 @@ import {
   proposeRooms,
   roomAssignmentsQueryOptions,
   saveRoomProposal,
+  type RoomProposal as Proposal,
 } from "@/features/events/api/room-assignments"
 import { participantName } from "@/features/events/components/room-assignment-labels"
 import {
+  changedPlacements,
   movableBeds,
   toDraft,
   unfulfilledWishes,
   type RoomDraft,
 } from "@/features/events/components/room-proposal"
+import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
 import {
   ConfirmProposalDialog,
   EditProposalDialog,
@@ -54,7 +57,7 @@ export function RoomProposal({
   const client = useQueryClient()
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const [editing, setEditing] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<"save" | "discard" | null>(null)
+  const [dialog, setDialog] = useState<"save" | "discard" | "repeat" | null>(null)
   const mutationKey = ["events", term.eventId, "propose-rooms"]
   const proposalMutation = { mutationKey, exact: true }
   const hasPendingProposal = useIsMutating(proposalMutation) > 0
@@ -81,7 +84,7 @@ export function RoomProposal({
     heading.scrollIntoView?.({ block: "start" })
   }, [])
   const save = useMutation({
-    mutationFn: (placements: { applicationTermId: string; roomId: string }[]) =>
+    mutationFn: (placements: Proposal["placements"]) =>
       saveRoomProposal(term.eventId, term.termId, placements),
   })
   const data = query.data
@@ -90,18 +93,39 @@ export function RoomProposal({
   const confirmedWaiting = data.unassigned.filter((person) => person.status === "CONFIRMED")
   // The proposal never fills an individual room, so only the other rooms count.
   const hasProposableRooms = data.rooms.some((room) => !room.individual)
+  const assigned = data.rooms.flatMap((room) => room.participants)
+  const hasMovableAssigned = data.rooms.some(
+    (room) =>
+      !room.individual &&
+      !room.participants.some((person) => person.individualAccommodation) &&
+      room.participants.some((person) => person.status === "CONFIRMED" && !person.isLocked),
+  )
   const canPropose =
-    hasProposableRooms && confirmedWaiting.some((person) => !person.individualAccommodation)
+    hasProposableRooms &&
+    (confirmedWaiting.some((person) => !person.individualAccommodation) || hasMovableAssigned)
+  const startProposal = () => {
+    if (client.isMutating(proposalMutation) > 0) return
+    setDialog(null)
+    const startedIn = viewVisit.current
+    propose(term.termId, {
+      onSuccess: (proposal) => {
+        if (startedIn !== viewVisit.current) return
+        shouldFocusDraft.current = true
+        onDraftChange(toDraft(proposal))
+      },
+    })
+  }
   const hasOnlyIndividual = confirmedWaiting.length > 0 && !canPropose && hasProposableRooms
 
   if (draft) {
     const unfulfilled = unfulfilledWishes(data.rooms, draft).length
-    const editedPerson = data.unassigned.find((person) => person.applicationTermId === editing)
+    const editedPerson = [...data.unassigned, ...assigned].find(
+      (person) => person.applicationTermId === editing,
+    )
+    const placements = changedPlacements(draft)
+    const moves = placements.filter((placement) => placement.previousRoomId).length
+    const newAssignments = placements.length - moves
     const confirmSave = async () => {
-      const placements = Object.entries(draft.placements).map(([applicationTermId, roomId]) => ({
-        applicationTermId,
-        roomId,
-      }))
       try {
         await save.mutateAsync(placements)
       } catch {
@@ -111,7 +135,7 @@ export function RoomProposal({
       notify.success(
         t("roomProposal.savedTitle"),
         [
-          t("roomProposal.savedAssigned", { count: placements.length }),
+          t("roomProposal.savedAssigned", { count: newAssignments }),
           draft.unplaced.length > 0
             ? t("roomProposal.savedNoBed", { count: draft.unplaced.length })
             : null,
@@ -153,7 +177,8 @@ export function RoomProposal({
         {dialog === "save" ? (
           <ConfirmProposalDialog
             summary={{
-              assigned: Object.keys(draft.placements).length,
+              assigned: newAssignments,
+              moves,
               unplaced: draft.unplaced.length,
               wishes: unfulfilled,
             }}
@@ -185,15 +210,8 @@ export function RoomProposal({
       isPending={isProposing}
       disabled={hasPendingProposal}
       onClick={() => {
-        if (client.isMutating(proposalMutation) > 0) return
-        const startedIn = viewVisit.current
-        propose(term.termId, {
-          onSuccess: (proposal) => {
-            if (startedIn !== viewVisit.current) return
-            shouldFocusDraft.current = true
-            onDraftChange(toDraft(proposal))
-          },
-        })
+        if (assigned.length > 0) setDialog("repeat")
+        else startProposal()
       }}
     >
       {t("roomProposal.start")}
@@ -225,5 +243,26 @@ export function RoomProposal({
         ) : null}
       </div>
     ) : null
-  return <>{children({ action, notices, draftView: null })}</>
+  return (
+    <>
+      {children({ action, notices, draftView: null })}
+      {dialog === "repeat" ? (
+        <RoomAssignmentConfirmation
+          title={t("roomProposal.repeatTitle")}
+          description={
+            <>
+              {t("roomProposal.repeatDescription")}
+              <br />
+              {t("roomProposal.lockedCount", {
+                count: assigned.filter((person) => person.isLocked).length,
+              })}
+            </>
+          }
+          action={t("roomProposal.start")}
+          onConfirm={startProposal}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+    </>
+  )
 }

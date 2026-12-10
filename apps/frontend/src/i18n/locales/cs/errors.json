@@ -75,6 +75,7 @@
   "REFUND_EXCEEDS_OVERPAYMENT": "Částka převyšuje aktuální přeplatek. Obnovte detail a zkontrolujte vrácenou částku.",
   "REFUND_EXCEEDS_OVERPAYMENT_limit": "Maximální částka, kterou lze vrátit, je {{maximum}} Kč.",
   "REFUND_TERM_REQUIRED": "Vratka musí být vedená u konkrétního termínu.",
+  "ROOM_ASSIGNMENT_LOCKED": "Přiřazení je zamčené. Načtěte rozdělení znovu a potvrďte změnu.",
   "ROOM_ASSIGNMENT_NO_MATCHING_ROOM": "V druhém termínu není pokoj se stejným názvem.",
   "ROOM_ASSIGNMENT_STATUS_INVALID": "Do pokoje jde přiřadit jen potvrzeného účastníka nebo účastníka, který čeká na vyhodnocení.",
   "ROOM_COPY_NAMES_TAKEN": "Termín už má pokoje s názvy {{names}}. Nejdřív je přejmenujte nebo smažte, případně stávající pokoje nahraďte.",

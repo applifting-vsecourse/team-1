@@ -917,6 +917,21 @@ describe("room assignment", () => {
     )
   })
 
+  it("requires confirmation when dragging a locked participant to another room", async () => {
+    data.rooms[0]!.participants[0] = { ...person("p1", "Jana", "Nováková"), isLocked: true }
+    const user = renderCard()
+    await screen.findByText("Barbora Šimková")
+    drop(dragFrom("p1", "Jana Nováková", "r1"), "r3")
+    const warning = await screen.findByRole("dialog", { name: "Move locked assignment?" })
+    expect(put).not.toHaveBeenCalled()
+    await user.click(within(warning).getByRole("button", { name: "Continue to move" }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
+        json: { roomId: "r3", alsoTermIds: [], confirmLocked: true },
+      }),
+    )
+  })
+
   it("removes a person from the room by dropping their chip on the unassigned panel", async () => {
     renderCard()
     await screen.findByText("Barbora Šimková")

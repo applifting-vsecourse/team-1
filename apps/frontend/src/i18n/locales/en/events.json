@@ -254,6 +254,21 @@
       "uploading": "Uploading photo…"
     }
   },
+  "roomAssignmentLock": {
+    "back": "Back",
+    "lock": "Lock in room",
+    "locked": "Locked",
+    "moveConfirm": "Continue to move",
+    "moveDescription": "{{name}} will stay locked after moving to another room.",
+    "moveTitle": "Move locked assignment?",
+    "removeConfirm": "Remove from room",
+    "removeDescription": "Removing {{name}} from this room will also remove their lock.",
+    "removeTitle": "Remove locked assignment?",
+    "unlock": "Unlock in room",
+    "unlockConfirm": "Unlock",
+    "unlockDescription": "{{name}}. A new proposal will be able to move this participant.",
+    "unlockTitle": "Unlock assignment?"
+  },
   "roomAssignments": {
     "allAssigned": "All participants of this term are assigned to rooms.",
     "also": "Assign the same room in the term {{term}} ({{room}})",
@@ -376,7 +391,12 @@
     "femaleRooms": "Women's rooms",
     "freeBeds": "Free beds",
     "individual": "Individual accommodation, handled manually.",
+    "lockedCount": "Locked: {{count}}",
     "maleRooms": "Men's rooms",
+    "moveFrom": "{{name}} (from {{room}})",
+    "moveLine": "{{name}}: {{from}} → {{to}}",
+    "moves": "Moves",
+    "movesCount": "Moves · {{count}}",
     "newAssignments_few": "{{count}} new assignment",
     "newAssignments_many": "{{count}} new assignments",
     "newAssignments_one": "{{count}} new assignment",
@@ -392,6 +412,8 @@
     "proposedCount_many": "+{{count}}",
     "proposedCount_one": "+{{count}}",
     "proposedCount_other": "+{{count}}",
+    "repeatDescription": "Locked participants stay in their rooms. Others may move.",
+    "repeatTitle": "Propose distribution?",
     "save": "Save distribution",
     "saveAssignments": "New assignments",
     "saveFailed": "The distribution could not be saved.",

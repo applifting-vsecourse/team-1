@@ -1,3 +1,5 @@
+import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import { rejectAssignment } from "@/modules/events/domain/room-assignment"
 import { Gender } from "@/shared/domain/gender"
 import { normalizeName } from "@/shared/domain/room-wishes"
 
@@ -37,10 +39,152 @@ export type ProposalWish = {
   fulfilled: boolean
 }
 
+export type ProposalPlacement = {
+  applicationTermId: string
+  roomId: string
+  previousRoomId?: string
+}
+
 export type RoomProposal = {
-  placements: { applicationTermId: string; roomId: string }[]
+  placements: ProposalPlacement[]
   unplaced: { applicationTermId: string; reason: ProposalUnplacedReason }[]
   wishes: ProposalWish[]
+}
+
+type ProposalOccupant = ProposalParticipant & {
+  isConfirmed: boolean
+  isLocked: boolean
+}
+
+export type RepeatProposalRoom = Omit<ProposalRoom, "occupants"> & {
+  occupants: ProposalOccupant[]
+}
+
+export function proposeRepeatRoomAssignments(
+  rooms: readonly RepeatProposalRoom[],
+  participants: readonly ProposalParticipant[],
+): RoomProposal {
+  const baseline = proposeRoomAssignments({ rooms, participants })
+  const previous = new Map<string, string>()
+  const candidates = [...participants]
+  const availableRooms = rooms.map((room) => {
+    if (room.occupants.some((person) => person.individualAccommodation)) return room
+
+    const occupants = room.occupants.filter((person) => {
+      if (person.isLocked || !person.isConfirmed) return true
+      previous.set(person.applicationTermId, room.id)
+      candidates.push(person)
+      return false
+    })
+    return {
+      ...room,
+      occupants,
+      freeBeds: room.freeBeds + room.occupants.length - occupants.length,
+    }
+  })
+  if (!previous.size) return baseline
+
+  const proposed = proposeRoomAssignments({ rooms: availableRooms, participants: candidates })
+  // Existing attendees keep a bed even if the heuristic cannot find a valid rearrangement.
+  if (proposed.unplaced.some((person) => previous.has(person.applicationTermId))) return baseline
+
+  const currentLayout = new Map(previous)
+  for (const { applicationTermId, roomId } of baseline.placements) {
+    currentLayout.set(applicationTermId, roomId)
+  }
+  for (const room of availableRooms) {
+    for (const person of room.occupants) currentLayout.set(person.applicationTermId, room.id)
+  }
+  const wishesCurrentlyFulfilled = proposed.wishes.filter((wish) => {
+    const roomId = currentLayout.get(wish.applicationTermId)
+    return roomId !== undefined && wish.matches.some((id) => currentLayout.get(id) === roomId)
+  }).length
+  const newPlacements = proposed.placements.length - previous.size
+  if (
+    newPlacements < baseline.placements.length ||
+    (newPlacements === baseline.placements.length &&
+      proposed.wishes.filter((wish) => wish.fulfilled).length <= wishesCurrentlyFulfilled)
+  ) {
+    return baseline
+  }
+  return {
+    ...proposed,
+    placements: proposed.placements.flatMap(({ applicationTermId, roomId }) => {
+      const previousRoomId = previous.get(applicationTermId)
+      return previousRoomId === roomId ? [] : [{ applicationTermId, roomId, previousRoomId }]
+    }),
+  }
+}
+
+export type ProposalSaveState = {
+  applications: {
+    id: string
+    status: ApplicationTermStatus
+    roomAssignment: { roomId: string; isLocked: boolean } | null
+    application: { gender: Gender; individualAccommodation: boolean }
+  }[]
+  rooms: {
+    id: string
+    termId: string
+    gender: Gender | null
+    individual: boolean
+    hasIndividualOccupant: boolean
+    capacity: number
+    extraBeds: number
+    assignedCount: number
+  }[]
+}
+
+export function rejectProposalChanges(
+  termId: string,
+  items: ProposalPlacement[],
+  state: ProposalSaveState,
+) {
+  const ids = items.map((item) => item.applicationTermId)
+  if (new Set(ids).size !== ids.length) return "ROOM_PROPOSAL_OUTDATED"
+  const applications = new Map(
+    state.applications.map((application) => [application.id, application]),
+  )
+  const rooms = new Map(state.rooms.map((room) => [room.id, room]))
+  const occupancy = new Map(state.rooms.map((room) => [room.id, room.assignedCount]))
+
+  // Count departures first so a swap through two full rooms is validated as a single change.
+  for (const { previousRoomId, roomId } of items) {
+    if (previousRoomId && previousRoomId !== roomId) {
+      occupancy.set(previousRoomId, (occupancy.get(previousRoomId) ?? 0) - 1)
+    }
+  }
+  for (const item of items) {
+    const applicant = applications.get(item.applicationTermId)
+    const room = rooms.get(item.roomId)
+    const source = item.previousRoomId ? rooms.get(item.previousRoomId) : undefined
+    if (!applicant || !room || (item.previousRoomId && !source)) return "FORBIDDEN"
+    if (room.termId !== termId || (source && source.termId !== termId)) return "ROOM_NOT_IN_TERM"
+    if (
+      room.individual ||
+      room.hasIndividualOccupant ||
+      source?.individual ||
+      source?.hasIndividualOccupant ||
+      applicant.roomAssignment?.isLocked ||
+      (applicant.roomAssignment?.roomId ?? null) !== (item.previousRoomId ?? null) ||
+      applicant.application.individualAccommodation ||
+      (room.gender !== null && room.gender !== applicant.application.gender)
+    ) {
+      return "ROOM_PROPOSAL_OUTDATED"
+    }
+    if (applicant.status !== "CONFIRMED") return "ROOM_ASSIGNMENT_STATUS_INVALID"
+    const alreadyInRoom = item.previousRoomId === item.roomId
+    const assignedCount = occupancy.get(room.id) ?? room.assignedCount
+    const rejection = rejectAssignment({
+      status: applicant.status,
+      room,
+      assignedCount,
+      alreadyInRoom,
+    })
+    if (rejection) return rejection
+    if (!alreadyInRoom) occupancy.set(room.id, assignedCount + 1)
+  }
+  return null
 }
 
 const MAX_PASSES = 20

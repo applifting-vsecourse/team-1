@@ -13,7 +13,9 @@ import {
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
 import {
+  changedPlacements,
   proposedIn,
+  stayingIn,
   unfulfilledWishes,
   type RoomDraft,
 } from "@/features/events/components/room-proposal"
@@ -37,8 +39,16 @@ export function RoomProposalDraftView({
 }) {
   const { t } = useTranslation("events")
   const { roomGenderLabel } = useAssignmentLabels()
-  const people = new Map(data.unassigned.map((person) => [person.applicationTermId, person]))
-  const count = Object.keys(draft.placements).length
+  const people = new Map(
+    [...data.unassigned, ...data.rooms.flatMap((room) => room.participants)].map((person) => [
+      person.applicationTermId,
+      person,
+    ]),
+  )
+  const changes = changedPlacements(draft)
+  const moves = changes.filter((change) => change.previousRoomId)
+  const count = changes.length - moves.length
+  const roomName = (id: string) => data.rooms.find((room) => room.id === id)?.name ?? id
   const failedWishes = unfulfilledWishes(data.rooms, draft)
   // An individual room has no gender either, but it never makes the rooms shared.
   const hasSharedRooms = data.rooms.some((room) => room.gender === null && !room.individual)
@@ -57,6 +67,9 @@ export function RoomProposalDraftView({
           {t("roomProposal.title")}
         </h3>
         <Badge variant="secondary">{t("roomProposal.newAssignments", { count })}</Badge>
+        {moves.length > 0 ? (
+          <Badge variant="warning">{t("roomProposal.movesCount", { count: moves.length })}</Badge>
+        ) : null}
         {failedWishes.length > 0 ? (
           <Badge variant="warning">
             {t("roomProposal.unfulfilledWishes", { count: failedWishes.length })}
@@ -76,6 +89,7 @@ export function RoomProposalDraftView({
       <ul className="grid gap-4 md:grid-cols-2">
         {data.rooms.map((room) => {
           const proposed = proposedIn(draft, room.id)
+          const staying = stayingIn(room, draft)
           return (
             <li key={room.id}>
               <Card className="h-full gap-3 py-4">
@@ -89,7 +103,7 @@ export function RoomProposalDraftView({
                   <p className="text-sm text-muted-foreground">
                     {[
                       t("roomProposal.occupancy", {
-                        occupied: room.participants.length + proposed.length,
+                        occupied: staying.length + proposed.length,
                         beds: room.beds,
                       }),
                       proposed.length > 0
@@ -100,15 +114,18 @@ export function RoomProposalDraftView({
                       .join(" · ")}
                   </p>
                 </CardHeader>
-                {room.participants.length + proposed.length > 0 ? (
+                {staying.length + proposed.length > 0 ? (
                   <CardContent>
                     <ul className="flex flex-wrap gap-2">
-                      {room.participants.map((person) => (
+                      {staying.map((person) => (
                         <li
                           key={person.applicationTermId}
                           className="inline-flex h-8 items-center rounded-sm border border-border bg-secondary px-3 text-sm"
                         >
                           {participantName(person)}
+                          {person.isLocked ? (
+                            <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+                          ) : null}
                         </li>
                       ))}
                       {proposed.map((id) => (
@@ -121,7 +138,12 @@ export function RoomProposalDraftView({
                             aria-label={t("roomProposal.editFor", { name: nameOf(id) })}
                             onClick={() => onEdit(id)}
                           >
-                            {nameOf(id)}
+                            {draft.previousRooms?.[id] && draft.previousRooms[id] !== room.id
+                              ? t("roomProposal.moveFrom", {
+                                  name: nameOf(id),
+                                  room: roomName(draft.previousRooms[id]),
+                                })
+                              : nameOf(id)}
                           </Button>
                         </li>
                       ))}
@@ -183,6 +205,26 @@ export function RoomProposalDraftView({
           ) : null}
         </Card>
       ) : null}
+      {moves.length > 0 ? (
+        <Card className="gap-2 py-4">
+          <CardHeader>
+            <CardTitle>{t("roomProposal.movesCount", { count: moves.length })}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="text-sm text-muted-foreground">
+              {moves.map(({ applicationTermId, roomId, previousRoomId }) => (
+                <li key={applicationTermId}>
+                  {t("roomProposal.moveLine", {
+                    name: nameOf(applicationTermId),
+                    from: previousRoomId ? roomName(previousRoomId) : "",
+                    to: roomName(roomId),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-4">
         <Button
           type="button"
@@ -197,7 +239,7 @@ export function RoomProposalDraftView({
           type="button"
           size="lg"
           className="max-sm:w-full"
-          disabled={count === 0}
+          disabled={changes.length === 0}
           onClick={onSave}
         >
           {t("roomProposal.save")}

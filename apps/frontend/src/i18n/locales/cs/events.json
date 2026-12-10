@@ -254,6 +254,21 @@
       "uploading": "Nahrávám fotografii…"
     }
   },
+  "roomAssignmentLock": {
+    "back": "Zpět",
+    "lock": "Zamknout v pokoji",
+    "locked": "Zamčeno",
+    "moveConfirm": "Pokračovat k přesunu",
+    "moveDescription": "{{name}} zůstane zamčený i po přesunu do jiného pokoje.",
+    "moveTitle": "Přesunout zamčeného účastníka?",
+    "removeConfirm": "Odebrat z pokoje",
+    "removeDescription": "Odebráním z pokoje zanikne zámek účastníka {{name}}.",
+    "removeTitle": "Odebrat zamčeného účastníka?",
+    "unlock": "Odemknout v pokoji",
+    "unlockConfirm": "Odemknout",
+    "unlockDescription": "{{name}}. Nový návrh bude moct účastníka přesunout.",
+    "unlockTitle": "Odemknout přiřazení?"
+  },
   "roomAssignments": {
     "allAssigned": "Všichni účastníci tohoto termínu jsou rozdělení do pokojů.",
     "also": "Přiřadit stejně i v termínu {{term}} ({{room}})",
@@ -376,7 +391,12 @@
     "femaleRooms": "Dámské pokoje",
     "freeBeds": "Volná lůžka",
     "individual": "Individuální ubytování, řeší se ručně.",
+    "lockedCount": "Zamčení: {{count}}",
     "maleRooms": "Pánské pokoje",
+    "moveFrom": "{{name}} (z pokoje {{room}})",
+    "moveLine": "{{name}}: {{from}} → {{to}}",
+    "moves": "Přesuny",
+    "movesCount": "Přesuny · {{count}}",
     "newAssignments_few": "{{count}} nová přiřazení",
     "newAssignments_many": "{{count}} nových přiřazení",
     "newAssignments_one": "{{count}} nové přiřazení",
@@ -392,6 +412,8 @@
     "proposedCount_many": "+{{count}}",
     "proposedCount_one": "+{{count}}",
     "proposedCount_other": "+{{count}}",
+    "repeatDescription": "Zamčení zůstanou. Ostatní se můžou přesunout.",
+    "repeatTitle": "Navrhnout rozdělení?",
     "save": "Uložit rozdělení",
     "saveAssignments": "Nová přiřazení",
     "saveFailed": "Rozdělení se nepodařilo uložit.",

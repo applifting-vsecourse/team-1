@@ -75,6 +75,7 @@
   "REFUND_EXCEEDS_OVERPAYMENT": "The amount exceeds the current overpayment. Refresh the detail and check the refunded amount.",
   "REFUND_EXCEEDS_OVERPAYMENT_limit": "The maximum refundable amount is CZK {{maximum}}.",
   "REFUND_TERM_REQUIRED": "A refund must be recorded for a specific term.",
+  "ROOM_ASSIGNMENT_LOCKED": "The assignment is locked. Reload the distribution and confirm the change.",
   "ROOM_ASSIGNMENT_NO_MATCHING_ROOM": "The other term has no room with the same name.",
   "ROOM_ASSIGNMENT_STATUS_INVALID": "Only confirmed participants and those waiting for evaluation can be assigned to a room.",
   "ROOM_COPY_NAMES_TAKEN": "The term already has rooms named {{names}}. Rename or delete them first, or replace the existing rooms instead.",
