@@ -6,9 +6,12 @@ import { DateTile } from "@/components/atoms/DateTile"
 import { Accordion, AccordionContent, AccordionItem } from "@/components/ui/accordion"
 import { Card } from "@/components/ui/card"
 import { formatDate, formatTime } from "@/lib/date"
+import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
+import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
 
+import { TransportAbsentList } from "./TransportAbsentList"
 import { TransportCardMenu } from "./TransportCardMenu"
 import { TransportCardParticipantCount } from "./TransportCardParticipantCount"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
@@ -24,6 +27,7 @@ function subscribeToLayout(onChange: () => void) {
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
+// Figma (Design system v2): Spoje · kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
 export function TransportCard({
   eventId,
   transport,
@@ -40,7 +44,9 @@ export function TransportCard({
   onDelete: () => void
 }) {
   const { t } = useTranslation("transport")
-  const { departureAt, departurePlace, id, participantsCount } = transport
+  const { absent, capacity, departureAt, departurePlace, exceededBy, id, participantsCount } =
+    transport
+  const hasCapacity = capacity !== null
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
   const isDesktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout)
@@ -52,7 +58,13 @@ export function TransportCard({
       >
         <AccordionItem
           value={id}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:items-center",
+            // The capacity gets its own column only on a card that shows one.
+            hasCapacity
+              ? "lg:grid-cols-[minmax(0,1fr)_12.5rem_auto_auto]"
+              : "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
+          )}
         >
           <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-4">
             {departureAt ? (
@@ -89,12 +101,19 @@ export function TransportCard({
               </div>
             </div>
           </div>
+          {hasCapacity ? (
+            <TransportCapacity
+              capacity={capacity}
+              exceededBy={exceededBy}
+            />
+          ) : null}
           {/* Match focus order to the visual layout with one instance per control. */}
           {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
             control === "menu" ? (
               <TransportCardMenu
                 key={control}
                 name={name}
+                hasCapacity={hasCapacity}
                 canPrint={transport.kind === "SCHEDULED"}
                 isPrintPreparing={isPrintPreparing}
                 onPrint={onPrint}
@@ -105,10 +124,12 @@ export function TransportCard({
               <TransportCardParticipantCount
                 key={control}
                 name={name}
+                hasCapacity={hasCapacity}
                 participantsCount={participantsCount}
               />
             ),
           )}
+
           <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
             <AccordionContent className="border-t pt-3 pb-0">
               <TransportParticipantsPreview
@@ -117,6 +138,16 @@ export function TransportCard({
               />
             </AccordionContent>
           </div>
+          {absent.length > 0 && (
+            // Above the row's stretched trigger, so the names can be clicked.
+            <div className="relative z-10 col-span-full border-t">
+              <TransportAbsentList
+                eventId={eventId}
+                transportName={name}
+                absent={absent}
+              />
+            </div>
+          )}
         </AccordionItem>
       </Accordion>
     </Card>

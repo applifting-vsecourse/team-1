@@ -15,9 +15,11 @@
     "basisParticipationsPrice": "Estimate from confirmed participations and the average price {{price}}",
     "basisTerms": "Estimate from the average term price",
     "basisTermsPrice": "Estimate from the average term price {{price}}",
+    "costs": "Costs at this count: {{costs}}",
     "never": "At the price of {{price}} the event never pays for itself, whatever the number.",
     "overCapacity": "Break-even point: {{total}} is above the capacity of {{capacity}}.",
     "reserve": "Margin: {{total}}",
+    "revenue": "Revenue: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Short by: {{total}}",
     "title": "Break-even point",
     "value": "Break-even point: {{total}}"
@@ -42,9 +44,6 @@
     "newLabel": "New category",
     "newPlaceholder": "E.g. Insurance",
     "remove": "Remove category: {{name}}",
-    "removeConfirm": "Remove",
-    "removeDescription": "The category {{name}} will be removed.",
-    "removeTitle": "Remove category?",
     "save": "Save",
     "scope": "Applies to all events of the organization {{organization}}.",
     "title": "Cost categories"

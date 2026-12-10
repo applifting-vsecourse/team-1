@@ -9,9 +9,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
 
 export function TransportCardMenu({
   name,
+  hasCapacity,
   canPrint,
   isPrintPreparing,
   onPrint,
@@ -19,6 +21,7 @@ export function TransportCardMenu({
   onDelete,
 }: {
   name: string
+  hasCapacity: boolean
   canPrint: boolean
   isPrintPreparing: boolean
   onPrint: () => void
@@ -34,7 +37,10 @@ export function TransportCardMenu({
           variant="ghost"
           size="icon-lg"
           aria-label={t("actionsOf", { name })}
-          className="z-10 col-start-2 row-start-1 text-muted-foreground lg:col-start-3"
+          className={cn(
+            "z-10 col-start-2 row-start-1 text-muted-foreground",
+            hasCapacity ? "lg:col-start-4" : "lg:col-start-3",
+          )}
         >
           <Ellipsis aria-hidden />
         </Button>
