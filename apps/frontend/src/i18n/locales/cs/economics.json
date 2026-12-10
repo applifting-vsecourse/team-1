@@ -44,8 +44,6 @@
     "newLabel": "Nová kategorie",
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",
-    "removeConfirm": "Odebrat",
-    "removeDescription": "Kategorie {{name}} bude odebrána.",
     "save": "Uložit",
     "scope": "Platí pro všechny akce organizace {{organization}}.",
     "title": "Nákladové kategorie"

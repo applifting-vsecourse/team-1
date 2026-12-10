@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dialog"
 
 import { CategoryNameForm } from "@/features/economics/components/CostCategoriesDialog/CategoryNameForm"
-import { CostCategoryRemoval } from "@/features/economics/components/CostCategoriesDialog/CostCategoryRemoval"
 import { CostCategoryRow } from "@/features/economics/components/CostCategoriesDialog/CostCategoryRow"
 import { useCostCategories } from "@/features/economics/components/CostCategoriesDialog/hooks/useCostCategories"
 
@@ -41,21 +40,8 @@ export function CostCategoriesDialog({
   onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation(["economics", "common"])
-  const {
-    query,
-    removing,
-    isRemoving,
-    refusal,
-    editingId,
-    focus,
-    add,
-    edit,
-    cancelEditing,
-    rename,
-    remove,
-    cancelRemoval,
-    confirmRemoval,
-  } = useCostCategories(eventId)
+  const { query, isRemoving, refusal, editingId, focus, add, edit, cancelEditing, rename, remove } =
+    useCostCategories(eventId)
 
   return (
     <Dialog
@@ -69,11 +55,10 @@ export function CostCategoriesDialog({
         className="gap-4 sm:max-w-120"
         onCloseAutoFocus={onCloseAutoFocus}
         onEscapeKeyDown={(event) => {
-          // Escape leaves the confirmation or the renamed row first.
-          if (!removing && !editingId) return
+          // Escape leaves the renamed row first.
+          if (!editingId) return
           event.preventDefault()
-          if (!removing) cancelEditing()
-          else if (!isRemoving) cancelRemoval()
+          cancelEditing()
         }}
       >
         <DialogTitle className="text-xl/7">{t("categories.title")}</DialogTitle>
@@ -120,15 +105,6 @@ export function CostCategoriesDialog({
                       submitLabel={t("categories.save")}
                       initialName={category.name}
                       onSubmit={(name) => rename(category, name)}
-                    />
-                  ) : category.id === removing?.id ? (
-                    <CostCategoryRemoval
-                      category={category}
-                      isPending={isRemoving}
-                      onCancel={cancelRemoval}
-                      onConfirm={() => {
-                        void confirmRemoval()
-                      }}
                     />
                   ) : (
                     <CostCategoryRow

@@ -12,12 +12,11 @@ import {
 } from "@/features/economics/api/categories"
 import { costCategoriesQueryOptions, type CostCategory } from "@/features/economics/api/costs"
 
-/** The categories of the dialog: which row is edited or being removed, and what the saves do. */
+/** The categories of the dialog: which row is edited, and what the saves and the removal do. */
 export function useCostCategories(eventId: string) {
   const { t } = useTranslation("errors")
   const client = useQueryClient()
   const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
-  const [removing, setRemoving] = useState<CostCategory>()
   const [refusal, setRefusal] = useState<string>()
   // The renamed row, and the control that gets the focus when its row or this dialog comes back.
   const [row, setRow] = useState<{
@@ -31,7 +30,7 @@ export function useCostCategories(eventId: string) {
   const lastAction = useRef(0)
   const removal = useMutation({
     mutationFn: (id: string) => deleteCostCategory(eventId, id),
-    // The confirmation stays pending until the lists are current.
+    // The removal stays pending until the lists are current.
     onSettled: () => refreshCostCategories(client),
   })
 
@@ -56,7 +55,6 @@ export function useCostCategories(eventId: string) {
 
   return {
     query,
-    removing,
     isRemoving: removal.isPending,
     refusal,
     editingId,
@@ -64,7 +62,6 @@ export function useCostCategories(eventId: string) {
     add: (name: string) => save(createCostCategory(eventId, name)),
     edit: (id: string) => {
       setRefusal(undefined)
-      setRemoving(undefined)
       setRow({ editingId: id, opening: ++lastAction.current })
     },
     cancelEditing: () => {
@@ -78,7 +75,6 @@ export function useCostCategories(eventId: string) {
       const action = ++lastAction.current
       setRow((current) => ({ ...current, focus: { id, action: "remove" } }))
       setRefusal(undefined)
-      setRemoving(undefined)
       let category = query.data?.find((candidate) => candidate.id === id)
       if (usedBy) {
         // The item may be gone since the list was loaded.
@@ -91,21 +87,12 @@ export function useCostCategories(eventId: string) {
         setRefusal(t("COST_CATEGORY_IN_USE", { category: category.name, ...category.usedBy }))
         return
       }
-      setRemoving(category)
-    },
-    cancelRemoval: () => {
-      setRemoving(undefined)
-    },
-    confirmRemoval: async () => {
-      if (!removing) return
-      lastAction.current++
       try {
-        await removal.mutateAsync(removing.id)
+        await removal.mutateAsync(id)
       } catch (error) {
-        // Says why the category stayed.
+        // Says why the category stayed, e.g. an item took it since the list was loaded.
         setRefusal((error as Error).message)
       }
-      setRemoving(undefined)
     },
   }
 }

@@ -110,10 +110,6 @@ const openCategories = async () => {
   return { user, dialog }
 }
 
-/** The confirmation in place of the row, named by its sentence. */
-const confirmation = async (name: string) =>
-  within(await screen.findByRole("group", { name: `The category ${name} will be removed.` }))
-
 const names = (dialog: Awaited<ReturnType<typeof openCategories>>["dialog"]) =>
   dialog.getAllByRole("listitem").map((row) => row.textContent)
 
@@ -314,56 +310,34 @@ describe("cost categories dialog (US-823)", () => {
     expect(dialog.getByLabelText("Category name: Food")).toHaveValue("Food draft")
   })
 
-  it("keeps a typed rename over the cancelled removal of another category", async () => {
-    renderPage()
+  it("keeps a typed rename over the removal of another category", async () => {
+    const { writes } = renderPage()
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
     await user.type(dialog.getByLabelText("Category name: Food"), " draft")
     await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    const confirm = await confirmation("Insurance")
-    await user.click(confirm.getByRole("button", { name: "Cancel" }))
 
+    await waitFor(() => expect(writes).toHaveLength(1))
     const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
     expect(back.getByLabelText("Category name: Food")).toHaveValue("Food draft")
   })
 
-  it("shows how an add ended while a removal was being confirmed", async () => {
-    let answer: (response: Response) => void = () => undefined
-    renderPage({
-      change: () =>
-        new Promise<Response>((resolve) => {
-          answer = resolve
-        }),
-    })
-    const { user, dialog } = await openCategories()
-
-    await user.type(dialog.getByLabelText("New category"), "Food{Enter}")
-    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    const confirm = await confirmation("Insurance")
-    answer(json({ code: "COST_CATEGORY_NAME_TAKEN" }, 409))
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    await user.click(confirm.getByRole("button", { name: "Cancel" }))
-
-    const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
-    const field = back.getByLabelText("New category")
-    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"))
-    expect(field).toHaveValue("Food")
-  })
-
-  it("asks to confirm a category whose item is gone since the list loaded", async () => {
+  it("removes a category whose item is gone since the list loaded", async () => {
     let calls = 0
-    renderPage({
+    const { writes } = renderPage({
       list: () => Promise.resolve(json([calls++ ? { ...venue, usedBy: null } : venue, other])),
     })
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Remove category: Venue" }))
 
-    expect(await confirmation("Venue")).toBeDefined()
+    await waitFor(() =>
+      expect(writes).toEqual([{ method: "DELETE", path: "cost-categories/venue", body: "" }]),
+    )
   })
 
-  it("says which item keeps a category, without asking to confirm", async () => {
+  it("says which item keeps a category and sends nothing", async () => {
     const { writes } = renderPage()
     const { user, dialog } = await openCategories()
 
@@ -372,61 +346,44 @@ describe("cost categories dialog (US-823)", () => {
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "The category Venue can't be removed, the item Rent in the event Summer camp uses it.",
     )
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument()
     expect(writes).toEqual([])
     // The next action takes the message away.
     await user.click(dialog.getByRole("button", { name: "Edit category: Food" }))
     expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  it("asks before removing, and „Cancel“ removes nothing", async () => {
-    const { writes } = renderPage()
+  it("removes an unused category at once, without asking", async () => {
+    let isRemoved = false
+    const { writes } = renderPage({
+      list: () => Promise.resolve(json(isRemoved ? [venue, other] : [venue, other, insurance])),
+      change: () => {
+        isRemoved = true
+        return done()
+      },
+    })
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    const confirm = await confirmation("Insurance")
-    expect(screen.getAllByRole("dialog")).toHaveLength(1)
-    expect(confirm.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Cancel",
-      "Remove",
-    ])
-    expect(confirm.getByRole("button", { name: "Cancel" })).toHaveFocus()
-    await user.click(confirm.getByRole("button", { name: "Cancel" }))
 
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Remove category: Insurance" })).toHaveFocus(),
-    )
-    expect(writes).toEqual([])
+    await waitFor(() => expect(names(dialog)).toEqual(["Venue", "Other"]))
+    expect(writes).toEqual([{ method: "DELETE", path: "cost-categories/insurance", body: "" }])
+    expect(screen.getAllByRole("dialog")).toHaveLength(1)
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument()
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  it("keeps the typed new name over a cancelled removal", async () => {
+  it("keeps the typed new name over a removal", async () => {
     renderPage()
     const { user, dialog } = await openCategories()
 
     await user.type(dialog.getByLabelText("New category"), "Gifts")
     await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    const confirm = await confirmation("Insurance")
-    await user.click(confirm.getByRole("button", { name: "Cancel" }))
 
     const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
     expect(back.getByLabelText("New category")).toHaveValue("Gifts")
   })
 
-  it("leaves only the confirmation on Escape", async () => {
-    const { writes } = renderPage()
-    const { user, dialog } = await openCategories()
-
-    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    await confirmation("Insurance")
-    await user.keyboard("{Escape}")
-
-    expect(screen.getByRole("dialog", { name: "Cost categories" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument()
-    expect(dialog.getByRole("button", { name: "Remove category: Insurance" })).toHaveFocus()
-    expect(writes).toEqual([])
-  })
-
-  it("stays open and keeps the confirmation while the removal is being sent", async () => {
+  it("stays open while the removal is being sent", async () => {
     let answer: (response: Response) => void = () => undefined
     renderPage({
       change: () =>
@@ -437,17 +394,13 @@ describe("cost categories dialog (US-823)", () => {
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    const confirm = await confirmation("Insurance")
-    await user.click(confirm.getByRole("button", { name: "Remove" }))
-
-    expect(confirm.getByRole("button", { name: "Remove" })).toHaveAttribute("aria-busy", "true")
-    expect(confirm.getByRole("button", { name: "Cancel" })).toBeDisabled()
     await user.keyboard("{Escape}")
     await user.click(dialog.getAllByRole("button", { name: "Close" })[0]!)
     expect(screen.getByRole("dialog", { name: "Cost categories" })).toBeInTheDocument()
+    expect(dialog.getByRole("list").closest("fieldset")).toHaveAttribute("inert")
     answer(new Response(null, { status: 204 }))
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument(),
+      expect(dialog.getByRole("list").closest("fieldset")).not.toHaveAttribute("inert"),
     )
   })
 
@@ -463,26 +416,6 @@ describe("cost categories dialog (US-823)", () => {
     expect(save.querySelector("svg")).toBeInTheDocument()
   })
 
-  it("removes the confirmed category and returns to the list", async () => {
-    let isRemoved = false
-    const { writes } = renderPage({
-      list: () => Promise.resolve(json(isRemoved ? [venue, other] : [venue, other, insurance])),
-      change: () => {
-        isRemoved = true
-        return done()
-      },
-    })
-    const { user, dialog } = await openCategories()
-
-    await user.click(dialog.getByRole("button", { name: "Remove category: Insurance" }))
-    await user.click(await screen.findByRole("button", { name: "Remove" }))
-
-    const back = within(await screen.findByRole("dialog", { name: "Cost categories" }))
-    await waitFor(() => expect(names(back)).toEqual(["Venue", "Other"]))
-    expect(writes).toEqual([{ method: "DELETE", path: "cost-categories/insurance", body: "" }])
-    expect(back.queryByRole("alert")).not.toBeInTheDocument()
-  })
-
   it("shows why the server kept a category used meanwhile", async () => {
     renderPage({
       change: () =>
@@ -491,7 +424,6 @@ describe("cost categories dialog (US-823)", () => {
     const { user, dialog } = await openCategories()
 
     await user.click(dialog.getByRole("button", { name: "Remove category: Food" }))
-    await user.click(await screen.findByRole("button", { name: "Remove" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The category Food can't be removed, the item Lunch in the event Camp uses it.",
@@ -544,13 +476,5 @@ describe("cost categories dialog (US-823)", () => {
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Kategorii Venue nejde odebrat, používá ji položka Rent v akci Summer camp.",
     )
-    await user.click(dialog.getByRole("button", { name: "Odebrat kategorii: Insurance" }))
-    const confirm = within(
-      await dialog.findByRole("group", { name: "Kategorie Insurance bude odebrána." }),
-    )
-    expect(confirm.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Zrušit",
-      "Odebrat",
-    ])
   })
 })

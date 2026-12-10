@@ -44,8 +44,6 @@
     "newLabel": "New category",
     "newPlaceholder": "E.g. Insurance",
     "remove": "Remove category: {{name}}",
-    "removeConfirm": "Remove",
-    "removeDescription": "The category {{name}} will be removed.",
     "save": "Save",
     "scope": "Applies to all events of the organization {{organization}}.",
     "title": "Cost categories"
