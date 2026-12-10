@@ -2,7 +2,7 @@ import { MonitoringService } from "@/modules/monitoring/services/monitoring.serv
 import { Controller, Get, Header, HttpStatus, Res } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 import { Response } from "express"
-import { HealthResponseDto, ReadinessResponseDto } from "./dto/health.response.dto"
+import { LivenessResponseDto, ReadinessResponseDto } from "./dto/liveness.response.dto"
 
 /**
  * Public status endpoints for the uptime monitor (Better Stack, docs/MONITORING.md) and the
@@ -17,9 +17,9 @@ export class MonitoringController {
   @Get()
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Liveness: the process runs; deployed version and uptime" })
-  @ApiResponse({ status: 200, type: HealthResponseDto })
-  health(): HealthResponseDto {
-    return HealthResponseDto.fromDomain(this.monitoring.health())
+  @ApiResponse({ status: 200, type: LivenessResponseDto })
+  health(): LivenessResponseDto {
+    return LivenessResponseDto.fromDomain(this.monitoring.health())
   }
 
   @Get("ready")
