@@ -2536,6 +2536,7 @@ rozhodnuti:
   - pm
   stav: platne
   zmeneno_v:
+  - D-326
   - D-191
   z_otazek:
   - Q-LOG-05
@@ -3043,6 +3044,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-326
   z_otazek:
   - Q-PLT-04
   - Q-PLT-05
@@ -4939,6 +4942,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-327
   meni:
   - D-124
   z_otazek: []
@@ -5579,6 +5584,7 @@ rozhodnuti:
   stav: platne
   zmeneno_v:
   - D-319
+  - D-332
   z_otazek: []
   dokumentace: []
 - id: D-271
@@ -6362,3 +6368,302 @@ rozhodnuti:
   - soubor: docs/PROJEKT.md
     popis: doprava a přání spolubydlení i před potvrzením, obsah karty Co zbývá zařídit
     stav: ceka
+- id: D-320
+  nazev: Moduly se zapínají u akce
+  text: 'Platforma má čtyři moduly: Základ (přihlášky, vyhodnocení, náhradníci, ubytování; vždy zapnutý) a volitelné Platby (QR platby, evidence plateb, import výpisu, upomínky), Dokumenty a logistika (dokumenty, doprava, stravování, program, nástěnka) a Ekonomika (náklady, výsledek akce, bod zvratu). Moduly se zapínají u každé akce zvlášť. Zapnout jde kdykoli, vypnout jen dokud akce nemá žádnou přihlášku. Při vypnutých Platbách se cena termínu dál zadává a zobrazuje, ale aplikace platby neřeší. Stávající akce mají zapnuté všechny moduly.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  - &id001
+    popis: plánování sprintu 6 s PO 9. 12. 2026
+    soubor: docs/zapisy/2026-12-09-sprint-6-planning.md
+  us:
+  - label: '#20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: moduly akce a jejich zapínání
+    stav: ceka
+- id: D-321
+  nazev: Ceny za účastníka podle modulů
+  text: 'Platí se za účastníka podle modulů zapnutých u akce, ceny bez DPH: Základ 30 Kč, Platby +15 Kč, Dokumenty a logistika +15 Kč, Ekonomika +20 Kč. Ceny jsou pevné, v aplikaci se nenastavují. Proti Product Discovery je ubytování součástí Základu a samostatně se platí Ekonomika.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1145'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1145
+  - *id001
+  us:
+  - label: '#1145'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1145
+  - label: '#70'
+    url: https://github.com/applifting-vsecourse/team-1/issues/70
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Vychází z cenového modelu v Product Discovery (Lean Canvas).
+- id: D-322
+  nazev: První akce organizace je zdarma
+  text: 'Každá organizace má právě jednu akci zdarma: první, kterou založí. Má všechny moduly a žádné omezení počtu účastníků, termínů ani doby používání. Časově omezená zkouška není.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1144'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1144
+  - *id001
+  us:
+  - label: '#1144'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1144
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-323
+  nazev: Za koho se platí poplatek
+  text: Poplatek se platí za účastníka potvrzeného aspoň v jednom termínu akce; v akci se počítá jednou, i když je na více termínech. Náhradníci, zamítnutí a nevyhodnocení se nepočítají. Účastník zrušený před začátkem svého prvního termínu se nepočítá, zrušení po začátku poplatek nemění. Poplatek vidí organizátor u své akce a správce platformy za všechny organizace. Fakturace a placení poplatku se v aplikaci neřeší.
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #70'
+    url: https://github.com/applifting-vsecourse/team-1/issues/70
+  - *id001
+  us:
+  - label: '#70'
+    url: https://github.com/applifting-vsecourse/team-1/issues/70
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: PM vědomě přijal, že organizátor může poplatek obejít zrušením účastníků těsně před začátkem; přednost má jednoduchost.
+- id: D-324
+  nazev: 'Další organizátoři: stejná oprávnění'
+  text: Každý organizátor může pozvat e-mailem dalšího a kohokoli jiného odebrat, sám sebe ne. Všichni mají v organizaci stejná oprávnění, role nejsou. Pozvat nejde e-mail, který už v Togeně účet má (přihlašovatel ani organizátor). Dělá se v tomto sprintu, ne až po prvním ročníku.
+  typ: produkt
+  oblast: účty
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #11'
+    url: https://github.com/applifting-vsecourse/team-1/issues/11
+  - *id001
+  us:
+  - label: '#11'
+    url: https://github.com/applifting-vsecourse/team-1/issues/11
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-325
+  nazev: 'Výzva k zaplacení: výchozí stav a ruční odeslání'
+  text: Doplňuje D-102. Automatické odesílání výzvy je u akce ve výchozím stavu vypnuté. Ručně jde výzvu poslat jen u dluhu po splatnosti. Při zapnutí automatiky odejde výzva i přihláškám, které už po splatnosti jsou; organizátor předem vidí, kolika. Po výzvě bez reakce systém nic neruší.
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #46'
+    url: https://github.com/applifting-vsecourse/team-1/issues/46
+  - *id001
+  us:
+  - label: '#46'
+    url: https://github.com/applifting-vsecourse/team-1/issues/46
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-326
+  nazev: Auditní log zdravotních údajů
+  text: Zaznamenává se, kdo z organizátorů zdravotní údaje účastníka (včetně stravovacích omezení) zobrazil, zadal nebo změnil, a kdy. Za zobrazení se počítá i seznam, tisk a export s těmito údaji. Záznam neobsahuje samotné údaje a organizátor ho vidí v detailu přihlášky. Zobrazení ostatních osobních údajů se nezaznamenává.
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1147'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1147
+  - *id001
+  us:
+  - label: '#1147'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1147
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-122
+  - D-143
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/LEGAL.md
+    popis: záznam přístupů ke zdravotním údajům se nově dělá
+    stav: ceka
+- id: D-327
+  nazev: Kapacita dopravy a seznam „Nepojedou tímto spojem“
+  text: Kapacitu může mít kterýkoli organizovaný spoj, nejen autobus. Výběr dopravy neblokuje, překročení se ukáže organizátorovi na kartě spoje a při výběru plného spoje organizátorem; oznámení se neposílá. Seznam má jen spoj s vyplněnou kapacitou. Spoj v poslední den termínu je zpáteční a vypisuje jen dřívější odjezdy, dřívější spoje vypisují pozdější příjezd, vlastní a nevybranou dopravu. Účastník jiného spoje s pozdějším příjezdem nebo dřívějším odjezdem v seznamu je. Kdo si spoj vybral a přijede později, zůstává v počtu a zároveň je v seznamu. U každého je jeden důvod.
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #874'
+    url: https://github.com/applifting-vsecourse/team-1/issues/874
+  us:
+  - label: '#874'
+    url: https://github.com/applifting-vsecourse/team-1/issues/874
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-240
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: 'Doprava: kapacita spoje jen informativní'
+    stav: ceka
+- id: D-328
+  nazev: 'Export plateb: K úhradě, Přijato, Dluh'
+  text: XLSX export ze stránky Platby má sloupce „K úhradě“ (cena termínu uložená u přihlášky, zároveň původní dluh), „Přijato“ (skutečně přijaté platby minus vratky, přeplatek je vidět) a „Dluh“ (aktuální). Tabulka na stránce Platby se nemění.
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1120'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1120
+  us:
+  - label: '#1120'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1120
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-329
+  nazev: 'Zálohy: přijatelná ztráta dat'
+  text: Přijatelná ztráta dat je nejvýše jeden den, v týdnu otevření přihlášek nejvýše jedna hodina.
+  typ: byznys
+  oblast: technický základ
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-330
+  nazev: Dokumenty od třetí strany se nahrávají ze stránky přihlášky
+  text: Organizátor u požadovaného dokumentu akce zapne, že se nahrává online. Přihlašovatel k němu nahraje soubor na stránce své přihlášky; samostatná sekce „Moje dokumenty“ není. Libovolný nevyžádaný dokument nahrát nejde.
+  typ: produkt
+  oblast: logistika
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  us:
+  - label: '#63'
+    url: https://github.com/applifting-vsecourse/team-1/issues/63
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-331
+  nazev: 'Nedokončená akce: záložky zamčené, krok Nastavení akce'
+  text: Dokud akce není dokončená, její záložky nejdou otevřít. Místo sekce „Vyžaduje pozornost“ je text „Akce zatím není založená“. Seznam kroků tvorby akce má krok „Nastavení akce“, který se odškrtne po uložení nastavení.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1106'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1106
+  us:
+  - label: '#1106'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1106
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-332
+  nazev: Detail přihlášky ukazuje dopravu a pokoj účastníka
+  text: Sekce „Doprava a ubytování“ v detailu přihlášky ukazuje organizátorovi dopravu a pokoj tohoto účastníka v daném termínu, ne jen odkazy na záložky Ubytování a Doprava.
+  typ: produkt
+  oblast: přihlašování na akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #1108'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1108
+  us:
+  - label: '#1108'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1108
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-270
+  z_otazek: []
+- id: D-333
+  nazev: Hromadnou zprávu na nástěnce vidí jen adresáti
+  text: Hromadná zpráva přihlašovatelům se na nástěnce akce zobrazí jen těm, komu byla odeslána. Story je zařazená ve sprintu 6.
+  typ: produkt
+  oblast: komunikace
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #57'
+    url: https://github.com/applifting-vsecourse/team-1/issues/57
+  us:
+  - label: US-57
+    url: https://github.com/applifting-vsecourse/team-1/issues/57
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+- id: D-334
+  nazev: Opakování akce řeší kopie celé akce
+  text: Stačí kopie celé akce z minulého ročníku. Samostatně ukládaný areál a šablona formuláře, které by se vybíraly při zakládání akce, se nedělají.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #81'
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  us:
+  - label: US-81
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek:
+  - Q-NAS-03
+  dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: 'pojem Areál: samostatně uložený areál se v US-81 nedělá'
+    stav: ceka
+- id: D-335
+  nazev: 'Další příjmy: datum, limit, bod zvratu a Co kdyby'
+  text: 'Datum příjmu smí být i v budoucnosti. Horní limit částky je 100 000 000 Kč. Když další příjmy pokryjí náklady, karta ukáže „Bod zvratu: 0“. Další příjmy se počítají i ve výsledku a bodu zvratu v „Co kdyby“. Sekce Další příjmy se ukazuje i u akce bez zapsaných nákladů.'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-10'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835#issuecomment-7594588528
+  us:
+  - label: '#835'
+    url: https://github.com/applifting-vsecourse/team-1/issues/835
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
