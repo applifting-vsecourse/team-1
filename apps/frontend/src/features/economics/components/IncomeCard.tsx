@@ -65,8 +65,11 @@ export function IncomeCard({
               >
                 <DateTile date={income.date} />
                 <span className="sr-only">{formatDate(income.date)}</span>
-                <span className="min-w-0 flex-1 wrap-anywhere">{income.name}</span>
-                <span className="font-medium tabular-nums">{formatCzk(income.amount)}</span>
+                {/* On a phone the amount goes under the name, as in the expense cards. */}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-center md:gap-2">
+                  <span className="min-w-0 flex-1 wrap-anywhere">{income.name}</span>
+                  <span className="font-medium tabular-nums">{formatCzk(income.amount)}</span>
+                </span>
                 {income.kind === "CANCELLATION_FEE" ? null : (
                   <span className="flex shrink-0 justify-end">
                     <Button
