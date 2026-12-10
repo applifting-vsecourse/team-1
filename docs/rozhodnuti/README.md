@@ -2,11 +2,13 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**315 platných**, 0 návrhů, 6 nahrazených nebo zrušených.
+**315 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
-_Nic._
+| ID | Rozhodnutí | Datum | Rozhodl | Navrhl |
+| --- | --- | --- | --- | --- |
+| [D-335](#d-335) | [UKÁZKA] Fiktivní akce pro školení se jmenuje Kemp U Modré šišky | 2026-12-10 | – | `pm` |
 
 ## Nezapsaný dopad na dokumentaci
 
@@ -4048,3 +4050,12 @@ _Nic._
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #81](https://github.com/applifting-vsecourse/team-1/issues/81)
 - **Z otázek:** `Q-NAS-03`
 - **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Areál: samostatně uložený areál se v US-81 nedělá
+
+<a id="d-335"></a>
+
+### D-335 – [UKÁZKA] Fiktivní akce pro školení se jmenuje Kemp U Modré šišky
+
+- **Stav:** návrh, čeká na PM · **Typ:** proces · **Oblast:** tým a proces
+- **Datum:** 2026-12-10 · **Navrhl:** `pm`
+- **Text:** V ukázkovém scénáři pro školení použijeme fiktivní název „Kemp U Modré šišky“. Záznam slouží k předvedení registru rozhodnutí v pull requestu.
+- **Zdroj:** Testovací pull request pro ukázku registru rozhodnutí

@@ -6599,3 +6599,13 @@ rozhodnuti:
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Areál: samostatně uložený areál se v US-81 nedělá'
     stav: ceka
+- id: D-335
+  nazev: '[UKÁZKA] Fiktivní akce pro školení se jmenuje Kemp U Modré šišky'
+  text: V ukázkovém scénáři pro školení použijeme fiktivní název „Kemp U Modré šišky“. Záznam slouží k předvedení registru rozhodnutí v pull requestu.
+  typ: proces
+  oblast: tým a proces
+  datum: '2026-12-10'
+  zdroj:
+  - popis: Testovací pull request pro ukázku registru rozhodnutí
+  navrhl: pm
+  stav: navrh
