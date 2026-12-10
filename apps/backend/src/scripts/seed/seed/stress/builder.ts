@@ -9,6 +9,7 @@ import {
   computeTermOwed,
 } from "@/modules/applications/domain/pricing"
 import { isWaitlistExpired } from "@/modules/applications/domain/waitlist-expiry"
+import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { generateToken } from "@/shared/utils/token"
 
 export const day = (isoDate: string): Date => new Date(`${isoDate}T00:00:00.000Z`)
@@ -120,6 +121,7 @@ export async function buildEvent(
       location: spec.location ?? null,
       publicToken: spec.publicToken,
       evaluationMode: spec.evaluationMode,
+      costCategories: { create: defaultCostCategories(organizationId) },
       evaluationModePending: spec.evaluationModePending ?? false,
       contactEmail: spec.contactEmail ?? null,
       contactPhone: spec.contactPhone ?? null,

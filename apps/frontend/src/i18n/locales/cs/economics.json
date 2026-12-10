@@ -45,7 +45,6 @@
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",
     "save": "Uložit",
-    "scope": "Platí pro všechny akce organizace {{organization}}.",
     "title": "Nákladové kategorie"
   },
   "categoryFilter": {
