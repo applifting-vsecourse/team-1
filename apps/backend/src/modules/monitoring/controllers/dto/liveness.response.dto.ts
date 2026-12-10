@@ -1,7 +1,7 @@
 import { Health, Readiness } from "@/modules/monitoring/domain/health"
 import { ApiProperty } from "@nestjs/swagger"
 
-export class HealthResponseDto {
+export class LivenessResponseDto {
   @ApiProperty({ enum: ["ok"] })
   status!: "ok"
 
@@ -11,7 +11,7 @@ export class HealthResponseDto {
   @ApiProperty({ example: 3600 })
   uptimeSeconds!: number
 
-  static fromDomain(health: Health): HealthResponseDto {
+  static fromDomain(health: Health): LivenessResponseDto {
     return { status: health.status, version: health.version, uptimeSeconds: health.uptimeSeconds }
   }
 }
