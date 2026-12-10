@@ -16,11 +16,11 @@
     "basisTerms": "Estimate from the average term price",
     "basisTermsPrice": "Estimate from the average term price {{price}}",
     "never": "At the price of {{price}} the event never pays for itself, whatever the number.",
-    "overCapacity": "Break-even point: {{total}} is above the capacity of {{capacity}}.",
+    "overCapacity": "Break-even point (participants): {{total}} is above the capacity of {{capacity}}.",
     "reserve": "Margin: {{total}}",
     "shortfall": "Short by: {{total}}",
     "title": "Break-even point",
-    "value": "Break-even point: {{total}}"
+    "value": "Break-even point (participants): {{total}}"
   },
   "byCategory": {
     "left": "Plan",
