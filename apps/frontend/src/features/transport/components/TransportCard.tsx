@@ -1,4 +1,4 @@
-import { Ellipsis, MapPin, TriangleAlert } from "lucide-react"
+import { Ellipsis, MapPin } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { DateTile } from "@/components/atoms/DateTile"
@@ -9,7 +9,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -22,6 +21,7 @@ import { formatDate, formatTime } from "@/lib/date"
 import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
+import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
 
 import { TransportAbsentList } from "./TransportAbsentList"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
@@ -102,15 +102,10 @@ export function TransportCard({
             </div>
           </div>
           {hasCapacity ? (
-            <div className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-              <p className="text-sm font-medium">{t("capacityValue", { count: capacity })}</p>
-              {exceededBy > 0 ? (
-                <Badge variant="warning">
-                  <TriangleAlert aria-hidden />
-                  {t("exceededBy", { count: exceededBy })}
-                </Badge>
-              ) : null}
-            </div>
+            <TransportCapacity
+              capacity={capacity}
+              exceededBy={exceededBy}
+            />
           ) : null}
           <div
             className={cn(
