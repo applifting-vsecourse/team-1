@@ -341,10 +341,9 @@ describe("PaymentDetail", () => {
     expect(url).toBe("organizer/applications/a1/payments/p1")
     expect(options.json).toMatchObject({ amountCzk: 700, termId: "t2" })
     expect(options.json.requestId).toMatch(/[0-9a-f-]{36}/)
-    expect(await screen.findByText("Correction saved.")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "System record" })).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Back to payments" }))
-    expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
+    expect(await screen.findByRole("list", { name: "Payment history" })).toBeVisible()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Correction result" })).not.toBeInTheDocument()
   })
 
   it("shows loading in the preview's space and waits for the current result before saving", async () => {

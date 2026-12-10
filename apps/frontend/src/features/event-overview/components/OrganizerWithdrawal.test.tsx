@@ -14,6 +14,7 @@ vi.mock("@/lib/api-client", async () => ({
 
 const term = (id: string, name: string, startsOn: string, endsOn: string) =>
   ({
+    roomName: null,
     termId: id,
     name,
     startsOn,

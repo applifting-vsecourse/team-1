@@ -13,9 +13,11 @@ import { Button } from "@/components/ui/button"
 export function OnBehalfLinks({
   eventId,
   applicationId,
+  isFromPayments,
 }: {
   eventId: string
   applicationId: string
+  isFromPayments: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const links = [
@@ -39,6 +41,11 @@ export function OnBehalfLinks({
           <Link
             to={to}
             params={{ eventId, applicationId }}
+            search={
+              to === ROUTES.organizer.applicationTransport && isFromPayments
+                ? { from: "payments" }
+                : undefined
+            }
             // The transport opens as a dialog above the application: the page stays where it is.
             resetScroll={to !== ROUTES.organizer.applicationTransport}
           >

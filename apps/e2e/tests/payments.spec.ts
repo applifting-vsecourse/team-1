@@ -32,5 +32,10 @@ test.describe("Payments", () => {
         .filter({ hasText: /Recorded by/ })
         .last(),
     ).toBeVisible()
+
+    await page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Payments" }).click()
+    await page.getByRole("link", { name: /^(Record payment|Application detail) / }).first().click()
+    await page.getByRole("link", { name: "Back to payments" }).click()
+    await expect(page).toHaveURL(/\/payments$/)
   })
 })

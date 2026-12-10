@@ -65,6 +65,8 @@ const stayChangeSchema = z.object({
   at: z.iso.datetime({ local: true, precision: -1 }),
 })
 
+export type ApplicationTransport = z.infer<typeof applicationTransportSchema>
+
 export type StayChange = z.infer<typeof stayChangeSchema>
 
 export type TransportSummary = z.infer<typeof summarySchema>
