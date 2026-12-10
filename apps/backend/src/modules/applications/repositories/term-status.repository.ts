@@ -855,9 +855,7 @@ export class TermStatusRepository {
       if (freedBeds.length > 0) {
         await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
       }
-      return {
-        addedTerms,
-        freedBeds,
+      const change: ApplicationChange = {
         email: application.email,
         locale,
         eventName: application.event.name,
@@ -898,6 +896,20 @@ export class TermStatusRepository {
             })),
         },
       }
+      if (approvedRequest) {
+        await this.emailJobs.enqueue(tx, [
+          queuedEmailJob(
+            {
+              organizationId: application.organizationId,
+              eventId: application.eventId,
+              applicationId,
+            },
+            `change-request-status:${approvedRequest.id}:APPROVED`,
+            { template: "APPLICATION_CHANGE", data: change },
+          ),
+        ])
+      }
+      return { ...change, addedTerms, freedBeds }
     })
   }
 

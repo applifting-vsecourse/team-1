@@ -28,7 +28,8 @@ export type QueuedEmail =
   | {
       template: "APPLICATION_CHANGE"
       data: ApplicationChange
-      basis: { statusChangeId: string }
+      /** An approved change request records a decision that stays true. */
+      basis?: { statusChangeId: string }
     }
   | { template: "TERM_CANCELLED"; data: TermCancelledNotice }
   | {

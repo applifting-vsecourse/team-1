@@ -11,7 +11,7 @@ export class QueuedEmailRepository {
   async isOutdated(email: QueuedEmail): Promise<boolean> {
     switch (email.template) {
       case "APPLICATION_CHANGE":
-        return this.isStatusChangeOutdated(email.basis.statusChangeId)
+        return email.basis ? this.isStatusChangeOutdated(email.basis.statusChangeId) : false
       case "PAYMENT_RECEIVED":
         return this.isPaymentOutdated(email.basis.receiptId, email.basis.settledTermIds)
       // A cancelled term stays cancelled; the others announce something that stays true.

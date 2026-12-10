@@ -3,7 +3,6 @@ import { ChangeRequestRepository } from "@/modules/applications/repositories/cha
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { decideHealth, HealthInput } from "@/modules/health/domain/health"
-import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
@@ -16,7 +15,6 @@ export class ChangeRequestService {
     private readonly requests: ChangeRequestRepository,
     private readonly terms: TermStatusRepository,
     private readonly access: OrganizationAccessService,
-    private readonly mailer: ApplicationConfirmationMailer,
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly statuses: TermStatusService,
   ) {}
@@ -77,7 +75,7 @@ export class ChangeRequestService {
       (beds, within) => this.statuses.fillFreedBeds(beds, within),
     )
     if (!changed) throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_STALE")
-    await this.mailer.sendApplicationChange(changed)
+    this.emailQueue.kick()
     this.statuses.sendFilledBedEmails(changed.freedBeds)
   }
 
