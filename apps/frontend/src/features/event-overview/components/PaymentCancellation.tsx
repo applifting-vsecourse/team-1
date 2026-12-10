@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import { participantKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
@@ -46,6 +47,9 @@ export function PaymentCancellation({
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
         client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
+      notify.success(
+        t("payment.cancelledToast", { amount: formatCzk(Math.abs(payment.amountCzk)) }),
+      )
       onClose()
     },
   })
@@ -94,12 +98,9 @@ export function PaymentCancellation({
           })}
         </p>
         {mutation.error ? (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {mutation.error.message}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{mutation.error.message}</AlertDescription>
+          </Alert>
         ) : null}
         <DialogFooter>
           <Button
