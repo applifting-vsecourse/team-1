@@ -261,11 +261,16 @@
     "doneTitle_many": "Vyhodnoceno {{count}} přihlášek",
     "doneTitle_one": "Vyhodnocena {{count}} přihláška",
     "doneTitle_other": "Vyhodnoceno {{count}} přihlášek",
+    "doneUnchanged": "{{count}} beze změny",
     "empty": "Žádná z vybraných přihlášek není ve stavu K vyhodnocení.",
+    "keep": "Nedělat nic",
+    "keepAll": "Nic se nezmění. Přihlášky zůstanou ve stavu Čeká na vyhodnocení.",
+    "keepNamed": "{{name}} zůstane ve stavu Čeká na vyhodnocení.",
+    "keepSeveral": "Přihlášky zůstanou ve stavu Čeká na vyhodnocení.",
     "previewAllFit": "K potvrzení: {{selected}} (podle pořadí přijetí)",
     "previewSummary": "K potvrzení: {{confirmed}} / {{selected}} (podle pořadí přijetí)",
     "restQuestion": "Co s nimi *",
-    "restRequired": "Vyberte, co se stane s přihláškami, které se nevejdou: zařadit mezi náhradníky, nebo zamítnout.",
+    "restRequired": "Vyberte, co se stane s přihláškami, které se nevejdou.",
     "selectedCount": "Vybráno: {{count}}"
   },
   "capacity": {

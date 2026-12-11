@@ -261,11 +261,16 @@
     "doneTitle_many": "{{count}} applications evaluated",
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
+    "doneUnchanged": "{{count}} unchanged",
     "empty": "None of the selected applications are awaiting evaluation.",
+    "keep": "Do nothing",
+    "keepAll": "Nothing will change. The applications will keep the Awaiting evaluation status.",
+    "keepNamed": "{{name}} will keep the Awaiting evaluation status.",
+    "keepSeveral": "The applications will keep the Awaiting evaluation status.",
     "previewAllFit": "To confirm: {{selected}} (by order received)",
     "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
     "restQuestion": "What should happen to them? *",
-    "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",
+    "restRequired": "Choose what happens to the applications that do not fit.",
     "selectedCount": "Selected: {{count}}"
   },
   "capacity": {
