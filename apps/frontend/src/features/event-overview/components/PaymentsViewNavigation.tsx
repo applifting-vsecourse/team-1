@@ -21,20 +21,37 @@ export function PaymentsViewNavigation({
   const { t } = useTranslation("eventOverview")
   const navigate = useNavigate()
 
+  const controlId = (target: keyof typeof paths) => `payment-view-${eventId}-${target}`
+  const selectView = async (target: keyof typeof paths, isKeyboardActivation: boolean) => {
+    if (target === view) return
+    await navigate({ to: paths[target], params: { eventId } })
+    // The sibling route has its own control. Continue keyboard navigation from the new selection.
+    if (isKeyboardActivation) {
+      document.getElementById(controlId(target))?.focus({ preventScroll: true })
+    }
+  }
+
   return (
     <ViewToggleGroup
       isGrid
       className="print:hidden"
       aria-label={t("paymentsOverview.views")}
       value={view}
-      onValueChange={(next) => {
-        if ((next === "payments" || next === "overpayments") && next !== view) {
-          void navigate({ to: paths[next], params: { eventId } })
-        }
-      }}
     >
-      <ViewToggleGroupItem value="payments">{t("paymentsOverview.title")}</ViewToggleGroupItem>
-      <ViewToggleGroupItem value="overpayments">{t("overpayments.tab")}</ViewToggleGroupItem>
+      <ViewToggleGroupItem
+        id={controlId("payments")}
+        value="payments"
+        onClick={(event) => void selectView("payments", event.detail === 0)}
+      >
+        {t("paymentsOverview.title")}
+      </ViewToggleGroupItem>
+      <ViewToggleGroupItem
+        id={controlId("overpayments")}
+        value="overpayments"
+        onClick={(event) => void selectView("overpayments", event.detail === 0)}
+      >
+        {t("overpayments.tab")}
+      </ViewToggleGroupItem>
     </ViewToggleGroup>
   )
 }
