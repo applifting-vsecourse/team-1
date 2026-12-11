@@ -1,4 +1,5 @@
 import { EventModule } from "@/modules/events/domain/event-modules"
+import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { EventModulesRepository } from "@/shared/event-modules/event-modules.repository"
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from "@nestjs/common"
@@ -30,10 +31,13 @@ export class EventModuleGuard implements CanActivate {
     if (!module) return true
     const eventId = await this.findEventId(context.switchToHttp().getRequest<Request>())
     if (!eventId) return true
-    if ((await this.repository.isEnabled(eventId, module)) === false) {
-      throw new AppException(HttpStatus.FORBIDDEN, "MODULE_DISABLED")
-    }
-    return true
+    if ((await this.repository.isEnabled(eventId, module)) !== false) return true
+    // Only someone who belongs to the event learns that a module is off; a stranger gets the
+    // service's plain 403, the same as for any foreign id.
+    const user = context.switchToHttp().getRequest<{ session?: { user?: Identity } }>()
+      .session?.user
+    if (!user || !(await this.repository.isRelatedTo(eventId, user))) return true
+    throw new AppException(HttpStatus.FORBIDDEN, "MODULE_DISABLED")
   }
 
   private async findEventId(request: Request): Promise<string | null> {

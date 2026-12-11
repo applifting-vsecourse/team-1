@@ -141,6 +141,22 @@ describe("event modules (integration)", () => {
       expect(await code(response)).toBe("MODULE_DISABLED")
     })
 
+    it("refuses recording an income while Ekonomika is off", async () => {
+      const response = await send(`/organizer/events/${eventId}/incomes`, organizer, "POST", {
+        name: "Dotace",
+        amount: 1000,
+        date: "2026-12-01",
+      })
+      expect(response.status).toBe(403)
+      expect(await code(response)).toBe("MODULE_DISABLED")
+    })
+
+    it("does not tell a stranger which modules the event has", async () => {
+      const response = await send(`/organizer/events/${eventId}/transport`, otherOrganizer)
+      expect(response.status).toBe(403)
+      expect(await code(response)).not.toBe("MODULE_DISABLED")
+    })
+
     it("refuses the health restriction, which belongs to Dokumenty a logistika", async () => {
       const { id } = await addApplication(eventId)
       const response = await send(`/organizer/applications/${id}/health`, organizer)

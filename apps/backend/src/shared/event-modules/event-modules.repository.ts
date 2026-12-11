@@ -1,5 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { EventModule } from "@/modules/events/domain/event-modules"
+import { Identity } from "@/shared/auth/domain/identity"
 import { Injectable } from "@nestjs/common"
 
 const COLUMN = {
@@ -19,6 +20,21 @@ export class EventModulesRepository {
       select: { paymentsEnabled: true, documentsLogisticsEnabled: true, economicsEnabled: true },
     })
     return event ? event[COLUMN[module]] : null
+  }
+
+  /**
+   * Whether the user belongs to the event: an organizer through the organization, a participant
+   * through an application of their own.
+   */
+  async isRelatedTo(eventId: string, user: Identity): Promise<boolean> {
+    if (user.accountType === "ORGANIZER") {
+      return (
+        (await this.prisma.event.count({
+          where: { id: eventId, organization: { members: { some: { userId: user.id } } } },
+        })) > 0
+      )
+    }
+    return (await this.prisma.application.count({ where: { eventId, userId: user.id } })) > 0
   }
 
   async findEventIdOfApplication(applicationId: string): Promise<string | null> {
