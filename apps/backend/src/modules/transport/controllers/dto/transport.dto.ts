@@ -4,6 +4,7 @@ import {
   EventTransport,
   MAX_CAPACITY,
   StayChange,
+  TermTransportAssignmentPreview,
   TermTransportParticipants,
   TransportInput,
   TransportKind,
@@ -153,6 +154,11 @@ export class AssignTermTransportRequestDto {
   @IsString()
   @MinLength(1)
   transportId!: string
+}
+
+export class TermTransportAssignmentPreviewDto implements TermTransportAssignmentPreview {
+  @ApiProperty() replacedCount!: number
+  @ApiProperty() exceededBy!: number
 }
 
 class TermTransportParticipantDto {

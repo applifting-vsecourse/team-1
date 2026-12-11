@@ -1,25 +1,19 @@
-import { useRef, useState, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useRef, type ReactNode } from "react"
 import { Search, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionActions } from "@/components/molecules/SectionActions"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import {
-  termTransportParticipantsQueryOptions,
-  type TermTransport,
-} from "@/features/transport/api/transport"
-import { useAssignTermTransport } from "@/features/transport/hooks/useAssignTermTransport"
+import { type TermTransport } from "@/features/transport/api/transport"
+import { useTermTransportRoster } from "@/features/transport/hooks/useTermTransportRoster"
 
 import { AssignTransportDialog } from "./AssignTransportDialog"
 import { TermTransportRosterTable } from "./TermTransportRosterTable"
-
-const normalize = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
 
 // Figma: Doprava · Účastníci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-33342 (360 px: 28352-62485)
 export function TermTransportRoster({
@@ -32,39 +26,20 @@ export function TermTransportRoster({
   termSelect: ReactNode
 }) {
   const { t } = useTranslation("transport")
-  const query = useQuery(termTransportParticipantsQueryOptions(eventId, term.termId))
-  const [search, setSearch] = useState("")
-  const [selection, setSelection] = useState<string[]>([])
-  const [highlighted, setHighlighted] = useState<string[]>([])
-  const [isAssigning, setIsAssigning] = useState(false)
-  const searchInput = useRef<HTMLInputElement>(null)
+  const roster = useTermTransportRoster(eventId, term)
+  const {
+    query,
+    participants,
+    filtered,
+    selected,
+    highlighted,
+    searchInput,
+    search,
+    isSelectable,
+    isAssigning,
+    isPending,
+  } = roster
   const bulkTrigger = useRef<HTMLButtonElement>(null)
-  const mutation = useAssignTermTransport(eventId, term.termId, ({ applicationIds, isBulk }) => {
-    setHighlighted(applicationIds)
-    if (isBulk) {
-      setSelection([])
-      setIsAssigning(false)
-      requestAnimationFrame(() => searchInput.current?.focus())
-    }
-  })
-
-  const participants = query.data?.participants ?? []
-  const isSelectable = query.data?.isEditable === true && term.transports.length > 0
-  const words = normalize(search).split(/\s+/).filter(Boolean)
-  const filtered = participants.filter(({ name }) =>
-    words.every((word) => normalize(name).includes(word)),
-  )
-  const selected = isSelectable
-    ? participants.filter(
-        ({ applicationId, isEditable }) => isEditable && selection.includes(applicationId),
-      )
-    : []
-  const selectedIds = selected.map(({ applicationId }) => applicationId)
-  const updateSelection = (ids: string[], isChecked: boolean) => {
-    setSelection((current) =>
-      isChecked ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id)),
-    )
-  }
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -82,7 +57,7 @@ export function TermTransportRoster({
             placeholder={t("searchParticipant")}
             className="pl-control"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => roster.setSearch(event.target.value)}
           />
         </div>
       </div>
@@ -111,17 +86,18 @@ export function TermTransportRoster({
               >
                 {t("termRoster.selectedCount", { count: selected.length })}
               </p>
-              <Button
-                ref={bulkTrigger}
-                size="lg"
-                disabled={mutation.isPending}
-                onClick={() => {
-                  mutation.reset()
-                  setIsAssigning(true)
-                }}
-              >
-                {t("termRoster.assign")}
-              </Button>
+              <SectionActions
+                primary={
+                  <Button
+                    ref={bulkTrigger}
+                    size="lg"
+                    disabled={isPending}
+                    onClick={roster.openAssignment}
+                  >
+                    {t("termRoster.assign")}
+                  </Button>
+                }
+              />
             </div>
           ) : null}
           <TermTransportRosterTable
@@ -129,32 +105,25 @@ export function TermTransportRoster({
             options={term.transports}
             participants={participants}
             filtered={filtered}
-            selected={selectedIds}
+            selected={selected.map(({ applicationId }) => applicationId)}
             highlighted={highlighted}
             search={search}
             isSelectable={isSelectable}
-            isPending={mutation.isPending}
-            onSelect={updateSelection}
-            onChange={(applicationId, transportId) => {
-              const option = term.transports.find(({ id }) => id === transportId)
-              mutation.mutate({
-                applicationIds: [applicationId],
-                transportId,
-                exceededBy: option?.exceededByNextChoice,
-              })
-            }}
+            isPending={isPending}
+            onSelect={roster.updateSelection}
+            onChange={roster.assignOne}
           />
           {isAssigning && isSelectable && selected.length > 0 ? (
             <AssignTransportDialog
+              eventId={eventId}
+              termId={term.termId}
               participants={selected}
               options={term.transports}
-              isPending={mutation.isPending}
-              error={mutation.error}
-              onAssign={(transportId) =>
-                mutation.mutate({ applicationIds: selectedIds, transportId, isBulk: true })
-              }
+              isPending={isPending}
+              error={roster.error}
+              onAssign={roster.assignSelected}
               onClose={() => {
-                setIsAssigning(false)
+                roster.closeAssignment()
                 requestAnimationFrame(() => bulkTrigger.current?.focus())
               }}
             />

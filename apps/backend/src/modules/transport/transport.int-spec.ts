@@ -262,6 +262,13 @@ describe("transport (integration)", () => {
 
       const beforeEmails = await prisma.emailJob.count()
       expect((await assign([first], own.id)).status).toBe(204)
+      const preview = await send(endpoint + "/assignment-preview", organizer, "POST", {
+        applicationIds: [first, second],
+        transportId: ride.id,
+      })
+      expect(preview.status).toBe(200)
+      expect(await preview.json()).toEqual({ replacedCount: 1, exceededBy: 1 })
+
       expect((await assign([first, second])).status).toBe(204)
       expect((await assign([first, second])).status).toBe(204)
       expect(await choices()).toEqual(

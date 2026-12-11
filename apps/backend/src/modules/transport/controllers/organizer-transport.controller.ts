@@ -3,6 +3,7 @@ import {
   CreateTransportRequestDto,
   EventTransportResponseDto,
   StayChangeResponseDto,
+  TermTransportAssignmentPreviewDto,
   TermTransportParticipantsResponseDto,
   TransportParticipantsResponseDto,
   UpdateTransportRequestDto,
@@ -82,6 +83,27 @@ export class OrganizerTransportController {
     @Body() { applicationIds, transportId }: AssignTermTransportRequestDto,
   ): Promise<void> {
     await this.transport.assignTermTransport(user, eventId, termId, applicationIds, transportId)
+  }
+
+  @Post("terms/:termId/participants/assignment-preview")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Preview replacements and advisory capacity for a transport assignment",
+  })
+  @ApiResponse({ status: 200, type: TermTransportAssignmentPreviewDto })
+  async previewTermTransportAssignment(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() { applicationIds, transportId }: AssignTermTransportRequestDto,
+  ): Promise<TermTransportAssignmentPreviewDto> {
+    return this.transport.previewTermTransportAssignment(
+      user,
+      eventId,
+      termId,
+      applicationIds,
+      transportId,
+    )
   }
 
   @Post()

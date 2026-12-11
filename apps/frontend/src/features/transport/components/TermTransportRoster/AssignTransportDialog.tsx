@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -8,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label"
 
 import {
+  transportAssignmentPreviewQueryOptions,
   type TermTransportParticipant,
   type TransportSummary,
 } from "@/features/transport/api/transport"
@@ -17,6 +19,8 @@ import { TransportChoice } from "./TransportChoice"
 
 // Figma: Hromadné přiřazení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-35078 (360 px: 28352-63678)
 export function AssignTransportDialog({
+  eventId,
+  termId,
   participants,
   options,
   isPending,
@@ -24,6 +28,8 @@ export function AssignTransportDialog({
   onAssign,
   onClose,
 }: {
+  eventId: string
+  termId: string
   participants: TermTransportParticipant[]
   options: TransportSummary[]
   isPending: boolean
@@ -35,11 +41,14 @@ export function AssignTransportDialog({
   const [transportId, setTransportId] = useState("")
   const option = options.find((item) => item.id === transportId)
   const added = participants.filter((participant) => participant.transportId !== transportId).length
-  const overwrites = participants.filter(
-    ({ transportId: previous }) => previous && previous !== transportId,
-  ).length
-  const exceededBy =
-    option?.capacity == null || added === 0 ? 0 : option.participantsCount + added - option.capacity
+  const preview = useQuery(
+    transportAssignmentPreviewQueryOptions(
+      eventId,
+      termId,
+      participants.map(({ applicationId }) => applicationId),
+      transportId,
+    ),
+  )
   return (
     <Dialog
       open
@@ -73,12 +82,21 @@ export function AssignTransportDialog({
             onChange={setTransportId}
           />
         </div>
-        {option ? (
-          <p className="text-sm text-muted-foreground">
-            {t("termRoster.overwriteCount", { count: overwrites })}
-          </p>
+        {option && preview.data ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {t("termRoster.overwriteCount", { count: preview.data.replacedCount })}
+            </p>
+            <ExceededWarning count={preview.data.exceededBy} />
+          </>
         ) : null}
-        <ExceededWarning count={exceededBy} />
+        {option && preview.isError ? (
+          <ErrorState
+            title={t("loadFailed")}
+            error={preview.error}
+            onRetry={() => void preview.refetch()}
+          />
+        ) : null}
         {error ? (
           <ErrorState
             title={t("saveFailed")}
@@ -97,7 +115,14 @@ export function AssignTransportDialog({
           <PendingButton
             size="lg"
             isPending={isPending}
-            disabled={!option || added === 0 || isPending}
+            disabled={
+              !option ||
+              !preview.data ||
+              preview.isError ||
+              preview.isFetching ||
+              added === 0 ||
+              isPending
+            }
             onClick={() => onAssign(transportId)}
           >
             {t("termRoster.assign")}

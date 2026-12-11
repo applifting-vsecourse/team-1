@@ -199,10 +199,27 @@ export class TransportRepository {
     })
   }
 
-  async termTransport({ organizationId }: Scope, termId: string, id: string, tx: Transaction) {
-    return prismaTransaction(tx).transport.findFirst({
+  async termTransport({ organizationId }: Scope, termId: string, id: string, tx?: Transaction) {
+    const db = tx ? prismaTransaction(tx) : this.prisma
+    return db.transport.findFirst({
       where: { id, termId, organizationId },
-      select: { id: true, kind: true, name: true },
+      select: { id: true, kind: true, name: true, capacity: true },
+    })
+  }
+
+  async countTermTransportChoices(
+    { eventId, organizationId }: Scope,
+    termId: string,
+    transportId: string,
+  ) {
+    return this.prisma.applicationTerm.count({
+      where: {
+        organizationId,
+        termId,
+        transportId,
+        ...taking,
+        term: { eventId, organizationId, ...activeTerm },
+      },
     })
   }
 

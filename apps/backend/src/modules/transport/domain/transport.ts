@@ -192,6 +192,31 @@ export function stayChangesForTerm(
     )
 }
 
+export type TermTransportAssignmentPreview = { replacedCount: number; exceededBy: number }
+
+export function isTransportAssignmentOpen(
+  endsOn: Date,
+  today: Date,
+  participants: readonly { status: string }[],
+): boolean {
+  return (
+    isEditWindowOpen(endsOn, today) && participants.every(({ status }) => status === "CONFIRMED")
+  )
+}
+
+export function previewTransportAssignment(
+  previousChoices: readonly (string | null)[],
+  target: { id: string; capacity: number | null },
+  taken: number,
+): TermTransportAssignmentPreview {
+  const changes = previousChoices.filter((choice) => choice !== target.id)
+  return {
+    replacedCount: changes.filter((choice) => choice !== null).length,
+    exceededBy:
+      changes.length > 0 ? capacityExceededBy(target.capacity, taken + changes.length) : 0,
+  }
+}
+
 export type TermTransportParticipant = {
   applicationId: string
   name: string

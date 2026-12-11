@@ -118,6 +118,9 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
 
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
     const url = request instanceof Request ? request.url : String(request)
+    if (url.endsWith("/term1/participants/assignment-preview")) {
+      return Response.json({ replacedCount: 1, exceededBy: 2 })
+    }
     if (url.endsWith("/term1/participants")) {
       if (request instanceof Request && request.method === "PUT") {
         const { applicationIds, transportId } = (await request.json()) as {
@@ -462,7 +465,8 @@ describe("TransportList term participants", () => {
     expect(dialog.getByText("Selected: 3")).toBeVisible()
     await user.click(dialog.getByRole("combobox", { name: "Transport" }))
     await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
-    expect(dialog.getByText("An existing choice will be replaced for 1 participant.")).toBeVisible()
+    expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+    expect(dialog.getByRole("alert")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Assign transport" }))
     expect(await screen.findByText("Not chosen: 0")).toBeVisible()
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
