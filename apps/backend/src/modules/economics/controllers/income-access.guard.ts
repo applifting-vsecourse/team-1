@@ -1,4 +1,4 @@
-import { PrismaService } from "@/core/prisma/prisma.service"
+import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common"
@@ -11,7 +11,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@
 export class IncomeAccessGuard implements CanActivate {
   constructor(
     private readonly access: OrganizationAccessService,
-    private readonly prisma: PrismaService,
+    private readonly incomes: IncomeItemsRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -24,11 +24,9 @@ export class IncomeAccessGuard implements CanActivate {
     const { eventId, incomeId } = request.params
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     if (incomeId === undefined) return true
-    const income = await this.prisma.incomeItem.findFirst({
-      where: { id: incomeId, eventId, organizationId },
-      select: { id: true },
-    })
-    if (!income) throw new ForbiddenException()
+    if (!(await this.incomes.exists({ id: incomeId, eventId, organizationId }))) {
+      throw new ForbiddenException()
+    }
     return true
   }
 }
