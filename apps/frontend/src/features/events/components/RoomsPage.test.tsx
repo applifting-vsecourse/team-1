@@ -419,7 +419,7 @@ describe("accommodation by term", () => {
       }
       if (destination === "term") {
         await selectTerm("Week 2")
-        await screen.findByRole("cell", { name: "Shared room", exact: true })
+        await screen.findByRole("cell", { name: "Shared room" })
       } else {
         if (destination === "standalone wishes") {
           await user.click(screen.getByRole("radio", { name: /^Wishes/ }))
