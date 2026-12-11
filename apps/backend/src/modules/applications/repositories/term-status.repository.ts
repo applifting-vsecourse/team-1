@@ -977,6 +977,7 @@ export class TermStatusRepository {
       orderBy: { term: { startsOn: "asc" } },
       include: {
         application: { select: { gender: true } },
+        roomAssignment: { select: { room: { select: { name: true } } } },
         term: {
           include: {
             rooms: { select: ROOM_CAPACITY_SELECT },
@@ -1032,6 +1033,7 @@ export class TermStatusRepository {
     })
     return rows.map((row) => ({
       termId: row.termId,
+      roomName: row.roomAssignment?.room.name ?? null,
       name: row.term.name,
       startsOn: row.term.startsOn,
       endsOn: row.term.endsOn,

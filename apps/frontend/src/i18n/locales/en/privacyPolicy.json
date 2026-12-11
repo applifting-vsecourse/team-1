@@ -1,0 +1,37 @@
+{
+  "effective": "Version 1.1, effective 1 Dec 2026.",
+  "sections": {
+    "access": {
+      "paragraph": "Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes.",
+      "title": "3. Who can see the data"
+    },
+    "changes": {
+      "paragraph": "This policy has a version and an effective date. A change raises the version and updates the date.",
+      "title": "6. Changes"
+    },
+    "contact": {
+      "paragraph": "Send questions about personal data to: support@togena.com.",
+      "title": "5. Contact"
+    },
+    "purpose": {
+      "bullets": {
+        "applicants": "<strong>Applicants and participants:</strong> data from the application form is used to handle the application in an event term, to send e-mails about the application and to record payments. Applying does not require a user account. The participant's phone number is optional; if you provide it, the organizer may use it to call you about the application.",
+        "organizers": "<strong>Organizers:</strong> user account data is used for signing in and for access to the events of their organization."
+      },
+      "title": "2. Whose data and for what"
+    },
+    "rights": {
+      "paragraph": "You may ask for information about how your data is processed, ask for it to be corrected, and object or complain to the Czech Office for Personal Data Protection. If you are an applicant or participant, contact the organization running the event first (the controller); Togena, as processor, will assist it. If you are an organizer, contact Togena directly.",
+      "title": "4. Your rights"
+    },
+    "roles": {
+      "bullets": {
+        "controller": "<strong>Togena is the controller</strong> of the personal data of organizers, i.e. people with an organizer user account (for example name, e-mail and sign-in credentials). It processes this data to provide the service and to secure their account.",
+        "organization": "<strong>The organization (the event organizer) is the controller</strong> of the personal data of applicants and participants collected in applications to its events. It decides why and how the data is used.",
+        "processor": "<strong>Togena is the processor</strong> of this data. It processes the data only for the organization whose event the applicant is applying to, and only so that the organization can evaluate applications, record payments and fill terms."
+      },
+      "title": "1. Roles"
+    }
+  },
+  "title": "Togena personal data processing policy"
+}

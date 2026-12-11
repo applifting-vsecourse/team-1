@@ -10,6 +10,7 @@ import { formatTermPrice } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
 
 import type { PublicTerm } from "@/features/application-form/api/publicEvent"
+import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import type { ApplicationFormValues } from "@/features/application-form/lib/application-form-schema"
 
 export type ReviewField = "email" | `participants.${number}.firstName`
@@ -112,13 +113,16 @@ export function ApplicationReview({ values, terms, isSubmitting, onEdit }: Props
         ))}
       </div>
       {/* Figma v2: consent row · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27444-16671 (mobile 27444-16679) */}
-      <p className="flex items-start gap-2">
-        <CircleCheck
-          aria-hidden
-          className="mt-0.5 size-5 shrink-0 text-primary"
-        />
-        {t("review.consentGiven")}
-      </p>
+      <div className="flex flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
+        <p className="flex items-start gap-2">
+          <CircleCheck
+            aria-hidden
+            className="mt-0.5 size-5 shrink-0 text-primary"
+          />
+          {t("review.consentGiven")}
+        </p>
+        <PrivacyPolicyLink className="h-auto min-h-8 text-base font-normal text-link md:self-auto" />
+      </div>
     </div>
   )
 }
