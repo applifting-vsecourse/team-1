@@ -64,12 +64,12 @@ export function BulkEvaluationRestOptions({
         aria-describedby={isInvalid || consequence ? feedbackId : undefined}
         required
         disabled={isDisabled}
-        className="gap-0"
+        className="gap-1"
       >
         {choices.map(([option, label]) => (
           <Label
             key={option}
-            className="min-h-control gap-3 text-base font-normal"
+            className="min-h-control gap-3 text-base font-normal first:min-h-10"
             htmlFor={`${questionId}-${option}`}
           >
             <RadioGroupItem
