@@ -348,10 +348,10 @@
     "rooms": "Pokoje",
     "unassignedTitle": "Potvrzení bez pokoje",
     "viewAssignment": "Rozřazování",
-    "viewNightly": "Po nocích",
+    "viewNightly": "Obsazenost po nocích",
     "viewOverview": "Pokoje",
-    "viewRequests": "Individuální požadavky",
-    "viewWishes": "Přání",
+    "viewRequests": "Individuální ubytování",
+    "viewWishes": "Přání spolubydlení",
     "views": "Pohled na ubytování"
   },
   "roomProposal": {

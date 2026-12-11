@@ -348,10 +348,10 @@
     "rooms": "Rooms",
     "unassignedTitle": "Confirmed without a room",
     "viewAssignment": "Assignment",
-    "viewNightly": "By night",
+    "viewNightly": "Nightly occupancy",
     "viewOverview": "Rooms",
-    "viewRequests": "Individual requests",
-    "viewWishes": "Wishes",
+    "viewRequests": "Individual accommodation",
+    "viewWishes": "Roommate wishes",
     "views": "Accommodation view"
   },
   "roomProposal": {
