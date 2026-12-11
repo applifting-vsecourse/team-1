@@ -6,6 +6,7 @@ import { ExpensesService } from "@/modules/economics/services/expenses.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { AppException } from "@/shared/errors/app.exception"
 import {
   Controller,
@@ -22,6 +23,7 @@ import type { Response } from "express"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/expenses/:expenseId/receipt")
+@RequiresModule("economics")
 @Auth("ORGANIZER")
 export class OrganizerExpenseReceiptsController {
   constructor(private readonly expenses: ExpensesService) {}

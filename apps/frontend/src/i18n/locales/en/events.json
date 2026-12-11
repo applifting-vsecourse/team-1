@@ -149,6 +149,39 @@
     "termsSummary": "Terms: {{count}} · {{months}}",
     "title": "Events"
   },
+  "modules": {
+    "base": {
+      "always": "Always on",
+      "description": "Applications, evaluation, waitlist and accommodation.",
+      "name": "Base",
+      "price": "CZK 30 per participant"
+    },
+    "creationNote": "A module can be switched off only while the event has no application.",
+    "description": "You pay per participant according to the modules that are switched on.",
+    "discard": "Discard changes",
+    "documentsLogistics": {
+      "description": "Documents, transport, meals, program and noticeboard.",
+      "name": "Documents and logistics",
+      "price": "+CZK 15 per participant"
+    },
+    "economics": {
+      "description": "Costs, event result and break-even point.",
+      "name": "Economics",
+      "price": "+CZK 20 per participant"
+    },
+    "lockedNote": "A module that is on can no longer be switched off for this event.",
+    "lockedRow": "It can be switched off only while the event has no application.",
+    "payments": {
+      "description": "QR payments, payment records, bank statement import and reminders.",
+      "name": "Payments",
+      "price": "+CZK 15 per participant"
+    },
+    "save": "Save changes",
+    "saveFailed": "Could not save the modules",
+    "saved": "Event modules saved.",
+    "title": "Event modules",
+    "vatNote": "Prices exclude VAT."
+  },
   "new": {
     "back": "Back to the list",
     "cancel": "Cancel",

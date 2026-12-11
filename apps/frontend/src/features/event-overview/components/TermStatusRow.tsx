@@ -22,6 +22,7 @@ export function TermStatusRow({
   term,
   applicationId,
   application,
+  hasPayments = true,
   onChangeStatus,
   onWithdraw,
   onRecordPayment,
@@ -29,6 +30,8 @@ export function TermStatusRow({
   term: TermStatusDetail
   applicationId: string
   application: PaymentApplication | undefined
+  /** The event has the Platby module; without it there is no payment to record. */
+  hasPayments?: boolean
   onChangeStatus: () => void
   onWithdraw: () => void
   onRecordPayment: () => void
@@ -82,7 +85,7 @@ export function TermStatusRow({
               <LogOut aria-hidden />
             </TermActionButton>
           ) : null}
-          {isConfirmed && payment?.status === "CONFIRMED" ? (
+          {hasPayments && isConfirmed && payment?.status === "CONFIRMED" ? (
             <TermActionButton
               label={t("payment.record")}
               onClick={onRecordPayment}

@@ -79,7 +79,7 @@ export class ApplicationsRepository {
       organizationId: event.organizationId,
       organizationName: event.organization.name,
       name: event.name,
-      bankAccount: event.organization.bankAccount,
+      bankAccount: event.paymentsEnabled ? event.organization.bankAccount : null,
       evaluationMode: event.evaluationMode,
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,

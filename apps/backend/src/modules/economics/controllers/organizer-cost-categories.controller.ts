@@ -8,6 +8,7 @@ import { CostCategoriesService } from "@/modules/economics/services/cost-categor
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
@@ -25,6 +26,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-categories")
+@RequiresModule("economics")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })

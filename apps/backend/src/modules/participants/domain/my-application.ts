@@ -16,6 +16,7 @@ import {
 } from "@/modules/applications/domain/pricing"
 import { variableSymbol as toVariableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { EventModules } from "@/modules/events/domain/event-modules"
 import { canWriteRoomWishes, canWriteStay } from "./arrangement-rules"
 
 export type RoomOccupancy = {
@@ -40,6 +41,8 @@ export type MyApplicationRecord = {
   bankAccount: string
   /** Event's payment period in days (D-099). */
   paymentPeriodDays: number
+  /** Paid modules switched on for the event (D-320). */
+  modules: EventModules
   organizationName: string
   /** Public contact of the event (US-122); optional unless the event is in the catalog. */
   contactEmail: string | null
@@ -157,6 +160,8 @@ export type MyApplication = {
   /** The summary variable symbol: application number × 1000, 48 → "48000". */
   variableSymbol: string
   terms: MyApplicationTerm[]
+  /** Paid modules switched on for the event; the client hides what is off (D-320). */
+  modules: EventModules
   /** Meal restrictions entered (application-wide, so the same in every term). */
   mealsDecided: boolean
   /** The meals can still be changed: a term that is not cancelled is not over (D-192). */
@@ -212,12 +217,11 @@ export function buildMyApplication(
   const amountDueCzk = computeApplicationDue(record.terms)
   const amountPaidCzk = computeApplicationPaid(record.terms)
   const variableSymbol = toVariableSymbol(record.number)
-  const details = buildPaymentDetails(
-    record.number,
-    record.bankAccount,
-    record.terms,
-    record.paymentPeriodDays,
-  )
+  const { payments, documentsLogistics } = record.modules
+  // With the module off the application shows the price only: no account, symbol or QR source.
+  const details = payments
+    ? buildPaymentDetails(record.number, record.bankAccount, record.terms, record.paymentPeriodDays)
+    : null
 
   return {
     id: record.id,
@@ -230,6 +234,7 @@ export function buildMyApplication(
     lastName: record.lastName,
     code: toApplicationCode(record.eventName, record.number),
     variableSymbol,
+    modules: record.modules,
     terms: [...record.terms]
       .sort((a, b) => a.startsOn.getTime() - b.startsOn.getTime())
       .map((term) => ({
@@ -247,8 +252,8 @@ export function buildMyApplication(
               ),
             }
           : {}),
-        transportOffered: term.transportOffered,
-        transportDecided: term.transportDecided,
+        transportOffered: documentsLogistics && term.transportOffered,
+        transportDecided: documentsLogistics && term.transportDecided,
         termEditable: isTermEditable(
           {
             status: term.status,
@@ -275,15 +280,17 @@ export function buildMyApplication(
           ? { stay: { lateArrival: term.lateArrival, earlyDeparture: term.earlyDeparture } }
           : {}),
       })),
-    mealsDecided: record.mealsFilled,
-    mealsEditable: isMealsEditable(
-      record.terms.map((term) => ({
-        status: term.status,
-        endsOn: term.endsOn,
-        cancelledAt: term.termCancelled ? now : null,
-      })),
-      today,
-    ),
+    mealsDecided: documentsLogistics && record.mealsFilled,
+    mealsEditable:
+      documentsLogistics &&
+      isMealsEditable(
+        record.terms.map((term) => ({
+          status: term.status,
+          endsOn: term.endsOn,
+          cancelledAt: term.termCancelled ? now : null,
+        })),
+        today,
+      ),
     healthDecided: record.healthFilled,
     amountDueCzk,
     amountPaidCzk,
@@ -291,8 +298,8 @@ export function buildMyApplication(
     paymentStatus: computeApplicationPaymentStatus(record.terms),
     // All terms waitlisted: nothing to pay yet, so no payment details (US-25).
     paymentDetails: details,
-    canSimulatePayment,
-    simulatedPayments: record.terms
+    canSimulatePayment: payments && canSimulatePayment,
+    simulatedPayments: (payments ? record.terms : [])
       .flatMap((term) =>
         term.payments
           .filter((payment) => payment.source === "SIMULATION")

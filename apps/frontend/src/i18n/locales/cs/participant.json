@@ -84,6 +84,7 @@
       "onSite": "Na místě",
       "participant": "Údaje účastníka",
       "payments": "Platby",
+      "price": "Cena",
       "terms": "Termíny"
     },
     "steps": {
@@ -225,6 +226,10 @@
     "paid": "Zaplaceno: {{amount}}",
     "remaining": "Zbývá zaplatit: {{amount}}",
     "vs": "VS {{vs}}",
+    "wholeApplication": "Celá přihláška"
+  },
+  "priceSection": {
+    "outsideTogena": "Platbu řeší organizace mimo Togenu.",
     "wholeApplication": "Celá přihláška"
   },
   "request": {

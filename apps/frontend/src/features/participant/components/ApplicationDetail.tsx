@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, MapPin, Route, User, Wallet } from "lucide-react"
+import { CalendarDays, MapPin, Receipt, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -19,6 +19,7 @@ import { LogisticsSection } from "@/features/participant/components/LogisticsSec
 import { OnSiteSection } from "@/features/participant/components/OnSiteSection"
 import { ParticipantDataSection } from "@/features/participant/components/ParticipantDataSection"
 import { PaymentsSection } from "@/features/participant/components/PaymentsSection"
+import { PriceSection } from "@/features/participant/components/PriceSection"
 import { SimulatedPaymentsLog } from "@/features/participant/components/SimulatedPaymentsLog"
 import { TermsSection } from "@/features/participant/components/TermsSection"
 import { isFullyArchived } from "@/features/participant/lib/archived"
@@ -73,12 +74,18 @@ export function ApplicationDetail({
       icon: Wallet,
       isShown: data.paymentDetails !== null,
     },
+    {
+      id: "price",
+      label: t("detail.sections.price"),
+      icon: Receipt,
+      isShown: !data.modules.payments && !isArchived,
+    },
     { id: "logistics", label: t("detail.sections.logistics"), icon: Route, isShown: !isArchived },
     {
       id: "on-site",
       label: t("detail.sections.onSite"),
       icon: MapPin,
-      isShown: hasConfirmedTerm && !isArchived,
+      isShown: hasConfirmedTerm && !isArchived && data.modules.documentsLogistics,
     },
     { id: "participant", label: t("detail.sections.participant"), icon: User, isShown: true },
   ]
@@ -106,11 +113,16 @@ export function ApplicationDetail({
       </div>
       <div className="flex flex-col gap-8">
         <TermsSection application={data} />
+        {data.modules.payments ? null : isArchived ? null : <PriceSection application={data} />}
         <PaymentsSection application={data} />
         <SimulatedPaymentsLog application={data} />
-        {isArchived ? null : <LogisticsSection application={data} />}
-        {hasConfirmedTerm && !isArchived ? <OnSiteSection application={data} /> : null}
-        {boardEntry}
+        {isArchived || !data.modules.documentsLogistics ? null : (
+          <LogisticsSection application={data} />
+        )}
+        {hasConfirmedTerm && !isArchived && data.modules.documentsLogistics ? (
+          <OnSiteSection application={data} />
+        ) : null}
+        {data.modules.documentsLogistics ? boardEntry : null}
         <ParticipantDataSection
           application={data}
           phone={edit.data?.phone ?? undefined}

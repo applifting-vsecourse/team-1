@@ -9,6 +9,7 @@ import { TransportService } from "@/modules/transport/services/transport.service
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -25,6 +26,7 @@ import {
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("transport")
+@RequiresModule("documentsLogistics")
 @Auth("ORGANIZER")
 @Controller("organizer/events/:eventId/transport")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))

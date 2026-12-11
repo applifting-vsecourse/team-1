@@ -9,6 +9,7 @@ import { PageSection } from "@/components/molecules/PageSection"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
@@ -33,6 +34,7 @@ export function TermStatuses({
   application: PaymentApplication | undefined
 }) {
   const { t } = useTranslation("eventOverview")
+  const { payments: hasPayments } = useEventModules(application?.eventId ?? "")
   const [paymentTermId, setPaymentTermId] = useState<string | null>(null)
   const paymentTerm = application?.terms.find((term) => term.termId === paymentTermId)
   const [change, setChange] = useState<TermStatusDetail | null>(null)
@@ -88,6 +90,7 @@ export function TermStatuses({
                   term={term}
                   applicationId={applicationId}
                   application={application}
+                  hasPayments={hasPayments}
                   onChangeStatus={() => setChange(term)}
                   onWithdraw={() => setWithdrawal({ termId: term.termId })}
                   onRecordPayment={() => setPaymentTermId(term.termId)}

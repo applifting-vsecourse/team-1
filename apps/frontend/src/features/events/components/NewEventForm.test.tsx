@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -57,5 +57,39 @@ describe("NewEventPage", () => {
     expect(dialog).not.toHaveAttribute("aria-describedby")
     expect(await screen.findByText("* Required fields.")).toBeInTheDocument()
     expect(screen.queryByText(/Create the event first/)).not.toBeInTheDocument()
+  })
+
+  // D-320: a new event starts with the base only; the other modules are the organizer's choice.
+  it("lists the modules with the base on and the rest off", async () => {
+    renderPage()
+
+    expect(await screen.findByRole("checkbox", { name: "Base" })).toBeChecked()
+    expect(screen.getByRole("checkbox", { name: "Base" })).toBeDisabled()
+    for (const name of ["Payments", "Documents and logistics", "Economics"]) {
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked()
+    }
+    expect(screen.getByText(/Prices exclude VAT/)).toBeInTheDocument()
+  })
+
+  it("sends the modules the organizer ticked", async () => {
+    const fetchMock = renderPage()
+    const bodies: unknown[] = []
+    fetchMock.mockImplementation(async (input) => {
+      const request = input as Request
+      if (request.method === "POST") bodies.push(await request.clone().json())
+      return new Response(JSON.stringify({ organizations: [{ id: "o1", name: "Kemp Lipno" }] }), {
+        headers: { "Content-Type": "application/json" },
+      })
+    })
+
+    await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
+    await userEvent.click(screen.getByRole("checkbox", { name: "Economics" }))
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({
+      name: "Kemp",
+      modules: { payments: false, documentsLogistics: false, economics: true },
+    })
   })
 })

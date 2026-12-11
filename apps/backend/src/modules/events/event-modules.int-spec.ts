@@ -1,0 +1,163 @@
+// Modules of an event (D-320): the base is always on, Platby, Dokumenty a logistika and Ekonomika
+// are switched per event; a switched-off module is refused by the API.
+import { randomUUID } from "node:crypto"
+import { PrismaService } from "@/core/prisma/prisma.service"
+import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+
+type Modules = { payments: boolean; documentsLogistics: boolean; economics: boolean }
+type EventBody = { id: string; modules: Modules; modulesLocked: boolean }
+
+describe("event modules (integration)", () => {
+  let prisma: PrismaService
+  let organizer: string
+  let otherOrganizer: string
+  let organizationId: string
+
+  const send = (path: string, cookie?: string, method = "GET", body?: unknown): Promise<Response> =>
+    fetch(api(path), {
+      method,
+      headers: {
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  const all: Modules = { payments: true, documentsLogistics: true, economics: true }
+  const none: Modules = { payments: false, documentsLogistics: false, economics: false }
+  const setModules = (eventId: string, modules: Modules, cookie = organizer) =>
+    send(`/organizer/events/${eventId}/modules`, cookie, "PUT", modules)
+  const newEvent = async (): Promise<string> => {
+    const event = await prisma.event.create({
+      data: { organizationId, name: "Moduly", publicToken: `mod-${randomUUID()}` },
+    })
+    return event.id
+  }
+  const addApplication = (eventId: string) =>
+    prisma.application.create({
+      data: {
+        organizationId,
+        eventId,
+        accessToken: `mod-${randomUUID()}`,
+        firstName: "Dítě",
+        lastName: "Moduly",
+        birthDate: new Date("2012-01-01"),
+        gender: "FEMALE",
+        email: `mod-${randomUUID()}@example.com`,
+        consentAt: new Date(),
+      },
+    })
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    organizer = await signIn("organizator@example.com", "password1")
+    otherOrganizer = await signIn("organizator2@example.com", "password2")
+    const member = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+      include: { memberships: true },
+    })
+    organizationId = member.memberships[0].organizationId
+  })
+
+  afterAll(async () => {
+    await prisma.$disconnect()
+  })
+
+  it("keeps every module on for the events that already exist", async () => {
+    const events = await prisma.event.findMany()
+    expect(events.length).toBeGreaterThan(0)
+    for (const event of events) {
+      expect([
+        event.paymentsEnabled,
+        event.documentsLogisticsEnabled,
+        event.economicsEnabled,
+      ]).toEqual([true, true, true])
+    }
+  })
+
+  it("creates an event with the base only unless modules are given", async () => {
+    const response = await send("/organizer/events", organizer, "POST", { name: "Jen základ" })
+    expect(response.status).toBe(201)
+    expect(((await response.json()) as EventBody).modules).toEqual(none)
+    const paid = await send("/organizer/events", organizer, "POST", {
+      name: "S platbami",
+      modules: { ...none, payments: true },
+    })
+    expect(((await paid.json()) as EventBody).modules).toEqual({ ...none, payments: true })
+  })
+
+  it("rejects a field that is not a module, such as the base", async () => {
+    const eventId = await newEvent()
+    const response = await setModules(eventId, { ...all, base: false } as Modules)
+    expect(response.status).toBe(400)
+  })
+
+  it("switches modules off and on while the event has no application", async () => {
+    const eventId = await newEvent()
+    const off = await setModules(eventId, none)
+    expect(off.status).toBe(200)
+    expect(((await off.json()) as EventBody).modules).toEqual(none)
+    expect(((await (await setModules(eventId, all)).json()) as EventBody).modules).toEqual(all)
+  })
+
+  it("refuses switching a module off once the event has an application, but allows switching on", async () => {
+    const eventId = await newEvent()
+    await setModules(eventId, none)
+    await addApplication(eventId)
+    const on = await setModules(eventId, { ...none, payments: true })
+    expect(on.status).toBe(200)
+    expect(((await on.json()) as EventBody).modulesLocked).toBe(true)
+    const off = await setModules(eventId, none)
+    expect(off.status).toBe(409)
+    expect(((await off.json()) as { code: string }).code).toBe("EVENT_MODULE_LOCKED")
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+    expect(stored.paymentsEnabled).toBe(true)
+  })
+
+  it("is closed to another organization and to visitors", async () => {
+    const eventId = await newEvent()
+    expect((await setModules(eventId, none, otherOrganizer)).status).toBe(403)
+    expect((await setModules(eventId, none, "")).status).toBe(401)
+  })
+
+  describe("a switched-off module", () => {
+    let eventId: string
+    beforeAll(async () => {
+      eventId = await newEvent()
+      await setModules(eventId, none)
+    })
+    const code = async (response: Response) => ((await response.json()) as { code: string }).code
+
+    it.each([
+      ["payments", "/payments"],
+      ["bank statements", "/bank-transactions/unmatched"],
+      ["transport", "/transport"],
+      ["meals", "/meals/schedule"],
+      ["program", "/program"],
+      ["economics", "/cost-categories"],
+    ])("refuses %s with MODULE_DISABLED", async (_name, path) => {
+      const response = await send(`/organizer/events/${eventId}${path}`, organizer)
+      expect(response.status).toBe(403)
+      expect(await code(response)).toBe("MODULE_DISABLED")
+    })
+
+    it("refuses the health restriction, which belongs to Dokumenty a logistika", async () => {
+      const { id } = await addApplication(eventId)
+      const response = await send(`/organizer/applications/${id}/health`, organizer)
+      expect(response.status).toBe(403)
+      expect(await code(response)).toBe("MODULE_DISABLED")
+    })
+
+    it("answers a visitor with 401, not with the state of the module", async () => {
+      expect((await send(`/organizer/events/${eventId}/transport`)).status).toBe(401)
+    })
+
+    it("serves the same endpoints once the module is switched on", async () => {
+      await setModules(eventId, all)
+      expect((await send(`/organizer/events/${eventId}/transport`, organizer)).status).toBe(200)
+      expect((await send(`/organizer/events/${eventId}/cost-categories`, organizer)).status).toBe(
+        200,
+      )
+    })
+  })
+})

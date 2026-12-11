@@ -3,6 +3,7 @@ import {
   TermPaymentDetailDto,
 } from "@/modules/applications/controllers/dto/payment-details.dto"
 import { PaymentStatus } from "@/modules/applications/domain/pricing"
+import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import {
   MyApplication,
   MyApplicationTerm,
@@ -181,6 +182,13 @@ export class MyApplicationResponseDto {
     description: "Summary variable symbol: application number × 1000.",
   })
   variableSymbol!: string
+
+  @ApiProperty({
+    type: EventModulesDto,
+    description:
+      "Paid modules of the event (D-320). With payments off there are no payment details, with documents and logistics off no transport or meals.",
+  })
+  modules!: EventModulesDto
 
   @ApiProperty({ type: [MyApplicationTermDto] })
   terms!: MyApplicationTermDto[]
