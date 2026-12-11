@@ -1,11 +1,9 @@
-import { useId } from "react"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Logo } from "@/components/atoms/Logo"
-import { LanguageSwitcher } from "@/components/molecules/LanguageSwitcher"
-import { ThemeSegmentedControl } from "@/components/molecules/ThemeSegmentedControl"
+import { PublicFooterPreferences } from "@/components/molecules/PublicFooterPreferences"
 import { cn } from "@/lib/utils"
 
 const LINK = "text-muted-foreground hover:text-foreground"
@@ -44,7 +42,7 @@ export function PublicFooter({
           contentClassName,
         )}
       >
-        {hasMobilePreferences && <MobilePreferences />}
+        {hasMobilePreferences && <PublicFooterPreferences />}
         <div className="flex flex-col gap-2">
           <Logo isSmall />
           <p className="text-sm text-muted-foreground">{t("publicFooter.tagline")}</p>
@@ -68,31 +66,6 @@ export function PublicFooter({
         </div>
       </div>
     </footer>
-  )
-}
-
-function MobilePreferences() {
-  const { t } = useTranslation()
-  const themeLabelId = useId()
-
-  return (
-    <div className="flex items-start justify-between gap-4 text-sm md:hidden">
-      <div className="space-y-1">
-        <p className="font-medium">{t("language.label")}</p>
-        <div className="rounded-control border border-border-strong">
-          <LanguageSwitcher />
-        </div>
-      </div>
-      <div className="space-y-1">
-        <p
-          id={themeLabelId}
-          className="font-medium"
-        >
-          {t("theme.label")}
-        </p>
-        <ThemeSegmentedControl labelledBy={themeLabelId} />
-      </div>
-    </div>
   )
 }
 
