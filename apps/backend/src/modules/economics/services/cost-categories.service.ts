@@ -36,6 +36,8 @@ export class CostCategoriesService {
     // One change of an event's categories at a time, so two cannot pass the same check.
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const categories = await this.repository.findByEvent(eventId, organizationId, tx)
+      // „Ostatní“ cannot be removed, so no categories means the event was deleted meanwhile.
+      if (!categories.length) throw this.forbidden()
       this.assertNameFree({ name, defaultKey: null }, categories)
       const { position, last } = newCostCategoryPosition(categories)
       if (last) {
@@ -75,8 +77,9 @@ export class CostCategoriesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const categories = await this.repository.findByEvent(eventId, organizationId, tx)
-      const use = await this.repository.lockAndFindUse(id, organizationId, tx)
+      // Checked first: a category of another event must not even be locked.
       const category = costCategoryName(this.changeable(id, categories), locale)
+      const use = await this.repository.lockAndFindUse(id, organizationId, tx)
       if (!isCostCategoryRemovable(use))
         throw new AppException(
           HttpStatus.CONFLICT,
@@ -92,10 +95,14 @@ export class CostCategoriesService {
   private changeable(id: string, categories: CostCategory[]): CostCategory {
     const category = categories.find((candidate) => candidate.id === id)
     // A category of another event answers like a missing one: 403, no content.
-    if (!category) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+    if (!category) throw this.forbidden()
     if (isFixedCostCategory(category))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_FIXED")
     return category
+  }
+
+  private forbidden(): AppException {
+    return new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
   }
 
   private requiredName(input: string | undefined): string {

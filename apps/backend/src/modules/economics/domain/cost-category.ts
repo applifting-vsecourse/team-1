@@ -45,7 +45,6 @@ export const MAX_COST_CATEGORY_NAME = 200
 export const isFixedCostCategory = ({ defaultKey }: Pick<CostCategory, "defaultKey">): boolean =>
   defaultKey === "OTHER"
 
-/** A category used by a cost item stays. */
 export const isCostCategoryRemovable = (use: CostCategoryUse | null): use is null => use === null
 
 /**

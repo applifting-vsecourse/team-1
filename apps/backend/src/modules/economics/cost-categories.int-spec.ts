@@ -265,6 +265,18 @@ describe("cost categories (integration)", () => {
       expect(await response.json()).toMatchObject({ code: "COST_CATEGORY_REMOVED" })
     })
 
+    it("answers a category added while its event is being deleted", async () => {
+      let save!: Promise<Response>
+      await prisma.$transaction(async (tx) => {
+        await tx.event.delete({ where: { id: events[1].id } })
+        // The request still sees the event, then waits for this removal to commit.
+        save = add("Pojištění", events[1].id)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      })
+
+      expect((await save).status).toBe(403)
+    })
+
     it("does not change a category through another event of the organization", async () => {
       const venue = await idOf("Prostory")
       const path = `${events[1].id}/cost-categories/${venue}`
