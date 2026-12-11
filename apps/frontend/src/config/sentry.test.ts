@@ -83,4 +83,34 @@ describe("scrubEvent", () => {
       { url: "https://togena.example/api/x", status_code: 500 },
     ])
   })
+
+  it("hides the tokens of public links in the page, breadcrumbs and route parameters", () => {
+    const event = scrubEvent({
+      type: "transaction",
+      transaction: "/apply/confirmation/$accessToken",
+      request: { url: "https://togena.example/apply/confirmation/secret-1?x=1" },
+      breadcrumbs: [
+        { category: "navigation", data: { from: "/events/secret-2", to: "/apply/secret-3" } },
+        {
+          category: "fetch",
+          data: { url: "https://togena.example/api/public/applications/secret-1" },
+        },
+      ],
+      contexts: {
+        trace: {
+          trace_id: "t",
+          span_id: "s",
+          data: { "url.path.parameter.accessToken": "secret-1", "params.accessToken": "secret-1" },
+        },
+      },
+    })
+
+    expect(JSON.stringify(event)).not.toMatch(/secret-/)
+    expect(event.transaction).toBe("/apply/confirmation/$accessToken")
+    expect(event.request?.url).toBe("https://togena.example/apply/confirmation/[token]")
+    expect(event.breadcrumbs?.map((b) => b.data)).toEqual([
+      { from: "/events/[token]", to: "/apply/[token]" },
+      { url: "https://togena.example/api/public/applications/[token]" },
+    ])
+  })
 })

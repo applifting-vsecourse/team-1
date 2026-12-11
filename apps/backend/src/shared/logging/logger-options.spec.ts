@@ -29,6 +29,20 @@ describe("serializeRequest", () => {
     })
   })
 
+  it("hides the access token of an application in the path", () => {
+    const request = {
+      id: "req-2",
+      method: "GET",
+      url: "/api/public/applications/secret-access-token",
+    } as unknown as IncomingMessage
+
+    expect(serializeRequest(request)).toEqual({
+      id: "req-2",
+      method: "GET",
+      url: "/api/public/applications/[token]",
+    })
+  })
+
   it("logs only the status of a response, not its headers (set-cookie)", () => {
     const response = { statusCode: 200, getHeaders: (): object => ({ "set-cookie": "s" }) }
 

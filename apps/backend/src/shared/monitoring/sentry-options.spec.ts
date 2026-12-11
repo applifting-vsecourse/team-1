@@ -1,4 +1,4 @@
-import type { ErrorEvent } from "@sentry/nestjs"
+import type { ErrorEvent, Event } from "@sentry/nestjs"
 import { sampleRate, scrubEvent, sentryOptions } from "./sentry-options"
 
 describe("sentryOptions", () => {
@@ -77,6 +77,32 @@ describe("scrubEvent", () => {
     } as ErrorEvent)
 
     expect(event.user).toEqual({ id: "u1" })
+  })
+
+  it("hides the token of a public link in the URL and in route parameters", () => {
+    const event = scrubEvent({
+      type: "transaction",
+      transaction: "GET /api/public/applications/:accessToken",
+      request: {
+        method: "GET",
+        url: "https://togena.example/api/public/applications/secret-token",
+      },
+      contexts: {
+        trace: {
+          trace_id: "t",
+          span_id: "s",
+          data: {
+            "url.path.parameter.accessToken": "secret-token",
+            "params.accessToken": "secret-token",
+          },
+        },
+      },
+      spans: [],
+    } as Event)
+
+    expect(JSON.stringify(event)).not.toContain("secret-token")
+    expect(event.request?.url).toBe("https://togena.example/api/public/applications/[token]")
+    expect(event.transaction).toBe("GET /api/public/applications/:accessToken")
   })
 
   it("drops the query string of breadcrumb URLs", () => {

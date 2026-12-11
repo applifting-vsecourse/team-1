@@ -83,7 +83,8 @@ Chyby a výkon backendu i frontendu. Organizace `togena` na https://togena.sentr
 Aplikace zpracovává osobní a zdravotní údaje účastníků, často dětí. Proto:
 
 - **Neposílá se:** tělo požadavku a odpovědi, hlavičky, cookies, query string (magic-link tokeny), parametry dotazů do databáze, lokální proměnné, e-mail, jméno ani IP uživatele (`dataCollection` v `shared/monitoring/sentry-options.ts` a `config/sentry.ts`; `scrubEvent` jako pojistka).
-- **Posílá se:** chyba se stack tracem, metoda a URL bez query, název route, časy, ID uživatele.
+- **Tokeny veřejných odkazů** (odkaz akce, odkaz na podanou přihlášku, reset hesla) se v URL nahrazují textem `[token]` — v událostech, transakcích, breadcrumbs, parametrech route i v replay (`shared/monitoring/redact.ts`, `config/redact.ts`).
+- **Posílá se:** chyba se stack tracem, metoda a URL bez query a bez tokenů, název route (šablona, např. `/apply/confirmation/$accessToken`), časy, ID uživatele.
 - **Replay** jen kolem chyby (běžné relace se nenahrávají), všechny texty a vstupy maskované, obrázky a média blokované.
 
 ### Nastavení od nuly
@@ -99,7 +100,7 @@ Backend loguje přes `nestjs-pino` (`shared/logging/`): na stagingu jako JSON (j
 
 - **ID požadavku:** každý požadavek (i BetterAuth `/api/auth/*`) dostane ID — převezme hlavičku `x-request-id`, pokud je bezpečná (písmena, číslice, `. _ : -`, nejvýš 128 znaků), jinak vygeneruje UUID. ID se vrací v hlavičce odpovědi `x-request-id`, je v každém řádku logu toho požadavku (`reqId`) a jako tag `request_id` u chyby v Sentry.
 - **Co se loguje:** dokončený požadavek jako metoda, URL bez query, status a čas (`"msg":"request completed"`); zprávy aplikace (`Logger`) s kontextem a `reqId`.
-- **Co se neloguje:** hlavičky (cookies, `authorization`, `set-cookie`), tělo požadavku, query string (magic-link tokeny) a volání `/api/health*` od monitoru.
+- **Co se neloguje:** hlavičky (cookies, `authorization`, `set-cookie`), tělo požadavku, query string (magic-link tokeny), tokeny veřejných odkazů v cestě (např. `/api/public/applications/[token]`) a volání `/api/health*` od monitoru.
 - **Úroveň:** `LOG_LEVEL` (výchozí `info`; `debug` pro hledání chyby).
 
 ### Dohledání požadavku

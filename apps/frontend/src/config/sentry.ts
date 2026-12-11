@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/react"
 import type { BrowserOptions, Event } from "@sentry/react"
 
 import { env } from "@/config/env"
+import { redactDeep, redactUrl } from "@/config/redact"
 
 type Integrations = Extract<NonNullable<BrowserOptions["integrations"]>, unknown[]>
 type Router = Parameters<typeof Sentry.tanstackRouterBrowserTracingIntegration>[0]
@@ -19,7 +20,8 @@ export type SentryConfig = {
  * Sentry of the frontend (docs/MONITORING.md). Off without VITE_SENTRY_DSN. Applicants
  * fill in personal and health data of participants, often children, so nothing is collected
  * automatically beyond the error, the route and the timings; a replay is recorded only around an
- * error, with every text and input masked and media blocked.
+ * error, with every text and input masked and media blocked. The tokens of public links are
+ * replaced in events, replays and their recordings (`redact.ts`).
  */
 export function sentryOptions(config: SentryConfig, integrations: Integrations): BrowserOptions {
   const dsn = nonEmpty(config.dsn)
@@ -52,24 +54,20 @@ export function sampleRate(value: string | undefined, fallback: number): number 
   return rate >= 0 && rate <= 1 ? rate : fallback
 }
 
-/** Keeps only what identifies the error: no query strings (magic-link tokens), only the user's ID. */
+/** Keeps only what identifies the error: no query strings or link tokens, only the user's ID. */
 export function scrubEvent<T extends Event>(event: T): T {
   if (event.request) {
     const { url } = event.request
-    event.request = { url: url && withoutQuery(url) }
+    event.request = { url: url && redactUrl(url) }
   }
   if (event.user) event.user = event.user.id === undefined ? {} : { id: event.user.id }
   for (const breadcrumb of event.breadcrumbs ?? []) {
     for (const key of ["url", "from", "to"]) {
       const value: unknown = breadcrumb.data?.[key]
-      if (typeof value === "string") breadcrumb.data![key] = withoutQuery(value)
+      if (typeof value === "string") breadcrumb.data![key] = redactUrl(value)
     }
   }
-  return event
-}
-
-function withoutQuery(url: string): string {
-  return url.split(/[?#]/)[0] ?? url
+  return redactDeep(event)
 }
 
 function nonEmpty(value: string | undefined): string | undefined {
@@ -90,8 +88,18 @@ export function initSentry(router: Router): void {
       },
       [
         Sentry.tanstackRouterBrowserTracingIntegration(router),
-        Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
+        Sentry.replayIntegration({
+          maskAllText: true,
+          maskAllInputs: true,
+          blockAllMedia: true,
+          // Links and navigations in the recording carry page URLs.
+          beforeAddRecordingEvent: (event) => redactDeep(event),
+        }),
       ],
     ),
   )
+  // A replay is sent without beforeSend; its list of visited URLs is cleaned here.
+  Sentry.getClient()?.on("preprocessEvent", (event) => {
+    if (event.type === "replay_event") redactDeep(event)
+  })
 }

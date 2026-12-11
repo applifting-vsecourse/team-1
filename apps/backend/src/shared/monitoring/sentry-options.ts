@@ -1,6 +1,7 @@
 // Sentry configuration (docs/MONITORING.md). Imports nothing from Nest or Express: it runs
 // in instrument.ts before they load, or the SDK couldn't instrument them.
 import type { Event, NodeOptions } from "@sentry/nestjs"
+import { redactDeep, redactUrl } from "./redact"
 
 type Env = Record<string, string | undefined>
 
@@ -8,7 +9,8 @@ type Env = Record<string, string | undefined>
  * Off without SENTRY_DSN (dev, tests, CI). The app handles personal and health data of
  * participants, often children, so nothing is collected automatically beyond the error, the
  * route and the timings: no bodies, headers, cookies, query strings, query parameters or local
- * variables. `scrubEvent` removes anything that slips through.
+ * variables. `scrubEvent` removes anything that slips through, and replaces the secret tokens of
+ * public links in URLs (`redact.ts`).
  */
 export function sentryOptions(env: Env): NodeOptions {
   const dsn = env.SENTRY_DSN || undefined
@@ -39,20 +41,16 @@ export function sampleRate(value: string | undefined, fallback: number): number 
   return rate >= 0 && rate <= 1 ? rate : fallback
 }
 
-/** Keeps only what identifies the error: no request content, only the user's ID. */
+/** Keeps only what identifies the error: no request content or tokens, only the user's ID. */
 export function scrubEvent<T extends Event>(event: T): T {
   if (event.request) {
     const { method, url } = event.request
-    event.request = { method, url: url && withoutQuery(url) }
+    event.request = { method, url: url && redactUrl(url) }
   }
   if (event.user) event.user = event.user.id === undefined ? {} : { id: event.user.id }
   for (const breadcrumb of event.breadcrumbs ?? []) {
     if (typeof breadcrumb.data?.url === "string")
-      breadcrumb.data.url = withoutQuery(breadcrumb.data.url)
+      breadcrumb.data.url = redactUrl(breadcrumb.data.url)
   }
-  return event
-}
-
-function withoutQuery(url: string): string {
-  return url.split(/[?#]/)[0]
+  return redactDeep(event)
 }
