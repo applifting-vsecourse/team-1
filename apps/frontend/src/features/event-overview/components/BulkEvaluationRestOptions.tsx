@@ -32,12 +32,16 @@ export function BulkEvaluationRestOptions({
   isInvalid: boolean
 }) {
   const { t } = useTranslation("eventOverview")
+  const [firstApplication] = applications
   let consequence: string | undefined
   if (rest === "KEEP") {
-    if (!hasConfirmations) consequence = t("bulkEvaluation.keepAll")
-    else if (applications.length === 1)
-      {consequence = t("bulkEvaluation.keepNamed", { name: applications[0].name })}
-    else consequence = t("bulkEvaluation.keepSeveral")
+    if (!hasConfirmations) {
+      consequence = t("bulkEvaluation.keepAll")
+    } else if (applications.length === 1 && firstApplication) {
+      consequence = t("bulkEvaluation.keepNamed", { name: firstApplication.name })
+    } else {
+      consequence = t("bulkEvaluation.keepSeveral")
+    }
   }
   const questionId = useId()
   const feedbackId = useId()
