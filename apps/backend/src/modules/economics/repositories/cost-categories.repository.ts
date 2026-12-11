@@ -20,7 +20,6 @@ const orderBy = [
   { createdAt: "asc" },
 ] satisfies Prisma.CostCategoryOrderByWithRelationInput[]
 
-/** The first item of a category. */
 const firstUse = (organizationId: string) =>
   ({
     where: { organizationId },
