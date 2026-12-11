@@ -22,9 +22,9 @@ export type ClaimedEmailJob = {
   /** Unique per business event and message; also the provider's idempotency key. */
   dedupeKey: string
   recipient: string
-  /** Template data, rendered at the first attempt. */
+  /** Template data for rendering. */
   payload: unknown
-  /** Stored at the first attempt, so every attempt sends exactly the same message. */
+  /** Stored before sending. May be refreshed when content is live and no attempt could have sent it. */
   content: EmailContent | null
   /** This one included. */
   attempts: number

@@ -6732,3 +6732,125 @@ rozhodnuti:
   - pm
   stav: platne
   z_otazek: []
+- id: D-340
+  nazev: 'Nákladové kategorie po akcích: převod existujících akcí'
+  text: 'Existující akce dostanou po migraci výchozí kategorie s původními výchozími názvy, i když si je organizace přejmenovala. Vlastní kategorii dostanou jen akce, které ji používají. Když má akce systémovou i vlastní kategorii se stejným názvem, zůstanou obě. Dialog kategorií říká „Platí jen pro tuto akci.“'
+  typ: produkt
+  oblast: ekonomika
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, PR #1166'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1166#issuecomment-7617673438
+  us:
+  - label: '#955'
+    url: https://github.com/applifting-vsecourse/team-1/issues/955
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-341
+  nazev: 'Texty potvrzení po zápisu platby'
+  text: 'Toast po zápisu platby, vratky a zrušení zápisu zní „Platba zapsána: {částka}“, „Vratka zapsána: {částka}“ a „Zápis zrušen: {částka}“.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, PR #1167'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1167#issuecomment-7617725705
+  us:
+  - label: '#255'
+    url: https://github.com/applifting-vsecourse/team-1/issues/255
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-342
+  nazev: 'Akce se vždy otevře na Přehledu'
+  text: 'Organizátor si výchozí záložku akce nenastavuje, akce se vždy otevře na Přehledu.'
+  typ: produkt
+  oblast: platforma
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 10. 12. 2026, #319'
+    url: https://github.com/applifting-vsecourse/team-1/issues/319#issuecomment-7594930757
+  us:
+  - label: '#319'
+    url: https://github.com/applifting-vsecourse/team-1/issues/319
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-343
+  nazev: 'Vypnutí a pozdější zapnutí modulu'
+  text: 'Data vypnutého modulu se jen skryjí a po zapnutí se vrátí, bez potvrzovacího dialogu. Po zapnutí Plateb u akce s přihláškami vidí přihlašovatelé platební údaje v Moje přihlášce, splatnost se počítá od potvrzení termínu a hromadný e-mail se neposílá. Pro rozepsanou přihlášku platí nastavení modulů v době po jejím odeslání. První akci zdarma #20 neřeší (patří do #1144).'
+  typ: produkt
+  oblast: platforma
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, #20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  us:
+  - label: 'US-20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-344
+  nazev: 'Co patří do modulů: schvalování požadavků a zdravotní omezení'
+  text: 'Nastavení „Schvalování požadavků účastníků“ se ukazuje vždy, nezávisle na modulu Platby. Zdravotní omezení patří k modulu Dokumenty a logistika a při jeho vypnutí se nezobrazuje.'
+  typ: produkt
+  oblast: platforma
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, #20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  us:
+  - label: 'US-20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-345
+  nazev: 'Vypnuté Platby: e-maily a text v Moje přihlášce'
+  text: 'Při vypnutých Platbách chodí potvrzení přihlášky, potvrzení účasti a změnové e-maily bez platebních údajů; potvrzení platby, oprava platby a výzva k zaplacení se neposílají. Moje přihláška ukazuje „Platbu řeší organizace mimo Togenu.“ Neposílání výzev zajistí #46.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, #20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  us:
+  - label: 'US-20'
+    url: https://github.com/applifting-vsecourse/team-1/issues/20
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/emaily/KATALOG.md
+    popis: 'které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů'
+    stav: ceka
+- id: D-346
+  nazev: 'Výzva k zaplacení: vypnutí, začatý termín a opětovné zapnutí'
+  text: 'Výzva se vypíná pro celou přihlášku (všechny termíny). Po začátku termínu ji automatika neposílá, organizátor ji může poslat ručně. Po opětovném zapnutí u přihlášky po splatnosti ji automatika pošle při dalším pravidelném běhu, ne okamžitě.'
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-11'
+  zdroj:
+  - popis: 'rozhodnutí PM 11. 12. 2026, #46'
+    url: https://github.com/applifting-vsecourse/team-1/issues/46
+  us:
+  - label: 'US-46'
+    url: https://github.com/applifting-vsecourse/team-1/issues/46
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []

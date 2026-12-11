@@ -49,6 +49,13 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
       - "${BACKEND_HOST_PORT:-4050}:4050"
+    # Liveness only (not /api/health/ready): a database outage must not restart the backend.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4050/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   frontend:
     build:
@@ -58,6 +65,8 @@ services:
         # The backend mounts all REST routes under /api.
         VITE_API_URL: ${BACKEND_URL:-http://localhost:4050}/api
         VITE_BETTER_AUTH_URL: ${BACKEND_URL:-http://localhost:4050}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_RELEASE: ${CI_COMMIT_SHA:-}
     restart: unless-stopped
     depends_on:
       - backend
