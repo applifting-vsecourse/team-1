@@ -59,8 +59,9 @@ const term = (overrides: object) => ({
   cancelReason: null,
   ...overrides,
 })
+const firstTerm = term({})
 const terms = [
-  term({}),
+  firstTerm,
   term({
     id: "t2",
     name: "Srpnový turnus",
@@ -76,10 +77,10 @@ const sourceRooms = {
   eventId: event.id,
   eventName: event.name,
   organizationName: event.organizationName,
-  termId: terms[0].id,
-  termName: terms[0].name,
-  startsOn: terms[0].startsOn,
-  endsOn: terms[0].endsOn,
+  termId: firstTerm.id,
+  termName: firstTerm.name,
+  startsOn: firstTerm.startsOn,
+  endsOn: firstTerm.endsOn,
   roomMode: "GENDERED",
   roomsPublished: false,
   rooms: [
@@ -91,7 +92,7 @@ const sourceRooms = {
 
 const sentBodies: unknown[] = []
 
-function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
+function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
