@@ -313,7 +313,7 @@ describe("accommodation by term", () => {
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
     ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
-    await user.click(within(views()).getByRole("radio", { name: "Wishes" }))
+    await user.click(within(views()).getByRole("radio", { name: /^Wishes/ }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
     await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
@@ -457,7 +457,7 @@ describe("accommodation by term", () => {
       }
       const firstProposal = Promise.withResolvers<typeof oldDraft>()
       post.mockImplementationOnce(() => ({ json: () => firstProposal.promise }))
-      const { user } = renderRooms("t1", "assignment", { withWish: true })
+      const { user } = renderRooms("t2", "assignment", { withWish: true })
       const launch = () => screen.getByRole("button", { name: "Propose distribution" })
       await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
       await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
@@ -471,7 +471,7 @@ describe("accommodation by term", () => {
         await screen.findByText("Shared rooms")
       } else {
         if (destination === "standalone wishes") {
-          await user.click(screen.getByRole("radio", { name: "Wishes" }))
+          await user.click(screen.getByRole("radio", { name: /^Wishes/ }))
           expect(screen.queryByRole("button", { name: "Propose distribution" })).toBeNull()
         }
         await user.click(screen.getByRole("radio", { name: "Rooms" }))
@@ -496,6 +496,20 @@ describe("accommodation by term", () => {
       expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
     },
   )
+
+  it("keeps the wish count and the focused view switcher when changing views", async () => {
+    const { user } = renderRooms("t2", "assignment", { withWish: true })
+    const wishes = await screen.findByRole("radio", { name: /Wishes.*Unfulfilled wishes/ })
+    expect(wishes).toHaveTextContent("1")
+    await user.click(wishes)
+    expect(await screen.findByRole("radio", { name: "All: 1" })).toBeVisible()
+    expect(wishes).toBeChecked()
+    expect(wishes).toHaveFocus()
+    await user.keyboard("{ArrowLeft}")
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Rooms" })).toHaveFocus())
+    expect(wishes).toBeInTheDocument()
+    expect(wishes).toHaveTextContent("1")
+  })
 
   it("accepts wishes in a deep link with the chosen term", () => {
     expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({
@@ -541,7 +555,7 @@ describe("accommodation by term", () => {
     expect(
       await screen.findByRole("heading", { name: "Participants have no roommate wishes yet." }),
     ).toBeVisible()
-    expect(screen.getByRole("radio", { name: "Wishes" })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
     expect(screen.queryByRole("radiogroup", { name: "Status" })).not.toBeInTheDocument()
   })
 

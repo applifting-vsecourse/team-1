@@ -1,25 +1,38 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
+import { ROUTES } from "@/app/routes"
 import { ErrorPage } from "@/components/pages/ErrorPage"
 import { HTTPError } from "@/lib/api-client"
 import { ForbiddenError } from "@/lib/errors"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { EventHeader } from "@/features/events/components/EventHeader"
+import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
-// Event detail: each section is its own route file so streams A (terms, rooms)
-// and D (overview, applications) never edit the same page. The sections are
-// tabs in the event header above them.
+const SETUP_ROUTES = [
+  ROUTES.organizer.event,
+  ROUTES.organizer.eventTerms,
+  ROUTES.organizer.eventRooms,
+  ROUTES.organizer.eventSettings,
+]
 export const Route = createFileRoute("/organizer/_app/events/$eventId")({
   // Another organization's event is the 403 page, not a failed section:
   // the ForbiddenError is rethrown to the organizer area, which shows it in place
   // of the whole area (S16). Other errors are left to the sections, which show
   // them with a retry.
-  loader: async ({ context, params }) => {
-    try {
-      await context.queryClient.ensureQueryData(eventQueryOptions(params.eventId))
-    } catch (error) {
-      if (error instanceof HTTPError && error.response.status === 403) throw new ForbiddenError()
+  beforeLoad: async ({ context, params, location }) => {
+    const event = await context.queryClient
+      .ensureQueryData(eventQueryOptions(params.eventId))
+      .catch((error: unknown) => {
+        if (error instanceof HTTPError && error.response.status === 403) throw new ForbiddenError()
+      })
+    if (!event || !isEventSetupIncomplete(event)) return
+
+    // The setup links open the same screens as the locked tabs.
+    const path = location.pathname.replace(/\/$/, "")
+    const eventId = encodeURIComponent(params.eventId)
+    if (!SETUP_ROUTES.some((route) => route.replace("$eventId", eventId) === path)) {
+      throw redirect({ to: ROUTES.organizer.event, params, replace: true })
     }
   },
   errorComponent: ({ error }) => {
