@@ -492,7 +492,10 @@ describe("accommodation by term", () => {
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect(screen.getByText("Creating a proposal")).toBeVisible()
 
-    act(() => firstProposal.reject(new Error("Request failed")))
+    await act(async () => {
+      firstProposal.reject(new Error("Request failed"))
+      await firstProposal.promise.catch(() => undefined)
+    })
 
     expect(await screen.findByText("The proposal could not be created")).toBeVisible()
     expect(launch()).toBeEnabled()
