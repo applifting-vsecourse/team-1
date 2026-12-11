@@ -19,7 +19,27 @@ const optionSchema = z.object({
   /** Free text for the participant: address, where to park, what to bring. */
   instructions: z.string().nullable(),
 })
-const summarySchema = optionSchema.extend({ participantsCount: z.number().int() })
+/** Who will not be on a ride with a capacity (D-240); empty for the others. */
+const absentShape = {
+  applicationId: z.string(),
+  name: z.string(),
+  reason: z.enum(["LATE_ARRIVAL", "EARLY_DEPARTURE", "OWN_TRANSPORT", "NOT_CHOSEN"]),
+  /** Prague wall time of the late arrival or early departure. */
+  at: z.string().nullable(),
+}
+const reportShape = {
+  /** Seats of a ride, only informative. */
+  capacity: z.number().int().nullable(),
+  /** People over the capacity, counted by the server: 0 while they fit. */
+  exceededBy: z.number().int(),
+}
+const summarySchema = optionSchema.extend({
+  participantsCount: z.number().int(),
+  ...reportShape,
+  /** `exceededBy` if one more person chose it. */
+  exceededByNextChoice: z.number().int(),
+  absent: z.array(z.object(absentShape)),
+})
 const termSchema = z.object({
   termId: z.string(),
   termName: z.string().nullable(),
@@ -32,6 +52,11 @@ const eventTransportSchema = z.object({
   terms: z.array(termSchema.extend({ transports: z.array(summarySchema) })),
 })
 const participantsSchema = termSchema.extend({
+  ...reportShape,
+  /** Who chose the ride, the number `exceededBy` is counted from. */
+  taken: z.number().int(),
+  /** Only for print; the phone is read for the printed list. */
+  absent: z.array(z.object({ ...absentShape, phone: z.string().nullable() })),
   name: z.string(),
   kind: kindSchema,
   participants: z.array(
@@ -67,9 +92,11 @@ const stayChangeSchema = z.object({
 
 export type StayChange = z.infer<typeof stayChangeSchema>
 
+export type AbsentParticipant = z.infer<typeof summarySchema>["absent"][number]
 export type TransportSummary = z.infer<typeof summarySchema>
 export type TransportOption = z.infer<typeof optionSchema>
 export type TermTransport = z.infer<typeof eventTransportSchema>["terms"][number]
+export type TransportParticipants = z.infer<typeof participantsSchema>
 export type TransportParticipant = z.infer<typeof participantsSchema>["participants"][number]
 export type TransportKind = z.infer<typeof kindSchema>
 export type TransportInput = {
@@ -77,6 +104,7 @@ export type TransportInput = {
   departurePlace?: string
   departureAt?: string
   instructions?: string
+  capacity?: number | null
 }
 
 const base = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/transport`

@@ -36,6 +36,8 @@
   "checklist": {
     "failed": "Could not prepare the checklist for printing",
     "name": "Name",
+    "page": "Page",
+    "pageOf": "of",
     "participants": "Participants: {{count}}",
     "printed": "Printed on {{date}}"
   },
@@ -145,6 +147,7 @@
   "spreadsheetExport": {
     "action": "Export",
     "amountDue": "Amount due",
+    "amountReceived": "Received",
     "applicationNumber": "Application number",
     "applicationStatus": "Application status",
     "birthDate": "Date of birth",

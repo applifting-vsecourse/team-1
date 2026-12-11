@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { currentLanguage } from "@/i18n"
+import { currentLanguage, i18n } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -48,9 +48,18 @@ function renderPage(data?: CostOverview) {
 
 const amount = (value: number) => formatCzk(value).replace(/^-/, "−").replaceAll("\u00a0", " ")
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await i18n.changeLanguage("en")
+})
 
 describe("EventResultPage", () => {
+  it("labels the break-even point as a participant count in Czech", async () => {
+    await i18n.changeLanguage("cs")
+    renderPage(overview)
+    expect(screen.getByRole("heading", { name: "Bod zvratu (účastníků): 89" })).toBeInTheDocument()
+  })
+
   it("shows a signed loss and the cost split", () => {
     renderPage(overview)
     expect(screen.getByRole("radio", { name: "Result" })).toBeChecked()
@@ -132,10 +141,10 @@ describe("EventResultPage", () => {
   })
 
   it.each([
-    [96, 120, 5200, ["Break-even point: 89", "Margin: 7"]],
-    [70, 120, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 0, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 80, 5200, ["Break-even point: 89 is above the capacity of 80."]],
+    [96, 120, 5200, ["Break-even point (participants): 89", "Margin: 7"]],
+    [70, 120, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 0, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 80, 5200, ["Break-even point (participants): 89 is above the capacity of 80."]],
     [
       70,
       80,
@@ -152,10 +161,27 @@ describe("EventResultPage", () => {
       })
       for (const text of texts) expect(screen.getByText(text)).toBeInTheDocument()
       expect(
-        screen.getByText(/^Estimate from confirmed participations and the average price/),
+        screen.getByText("Estimate from confirmed participations and the average price"),
       ).toBeInTheDocument()
+      // Every shown count says how it came out, the one above the capacity too; „never“ has none.
+      expect(screen.queryAllByText(/^Revenue:/)).toHaveLength(
+        texts[0]?.startsWith("Break-even point") ? 1 : 0,
+      )
     },
   )
+
+  it("explains a break-even point above the capacity too", () => {
+    renderPage({
+      ...overview,
+      participantCount: 70,
+      estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 80 },
+    })
+
+    expect(
+      screen.getByText(`Revenue: 89 × ${amount(5200)} = ${amount(462_800)}`),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^Costs at this count:/)).toBeInTheDocument()
+  })
 
   it("estimates from the term prices before any participation, without a margin", () => {
     renderPage({
@@ -163,11 +189,60 @@ describe("EventResultPage", () => {
       participantCount: 0,
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
-    expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
     expect(
-      screen.getByText(`Estimate from the average term price ${amount(4900)}`),
+      screen.getByRole("heading", { name: "Break-even point (participants): 94" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("Estimate from the average term price")).toBeInTheDocument()
+    expect(
+      screen.getByText(`Revenue: 94 × ${amount(4900)} = ${amount(460_600)}`),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
+  })
+
+  it("keeps the price in the basis when there is nothing to cover", () => {
+    renderPage({ ...overview, total: { plan: 0, paid: 0, forecast: 0 } })
+
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 0" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/^Revenue:/)).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `Estimate from confirmed participations and the average price ${amount(5200)}`,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("explains the break-even point with the costs at that very count", () => {
+    const food = {
+      id: "food",
+      name: "Food",
+      calculation: "PER_PARTICIPANT" as const,
+      amount: 1_000,
+      quantity: null,
+      participantCount: 96,
+      plan: 96_000,
+      paid: 0,
+      forecast: 96_000,
+      closed: false,
+      saved: 0,
+      expenses: [],
+    }
+    renderPage({
+      ...overview,
+      categories: [
+        { id: "food", name: "Food", plan: 96_000, paid: 0, forecast: 96_000, items: [food] },
+      ],
+    })
+
+    // 459 600 − 96 000 fixed, then 1 000 for each participant: 87 × 5 200 covers 450 600.
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 87" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(`Revenue: 87 × ${amount(5200)} = ${amount(452_400)}`),
+    ).toBeInTheDocument()
+    expect(screen.getByText(`Costs at this count: ${amount(450_600)}`)).toBeInTheDocument()
   })
 
   it("shows loading and allows a retry after failure", async () => {

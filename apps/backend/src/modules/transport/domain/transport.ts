@@ -14,14 +14,43 @@ export type TransportInput = {
   departureAt: Date | null
   /** Free text for the participant: address, where to park, what to bring. */
   instructions: string | null
+  /** Seats of a ride, only informative; `null` when not given and for own transport. */
+  capacity: number | null
 }
 
-export type TransportOption = TransportInput & { id: string; kind: TransportKind }
-
-export type TransportSummary = TransportOption & {
-  /** Participants with an active term of this transport that chose it. */
-  participantsCount: number
+/** What the participant chooses from: the capacity is for the organizer only. */
+export type TransportOption = Omit<TransportInput, "capacity"> & {
+  id: string
+  kind: TransportKind
 }
+
+export type AbsenceReason = "LATE_ARRIVAL" | "EARLY_DEPARTURE" | "OWN_TRANSPORT" | "NOT_CHOSEN"
+
+export type AbsentParticipant = {
+  applicationId: string
+  name: string
+  /** `null` when the person has none or the phone was not read (only the printed list needs it). */
+  phone: string | null
+  reason: AbsenceReason
+  /** The late arrival or early departure; `null` for the other reasons. */
+  at: Date | null
+}
+
+type TransportReport = {
+  capacity: number | null
+  /** How many people the ride takes over its capacity; 0 while they fit or there is no capacity. */
+  exceededBy: number
+  /** Participants of the term who will not be on this ride. */
+  absent: AbsentParticipant[]
+}
+
+export type TransportSummary = TransportOption &
+  TransportReport & {
+    /** Participants with an active term of this transport that chose it. */
+    participantsCount: number
+    /** The same as `exceededBy` if one more person chose it: the organizer's warning before a choice. */
+    exceededByNextChoice: number
+  }
 
 export type TermInfo = {
   termId: string
@@ -53,6 +82,85 @@ type StayChangeSource = {
   status: ApplicationTermStatus
   lateArrivalAt: Date | null
   earlyDepartureAt: Date | null
+}
+
+export type TermStay = StayChangeSource & {
+  application: { phone?: string | null }
+  /** The kind of the chosen transport; `null` when none is chosen. */
+  chosenKind: TransportKind | null
+}
+
+type TermDays = { startsOn: Date; endsOn: Date }
+
+// Also the order of the list.
+const absenceReasons: AbsenceReason[] = [
+  "LATE_ARRIVAL",
+  "EARLY_DEPARTURE",
+  "OWN_TRANSPORT",
+  "NOT_CHOSEN",
+]
+
+/**
+ * A ride has no direction in the data: one that leaves on the last day of the term takes people
+ * home, an earlier one brings them. A one-day term or a ride without a time can't be told apart,
+ * so every reason counts there.
+ */
+function reasonsOfRide(departureAt: Date | null, term: TermDays): AbsenceReason[] {
+  const lastDay = term.endsOn.toISOString().slice(0, 10)
+  if (!departureAt || term.startsOn.getTime() === term.endsOn.getTime()) return absenceReasons
+  return departureDay(departureAt) === lastDay
+    ? ["EARLY_DEPARTURE"]
+    : ["LATE_ARRIVAL", "OWN_TRANSPORT", "NOT_CHOSEN"]
+}
+
+function absenceOf(
+  stay: TermStay,
+  reasons: AbsenceReason[],
+): Pick<AbsentParticipant, "reason" | "at"> | null {
+  const applies: Record<AbsenceReason, boolean> = {
+    LATE_ARRIVAL: stay.lateArrivalAt !== null,
+    EARLY_DEPARTURE: stay.earlyDepartureAt !== null,
+    OWN_TRANSPORT: stay.chosenKind === "OWN",
+    NOT_CHOSEN: stay.chosenKind === null,
+  }
+  const reason = absenceReasons.find((item) => applies[item] && reasons.includes(item))
+  if (!reason) return null
+  const times: Partial<Record<AbsenceReason, Date | null>> = {
+    LATE_ARRIVAL: stay.lateArrivalAt,
+    EARLY_DEPARTURE: stay.earlyDepartureAt,
+  }
+  return { reason, at: times[reason] ?? null }
+}
+
+/**
+ * D-240: who of the term will not be on a ride, each once with the first reason that applies to
+ * its direction. Only a ride with a capacity has the list.
+ */
+export function absentFromRide(
+  ride: { kind: TransportKind; capacity: number | null; departureAt: Date | null },
+  stays: TermStay[],
+  term: TermDays,
+  today: Date,
+): AbsentParticipant[] {
+  if (ride.kind !== "SCHEDULED" || ride.capacity === null) return []
+  const status = transportReportStatus(term.endsOn, today)
+  const reasons = reasonsOfRide(ride.departureAt, term)
+  return stays
+    .filter((stay) => stay.status === status)
+    .flatMap((stay) => {
+      const absence = absenceOf(stay, reasons)
+      if (!absence) return []
+      const { applicationId, application } = stay
+      const name = fullName(application.firstName, application.lastName)
+      return [{ applicationId, name, phone: application.phone ?? null, ...absence }]
+    })
+    .sort(
+      (a, b) =>
+        absenceReasons.indexOf(a.reason) - absenceReasons.indexOf(b.reason) ||
+        (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0) ||
+        a.name.localeCompare(b.name, "cs") ||
+        a.applicationId.localeCompare(b.applicationId),
+    )
 }
 
 /** Transport reports count confirmed applications through the last day in Prague, then archived ones. */
@@ -91,12 +199,15 @@ export type TransportParticipant = {
   phone: string | null
 }
 
-export type TransportParticipants = TermInfo & {
-  /** Empty for own transport (the frontend translates it). */
-  name: string
-  kind: TransportKind
-  participants: TransportParticipant[]
-}
+export type TransportParticipants = TermInfo &
+  TransportReport & {
+    /** Empty for own transport (the frontend translates it). */
+    name: string
+    kind: TransportKind
+    /** Who chose the ride, counted like the card and `exceededBy`; 0 without a capacity. */
+    taken: number
+    participants: TransportParticipant[]
+  }
 
 export type ApplicationTransport = {
   participantName: string
@@ -118,9 +229,23 @@ export function departureDay(departureAt: Date): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(departureAt)
 }
 
-/** A bus must not leave after the last day of the term; the day itself is fine. */
+/** A ride must not leave after the last day of the term; the day itself is fine. */
 export function isDepartureWithinTerm(departureAt: Date, termEndsOn: string): boolean {
   return departureDay(departureAt) <= termEndsOn
+}
+
+/** The largest value of the database column. */
+export const MAX_CAPACITY = 2_147_483_647
+
+export const isValidCapacity = (capacity: number | null | undefined): boolean =>
+  capacity === null || capacity === undefined || (capacity > 0 && capacity <= MAX_CAPACITY)
+
+/**
+ * The one place that says whether a ride is over its capacity, for the card, the printed list and
+ * every overview. The capacity is only informative, so this never blocks a choice.
+ */
+export function capacityExceededBy(capacity: number | null, taken: number): number {
+  return capacity === null ? 0 : Math.max(0, taken - capacity)
 }
 
 /**
@@ -132,8 +257,10 @@ export function normalizeInput(
   input: Partial<TransportInput>,
 ): TransportInput | null {
   const instructions = input.instructions?.trim() || null
-  if (kind === "OWN") return { name: "", departurePlace: null, departureAt: null, instructions }
-  const { name, departurePlace, departureAt } = input
+  if (kind === "OWN") {
+    return { name: "", departurePlace: null, departureAt: null, instructions, capacity: null }
+  }
+  const { name, departurePlace, departureAt, capacity = null } = input
   if (!name || !departurePlace || !departureAt) return null
-  return { name, departurePlace, departureAt, instructions }
+  return { name, departurePlace, departureAt, instructions, capacity }
 }
