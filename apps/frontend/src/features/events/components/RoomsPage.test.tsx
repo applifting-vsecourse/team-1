@@ -766,7 +766,10 @@ describe("accommodation by term", () => {
     const dialog = await screen.findByRole("dialog")
     await user.click(within(dialog).getByRole("combobox", { name: "Source term" }))
     await user.click(await screen.findByRole("option", { name: /Week 3/ }))
-    await user.click(await within(dialog).findByRole("button", { name: "Add 1 room" }))
+    const next = within(dialog).getByRole("button", { name: "Next" })
+    await waitFor(() => expect(next).toBeEnabled())
+    await user.click(next)
+    await user.click(within(dialog).getByRole("button", { name: "Add 1 room" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
       json: { sourceTermId: "t3", strategy: "ADD", includeExtraBeds: false },
