@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeTotalBeds } from "@/modules/applications/domain/capacity"
+import { preserveEventSetup } from "@/modules/applications/repositories/preserve-event-setup"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { EventTerm, TermInput } from "@/modules/events/domain/event-term"
 import {
@@ -80,7 +81,9 @@ export class TermsRepository {
     input: NumberedTermInput,
     roomSetup?: TermRoomSetup,
   ): Promise<EventTerm> {
-    const row = await prismaTransaction(tx).term.create({
+    const client = prismaTransaction(tx)
+    await preserveEventSetup(client, eventId)
+    const row = await client.term.create({
       data: {
         organizationId,
         eventId,
@@ -102,7 +105,9 @@ export class TermsRepository {
     eventId: string,
     inputs: NumberedTermInput[],
   ): Promise<void> {
-    await prismaTransaction(tx).term.createMany({
+    const client = prismaTransaction(tx)
+    await preserveEventSetup(client, eventId)
+    await client.term.createMany({
       data: inputs.map((input) => ({
         organizationId,
         eventId,

@@ -282,7 +282,7 @@ export class TermStatusService {
       if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       const decision = decideTermCancellation(state, { reason, actorId: user.id, now: new Date() })
       if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
-      await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
+      await this.repository.saveTermCancellation(tx, organizationId, eventId, decision.cancellation)
       return decision.cancellation.statusChanges.length
     })
     this.emailQueue.kick()

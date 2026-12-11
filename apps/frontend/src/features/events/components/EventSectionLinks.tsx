@@ -47,29 +47,32 @@ export function EventSectionLinks({
               : "flex flex-col gap-0.5",
           )}
         >
-          {group.map(({ key, to, icon, isExact }) => (
-            <li
-              key={key}
-              className={size === "touch" ? "last:odd:col-span-2" : undefined}
-            >
-              <SidebarLink
-                to={to}
-                params={{ eventId }}
-                disabled={isLocked && key !== "overview"}
-                icon={icon}
-                size={size}
-                activeOptions={isExact ? { exact: true } : undefined}
-                inactiveProps={
-                  key === "overview" && isEmailDeliveryIssues
-                    ? { "data-status": "active", "aria-current": "location" }
-                    : undefined
-                }
-                onClick={onNavigate}
+          {group.map(({ key, to, icon, isExact }) => {
+            const isDisabled = isLocked && key !== "overview"
+            return (
+              <li
+                key={key}
+                className={size === "touch" ? "last:odd:col-span-2" : undefined}
               >
-                {t(`eventTabs.${key}`)}
-              </SidebarLink>
-            </li>
-          ))}
+                <SidebarLink
+                  to={to}
+                  params={{ eventId }}
+                  disabled={isDisabled}
+                  icon={icon}
+                  size={size}
+                  activeOptions={isExact ? { exact: true } : undefined}
+                  inactiveProps={
+                    key === "overview" && isEmailDeliveryIssues
+                      ? { "data-status": "active", "aria-current": "location" }
+                      : undefined
+                  }
+                  onClick={isDisabled ? undefined : onNavigate}
+                >
+                  {t(`eventTabs.${key}`)}
+                </SidebarLink>
+              </li>
+            )
+          })}
         </ul>
       ))}
     </div>

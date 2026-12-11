@@ -70,6 +70,7 @@ import {
   waitlistPositions,
 } from "@/modules/applications/domain/waitlist"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { preserveEventSetup } from "@/modules/applications/repositories/preserve-event-setup"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import {
   SubstitutesRepository,
@@ -1302,10 +1303,12 @@ export class TermStatusRepository {
   async saveTermCancellation(
     transaction: Transaction,
     organizationId: string,
+    eventId: string,
     cancellation: TermCancellation,
   ): Promise<void> {
     const tx = prismaTransaction(transaction)
     const { termId, statusChanges } = cancellation
+    await preserveEventSetup(tx, eventId)
     // Nobody sleeps in the rooms of a cancelled term.
     await releaseAssignments(tx, { termId })
     await tx.term.update({

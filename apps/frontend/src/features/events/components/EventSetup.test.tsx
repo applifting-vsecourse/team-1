@@ -148,7 +148,10 @@ describe("EventSetup", () => {
       "aria-current",
       "step",
     )
-    expect(screen.queryByRole("link", { name: "Add a term and price" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/terms",
+    )
     expect(screen.getByRole("link", { name: "Set capacity" }).className).toContain("bg-primary")
     expect(screen.getByRole("link", { name: "Open settings" })).toBeVisible()
   })
@@ -210,6 +213,10 @@ describe("EventSetup", () => {
     expect(steps.querySelectorAll("li")).toHaveLength(3)
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Event settings")
     expect(screen.getByText("Done: 2 / 3")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms",
+    )
     const settingsLink = screen.getByRole("link", { name: "Open settings" })
     expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings")
     expect(settingsLink.closest("li")).toHaveTextContent(

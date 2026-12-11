@@ -130,7 +130,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
     TERM: {
       title: t("overview.setup.termStep"),
       hint: t("overview.setup.termNow"),
-      action: t("overview.setup.addTerm"),
+      action: isStepDone("TERM") ? t("publicPage.editTerms") : t("overview.setup.addTerm"),
       to: ROUTES.organizer.eventTerms,
     },
     ROOM: {
@@ -162,8 +162,8 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
         {STEPS.map((step, index) => {
           const isDone = isStepDone(step)
           const isCurrent = step === current
-          // Keep the settings available during setup, including the action to delete a draft.
-          const hasAction = isCurrent || step === "EVALUATION_MODE"
+          // Completed steps stay editable while the section tabs are locked.
+          const hasAction = isCurrent || isDone || step === "EVALUATION_MODE"
           const { title, hint, action, to } = steps[step]
           return (
             <li

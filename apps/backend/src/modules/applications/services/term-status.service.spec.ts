@@ -524,6 +524,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
     expect(repository.saveTermCancellation).toHaveBeenCalledWith(
       tx,
       "org",
+      "e1",
       expect.objectContaining({ termId: "t1", reason: "Areál nedostupný" }),
     )
     expect(emailQueue.kick).toHaveBeenCalled()

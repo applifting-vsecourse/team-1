@@ -70,6 +70,7 @@ export function EventOverview({
       <Occupancy
         eventId={eventId}
         query={occupancy}
+        canOpenApplications={!isSetupIncomplete}
       />
     </div>
   )
@@ -226,7 +227,15 @@ function AttentionCard({
   )
 }
 
-function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<EventOccupancy> }) {
+function Occupancy({
+  eventId,
+  query,
+  canOpenApplications,
+}: {
+  eventId: string
+  query: UseQueryResult<EventOccupancy>
+  canOpenApplications: boolean
+}) {
   const { t } = useTranslation("eventOverview")
   const { data, error, refetch } = query
 
@@ -273,20 +282,8 @@ function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<
                 <dd className="font-semibold tabular-nums">{term.waitlisted}</dd>
               </div>
             </dl>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <Button
-                asChild
-                variant="outline"
-              >
-                <Link
-                  to={ROUTES.organizer.eventApplications}
-                  params={{ eventId }}
-                  search={{ term: term.id }}
-                >
-                  {t("overview.viewApplications")}
-                </Link>
-              </Button>
-              {term.waitlisted > 0 ? (
+            {canOpenApplications ? (
+              <div className="grid gap-1 sm:grid-cols-2">
                 <Button
                   asChild
                   variant="outline"
@@ -294,20 +291,34 @@ function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<
                   <Link
                     to={ROUTES.organizer.eventApplications}
                     params={{ eventId }}
-                    search={{ term: term.id, status: "WAITLISTED" }}
+                    search={{ term: term.id }}
                   >
-                    {t("overview.viewWaitlist")}
+                    {t("overview.viewApplications")}
                   </Link>
                 </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  disabled
-                >
-                  {t("overview.viewWaitlist")}
-                </Button>
-              )}
-            </div>
+                {term.waitlisted > 0 ? (
+                  <Button
+                    asChild
+                    variant="outline"
+                  >
+                    <Link
+                      to={ROUTES.organizer.eventApplications}
+                      params={{ eventId }}
+                      search={{ term: term.id, status: "WAITLISTED" }}
+                    >
+                      {t("overview.viewWaitlist")}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled
+                  >
+                    {t("overview.viewWaitlist")}
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </Card>
         ))}
       </div>

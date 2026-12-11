@@ -100,6 +100,21 @@ describe("EventSidebarNav", () => {
     }
   })
 
+  it("keeps the sections available when a completed setup needs a room", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      applicationsOpen: false,
+      setupCompleted: true,
+      missing: ["ROOM"],
+    })
+
+    await screen.findByText(event.name)
+    expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications",
+    )
+  })
+
   it("lists the sections in their groups and keeps the section marked on its sub-pages", async () => {
     renderSidebar("/organizer/events/e1/applications/a1")
 

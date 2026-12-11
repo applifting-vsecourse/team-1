@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeRoomBeds, countByGender } from "@/modules/applications/domain/capacity"
+import { preserveEventSetup } from "@/modules/applications/repositories/preserve-event-setup"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
 import { NightlyOccupancyInputs } from "@/modules/events/domain/nightly-occupancy"
@@ -239,6 +240,7 @@ export class RoomsRepository {
       if (room._count.assignments > 0) {
         throw new AppException(HttpStatus.CONFLICT, "ROOM_HAS_ASSIGNMENTS")
       }
+      await preserveEventSetup(tx, scope.eventId)
       await tx.room.delete({ where: { id } })
     })
   }
