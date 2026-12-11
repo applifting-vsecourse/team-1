@@ -1,9 +1,9 @@
 import { Locale } from "@/core/email/locale"
 import {
+  COST_CATEGORY_KEYS,
   CostCategoryKey,
   costCategoryName,
   CostCategoryUse,
-  defaultCostCategories,
   ListedCostCategory,
 } from "@/modules/economics/domain/cost-category"
 import { ApiProperty } from "@nestjs/swagger"
@@ -18,7 +18,7 @@ export class CostCategoryResponseDto {
   id!: string
 
   @ApiProperty({
-    enum: defaultCostCategories().map((category) => category.defaultKey),
+    enum: COST_CATEGORY_KEYS,
     nullable: true,
     description: "Which default category this is; null for a category of the organizer's own.",
   })

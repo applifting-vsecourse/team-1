@@ -4,6 +4,7 @@ import { ApplicationTermStatus } from "@/generated/prisma/client"
 import type { Estimate } from "@/modules/economics/domain/estimate"
 import { EventResult } from "@/modules/economics/domain/event-result"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import { defaultCostCategories } from "./domain/cost-category"
 
 type Overview = {
   result: EventResult
@@ -35,7 +36,7 @@ describe("planned cost items (integration)", () => {
   let olga: string
   let ondrej: string
   let eventId: string
-  /** Category ids of Olga's organization, by default key. */
+  /** Category ids of the event, by default key. */
   let category: Record<string, string>
   let foreignCategory: string
 
@@ -99,9 +100,7 @@ describe("planned cost items (integration)", () => {
     const [own] = await eventsOf("organizator@example.com")
     const [foreign] = await eventsOf("organizator2@example.com")
     eventId = own.id
-    const categories = await prisma.costCategory.findMany({
-      where: { organizationId: own.organizationId },
-    })
+    const categories = await prisma.costCategory.findMany({ where: { eventId } })
     category = Object.fromEntries(categories.map((row) => [row.defaultKey, row.id]))
     foreignCategory = (
       await prisma.costCategory.findFirstOrThrow({
@@ -170,6 +169,9 @@ describe("planned cost items (integration)", () => {
       amount: 1,
     })
     const [, second] = await eventsOf("organizator@example.com")
+    const other = await prisma.costCategory.findFirstOrThrow({
+      where: { eventId: second.id, defaultKey: "OTHER" },
+    })
 
     expect(await overview(second.id)).toEqual({
       itemCount: 0,
@@ -177,7 +179,7 @@ describe("planned cost items (integration)", () => {
       participantCount: expect.any(Number),
       categories: [],
       categorySummaries: [],
-      unassignedExpenses: { categoryId: category.OTHER, paid: 0, expenses: [] },
+      unassignedExpenses: { categoryId: other.id, paid: 0, expenses: [] },
       total: { plan: 0, paid: 0, forecast: 0 },
       estimate: {
         averagePrice: expect.any(Number),
@@ -219,8 +221,12 @@ describe("planned cost items (integration)", () => {
     expect(await prisma.costItem.count()).toBe(0)
   })
 
-  it("refuses a category of another organization or an unknown one", async () => {
-    for (const categoryId of [foreignCategory, "unknown-category"]) {
+  it("refuses a category of another event, another organization or an unknown one", async () => {
+    const [, sibling] = await eventsOf("organizator@example.com")
+    const { id: siblingCategory } = await prisma.costCategory.findFirstOrThrow({
+      where: { eventId: sibling.id },
+    })
+    for (const categoryId of [siblingCategory, foreignCategory, "unknown-category"]) {
       const response = await request(items(), olga, {
         name: "Autobus",
         categoryId,
@@ -382,6 +388,7 @@ describe("planned cost items (integration)", () => {
 
   describe("price × participants and price × quantity (US-816, US-817)", () => {
     let participationEventId: string
+    let foodId: string
     let organizationId: string
     let termIds: string[]
 
@@ -410,7 +417,12 @@ describe("planned cost items (integration)", () => {
 
     const makeEvent = async (name: string, terms: number): Promise<[string, string[]]> => {
       const event = await prisma.event.create({
-        data: { organizationId, name, publicToken: randomUUID() },
+        data: {
+          organizationId,
+          name,
+          publicToken: randomUUID(),
+          costCategories: { create: defaultCostCategories(organizationId) },
+        },
       })
       const ids: string[] = []
       for (let number = 1; number <= terms; number += 1) {
@@ -432,7 +444,7 @@ describe("planned cost items (integration)", () => {
     const create = async (body: object): Promise<string> => {
       const response = await request(items(participationEventId), olga, {
         name: "Strava",
-        categoryId: category.FOOD,
+        categoryId: foodId,
         ...body,
       })
       expect(response.status).toBe(201)
@@ -457,6 +469,11 @@ describe("planned cost items (integration)", () => {
     beforeEach(async () => {
       organizationId = (await eventsOf("organizator@example.com"))[0].organizationId
       ;[participationEventId, termIds] = await makeEvent("Účasti", 2)
+      foodId = (
+        await prisma.costCategory.findFirstOrThrow({
+          where: { eventId: participationEventId, defaultKey: "FOOD" },
+        })
+      ).id
     })
 
     it("counts confirmed and archived applications in all terms of the event (D-215)", async () => {
@@ -662,7 +679,7 @@ describe("planned cost items (integration)", () => {
       ] as const) {
         const response = await change("PUT", `${items(participationEventId)}/${id}`, olga, {
           name: "Strava",
-          categoryId: category.FOOD,
+          categoryId: foodId,
           ...body,
         })
         expect(response.status).toBe(200)
@@ -683,7 +700,7 @@ describe("planned cost items (integration)", () => {
       [{ amount: 1 }, "VALIDATION_FAILED"],
     ])("rejects a new and a changed item %j", async (invalid, code) => {
       const id = await create({ calculation: "FIXED", amount: 100 })
-      const body = { name: "Strava", categoryId: category.FOOD, ...invalid }
+      const body = { name: "Strava", categoryId: foodId, ...invalid }
 
       for (const response of [
         await request(items(participationEventId), olga, body),
@@ -705,13 +722,13 @@ describe("planned cost items (integration)", () => {
         data: Array.from({ length: 900 }, () => ({
           ...largest,
           name: "Maximum",
-          categoryId: category.FOOD,
+          categoryId: foodId,
           eventId: participationEventId,
           organizationId,
         })),
       })
       const small = await create({ calculation: "FIXED", amount: 1 })
-      const body = { name: "Strava", categoryId: category.FOOD, ...largest }
+      const body = { name: "Strava", categoryId: foodId, ...largest }
 
       for (const response of [
         await request(items(participationEventId), olga, body),
@@ -727,11 +744,17 @@ describe("planned cost items (integration)", () => {
   it("deletes the items with their event", async () => {
     const [own] = await eventsOf("organizator@example.com")
     const empty = await prisma.event.create({
-      data: { organizationId: own.organizationId, name: "Prázdná", publicToken: "cost-items" },
+      data: {
+        organizationId: own.organizationId,
+        name: "Prázdná",
+        publicToken: "cost-items",
+        costCategories: { create: defaultCostCategories(own.organizationId) },
+      },
+      include: { costCategories: true },
     })
     await request(items(empty.id), olga, {
       name: "Autobus",
-      categoryId: category.TRANSPORT,
+      categoryId: empty.costCategories[0].id,
       calculation: "FIXED",
       amount: 1,
     })

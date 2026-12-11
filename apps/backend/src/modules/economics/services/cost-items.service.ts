@@ -33,7 +33,7 @@ export class CostItemsService {
   ): Promise<CostOverview & { result: EventResult; estimate: Estimate }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const [categories, items, terms, expenses, estimateTerms] = await Promise.all([
-      this.categories.findByOrganization(organizationId),
+      this.categories.findByEvent(eventId, organizationId),
       this.items.findByEvent(eventId, organizationId),
       this.items.findTermPayments(eventId, organizationId),
       this.expenses.findByEvent(eventId, organizationId),
@@ -54,10 +54,10 @@ export class CostItemsService {
     input: Parameters<typeof checkCostItem>[0],
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const item = await this.checked(organizationId, input)
+    const item = await this.checked(eventId, organizationId, input)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const others = await this.items.findByEvent(eventId, organizationId, tx)
-      await this.assertSavable(organizationId, item, others, tx)
+      await this.assertSavable(eventId, organizationId, item, others, tx)
       return this.items.insert(eventId, organizationId, item, tx)
     })
   }
@@ -69,14 +69,14 @@ export class CostItemsService {
     input: Parameters<typeof checkCostItem>[0],
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const item = await this.checked(organizationId, input)
+    const item = await this.checked(eventId, organizationId, input)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const items = await this.items.findByEvent(eventId, organizationId, tx)
       const current = items.find((row) => row.id === id)
       if (!current) throw this.forbidden()
       if (current.closedAt) throw this.closed()
       const others = items.filter((row) => row.id !== id)
-      await this.assertSavable(organizationId, item, others, tx)
+      await this.assertSavable(eventId, organizationId, item, others, tx)
       await this.items.update(id, eventId, organizationId, item, tx)
     })
     return { id }
@@ -123,13 +123,14 @@ export class CostItemsService {
 
   /** The rules a new and a changed item share. */
   private async checked(
+    eventId: string,
     organizationId: string,
     input: Parameters<typeof checkCostItem>[0],
   ): Promise<CostItemInput> {
     const checked = checkCostItem(input)
     if ("error" in checked) throw new AppException(HttpStatus.BAD_REQUEST, checked.error)
-    // A category of another organization answers like a missing one: 403, no content.
-    const categories = await this.categories.findByOrganization(organizationId)
+    // A category of another event answers like a missing one: 403, no content.
+    const categories = await this.categories.findByEvent(eventId, organizationId)
     if (!categories.some((category) => category.id === checked.item.categoryId))
       throw this.forbidden()
     return checked.item
@@ -137,6 +138,7 @@ export class CostItemsService {
 
   /** Whether the event may have this new or changed item next to the others. */
   private async assertSavable(
+    eventId: string,
     organizationId: string,
     item: CostItemInput,
     others: CostItemInput[],
@@ -145,7 +147,7 @@ export class CostItemsService {
     // Only reachable with dozens of items at their technical maximum, so no message of its own.
     if (!hasExactTotals([...others, item]))
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-    if (!(await this.items.holdCategory(item.categoryId, organizationId, tx)))
+    if (!(await this.items.holdCategory(item.categoryId, eventId, organizationId, tx)))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_REMOVED")
   }
 

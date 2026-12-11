@@ -209,13 +209,15 @@ enum CostCategoryKey {
   @@map("cost_category_key")
 }
 
-// Cost category of an organization, shared by all its events (US-813). A default
-// one has a `defaultKey` and, while `name` is empty, its label follows the UI
-// language; a category of the organizer's own (N11) has only a `name`.
+// Cost category of an event: each has its own copy of the default ones (D-278). A
+// default one has a `defaultKey` and, while `name` is empty, its label follows the
+// UI language; a category of the organizer's own has only a `name`.
 model CostCategory {
   id             String           @id @default(cuid())
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
+  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
   defaultKey     CostCategoryKey?
   name           String?
   position       Int
@@ -223,7 +225,7 @@ model CostCategory {
 
   items CostItem[]
 
-  @@unique([organizationId, defaultKey])
+  @@unique([eventId, defaultKey])
   @@map("cost_category")
 }
 
@@ -368,6 +370,7 @@ model Event {
   mealOptions  MealOption[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
+  costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
 
