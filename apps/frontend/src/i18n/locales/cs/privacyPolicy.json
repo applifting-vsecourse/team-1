@@ -1,0 +1,37 @@
+{
+  "effective": "Verze 1.1, platné od 1. 12. 2026.",
+  "sections": {
+    "access": {
+      "paragraph": "Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům.",
+      "title": "3. Komu se údaje zpřístupňují"
+    },
+    "changes": {
+      "paragraph": "Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upraví datum platnosti.",
+      "title": "6. Změny"
+    },
+    "contact": {
+      "paragraph": "Dotazy k osobním údajům posílejte na: support@togena.com.",
+      "title": "5. Kontakt"
+    },
+    "purpose": {
+      "bullets": {
+        "applicants": "<strong>Přihlašovatelé a účastníci:</strong> údaje z formuláře přihlášky se používají k vyřízení přihlášky v termínu akce, k e-mailové komunikaci o přihlášce a k evidenci plateb. Přihlašovat se lze bez uživatelského účtu. Telefon účastníka je nepovinný; pokud ho vyplníte, organizátor ho může použít k telefonickému kontaktu ohledně přihlášky.",
+        "organizers": "<strong>Organizátoři:</strong> údaje uživatelského účtu se používají k přihlášení do aplikace a k přístupu k akcím své organizace."
+      },
+      "title": "2. Čí údaje a k čemu"
+    },
+    "rights": {
+      "paragraph": "Máte právo požádat o informace o zpracování svých údajů, o jejich opravu a vznést námitku nebo stížnost u Úřadu pro ochranu osobních údajů. Pokud jste přihlašovatel nebo účastník, obracejte se primárně na organizaci, která akci pořádá (je správcem); Togena jí jako zpracovatel pomůže. Pokud jste organizátor, obracejte se přímo na Togenu.",
+      "title": "4. Vaše práva"
+    },
+    "roles": {
+      "bullets": {
+        "controller": "<strong>Togena je správcem</strong> osobních údajů organizátorů, tedy lidí, kteří mají uživatelský účet organizátora (například jméno, e-mail a přihlašovací údaje). Zpracovává je, aby jim mohla poskytovat službu a zabezpečit jejich účet.",
+        "organization": "<strong>Organizace (organizátor akce) je správcem</strong> osobních údajů přihlašovatelů a účastníků, které shromažďuje v přihláškách na své akce. Sama určuje, proč a jak se údaje používají.",
+        "processor": "<strong>Togena je zpracovatelem</strong> těchto údajů. Zpracovává je jen pro organizaci, na jejíž akci se přihlašovatel hlásí, a jen k tomu, aby organizace mohla přihlášky vyhodnotit, evidovat platby a obsadit termíny."
+      },
+      "title": "1. Kdo je kdo"
+    }
+  },
+  "title": "Zásady zpracování osobních údajů platformy Togena"
+}
