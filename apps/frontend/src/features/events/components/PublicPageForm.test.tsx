@@ -182,10 +182,27 @@ describe("PublicPageForm", () => {
       "href",
       "/organizer/events/e1/terms",
     )
+    expect(screen.getByRole("link", { name: "Edit terms and prices" })).not.toHaveAttribute(
+      "target",
+    )
     expect(screen.getByRole("link", { name: "Preview public page" })).toHaveAttribute(
       "href",
       "/events/tok123",
     )
+  })
+
+  it("asks before leaving for terms and keeps the edits if the user stays", async () => {
+    renderForm()
+    const user = userEvent.setup()
+    await open(user)
+    const name = screen.getByLabelText("Event name")
+    await user.type(name, " 2028")
+    const link = screen.getByRole("link", { name: "Edit terms and prices" })
+
+    await user.click(link)
+    expect(screen.getByRole("dialog", { name: "Discard changes?" })).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Keep editing" }))
+    expect(name).toHaveValue("Letní kemp Lipno 2027 2028")
   })
 
   it("shows the saved content with the catalog switched off by default", async () => {
@@ -232,7 +249,7 @@ describe("PublicPageForm", () => {
     await open(userEvent.setup())
 
     const items = await screen.findAllByRole("listitem")
-    expect(items[0]?.textContent).toMatch(/12.*18\sJul\s2027\s·\sCZK\s4,900/)
+    expect(items[0]?.textContent).toMatch(/12.*18\sJul\s2027.*CZK\s4,900/)
     expect(items[1]?.textContent).toMatch(/19.*25\sJul\s2027.*CZK\s5,600/)
     expect(screen.queryByText(/CZK 1$/)).not.toBeInTheDocument()
   })

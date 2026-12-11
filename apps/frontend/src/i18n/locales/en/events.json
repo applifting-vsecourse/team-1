@@ -239,6 +239,9 @@
     "saved": "Public details are saved.",
     "savedPublished": "The event is listed in the catalog. The public event page shows the same details.",
     "sectionDescription": "Name, description, venue, photo and contacts shown on the event page.",
+    "showAllTerms": "Show all terms",
+    "showFewerTerms": "Show fewer terms",
+    "termsLoadFailed": "Could not load terms",
     "termsTitle": "Terms and prices shown",
     "title": "Public details",
     "upload": {

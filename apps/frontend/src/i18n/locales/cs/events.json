@@ -239,6 +239,9 @@
     "saved": "Veřejné údaje jsou uložené.",
     "savedPublished": "Akce je zveřejněná v katalogu. Stejné údaje se zobrazují na veřejné stránce akce.",
     "sectionDescription": "Název, popis, místo, fotografie a kontakty zobrazené na stránce akce.",
+    "showAllTerms": "Zobrazit všechny termíny",
+    "showFewerTerms": "Zobrazit méně termínů",
+    "termsLoadFailed": "Termíny se nepodařilo načíst",
     "termsTitle": "Zobrazené termíny a ceny",
     "title": "Veřejné údaje",
     "upload": {

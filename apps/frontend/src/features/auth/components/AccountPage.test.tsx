@@ -14,6 +14,7 @@ const user: SessionUser = {
   locale: "en",
 }
 
+vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle" }) }))
 vi.mock("@/hooks/useConnectionFeedback", () => ({ useConnectionFeedback: () => undefined }))
 vi.mock("@/features/auth/hooks/useEmailChangedNotice", () => ({
   useEmailChangedNotice: () => undefined,
