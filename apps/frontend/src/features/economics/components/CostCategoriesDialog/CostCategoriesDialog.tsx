@@ -22,20 +22,18 @@ const showInView = (element: HTMLDivElement | null) => {
 }
 
 /**
- * The cost categories of the event's organization: add, rename and remove. „Other“ stays as it is
- * (D-230). A category with a cost item is not removed; the dialog says which item uses it.
+ * The cost categories of the event: add, rename and remove. „Other“ stays as it is (D-230). A
+ * category with a cost item is not removed; the dialog says which item uses it.
  */
 // Figma (Design system v2): #823 Dialog · Kategorie nákladů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-150803 (360 px: node-id=27782-154417)
 // Figma (Design system v2): #823 Úprava a duplicitní název · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151077 (360 px: node-id=27782-154600)
 // Figma (Design system v2): #823 Kategorii nejde odebrat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151357 (360 px: node-id=27782-154789) — loading and a failed load are not drawn
 export function CostCategoriesDialog({
   eventId,
-  organizationName,
   onClose,
   onCloseAutoFocus,
 }: {
   eventId: string
-  organizationName?: string
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }) {
@@ -131,12 +129,7 @@ export function CostCategoriesDialog({
         ) : query.isError ? null : (
           <ListSkeleton label={t("loading")} />
         )}
-        {organizationName ? (
-          <p className="text-xs font-medium text-muted-foreground">
-            {/* A name such as „z. s.“ brings the full stop of the sentence with it. */}
-            {t("categories.scope", { organization: organizationName.replace(/\.$/, "") })}
-          </p>
-        ) : null}
+        <p className="text-xs font-medium text-muted-foreground">{t("categories.scope")}</p>
         <DialogFooter className="sm:*:flex-none">
           <DialogClose asChild>
             <Button

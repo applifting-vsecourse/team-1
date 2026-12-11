@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmailChangeRouteImport } from './routes/email-change'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
@@ -81,6 +82,11 @@ const EmailChangeRoute = EmailChangeRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -401,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
@@ -461,6 +468,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
@@ -519,6 +527,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/email-change': typeof EmailChangeRoute
   '/pricing': typeof PricingRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
@@ -581,6 +590,7 @@ export interface FileRouteTypes {
     | '/'
     | '/email-change'
     | '/pricing'
+    | '/privacy-policy'
     | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
@@ -641,6 +651,7 @@ export interface FileRouteTypes {
     | '/'
     | '/email-change'
     | '/pricing'
+    | '/privacy-policy'
     | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
@@ -698,6 +709,7 @@ export interface FileRouteTypes {
     | '/'
     | '/email-change'
     | '/pricing'
+    | '/privacy-policy'
     | '/reset-password'
     | '/apply/$token'
     | '/events/$publicToken'
@@ -759,6 +771,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EmailChangeRoute: typeof EmailChangeRoute
   PricingRoute: typeof PricingRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApplyTokenRoute: typeof ApplyTokenRoute
   EventsPublicTokenRoute: typeof EventsPublicTokenRoute
@@ -797,6 +810,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1330,6 +1350,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmailChangeRoute: EmailChangeRoute,
   PricingRoute: PricingRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApplyTokenRoute: ApplyTokenRoute,
   EventsPublicTokenRoute: EventsPublicTokenRoute,

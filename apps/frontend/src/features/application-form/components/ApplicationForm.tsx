@@ -33,6 +33,7 @@ import { ClearFormDialog } from "@/features/application-form/components/ClearFor
 import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields"
 import { PriceBar, PriceSummary } from "@/features/application-form/components/PriceSummary"
+import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import { useIsWideLayout } from "@/features/application-form/hooks/useIsWideLayout"
 import {
   canKeepApplicationDrafts,
@@ -437,6 +438,8 @@ export function ApplicationForm({
                     </FormItem>
                   )}
                 />
+                {/* Figma (Design system v2): consent policy link · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033) */}
+                <PrivacyPolicyLink />
               </Card>
 
               {hasEntries ? (

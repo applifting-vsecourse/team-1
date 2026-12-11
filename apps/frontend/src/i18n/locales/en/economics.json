@@ -45,7 +45,7 @@
     "newPlaceholder": "E.g. Insurance",
     "remove": "Remove category: {{name}}",
     "save": "Save",
-    "scope": "Applies to all events of the organization {{organization}}.",
+    "scope": "Applies to this event only.",
     "title": "Cost categories"
   },
   "categoryFilter": {

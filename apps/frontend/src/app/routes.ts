@@ -6,6 +6,7 @@ export const ROUTES = {
 
   catalog: "/catalog",
   pricing: "/pricing",
+  privacyPolicy: "/privacy-policy",
   // The permanent page of an event at its public token; the catalog links to it.
   event: "/events/$publicToken",
 

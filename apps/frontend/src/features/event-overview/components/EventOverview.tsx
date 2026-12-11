@@ -39,27 +39,38 @@ type Translate = ReturnType<typeof useTranslation<"eventOverview">>["t"]
 // Figma v2: US-51 Co vyžaduje pozornost · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20580-44169 (mobile 20580-44426).
 export function EventOverview({
   eventId,
+  isSetupIncomplete = false,
   setup,
 }: {
   eventId: string
+  isSetupIncomplete?: boolean
   /** Setup steps the event still needs before its link can be shared; shown above the cards. */
   setup?: ReactNode
 }) {
-  const attention = useQuery(attentionQueryOptions(eventId))
+  const { t } = useTranslation("eventOverview")
+  const attention = useQuery({
+    ...attentionQueryOptions(eventId),
+    enabled: !isSetupIncomplete,
+  })
   const occupancy = useQuery(occupancyQueryOptions(eventId))
 
   return (
     <div className="flex flex-col gap-4">
       {setup}
       <FreedBedBanner eventId={eventId} />
-      {attention.isPending || occupancy.isPending ? <LoadingState /> : null}
-      <AttentionCards
-        eventId={eventId}
-        query={attention}
-      />
+      {(!isSetupIncomplete && attention.isPending) || occupancy.isPending ? <LoadingState /> : null}
+      {isSetupIncomplete ? (
+        <p className="text-sm text-muted-foreground">{t("overview.setupIncomplete")}</p>
+      ) : (
+        <AttentionCards
+          eventId={eventId}
+          query={attention}
+        />
+      )}
       <Occupancy
         eventId={eventId}
         query={occupancy}
+        canOpenApplications={!isSetupIncomplete}
       />
     </div>
   )
@@ -216,7 +227,15 @@ function AttentionCard({
   )
 }
 
-function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<EventOccupancy> }) {
+function Occupancy({
+  eventId,
+  query,
+  canOpenApplications,
+}: {
+  eventId: string
+  query: UseQueryResult<EventOccupancy>
+  canOpenApplications: boolean
+}) {
   const { t } = useTranslation("eventOverview")
   const { data, error, refetch } = query
 
@@ -263,20 +282,8 @@ function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<
                 <dd className="font-semibold tabular-nums">{term.waitlisted}</dd>
               </div>
             </dl>
-            <div className="grid gap-1 sm:grid-cols-2">
-              <Button
-                asChild
-                variant="outline"
-              >
-                <Link
-                  to={ROUTES.organizer.eventApplications}
-                  params={{ eventId }}
-                  search={{ term: term.id }}
-                >
-                  {t("overview.viewApplications")}
-                </Link>
-              </Button>
-              {term.waitlisted > 0 ? (
+            {canOpenApplications ? (
+              <div className="grid gap-1 sm:grid-cols-2">
                 <Button
                   asChild
                   variant="outline"
@@ -284,20 +291,34 @@ function Occupancy({ eventId, query }: { eventId: string; query: UseQueryResult<
                   <Link
                     to={ROUTES.organizer.eventApplications}
                     params={{ eventId }}
-                    search={{ term: term.id, status: "WAITLISTED" }}
+                    search={{ term: term.id }}
                   >
-                    {t("overview.viewWaitlist")}
+                    {t("overview.viewApplications")}
                   </Link>
                 </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  disabled
-                >
-                  {t("overview.viewWaitlist")}
-                </Button>
-              )}
-            </div>
+                {term.waitlisted > 0 ? (
+                  <Button
+                    asChild
+                    variant="outline"
+                  >
+                    <Link
+                      to={ROUTES.organizer.eventApplications}
+                      params={{ eventId }}
+                      search={{ term: term.id, status: "WAITLISTED" }}
+                    >
+                      {t("overview.viewWaitlist")}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled
+                  >
+                    {t("overview.viewWaitlist")}
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </Card>
         ))}
       </div>

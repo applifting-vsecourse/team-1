@@ -451,9 +451,8 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(payment).toBeHidden()
     await expect(cancelRecord).toBeEnabled()
 
-    // Meals are a row of the Logistics section: it opens to the editor.
-    await page.getByRole("button", { name: /^Meals/ }).click()
-    await page.getByRole("button", { name: "Edit meals for Tomáš Dvořák" }).click()
+    const logistics = page.getByRole("region", { name: "Logistics" })
+    await logistics.getByRole("button", { name: "Edit meals for Tomáš Dvořák" }).click()
     const meals = page.getByRole("dialog", { name: "Edit meal preferences" })
     const cancel = meals.getByRole("button", { name: "Cancel", exact: true })
     const save = meals.getByRole("button", { name: "Save meals" })

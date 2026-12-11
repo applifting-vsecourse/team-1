@@ -13,6 +13,7 @@ import csMeals from "@/i18n/locales/cs/meals.json"
 import csNotifications from "@/i18n/locales/cs/notifications.json"
 import csParticipant from "@/i18n/locales/cs/participant.json"
 import csPricing from "@/i18n/locales/cs/pricing.json"
+import csPrivacyPolicy from "@/i18n/locales/cs/privacyPolicy.json"
 import csProgram from "@/i18n/locales/cs/program.json"
 import csTransport from "@/i18n/locales/cs/transport.json"
 import enApplicationForm from "@/i18n/locales/en/applicationForm.json"
@@ -30,6 +31,7 @@ import enMeals from "@/i18n/locales/en/meals.json"
 import enNotifications from "@/i18n/locales/en/notifications.json"
 import enParticipant from "@/i18n/locales/en/participant.json"
 import enPricing from "@/i18n/locales/en/pricing.json"
+import enPrivacyPolicy from "@/i18n/locales/en/privacyPolicy.json"
 import enProgram from "@/i18n/locales/en/program.json"
 import enTransport from "@/i18n/locales/en/transport.json"
 
@@ -51,6 +53,7 @@ export const resources = {
     meals: enMeals,
     health: enHealth,
     pricing: enPricing,
+    privacyPolicy: enPrivacyPolicy,
     program: enProgram,
     transport: enTransport,
     economics: enEconomics,
@@ -70,6 +73,7 @@ export const resources = {
     meals: csMeals,
     health: csHealth,
     pricing: csPricing,
+    privacyPolicy: csPrivacyPolicy,
     program: csProgram,
     transport: csTransport,
     economics: csEconomics,
