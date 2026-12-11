@@ -15,6 +15,7 @@ const expenseSchema = z.object({
   date: z.string(),
   description: z.string().nullable(),
   receiptFileName: z.string().optional(),
+  receiptContentType: z.string().optional(),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -124,7 +125,7 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 }
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id" | "receiptFileName"> & {
+export type ExpenseInput = Omit<Expense, "id" | "receiptFileName" | "receiptContentType"> & {
   receipt?: File
   removeReceipt?: boolean
 }
@@ -198,13 +199,35 @@ const expenseReceiptPath = (eventId: string, expenseId: string) =>
 export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
   new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
 
+const requestExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
+  api.get(expenseReceiptPath(eventId, expenseId), {
+    signal,
+    timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
+  })
+
 export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  api
-    .get(expenseReceiptPath(eventId, expenseId), {
-      signal,
-      timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
-    })
-    .blob()
+  requestExpenseReceipt(eventId, expenseId, signal).blob()
+
+export async function fetchReceiptDownload(
+  eventId: string,
+  expenseId: string,
+  signal: AbortSignal,
+) {
+  const response = await requestExpenseReceipt(eventId, expenseId, signal)
+  const blob = await response.blob()
+  const encodedName = /filename\*=UTF-8''([^;]+)/i.exec(
+    response.headers.get("Content-Disposition") ?? "",
+  )?.[1]
+  const fallbackNames: Partial<Record<string, string>> = {
+    "image/jpeg": "receipt.jpg",
+    "image/png": "receipt.png",
+    "application/pdf": "receipt.pdf",
+  }
+  const fallbackName = fallbackNames[blob.type]
+  if (!fallbackName) throw new Error("Unsupported receipt media type")
+  const fileName = encodedName ? decodeURIComponent(encodedName) : fallbackName
+  return { blob, fileName }
+}
 
 export const createExpense = async (
   eventId: string,

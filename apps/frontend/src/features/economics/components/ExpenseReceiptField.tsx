@@ -1,5 +1,5 @@
 import { useId, useRef } from "react"
-import { ImageIcon, RefreshCw, Trash2 } from "lucide-react"
+import { FileTextIcon, ImageIcon, RefreshCw, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -21,16 +21,19 @@ export function receiptFileError(file: File): ReceiptError | undefined {
 // Figma (Design system v2): #824 receipt field · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151860 (360 px: 27782-155110, error: 28017-31012 / 28017-31504, attached: 27782-152063 / 27782-155229)
 export function ExpenseReceiptField({
   fileName,
+  contentType,
   error,
   onSelect,
   onRemove,
 }: {
   fileName?: string
+  contentType?: string
   error?: ReceiptError
   onSelect: (file: File) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation("economics")
+  const FileIcon = contentType === "application/pdf" ? FileTextIcon : ImageIcon
   const id = useId()
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
@@ -69,7 +72,7 @@ export function ExpenseReceiptField({
           )}
         >
           <span className="grid size-14 shrink-0 place-items-center rounded-control bg-card">
-            <ImageIcon
+            <FileIcon
               className="size-6 text-muted-foreground"
               aria-hidden
             />

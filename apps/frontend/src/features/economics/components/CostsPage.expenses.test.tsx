@@ -814,34 +814,23 @@ describe("CostsPage · closing an item (D-212)", () => {
       "href",
       expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
     )
-    expect(dialog.getByRole("link", { name: "Download" })).toHaveAttribute(
-      "href",
-      `${open.getAttribute("href")}?download=1`,
-    )
+    expect(dialog.getByRole("button", { name: "Download" })).toBeEnabled()
     await user.keyboard("{Escape}")
     expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
   })
 
   it("lets an organizer open a PDF receipt from the expense dialog", async () => {
-    const receiptUrl = "blob:invoice"
-    const revokeObjectURL = vi.fn()
-    vi.stubGlobal(
-      "URL",
-      class extends URL {
-        static createObjectURL = vi.fn(() => receiptUrl)
-        static revokeObjectURL = revokeObjectURL
-      },
-    )
     renderPage(closedList("invoice.pdf"))
     const { user, table } = await expand()
     await user.click(table.getByRole("button", { name: "Receipt · Print" }))
     const dialog = within(await screen.findByRole("dialog", { name: "Receipt · Print" }))
     const link = await dialog.findByRole("link", { name: "Open PDF in a new tab" })
-    expect(link).toHaveAttribute("href", receiptUrl)
+    expect(link).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/events\/e1\/expenses\/print\/receipt$/),
+    )
     expect(link).toHaveAttribute("target", "_blank")
     expect(dialog.queryByRole("img", { name: "invoice.pdf" })).not.toBeInTheDocument()
-    await user.keyboard("{Escape}")
-    expect(revokeObjectURL).toHaveBeenCalledWith(receiptUrl)
   })
 
   it("lets the phone's card toggle describe the closed state and the saving", async () => {

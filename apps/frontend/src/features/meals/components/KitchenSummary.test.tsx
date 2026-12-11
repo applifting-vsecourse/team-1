@@ -389,18 +389,18 @@ describe("KitchenSummary", () => {
       "Term",
     ])
     expect(daily?.data).toEqual([
-      ["Day", "Combination", "Breakfast", "Lunch", "Dinner"].map((value) => ({
+      ["Term", "Day", "Combination", "Breakfast", "Lunch", "Dinner"].map((value) => ({
         value,
         fontWeight: "bold",
       })),
-      ["12 Jul 2027", "Daily total", 0, 9, 9],
-      ["12 Jul 2027", "Regular", 0, 5, 5],
-      ["12 Jul 2027", "Vegetarian", 0, 3, 3],
-      ["12 Jul 2027", "Vegetarian + gluten-free", 0, 1, 1],
-      ["13 Jul 2027", "Daily total", 9, 10, 10],
-      ["13 Jul 2027", "Regular", 6, 6, 6],
-      ["13 Jul 2027", "Vegetarian", 3, 3, 3],
-      ["13 Jul 2027", "Gluten-free", 0, 1, 1],
+      [term, "12 Jul 2027", "Daily total", 0, 9, 9],
+      [term, "12 Jul 2027", "Regular", 0, 5, 5],
+      [term, "12 Jul 2027", "Vegetarian", 0, 3, 3],
+      [term, "12 Jul 2027", "Vegetarian + gluten-free", 0, 1, 1],
+      [term, "13 Jul 2027", "Daily total", 9, 10, 10],
+      [term, "13 Jul 2027", "Regular", 6, 6, 6],
+      [term, "13 Jul 2027", "Vegetarian", 3, 3, 3],
+      [term, "13 Jul 2027", "Gluten-free", 0, 1, 1],
     ])
     expect(notes?.data).toContainEqual([
       term,
@@ -466,12 +466,12 @@ describe("KitchenSummary", () => {
     await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
     const [daily] = writeXlsxFile.mock.calls[0]![0]
     expect(daily?.data).toEqual([
-      ["Day", "Combination", "Morning snack", "Late lunch", "Supper", "Night snack"].map(
+      ["Term", "Day", "Combination", "Morning snack", "Late lunch", "Supper", "Night snack"].map(
         (value) => ({ value, fontWeight: "bold" }),
       ),
-      ["2 Aug 2027", "Daily total", 1, 2, 3, 0],
-      ["2 Aug 2027", "Vegetarian", 0, 2, 2, 0],
-      ["2 Aug 2027", "Gluten-free", 1, 0, 1, 0],
+      ["2–9 Aug 2027", "2 Aug 2027", "Daily total", 1, 2, 3, 0],
+      ["2–9 Aug 2027", "2 Aug 2027", "Vegetarian", 0, 2, 2, 0],
+      ["2–9 Aug 2027", "2 Aug 2027", "Gluten-free", 1, 0, 1, 0],
     ])
   })
 

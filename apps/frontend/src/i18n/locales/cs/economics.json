@@ -168,6 +168,7 @@
   },
   "receiptActions": {
     "download": "Stáhnout",
+    "downloadFailed": "Účtenku se nepodařilo stáhnout.",
     "open": "Otevřít na nové kartě"
   },
   "result": {
