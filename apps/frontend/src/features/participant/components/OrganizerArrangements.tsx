@@ -23,9 +23,11 @@ import { TermStaySection } from "@/features/participant/components/TermStay"
 export function OrganizerArrangements({
   eventId,
   applicationId,
+  from,
 }: {
   eventId: string
   applicationId: string
+  from?: "payments"
 }) {
   const { t } = useTranslation("participant")
   const { data, isPending, error, refetch } = useQuery(
@@ -52,6 +54,7 @@ export function OrganizerArrangements({
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}
+          search={{ from }}
         >
           {t("organizerArrangements.back")}
         </BackLink>

@@ -19,6 +19,12 @@ export type PublicEvent = {
 
 export type MissingForApplications = "TERM" | "ROOM" | "EVALUATION_MODE"
 
+export type ApplicationReadiness = {
+  termCount: number
+  termsWithoutRooms: number
+  evaluationModePending: boolean
+}
+
 /**
  * What an event still lacks before its application link works: at least one
  * term (every term has a price, `Term.priceCzk`) and at least one room in
@@ -27,11 +33,7 @@ export type MissingForApplications = "TERM" | "ROOM" | "EVALUATION_MODE"
  * organizer has not chosen the evaluation mode yet (US-560): a new event has
  * none until they choose or confirm one.
  */
-export function missingForApplications(counts: {
-  termCount: number
-  termsWithoutRooms: number
-  evaluationModePending: boolean
-}): MissingForApplications[] {
+export function missingForApplications(counts: ApplicationReadiness): MissingForApplications[] {
   const missing: MissingForApplications[] = []
   if (counts.termCount === 0) missing.push("TERM")
   if (counts.termsWithoutRooms > 0) missing.push("ROOM")
@@ -45,11 +47,7 @@ export function missingForApplications(counts: {
  * organizer has chosen the evaluation mode (US-560). Until then it answers like
  * an unknown link; adding a term without rooms closes it again.
  */
-export function isOpenForApplications(counts: {
-  termCount: number
-  termsWithoutRooms: number
-  evaluationModePending: boolean
-}): boolean {
+export function isOpenForApplications(counts: ApplicationReadiness): boolean {
   return missingForApplications(counts).length === 0
 }
 

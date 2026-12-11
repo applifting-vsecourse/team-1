@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { currentLanguage } from "@/i18n"
+import { currentLanguage, i18n } from "@/i18n"
+import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -18,14 +19,24 @@ const overview: CostOverview = {
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
   estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },
+  incomes: [],
   result: {
     collected: 410_000,
+    otherIncome: 0,
     costs: 459_600,
     paid: 215_000,
     remaining: 244_600,
     balance: -49_600,
     overpayments: 5_200,
   },
+}
+
+const grant = {
+  id: "i1",
+  name: "Municipal grant",
+  amount: 20_000,
+  date: "2026-11-15",
+  kind: "OTHER" as const,
 }
 
 function renderPage(data?: CostOverview) {
@@ -48,9 +59,18 @@ function renderPage(data?: CostOverview) {
 
 const amount = (value: number) => formatCzk(value).replace(/^-/, "−").replaceAll("\u00a0", " ")
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await i18n.changeLanguage("en")
+})
 
 describe("EventResultPage", () => {
+  it("labels the break-even point as a participant count in Czech", async () => {
+    await i18n.changeLanguage("cs")
+    renderPage(overview)
+    expect(screen.getByRole("heading", { name: "Bod zvratu (účastníků): 89" })).toBeInTheDocument()
+  })
+
   it("shows a signed loss and the cost split", () => {
     renderPage(overview)
     expect(screen.getByRole("radio", { name: "Result" })).toBeChecked()
@@ -132,10 +152,10 @@ describe("EventResultPage", () => {
   })
 
   it.each([
-    [96, 120, 5200, ["Break-even point: 89", "Margin: 7"]],
-    [70, 120, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 0, 5200, ["Break-even point: 89", "Short by: 19"]],
-    [70, 80, 5200, ["Break-even point: 89 is above the capacity of 80."]],
+    [96, 120, 5200, ["Break-even point (participants): 89", "Margin: 7"]],
+    [70, 120, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 0, 5200, ["Break-even point (participants): 89", "Short by: 19"]],
+    [70, 80, 5200, ["Break-even point (participants): 89 is above the capacity of 80."]],
     [
       70,
       80,
@@ -180,7 +200,9 @@ describe("EventResultPage", () => {
       participantCount: 0,
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
-    expect(screen.getByRole("heading", { name: "Break-even point: 94" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 94" }),
+    ).toBeInTheDocument()
     expect(screen.getByText("Estimate from the average term price")).toBeInTheDocument()
     expect(
       screen.getByText(`Revenue: 94 × ${amount(4900)} = ${amount(460_600)}`),
@@ -191,7 +213,9 @@ describe("EventResultPage", () => {
   it("keeps the price in the basis when there is nothing to cover", () => {
     renderPage({ ...overview, total: { plan: 0, paid: 0, forecast: 0 } })
 
-    expect(screen.getByRole("heading", { name: "Break-even point: 0" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 0" }),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/^Revenue:/)).not.toBeInTheDocument()
     expect(
       screen.getByText(
@@ -223,7 +247,9 @@ describe("EventResultPage", () => {
     })
 
     // 459 600 − 96 000 fixed, then 1 000 for each participant: 87 × 5 200 covers 450 600.
-    expect(screen.getByRole("heading", { name: "Break-even point: 87" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 87" }),
+    ).toBeInTheDocument()
     expect(
       screen.getByText(`Revenue: 87 × ${amount(5200)} = ${amount(452_400)}`),
     ).toBeInTheDocument()
@@ -248,5 +274,43 @@ describe("EventResultPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The result could not be loaded.")
     await userEvent.click(screen.getByRole("button", { name: "Try again" }))
     expect(await screen.findByText(amount(410_000))).toBeInTheDocument()
+  })
+
+  it("counts the other income into the break-even point and shows it apart from collected", () => {
+    renderPage({
+      ...overview,
+      incomes: [grant],
+      result: { ...overview.result, otherIncome: 20_000 },
+    })
+    expect(screen.getByText(amount(410_000))).toBeInTheDocument()
+    expect(screen.getByText(`Other income ${amount(20_000)}`)).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 85" }),
+    ).toBeInTheDocument()
+  })
+
+  it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
+    renderPage({
+      ...overview,
+      incomes: [grant, { ...grant, id: "i2", name: "Fees", kind: "CANCELLATION_FEE" }],
+      result: { ...overview.result, otherIncome: 40_000 },
+    })
+    const rows = screen.getAllByRole("listitem")
+    expect(rows[0]).toHaveTextContent(formatDate(grant.date))
+    expect(rows[0]).toHaveTextContent(`Municipal grant${formatDate(grant.date)}${amount(20_000)}`)
+    expect(rows[1]).toHaveTextContent("Fees")
+    expect(screen.getByText("Total other income").parentElement).toHaveTextContent(amount(40_000))
+    expect(
+      screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
+  })
+
+  it("offers the first income also on an event without costs, without a total", () => {
+    renderPage({ ...overview, itemCount: 0 })
+    expect(screen.getByRole("heading", { name: "Other income" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add income item" })).toBeInTheDocument()
+    expect(screen.queryByText("Total other income")).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Other income \d/)).not.toBeInTheDocument()
   })
 })
