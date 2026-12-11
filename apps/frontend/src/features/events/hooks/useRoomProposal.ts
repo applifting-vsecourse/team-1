@@ -44,12 +44,13 @@ export function useRoomProposal(
   // The proposal never fills an individual room, so only the other rooms count.
   const hasProposableRooms = data?.rooms.some((room) => !room.individual) ?? false
   const assigned = data?.rooms.flatMap((room) => room.participants) ?? []
-  const hasMovableAssigned = data?.rooms.some(
-    (room) =>
-      !room.individual &&
-      !room.participants.some((person) => person.individualAccommodation) &&
-      room.participants.some((person) => person.status === "CONFIRMED" && !person.isLocked),
-  ) ?? false
+  const hasMovableAssigned =
+    data?.rooms.some(
+      (room) =>
+        !room.individual &&
+        !room.participants.some((person) => person.individualAccommodation) &&
+        room.participants.some((person) => person.status === "CONFIRMED" && !person.isLocked),
+    ) ?? false
   const canPropose =
     hasProposableRooms &&
     (confirmedWaiting.some((person) => !person.individualAccommodation) || hasMovableAssigned)

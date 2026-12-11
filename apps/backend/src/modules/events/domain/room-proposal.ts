@@ -217,7 +217,11 @@ export function proposeRoomAssignments(input: ProposalInput): RoomProposal {
     (person) => !person.individualAccommodation && person.wishes.length > 0,
   )
   const hasFixedWishes = input.fixedWishOwners?.some((person) => person.wishes.length > 0)
-  if (!hasWishes && !hasFixedWishes && !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")) {
+  if (
+    !hasWishes &&
+    !hasFixedWishes &&
+    !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")
+  ) {
     return packed
   }
 
@@ -497,15 +501,17 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       roomId: roomOf.get(person.applicationTermId) ?? "",
     })),
     unplaced,
-    wishes: wishOwners.filter((person) => roomOf.has(person.applicationTermId)).flatMap((person) =>
-      (wishes.get(person.applicationTermId) ?? []).map((wish) => ({
-        applicationTermId: person.applicationTermId,
-        name: wish.name,
-        matches: wish.matches,
-        fulfilled: wish.matches.some(
-          (id) => roomOf.get(id) === roomOf.get(person.applicationTermId),
-        ),
-      })),
-    ),
+    wishes: wishOwners
+      .filter((person) => roomOf.has(person.applicationTermId))
+      .flatMap((person) =>
+        (wishes.get(person.applicationTermId) ?? []).map((wish) => ({
+          applicationTermId: person.applicationTermId,
+          name: wish.name,
+          matches: wish.matches,
+          fulfilled: wish.matches.some(
+            (id) => roomOf.get(id) === roomOf.get(person.applicationTermId),
+          ),
+        })),
+      ),
   }
 }
