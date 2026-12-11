@@ -126,6 +126,7 @@ describe("EventTerms", () => {
 
     const list = await screen.findByRole("list", { name: "Terms" })
     const [active, second, cancelled] = within(list).getAllByRole("listitem")
+    if (!active || !second || !cancelled) throw new Error("Expected three term rows")
     expect(within(active).getByText("12–18 Jul 2027")).toBeInTheDocument()
     expect(within(active).getByText(longName)).toBeInTheDocument()
     expect(within(active).getByText("Price:")).toBeInTheDocument()
