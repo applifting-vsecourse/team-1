@@ -301,6 +301,7 @@ export function ExpenseDialog({
               <ExpenseReceiptField
                 fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
                 error={receiptError}
+                isDisabled={isPending}
                 onSelect={(file) => {
                   const error = receiptFileError(file)
                   setReceiptError(error)

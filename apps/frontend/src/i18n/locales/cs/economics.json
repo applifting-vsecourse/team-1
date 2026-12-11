@@ -17,12 +17,12 @@
     "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
     "costs": "Náklady při tomto počtu: {{costs}}",
     "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
-    "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
+    "overCapacity": "Bod zvratu (účastníků): {{total}} je nad kapacitou {{capacity}}.",
     "reserve": "Rezerva: {{total}}",
     "revenue": "Příjmy: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
-    "value": "Bod zvratu: {{total}}"
+    "value": "Bod zvratu (účastníků): {{total}}"
   },
   "byCategory": {
     "left": "Plán",

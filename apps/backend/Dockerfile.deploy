@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Build context must be the repo root:
 #   docker build -f apps/backend/Dockerfile.deploy -t backend .
 
@@ -27,6 +28,16 @@ ENV CI_COMMIT_SHA=$CI_COMMIT_SHA
 
 # Runs `prisma generate && nest build`.
 RUN pnpm --filter backend build
+
+# Uploads the source maps of dist to Sentry, so stack traces show the TypeScript source.
+# The token is a BuildKit secret (deploy.yml), not a build argument: it never lands in the image.
+# Without it (local builds) nothing is uploaded.
+RUN --mount=type=secret,id=sentry_auth_token \
+    if [ -s /run/secrets/sentry_auth_token ]; then \
+      SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" SENTRY_ORG=togena \
+      SENTRY_PROJECT=togena-server SENTRY_CLI_NO_TELEMETRY=1 \
+      pnpm --filter backend exec sentry sourcemap upload dist --release "$CI_COMMIT_SHA"; \
+    fi
 
 
 # --- Production deps: the same lockfile, minus everything only used to build ---
@@ -74,6 +85,15 @@ ARG EMAIL_VERIFICATION_BYPASS_ENABLED="false"
 ENV EMAIL_VERIFICATION_BYPASS_ENABLED=$EMAIL_VERIFICATION_BYPASS_ENABLED
 ARG STRESS_DATA_ENABLED="false"
 ENV STRESS_DATA_ENABLED=$STRESS_DATA_ENABLED
+ARG WAITLIST_EXPIRY_HEARTBEAT_URL=""
+ENV WAITLIST_EXPIRY_HEARTBEAT_URL=$WAITLIST_EXPIRY_HEARTBEAT_URL
+# Sentry; the DSN is no secret, it only says where to send errors. Empty = off.
+ARG SENTRY_DSN=""
+ENV SENTRY_DSN=$SENTRY_DSN
+ARG SENTRY_ENVIRONMENT=""
+ENV SENTRY_ENVIRONMENT=$SENTRY_ENVIRONMENT
+ARG SENTRY_TRACES_SAMPLE_RATE=""
+ENV SENTRY_TRACES_SAMPLE_RATE=$SENTRY_TRACES_SAMPLE_RATE
 
 USER node
 WORKDIR /app/apps/backend

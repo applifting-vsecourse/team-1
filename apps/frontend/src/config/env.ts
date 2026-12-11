@@ -3,6 +3,11 @@ import { z } from "zod"
 const envSchema = z.object({
   VITE_API_URL: z.string().url(),
   VITE_BETTER_AUTH_URL: z.string().url(),
+  // Sentry: unset or empty = off.
+  VITE_SENTRY_DSN: z.string().optional(),
+  VITE_SENTRY_RELEASE: z.string().optional(),
+  VITE_SENTRY_ENVIRONMENT: z.string().optional(),
+  VITE_SENTRY_TRACES_SAMPLE_RATE: z.string().optional(),
 })
 
 type EnvSchema = z.infer<typeof envSchema>
