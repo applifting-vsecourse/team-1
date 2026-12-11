@@ -100,13 +100,14 @@ function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
       return new Response(null, { status: 204 })
     }
     const isTerms = request.url.endsWith("/terms")
-    const body = request.method === "POST"
-      ? created
-      : request.url.endsWith("/terms/t1/rooms")
-        ? sourceRooms
-        : isTerms
-          ? list
-          : event
+    const body =
+      request.method === "POST"
+        ? created
+        : request.url.endsWith("/terms/t1/rooms")
+          ? sourceRooms
+          : isTerms
+            ? list
+            : event
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -169,39 +170,46 @@ describe("EventTerms", () => {
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
-  it.each([false, true])("shows the capacity and duplicates with includeExtraBeds=%s", async (shouldIncludeExtraBeds) => {
-    renderTerms()
-    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
-    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
-    const dialog = screen.getByRole("dialog", { name: "Duplicate term" })
-    expect(within(dialog).getByRole("button", { name: /19–25 Jul 2027/ })).toBeInTheDocument()
-    expect(within(dialog).getByLabelText("Term name")).toHaveValue("Letní turnus 1")
-    const extraBeds = within(dialog).getByRole("checkbox", { name: "Duplicate extra beds too" })
-    const summary = within(dialog).getByRole("status")
-    expect(extraBeds).not.toBeChecked()
-    expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
-    expect(within(dialog).getByText("Not duplicated: applications, programme and transport")).toBeInTheDocument()
-    await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
-    if (shouldIncludeExtraBeds) {
-      await userEvent.click(extraBeds)
-      expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 13 including extra beds")
-      await userEvent.click(extraBeds)
-      expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10")
-      await userEvent.click(extraBeds)
-    }
-    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
+  it.each([false, true])(
+    "shows the capacity and duplicates with includeExtraBeds=%s",
+    async (shouldIncludeExtraBeds) => {
+      renderTerms()
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Actions for Letní turnus 1" }),
+      )
+      await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+      const dialog = screen.getByRole("dialog", { name: "Duplicate term" })
+      expect(within(dialog).getByRole("button", { name: /19–25 Jul 2027/ })).toBeInTheDocument()
+      expect(within(dialog).getByLabelText("Term name")).toHaveValue("Letní turnus 1")
+      const extraBeds = within(dialog).getByRole("checkbox", { name: "Duplicate extra beds too" })
+      const summary = within(dialog).getByRole("status")
+      expect(extraBeds).not.toBeChecked()
+      expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
+      expect(
+        within(dialog).getByText("Not duplicated: applications, program and transport"),
+      ).toBeInTheDocument()
+      await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
+      if (shouldIncludeExtraBeds) {
+        await userEvent.click(extraBeds)
+        expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 13 including extra beds")
+        await userEvent.click(extraBeds)
+        expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10")
+        await userEvent.click(extraBeds)
+      }
+      await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(sentBodies).toEqual([
-      {
-        name: "Letní turnus 1",
-        startsOn: "2027-07-19",
-        endsOn: "2027-07-25",
-        priceCzk: 6900,
-        includeExtraBeds: shouldIncludeExtraBeds,
-      },
-    ])
-  })
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      expect(sentBodies).toEqual([
+        {
+          name: "Letní turnus 1",
+          startsOn: "2027-07-19",
+          endsOn: "2027-07-25",
+          priceCzk: 6900,
+          includeExtraBeds: shouldIncludeExtraBeds,
+        },
+      ])
+    },
+  )
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])

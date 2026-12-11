@@ -26,7 +26,7 @@ export function TermDuplicationSummary({
   const id = useId()
   const { data, isError, isFetching, refetch } = useQuery(roomsQueryOptions(eventId, termId))
   const extraBeds = shouldIncludeExtraBeds
-    ? data?.rooms.reduce((sum, room) => sum + room.extraBeds, 0) ?? 0
+    ? (data?.rooms.reduce((sum, room) => sum + room.extraBeds, 0) ?? 0)
     : 0
   const summary = data
     ? t(
@@ -46,10 +46,17 @@ export function TermDuplicationSummary({
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-wash p-4">
       <div className="flex items-start gap-2">
-        <Check aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <Check
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground"
+        />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{t("terms.batch.duplicates")}</p>
-          <p id={`${id}-capacity`} role="status" className="text-sm text-muted-foreground">
+          <p
+            id={`${id}-capacity`}
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
             {summary}
           </p>
           {isError && !data ? (
@@ -75,7 +82,10 @@ export function TermDuplicationSummary({
         </div>
       </div>
       <div className="flex items-start gap-2">
-        <X aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <X
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground"
+        />
         <p className="text-sm font-medium">{t("terms.batch.doesNotDuplicate")}</p>
       </div>
     </div>

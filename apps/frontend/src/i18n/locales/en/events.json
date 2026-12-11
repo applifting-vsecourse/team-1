@@ -669,7 +669,7 @@
       "changePrice": "Change price",
       "countHelp": "Up to 100 terms.",
       "decreaseCount": "Decrease the term count",
-      "doesNotDuplicate": "Not duplicated: applications, programme and transport",
+      "doesNotDuplicate": "Not duplicated: applications, program and transport",
       "duplicate": "Duplicate",
       "duplicateCapacity": "{{mode}} · Rooms: {{rooms}} · Beds: {{beds}}",
       "duplicateCapacityWithExtraBeds": "{{mode}} · Rooms: {{rooms}} · Beds: {{beds}} including extra beds",
