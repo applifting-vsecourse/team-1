@@ -117,6 +117,8 @@
     "notChosen": "Nezvoleno",
     "notChosenCount": "Nezvoleno: {{count}}",
     "openApplication": "Otevřít přihlášku účastníka {{name}}",
+    "overwriteCount_few": "Existující volba se změní u {{count}} účastníků.",
+    "overwriteCount_many": "Existující volba se změní u {{count}} účastníků.",
     "overwriteCount_one": "Existující volba se změní u {{count}} účastníka.",
     "overwriteCount_other": "Existující volba se změní u {{count}} účastníků.",
     "participant": "Účastník",
@@ -125,7 +127,6 @@
     "selectAll_many": "Vybrat vše ve filtru ({{count}} účastníků)",
     "selectAll_one": "Vybrat vše ve filtru ({{count}} účastník)",
     "selectAll_other": "Vybrat vše ve filtru ({{count}} účastníků)",
-    "selected": "Vybraní účastníci",
     "selectedCount": "Vybráno: {{count}}",
     "transportOf": "Doprava účastníka {{name}}"
   },

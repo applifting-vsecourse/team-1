@@ -47,7 +47,7 @@ export function TermTransportRosterTable({
     .filter((participant) => participant.isEditable)
     .map(({ applicationId }) => applicationId)
   const selectedInFilter = selectable.filter((id) => selected.includes(id)).length
-  const areAllSelected = selectable.length > 0 && selectedInFilter === selectable.length
+  const isEntireFilterSelected = selectable.length > 0 && selectedInFilter === selectable.length
   const unassigned = participants.filter((participant) => !participant.transportId).length
   const selectAllLabel = t("termRoster.selectAll", { count: selectable.length })
 
@@ -93,7 +93,9 @@ export function TermTransportRosterTable({
                       <Checkbox
                         id={titleId + "-select-all"}
                         aria-label={selectAllLabel}
-                        checked={areAllSelected || (selectedInFilter > 0 && "indeterminate")}
+                        checked={
+                          isEntireFilterSelected || (selectedInFilter > 0 && "indeterminate")
+                        }
                         disabled={isPending}
                         onCheckedChange={(isChecked) => onSelect(selectable, isChecked === true)}
                       />
