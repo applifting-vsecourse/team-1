@@ -11,13 +11,14 @@ export function NightlyStayMarker({
   change?: NightlyStayChange
 }) {
   const fullName = change && `${change.firstName} ${change.lastName}`.trim()
-  if (!fullName)
-    {return (
+  if (!fullName) {
+    return (
       <NightlyStayBadge
         kind={kind}
         change={change}
       />
-    )}
+    )
+  }
 
   return (
     <Tooltip>
