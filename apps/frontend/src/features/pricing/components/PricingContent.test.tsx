@@ -28,7 +28,7 @@ describe("PricingContent", () => {
       ["Documents and logistics", "+CZK 15"],
       ["Economics", "+CZK 20"],
       ["With all modules", "CZK 80"],
-    ]) {
+    ] as const) {
       const card = screen.getByRole("heading", { name: module }).closest("[data-slot=card]")
       expect(card).not.toBeNull()
       const moduleCard = within(card as HTMLElement)
