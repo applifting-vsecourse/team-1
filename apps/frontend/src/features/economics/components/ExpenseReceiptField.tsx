@@ -1,5 +1,5 @@
 import { useId, useRef } from "react"
-import { ImageIcon } from "lucide-react"
+import { ImageIcon, RefreshCw, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -64,7 +64,7 @@ export function ExpenseReceiptField({
       {fileName ? (
         <div
           className={cn(
-            "flex items-center gap-3 rounded-control border bg-wash p-3",
+            "flex flex-wrap items-center gap-3 rounded-control border bg-wash p-3",
             error ? "border-field-error" : "border-transparent",
           )}
         >
@@ -74,28 +74,31 @@ export function ExpenseReceiptField({
               aria-hidden
             />
           </span>
-          <div className="min-w-0">
+          {/* On a phone the buttons take their own row under the file. */}
+          <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-2">
             <p
-              className="truncate text-sm"
+              className="min-w-0 flex-1 truncate text-sm sm:flex-none"
               title={fileName}
             >
               {fileName}
             </p>
-            <div className="flex flex-wrap">
+            <div className="flex w-full flex-wrap gap-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => picker.current?.click()}
               >
+                <RefreshCw aria-hidden />
                 {t("receipt.replace")}
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={onRemove}
               >
+                <Trash2 aria-hidden />
                 {t("receipt.remove")}
               </Button>
             </div>
