@@ -1,6 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { matchesApprovedTermChange } from "@/modules/applications/domain/change-request"
 import { computeTermOwed } from "@/modules/applications/domain/pricing"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+import { SubmittedApplication } from "@/modules/participants/domain/submission-confirmation"
 import { Injectable } from "@nestjs/common"
 
 /** Whether what a queued e-mail announces still holds when its turn comes (#737). */
@@ -10,8 +12,12 @@ export class QueuedEmailRepository {
 
   async isOutdated(email: QueuedEmail): Promise<boolean> {
     switch (email.template) {
-      case "APPLICATION_CHANGE":
-        return email.basis ? this.isStatusChangeOutdated(email.basis.statusChangeId) : false
+      case "APPLICATION_CHANGE": {
+        const { basis } = email
+        return basis && !("applicationId" in basis)
+          ? this.isStatusChangeOutdated(basis.statusChangeId)
+          : this.isTermSelectionOutdated(email.data.application, basis)
+      }
       case "PAYMENT_RECEIVED":
         return this.isPaymentOutdated(email.basis.receiptId, email.basis.settledTermIds)
       // A cancelled term stays cancelled; the others announce something that stays true.
@@ -37,6 +43,30 @@ export class QueuedEmailRepository {
       },
     })
     return newer > 0
+  }
+
+  private async isTermSelectionOutdated(
+    application: SubmittedApplication,
+    basis?: { applicationId: string; organizationId: string },
+  ): Promise<boolean> {
+    const scope =
+      basis ??
+      (await this.prisma.application.findUnique({
+        where: { accessToken: application.accessToken },
+        select: { id: true, organizationId: true },
+      }))
+    if (!scope) return true
+    const terms = await this.prisma.applicationTerm.findMany({
+      where: {
+        applicationId: "applicationId" in scope ? scope.applicationId : scope.id,
+        organizationId: scope.organizationId,
+      },
+      select: { status: true, term: { select: { number: true } } },
+    })
+    return !matchesApprovedTermChange(
+      application.terms,
+      terms.map(({ status, term }) => ({ status, termNumber: term.number })),
+    )
   }
 
   /** The payment was cancelled, or a term it settled is no longer confirmed and paid. */

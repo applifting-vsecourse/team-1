@@ -2,6 +2,7 @@ import { ApplicationChange } from "@/modules/participants/domain/submission-conf
 import {
   approvedTermChangeEmail,
   changeRequestStatusEmail,
+  matchesApprovedTermChange,
   sameSelection,
   selectionPriceCzk,
   termChangeApprovalPolicy,
@@ -102,8 +103,33 @@ describe("approvedTermChangeEmail", () => {
         template: "APPLICATION_CHANGE",
         recipient: change.email,
         locale: change.locale,
-        data: { data: change },
+        data: {
+          data: change,
+          basis: { applicationId: "application", organizationId: "organization" },
+        },
       })
     },
   )
+})
+
+describe("matchesApprovedTermChange", () => {
+  const removed = { termNumber: 1, status: "CANCELLED", includedInChange: true } as const
+  const confirmed = { termNumber: 2, status: "CONFIRMED" } as const
+  const archived = { termNumber: 3, status: "ARCHIVED" } as const
+
+  it("accepts the same active terms and announced cancellation in any order", () => {
+    expect(
+      matchesApprovedTermChange([removed, confirmed, archived], [archived, confirmed, removed]),
+    ).toBe(true)
+  })
+
+  it.each([
+    ["a cancellation", [removed, { ...confirmed, status: "CANCELLED" }]],
+    ["a new active term", [removed, confirmed, { ...confirmed, termNumber: 4 }]],
+    ["a replacement", [removed, { ...confirmed, termNumber: 4 }]],
+    ["a status change", [removed, { ...confirmed, status: "WAITLISTED" }]],
+    ["an archival", [removed, { ...confirmed, status: "ARCHIVED" }]],
+  ] as const)("rejects an announcement overtaken by %s", (_name, current) => {
+    expect(matchesApprovedTermChange([removed, confirmed], current)).toBe(false)
+  })
 })
