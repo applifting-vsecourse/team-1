@@ -21,7 +21,10 @@ async function addBlock(
   await dialog.getByLabel(/^Block name/).fill(name)
   await dialog.getByLabel(/^From/).fill(start)
   await dialog.getByLabel(/^To/).fill(end)
-  if (place) await dialog.getByLabel("Place").fill(place)
+  if (place) {
+    await dialog.getByRole("button", { name: "More options" }).click()
+    await dialog.getByLabel("Place").fill(place)
+  }
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
   const toast = page

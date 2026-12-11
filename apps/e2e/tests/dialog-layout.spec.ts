@@ -245,6 +245,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await message.scrollIntoViewIfNeeded()
     await expect(message).toBeInViewport()
     await nameField.fill(`${name} edited`)
+    await dialog.getByRole("button", { name: "More options" }).click()
     await dialog.getByLabel("Place").fill("Meeting point")
     await dialog.getByLabel("Description").fill("Bring a notebook.")
     await expectActionOrder(
@@ -291,31 +292,34 @@ for (const [index, width] of [360, 1280].entries()) {
     }
     await launch()
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
+    const cancel = dialog.getByRole("button", { name: "Cancel", exact: true })
     const back = dialog.getByRole("button", { name: "Back", exact: true })
+    const next = dialog.getByRole("button", { name: "Next", exact: true })
     await expectDialogToFit(dialog, width, 480)
-    await expectActionOrder(
-      back,
-      dialog.getByRole("button", { name: "Copy rooms", exact: true }),
-      direction,
-    )
-    await back.click()
+    await expectActionOrder(cancel, next, direction)
+    await cancel.click()
     await expect(dialog).toBeHidden()
     await launch()
     await dialog.getByRole("combobox", { name: "Source term" }).click()
     await page.getByRole("option", { name: /Třetí týden/ }).click()
     await expect(dialog.getByText("Copied source")).toBeVisible()
+    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
+    await expect(extraBeds).not.toBeChecked()
+    await next.click()
     await expectDialogToFit(dialog, width, 480)
     if (width === 360) await expectScrollable(dialog)
     await expectActionOrder(back, dialog.getByRole("button", { name: "Add 2 rooms" }), direction)
-    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
-    await expect(extraBeds).not.toBeChecked()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 16")
+    await back.click()
     await extraBeds.check()
+    await next.click()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 18 (extra beds: 2)")
     await dialog.getByRole("radio", { name: "Replace the existing rooms" }).click()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 10 (extra beds: 2)")
     if (width === 360) {
+      await back.click()
       await extraBeds.uncheck()
+      await next.click()
       await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 8.")
     }
     await dialog.getByRole("button", { name: "Replace rooms" }).click()
@@ -477,6 +481,7 @@ for (const [index, width] of [360, 1280].entries()) {
       await add.click()
       const editor = page.getByRole("dialog", { name: "Add transport" })
       await editor.getByRole("radio", { name: "Own transport" }).click()
+      await editor.getByRole("button", { name: "Next" }).click()
       await editor.getByRole("button", { name: "Add transport" }).click()
       await expect(editor).toBeHidden()
       await closeSavedToast(page, "Transport details saved.")

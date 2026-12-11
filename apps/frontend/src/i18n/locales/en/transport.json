@@ -32,6 +32,13 @@
   "copyHint": "Copies the name and the place of departure; fill in the date and time.",
   "copyLabel": "Copy from existing transport",
   "copyPlaceholder": "Don't copy",
+  "createSteps": {
+    "capacity": "Capacity and instructions",
+    "departure": "Departure",
+    "noCopy": "Do not copy",
+    "summary": "Summary",
+    "type": "Type"
+  },
   "delete": "Delete transport",
   "deleteAck": "I understand the participants will lose their chosen transport.",
   "deleteAction": "Delete",

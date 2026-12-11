@@ -1,7 +1,7 @@
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
+import { ChevronDown, TriangleAlert } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -10,6 +10,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   Dialog,
   DialogClose,
@@ -93,6 +94,7 @@ export function ProgramBlockDialog({
 }) {
   const { t } = useTranslation("program")
   const client = useQueryClient()
+  const [isOptionsOpen, setOptionsOpen] = useState([block?.place, block?.description].some(Boolean))
   const nameInput = useRef<HTMLInputElement>(null)
   const days = daysOfTerm(term)
   // A block that kept a day the term no longer has stays selectable, so the error can be shown.
@@ -142,15 +144,20 @@ export function ProgramBlockDialog({
       saveProgramBlock(eventId, values, block ? { id: block.id } : { termId: term.termId }),
     onSuccess: () => client.invalidateQueries({ queryKey: programKeys.event(eventId) }),
   })
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      await mutation.mutateAsync(values)
-    } catch {
-      return
-    }
-    notify.success(t("saved"), t("savedDescription"), `program-block-saved:${eventId}`)
-    onClose()
-  })
+  const submit = form.handleSubmit(
+    async (values) => {
+      try {
+        await mutation.mutateAsync(values)
+      } catch {
+        return
+      }
+      notify.success(t("saved"), t("savedDescription"), `program-block-saved:${eventId}`)
+      onClose()
+    },
+    ({ place, description }) => {
+      if (place || description) setOptionsOpen(true)
+    },
+  )
   const [date, startTime, endTime] = useWatch({
     control: form.control,
     name: ["date", "startTime", "endTime"],
@@ -290,41 +297,61 @@ export function ProgramBlockDialog({
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="place"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("placeLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        maxLength={200}
-                        placeholder={defaultTimes ? t("placePlaceholder") : undefined}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("descriptionLabel")}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={4}
-                        maxLength={2000}
-                        placeholder={defaultTimes ? t("descriptionPlaceholder") : undefined}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <Collapsible
+                open={isOptionsOpen}
+                onOpenChange={setOptionsOpen}
+              >
+                <CollapsibleTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="group justify-start px-0"
+                  >
+                    <ChevronDown
+                      aria-hidden
+                      className="group-data-[state=open]:rotate-180"
+                    />
+                    {t("moreOptions")}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="flex flex-col gap-3 pt-2">
+                  <FormField
+                    control={form.control}
+                    name="place"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("placeLabel")}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            maxLength={200}
+                            placeholder={defaultTimes ? t("placePlaceholder") : undefined}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("descriptionLabel")}</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            rows={4}
+                            maxLength={2000}
+                            placeholder={defaultTimes ? t("descriptionPlaceholder") : undefined}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
               {clashes.length > 0 && (
                 <Alert
                   variant="warning"

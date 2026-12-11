@@ -62,6 +62,12 @@
     "timePlaceholder": "HH:mm",
     "year": "Year"
   },
+  "dialogStep": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "label": "Step {{step}} of {{total}} · {{title}}",
+    "next": "Next"
+  },
   "eventTabs": {
     "applications": "Applications",
     "board": "Board",

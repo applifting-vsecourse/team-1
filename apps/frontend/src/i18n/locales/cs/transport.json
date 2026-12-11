@@ -32,6 +32,13 @@
   "copyHint": "Zkopíruje název a místo odjezdu; datum a čas vyplňte.",
   "copyLabel": "Zkopírovat z existující dopravy",
   "copyPlaceholder": "Nekopírovat",
+  "createSteps": {
+    "capacity": "Kapacita a pokyny",
+    "departure": "Odjezd",
+    "noCopy": "Nekopírovat",
+    "summary": "Souhrn",
+    "type": "Typ"
+  },
   "delete": "Smazat dopravu",
   "deleteAck": "Rozumím, že účastníci o vybranou dopravu přijdou.",
   "deleteAction": "Smazat",

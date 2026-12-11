@@ -93,6 +93,10 @@ function renderDialog(
   return { onCopied, onClose, user: userEvent.setup() }
 }
 
+async function reviewCopy(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Next" }))
+}
+
 async function pickSource(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("combobox", { name: "Source term" }))
   expect(
@@ -111,6 +115,7 @@ describe("copying rooms into a term", () => {
   it("puts Back before the main action (#757)", async () => {
     const { user } = renderDialog(termRooms("t1", []))
     await pickSource(user)
+    await reviewCopy(user)
     const names = footerButtonNames()
     expect(names.at(-1)).toBe("Copy rooms")
     expect(names.indexOf("Back")).toBeLessThan(names.indexOf("Copy rooms"))
@@ -124,13 +129,14 @@ describe("copying rooms into a term", () => {
     )
     expect(screen.getByText("No rooms to copy")).toBeInTheDocument()
     expect(screen.getByRole("combobox", { name: "Source term" })).toBeDisabled()
-    expect(screen.getByRole("button", { name: "Copy rooms" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
   })
 
   it("previews the copy into an empty term and omits extra beds by default", async () => {
     const { user, onCopied, onClose } = renderDialog(termRooms("t1", []))
-    expect(screen.getByRole("button", { name: "Copy rooms" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
     await pickSource(user)
+    await reviewCopy(user)
     expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
     expect(screen.getByText("Will be copied")).toBeInTheDocument()
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
@@ -145,6 +151,7 @@ describe("copying rooms into a term", () => {
   it("adds to the existing rooms by default and says what will be left", async () => {
     const { user, onCopied } = renderDialog(termRooms("t1", ownRoom))
     await pickSource(user)
+    await reviewCopy(user)
     expect(screen.getByText("Add the copied rooms?")).toBeInTheDocument()
     expect(screen.getByText(/After the copy · Rooms: 3 · Beds: 13/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Add 2 rooms" }))
@@ -157,6 +164,7 @@ describe("copying rooms into a term", () => {
   it("replaces the existing rooms after the organizer chooses to", async () => {
     const { user, onCopied } = renderDialog(termRooms("t1", ownRoom))
     await pickSource(user)
+    await reviewCopy(user)
     await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
     expect(screen.getByText("Replace the existing rooms?")).toBeInTheDocument()
     expect(
@@ -173,6 +181,7 @@ describe("copying rooms into a term", () => {
     const unpublishWarning = /The room assignment will be unpublished/
     const { user } = renderDialog({ ...termRooms("t1", ownRoom), roomsPublished: true })
     await pickSource(user)
+    await reviewCopy(user)
     expect(screen.queryByText(unpublishWarning)).not.toBeInTheDocument()
     await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
     expect(screen.getByText(unpublishWarning)).toBeInTheDocument()
@@ -181,6 +190,7 @@ describe("copying rooms into a term", () => {
   it("says nothing about the publication when the room assignment is not published", async () => {
     const { user } = renderDialog(termRooms("t1", ownRoom))
     await pickSource(user)
+    await reviewCopy(user)
     await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
     expect(screen.queryByText(/The room assignment will be unpublished/)).not.toBeInTheDocument()
   })
@@ -192,6 +202,7 @@ describe("copying rooms into a term", () => {
       ]),
     )
     await pickSource(user)
+    await reviewCopy(user)
     expect(screen.getByRole("button", { name: "Add 2 rooms" })).toBeDisabled()
     expect(screen.getByText(/already has rooms named A\./)).toBeInTheDocument()
     await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
@@ -201,6 +212,7 @@ describe("copying rooms into a term", () => {
   it("shows no warning when the names differ", async () => {
     const { user } = renderDialog(termRooms("t1", ownRoom))
     await pickSource(user)
+    await reviewCopy(user)
     expect(screen.queryByText(/already has rooms named/)).not.toBeInTheDocument()
   })
 
@@ -225,7 +237,7 @@ describe("copying rooms into a term", () => {
       const checkbox = screen.getByRole("checkbox", { name: "Copy extra beds as well" })
       expect(checkbox).not.toBeChecked()
       expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
-      expect(screen.getByText("Room name, capacity and gender")).toBeInTheDocument()
+      expect(screen.queryByText("Will be copied")).not.toBeInTheDocument()
       expect(screen.queryByText(/Of which extra beds/)).not.toBeInTheDocument()
       expect(
         screen.queryByText("Room names and capacities will be copied."),
@@ -234,6 +246,8 @@ describe("copying rooms into a term", () => {
       await user.click(checkbox)
       expect(screen.getByText(/Rooms: 2 · Beds: 12/)).toBeInTheDocument()
       expect(screen.getByText("Of which extra beds: 2")).toBeInTheDocument()
+      expect(post).not.toHaveBeenCalled()
+      await reviewCopy(user)
       expect(screen.getByText("Room name, capacity, extra beds and gender")).toBeInTheDocument()
       await user.click(screen.getByRole("button", { name: "Copy rooms" }))
       expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/copy", {
@@ -248,11 +262,14 @@ describe("copying rooms into a term", () => {
         withExtras,
       )
       await pickSource(user)
+      await reviewCopy(user)
       expect(
         screen.getByText(/After the copy · Rooms: 3 · Beds: 15 \(extra beds: 2\)/),
       ).toBeInTheDocument()
 
+      await user.click(screen.getByRole("button", { name: "Back" }))
       await user.click(screen.getByRole("checkbox", { name: "Copy extra beds as well" }))
+      await reviewCopy(user)
       expect(
         screen.getByText(/After the copy · Rooms: 3 · Beds: 17 \(extra beds: 4\)/),
       ).toBeInTheDocument()
@@ -265,14 +282,20 @@ describe("copying rooms into a term", () => {
     it("drops the target beds when replacing and updates the total on toggle", async () => {
       const { user } = renderDialog(termRooms("t1", [ownRoomWithExtras]), withExtras)
       await pickSource(user)
+      await reviewCopy(user)
       await user.click(screen.getByRole("radio", { name: "Replace the existing rooms" }))
       expect(screen.getByText(/After the copy · Rooms: 2 · Beds: 10\./)).toBeInTheDocument()
-      const checkbox = screen.getByRole("checkbox", { name: "Copy extra beds as well" })
-      await user.click(checkbox)
+      await user.click(screen.getByRole("button", { name: "Back" }))
+      await user.click(screen.getByRole("checkbox", { name: "Copy extra beds as well" }))
+      await reviewCopy(user)
       expect(
         screen.getByText(/After the copy · Rooms: 2 · Beds: 12 \(extra beds: 2\)/),
       ).toBeInTheDocument()
+      await user.click(screen.getByRole("button", { name: "Back" }))
+      const checkbox = screen.getByRole("checkbox", { name: "Copy extra beds as well" })
+      expect(checkbox).toBeChecked()
       await user.click(checkbox)
+      await reviewCopy(user)
       expect(screen.getByText(/After the copy · Rooms: 2 · Beds: 10\./)).toBeInTheDocument()
     })
 
@@ -280,8 +303,12 @@ describe("copying rooms into a term", () => {
       const { user } = renderDialog({ ...termRooms("t1", []), roomMode: "SHARED" }, withExtras)
       await user.click(screen.getByRole("combobox", { name: "Source term" }))
       await user.click(screen.getByRole("option", { name: /Week 3 · shared rooms/ }))
-      expect(await screen.findByText("Room name and capacity")).toBeInTheDocument()
+      await screen.findByRole("checkbox", { name: "Copy extra beds as well" })
+      await reviewCopy(user)
+      expect(screen.getByText("Room name and capacity")).toBeInTheDocument()
+      await user.click(screen.getByRole("button", { name: "Back" }))
       await user.click(screen.getByRole("checkbox", { name: "Copy extra beds as well" }))
+      await reviewCopy(user)
       expect(screen.getByText("Room name, capacity and extra beds")).toBeInTheDocument()
     })
 
@@ -294,11 +321,12 @@ describe("copying rooms into a term", () => {
         withExtras,
       )
       await pickSource(user)
-      expect(screen.getByRole("button", { name: "Add 2 rooms" })).toBeDisabled()
       // Below `sm` the source / target summary is one column (the `sm:grid-cols-2` class only applies from 640 px).
       const summary = screen.getByText("Copied source").closest("dl")
       expect(summary).toHaveClass("grid", "sm:grid-cols-2")
       expect(summary).not.toHaveClass("grid-cols-2")
+      await reviewCopy(user)
+      expect(screen.getByRole("button", { name: "Add 2 rooms" })).toBeDisabled()
     })
   })
 })
