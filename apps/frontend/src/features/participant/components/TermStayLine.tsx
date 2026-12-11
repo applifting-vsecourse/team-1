@@ -1,13 +1,13 @@
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { DetailLine } from "@/components/molecules/DetailLine"
 import { Button } from "@/components/ui/button"
 import { formatDate, formatTime } from "@/lib/date"
 import { termLine } from "@/lib/term-label"
 
 import type { Stay } from "@/features/participant/api/applications"
 import { StayDialog, type StayTerm } from "@/features/participant/components/TermStay"
+import { TermDetailRow } from "@/features/participant/components/TermDetailRow"
 
 /**
  * „Pozdější příjezd nebo dřívější odjezd“ in an opened term row: the saved times, or the link that
@@ -24,24 +24,27 @@ export function TermStayLine({ applicationId, term }: { applicationId: string; t
     `${label} ${formatDate(value)} ${t("stay.at")} ${formatTime(value)}`
 
   return (
-    <DetailLine label={t("termDetail.stay")}>
-      <span className="flex flex-wrap items-center gap-x-4">
-        {saved.lateArrival ? <span>{wall(t("stay.arrival"), saved.lateArrival)}</span> : null}
-        {saved.earlyDeparture ? (
-          <span>{wall(t("stay.departure"), saved.earlyDeparture)}</span>
-        ) : null}
+    <TermDetailRow
+      label={t("termDetail.stay")}
+      action={
         <Button
           ref={actionRef}
           type="button"
-          variant="link"
-          className="h-control px-0 font-medium underline"
+          variant="outline"
+          className="sm:w-55"
           disabled={term.termEditable === false}
           aria-label={t(hasSaved ? "stay.editLabel" : "stay.addLabel", { term: termLine(term) })}
           onClick={() => setMode("edit")}
         >
           {t(hasSaved ? "termDetail.edit" : "termDetail.enter")}
         </Button>
-      </span>
+      }
+    >
+      <div className="flex flex-col gap-1">
+        {!hasSaved ? <span className="text-muted-foreground">{t("termDetail.notEntered")}</span> : null}
+        {saved.lateArrival ? <span>{wall(t("stay.arrival"), saved.lateArrival)}</span> : null}
+        {saved.earlyDeparture ? <span>{wall(t("stay.departure"), saved.earlyDeparture)}</span> : null}
+      </div>
       {mode !== "view" ? (
         <StayDialog
           applicationId={applicationId}
@@ -53,6 +56,6 @@ export function TermStayLine({ applicationId, term }: { applicationId: string; t
           restoreFocus={() => actionRef.current?.focus()}
         />
       ) : null}
-    </DetailLine>
+    </TermDetailRow>
   )
 }

@@ -117,7 +117,14 @@
     "noTerms": "No term",
     "total": "Total"
   },
+  "summary": {
+    "price": "Price",
+    "term": "Term"
+  },
   "review": {
+    "participant": "Participant",
+    "participantTotal": "Total per participant",
+    "price": "Price",
     "accommodation": "Accommodation",
     "backToEditing": "Back to editing",
     "birthGender": "Date of birth and gender",

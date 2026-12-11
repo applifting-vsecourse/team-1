@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Download } from "lucide-react"
 import QRCode from "qrcode"
 import { useTranslation } from "react-i18next"
@@ -8,18 +8,19 @@ import { Button } from "@/components/ui/button"
 import { usePaymentQr } from "@/hooks/usePaymentQr"
 
 // Figma: #259 · Chyba stažení QR · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22515-10865
-// `inline` (a summary row after sending the application, 27439-16621 / 16627): from `sm` a small code
-// next to a text-only button, below it the code above the button; centred in the row either way.
+// Figma (Design system v2): Po odeslání · QR kód · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-37222 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-37418
 export function PaymentQrDownload({
   spayd,
   variableSymbol,
-  layout = "stacked",
+  layout = "payment",
+  action,
 }: {
   spayd: string | null
   variableSymbol: string
-  layout?: "stacked" | "inline"
+  layout?: "payment" | "confirmation"
+  action?: ReactNode
 }) {
-  const isInline = layout === "inline"
+  const isConfirmation = layout === "confirmation"
   const { t } = useTranslation("common")
   const image = usePaymentQr(spayd)
   const [isSaving, setSaving] = useState(false)
@@ -40,32 +41,29 @@ export function PaymentQrDownload({
     }
   }
   return (
-    <div
-      className={
-        isInline
-          ? "flex w-full min-w-0 flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4"
-          : "flex min-w-0 flex-col items-center gap-2"
-      }
-    >
+    <div className="flex min-w-0 flex-col items-center gap-6 py-3">
       {image && (
         <img
           src={image}
           width={200}
           height={200}
-          className={isInline ? "size-40 sm:size-28" : "size-40"}
+          className={isConfirmation ? "size-32" : "size-36"}
           alt={t("termPayment.summaryQrAlt")}
         />
       )}
-      <Button
-        type="button"
-        variant="outline"
-        className={isInline ? "min-w-55" : undefined}
-        disabled={!spayd || isSaving}
-        onClick={() => void save()}
-      >
-        {isInline ? null : <Download aria-hidden />}
-        {t("termPayment.saveQr")}
-      </Button>
+      <div className="flex w-full flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          disabled={!spayd || isSaving}
+          onClick={() => void save()}
+        >
+          <Download aria-hidden />
+          {t("termPayment.saveQr")}
+        </Button>
+        {action}
+      </div>
       {hasFailed && (
         <Alert variant="destructive">
           <AlertTitle>{t("termPayment.downloadError")}</AlertTitle>

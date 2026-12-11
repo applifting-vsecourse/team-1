@@ -318,6 +318,8 @@
   },
   "termClosed": "The term is over, the details can no longer be changed.",
   "termDetail": {
+    "notEntered": "Not entered",
+    "notSelected": "Not selected",
     "choose": "Choose",
     "chosen": "Change choice",
     "edit": "Edit",

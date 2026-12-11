@@ -117,7 +117,14 @@
     "noTerms": "Bez termínu",
     "total": "Celkem"
   },
+  "summary": {
+    "price": "Cena",
+    "term": "Termín"
+  },
   "review": {
+    "participant": "Účastník",
+    "participantTotal": "Celkem za účastníka",
+    "price": "Cena",
     "accommodation": "Ubytování",
     "backToEditing": "Zpět k úpravám",
     "birthGender": "Datum narození a pohlaví",

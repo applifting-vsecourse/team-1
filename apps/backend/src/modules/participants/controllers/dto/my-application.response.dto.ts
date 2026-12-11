@@ -42,6 +42,17 @@ export class MyApplicationTermDto {
   @ApiProperty({ description: "The participant chose a transport or their own transport." })
   transportDecided!: boolean
 
+  @ApiPropertyOptional({
+    type: "object",
+    required: ["kind", "name"],
+    properties: {
+      kind: { type: "string", enum: ["OWN", "SCHEDULED"] },
+      name: { type: "string" },
+    },
+  })
+  transport?: { kind: "OWN" | "SCHEDULED"; name: string }
+
+
   @ApiProperty({
     description: "The term is not over: transport, wishes and stay can still be changed.",
   })

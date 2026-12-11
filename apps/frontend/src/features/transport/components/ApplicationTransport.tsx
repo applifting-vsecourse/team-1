@@ -31,6 +31,7 @@ import {
   type TransportRole,
 } from "@/features/transport/api/transport"
 import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
+import { TransportInstructions } from "@/features/transport/components/TransportInstructions"
 import { useExceededByChoice } from "@/features/transport/hooks/useExceededByChoice"
 import { departureText } from "@/features/transport/lib/departure"
 
@@ -198,7 +199,15 @@ export function ApplicationTransport({
                 <p className="text-sm text-muted-foreground">{t("closed")}</p>
               )}
               <ExceededWarning count={exceededBy} />
-              {selected && (selected.departureAt || selected.instructions) ? (
+              {writer === "participant" && selected && (selected.departureAt || selected.instructions) ? (
+                <TransportInstructions
+                  key={selected.id}
+                  departureAt={selected.departureAt}
+                  departurePlace={selected.departurePlace}
+                  instructions={selected.instructions}
+                />
+              ) : null}
+              {writer === "organizer" && selected && (selected.departureAt || selected.instructions) ? (
                 <Card className="gap-4 p-4">
                   {selected.departureAt ? (
                     <>

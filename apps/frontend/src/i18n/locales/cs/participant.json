@@ -318,6 +318,8 @@
   },
   "termClosed": "Termín skončil, údaje už nelze změnit.",
   "termDetail": {
+    "notEntered": "Nezadáno",
+    "notSelected": "Nevybráno",
     "choose": "Vybrat",
     "chosen": "Změnit výběr",
     "edit": "Upravit",
