@@ -41,7 +41,7 @@ export class BulkEvaluationController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      "Evaluate the selected applications waiting for evaluation: confirm those that fit into the free beds, in order of receipt; the others are put on the waitlist or rejected as chosen (US-140)",
+      "Evaluate the selected applications waiting for evaluation: confirm those that fit into the free beds, in order of receipt; the rest are waitlisted, rejected, or left unchanged",
   })
   @ApiResponse({ status: 200, type: BulkEvaluationResponseDto })
   @ApiResponse({ status: 403, description: "Wrong account type or foreign event" })

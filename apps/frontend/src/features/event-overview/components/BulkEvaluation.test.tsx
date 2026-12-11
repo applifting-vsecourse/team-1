@@ -217,6 +217,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     expect(within(dialog).getByText("Do not fit: 1")).toBeInTheDocument()
     expect(within(dialog).getByRole("radio", { name: "Move to waitlist" })).not.toBeChecked()
     expect(within(dialog).getByRole("radio", { name: "Reject" })).not.toBeChecked()
+    expect(within(dialog).getByRole("radio", { name: "Do nothing" })).not.toBeChecked()
     expect(within(dialog).queryByRole("alert")).toBeNull()
     await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
@@ -241,6 +242,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
   it.each([
     ["Move to waitlist", "WAITLIST", { waitlisted: ["a3"] }, "1 substitute"],
     ["Reject", "REJECT", { rejected: ["a3"] }, "1 rejected"],
+    ["Do nothing", "KEEP", { unchanged: ["a3"] }, "1 unchanged"],
   ])(
     "evaluates after choosing %s for the rest and tells the split",
     async (option, rest, overrides, restText) => {
@@ -255,6 +257,11 @@ describe("previewing and evaluating the selected applications (#872)", () => {
       const user = userEvent.setup()
       const dialog = await openDialog(user)
       await user.click(await within(dialog).findByRole("radio", { name: option }))
+      if (rest === "KEEP") {
+        expect(within(dialog).getByRole("radiogroup")).toHaveAccessibleDescription(
+          "Jana Test will remain pending evaluation.",
+        )
+      }
       await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -273,11 +280,30 @@ describe("previewing and evaluating the selected applications (#872)", () => {
     },
   )
 
+  it("only closes the dialog when nobody fits and the organizer chooses Do nothing", async () => {
+    post.mockImplementation(() => json(sharedPreview(0, 3, 0)))
+    setup()
+    const user = userEvent.setup()
+    const dialog = await openDialog(user)
+    await user.click(await within(dialog).findByRole("radio", { name: "Do nothing" }))
+    expect(within(dialog).getByRole("radiogroup")).toHaveAccessibleDescription(
+      "Nothing will change. The applications will remain pending evaluation.",
+    )
+
+    await user.click(within(dialog).getByRole("button", { name: "Evaluate" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(lastEvaluation()).toBeUndefined()
+    expect(notifySuccess).not.toHaveBeenCalled()
+    expect(onFiltersChange).not.toHaveBeenCalled()
+    expect(screen.getByRole("checkbox", { name: /Select all in the filter/ })).toBeChecked()
+  })
+
   it.each([
     {
       changed: { confirmed: ["a1"], waitlisted: ["a3"], unchanged: ["a2"] },
       title: "2 applications evaluated",
-      description: "1 confirmed · 1 substitute · Unchanged: 1",
+      description: "1 confirmed · 1 substitute · 1 unchanged",
     },
     {
       changed: { unchanged: ["a1", "a2", "a3"] },
