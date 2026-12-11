@@ -1,4 +1,4 @@
-import { redactDeep, REDACTED, redactSecrets, redactUrl } from "./redact"
+import { FILTERED, redactDeep, REDACTED, redactSecrets, redactUrl } from "./redact"
 
 describe("redactUrl", () => {
   it.each([
@@ -40,7 +40,10 @@ describe("redactDeep", () => {
           },
         },
       },
-      spans: [{ description: "GET http://localhost/api/public/events/abc123/page" }],
+      spans: [
+        { description: "GET http://localhost/api/public/events/abc123/page" },
+        { description: "GET http://localhost/api/participant/magic-link?token=abc123" },
+      ],
     }
 
     redactDeep(event)
@@ -52,6 +55,9 @@ describe("redactDeep", () => {
     })
     expect(event.spans[0].description).toBe(
       `GET http://localhost/api/public/events/${REDACTED}/page`,
+    )
+    expect(event.spans[1].description).toBe(
+      `GET http://localhost/api/participant/magic-link?token=${FILTERED}`,
     )
   })
 })

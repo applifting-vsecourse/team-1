@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { redactDeep, REDACTED, redactUrl } from "@/config/redact"
+import { FILTERED, redactDeep, REDACTED, redactUrl } from "@/config/redact"
 
 describe("redactUrl", () => {
   it.each([
@@ -26,7 +26,13 @@ describe("redactUrl", () => {
 
 describe("redactDeep", () => {
   it("cleans a replay event and a recording event", () => {
-    const replayEvent = { type: "replay_event", urls: ["https://togena.example/apply/abc123"] }
+    const replayEvent = {
+      type: "replay_event",
+      urls: [
+        "https://togena.example/apply/abc123",
+        "https://togena.example/participant/magic-link?token=magic&lang=cs",
+      ],
+    }
     const recordingEvent = {
       type: 4,
       data: { href: "https://togena.example/apply/confirmation/abc123", width: 360 },
@@ -35,7 +41,10 @@ describe("redactDeep", () => {
     redactDeep(replayEvent)
     redactDeep(recordingEvent)
 
-    expect(replayEvent.urls).toEqual([`https://togena.example/apply/${REDACTED}`])
+    expect(replayEvent.urls).toEqual([
+      `https://togena.example/apply/${REDACTED}`,
+      `https://togena.example/participant/magic-link?token=${FILTERED}&lang=${FILTERED}`,
+    ])
     expect(recordingEvent.data).toEqual({
       href: `https://togena.example/apply/confirmation/${REDACTED}`,
       width: 360,

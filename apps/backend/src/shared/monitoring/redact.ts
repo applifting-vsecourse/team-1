@@ -6,13 +6,18 @@
 const SECRET_PATH =
   /(\/api\/public\/(?:events|applications)\/|\/api\/auth\/reset-password\/)[^/?#\s"':[][^/?#\s"']*/g
 
+// Values of query parameters in any URL of a string (magic-link `?token=`, `?email=`); the names
+// stay, so the reader still sees which parameters there were.
+const QUERY_VALUE = /([?&][^=&#\s"'?]+=)[^&#\s"']*/g
+
 // Route parameters the tracing integrations attach as attributes: the bare token itself.
 const ROUTE_PARAMETER = /^(?:url\.path\.parameter|params)\./
 
 export const REDACTED = "[token]"
+export const FILTERED = "[filtered]"
 
 export function redactSecrets(text: string): string {
-  return text.replace(SECRET_PATH, `$1${REDACTED}`)
+  return text.replace(SECRET_PATH, `$1${REDACTED}`).replace(QUERY_VALUE, `$1${FILTERED}`)
 }
 
 /** A URL to log or report: secret path segments replaced, no query string (magic links) or fragment. */
@@ -20,7 +25,7 @@ export function redactUrl(url: string): string {
   return redactSecrets(url.split(/[?#]/)[0] ?? url)
 }
 
-/** Redacts every string of a Sentry event in place and drops route parameters. */
+/** Redacts every string (path tokens and query values) of a Sentry event in place and drops route parameters. */
 export function redactDeep<T>(value: T): T {
   return walk(value, new WeakSet()) as T
 }
