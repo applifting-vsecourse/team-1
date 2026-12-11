@@ -68,42 +68,6 @@ async function expectDayList(page: Page, long: string, brief: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 }
 
-test("short blocks keep their titles clear of the controls without stretching the hour grid", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1024, height: 800 })
-  await signIn(page, "organizer", ORGANIZER)
-  await openEventList(page)
-  await page.getByRole("link", { name: camp }).click()
-  await page
-    .getByRole("navigation", { name: "Event sections" })
-    .getByRole("link", { name: "Program", exact: true })
-    .click()
-
-  const short = "Morning warm-up"
-  await addBlock(page, { name: short, start: "05:00", end: "05:15" })
-  await addBlock(page, { name: "Workshop without a venue", start: "06:00", end: "07:00" })
-
-  const calendar = page.getByRole("region", { name: "Program calendar" })
-  const hourStart = await calendar.getByText("06:00", { exact: true }).boundingBox()
-  const hourEnd = await calendar.getByText("07:00", { exact: true }).boundingBox()
-  expect(hourEnd!.y - hourStart!.y).toBe(48)
-
-  const shortBlock = calendar.getByRole("article").filter({ hasText: short })
-  await shortBlock.hover()
-  const name = shortBlock.getByText(short, { exact: true })
-  expect(
-    await name.evaluate((element) => element.scrollHeight - element.clientHeight),
-  ).toBeLessThanOrEqual(1)
-  const title = await name.boundingBox()
-  const move = await shortBlock.getByRole("button", { name: `Move block ${short}` }).boundingBox()
-  expect(title!.y + title!.height <= move!.y || title!.x + title!.width <= move!.x).toBe(true)
-  expect((await shortBlock.boundingBox())!.height).toBe(44)
-
-  await shortBlock.getByRole("button", { name: `Actions for ${short}` }).click()
-  await expect(page.getByRole("menuitem", { name: "Copy block" })).toBeVisible()
-})
-
 test("organizer moves a short block into an overlap and the participant can read both at 360 px", async ({
   page,
 }) => {

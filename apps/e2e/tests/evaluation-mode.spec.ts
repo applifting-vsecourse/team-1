@@ -16,12 +16,12 @@ test.describe("Evaluation mode", () => {
     await addRoom(page)
     await sections(page).getByRole("link", { name: "Overview" }).click()
 
-    await expect(page.getByText("Done: 2 / 2")).toBeVisible()
+    await expect(page.getByText("Done: 2 / 3")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Evaluation mode" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Change", exact: true })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Open page" })).toHaveCount(0)
 
-    await page.getByRole("link", { name: "event settings", exact: true }).click()
+    await page.getByRole("link", { name: "Open settings", exact: true }).click()
     await expect(page.getByRole("radio", { name: "Automatic" })).not.toBeChecked()
     await expect(page.getByRole("radio", { name: "Manual" })).not.toBeChecked()
     await expect(page.getByRole("button", { name: "Save mode" })).toBeDisabled()
@@ -31,7 +31,7 @@ test.describe("Evaluation mode", () => {
 
     await sections(page).getByRole("link", { name: "Overview" }).click()
     await expect(page.getByRole("link", { name: "Open page" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "event settings", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Open settings", exact: true })).toHaveCount(0)
     await expect(page.getByText("Evaluation mode:")).toBeHidden()
     await sections(page).getByRole("link", { name: "Settings" }).click()
     await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()

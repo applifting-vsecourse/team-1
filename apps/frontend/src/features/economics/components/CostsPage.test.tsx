@@ -31,7 +31,16 @@ const empty = {
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 0, paid: 0, forecast: 0 },
-  result: { collected: 0, costs: 0, paid: 0, remaining: 0, balance: -0, overpayments: 0 },
+  incomes: [],
+  result: {
+    otherIncome: 0,
+    collected: 0,
+    costs: 0,
+    paid: 0,
+    remaining: 0,
+    balance: -0,
+    overpayments: 0,
+  },
 }
 const filled = {
   participantCount: 96,
@@ -58,7 +67,9 @@ const filled = {
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 57_000, paid: 0, forecast: 57_000 },
+  incomes: [],
   result: {
+    otherIncome: 0,
     collected: 0,
     costs: 57_000,
     paid: 0,
@@ -609,7 +620,9 @@ const moved = {
   unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
   estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 60_000, paid: 0, forecast: 60_000 },
+  incomes: [],
   result: {
+    otherIncome: 0,
     collected: 0,
     costs: 60_000,
     paid: 0,
@@ -960,7 +973,9 @@ const calculated = (participantCount: number) => {
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] },
     estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: { plan: total, paid: 0, forecast: total },
+    incomes: [],
     result: {
+      otherIncome: 0,
       collected: 0,
       costs: total,
       paid: 0,

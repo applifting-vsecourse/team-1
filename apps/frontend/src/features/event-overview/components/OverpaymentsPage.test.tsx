@@ -10,6 +10,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import type { Overpayment } from "@/features/event-overview/api/overpayments"
@@ -145,7 +146,7 @@ describe("OverpaymentsPage", () => {
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
     expect(
       within(row).getByRole("link", { name: "Application details: Adam Dvořák" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=payments")
     await userEvent.type(search, "23001")
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.clear(search)
@@ -336,7 +337,9 @@ describe("OverpaymentsPage", () => {
         expect(within(dialog).queryByText(/Refund not available/)).not.toBeInTheDocument()
         expect(within(dialog).getByRole("button", { name: /Saving/ })).toBeDisabled()
         listRefresh.resolve()
-        await waitFor(() => expect(success).toHaveBeenCalledWith("Refund recorded"))
+        await waitFor(() =>
+          expect(success).toHaveBeenCalledExactlyOnceWith(`Refund recorded: ${formatCzk(700)}`),
+        )
       }
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
       expect(

@@ -1,0 +1,41 @@
+import { Logger } from "@nestjs/common"
+import { sendHeartbeat } from "./heartbeat"
+
+describe("sendHeartbeat", () => {
+  const url = "https://uptime.example.com/api/v1/heartbeat/abc"
+  let fetchMock: jest.SpyInstance
+
+  beforeEach(() => {
+    fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(new Response(null, { status: 200 }))
+    jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined)
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  it("pings the URL after a successful run", async () => {
+    await sendHeartbeat(url, true)
+
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.anything())
+  })
+
+  it("pings url/fail after a failed run", async () => {
+    await sendHeartbeat(`${url}/`, false)
+
+    expect(fetchMock).toHaveBeenCalledWith(`${url}/fail`, expect.anything())
+  })
+
+  it("does nothing without a URL", async () => {
+    await sendHeartbeat(undefined, true)
+    await sendHeartbeat("", false)
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("doesn't throw when the monitor is unreachable or answers an error", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("ECONNREFUSED"))
+    await expect(sendHeartbeat(url, true)).resolves.toBeUndefined()
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }))
+    await expect(sendHeartbeat(url, true)).resolves.toBeUndefined()
+  })
+})

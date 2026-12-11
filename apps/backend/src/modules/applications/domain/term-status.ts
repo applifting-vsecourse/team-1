@@ -42,6 +42,7 @@ export type SubstituteRecord = {
 /** An application in a term as the organizer sees it in the detail. */
 export type TermStatusDetail = {
   termId: string
+  roomName: string | null
   name: string | null
   startsOn: Date
   endsOn: Date

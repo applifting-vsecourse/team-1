@@ -74,12 +74,10 @@ const openers = (dialog: OpenDialog): string[] => {
 // Figma (Design system v2): #825 Náklady · filtr podle kategorie · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-153140 (360 px: node-id=27782-155840)
 export function CostsPage({
   eventId,
-  organizationName,
   onShowResult,
   onShowScenarios,
 }: {
   eventId: string
-  organizationName?: string
   onShowResult: () => void
   onShowScenarios: () => void
 }) {
@@ -396,7 +394,6 @@ export function CostsPage({
       {isManagingCategories ? (
         <CostCategoriesDialog
           eventId={eventId}
-          organizationName={organizationName}
           onClose={() => {
             setIsManagingCategories(false)
           }}
