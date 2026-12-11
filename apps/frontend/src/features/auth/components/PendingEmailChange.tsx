@@ -47,10 +47,7 @@ export function PendingEmailChange({
         </Button>
       }
     >
-      <Alert
-        role="status"
-        className="bg-accent"
-      >
+      <Alert role="status">
         <TriangleAlert />
         <AlertTitle>
           {t(isResent ? "changeEmail.pending.resent" : "changeEmail.pending.title")}

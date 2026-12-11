@@ -162,6 +162,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
 
   return (
     <Accordion
+      className="max-w-form"
       type="single"
       collapsible
       value={openSection}
@@ -317,7 +318,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               <Button
                 asChild
                 variant="link"
-                className="w-fit px-0 underline sm:col-start-2 sm:row-start-1"
+                className="w-fit px-0 text-link underline sm:col-start-2 sm:row-start-1"
               >
                 <Link
                   {...termsLocation}

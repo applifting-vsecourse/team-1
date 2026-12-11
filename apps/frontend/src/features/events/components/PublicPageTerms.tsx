@@ -66,7 +66,7 @@ export function PublicPageTerms({ eventId }: { eventId: string }) {
                   !isExpanded && index >= MOBILE_TERM_LIMIT && "max-lg:hidden",
                 )}
               >
-                <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+                <span className="flex min-w-0 flex-col gap-x-3 leading-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:leading-5">
                   <span className="font-medium tabular-nums">
                     {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
                   </span>
@@ -82,7 +82,7 @@ export function PublicPageTerms({ eventId }: { eventId: string }) {
           })}
         </ul>
       )}
-      {hasManyTerms ? (
+      {hasManyTerms && !terms.isError ? (
         <Button
           type="button"
           variant="ghost"

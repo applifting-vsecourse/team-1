@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,8 @@ export function DiscardChangesDialog({
   onDiscard: () => void
 }) {
   const { t } = useTranslation("common")
+  const opener = useRef<HTMLElement | null>(null)
+  const shouldRestoreFocus = useRef(true)
 
   return (
     <Dialog
@@ -26,7 +29,18 @@ export function DiscardChangesDialog({
         if (!isOpen) onKeepEditing()
       }}
     >
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={() => {
+          opener.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          if (shouldRestoreFocus.current && opener.current?.isConnected) {
+            event.preventDefault()
+            opener.current.focus()
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t("discardChanges.title")}</DialogTitle>
           <DialogDescription>{t("discardChanges.description")}</DialogDescription>
@@ -42,7 +56,10 @@ export function DiscardChangesDialog({
           <Button
             type="button"
             variant="destructive"
-            onClick={onDiscard}
+            onClick={() => {
+              shouldRestoreFocus.current = false
+              onDiscard()
+            }}
           >
             {t("discardChanges.discard")}
           </Button>
