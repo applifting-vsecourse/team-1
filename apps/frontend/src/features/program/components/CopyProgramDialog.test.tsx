@@ -113,8 +113,9 @@ describe("CopyProgramDialog", () => {
   it("shows a single count when an empty target receives every block", async () => {
     open(target([]), [{ ...source, blocks: [source.blocks[0]!] }])
     await pickSource()
-    expect(screen.getByRole("status")).toHaveTextContent("Blocks to copy1")
-    expect(screen.getByRole("status")).not.toHaveTextContent("Blocks in the target term")
+    expect(screen.getByText("Blocks: 1 · Days: 3")).toBeInTheDocument()
+    expect(screen.queryByText("Blocks to copy")).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "After copying" })).not.toBeInTheDocument()
     expect(screen.getByText("Blocks: 0 · Days: 2")).toBeInTheDocument()
   })
 

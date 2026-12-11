@@ -17,6 +17,8 @@ import { daysOfTerm } from "@/features/program/lib/days"
 
 const termLabel = (term: TermProgram) => termDatesLine({ ...term, name: term.termName })
 
+// Figma: Odkud a kam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292249
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292446
 export function CopyProgramTerms({
   candidates,
   source,

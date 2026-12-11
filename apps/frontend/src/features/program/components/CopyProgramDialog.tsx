@@ -112,9 +112,10 @@ export function CopyProgramDialog({
             />
           </section>
         ) : null}
-        {plan ? (
+        {plan && source ? (
           <CopyProgramPreview
             plan={plan}
+            sourceCount={source.blocks.length}
             targetCount={target.blocks.length}
             isReplacing={isReplacing}
           />

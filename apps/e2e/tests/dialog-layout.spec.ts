@@ -216,6 +216,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await addBlock(page)
     await page.getByRole("combobox", { name: "Term", exact: true }).click()
     await page.getByRole("option").last().click()
+    await addBlock(page)
     const dialog = await openCopyPreview(page, width)
     const copy = dialog.getByRole("button", { name: "Copy program", exact: true })
     await expectDialogToFit(dialog, width, 480)
