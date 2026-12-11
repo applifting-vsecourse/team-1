@@ -52,7 +52,6 @@ export class MyApplicationTermDto {
   })
   transport?: { kind: "OWN" | "SCHEDULED"; name: string }
 
-
   @ApiProperty({
     description: "The term is not over: transport, wishes and stay can still be changed.",
   })

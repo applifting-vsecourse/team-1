@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { QrCode } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -30,6 +30,12 @@ export function PaymentCredentials({
 }: PaymentCredentialsProps) {
   const { t } = useTranslation(["participant", "common"])
   const [isQrOpen, setIsQrOpen] = useState(false)
+  const shouldRestoreFocus = useRef(false)
+  const restoreFocus = useCallback((button: HTMLButtonElement | null) => {
+    if (!button || !shouldRestoreFocus.current) return
+    shouldRestoreFocus.current = false
+    button.focus()
+  }, [])
   const spayd = paymentSpayd({
     bankAccount,
     amountCzk: qrAmountCzk,
@@ -73,8 +79,18 @@ export function PaymentCredentials({
             <PaymentQrDownload
               spayd={spayd}
               variableSymbol={variableSymbol}
+              shouldFocusDownload
               action={
-                <Button type="button" variant="ghost" size="lg" aria-expanded onClick={() => setIsQrOpen(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  aria-expanded
+                  onClick={() => {
+                    shouldRestoreFocus.current = true
+                    setIsQrOpen(false)
+                  }}
+                >
                   {t("detail.tasks.hideQr")}
                 </Button>
               }
@@ -82,6 +98,7 @@ export function PaymentCredentials({
           ) : (
             <Button
               type="button"
+              ref={restoreFocus}
               variant="outline"
               size="lg"
               className="self-center"

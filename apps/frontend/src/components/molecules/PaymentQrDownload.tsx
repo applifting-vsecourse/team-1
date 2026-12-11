@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import { Download } from "lucide-react"
 import QRCode from "qrcode"
 import { useTranslation } from "react-i18next"
@@ -14,15 +14,20 @@ export function PaymentQrDownload({
   variableSymbol,
   layout = "payment",
   action,
+  shouldFocusDownload = false,
 }: {
   spayd: string | null
   variableSymbol: string
   layout?: "payment" | "confirmation"
   action?: ReactNode
+  shouldFocusDownload?: boolean
 }) {
   const isConfirmation = layout === "confirmation"
   const { t } = useTranslation("common")
   const image = usePaymentQr(spayd)
+  const focusDownload = useCallback((button: HTMLButtonElement | null) => {
+    button?.focus()
+  }, [])
   const [isSaving, setSaving] = useState(false)
   const [hasFailed, setFailed] = useState(false)
   const save = async () => {
@@ -54,6 +59,7 @@ export function PaymentQrDownload({
       <div className="flex w-full flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
         <Button
           type="button"
+          ref={shouldFocusDownload ? focusDownload : undefined}
           variant="outline"
           size="lg"
           disabled={!spayd || isSaving}
