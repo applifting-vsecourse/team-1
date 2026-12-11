@@ -1,6 +1,7 @@
 import { BetterAuth, InjectBetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { getSessionFromRequest } from "@/shared/auth/utils/get-session-from-request"
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common"
+import * as Sentry from "@sentry/nestjs"
 
 @Injectable()
 export class AuthenticatedUserGuard implements CanActivate {
@@ -17,6 +18,8 @@ export class AuthenticatedUserGuard implements CanActivate {
     }
 
     request.session = session
+    // An error of this request in Sentry shows who hit it by ID only, never e-mail or name.
+    Sentry.setUser({ id: session.user.id })
     return true
   }
 }

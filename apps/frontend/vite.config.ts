@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+import { sentryVitePlugin } from "@sentry/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
@@ -23,6 +24,19 @@ export default defineConfig(({ mode }) => {
         },
         overlay: { initialIsOpen: false },
       }),
+      // Last, as Sentry asks. Only with SENTRY_AUTH_TOKEN (the deploy): it builds hidden
+      // source maps, uploads them for the release and deletes them from the output.
+      ...(process.env.SENTRY_AUTH_TOKEN
+        ? [
+            sentryVitePlugin({
+              org: "togena",
+              project: "togena-frontend",
+              authToken: process.env.SENTRY_AUTH_TOKEN,
+              release: { name: env.VITE_SENTRY_RELEASE },
+              telemetry: false,
+            }),
+          ]
+        : []),
     ],
     // Vite 8 resolves tsconfig `paths` (the `@/` alias) natively.
     resolve: { tsconfigPaths: true },
