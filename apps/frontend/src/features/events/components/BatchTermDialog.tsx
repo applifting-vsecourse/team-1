@@ -4,7 +4,6 @@ import { CalendarDays, CircleAlert, Minus, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
-import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,6 +29,7 @@ import { formatTermPrice } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
 
 import type { EventTerm } from "@/features/events/api/terms"
+import { TermDuplicationSummary } from "@/features/events/components/TermDuplicationSummary"
 import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
 
@@ -49,7 +49,7 @@ function shiftPeriod(period: { startsOn: string; endsOn: string }, days: number)
   }
 }
 
-// Figma v2: #735 Duplikace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27829-7791 (mobile 27829-8155).
+// Figma: #1064 Duplikovat termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-287246 (mobile 28351-287718).
 // Figma v2: #735 Série · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-6775 (mobile 27828-7011).
 // Figma v2: #735 Hromadná cena · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7904 (mobile 27828-8306).
 export function BatchTermDialog({
@@ -336,11 +336,11 @@ export function BatchTermDialog({
             ) : null}
           </div>
           {source ? (
-            <CheckboxRow
-              id={`${id}-extra-beds`}
-              label={t("terms.batch.includeExtraBeds")}
-              checked={shouldIncludeExtraBeds}
-              onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
+            <TermDuplicationSummary
+              eventId={eventId}
+              termId={source.id}
+              shouldIncludeExtraBeds={shouldIncludeExtraBeds}
+              onIncludeExtraBedsChange={setIncludeExtraBeds}
               disabled={isPending}
             />
           ) : null}
