@@ -1,5 +1,6 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
+import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import {
   EventTerm,
@@ -31,6 +32,7 @@ export class TermsService {
     private readonly unitOfWork: UnitOfWork,
     private readonly meals: MealsService,
     private readonly stays: StayService,
+    private readonly eventSetup: EventSetupService,
   ) {}
 
   /** Active terms by date first, then the cancelled ones by date. */
@@ -48,6 +50,7 @@ export class TermsService {
     const term = this.validated(input)
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const number = await this.nextNumber(tx, organizationId, eventId, 1)
+      await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
       return this.repository.create(tx, organizationId, eventId, { ...term, number })
     })
   }
@@ -57,6 +60,7 @@ export class TermsService {
     const terms = inputs.map((input) => this.validated(input))
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const firstNumber = await this.nextNumber(tx, organizationId, eventId, terms.length)
+      await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
       await this.repository.createSeries(
         tx,
         organizationId,
