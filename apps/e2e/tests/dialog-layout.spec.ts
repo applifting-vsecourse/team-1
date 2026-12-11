@@ -33,7 +33,10 @@ async function addBlock(page: Page, description = "") {
   await page.getByRole("button", { name: "Add block", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Add block" })
   await dialog.getByLabel("Block name").fill(name)
-  await dialog.getByLabel("Description").fill(description)
+  if (description) {
+    await dialog.getByRole("button", { name: "More options" }).click()
+    await dialog.getByLabel("Description").fill(description)
+  }
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
   await closeSavedToast(page, "Block saved")
