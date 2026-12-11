@@ -3,6 +3,7 @@ import {
   buildChangeProps,
   buildConfirmationApplications,
   buildSubmissionConfirmation,
+  ChangeEmailBalances,
 } from "./confirmation-email"
 import { ApplicationChange, SubmittedApplication } from "./submission-confirmation"
 
@@ -12,7 +13,13 @@ const application: SubmittedApplication = {
   lastName: "Novák",
   accessToken: "token-49",
   terms: [
-    { name: "1. týden", termNumber: 1, status: "CONFIRMED", priceCzk: 4500 },
+    {
+      name: "1. týden",
+      termNumber: 1,
+      status: "CONFIRMED",
+      priceCzk: 4500,
+      includedInChange: true,
+    },
     { name: "2. týden", termNumber: 2, status: "WAITLISTED", priceCzk: 4900 },
     { name: "3. týden", termNumber: 3, status: "CANCELLED", priceCzk: 4900 },
   ],
@@ -105,7 +112,7 @@ describe("buildChangeProps", () => {
     expect(buildChangeProps(change(), "https://app").terms).toEqual([])
   })
 
-  it("summarizes only changed terms while preserving the application payment breakdown", () => {
+  it("summarizes and bills only changed terms", () => {
     const props = buildChangeProps(
       change({
         kind: "TERMS_CHANGED",
@@ -138,9 +145,19 @@ describe("buildChangeProps", () => {
         },
       }),
       "https://app",
+      {
+        terms: [
+          { termNumber: 1, owedCzk: 4000 },
+          { termNumber: 2, owedCzk: 1500 },
+        ],
+      },
     )
     expect(props.terms.map((term) => term.name)).toEqual(["New term", "Removed"])
-    expect(props.payment?.terms.map((term) => term.variableSymbol)).toEqual(["49001", "49002"])
+    expect(props.payment).toMatchObject({
+      amount: expect.stringMatching(/^1\D500\D/),
+      variableSymbol: "49002",
+      terms: [],
+    })
   })
 
   it.each([
@@ -169,13 +186,13 @@ describe("buildChangeProps", () => {
                 termNumber: 2,
                 status: "CONFIRMED",
                 priceCzk: 4500,
-                owedCzk,
                 includedInChange: true,
               },
             ],
           },
         }),
         "https://app",
+        { terms: [{ termNumber: 2, owedCzk }] },
       )
       if (amount === null) {
         expect(props.payment).toBeNull()
@@ -194,7 +211,7 @@ describe("buildChangeProps", () => {
       termNumber: 2,
       status: "CONFIRMED" as const,
       priceCzk: 4500,
-      owedCzk,
+      includedInChange: true,
     }
     const props = buildChangeProps(
       change({
@@ -203,6 +220,7 @@ describe("buildChangeProps", () => {
         application: { ...application, terms: [term] },
       }),
       "https://app",
+      { terms: [{ termNumber: 2, owedCzk }] },
     )
     expect(props.terms).toEqual([{ name: "Restored", status: "CONFIRMED" }])
     if (owedCzk === 0) {
@@ -229,34 +247,107 @@ describe("buildChangeProps", () => {
         },
       }),
       "https://app",
+      { terms: [{ termNumber: 2, owedCzk: 4500 }], changedTermNumber: 2 },
     )
 
-    const confirmedOnly = buildChangeProps(
-      change({ isAmountChanged: true, kind: "TERMS_CHANGED" }),
-      "https://app",
-    )
     expect(props.terms).toEqual([{ name: "Second term", status: "CONFIRMED" }])
-    expect(props.payment).not.toBeNull()
-    expect(props.payment?.amount).toBe(confirmedOnly.payment?.amount)
+    expect(props.payment).toMatchObject({ amount: expect.stringMatching(/^4\D500\D/) })
   })
 
-  it("adds payment details only when the amount changed because the application became confirmed", () => {
-    expect(buildChangeProps(change(), "https://app").payment).toBeNull()
-    expect(
-      buildChangeProps(change({ isAmountChanged: true, kind: "CONFIRMED" }), "https://app").payment,
-    ).toMatchObject({ bankAccount: "2900123456/2010", variableSymbol: "49000" })
-    expect(
-      buildChangeProps(
-        change({ isAmountChanged: true, kind: "CONFIRMED_FROM_WAITLIST" }),
-        "https://app",
-      ).payment,
-    ).not.toBeNull()
+  const balance: ChangeEmailBalances = { terms: [{ termNumber: 1, owedCzk: 4500 }] }
+
+  it("adds payment details only when the change confirms a term with a debt", () => {
+    expect(buildChangeProps(change(), "https://app", balance).payment).toBeNull()
+    for (const kind of ["CONFIRMED", "CONFIRMED_FROM_WAITLIST"] as const) {
+      expect(
+        buildChangeProps(change({ isAmountChanged: true, kind }), "https://app", balance).payment,
+      ).toMatchObject({ bankAccount: "2900123456/2010", variableSymbol: "49001" })
+    }
     for (const kind of ["WAITLISTED", "REJECTED", "CANCELLED", "CANCELLED_BY_ORGANIZER"] as const) {
       expect(
-        buildChangeProps(change({ isAmountChanged: true, kind }), "https://app").payment,
+        buildChangeProps(change({ isAmountChanged: true, kind }), "https://app", balance).payment,
       ).toBeNull()
     }
   })
+
+  it.each([0, 1200])(
+    "uses only the announced status change's debt (%i CZK), even for a legacy queued job",
+    (owedCzk) => {
+      const props = buildChangeProps(
+        change({
+          kind: "CONFIRMED",
+          isAmountChanged: true,
+          application: {
+            ...application,
+            terms: [
+              { name: "Same name", termNumber: 1, status: "CONFIRMED", priceCzk: 1000 },
+              { name: "Same name", termNumber: 2, status: "CONFIRMED", priceCzk: 2000 },
+            ],
+          },
+        }),
+        "https://app",
+        {
+          changedTermNumber: 2,
+          terms: [
+            { termNumber: 1, owedCzk: 1000 },
+            { termNumber: 2, owedCzk },
+          ],
+        },
+      )
+      if (owedCzk === 0) expect(props.payment).toBeNull()
+      else
+        expect(props.payment).toMatchObject({
+          amount: expect.stringMatching(/^1\D200\D/),
+          variableSymbol: "49002",
+        })
+    },
+  )
+
+  it.each([null, 700, 0])(
+    "offers a summary symbol only without a confirmed term outside the change (outside debt %s)",
+    (outsideDebt) => {
+      const payments = buildChangeProps(
+        change({
+          kind: "TERMS_CHANGED",
+          isAmountChanged: true,
+          application: {
+            ...application,
+            terms: [
+              {
+                name: "First changed",
+                termNumber: 1,
+                status: "CONFIRMED",
+                priceCzk: 1500,
+                includedInChange: true,
+              },
+              {
+                name: "Second changed",
+                termNumber: 2,
+                status: "CONFIRMED",
+                priceCzk: 2000,
+                includedInChange: true,
+              },
+            ],
+          },
+        }),
+        "https://app",
+        {
+          terms: [
+            { termNumber: 1, owedCzk: 1000 },
+            { termNumber: 2, owedCzk: 1500 },
+            ...(outsideDebt === null ? [] : [{ termNumber: 3, owedCzk: outsideDebt }]),
+          ],
+        },
+      ).payment
+      expect(payments?.terms.map((term) => term.variableSymbol)).toEqual(["49001", "49002"])
+      if (outsideDebt === null)
+        expect(payments).toMatchObject({
+          variableSymbol: "49000",
+          amount: expect.stringMatching(/^2\D500\D/),
+        })
+      else expect(payments).not.toHaveProperty("variableSymbol")
+    },
+  )
 })
 
 describe("payment details of the e-mails (US-137)", () => {
@@ -323,9 +414,10 @@ describe("payment details of the e-mails (US-137)", () => {
         isAmountChanged: true,
       },
       "https://app",
+      { terms: [{ termNumber: 1, owedCzk: 4500 }] },
     )
 
-    expect(props.payment).toMatchObject({ variableSymbol: "12345000", terms: [] })
+    expect(props.payment).toMatchObject({ variableSymbol: "12345001", terms: [] })
   })
 })
 
