@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Check } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -87,16 +88,29 @@ export function CategoryNameForm({
             </FormItem>
           )}
         />
-        <PendingButton
-          type="submit"
-          variant={isInRow ? "ghost" : "default"}
-          size={isInRow ? "default" : "lg"}
-          // Beside the field, under its label.
-          className={cn("font-semibold", isInRow ? "h-9 px-3" : "mt-6 text-base")}
-          isPending={isPending}
-        >
-          {submitLabel}
-        </PendingButton>
+        {isInRow ? (
+          <PendingButton
+            type="submit"
+            variant="ghost"
+            size="icon"
+            className="mt-1 size-9 text-muted-foreground"
+            aria-label={submitLabel}
+            isPending={isPending}
+          >
+            {/* The loading mark takes the place of the icon. */}
+            {isPending ? null : <Check aria-hidden />}
+          </PendingButton>
+        ) : (
+          <PendingButton
+            type="submit"
+            size="lg"
+            // Beside the field, under its label.
+            className="mt-6 text-base font-semibold"
+            isPending={isPending}
+          >
+            {submitLabel}
+          </PendingButton>
+        )}
       </form>
     </Form>
   )

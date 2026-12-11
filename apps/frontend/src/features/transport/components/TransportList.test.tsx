@@ -20,6 +20,13 @@ const bus = {
   departureAt: "2027-07-12T06:00:00.000Z",
   instructions: null,
   participantsCount: 24,
+  capacity: 45,
+  exceededBy: 0,
+  exceededByNextChoice: 0,
+  absent: [
+    { applicationId: "a3", name: "Tereza Test", reason: "LATE_ARRIVAL", at: "2027-07-12T18:30" },
+    { applicationId: "a4", name: "Nela Test", reason: "NOT_CHOSEN", at: null },
+  ],
 }
 const own = {
   id: "own1",
@@ -29,6 +36,10 @@ const own = {
   departureAt: null,
   instructions: "Parkoviště za bránou",
   participantsCount: 2,
+  capacity: null,
+  exceededBy: 0,
+  exceededByNextChoice: 0,
+  absent: [],
 }
 
 const listing = {
@@ -55,6 +66,19 @@ const busParticipants = {
   ...listing.terms[0],
   name: bus.name,
   kind: bus.kind,
+  capacity: bus.capacity,
+  taken: 24,
+  exceededBy: 0,
+  absent: [
+    {
+      applicationId: "a3",
+      name: "Tereza Test",
+      phone: "+420 333",
+      reason: "LATE_ARRIVAL",
+      at: "2027-07-12T18:30",
+    },
+    { applicationId: "a4", name: "Nela Test", phone: null, reason: "NOT_CHOSEN", at: null },
+  ],
   participants: [
     {
       applicationId: "a1",
@@ -70,13 +94,17 @@ const ownParticipants = {
   ...listing.terms[0],
   name: "",
   kind: "OWN",
+  capacity: null,
+  taken: 0,
+  exceededBy: 0,
+  absent: [],
   participants: [
     { applicationId: "a1", name: "Jana Nováková", email: "jana@example.com", phone: null },
     { applicationId: "a2", name: "Petr Dvořák", email: "petr@example.com", phone: null },
   ],
 }
 
-function renderList(data = listing) {
+function renderList(data: object = listing, preview = ownParticipants) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
     if (url.endsWith("/term1/stay-changes")) {
@@ -88,7 +116,7 @@ function renderList(data = listing) {
         ]),
       )
     }
-    if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
+    if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(preview))
     if (url.endsWith("/t1/participants?forPrint=true")) {
       return Promise.resolve(Response.json(busParticipants))
     }
@@ -129,10 +157,47 @@ describe("TransportList", () => {
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
   })
 
+  it("shows the capacity and, once opened, who will not be on the ride", async () => {
+    renderList({ ...listing, terms: [listing.terms[0]!] })
+
+    expect(await screen.findByText("Capacity: 45")).toBeVisible()
+    // Only the ride has a capacity, own transport has neither it nor the list.
+    expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
+    const absent = screen.getByRole("button", { name: /^Not taking this ride: 2.*Autobus z Prahy/ })
+    expect(absent).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
+    await userEvent.setup().click(absent)
+    expect(screen.getByRole("link", { name: "Tereza Test" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a3",
+    )
+    expect(screen.getByText(/^Arrives later · Mon.*18:30$/)).toBeVisible()
+    expect(screen.getByText("No transport chosen")).toBeVisible()
+  })
+
+  it("flags a ride that has more people than its capacity and leaves the others alone", async () => {
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over, own] }] })
+
+    expect(await screen.findByText("Excess: 2")).toBeVisible()
+    expect(screen.getAllByText(/^Excess:/)).toHaveLength(1)
+  })
+
+  it("leaves no empty capacity column on a card without capacity", async () => {
+    renderList({
+      ...listing,
+      terms: [{ ...listing.terms[0]!, transports: [{ ...bus, capacity: null, absent: [] }] }],
+    })
+
+    await screen.findByText("Autobus z Prahy")
+    expect(screen.queryByText(/^Capacity:/)).not.toBeInTheDocument()
+    expect(document.querySelector("[class*='12.5rem']")).toBeNull()
+  })
+
   it("shows each application once with its late arrival and early departure", async () => {
     renderList()
     const user = userEvent.setup()
-    await user.click(await screen.findByText("Late arrival and early departure"))
+    await user.click(await screen.findByText("Arrivals and departures"))
     expect(await screen.findByRole("columnheader", { name: "Late arrival" })).toBeVisible()
     expect(screen.getByRole("columnheader", { name: "Early departure" })).toBeVisible()
     const rows = screen.getAllByRole("row")
@@ -194,6 +259,55 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
+  it("moves keyboard focus from the top-right menu to the participant count on mobile", async () => {
+    const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+    vi.stubGlobal("matchMedia", () => media)
+    try {
+      renderList()
+      const user = userEvent.setup()
+      const menu = await screen.findByRole("button", {
+        name: "Actions for transport Autobus z Prahy",
+      })
+      const count = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
+      menu.focus()
+      await user.tab()
+      expect(count).toHaveFocus()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("shows eight preview participants on desktop and hides the last four on mobile", async () => {
+    renderList(listing, {
+      ...ownParticipants,
+      participants: Array.from({ length: 10 }, (_, index) => ({
+        applicationId: `preview-${index}`,
+        name: `Preview ${index}`,
+        email: `preview-${index}@example.test`,
+        phone: null,
+      })),
+    })
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ }),
+    )
+    const names = await screen.findAllByRole("link", { name: /^Preview / })
+    expect(names).toHaveLength(8)
+    expect(
+      names.filter((link) => !link.closest("li")?.classList.contains("max-lg:hidden")),
+    ).toHaveLength(4)
+  })
+
+  it("opens the edit form for the transport selected in the actions menu", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
+    )
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit transport" })
+    expect(within(dialog).getByDisplayValue("Autobus z Prahy")).toBeVisible()
+  })
+
   it("prints the people for just the scheduled transport with checkboxes and phone numbers", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     renderList()
@@ -219,7 +333,17 @@ describe("TransportList", () => {
     expect(area).toHaveTextContent("Adam Test")
     expect(area).toHaveTextContent("Participants: 2")
     expect(area).not.toHaveTextContent(/@example.com|Own transport/)
+    // Only the people who are expected on the ride get a checkbox.
     expect(area.querySelectorAll("tbody td [aria-hidden=true]")).toHaveLength(2)
+    expect(area).toHaveTextContent("Mon 12 Jul 2027")
+    expect(area).toHaveTextContent("Participants: 2 · Capacity: 45 · Registered: 24")
+    expect(area).toHaveTextContent("Not taking this ride: 2")
+    expect(area).toHaveTextContent("NameParticipant phoneReason")
+    expect(area).toHaveTextContent(/Tereza Test\+420 333Arrives later · Mon.*18:30/)
+    expect(area).toHaveTextContent("Nela Test—No transport chosen")
+    // The heading is part of the table head, so it repeats on every page.
+    expect(area.querySelector("thead h2")).toHaveTextContent("Transport participant list")
+    expect(document.body.innerHTML).toContain('counter(page) " of " counter(pages)')
   })
 
   it("asks for an acknowledgement before deleting a transport that participants chose", async () => {
@@ -240,6 +364,50 @@ describe("TransportList", () => {
     expect(confirm).toBeDisabled()
     await user.click(screen.getByRole("checkbox"))
     expect(confirm).toBeEnabled()
+  })
+})
+
+describe("TransportList capacity", () => {
+  const openEdit = async (name: string) => {
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: `Actions for transport ${name}` }))
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    return { user, dialog: within(await screen.findByRole("dialog")) }
+  }
+
+  it("rejects a capacity that is not a positive whole number, then saves a valid one", async () => {
+    const fetchTransport = renderList()
+    const { user, dialog } = await openEdit("Autobus z Prahy")
+    const capacity = dialog.getByRole("textbox", { name: "Transport capacity" })
+    expect(capacity).toHaveValue("45")
+    expect(dialog.getByRole("radio", { name: "Own transport" })).toBeDisabled()
+    expect(dialog.getByText("* Required fields.")).toBeVisible()
+
+    for (const invalid of ["0", "-3", "abc", "2.5"]) {
+      await user.clear(capacity)
+      await user.type(capacity, invalid)
+      await user.click(dialog.getByRole("button", { name: "Save transport" }))
+      expect(await dialog.findByText("Enter a whole number greater than 0.")).toBeVisible()
+    }
+    const saved = () =>
+      fetchTransport.mock.calls
+        .map(([request]) => request as Request)
+        .filter((request) => request.method === "PUT")
+    expect(saved()).toHaveLength(0)
+
+    await user.clear(capacity)
+    await user.type(capacity, "3")
+    const body = vi.spyOn(JSON, "stringify")
+    await user.click(dialog.getByRole("button", { name: "Save transport" }))
+    await waitFor(() => expect(saved()).toHaveLength(1))
+    expect(body).toHaveBeenCalledWith(expect.objectContaining({ capacity: 3 }))
+  })
+
+  it("has no capacity field for own transport", async () => {
+    renderList()
+    const { dialog } = await openEdit("Own transport")
+
+    expect(dialog.queryByRole("textbox", { name: "Transport capacity" })).not.toBeInTheDocument()
   })
 })
 

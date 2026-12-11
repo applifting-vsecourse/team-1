@@ -1237,6 +1237,7 @@ export class TermStatusRepository {
           terms: terms.map((row) => ({
             name: termLabel(row.term, locale),
             termNumber: row.term.number,
+            includedInChange: row.id === current.id,
             status: row.status,
             priceCzk: row.priceCzk,
           })),

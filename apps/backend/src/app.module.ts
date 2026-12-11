@@ -7,6 +7,7 @@ import { EconomicsModule } from "./modules/economics/economics.module"
 import { EventsModule } from "./modules/events/events.module"
 import { HealthModule } from "./modules/health/health.module"
 import { MealsModule } from "./modules/meals/meals.module"
+import { MonitoringModule } from "./modules/monitoring/monitoring.module"
 import { NotificationsModule } from "./modules/notifications/notifications.module"
 import { OverviewModule } from "./modules/overview/overview.module"
 import { ParticipantsModule } from "./modules/participants/participants.module"
@@ -21,6 +22,7 @@ const imports = [
   ConfigModule.forRootAsync(Config, { validate: true }),
   AuthModule,
   WelcomeModule,
+  MonitoringModule,
   AccountModule,
   EventsModule,
   ApplicationsModule,
