@@ -78,9 +78,8 @@ describe("CopyProgramDialog", () => {
     const { onCopied, onClose } = open(target([]))
     expect(screen.getByRole("button", { name: /^Copy/ })).toBeDisabled()
     await pickSource()
-    expect(screen.getByText("Blocks: 1")).toBeInTheDocument()
-    expect(screen.queryByText(/stays the same|edit the copy separately/)).not.toBeInTheDocument()
-    expect(screen.getByText("Blocks skipped: 1 (the target term has no day 3)")).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Blocks to copy1")
+    expect(screen.getByRole("status")).toHaveTextContent("Blocks to skipThe target term has no day 3.1")
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Copy program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
@@ -96,11 +95,14 @@ describe("CopyProgramDialog", () => {
     open(target([block("x", "2027-07-12", "Hry", "10:30", "12:00")]))
     await pickSource()
     expect(screen.getByRole("radio", { name: "Add to the existing blocks" })).toBeChecked()
-    expect(screen.getByText("Time overlaps: 1 (Orientační běh and Hry)")).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("Time overlaps: 1")
+    expect(screen.getByRole("alert")).toHaveTextContent("Orientační běh")
+    expect(screen.getByRole("status")).toHaveTextContent("1 → 2")
     await userEvent.click(screen.getByRole("radio", { name: "Replace the existing program" }))
     expect(screen.queryByText(/Time overlaps/)).not.toBeInTheDocument()
-    expect(screen.getByText(/This cannot be undone/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Replace the program" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("This cannot be undone")
+    expect(screen.getByRole("status")).toHaveTextContent("1 → 1")
+    await userEvent.click(screen.getByRole("button", { name: "Replace program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
       json: { sourceTermId: "t2", strategy: "REPLACE" },
     })
@@ -109,8 +111,9 @@ describe("CopyProgramDialog", () => {
   it("shows a single count when an empty target receives every block", async () => {
     open(target([]), [{ ...source, blocks: [source.blocks[0]!] }])
     await pickSource()
-    expect(screen.getByText("Blocks: 1")).toBeInTheDocument()
-    expect(screen.queryByText("After copying")).not.toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Blocks to copy1")
+    expect(screen.getByRole("status")).not.toHaveTextContent("Blocks in the target term")
+    expect(screen.getByText("Blocks: 0 · Days: 2")).toBeInTheDocument()
   })
 
   it("says there is no suitable source when no other term has a program", () => {
