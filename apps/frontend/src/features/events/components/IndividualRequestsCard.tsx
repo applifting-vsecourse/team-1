@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -19,12 +19,7 @@ export function IndividualRequestsCard({
 }: {
   eventId: string
   termId: string
-  assignments: {
-    data?: RoomAssignments
-    isError: boolean
-    error: Error | null
-    refetch: () => Promise<unknown>
-  }
+  assignments: UseQueryResult<RoomAssignments>
   onShowParticipant: (id: string) => void
 }) {
   const { t } = useTranslation("events")
@@ -54,29 +49,24 @@ export function IndividualRequestsCard({
       {requests.length === 0 ? (
         <p className="border-t px-4 py-3">{t("individualRequests.none")}</p>
       ) : (
-        <>
-          <div
-            className="hidden grid-cols-[minmax(0,5fr)_minmax(0,3fr)_auto] gap-4 border-t px-4 py-2 text-sm font-medium lg:grid"
+        <ul className="grid divide-y border-t lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_auto]">
+          <li
+            className="hidden px-4 py-2 text-sm font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:gap-4"
             aria-hidden
           >
             <span>{t("individualRequests.participant")}</span>
             <span>{t("individualRequests.room")}</span>
-            <span className="invisible whitespace-nowrap">
-              {t("individualRequests.openApplicationShort")} {t("individualRequests.showInRooms")}
-            </span>
-          </div>
-          <ul className="grid divide-y border-t lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_auto]">
-            {requests.map((item) => (
-              <IndividualRequestRow
-                key={item.applicationTermId}
-                item={item}
-                eventId={eventId}
-                room={roomByParticipant.get(item.applicationTermId)}
-                onShowParticipant={onShowParticipant}
-              />
-            ))}
-          </ul>
-        </>
+          </li>
+          {requests.map((item) => (
+            <IndividualRequestRow
+              key={item.applicationTermId}
+              item={item}
+              eventId={eventId}
+              room={roomByParticipant.get(item.applicationTermId)}
+              onShowParticipant={onShowParticipant}
+            />
+          ))}
+        </ul>
       )}
     </Card>
   )

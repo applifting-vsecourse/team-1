@@ -195,13 +195,14 @@ export function RoomsPage({
     const roomIndex = rooms.findIndex((room) =>
       room.participants.some((participant) => participant.applicationTermId === id),
     )
+    const roomId = rooms[roomIndex]?.id
     const targetPage = roomIndex < 0 ? 0 : Math.floor(roomIndex / PAGE_SIZE)
     setProposal(null)
     setHighlightedParticipant(id)
     setLocalOverviewPage(targetPage)
     setBeds({
       key: `overview:${selected?.id}`,
-      openIds: roomIndex < 0 ? new Set() : new Set([rooms[roomIndex].id]),
+      openIds: new Set(roomId ? [roomId] : []),
     })
     onSelectView("overview", selected?.id, targetPage)
   }

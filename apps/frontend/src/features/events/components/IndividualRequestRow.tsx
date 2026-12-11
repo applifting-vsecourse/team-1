@@ -65,7 +65,7 @@ export function IndividualRequestRow({
             participantId={item.applicationTermId}
           />
         ) : (
-          <Badge>{t("individualRequests.noRoom")}</Badge>
+          <Badge variant="secondary">{t("individualRequests.noRoom")}</Badge>
         )}
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           <Button

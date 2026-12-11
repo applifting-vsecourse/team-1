@@ -398,7 +398,9 @@ describe("accommodation by term", () => {
 
   it("shows roommates and highlights the participant on their room page until the next click", async () => {
     const rooms = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => ({
-      ...byTerm.t1.rooms[1],
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
       id: `test-room-${index + 1}`,
       name: `Test room ${index + 1}`,
       gender: "FEMALE" as const,
@@ -432,6 +434,7 @@ describe("accommodation by term", () => {
     expect(await screen.findByText("Waitlisted")).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Show in rooms" })).toHaveLength(1)
     const roomTrigger = screen.getAllByRole("button", { name: `Test room ${PAGE_SIZE + 1}` })[0]
+    if (!roomTrigger) throw new Error("Missing room tooltip trigger")
     await user.hover(roomTrigger)
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
@@ -442,6 +445,38 @@ describe("accommodation by term", () => {
     expect(row).toHaveFocus()
     await user.click(screen.getByRole("radio", { name: "Rooms" }))
     expect(row).not.toHaveAttribute("data-participant-highlighted")
+  })
+
+  it("highlights a confirmed participant without a room and clears the highlight when leaving Rooms", async () => {
+    const { user } = renderRooms("t1", "requests", {
+      assignments: {
+        rooms: [],
+        unassigned: [
+          {
+            applicationTermId: "at1",
+            applicationId: "a1",
+            firstName: "Barbora",
+            lastName: "Šimková",
+            birthYear: 2011,
+            gender: "FEMALE",
+            individualAccommodation: true,
+            accommodationRequest: null,
+            status: "CONFIRMED",
+            alsoInTerms: [],
+            wishes: [],
+          },
+        ],
+      },
+    })
+    expect(await screen.findByText("No room")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Show in rooms" }))
+    const row = (await screen.findByText("Barbora Šimková")).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect((await screen.findByText("Barbora Šimková")).closest("li")).not.toHaveAttribute(
+      "data-participant-highlighted",
+    )
   })
 
   it("shows the requests and the term switcher even when the rooms of the term fail to load (#514)", async () => {
