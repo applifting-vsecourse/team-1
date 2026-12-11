@@ -93,12 +93,26 @@ Aplikace zpracovává osobní a zdravotní údaje účastníků, často dětí. 
 3. Deploy; pak jako admin `POST /api/monitoring/test-error` a zkontrolovat, že issue má čitelný stack trace.
 4. Lokálně: DSN do `apps/backend/.env` (`SENTRY_DSN`) a `apps/frontend/.env` (`VITE_SENTRY_DSN`); bez nich je Sentry vypnuté.
 
+## Logy
+
+Backend loguje přes `nestjs-pino` (`shared/logging/`): na stagingu jako JSON (jeden řádek = jeden záznam), lokálně čitelně. Logy stagingu jsou na https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead).
+
+- **ID požadavku:** každý požadavek (i BetterAuth `/api/auth/*`) dostane ID — převezme hlavičku `x-request-id`, pokud je bezpečná (písmena, číslice, `. _ : -`, nejvýš 128 znaků), jinak vygeneruje UUID. ID se vrací v hlavičce odpovědi `x-request-id`, je v každém řádku logu toho požadavku (`reqId`) a jako tag `request_id` u chyby v Sentry.
+- **Co se loguje:** dokončený požadavek jako metoda, URL bez query, status a čas (`"msg":"request completed"`); zprávy aplikace (`Logger`) s kontextem a `reqId`.
+- **Co se neloguje:** hlavičky (cookies, `authorization`, `set-cookie`), tělo požadavku, query string (magic-link tokeny) a volání `/api/health*` od monitoru.
+- **Úroveň:** `LOG_LEVEL` (výchozí `info`; `debug` pro hledání chyby).
+
+### Dohledání požadavku
+
+1. ID vezměte z chyby v Sentry (tag `request_id`), od uživatele (hlavička `x-request-id` v nástrojích prohlížeče, záložka Network) nebo ze svého `curl -i`.
+2. V logu stagingu hledejte `"reqId":"<ID>"` — dostanete všechny řádky toho požadavku včetně chyby a výsledného statusu.
+
 ## Když něco spadne
 
 1. **Co přesně nefunguje?** Stavová stránka nebo incident v Better Stacku: frontend, backend, databáze, nebo jen heartbeat.
 2. **Běží nová verze?** `GET /api/health` → `version` porovnejte s posledním commitem v `main` a s během workflow Build & Deploy v GitHub Actions.
 3. **Chyby:** Sentry → Issues, filtr `release` na nasazený commit — stack trace, route, kolik uživatelů chyba zasáhla.
-4. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází.
+4. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází; konkrétní požadavek podle `reqId` (viz Logy).
 5. **Databáze:** `/api/health/ready` vrací `"database":"down"` → zkontrolujte databázi v Admineru (https://db.vsepractical.applifting.dev). Prostředí spravuje kurz; výpadek databáze nebo serveru hlaste správcům kurzu.
 6. **Heartbeat:** chybí ping, ale backend běží → v logu hledejte `Waitlist expiry failed` nebo `Heartbeat failed`.
 7. Do incidentu v Better Stacku zapište příčinu a řešení; po vyřešení ho uzavřete.

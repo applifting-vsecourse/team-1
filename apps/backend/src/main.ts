@@ -1,5 +1,6 @@
 // Sentry first: it has to load before Nest and Express to instrument them.
 import "./instrument"
+import { Logger } from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
 import { AppModule } from "./app.module"
@@ -12,7 +13,8 @@ import { Config } from "./shared/config/config.service"
  */
 async function main(): Promise<void> {
   // Create NestJS application instance
-  const app = await NestFactory.create(AppModule, { bufferLogs: false })
+  // Startup logs wait for the pino logger (configureApp) instead of going to the console.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true })
 
   // Get configuration service
   const config = app.get(Config)
@@ -33,7 +35,8 @@ async function main(): Promise<void> {
 
   // Print debug information for development purposes
   if (config.nodeEnv !== "production") {
-    console.log("App configuration:", {
+    logger.log({
+      msg: "App configuration",
       nodeEnv: config.nodeEnv,
       port: config.port,
       backendUrl: config.backendUrl,
@@ -43,8 +46,16 @@ async function main(): Promise<void> {
 
   // Start the application
   await app.listen(config.port)
-  console.log(`Application is running on: ${config.backendUrl}`)
+  logger.log(`Application is running on: ${config.backendUrl}`)
 }
 
+// Start-up messages and a failed start go through pino too, once configureApp has switched to it;
+// a failure before that still reaches the console.
+const logger = new Logger("Bootstrap")
+
 // Execute the main function
-main().catch((error) => console.error("Application error:", error))
+main().catch((error) => {
+  logger.error(error instanceof Error ? error.stack : error, "Application error")
+  // With bufferLogs a failure before configureApp would otherwise stay in the buffer.
+  Logger.flush()
+})
