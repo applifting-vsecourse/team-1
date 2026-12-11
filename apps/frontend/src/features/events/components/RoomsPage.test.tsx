@@ -314,12 +314,12 @@ describe("accommodation by term", () => {
       "Assignment",
       "Rooms",
       "Roommate wishes",
-      "Individual accommodation",
+      "Individual requests",
       "Nightly occupancy",
     ])
     await user.click(within(views()).getByRole("radio", { name: /^Roommate wishes/ }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
-    await user.click(within(views()).getByRole("radio", { name: "Individual accommodation" }))
+    await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
     await user.click(within(views()).getByRole("radio", { name: "Nightly occupancy" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
@@ -372,7 +372,7 @@ describe("accommodation by term", () => {
       await screen.findByRole("heading", { name: "Individual accommodation requests", level: 3 }),
     ).toBeInTheDocument()
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/individual-requests")
-    expect(screen.getByRole("radio", { name: "Individual accommodation" })).toBeChecked()
+    expect(screen.getByRole("radio", { name: "Individual requests" })).toBeChecked()
     const name = screen.getByRole("button", { name: "Barbora Šimková" })
     const note = screen.getByText("Prosím o pokoj v přízemí.")
     expect(name).toHaveAttribute("aria-expanded", "false")
