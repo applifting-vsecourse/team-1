@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { i18n } from "@/i18n"
 import { formatDate } from "@/lib/date"
@@ -208,11 +208,13 @@ describe("CostsPage · budget consumption", () => {
     expect(item).toHaveAccessibleDescription(
       /Plán: 180\s000\sKč · Zaplaceno: 186\s000\sKč Nad plán: 6\s000\sKč/,
     )
+    const warning = cards.getByRole("button", { name: warningText })
+    expect(warning.id).not.toBe("")
+    expect(item.getAttribute("aria-describedby")?.split(" ")).toContain(warning.id)
+    expect(cards.getAllByText(warningText)).toHaveLength(1)
+    expect(warning).toContainElement(cards.getByText(warningText))
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
-    await user.pointer({
-      keys: "[TouchA]",
-      target: cards.getByRole("button", { name: warningText }),
-    })
+    await user.pointer({ keys: "[TouchA]", target: warning })
     expect(await screen.findByRole("tooltip")).toHaveTextContent(warningText)
     expect(item).toHaveAttribute("aria-expanded", "false")
     const meter = cards.getByRole("meter", { hidden: true })
@@ -1105,6 +1107,32 @@ describe("CostsPage · unassigned expenses", () => {
     )
     await user.keyboard("{Escape}")
     expect(table.queryByText("First aid kit")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { row: "Venue rental", expense: "Deposit" },
+    { row: "Expenses without a cost item", expense: "First aid kit" },
+  ])("keeps the expenses of $row in place when selecting text", async ({ row, expense }) => {
+    renderPage({
+      ...overview(deposit),
+      unassignedExpenses: unassignedOverview([supplies]).unassignedExpenses,
+    })
+    const user = userEvent.setup()
+    const table = await findTable()
+    const cell = table.getByRole("cell", { name: row })
+    const selection = document.getSelection()!
+    onTestFinished(() => selection.removeAllRanges())
+    selection.selectAllChildren(cell)
+    expect(selection.toString()).toBe(row)
+    fireEvent.click(cell)
+    expect(table.queryByText(expense)).not.toBeInTheDocument()
+
+    selection.removeAllRanges()
+    await user.click(cell)
+    expect(table.getByText(expense)).toBeInTheDocument()
+    selection.selectAllChildren(cell)
+    fireEvent.click(cell)
+    expect(table.getByText(expense)).toBeInTheDocument()
   })
 
   it("separates thousands while the amount is typed and sends the number", async () => {
