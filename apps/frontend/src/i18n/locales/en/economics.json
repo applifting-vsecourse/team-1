@@ -189,6 +189,7 @@
   },
   "receiptActions": {
     "download": "Download",
+    "downloadFailed": "The receipt could not be downloaded.",
     "open": "Open in a new tab"
   },
   "result": {
