@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { LanguageSwitcher } from "@/components/molecules/LanguageSwitcher"
 import { ThemeSegmentedControl } from "@/components/molecules/ThemeSegmentedControl"
 
+// Figma (Design system v2): Patička (veřejná) / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-8551
 export function PublicFooterPreferences() {
   const { t } = useTranslation()
   const themeLabelId = useId()

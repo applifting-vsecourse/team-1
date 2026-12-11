@@ -16,6 +16,8 @@ const BASE_PRICE = 30
 const FULL_PRICE = ADDONS.reduce((total, { price }) => total + price, BASE_PRICE)
 const CONTENT = "mx-auto w-full max-w-312 px-4 md:px-6"
 
+// Figma (Design system v2): Moduly · pás bg/subtle / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-33062
+// Figma (Design system v2): Moduly · pás bg/subtle / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-36710
 export function PricingContent() {
   const { t } = useTranslation("pricing")
   return (

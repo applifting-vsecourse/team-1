@@ -8,6 +8,8 @@ import { ParticipantPrice } from "@/features/pricing/components/ParticipantPrice
 
 type ModuleId = "base" | "payments" | "logistics" | "economics"
 
+// Figma (Design system v2): Modul · Základ / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-33067
+// Figma (Design system v2): Modul · Základ / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-36714
 export function ModuleCard({ id, price }: { id: ModuleId; price: number }) {
   const { t } = useTranslation("pricing")
   const isBase = id === "base"
