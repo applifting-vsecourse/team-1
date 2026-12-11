@@ -7,7 +7,7 @@ import { SettingsRow } from "@/components/molecules/SettingsRows"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
-// Figma (Design system v2): #1151 / Nastavení účtu · změna e-mailu · čeká na ověření · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39967 (360 px: 28355-40154)
+// Figma (Design system v2): Nastavení účtu · změna e-mailu · čeká na ověření · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39967 (360 px: 28355-40154)
 export function PendingEmailChange({
   currentEmail,
   pendingEmail,

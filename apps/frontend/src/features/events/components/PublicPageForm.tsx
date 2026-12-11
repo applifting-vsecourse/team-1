@@ -69,7 +69,7 @@ const isAcceptedType = (file: File): boolean =>
  */
 // Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
-// Figma (Design system v2): #1151 / Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761 (360 px: 28354-38048)
+// Figma (Design system v2): Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761 (360 px: 28354-38048)
 // Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])

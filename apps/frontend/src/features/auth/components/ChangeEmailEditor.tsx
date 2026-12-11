@@ -21,7 +21,7 @@ import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"
 import { PendingEmailChange } from "@/features/auth/components/PendingEmailChange"
 import { useChangeEmailEditor } from "@/features/auth/hooks/useChangeEmailEditor"
 
-// Figma (Design system v2): #1151 / Nastavení účtu · změna e-mailu · rozbaleno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39628 (360 px: 28355-39812)
+// Figma (Design system v2): Nastavení účtu · změna e-mailu · rozbaleno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39628 (360 px: 28355-39812)
 export function ChangeEmailEditor({
   user,
   onClose,

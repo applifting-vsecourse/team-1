@@ -16,7 +16,7 @@ type ChangeEmailSectionProps = {
   onDirtyChange: (isDirty: boolean) => void
 }
 
-// Figma (Design system v2): #1151 / Nastavení účtu · změna e-mailu · sbaleno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39335 (360 px: 28355-39498)
+// Figma (Design system v2): Nastavení účtu · změna e-mailu · sbaleno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39335 (360 px: 28355-39498)
 export function ChangeEmailSection({
   user,
   isOpen,

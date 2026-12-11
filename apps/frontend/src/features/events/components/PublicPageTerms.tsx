@@ -14,7 +14,7 @@ import { termsQueryOptions } from "@/features/events/api/terms"
 
 const MOBILE_TERM_LIMIT = 5
 
-// Figma (Design system v2): #1151 / Veřejné údaje · 8 termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761
+// Figma (Design system v2): Veřejné údaje · 8 termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761
 export function PublicPageTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation(["events", "common"])
   const terms = useQuery(termsQueryOptions(eventId))
