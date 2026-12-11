@@ -410,7 +410,7 @@ export function TransportDialog({
                       <FormControl>
                         <Textarea
                           {...field}
-                          className={cn("resize-y", isAdding && "min-h-control")}
+                          className={cn("resize-y", isAdding && "min-h-control py-2")}
                           rows={isAdding ? 1 : 4}
                           placeholder={t("instructionsPlaceholder")}
                           maxLength={2000}
@@ -423,7 +423,7 @@ export function TransportDialog({
               ) : null}
             </fieldset>
             {finalDeparture ? (
-              <div className="flex flex-col gap-1 rounded-lg bg-accent p-4 text-sm">
+              <div className="flex flex-col gap-1 rounded-lg bg-wash p-4 text-sm">
                 <p className="font-semibold">{t("createSteps.summary")}</p>
                 <p>
                   {t("typeRide")} · {form.getValues("name").trim()}
