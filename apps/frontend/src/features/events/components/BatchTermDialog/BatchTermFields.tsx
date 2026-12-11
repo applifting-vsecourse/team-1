@@ -1,0 +1,107 @@
+import { useTranslation } from "react-i18next"
+
+import { CheckboxRow } from "@/components/molecules/CheckboxRow"
+import { DialogDescription } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
+import { BatchTermFieldError } from "./BatchTermFieldError"
+import { BatchTermPeriodField } from "./BatchTermPeriodField"
+import { TermSeriesCountField } from "./TermSeriesCountField"
+import type { BatchTermAction, BatchTermState } from "./useBatchTermDialog"
+
+export function BatchTermFields({
+  id,
+  action,
+  state,
+}: {
+  id: string
+  action: BatchTermAction
+  state: BatchTermState
+}) {
+  const { t } = useTranslation("events")
+  const {
+    source,
+    isSeries,
+    isPending,
+    name,
+    setName,
+    price,
+    setPrice,
+    hasPriceError,
+    shouldIncludeExtraBeds,
+    setIncludeExtraBeds,
+  } = state
+  const isPriceChange = action.kind === "price"
+  return (
+    <>
+      {isPriceChange ? (
+        <DialogDescription id={`${id}-description`}>
+          {t("terms.batch.selectedTerms", { count: action.termIds.length })}
+        </DialogDescription>
+      ) : (
+        <>
+          <BatchTermPeriodField
+            id={id}
+            state={state}
+          />
+          {isSeries ? (
+            <TermSeriesCountField
+              id={id}
+              state={state}
+            />
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${id}-name`}>{t("terms.form.name")}</Label>
+            <Input
+              id={`${id}-name`}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder={source ? t("terms.batch.duplicateNamePlaceholder") : undefined}
+              disabled={isPending}
+              maxLength={200}
+            />
+          </div>
+        </>
+      )}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${id}-price`}>
+          {t(isPriceChange ? "terms.batch.priceColumn" : "terms.form.price")}
+        </Label>
+        <div className="relative">
+          <Input
+            id={`${id}-price`}
+            inputMode="numeric"
+            required
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            disabled={isPending}
+            aria-invalid={hasPriceError}
+            aria-describedby={hasPriceError ? `${id}-price-error` : undefined}
+            className="pr-16"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-muted-foreground"
+          >
+            {t("terms.batch.priceCurrency")}
+          </span>
+        </div>
+        {hasPriceError ? (
+          <BatchTermFieldError id={`${id}-price-error`}>
+            {t("terms.form.priceRequired")}
+          </BatchTermFieldError>
+        ) : null}
+      </div>
+      {source ? (
+        <CheckboxRow
+          id={`${id}-extra-beds`}
+          label={t("terms.batch.includeExtraBeds")}
+          checked={shouldIncludeExtraBeds}
+          onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
+          disabled={isPending}
+        />
+      ) : null}
+    </>
+  )
+}
