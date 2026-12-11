@@ -1,5 +1,5 @@
 import { useId, useRef } from "react"
-import { ImageIcon } from "lucide-react"
+import { ImageIcon, RefreshCw, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -22,11 +22,13 @@ export function receiptFileError(file: File): ReceiptError | undefined {
 export function ExpenseReceiptField({
   fileName,
   error,
+  isDisabled,
   onSelect,
   onRemove,
 }: {
   fileName?: string
   error?: ReceiptError
+  isDisabled: boolean
   onSelect: (file: File) => void
   onRemove: () => void
 }) {
@@ -34,6 +36,7 @@ export function ExpenseReceiptField({
   const id = useId()
   const picker = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
+  const canDrop = !isDisabled && !fileName
   const fileInput = (isCamera: boolean) => (
     <Input
       ref={isCamera ? camera : picker}
@@ -57,6 +60,17 @@ export function ExpenseReceiptField({
       className="space-y-2"
       role="group"
       aria-labelledby={id}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = canDrop ? "copy" : "none"
+      }}
+      onDrop={(event) => {
+        const file = event.dataTransfer.files[0]
+        if (!file) return
+        event.preventDefault()
+        if (canDrop) onSelect(file)
+      }}
     >
       <Label id={id}>{t("receipt.label")}</Label>
       {fileInput(false)}
@@ -64,7 +78,7 @@ export function ExpenseReceiptField({
       {fileName ? (
         <div
           className={cn(
-            "flex items-center gap-3 rounded-control border bg-wash p-3",
+            "flex flex-wrap items-center gap-3 rounded-control border bg-wash p-3",
             error ? "border-field-error" : "border-transparent",
           )}
         >
@@ -74,28 +88,31 @@ export function ExpenseReceiptField({
               aria-hidden
             />
           </span>
-          <div className="min-w-0">
+          {/* On a phone the buttons take their own row under the file. */}
+          <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:gap-2">
             <p
-              className="truncate text-sm"
+              className="min-w-0 flex-1 truncate text-sm sm:flex-none"
               title={fileName}
             >
               {fileName}
             </p>
-            <div className="flex flex-wrap">
+            <div className="flex w-full flex-wrap gap-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => picker.current?.click()}
               >
+                <RefreshCw aria-hidden />
                 {t("receipt.replace")}
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={onRemove}
               >
+                <Trash2 aria-hidden />
                 {t("receipt.remove")}
               </Button>
             </div>

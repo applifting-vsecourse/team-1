@@ -460,7 +460,7 @@ enum TransportKind {
 }
 
 // A way to get to a term, set up by the organizer (US-65): a bus, a shared ride, or own transport
-// (at most one per term, only when the organizer offers it). Capacity and price are not tracked yet.
+// (at most one per term, only when the organizer offers it). Price is not tracked yet.
 model Transport {
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -476,6 +476,8 @@ model Transport {
   departureAt    DateTime?
   // Optional free text for the participant: address, where to park, what to bring.
   instructions   String?
+  // Seats of a ride, only informative: choosing it is never blocked. Empty for own transport.
+  capacity       Int?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 

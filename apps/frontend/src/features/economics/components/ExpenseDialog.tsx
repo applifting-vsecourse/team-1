@@ -48,7 +48,13 @@ import {
   type ExpenseInput,
   type ListedCostItem,
 } from "@/features/economics/api/costs"
-import { groupAmount, MAX_AMOUNT_CZK, parseAmount } from "@/features/economics/lib/amount"
+import { AmountInput } from "@/features/economics/components/AmountInput"
+import {
+  groupAmount,
+  groupAmountInput,
+  MAX_AMOUNT_CZK,
+  parseAmount,
+} from "@/features/economics/lib/amount"
 
 import { ExpenseReceiptField, receiptFileError } from "./ExpenseReceiptField"
 
@@ -233,8 +239,13 @@ export function ExpenseDialog({
                   <FormItem>
                     <FormLabel>{t("expense.amountLabel")}</FormLabel>
                     <FormControl>
-                      <Input
+                      <AmountInput
+                        language={language}
                         {...field}
+                        onChange={(event) => {
+                          groupAmountInput(event, field.value, language)
+                          field.onChange(event)
+                        }}
                         onBlur={() => {
                           field.onChange(groupAmount(field.value, language))
                           field.onBlur()
@@ -290,6 +301,7 @@ export function ExpenseDialog({
               <ExpenseReceiptField
                 fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
                 error={receiptError}
+                isDisabled={isPending}
                 onSelect={(file) => {
                   const error = receiptFileError(file)
                   setReceiptError(error)

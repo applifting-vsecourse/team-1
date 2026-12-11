@@ -106,7 +106,11 @@ export function ApplicationChange({
       eventName={eventName}
       participant={name}
       termLabel={kind === "TERMS_CHANGED" ? undefined : term}
-      message={message}
+      message={
+        !payment && (kind === "CONFIRMED" || kind === "CONFIRMED_FROM_WAITLIST")
+          ? { ...message, preview: message.heading, body: descriptions.CONFIRMED }
+          : message
+      }
       organizationName={organizationName}
       buttonUrl={confirmationUrl}
       note={hadPayment && (kind === "REJECTED" || kind === "CANCELLED") ? refundNote : undefined}
