@@ -36,6 +36,8 @@
   "checklist": {
     "failed": "Could not prepare the checklist for printing",
     "name": "Name",
+    "page": "Page",
+    "pageOf": "of",
     "participants": "Participants: {{count}}",
     "printed": "Printed on {{date}}"
   },

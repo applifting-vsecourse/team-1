@@ -36,6 +36,8 @@
   "checklist": {
     "failed": "Tiskovou sestavu se nepodařilo připravit",
     "name": "Jméno",
+    "page": "Strana",
+    "pageOf": "z",
     "participants": "Účastníci: {{count}}",
     "printed": "Vytištěno {{date}}"
   },

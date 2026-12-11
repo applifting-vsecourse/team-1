@@ -2,6 +2,7 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { ClaimedEmailJob } from "@/core/email/queue/email-job.repository"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
+import { canRequestChangePayment } from "@/modules/participants/domain/confirmation-email"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
 import { QueuedEmailRepository } from "@/modules/participants/repositories/queued-email.repository"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
@@ -42,6 +43,10 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
       (job) => mailer.renderQueued(read(job)),
       undefined,
       (job) => outdated.isOutdated(read(job)),
+      (job) => {
+        const queued = read(job)
+        return queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data)
+      },
     )
   }
 

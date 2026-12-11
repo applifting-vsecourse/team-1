@@ -1,22 +1,22 @@
 import { useRef, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { currentLanguage } from "@/i18n"
 
 import {
   createCostCategory,
+  deleteCostCategory,
   refreshCostCategories,
   renameCostCategory,
 } from "@/features/economics/api/categories"
 import { costCategoriesQueryOptions, type CostCategory } from "@/features/economics/api/costs"
 
-/** The categories of the dialog: which row is edited or being removed, and what the saves do. */
+/** The categories of the dialog: which row is edited, and what the saves and the removal do. */
 export function useCostCategories(eventId: string) {
   const { t } = useTranslation("errors")
   const client = useQueryClient()
   const query = useQuery(costCategoriesQueryOptions(eventId, currentLanguage()))
-  const [removing, setRemoving] = useState<CostCategory>()
   const [refusal, setRefusal] = useState<string>()
   // The renamed row, and the control that gets the focus when its row or this dialog comes back.
   const [row, setRow] = useState<{
@@ -28,6 +28,11 @@ export function useCostCategories(eventId: string) {
   const { editingId, opening, focus } = row
   // Counts what the organizer does, so a late answer does not act over a newer action.
   const lastAction = useRef(0)
+  const removal = useMutation({
+    mutationFn: (id: string) => deleteCostCategory(eventId, id),
+    // The removal stays pending until the lists are current.
+    onSettled: () => refreshCostCategories(client),
+  })
 
   const save = async (change: Promise<void>) => {
     lastAction.current++
@@ -50,7 +55,7 @@ export function useCostCategories(eventId: string) {
 
   return {
     query,
-    removing,
+    isRemoving: removal.isPending,
     refusal,
     editingId,
     focus,
@@ -82,12 +87,12 @@ export function useCostCategories(eventId: string) {
         setRefusal(t("COST_CATEGORY_IN_USE", { category: category.name, ...category.usedBy }))
         return
       }
-      setRemoving(category)
-    },
-    /** `reason` says why the category stayed. */
-    closeRemoval: (reason?: string) => {
-      setRefusal(reason)
-      setRemoving(undefined)
+      try {
+        await removal.mutateAsync(id)
+      } catch (error) {
+        // Says why the category stayed, e.g. an item took it since the list was loaded.
+        setRefusal((error as Error).message)
+      }
     },
   }
 }
