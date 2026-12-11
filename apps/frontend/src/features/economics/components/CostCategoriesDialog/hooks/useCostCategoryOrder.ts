@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { currentLanguage } from "@/i18n"
-import { translatedErrorMessage } from "@/lib/api-client"
+import { apiErrorCode, translatedErrorMessage } from "@/lib/api-client"
 
 import { refreshCostCategories, reorderCostCategories } from "@/features/economics/api/categories"
 import { costKeys, type CostCategory } from "@/features/economics/api/costs"
@@ -52,7 +52,10 @@ export function useCostCategoryOrder(
       setAnnouncement(t("categories.moved", { name: moved.name, position: to + 1 }))
     } catch (error) {
       setOptimistic(undefined)
-      const message = error instanceof Error ? translatedErrorMessage(error) : undefined
+      const message =
+        error instanceof Error && apiErrorCode(error) === "COST_CATEGORY_ORDER_CHANGED"
+          ? translatedErrorMessage(error)
+          : undefined
       setRefusal(message ?? t("categories.reorderFailed"))
     } finally {
       try {

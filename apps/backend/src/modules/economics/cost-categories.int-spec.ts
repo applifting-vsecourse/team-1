@@ -192,11 +192,16 @@ describe("cost categories (integration)", () => {
       const fixed = categories[categories.length - 1].id
       const path = `${eventId}/cost-categories/order`
 
-      for (const id of [foreign, fixed]) {
-        expect(
-          (await send("PUT", path, olga, { previous, ordered: [id, ...previous.slice(1)] })).status,
-        ).toBe(409)
+      for (const order of [
+        { previous, ordered: [foreign, ...previous.slice(1)] },
+        { previous: [foreign, ...previous.slice(1)], ordered: previous },
+      ]) {
+        expect((await refusal(await send("PUT", path, olga, order), 403)).code).toBe("FORBIDDEN")
       }
+      expect(
+        (await send("PUT", path, olga, { previous, ordered: [fixed, ...previous.slice(1)] }))
+          .status,
+      ).toBe(409)
       expect(
         (await send("PUT", path, olga, { previous, ordered: [previous[1], ...previous.slice(1)] }))
           .status,

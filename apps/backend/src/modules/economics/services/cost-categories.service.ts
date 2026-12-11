@@ -53,7 +53,12 @@ export class CostCategoriesService {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const categories = await this.repository.findByEvent(eventId, organizationId, tx)
-      if (!categories.length) throw this.forbidden()
+      const eventCategoryIds = new Set(categories.map(({ id }) => id))
+      if (
+        !eventCategoryIds.size ||
+        [...order.previous, ...order.ordered].some((id) => !eventCategoryIds.has(id))
+      )
+        throw this.forbidden()
       const positions = reorderedCostCategoryPositions(categories, order)
       if (positions === null)
         throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_ORDER_CHANGED")
