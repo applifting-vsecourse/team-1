@@ -16,6 +16,7 @@ import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoCo
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
+import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
 
 import { ApplicationLogistics } from "./-ApplicationLogistics"
 
@@ -28,25 +29,33 @@ import { ApplicationLogistics } from "./-ApplicationLogistics"
 export function ApplicationDetailPage({
   eventId,
   applicationId,
+  isFromPayments = false,
 }: {
   eventId: string
   applicationId: string
+  isFromPayments?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const payment = useQuery(paymentQueryOptions(applicationId))
+  const transport = useQuery(applicationTransportQueryOptions(applicationId, "organizer"))
   const meals = useQuery(organizerMealsQueryOptions(eventId, applicationId))
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
   // Wait for the first result of each section. Later retries belong to the individual cards.
   if (
-    [payment, meals, termStatuses, history].some((query) => query.isPending && !query.isFetched)
+    [payment, meals, termStatuses, history, transport].some(
+      (query) => query.isPending && !query.isFetched,
+    )
   ) {
     return <LoadingState />
   }
   const application = payment.data
   return (
     <div className="flex flex-col gap-8">
-      <ApplicationHeader query={payment} />
+      <ApplicationHeader
+        query={payment}
+        isFromPayments={isFromPayments}
+      />
       {application && termStatuses.data ? (
         <ApplicationSummary
           terms={termStatuses.data}
@@ -63,6 +72,7 @@ export function ApplicationDetailPage({
       ) : null}
       <AnchorNav
         title={t("detail.anchors")}
+        shouldStackOnMobile
         links={[
           { id: "terms", label: t("detail.sections.terms"), icon: CalendarDays },
           { id: "payments", label: t("detail.sections.payments"), icon: Wallet },
@@ -80,6 +90,9 @@ export function ApplicationDetailPage({
         eventId={eventId}
         applicationId={applicationId}
         meals={meals}
+        terms={termStatuses.data}
+        transport={transport}
+        isFromPayments={isFromPayments}
       />
       {application ? (
         <ApplicationParticipant

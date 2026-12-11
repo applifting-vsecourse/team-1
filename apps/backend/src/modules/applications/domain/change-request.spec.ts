@@ -1,5 +1,8 @@
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 import {
+  approvedTermChangeEmail,
   changeRequestStatusEmail,
+  matchesApprovedTermChange,
   sameSelection,
   selectionPriceCzk,
   termChangeApprovalPolicy,
@@ -65,5 +68,68 @@ describe("changeRequestStatusEmail", () => {
     ["an approval", { status: "APPROVED" as const }],
   ])("sends nothing for %s", (_name, overrides) => {
     expect(changeRequestStatusEmail({ ...request, ...overrides })).toBeNull()
+  })
+})
+
+describe("approvedTermChangeEmail", () => {
+  it.each(["CANCELLED", "TERMS_CHANGED"] as const)(
+    "queues the original %s message under a key unique to the approval",
+    (kind) => {
+      const change: ApplicationChange = {
+        email: "applicant@example.com",
+        locale: "cs",
+        eventName: "Letní kemp",
+        organizationName: "Klub",
+        bankAccount: "",
+        kind,
+        termName: "První termín",
+        gender: "FEMALE",
+        application: {
+          number: 7,
+          firstName: "Eva",
+          lastName: "Nováková",
+          accessToken: "test-token",
+          terms: [{ name: "První termín", termNumber: 1, status: "CANCELLED", priceCzk: 1000 }],
+        },
+        isAmountChanged: false,
+      }
+      const request = { id: "request", eventId: "event", applicationId: "application" }
+
+      expect(approvedTermChangeEmail("organization", request, change)).toEqual({
+        organizationId: "organization",
+        eventId: "event",
+        applicationId: "application",
+        dedupeKey: "change-request-status:request:APPROVED",
+        template: "APPLICATION_CHANGE",
+        recipient: change.email,
+        locale: change.locale,
+        data: {
+          data: change,
+          basis: { applicationId: "application", organizationId: "organization" },
+        },
+      })
+    },
+  )
+})
+
+describe("matchesApprovedTermChange", () => {
+  const removed = { termNumber: 1, status: "CANCELLED", includedInChange: true } as const
+  const confirmed = { termNumber: 2, status: "CONFIRMED" } as const
+  const archived = { termNumber: 3, status: "ARCHIVED" } as const
+
+  it("accepts the same active terms and announced cancellation in any order", () => {
+    expect(
+      matchesApprovedTermChange([removed, confirmed, archived], [archived, confirmed, removed]),
+    ).toBe(true)
+  })
+
+  it.each([
+    ["a cancellation", [removed, { ...confirmed, status: "CANCELLED" }]],
+    ["a new active term", [removed, confirmed, { ...confirmed, termNumber: 4 }]],
+    ["a replacement", [removed, { ...confirmed, termNumber: 4 }]],
+    ["a status change", [removed, { ...confirmed, status: "WAITLISTED" }]],
+    ["an archival", [removed, { ...confirmed, status: "ARCHIVED" }]],
+  ] as const)("rejects an announcement overtaken by %s", (_name, current) => {
+    expect(matchesApprovedTermChange([removed, confirmed], current)).toBe(false)
   })
 })

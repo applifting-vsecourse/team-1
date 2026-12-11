@@ -34,6 +34,7 @@ import { BulkConfirmationRepository } from "./repositories/bulk-confirmation.rep
 import { BulkDecisionRepository } from "./repositories/bulk-decision.repository"
 import { CapacityRepository } from "./repositories/capacity.repository"
 import { ChangeRequestRepository } from "./repositories/change-request.repository"
+import { EventSetupRepository } from "./repositories/event-setup.repository"
 import { PublicCatalogRepository } from "./repositories/public-catalog.repository"
 import { PublicEventsRepository } from "./repositories/public-events.repository"
 import { SubmissionStatusRepository } from "./repositories/submission-status.repository"
@@ -49,6 +50,7 @@ import { BulkEvaluationService } from "./services/bulk-evaluation.service"
 import { CapacityService } from "./services/capacity.service"
 import { ChangeRequestService } from "./services/change-request.service"
 import { ContactEmailSyncService } from "./services/contact-email-sync.service"
+import { EventSetupService } from "./services/event-setup.service"
 import { PublicCatalogService } from "./services/public-catalog.service"
 import { PublicEventsService } from "./services/public-events.service"
 import { SubmissionStatusService } from "./services/submission-status.service"
@@ -107,6 +109,8 @@ import { WaitlistExpiryService } from "./services/waitlist-expiry.service"
     ContactEmailSyncService,
     SubmissionStatusService,
     SubmissionStatusRepository,
+    EventSetupRepository,
+    EventSetupService,
     TermStatusRepository,
     TermStatusService,
     BulkConfirmationRepository,
@@ -119,6 +123,6 @@ import { WaitlistExpiryService } from "./services/waitlist-expiry.service"
     WaitlistExpiryService,
     WaitlistExpiryScheduler,
   ],
-  exports: [TermStatusService, ChangeRequestService],
+  exports: [TermStatusService, ChangeRequestService, EventSetupService],
 })
 export class ApplicationsModule {}

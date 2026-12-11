@@ -183,6 +183,7 @@ export function ApplicationFilters({
         </SheetTrigger>
         <SheetContent
           side="bottom"
+          aria-modal="true"
           showCloseButton={false}
           className="max-h-dvh gap-6 overflow-y-auto px-4 py-6"
         >

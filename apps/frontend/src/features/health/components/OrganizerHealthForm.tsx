@@ -28,11 +28,13 @@ const NOTE_MAX_LENGTH = 2000
 export function OrganizerHealthForm({
   eventId,
   applicationId,
+  from,
   hasConfirmedNone,
   isClosed = false,
 }: {
   eventId: string
   applicationId: string
+  from?: "payments"
   /** „No restriction“ is already stored: the organizer may withdraw it or enter a note. */
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */
@@ -59,7 +61,11 @@ export function OrganizerHealthForm({
       void client.invalidateQueries({ queryKey: organizerKeys.application(applicationId) })
       void client.invalidateQueries({ queryKey: eventOverviewKeys.all() })
       notify.success(t("organizerSaved"))
-      await navigate({ to: ROUTES.organizer.application, params: { eventId, applicationId } })
+      await navigate({
+        to: ROUTES.organizer.application,
+        params: { eventId, applicationId },
+        search: { from },
+      })
     },
   })
 

@@ -2,8 +2,12 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { NetworkError } from "ky"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { AppToaster } from "@/components/atoms/AppToaster"
+import { i18n } from "@/i18n"
+import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -421,5 +425,76 @@ describe("PaymentEditor", () => {
     await user.click(screen.getByRole("button", { name: "Record payment" }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 700, "t2")
+  })
+})
+
+describe("PaymentEditor confirmation toast", () => {
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    await i18n.changeLanguage("en")
+  })
+
+  it("names only the total of a summary payment over several terms", async () => {
+    const success = vi.spyOn(notify, "success")
+    const onClose = vi.fn()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [application.terms[0]!, secondTerm],
+            amountDueCzk: 12500,
+            amountPaidCzk: 4900,
+            amountOwedCzk: 7600,
+            payableCzk: 7600,
+          }}
+          onClose={onClose}
+        />
+      </QueryClientProvider>,
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Record payment" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(success).toHaveBeenCalledExactlyOnceWith(`Payment recorded: ${formatCzk(7600)}`)
+  })
+
+  it("confirms a refund with its amount", async () => {
+    const success = vi.spyOn(notify, "success")
+    const { user, onClose } = setup(7400, "refund")
+    await user.click(screen.getByRole("button", { name: "Record refund" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(success).toHaveBeenCalledExactlyOnceWith(`Refund recorded: ${formatCzk(500)}`)
+  })
+
+  it("keeps the dialog open with an Alert and shows no toast when saving fails", async () => {
+    const success = vi.spyOn(notify, "success")
+    recordPayment.mockRejectedValueOnce(new Error("Payment could not be saved"))
+    const { user, onClose } = setup()
+    await user.click(screen.getByRole("button", { name: /^Record payment/ }))
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveAttribute("data-slot", "alert")
+    expect(alert).toHaveTextContent("Payment could not be saved")
+    expect(onClose).not.toHaveBeenCalled()
+    expect(success).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["en", "Record payment", "Payment recorded"],
+    ["cs", "Zapsat platbu", "Platba zapsána"],
+  ])("announces the toast to screen readers (%s)", async (language, button, title) => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    await i18n.changeLanguage(language)
+    render(<AppToaster />)
+    // An amount no other test records: Sonner keeps earlier toasts in a global store.
+    const { user } = setup(1)
+    await user.click(screen.getByRole("button", { name: button }))
+    const toast = await screen.findByText(`${title}: ${formatCzk(6899)}`, {
+      normalizer: (text) => text,
+    })
+    expect(toast.closest("[aria-live]")).toHaveAttribute("aria-live", "polite")
   })
 })
