@@ -38,7 +38,9 @@ jobs:
           file: apps/backend/Dockerfile.deploy
           push: true
           build-args: |
+            CI_COMMIT_SHA=${{ github.sha }}
             RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            WAITLIST_EXPIRY_HEARTBEAT_URL=${{ secrets.WAITLIST_EXPIRY_HEARTBEAT_URL }}
             PAYMENT_SIMULATION_ENABLED=true
             EMAIL_VERIFICATION_BYPASS_ENABLED=true
             STRESS_DATA_ENABLED=true

@@ -552,6 +552,9 @@ describe("KitchenSummary", () => {
     expect(print).toHaveBeenCalledOnce()
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
+    expect(
+      within(printArea).getByText(/Term: .* · Summer week · Participants:/),
+    ).toBeInTheDocument()
     // The screen table is hidden in print; the printed one (every day, all combinations) is aria-hidden.
     expect(
       within(printArea)

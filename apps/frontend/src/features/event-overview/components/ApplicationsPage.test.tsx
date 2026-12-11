@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
@@ -20,7 +20,16 @@ import { notify } from "@/lib/notify"
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
+const { get } = vi.hoisted(() => ({
+  get: vi.fn<
+    (
+      path: string,
+      options?: { searchParams?: URLSearchParams },
+    ) => {
+      json: () => Promise<unknown>
+    }
+  >(),
+}))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
 const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
   writeXlsxFile:
@@ -254,6 +263,80 @@ describe("ApplicationsPage", () => {
     } finally {
       await i18n.changeLanguage("en")
     }
+  })
+
+  function deferPrintRows() {
+    const pending = Promise.withResolvers<unknown>()
+    const normalRequest = get.getMockImplementation()!
+    get.mockImplementation((path: string, options?: { searchParams?: URLSearchParams }) =>
+      options?.searchParams?.get("status") === "PARTICIPATING"
+        ? { json: () => pending.promise }
+        : normalRequest(path, options),
+    )
+    return pending
+  }
+
+  it("uses the prepared list after changing views and sorts by Czech surname then name", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const capturedNames: string[] = []
+    const print = vi.spyOn(window, "print").mockImplementation(() => {
+      const printed = document.querySelector("[data-print-area]")
+      capturedNames.push(
+        ...Array.from(
+          printed?.querySelectorAll("tbody tr") ?? [],
+          (row) => row.children[1]?.textContent ?? "",
+        ),
+      )
+    })
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    expect(screen.getByRole("button", { name: "Preparing to print…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    await userEvent.click(screen.getByRole("radio", { name: "Change requests" }))
+    await act(() => {
+      pending.resolve([
+        { ...application, id: "z", firstName: "Adam", lastName: "Žák" },
+        { ...application, id: "c2", firstName: "Jana", lastName: "Černá" },
+        { ...application, id: "c1", firstName: "Eva", lastName: "Černá" },
+      ])
+      return pending.promise.then(() => undefined)
+    })
+    expect(print).toHaveBeenCalledOnce()
+    expect(capturedNames).toEqual(["Eva Černá", "Jana Černá", "Adam Žák"])
+  })
+
+  it("explains a failed print fetch and re-enables printing", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const error = vi.spyOn(notify, "error").mockImplementation(() => "")
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    await act(() => {
+      pending.reject(new Error("Cannot fetch print rows"))
+      return pending.promise.catch(() => undefined)
+    })
+    expect(error).toHaveBeenCalledWith("Could not prepare the checklist for printing")
+    expect(screen.getByRole("button", { name: "Print" })).toHaveAttribute("aria-disabled", "false")
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("cancels a pending print when the connection drops", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const error = vi.spyOn(notify, "error").mockImplementation(() => "")
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    fireEvent(window, new Event("offline"))
+    expect(error).toHaveBeenCalledWith("Printing is unavailable while you are offline.")
+    expect(screen.getByRole("button", { name: "Print" })).toHaveAttribute("aria-disabled", "false")
+    fireEvent(window, new Event("online"))
+    await act(() => {
+      pending.resolve([application])
+      return pending.promise.then(() => undefined)
+    })
+    expect(print).not.toHaveBeenCalled()
   })
 
   describe("automatic capacity for a selected term (US-27)", () => {

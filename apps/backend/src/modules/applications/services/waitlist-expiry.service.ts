@@ -20,10 +20,14 @@ export class WaitlistExpiryService {
     private readonly termStatus: TermStatusService,
   ) {}
 
-  /** Returns how many applications this run cancelled. */
-  async cancelExpired(now: Date = new Date()): Promise<number> {
+  /**
+   * Returns how many applications this run cancelled and how many it couldn't (an unexpected
+   * error, not a concurrent change), so the scheduler reports a partly failed run.
+   */
+  async cancelExpired(now: Date = new Date()): Promise<{ cancelled: number; failed: number }> {
     const entries = await this.repository.findWaitlistedStartedBy(todayInPrague(now))
     let cancelled = 0
+    let failed = 0
     for (const entry of entries) {
       try {
         await this.termStatus.applyChange({
@@ -36,6 +40,7 @@ export class WaitlistExpiryService {
       } catch (error) {
         // Changed by someone else since it was read: nothing left to do for this one.
         if (error instanceof AppException && isConflictOrGone(error)) continue
+        failed += 1
         this.logger.error(
           `Could not cancel application ${entry.applicationId} in term ${entry.termId}: ${
             error instanceof Error ? error.message : "unknown error"
@@ -43,7 +48,7 @@ export class WaitlistExpiryService {
         )
       }
     }
-    return cancelled
+    return { cancelled, failed }
   }
 }
 
