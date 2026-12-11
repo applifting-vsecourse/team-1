@@ -57,7 +57,7 @@ export function TermSwapDialog({
   isOverCapacityConfirmed: boolean
   errorMessage: string | null
   onSelect: (id: string) => void
-  onConfirmCapacity: (checked: boolean) => void
+  onConfirmCapacity: (isChecked: boolean) => void
   onClose: () => void
   onSubmit: () => void
 }) {
@@ -73,7 +73,7 @@ export function TermSwapDialog({
       className="gap-5 p-5 sm:max-w-170 sm:p-6"
       closeButtonDisabled={isPending}
     >
-      <DialogHeader className="gap-1">
+      <DialogHeader className="gap-1!">
         <DialogTitle>{t("termChange.title")}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
           {description}
@@ -82,7 +82,7 @@ export function TermSwapDialog({
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{t("termChange.original")}</p>
-          <p className="flex min-h-11 items-center rounded-md bg-muted px-4 py-2">
+          <p className="flex min-h-control items-center rounded-md bg-muted px-4 py-2">
             {termLine(original)}
           </p>
         </div>

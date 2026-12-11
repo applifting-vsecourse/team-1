@@ -305,7 +305,7 @@ function SubstituteGroup({
             {items.map((item) => (
               <TableRow
                 key={item.applicationId}
-                className="focus-within:bg-muted hover:bg-muted"
+                className="h-16 focus-within:bg-muted"
               >
                 <TableCell>
                   <p className="font-medium">{label(item)}</p>

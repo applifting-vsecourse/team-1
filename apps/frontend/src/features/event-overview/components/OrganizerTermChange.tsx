@@ -140,8 +140,8 @@ export function OrganizerTermChange({
     setShowCapacityError(false)
     mutation.reset()
   }
-  const confirmCapacity = (checked: boolean) => {
-    setIsOverCapacityConfirmed(checked)
+  const confirmCapacity = (isChecked: boolean) => {
+    setIsOverCapacityConfirmed(isChecked)
     setShowCapacityError(false)
   }
   const submit = () => {

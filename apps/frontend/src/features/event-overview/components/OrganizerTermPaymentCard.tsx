@@ -64,14 +64,14 @@ export function OrganizerTermPaymentCard({
         </dd>
       </dl>
       {isUnpaidWaitlist ? (
-        <p className="mt-auto flex min-h-11 items-center text-sm text-muted-foreground">
+        <p className="mt-auto flex min-h-control items-center text-sm text-muted-foreground">
           {t("payment.waitlistedRecordHint")}
         </p>
       ) : (
         <Button
           variant="outline"
           size="lg"
-          className="mt-auto h-auto min-h-11 w-full whitespace-normal"
+          className="mt-auto h-auto min-h-control w-full whitespace-normal"
           onClick={() => onRecord(canRefund ? "refund" : "payment")}
         >
           {t(canRefund ? "payment.returnOverpayment" : "payment.recordForTerm")}
