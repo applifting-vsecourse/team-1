@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatTime, formatWeekday, formatWeekdayDate } from "@/lib/date"
-import { termDates } from "@/lib/term-label"
+import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { KitchenTerm } from "@/features/meals/api/meals"
@@ -45,7 +45,7 @@ export function KitchenDailyMeals({
           <h1 className="text-2xl font-bold">{t("kitchen.summaryView")}</h1>
           <p>{eventName}</p>
           <p className="text-sm">
-            {t("kitchen.printDetails", { dates: termDates(term), participants })}
+            {t("kitchen.printDetails", { dates: termDatesLine(term), participants })}
           </p>
         </div>
         <Logo isSmall />
