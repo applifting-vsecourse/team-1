@@ -9,7 +9,6 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { notify } from "@/lib/notify"
 
 import {
   overpaymentsQueryOptions,
@@ -121,7 +120,6 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
           onStale={query.refetch}
           onRecorded={(type, termId) => {
             if (type === "refund" && termId) {
-              notify.success(t("overpayments.refundRecorded"))
               setRefundedKey(overpaymentRowKey({ applicationId: editor.applicationId, termId }))
             }
           }}

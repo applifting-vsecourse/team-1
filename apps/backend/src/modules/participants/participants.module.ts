@@ -10,6 +10,7 @@ import { OrganizerParticipantDataController } from "./controllers/organizer-part
 import { ParticipantPasswordController } from "./controllers/participant-password.controller"
 import { RoomWishesController } from "./controllers/room-wishes.controller"
 import { StayController } from "./controllers/stay.controller"
+import { ApplicationChangeEmailRepository } from "./repositories/application-change-email.repository"
 import { ApplicationEditRepository } from "./repositories/application-edit.repository"
 import { ArrangementsRepository } from "./repositories/arrangements.repository"
 import { MyApplicationsRepository } from "./repositories/my-applications.repository"
@@ -52,6 +53,7 @@ import { StayService } from "./services/stay.service"
     ApplicationEditRepository,
     ParticipantAccountsRepository,
     ApplicationConfirmationMailer,
+    ApplicationChangeEmailRepository,
     QueuedEmailDispatcher,
     QueuedEmailRepository,
     RoomWishesService,

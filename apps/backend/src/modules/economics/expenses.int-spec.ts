@@ -90,7 +90,7 @@ describe("expenses of cost items (integration)", () => {
     foreignEventId = (await eventOf("organizator2@example.com")).id
     const category = (defaultKey: "VENUE" | "OTHER") =>
       prisma.costCategory.findFirstOrThrow({
-        where: { organizationId: own.organizationId, defaultKey },
+        where: { eventId: own.id, defaultKey },
       })
     categoryId = (await category("VENUE")).id
     otherCategoryId = (await category("OTHER")).id

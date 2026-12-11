@@ -12,6 +12,8 @@ import { NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RowList } from "@/components/molecules/RowList"
+import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 
 import {
   paymentQueryOptions,
@@ -341,10 +343,9 @@ describe("PaymentDetail", () => {
     expect(url).toBe("organizer/applications/a1/payments/p1")
     expect(options.json).toMatchObject({ amountCzk: 700, termId: "t2" })
     expect(options.json.requestId).toMatch(/[0-9a-f-]{36}/)
-    expect(await screen.findByText("Correction saved.")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "System record" })).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Back to payments" }))
-    expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
+    expect(await screen.findByRole("list", { name: "Payment history" })).toBeVisible()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Correction result" })).not.toBeInTheDocument()
   })
 
   it("shows loading in the preview's space and waits for the current result before saving", async () => {
@@ -710,6 +711,7 @@ describe("PaymentDetail", () => {
       data = application([{ ...first, paidCzk: 3000 }], [payments[0]!])
       return Promise.resolve()
     })
+    const success = vi.spyOn(notify, "success")
     setup()
     const user = userEvent.setup()
     await screen.findByRole("list", { name: "Payment history" })
@@ -730,6 +732,25 @@ describe("PaymentDetail", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(historyItems()).toHaveLength(1)
     expect(historyItem(/3,000/)).toBeInTheDocument()
+    expect(success).toHaveBeenCalledExactlyOnceWith(`Record cancelled: ${formatCzk(1000)}`)
+    success.mockRestore()
+  })
+
+  it("keeps the cancellation open with an Alert and shows no toast when it fails", async () => {
+    const payment = receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 3000 }])
+    respondWith(() => application([{ ...first, paidCzk: 3000 }], [payment]))
+    remove.mockRejectedValueOnce(new Error("The record could not be cancelled"))
+    const success = vi.spyOn(notify, "success")
+    setup()
+    const user = userEvent.setup()
+    await screen.findByRole("list", { name: "Payment history" })
+    await user.click(within(historyItem(/3,000/)).getByRole("button", { name: "Cancel record" }))
+    const dialog = screen.getByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Cancel record" }))
+    const error = await within(dialog).findByText("The record could not be cancelled")
+    expect(error.closest("[data-slot='alert']")).toBeInTheDocument()
+    expect(success).not.toHaveBeenCalled()
+    success.mockRestore()
   })
 
   it("records a refund of an overpayment of a term, clears it and previews cancelling the refund", async () => {

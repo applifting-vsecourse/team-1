@@ -33,6 +33,7 @@ import {
   FreedBedsTransaction,
   TermStatusRepository,
 } from "@/modules/applications/repositories/term-status.repository"
+import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -89,6 +90,7 @@ export class TermStatusService {
     private readonly mailer: ApplicationConfirmationMailer,
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly unitOfWork: UnitOfWork,
+    private readonly eventSetup: EventSetupService,
   ) {}
 
   async participantChangeOptions(
@@ -110,7 +112,6 @@ export class TermStatusService {
       user.id,
       applicationId,
       termIds,
-      undefined,
       (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
@@ -282,6 +283,7 @@ export class TermStatusService {
       if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       const decision = decideTermCancellation(state, { reason, actorId: user.id, now: new Date() })
       if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
+      await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
       await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
       return decision.cancellation.statusChanges.length
     })

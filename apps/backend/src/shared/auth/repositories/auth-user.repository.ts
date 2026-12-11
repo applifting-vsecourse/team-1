@@ -1,5 +1,10 @@
 import { DEFAULT_LOCALE, Locale } from "@/core/email/locale"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { PasswordResetCompletion } from "@/shared/auth/domain/password-reset"
+import {
+  PASSWORD_RESET_HASH_PREFIX,
+  PASSWORD_RESET_RAW_PREFIX,
+} from "@/shared/auth/password-reset/password-reset"
 import { Injectable } from "@nestjs/common"
 
 /** What the auth setup itself needs to read about a user (BetterAuth hooks run outside any module). */
@@ -16,10 +21,31 @@ export class AuthUserRepository {
     )
   }
 
-  async verifyOrganizerEmail(userId: string, email: string): Promise<void> {
-    await this.prisma.user.updateMany({
-      where: { id: userId, email, accountType: "ORGANIZER", emailVerified: false },
-      data: { emailVerified: true },
+  async savePasswordResetCompletion({
+    userId,
+    organizerEmailToVerify,
+  }: PasswordResetCompletion): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.verification.deleteMany({
+        where: {
+          value: userId,
+          OR: [
+            { identifier: { startsWith: PASSWORD_RESET_HASH_PREFIX } },
+            { identifier: { startsWith: PASSWORD_RESET_RAW_PREFIX } },
+          ],
+        },
+      })
+      if (organizerEmailToVerify !== undefined) {
+        await tx.user.updateMany({
+          where: {
+            id: userId,
+            email: organizerEmailToVerify,
+            accountType: "ORGANIZER",
+            emailVerified: false,
+          },
+          data: { emailVerified: true },
+        })
+      }
     })
   }
 

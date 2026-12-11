@@ -9,6 +9,7 @@ import { EventOverview } from "@/features/event-overview/components/EventOvervie
 import { eventQueryOptions } from "@/features/events/api/events"
 import { rememberLastOpenedEvent } from "@/features/events/api/last-opened-event"
 import { EventSetup } from "@/features/events/components/EventSetup"
+import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 export const Route = createFileRoute("/organizer/_app/events/$eventId/")({
   component: EventOverviewPage,
@@ -32,6 +33,7 @@ function EventOverviewPage() {
       <Seo title={t("overview.title")} />
       <EventOverview
         eventId={eventId}
+        isSetupIncomplete={event !== undefined && isEventSetupIncomplete(event)}
         setup={isSetupPending ? <EventSetup eventId={eventId} /> : undefined}
       />
       {isSetupPending ? null : <EventSetup eventId={eventId} />}

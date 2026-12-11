@@ -302,6 +302,7 @@ export function ExpenseDialog({
                 fileName={receipt === undefined ? expense?.receiptFileName : receipt?.name}
                 contentType={receipt === undefined ? expense?.receiptContentType : receipt?.type}
                 error={receiptError}
+                isDisabled={isPending}
                 onSelect={(file) => {
                   const error = receiptFileError(file)
                   setReceiptError(error)

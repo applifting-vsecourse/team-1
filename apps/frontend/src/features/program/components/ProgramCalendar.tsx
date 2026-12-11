@@ -91,7 +91,8 @@ export function ProgramCalendar({
 // Design: Figma (Design system) US-66 · O35 Program termínu (calendar) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23263-91745
 /**
  * The program of a term as a calendar: a column per day of the term, hours down the side and every
- * block drawn over its time span with its full name. A click on a block opens its details (`onSelect`).
+ * block drawn over its time span. Short blocks can truncate their titles; a click on any block
+ * opens its details (`onSelect`).
  */
 // Figma: #660 · Drag selection and cancellation · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-44849
 function ProgramTimeline({
@@ -363,8 +364,9 @@ function CalendarBlock({
   })
   const hasControls = Boolean(onAction ?? onMoveKeyDown)
   const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
-  const place = minutes >= 60 ? block.place : null
-  const controlSize = place ? "icon-sm" : "icon-xs"
+  const isShort = minutes < 60
+  const place = isShort ? null : block.place
+  const controlSize = isShort ? "icon-xs" : "icon-sm"
   const labelRef = useRef<HTMLSpanElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
   const [labelInset, setLabelInset] = useState(0)

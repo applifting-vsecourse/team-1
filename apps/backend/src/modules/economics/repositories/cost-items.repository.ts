@@ -81,11 +81,12 @@ export class CostItemsRepository {
   /** Holds the category until the transaction ends, so it cannot be removed in between. */
   async holdCategory(
     categoryId: string,
+    eventId: string,
     organizationId: string,
     tx: Transaction,
   ): Promise<boolean> {
     const rows = await prismaTransaction(tx).$queryRaw<unknown[]>`
-      SELECT id FROM cost_category WHERE id = ${categoryId} AND "organizationId" = ${organizationId} FOR KEY SHARE`
+      SELECT id FROM cost_category WHERE id = ${categoryId} AND "eventId" = ${eventId} AND "organizationId" = ${organizationId} FOR KEY SHARE`
     return rows.length > 0
   }
 

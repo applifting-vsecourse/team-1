@@ -1,9 +1,11 @@
 import { EmailService } from "@/core/email/interfaces/email-service.interface"
+import { ChangeEmailBalances } from "@/modules/participants/domain/confirmation-email"
 import {
   ApplicationChange,
   SubmissionConfirmation,
   SubmittedApplication,
 } from "@/modules/participants/domain/submission-confirmation"
+import { ApplicationChangeEmailRepository } from "@/modules/participants/repositories/application-change-email.repository"
 import { MagicLinkService } from "@/shared/auth/services/magic-link.service"
 import { Config } from "@/shared/config/config.service"
 import { Logger } from "@nestjs/common"
@@ -40,8 +42,20 @@ const application = (overrides: Partial<SubmittedApplication> = {}): SubmittedAp
   lastName: "Nováková",
   accessToken: "token-48",
   terms: [
-    { name: "1. týden", termNumber: 1, status: "CONFIRMED", priceCzk: 4500 },
-    { name: "2. týden", termNumber: 2, status: "CONFIRMED", priceCzk: 4900 },
+    {
+      name: "1. týden",
+      termNumber: 1,
+      status: "CONFIRMED",
+      priceCzk: 4500,
+      includedInChange: true,
+    },
+    {
+      name: "2. týden",
+      termNumber: 2,
+      status: "CONFIRMED",
+      priceCzk: 4900,
+      includedInChange: true,
+    },
   ],
   ...overrides,
 })
@@ -64,7 +78,7 @@ const waitlisted = (overrides: Partial<SubmittedApplication> = {}): SubmittedApp
   })
 
 const setup = (
-  options: { link?: string | null; sendError?: Error } = {},
+  options: { link?: string | null; sendError?: Error; balances?: ChangeEmailBalances } = {},
 ): {
   mailer: ApplicationConfirmationMailer
   sendEmail: jest.Mock
@@ -82,6 +96,16 @@ const setup = (
     { sendEmail } as unknown as EmailService,
     { createLink } as unknown as MagicLinkService,
     { frontendUrl: FRONTEND } as unknown as Config,
+    {
+      balances: jest.fn().mockResolvedValue(
+        options.balances ?? {
+          terms: [
+            { termNumber: 1, owedCzk: 4500 },
+            { termNumber: 2, owedCzk: 4900 },
+          ],
+        },
+      ),
+    } as unknown as ApplicationChangeEmailRepository,
   )
   const deliver = async (data: SubmissionConfirmation): Promise<void> => {
     const { subject, html } = await mailer.renderQueued({
@@ -288,7 +312,15 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
       firstName: "Petr",
       lastName: "Novák",
       accessToken: "token-49",
-      terms: [{ name: "12.–18. 7. 2027", termNumber: 1, status: "CONFIRMED", priceCzk: 4900 }],
+      terms: [
+        {
+          name: "12.–18. 7. 2027",
+          termNumber: 1,
+          status: "CONFIRMED",
+          priceCzk: 4900,
+          includedInChange: true,
+        },
+      ],
     }),
     isAmountChanged: false,
     ...overrides,
@@ -345,7 +377,13 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
     ],
   ] as const)("renders the approved cs notification for %s", async (kind, title, heading, body) => {
     const { mailer, sendEmail } = setup()
-    await mailer.sendApplicationChange(change({ locale: "cs", kind }))
+    await mailer.sendApplicationChange(
+      change({
+        locale: "cs",
+        kind,
+        isAmountChanged: kind === "CONFIRMED" || kind === "CONFIRMED_FROM_WAITLIST",
+      }),
+    )
     const { to, subject, html } = sent(sendEmail)
     expect(subject).toBe(`${title}: Letní kemp 2027`)
     expect(to).toBe("petra@example.com")
@@ -396,7 +434,15 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
   })
 
   it("renders individual payment instructions for multiple terms with scoped debt", async () => {
-    const { mailer, sendEmail } = setup()
+    const { mailer, sendEmail } = setup({
+      balances: {
+        terms: [
+          { termNumber: 1, owedCzk: 2000 },
+          { termNumber: 2, owedCzk: 3000 },
+          { termNumber: 3, owedCzk: 2500 },
+        ],
+      },
+    })
     await mailer.sendApplicationChange(
       change({
         kind: "TERMS_CHANGED",
@@ -409,14 +455,14 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
               termNumber: 1,
               status: "CONFIRMED",
               priceCzk: 2500,
-              owedCzk: 2000,
+              includedInChange: true,
             },
             {
               name: "Druhý termín",
               termNumber: 2,
               status: "CONFIRMED",
               priceCzk: 3000,
-              owedCzk: 3000,
+              includedInChange: true,
             },
           ],
         }),
@@ -429,6 +475,22 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
     expect(html).toContain("3 000 Kč · 49002")
     expect(html).not.toContain("5 000 Kč")
     expect(html).not.toContain("49000")
+  })
+
+  it("does not ask for a payment when the confirmed term is already paid", async () => {
+    const { mailer, sendEmail } = setup({
+      balances: {
+        terms: [
+          { termNumber: 1, owedCzk: 0 },
+          { termNumber: 2, owedCzk: 7200 },
+        ],
+      },
+    })
+    await mailer.sendApplicationChange(change({ isAmountChanged: true }))
+    const { html } = sent(sendEmail)
+    expect(html).toContain("Účast v uvedeném termínu byla potvrzena.")
+    expect(html).not.toContain("Platební údaje")
+    expect(html).not.toContain("2900123456/2010")
   })
 
   it("sends the English e-mail of Figma frame 02 EN for a confirmation, with payment details", async () => {
@@ -498,7 +560,13 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
     ],
   ] as const)("renders the approved en notification for %s", async (kind, title, heading, body) => {
     const { mailer, sendEmail } = setup()
-    await mailer.sendApplicationChange(change({ locale: "en", kind }))
+    await mailer.sendApplicationChange(
+      change({
+        locale: "en",
+        kind,
+        isAmountChanged: kind === "CONFIRMED" || kind === "CONFIRMED_FROM_WAITLIST",
+      }),
+    )
     const { to, subject, html } = sent(sendEmail)
     expect(subject).toBe(`${title}: Letní kemp 2027`)
     expect(to).toBe("petra@example.com")
@@ -522,11 +590,11 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
 
         const { html } = sent(sendEmail)
         expect(html).toContain("Zbývá zaplatit")
-        expect(html).toContain("4 900 Kč")
+        expect(html).toContain("4 500 Kč")
         expect(html).toContain("Bankovní účet")
         expect(html).toContain("2900123456/2010")
         expect(html).toContain("Variabilní symbol")
-        expect(html).toContain("49000")
+        expect(html).toContain("49001")
       },
     )
 
@@ -539,14 +607,14 @@ describe("ApplicationConfirmationMailer.sendApplicationChange", () => {
       expect(html).toContain("Left to pay")
       expect(html).toContain("Bank account")
       expect(html).toContain("Variable symbol")
-      expect(html).toContain("CZK 4,900")
+      expect(html).toContain("CZK 4,500")
     })
 
-    it("lists every confirmed term with its own symbol when several are confirmed", async () => {
+    it("lists each affected term with its own symbol when several terms change", async () => {
       const { mailer, sendEmail } = setup()
 
       await mailer.sendApplicationChange(
-        change({ isAmountChanged: true, application: application() }),
+        change({ isAmountChanged: true, kind: "TERMS_CHANGED", application: application() }),
       )
 
       const { html } = sent(sendEmail)

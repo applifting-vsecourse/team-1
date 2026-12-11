@@ -39,6 +39,15 @@ const itemSchema = z.object({
   /** Oldest day first. */
   expenses: z.array(expenseSchema),
 })
+const incomeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  amount: z.number().int(),
+  /** `yyyy-MM-dd`. */
+  date: z.string(),
+  /** A cancellation fee is changed only in the application (D-266). */
+  kind: z.enum(["OTHER", "CANCELLATION_FEE"]),
+})
 const overviewSchema = z.object({
   itemCount: z.number().int(),
   hasUnassignedExpenses: z.boolean().optional(),
@@ -69,8 +78,11 @@ const overviewSchema = z.object({
       paid: z.number().int(),
     }),
   ),
+  /** Oldest day first. */
+  incomes: z.array(incomeSchema),
   result: z.object({
     collected: z.number().int(),
+    otherIncome: z.number().int(),
     costs: z.number().int(),
     paid: z.number().int(),
     remaining: z.number().int(),
@@ -130,12 +142,16 @@ export type ExpenseInput = Omit<Expense, "id" | "receiptFileName" | "receiptCont
   removeReceipt?: boolean
 }
 
+export type Income = z.infer<typeof incomeSchema>
+export type IncomeInput = Pick<Income, "name" | "amount" | "date">
+
 export const costKeys = {
   items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
   overview: (eventId: string, language: Language) =>
     [...costKeys.items(eventId), language] as const,
-  categories: (eventId: string, language: Language) =>
-    [...eventKeys.detail(eventId), "cost-categories", language] as const,
+  categories: (eventId: string) => [...eventKeys.detail(eventId), "cost-categories"] as const,
+  categoryList: (eventId: string, language: Language) =>
+    [...costKeys.categories(eventId), language] as const,
 }
 
 // Names of the default categories follow Accept-Language, so the language is part of the keys.
@@ -148,7 +164,7 @@ export const costOverviewQueryOptions = (eventId: string, language: Language) =>
 
 export const costCategoriesQueryOptions = (eventId: string, language: Language) =>
   queryOptions({
-    queryKey: costKeys.categories(eventId, language),
+    queryKey: costKeys.categoryList(eventId, language),
     queryFn: async () =>
       categoriesSchema.parse(await api.get(`organizer/events/${eventId}/cost-categories`).json()),
   })
@@ -250,4 +266,16 @@ export const updateExpense = async (
 
 export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
+}
+
+const incomesPath = (eventId: string) => `organizer/events/${eventId}/incomes`
+
+export const createIncome = async (eventId: string, income: IncomeInput) =>
+  savedSchema.parse(await api.post(incomesPath(eventId), { json: income }).json())
+
+export const updateIncome = async (eventId: string, incomeId: string, income: IncomeInput) =>
+  savedSchema.parse(await api.put(`${incomesPath(eventId)}/${incomeId}`, { json: income }).json())
+
+export const deleteIncome = async (eventId: string, incomeId: string) => {
+  await api.delete(`${incomesPath(eventId)}/${incomeId}`)
 }

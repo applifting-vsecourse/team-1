@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A PR that touches only docs/ skips the check jobs and `e2e`; only the
-  # root format check (`docs-format`) runs for it.
+  # A PR that touches only docs/ runs just `docs-format`, unless it changes
+  # docs/LEGAL.md, which the frontend privacy policy test reads.
   # `verify` and `e2e` are required checks on main, so they can't be left out with
   # `paths-ignore` (the PR would wait for them forever); a skipped job counts
   # as passed. Pushes to main always run everything.
@@ -40,12 +40,12 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if ! changed=$(git diff --name-only HEAD^1 HEAD) || [ -z "$changed" ]; then
+          if ! changed=$(git diff --no-renames --name-only HEAD^1 HEAD) || [ -z "$changed" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "$changed"
-          if echo "$changed" | grep -qv '^docs/'; then
+          if echo "$changed" | grep -qv '^docs/' || echo "$changed" | grep -qx 'docs/LEGAL\.md'; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "Only docs/ changed: skipping build, tests and E2E."

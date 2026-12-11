@@ -46,8 +46,9 @@ export async function addRoom(page: Page, name = "Pokoj E2E", capacity = "5") {
 export async function chooseEvaluationMode(page: Page, mode: "Automatic" | "Manual") {
   await page
     .getByRole("navigation", { name: "Event sections" })
-    .getByRole("link", { name: "Settings" })
+    .getByRole("link", { name: "Overview" })
     .click()
+  await page.getByRole("link", { name: "Open settings" }).click()
   await page.getByRole("radio", { name: mode }).click()
   await page.getByRole("button", { name: "Save mode" }).click()
   await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
