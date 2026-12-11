@@ -11,8 +11,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { PAGE_SIZE } from "@/hooks/usePagination"
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 
+import type { RoomAssignments } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
 import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
@@ -143,6 +145,7 @@ function renderRooms(
     failRequests?: boolean
     withWish?: boolean
     termRooms?: TermRooms
+    assignments?: Pick<RoomAssignments, "rooms" | "unassigned">
   } = {},
 ) {
   const onSelectTerm = vi.fn()
@@ -167,7 +170,11 @@ function renderRooms(
       const roomTermId = /terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""
       const roomTerm =
         options.termRooms?.termId === roomTermId ? options.termRooms : byTerm[roomTermId]
-      const assignmentTerm = byTerm[/terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""]
+      const assignmentTermId = /terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""
+      const assignmentTerm =
+        options.termRooms?.termId === assignmentTermId
+          ? options.termRooms
+          : byTerm[assignmentTermId]
       return Promise.resolve(
         assignmentTerm
           ? {
@@ -191,6 +198,7 @@ function renderRooms(
                     },
                   ]
                 : [],
+              ...options.assignments,
               warnings: [],
               summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 0 },
             }
@@ -214,8 +222,9 @@ function renderRooms(
               onSelectTerm(next)
               selectTerm(next)
             }}
-            onSelectView={(next) => {
-              onSelectView(next)
+            onSelectView={(...args) => {
+              const [next] = args
+              onSelectView(...args)
               selectView(next)
             }}
           />
@@ -385,6 +394,54 @@ describe("accommodation by term", () => {
     // The room views are not shown, and the print button belongs to them only.
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+  })
+
+  it("shows roommates and highlights the participant on their room page until the next click", async () => {
+    const rooms = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => ({
+      ...byTerm.t1.rooms[1],
+      id: `test-room-${index + 1}`,
+      name: `Test room ${index + 1}`,
+      gender: "FEMALE" as const,
+    }))
+    const participant = {
+      applicationTermId: "at1",
+      applicationId: "a1",
+      firstName: "Barbora",
+      lastName: "Šimková",
+      birthYear: 2011,
+      gender: "FEMALE" as const,
+      individualAccommodation: true,
+      accommodationRequest: null,
+      status: "CONFIRMED" as const,
+      alsoInTerms: [],
+      wishes: [],
+    }
+    const { user, onSelectView } = renderRooms("t1", "requests", {
+      termRooms: termRooms("t1", rooms, "GENDERED"),
+      assignments: {
+        rooms: rooms.map((room, index) => ({
+          ...room,
+          participants:
+            index === PAGE_SIZE
+              ? [participant, { ...participant, applicationTermId: "at3", firstName: "Jana" }]
+              : [],
+        })),
+        unassigned: [],
+      },
+    })
+    expect(await screen.findByText("Waitlisted")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Show in rooms" })).toHaveLength(1)
+    const roomTrigger = screen.getAllByRole("button", { name: `Test room ${PAGE_SIZE + 1}` })[0]
+    await user.hover(roomTrigger)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
+    await user.click(screen.getByRole("button", { name: "Show in rooms" }))
+    expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
+    const row = (await screen.findByText("Barbora Šimková", { selector: "li span" })).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    expect(row).toHaveFocus()
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect(row).not.toHaveAttribute("data-participant-highlighted")
   })
 
   it("shows the requests and the term switcher even when the rooms of the term fail to load (#514)", async () => {

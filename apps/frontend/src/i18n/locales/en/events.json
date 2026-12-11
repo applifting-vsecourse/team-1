@@ -111,10 +111,17 @@
   },
   "individualRequests": {
     "loadFailed": "Could not load individual requests",
+    "noRoom": "No room",
+    "noRoommates": "This participant has no roommates.",
     "none": "Nobody has asked for individual accommodation in the selected term.",
     "openApplication": "Open the application detail: {{name}}",
     "openApplicationShort": "Application detail",
-    "title": "Individual accommodation requests"
+    "participant": "Participant",
+    "room": "Room",
+    "roommates": "{{room}} · roommates",
+    "showInRooms": "Show in rooms",
+    "title": "Individual accommodation requests",
+    "waitlisted": "Waitlisted"
   },
   "list": {
     "activeFilters": "Applied filters",

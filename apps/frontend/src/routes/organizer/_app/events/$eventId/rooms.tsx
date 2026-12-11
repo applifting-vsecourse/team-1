@@ -57,9 +57,12 @@ function EventRoomsPage() {
           resetScroll: false,
         })
       }}
-      onSelectView={(next, nextTermId) => {
+      onSelectView={(next, nextTermId, nextPage) => {
         void navigate({
-          search: (prev) => withView(prev, next, nextTermId),
+          search: (prev) => {
+            const nextSearch = withView(prev, next, nextTermId)
+            return nextPage === undefined ? nextSearch : withPage(nextSearch, nextPage)
+          },
           replace: true,
           resetScroll: false,
         })
