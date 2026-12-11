@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatTime, formatWeekday, formatWeekdayDate } from "@/lib/date"
-import { termDates } from "@/lib/term-label"
+import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { KitchenTerm } from "@/features/meals/api/meals"
@@ -45,7 +45,7 @@ export function KitchenDailyMeals({
           <h1 className="text-2xl font-bold">{t("kitchen.summaryView")}</h1>
           <p>{eventName}</p>
           <p className="text-sm">
-            {t("kitchen.printDetails", { dates: termDates(term), participants })}
+            {t("kitchen.printDetails", { dates: termDatesLine(term), participants })}
           </p>
         </div>
         <Logo isSmall />
@@ -115,10 +115,17 @@ function KitchenStayChanges({ stays }: { stays: KitchenTerm["stays"] }) {
     <Card className="gap-3 p-4 print:gap-2 print:border-0 print:p-0">
       <h3 className="text-xl font-bold">{t("kitchen.stayChanges")}</h3>
       {(["lateArrival", "earlyDeparture"] as const).map((field) => {
-        const entries = stays.flatMap((person) => {
-          const wallTime = person[field]
-          return wallTime ? [{ ...person, wallTime }] : []
-        })
+        const entries = stays
+          .flatMap((person) => {
+            const wallTime = person[field]
+            return wallTime ? [{ ...person, wallTime }] : []
+          })
+          .sort(
+            (a, b) =>
+              a.wallTime.localeCompare(b.wallTime) ||
+              a.lastName.localeCompare(b.lastName, "cs") ||
+              a.firstName.localeCompare(b.firstName, "cs"),
+          )
         return (
           entries.length > 0 && (
             <div

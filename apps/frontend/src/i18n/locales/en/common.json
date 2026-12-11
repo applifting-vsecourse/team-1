@@ -149,6 +149,7 @@
   "spreadsheetExport": {
     "action": "Export",
     "amountDue": "Amount due",
+    "amountReceived": "Received",
     "applicationNumber": "Application number",
     "applicationStatus": "Application status",
     "birthDate": "Date of birth",

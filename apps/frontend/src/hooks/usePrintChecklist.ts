@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { isHTTPError, isNetworkError, isTimeoutError } from "ky"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
@@ -19,6 +19,13 @@ export function usePrintChecklist() {
       job.current = null
       window.removeEventListener("afterprint", clearPrint)
     }
+  }, [])
+
+  const cancel = useCallback(() => {
+    if (!job.current) return false
+    job.current = null
+    setIsPreparing(false)
+    return true
   }, [])
 
   const print = async (load: () => Promise<Checklist>) => {
@@ -50,5 +57,5 @@ export function usePrintChecklist() {
     }
   }
 
-  return { checklist, isPreparing, print }
+  return { checklist, isPreparing, print, cancel }
 }

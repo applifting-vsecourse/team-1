@@ -104,7 +104,7 @@ const ownParticipants = {
   ],
 }
 
-function renderList(data: object = listing) {
+function renderList(data: object = listing, preview = ownParticipants) {
   const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
     const url = request instanceof Request ? request.url : String(request)
     if (url.endsWith("/term1/stay-changes")) {
@@ -116,7 +116,7 @@ function renderList(data: object = listing) {
         ]),
       )
     }
-    if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(ownParticipants))
+    if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(preview))
     if (url.endsWith("/t1/participants?forPrint=true")) {
       return Promise.resolve(Response.json(busParticipants))
     }
@@ -285,6 +285,55 @@ describe("TransportList", () => {
     details.focus()
     await user.keyboard(" ")
     expect(details).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("moves keyboard focus from the top-right menu to the participant count on mobile", async () => {
+    const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+    vi.stubGlobal("matchMedia", () => media)
+    try {
+      renderList()
+      const user = userEvent.setup()
+      const menu = await screen.findByRole("button", {
+        name: "Actions for transport Autobus z Prahy",
+      })
+      const count = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
+      menu.focus()
+      await user.tab()
+      expect(count).toHaveFocus()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("shows eight preview participants on desktop and hides the last four on mobile", async () => {
+    renderList(listing, {
+      ...ownParticipants,
+      participants: Array.from({ length: 10 }, (_, index) => ({
+        applicationId: `preview-${index}`,
+        name: `Preview ${index}`,
+        email: `preview-${index}@example.test`,
+        phone: null,
+      })),
+    })
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Participants: 2.*Own transport/ }),
+    )
+    const names = await screen.findAllByRole("link", { name: /^Preview / })
+    expect(names).toHaveLength(8)
+    expect(
+      names.filter((link) => !link.closest("li")?.classList.contains("max-lg:hidden")),
+    ).toHaveLength(4)
+  })
+
+  it("opens the edit form for the transport selected in the actions menu", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }),
+    )
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }))
+    const dialog = await screen.findByRole("dialog", { name: "Edit transport" })
+    expect(within(dialog).getByDisplayValue("Autobus z Prahy")).toBeVisible()
   })
 
   it("prints the people for just the scheduled transport with checkboxes and phone numbers", async () => {

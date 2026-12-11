@@ -1,30 +1,27 @@
-import { useState } from "react"
-import { Ellipsis } from "lucide-react"
+import { useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 
-import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { Button } from "@/components/ui/button"
+import { Accordion, AccordionContent, AccordionItem } from "@/components/ui/accordion"
 import { Card } from "@/components/ui/card"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
 
 import { TransportAbsentList } from "./TransportAbsentList"
+import { TransportCardMenu } from "./TransportCardMenu"
+import { TransportCardParticipantCount } from "./TransportCardParticipantCount"
 import { TransportCardSummary } from "./TransportCardSummary"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
+
+const desktopLayout = () => window.matchMedia?.("(width >= 64rem)")
+const isDesktopLayout = () => desktopLayout()?.matches ?? true
+
+function subscribeToLayout(onChange: () => void) {
+  const media = desktopLayout()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
 // Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
@@ -51,6 +48,7 @@ export function TransportCard({
   const hasCapacity = capacity !== null
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
+  const isDesktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout)
   return (
     <Card className="relative isolate min-w-0 p-4 lg:px-5">
       <Accordion
@@ -95,64 +93,29 @@ export function TransportCard({
               exceededBy={exceededBy}
             />
           ) : null}
-          <div
-            className={cn(
-              "col-span-full justify-self-start lg:col-span-1 lg:row-start-1",
-              hasCapacity ? "lg:col-start-3" : "lg:col-start-2",
-            )}
-          >
-            {/* Share the accordion's focus and expanded state across the whole row. */}
-            <AccordionTrigger className="min-h-control items-center gap-2 px-2 py-0 text-base font-normal text-link after:absolute after:inset-0 after:cursor-pointer after:content-[''] hover:bg-action-subtle hover:no-underline [&>svg]:size-5">
-              <span>
-                <span className="underline">
-                  {t("participantCount", { count: participantsCount })}
-                </span>
-                <span className="sr-only"> · {name}</span>
-              </span>
-            </AccordionTrigger>
-          </div>
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={t("actionsOf", { name })}
-                className={cn(
-                  "z-10 col-start-2 row-start-1 text-muted-foreground",
-                  hasCapacity ? "lg:col-start-4" : "lg:col-start-3",
-                )}
-              >
-                <Ellipsis aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-60"
-            >
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                onSelect={onEdit}
-              >
-                {t("editAction")}
-              </DropdownMenuItem>
-              {transport.kind === "SCHEDULED" && (
-                <DropdownMenuItem
-                  className={sectionMenuItemClassName}
-                  disabled={isPrintPreparing}
-                  onSelect={onPrint}
-                >
-                  {t("printChecklist.action")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                variant="destructive"
-                onSelect={onDelete}
-              >
-                {t("deleteAction")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Match focus order to the visual layout with one instance per control. */}
+          {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
+            control === "menu" ? (
+              <TransportCardMenu
+                key={control}
+                name={name}
+                hasCapacity={hasCapacity}
+                canPrint={transport.kind === "SCHEDULED"}
+                isPrintPreparing={isPrintPreparing}
+                onPrint={onPrint}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ) : (
+              <TransportCardParticipantCount
+                key={control}
+                name={name}
+                hasCapacity={hasCapacity}
+                participantsCount={participantsCount}
+              />
+            ),
+          )}
+
           <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
             <AccordionContent className="border-t pt-3 pb-0">
               <TransportParticipantsPreview

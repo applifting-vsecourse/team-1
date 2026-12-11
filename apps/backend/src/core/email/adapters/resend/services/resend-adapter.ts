@@ -27,8 +27,9 @@ export class ResendAdapter implements EmailService {
     )
 
     if (error) {
-      this.logger.error(`Resend delivery failed: ${error.message}`, error)
-      throw new EmailDeliveryError(`Resend delivery failed: ${error.message}`, outcomeOf(error))
+      const outcome = outcomeOf(error)
+      this.logger.error(`Resend delivery failed (${outcome})`)
+      throw new EmailDeliveryError(`Resend delivery failed: ${error.message}`, outcome)
     }
   }
 }

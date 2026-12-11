@@ -149,6 +149,7 @@
   "spreadsheetExport": {
     "action": "Exportovat",
     "amountDue": "K úhradě",
+    "amountReceived": "Přijato",
     "applicationNumber": "Číslo přihlášky",
     "applicationStatus": "Stav přihlášky",
     "birthDate": "Datum narození",
