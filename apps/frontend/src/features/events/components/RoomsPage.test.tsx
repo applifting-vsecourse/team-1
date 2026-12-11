@@ -629,20 +629,23 @@ describe("accommodation by term", () => {
     expect(screen.queryByText("Capacity exhausted")).not.toBeInTheDocument()
   })
 
-  it.each(["assignment", "overview"] as const)("adds one or multiple rooms from the card in %s", async (view) => {
-    const { user } = renderRooms("t1", view)
-    const add = await screen.findByRole("button", { name: "Add room" })
-    expect(add.closest("[data-slot=card]")).toContainElement(
-      screen.getByRole("heading", { name: "Rooms of the selected term" }),
-    )
-    await user.click(add)
-    const dialog = await screen.findByRole("dialog", { name: "Add room" })
-    expect(within(dialog).getByRole("radio", { name: "One room" })).toBeChecked()
-    await user.click(within(dialog).getByRole("radio", { name: "Multiple rooms at once" }))
-    expect(within(dialog).getByRole("button", { name: "Create rooms" })).toBeVisible()
-    await user.keyboard("{Escape}")
-    await waitFor(() => expect(add).toHaveFocus())
-  })
+  it.each(["assignment", "overview"] as const)(
+    "adds one or multiple rooms from the card in %s",
+    async (view) => {
+      const { user } = renderRooms("t1", view)
+      const add = await screen.findByRole("button", { name: "Add room" })
+      expect(add.closest("[data-slot=card]")).toContainElement(
+        screen.getByRole("heading", { name: "Rooms of the selected term" }),
+      )
+      await user.click(add)
+      const dialog = await screen.findByRole("dialog", { name: "Add room" })
+      expect(within(dialog).getByRole("radio", { name: "One room" })).toBeChecked()
+      await user.click(within(dialog).getByRole("radio", { name: "Multiple rooms at once" }))
+      expect(within(dialog).getByRole("button", { name: "Create rooms" })).toBeVisible()
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(add).toHaveFocus())
+    },
+  )
 
   it("keeps editing and deleting available and opens the room of the term", async () => {
     const { user } = renderRooms("t1")

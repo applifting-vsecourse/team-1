@@ -617,8 +617,6 @@
     "male": "Pánský",
     "maleRooms": "Pánské pokoje",
     "mode": "Režim pokojů",
-    "modeGenderedShort": "Podle pohlaví",
-    "modeSharedShort": "Společný",
     "modeChange": {
       "assignBody": "Před potvrzením změny vyberte u každého existujícího pokoje Dámský nebo Pánský.",
       "assignHeading": "Přiřaďte každý pokoj",
@@ -631,7 +629,9 @@
       "sharedHeading": "Pohlaví pokojů se odstraní",
       "title": "Změnit režim pokojů?"
     },
+    "modeGenderedShort": "Podle pohlaví",
     "modeHint": "Platí pro vybraný termín.",
+    "modeSharedShort": "Společný",
     "nameColumn": "Název pokoje",
     "nameHint": "Jedinečný název v rámci termínu, například 12.",
     "nameLabel": "Název pokoje *",

@@ -1,4 +1,5 @@
 import { useRef } from "react"
+import { Link } from "@tanstack/react-router"
 import { Ellipsis, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -13,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Link } from "@tanstack/react-router"
 
 import type { RoomMode } from "@/features/events/api/rooms"
 
@@ -65,7 +65,10 @@ export function RoomListHeader({
           size="lg"
           onClick={(event) => onAddRoom(event.currentTarget)}
         >
-          <Plus aria-hidden className="max-lg:absolute max-lg:left-4" />
+          <Plus
+            aria-hidden
+            className="max-lg:absolute max-lg:left-4"
+          />
           {t("rooms.add")}
         </Button>
         <DropdownMenu modal={false}>
@@ -79,26 +82,45 @@ export function RoomListHeader({
               <Ellipsis aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" collisionPadding={16} className="w-72 max-w-(--radix-dropdown-menu-content-available-width)">
+          <DropdownMenuContent
+            align="end"
+            collisionPadding={16}
+            className="w-72 max-w-(--radix-dropdown-menu-content-available-width)"
+          >
             {onToggleBeds ? (
-              <DropdownMenuItem className={sectionMenuItemClassName + " lg:hidden"} onSelect={onToggleBeds}>
+              <DropdownMenuItem
+                className={sectionMenuItemClassName + " lg:hidden"}
+                onSelect={onToggleBeds}
+              >
                 {toggleLabel}
               </DropdownMenuItem>
             ) : null}
             {canCopy ? (
-              <DropdownMenuItem className={sectionMenuItemClassName} onSelect={() => onCopyRooms(menuTrigger.current)}>
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                onSelect={() => onCopyRooms(menuTrigger.current)}
+              >
                 {t("rooms.copy.open")}
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem className={sectionMenuItemClassName} onSelect={() => onChangeMode(menuTrigger.current)}>
+            <DropdownMenuItem
+              className={sectionMenuItemClassName}
+              onSelect={() => onChangeMode(menuTrigger.current)}
+            >
               {t("rooms.mode")}
               <span className="ml-auto text-sm text-muted-foreground">
                 {t(roomMode === "GENDERED" ? "rooms.modeGenderedShort" : "rooms.modeSharedShort")}
               </span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className={sectionMenuItemClassName}>
-              <Link to={ROUTES.organizer.eventTerms} params={{ eventId }}>
+            <DropdownMenuItem
+              asChild
+              className={sectionMenuItemClassName}
+            >
+              <Link
+                to={ROUTES.organizer.eventTerms}
+                params={{ eventId }}
+              >
                 {t("rooms.showTerms")}
               </Link>
             </DropdownMenuItem>

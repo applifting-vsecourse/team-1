@@ -617,8 +617,6 @@
     "male": "Men's",
     "maleRooms": "Men's rooms",
     "mode": "Room mode",
-    "modeGenderedShort": "By gender",
-    "modeSharedShort": "Shared",
     "modeChange": {
       "assignBody": "Choose Women's or Men's for every existing room before confirming the change.",
       "assignHeading": "Assign each room",
@@ -631,7 +629,9 @@
       "sharedHeading": "Room genders will be removed",
       "title": "Change room mode?"
     },
+    "modeGenderedShort": "By gender",
     "modeHint": "Applies to the selected term.",
+    "modeSharedShort": "Shared",
     "nameColumn": "Room name",
     "nameHint": "A unique name within the term, for example 12.",
     "nameLabel": "Room name *",

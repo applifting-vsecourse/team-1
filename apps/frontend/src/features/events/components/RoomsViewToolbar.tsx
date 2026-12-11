@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next"
 
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -43,8 +43,17 @@ export function RoomsViewToolbar({
   const hasCompactPrint = view === "assignment" || view === "overview"
   const printLabel = t("roomOverview.print")
   return (
-    <div className={cn("gap-3 print:hidden", hasCompactPrint ? "grid grid-cols-[minmax(0,1fr)_auto] items-center" : "flex flex-col")}>
-      <div className={cn(hasCompactPrint ? "contents" : "flex flex-col gap-3 lg:flex-row lg:items-center")}>
+    <div
+      className={cn(
+        "gap-3 print:hidden",
+        hasCompactPrint ? "grid grid-cols-[minmax(0,1fr)_auto] items-center" : "flex flex-col",
+      )}
+    >
+      <div
+        className={cn(
+          hasCompactPrint ? "contents" : "flex flex-col gap-3 lg:flex-row lg:items-center",
+        )}
+      >
         <ViewToggleGroup
           className={cn(hasCompactPrint && "col-span-2 lg:col-span-1")}
           isGrid
@@ -76,7 +85,11 @@ export function RoomsViewToolbar({
           <Button
             variant={hasCompactPrint ? "secondary" : "outline"}
             size={hasCompactPrint ? "icon-lg" : "lg"}
-            className={hasCompactPrint ? "col-start-2 row-start-2 justify-self-end lg:row-start-1" : "lg:ml-auto"}
+            className={
+              hasCompactPrint
+                ? "col-start-2 row-start-2 justify-self-end lg:row-start-1"
+                : "lg:ml-auto"
+            }
             aria-label={hasCompactPrint ? printLabel : undefined}
             disabled={isPrintDisabled}
             onClick={() => window.print()}

@@ -15,11 +15,7 @@ import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-c
 import { termDatesLine } from "@/lib/term-label"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
-import {
-  roomsQueryOptions,
-  type Room,
-  type RoomMode,
-} from "@/features/events/api/rooms"
+import { roomsQueryOptions, type Room, type RoomMode } from "@/features/events/api/rooms"
 import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"

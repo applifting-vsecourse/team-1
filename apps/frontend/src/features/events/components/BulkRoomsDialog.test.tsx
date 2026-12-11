@@ -3,8 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { TermRooms } from "@/features/events/api/rooms"
 import { Dialog } from "@/components/ui/dialog"
+
+import type { TermRooms } from "@/features/events/api/rooms"
 import { BulkRoomsForm, nextRoomNumber } from "@/features/events/components/BulkRoomsForm"
 
 vi.stubGlobal(
@@ -49,11 +50,11 @@ const renderDialog = (data = term) => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Dialog>
-      <BulkRoomsForm
-        term={data}
-        onClose={onClose}
-        onSaved={onSaved}
-      />
+        <BulkRoomsForm
+          term={data}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
       </Dialog>
     </QueryClientProvider>,
   )

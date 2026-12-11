@@ -37,8 +37,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
-import { cn } from "@/lib/utils"
 import { formatDateRange } from "@/lib/date"
+import { cn } from "@/lib/utils"
 
 import { saveRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
 import { BulkRoomsForm } from "@/features/events/components/BulkRoomsForm"
@@ -139,13 +139,29 @@ export function RoomDialog({
           )}
         </DialogDescription>
         {room ? null : (
-          <fieldset className="flex flex-col gap-3" disabled={isPending}>
+          <fieldset
+            className="flex flex-col gap-3"
+            disabled={isPending}
+          >
             <legend className="mb-3 text-sm font-medium">{t("rooms.addMethod.label")}</legend>
-            <RadioGroup value={method} onValueChange={setMethod} disabled={isPending}>
+            <RadioGroup
+              value={method}
+              onValueChange={setMethod}
+              disabled={isPending}
+            >
               {(["single", "bulk"] as const).map((value) => (
-                <div key={value} className="flex items-center gap-3">
-                  <RadioGroupItem id={`${methodId}-${value}`} value={value} />
-                  <Label className="text-base font-normal" htmlFor={`${methodId}-${value}`}>
+                <div
+                  key={value}
+                  className="flex items-center gap-3"
+                >
+                  <RadioGroupItem
+                    id={`${methodId}-${value}`}
+                    value={value}
+                  />
+                  <Label
+                    className="text-base font-normal"
+                    htmlFor={`${methodId}-${value}`}
+                  >
                     {t(`rooms.addMethod.${value}`)}
                   </Label>
                 </div>
@@ -161,158 +177,162 @@ export function RoomDialog({
             onPendingChange={setIsBulkPending}
           />
         ) : (
-        <Form {...form}>
-          <form
-            noValidate
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              void submit(e)
-            }}
-          >
-            <fieldset
-              disabled={isPending}
+          <Form {...form}>
+            <form
+              noValidate
               className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                void submit(e)
+              }}
             >
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("rooms.nameLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        maxLength={100}
-                      />
-                    </FormControl>
-                    <FormDescription className="text-xs">{t("rooms.nameHint")}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="capacity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("rooms.capacityLabel")}</FormLabel>
-                    <FormControl>
-                      <RoomBedCountField
-                        {...field}
-                        onValueChange={field.onChange}
-                      />
-                    </FormControl>
-                    {form.formState.errors.capacity ? (
+              <fieldset
+                disabled={isPending}
+                className="flex flex-col gap-4"
+              >
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("rooms.nameLabel")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          maxLength={100}
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">{t("rooms.nameHint")}</FormDescription>
                       <FormMessage />
-                    ) : (
-                      <FormDescription className="text-xs">
-                        {t("rooms.capacityHint")}
-                      </FormDescription>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="capacity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("rooms.capacityLabel")}</FormLabel>
+                      <FormControl>
+                        <RoomBedCountField
+                          {...field}
+                          onValueChange={field.onChange}
+                        />
+                      </FormControl>
+                      {form.formState.errors.capacity ? (
+                        <FormMessage />
+                      ) : (
+                        <FormDescription className="text-xs">
+                          {t("rooms.capacityHint")}
+                        </FormDescription>
+                      )}
+                    </FormItem>
+                  )}
+                />
+                {term.roomMode === "GENDERED" ? (
+                  <FormField
+                    control={form.control}
+                    name="isIndividual"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center gap-2">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={(checked) => {
+                                field.onChange(checked === true)
+                              }}
+                            />
+                          </FormControl>
+                          <FormLabel className="leading-snug">
+                            {t("rooms.individualLabel")}
+                          </FormLabel>
+                        </div>
+                        <FormDescription className="text-xs">
+                          {t("rooms.individualHint")}
+                        </FormDescription>
+                      </FormItem>
                     )}
-                  </FormItem>
-                )}
-              />
-              {term.roomMode === "GENDERED" ? (
-                <FormField
-                  control={form.control}
-                  name="isIndividual"
-                  render={({ field }) => (
-                    <FormItem>
-                      <div className="flex items-center gap-2">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(checked) => {
-                              field.onChange(checked === true)
-                            }}
-                          />
-                        </FormControl>
-                        <FormLabel className="leading-snug">{t("rooms.individualLabel")}</FormLabel>
-                      </div>
-                      <FormDescription className="text-xs">
-                        {t("rooms.individualHint")}
-                      </FormDescription>
-                    </FormItem>
-                  )}
+                  />
+                ) : null}
+                {term.roomMode === "GENDERED" && !isIndividual ? (
+                  <FormField
+                    control={form.control}
+                    name="gender"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("rooms.genderLabel")}</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={isPending}
+                        >
+                          <FormControl>
+                            <SelectTrigger
+                              className="w-full"
+                              ref={field.ref}
+                              onBlur={field.onBlur}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="FEMALE">{t("rooms.female")}</SelectItem>
+                            <SelectItem value="MALE">{t("rooms.male")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription className="text-xs">
+                          {t("rooms.genderHint")}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
+              </fieldset>
+              <p className="text-xs text-muted-foreground">{t("rooms.required")}</p>
+              {mutation.isError && apiErrorCode(mutation.error) !== "ROOM_NAME_TAKEN" ? (
+                <ErrorState
+                  title={t("rooms.saveFailed")}
+                  error={mutation.error}
                 />
               ) : null}
-              {term.roomMode === "GENDERED" && !isIndividual ? (
-                <FormField
-                  control={form.control}
-                  name="gender"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("rooms.genderLabel")}</FormLabel>
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={isPending}
-                      >
-                        <FormControl>
-                          <SelectTrigger
-                            className="w-full"
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="FEMALE">{t("rooms.female")}</SelectItem>
-                          <SelectItem value="MALE">{t("rooms.male")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormDescription className="text-xs">{t("rooms.genderHint")}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ) : null}
-            </fieldset>
-            <p className="text-xs text-muted-foreground">{t("rooms.required")}</p>
-            {mutation.isError && apiErrorCode(mutation.error) !== "ROOM_NAME_TAKEN" ? (
-              <ErrorState
-                title={t("rooms.saveFailed")}
-                error={mutation.error}
-              />
-            ) : null}
-            <DialogFooter className="gap-4">
-              {room ? (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="lg"
-                  className="sm:mr-auto"
-                  disabled={isPending}
-                  onClick={() => onDelete(room)}
-                >
-                  {t("rooms.delete")}
-                </Button>
-              ) : null}
-              <DialogClose asChild>
-                <Button
-                  type="button"
-                  variant="outline"
+              <DialogFooter className="gap-4">
+                {room ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="lg"
+                    className="sm:mr-auto"
+                    disabled={isPending}
+                    onClick={() => onDelete(room)}
+                  >
+                    {t("rooms.delete")}
+                  </Button>
+                ) : null}
+                <DialogClose asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className={cn(room && "sm:w-38")}
+                    disabled={isPending}
+                  >
+                    {t("rooms.close")}
+                  </Button>
+                </DialogClose>
+                <PendingButton
+                  type="submit"
                   size="lg"
                   className={cn(room && "sm:w-38")}
-                  disabled={isPending}
+                  isPending={isPending}
                 >
-                  {t("rooms.close")}
-                </Button>
-              </DialogClose>
-              <PendingButton
-                type="submit"
-                size="lg"
-                className={cn(room && "sm:w-38")}
-                isPending={isPending}
-              >
-                {isPending
-                  ? t("state.saving", { ns: "common" })
-                  : t(room ? "rooms.save" : "rooms.add")}
-              </PendingButton>
-            </DialogFooter>
-          </form>
-        </Form>
+                  {isPending
+                    ? t("state.saving", { ns: "common" })
+                    : t(room ? "rooms.save" : "rooms.add")}
+                </PendingButton>
+              </DialogFooter>
+            </form>
+          </Form>
         )}
       </DialogContent>
     </Dialog>

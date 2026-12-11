@@ -168,20 +168,22 @@ export function RoomsOverview({
       </div>
       {hasRooms ? (
         <>
-          {isInRoomList ? null : <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
-            {metrics.map((metric) => (
-              <Card
-                key={metric.label}
-                className="gap-1 px-4 py-4"
-              >
-                <dt className="text-sm text-muted-foreground">{metric.label}</dt>
-                <dd className="text-2xl font-semibold tracking-tight">{metric.value}</dd>
-                {metric.helper ? (
-                  <dd className="text-xs text-muted-foreground">{metric.helper}</dd>
-                ) : null}
-              </Card>
-            ))}
-          </dl>}
+          {isInRoomList ? null : (
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
+              {metrics.map((metric) => (
+                <Card
+                  key={metric.label}
+                  className="gap-1 px-4 py-4"
+                >
+                  <dt className="text-sm text-muted-foreground">{metric.label}</dt>
+                  <dd className="text-2xl font-semibold tracking-tight">{metric.value}</dd>
+                  {metric.helper ? (
+                    <dd className="text-xs text-muted-foreground">{metric.helper}</dd>
+                  ) : null}
+                </Card>
+              ))}
+            </dl>
+          )}
           {draftView}
           <ul
             ref={listRef}
@@ -264,10 +266,14 @@ export function RoomsOverview({
           {withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
         </>
       ) : (
-        <div className={cn(
-          "px-6 print:hidden",
-          isInRoomList ? "border-t border-border" : "rounded-lg border border-border-strong nested:border-border",
-        )}>
+        <div
+          className={cn(
+            "px-6 print:hidden",
+            isInRoomList
+              ? "border-t border-border"
+              : "rounded-lg border border-border-strong nested:border-border",
+          )}
+        >
           <EmptyState
             message={t("rooms.empty")}
             action={
@@ -362,10 +368,13 @@ function RoomOverviewCard({
           )}
         >
           {chunkIndex === 0 ? (
-            <div className={cn(
-              "flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2",
-              isCompact && "px-4 grid grid-cols-[minmax(0,1fr)_auto] items-center md:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_8rem_auto]",
-            )}>
+            <div
+              className={cn(
+                "flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2",
+                isCompact &&
+                  "grid grid-cols-[minmax(0,1fr)_auto] items-center px-4 md:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_8rem_auto]",
+              )}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
@@ -391,9 +400,18 @@ function RoomOverviewCard({
                 {isCompact ? null : controls?.actions}
               </div>
               {controls ? (
-                <span className={cn("text-sm print:hidden", isCompact && "row-start-2 md:row-start-1")}>{roomCapacityLabel(room)}</span>
+                <span
+                  className={cn("text-sm print:hidden", isCompact && "row-start-2 md:row-start-1")}
+                >
+                  {roomCapacityLabel(room)}
+                </span>
               ) : null}
-              <div className={cn("flex items-center gap-3", isCompact && "col-start-1 row-start-3 md:col-start-3 md:row-start-1")}>
+              <div
+                className={cn(
+                  "flex items-center gap-3",
+                  isCompact && "col-start-1 row-start-3 md:col-start-3 md:row-start-1",
+                )}
+              >
                 <span className="text-sm font-semibold whitespace-nowrap">
                   <span className={cn("font-normal print:hidden", isCompact && "md:sr-only")}>
                     {t("roomAssignments.occupancyColumn")}:{" "}
@@ -408,26 +426,34 @@ function RoomOverviewCard({
                     </span>
                   ) : null}
                 </span>
-                {isCompact ? null : <div
-                  role="presentation"
-                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary print:hidden"
-                >
+                {isCompact ? null : (
                   <div
-                    className={cn(
-                      "h-full rounded-full",
-                      isFull ? "bg-muted-foreground" : "bg-primary",
-                    )}
-                    style={{ width: `${share}%` }}
-                  />
-                </div>}
-                {isCompact ? null : <Badge
-                  variant={isFull ? "secondary" : "success"}
-                  className="print:hidden"
-                >
-                  {freeBedsLabel(room)}
-                </Badge>}
+                    role="presentation"
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary print:hidden"
+                  >
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        isFull ? "bg-muted-foreground" : "bg-primary",
+                      )}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                )}
+                {isCompact ? null : (
+                  <Badge
+                    variant={isFull ? "secondary" : "success"}
+                    className="print:hidden"
+                  >
+                    {freeBedsLabel(room)}
+                  </Badge>
+                )}
               </div>
-              {isCompact ? <div className="col-start-2 row-start-1 print:hidden md:col-start-4">{controls?.actions}</div> : null}
+              {isCompact ? (
+                <div className="col-start-2 row-start-1 md:col-start-4 print:hidden">
+                  {controls?.actions}
+                </div>
+              ) : null}
             </div>
           ) : (
             // The header repeated on the next page of a room that is longer than one page.
