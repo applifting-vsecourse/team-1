@@ -15,7 +15,7 @@ import { NightlyOccupancyCards } from "@/features/events/components/NightlyOccup
 import { NightlyOccupancyTable } from "@/features/events/components/NightlyOccupancyTable"
 import { NightlyStayMarker } from "@/features/events/components/NightlyStayMarker"
 
-// Figma (Design system v2): #974 · Po nocích · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28225-51986
+// Figma (Design system v2): Po nocích · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28225-51986
 export function NightlyOccupancyPanel({
   eventId,
   termId,

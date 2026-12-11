@@ -17,7 +17,7 @@ import { NightlyBedDots } from "@/features/events/components/NightlyBedDots"
 import { NightlyStayMarker } from "@/features/events/components/NightlyStayMarker"
 import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
 
-// Figma (Design system v2): #974 · pokoje × noci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28225-51987
+// Figma (Design system v2): pokoje × noci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28225-51987
 export function NightlyOccupancyTable({ rooms, nights, beds }: NightlyOccupancy) {
   const { t } = useTranslation("events")
   const { roomGenderLabel } = useAssignmentLabels()
