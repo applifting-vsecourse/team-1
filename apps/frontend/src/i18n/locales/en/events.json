@@ -396,7 +396,7 @@
     "moveFrom": "{{name}} (from {{room}})",
     "moveLine": "{{name}}: {{from}} → {{to}}",
     "moves": "Moves",
-    "movesCount": "Moves · {{count}}",
+    "movesCount": "Moves: {{count}}",
     "newAssignments_few": "{{count}} new assignment",
     "newAssignments_many": "{{count}} new assignments",
     "newAssignments_one": "{{count}} new assignment",

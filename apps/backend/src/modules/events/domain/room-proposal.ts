@@ -64,7 +64,15 @@ export function proposeRepeatRoomAssignments(
   rooms: readonly RepeatProposalRoom[],
   participants: readonly ProposalParticipant[],
 ): RoomProposal {
-  const baseline = proposeRoomAssignments({ rooms, participants })
+  const confirmedOccupants = (input: readonly RepeatProposalRoom[]): ProposalParticipant[] =>
+    input.flatMap((room) =>
+      room.occupants.filter((person) => person.isConfirmed && !person.individualAccommodation),
+    )
+  const baseline = proposeRoomAssignments({
+    rooms,
+    participants,
+    fixedWishOwners: confirmedOccupants(rooms),
+  })
   const previous = new Map<string, string>()
   const candidates = [...participants]
   const availableRooms = rooms.map((room) => {
@@ -84,26 +92,20 @@ export function proposeRepeatRoomAssignments(
   })
   if (!previous.size) return baseline
 
-  const proposed = proposeRoomAssignments({ rooms: availableRooms, participants: candidates })
+  const proposed = proposeRoomAssignments({
+    rooms: availableRooms,
+    participants: candidates,
+    fixedWishOwners: confirmedOccupants(availableRooms),
+  })
   // Existing attendees keep a bed even if the heuristic cannot find a valid rearrangement.
   if (proposed.unplaced.some((person) => previous.has(person.applicationTermId))) return baseline
 
-  const currentLayout = new Map(previous)
-  for (const { applicationTermId, roomId } of baseline.placements) {
-    currentLayout.set(applicationTermId, roomId)
-  }
-  for (const room of availableRooms) {
-    for (const person of room.occupants) currentLayout.set(person.applicationTermId, room.id)
-  }
-  const wishesCurrentlyFulfilled = proposed.wishes.filter((wish) => {
-    const roomId = currentLayout.get(wish.applicationTermId)
-    return roomId !== undefined && wish.matches.some((id) => currentLayout.get(id) === roomId)
-  }).length
   const newPlacements = proposed.placements.length - previous.size
   if (
     newPlacements < baseline.placements.length ||
     (newPlacements === baseline.placements.length &&
-      proposed.wishes.filter((wish) => wish.fulfilled).length <= wishesCurrentlyFulfilled)
+      proposed.wishes.filter((wish) => wish.fulfilled).length <=
+        baseline.wishes.filter((wish) => wish.fulfilled).length)
   ) {
     return baseline
   }
@@ -197,6 +199,7 @@ const byName = (a: ProposalParticipant, b: ProposalParticipant): number =>
 type ProposalInput = {
   rooms: readonly ProposalRoom[]
   participants: readonly ProposalParticipant[]
+  fixedWishOwners?: readonly ProposalParticipant[]
 }
 
 /**
@@ -213,7 +216,10 @@ export function proposeRoomAssignments(input: ProposalInput): RoomProposal {
   const hasWishes = input.participants.some(
     (person) => !person.individualAccommodation && person.wishes.length > 0,
   )
-  if (!hasWishes && !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")) return packed
+  const hasFixedWishes = input.fixedWishOwners?.some((person) => person.wishes.length > 0)
+  if (!hasWishes && !hasFixedWishes && !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")) {
+    return packed
+  }
 
   // A larger first room can leave less usable space for later groups. Compare with the
   // tight-fit order when wishes or participants without a bed make that trade-off relevant.
@@ -283,7 +289,8 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
         (id) => id !== person.applicationTermId,
       ),
     }))
-  const wishes = new Map(candidates.map((person) => [person.applicationTermId, wishesOf(person)]))
+  const wishOwners = [...candidates, ...(input.fixedWishOwners ?? [])]
+  const wishes = new Map(wishOwners.map((person) => [person.applicationTermId, wishesOf(person)]))
 
   const roomOf = new Map<string, string>()
   const free = new Map(eligibleRooms.map((room) => [room.id, room.freeBeds]))
@@ -377,7 +384,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
     }
   }
 
-  // 3. Moves and swaps of the proposed people while they fulfil more wishes.
+  // 3. Move or swap candidates while they fulfil more wishes, including a fixed roommate’s wish.
   const score = (): number => {
     let total = 0
     for (const [id, list] of wishes) {
@@ -416,7 +423,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
   }
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     let isImproved = false
-    for (const person of candidates) {
+    for (const person of wishOwners) {
       const id = person.applicationTermId
       if (!roomOf.has(id)) continue
       for (const wish of wishes.get(id) ?? []) {
@@ -490,7 +497,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       roomId: roomOf.get(person.applicationTermId) ?? "",
     })),
     unplaced,
-    wishes: placed.flatMap((person) =>
+    wishes: wishOwners.filter((person) => roomOf.has(person.applicationTermId)).flatMap((person) =>
       (wishes.get(person.applicationTermId) ?? []).map((wish) => ({
         applicationTermId: person.applicationTermId,
         name: wish.name,

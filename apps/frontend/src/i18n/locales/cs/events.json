@@ -396,7 +396,7 @@
     "moveFrom": "{{name}} (z pokoje {{room}})",
     "moveLine": "{{name}}: {{from}} → {{to}}",
     "moves": "Přesuny",
-    "movesCount": "Přesuny · {{count}}",
+    "movesCount": "Přesuny: {{count}}",
     "newAssignments_few": "{{count}} nová přiřazení",
     "newAssignments_many": "{{count}} nových přiřazení",
     "newAssignments_one": "{{count}} nové přiřazení",

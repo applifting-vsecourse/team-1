@@ -379,6 +379,40 @@ describe("proposeRepeatRoomAssignments", () => {
     expect(proposal.wishes.every((wish) => wish.fulfilled)).toBe(true)
   })
 
+  it("moves an unlocked roommate to fulfil a wish from a locked participant", () => {
+    const jana = person("Jana", "Malá", "FEMALE", ["Eva Svobodová"])
+    const eva = person("Eva", "Svobodová", "FEMALE")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        {
+          id: "A",
+          gender: "FEMALE",
+          freeBeds: 1,
+          occupants: [{ ...jana, isLocked: true, isConfirmed: true }],
+        },
+        {
+          id: "B",
+          gender: "FEMALE",
+          freeBeds: 1,
+          occupants: [{ ...eva, isLocked: false, isConfirmed: true }],
+        },
+      ],
+      [],
+    )
+
+    expect(proposal.placements).toEqual([
+      { applicationTermId: eva.applicationTermId, previousRoomId: "B", roomId: "A" },
+    ])
+    expect(proposal.wishes).toEqual([
+      {
+        applicationTermId: jana.applicationTermId,
+        name: "Eva Svobodová",
+        matches: [eva.applicationTermId],
+        fulfilled: true,
+      },
+    ])
+  })
+
   it("retains the current room when redistributing brings no improvement", () => {
     const resident = person("Eva", "Černá", "FEMALE")
     const proposal = proposeRepeatRoomAssignments(
