@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 
-import { useSession } from "@/features/auth/hooks/useSession"
 import { ManualApplicationPage } from "@/features/event-overview/components/ManualApplicationPage"
 import { termsQueryOptions } from "@/features/events/api/terms"
 
@@ -17,7 +16,6 @@ function NewApplicationRoute() {
   const { eventId } = Route.useParams()
   const { t } = useTranslation("eventOverview")
   const terms = useQuery(termsQueryOptions(eventId))
-  const { user } = useSession()
   if (terms.isPending) return <LoadingState />
   if (terms.isError) {
     return (
@@ -32,7 +30,6 @@ function NewApplicationRoute() {
     <ManualApplicationPage
       eventId={eventId}
       terms={terms.data.filter((term) => term.cancelledAt === null)}
-      organizerName={user?.name ?? ""}
     />
   )
 }

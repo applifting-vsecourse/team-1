@@ -112,7 +112,6 @@ export class TermStatusService {
       user.id,
       applicationId,
       termIds,
-      undefined,
       (beds, within) => this.fillFreedBeds(beds, within),
     )
     if (change === undefined) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
