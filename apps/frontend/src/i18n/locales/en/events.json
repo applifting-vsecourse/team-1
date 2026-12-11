@@ -480,6 +480,11 @@
   "rooms": {
     "actionsColumn": "Actions",
     "add": "Add room",
+    "addMethod": {
+      "bulk": "Multiple rooms at once",
+      "label": "Add method",
+      "single": "One room"
+    },
     "available": "Beds available",
     "beds_few": "{{count}} beds",
     "beds_many": "{{count}} beds",
@@ -612,6 +617,8 @@
     "male": "Men's",
     "maleRooms": "Men's rooms",
     "mode": "Room mode",
+    "modeGenderedShort": "By gender",
+    "modeSharedShort": "Shared",
     "modeChange": {
       "assignBody": "Choose Women's or Men's for every existing room before confirming the change.",
       "assignHeading": "Assign each room",

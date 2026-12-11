@@ -143,13 +143,12 @@ for (const viewport of [
       const actions = row.getByRole("button", { name: `Actions for ${participant}` })
       await expectFitsViewport(page, row, menu, trigger)
       if (touch) {
-        const mode = page.getByRole("combobox", { name: "Room mode" })
+        const term = page.getByRole("combobox", { name: "Term" })
         const add = page.getByRole("button", { name: "Add room", exact: true })
-        const modeBounds = (await mode.boundingBox())!
+        const termBounds = (await term.boundingBox())!
         const addBounds = (await add.boundingBox())!
-        // F6: Přidat pokoj is the section's primary in the toolbar, above the room settings.
-        expect(addBounds.y).toBeLessThan(modeBounds.y)
-        expect(modeBounds.y).toBeLessThan((await menu.boundingBox())!.y)
+        expect(termBounds.y).toBeLessThan(addBounds.y)
+        expect(addBounds.y).toBeLessThan((await menu.boundingBox())!.y)
       }
       if (count > 1) await expect(trigger).toContainText(`+${count - 1}`)
       await expect(row.getByText(`${count} / ${room.beds}`, { exact: true })).toBeVisible()

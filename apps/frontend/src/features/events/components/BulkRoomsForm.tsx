@@ -8,12 +8,8 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
   DialogClose,
-  DialogContent,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog"
 import {
   Form,
@@ -43,17 +39,17 @@ export function nextRoomNumber(rooms: { name: string }[]): number {
   return Math.min(Math.max(0, ...numbers) + 1, BULK_MAX_NUMBER)
 }
 
-// Several identical rooms at once: how many (per gender in a gendered term), beds per room and the first number; the preview is counted here before saving.
-// No Figma frame exists for this dialog; built from DESIGN.md and the other room dialogs.
-export function BulkRoomsDialog({
+export function BulkRoomsForm({
   term,
   onClose,
   onSaved,
+  onPendingChange,
 }: {
   term: TermRooms
   onClose: () => void
   /** Called after the rooms were created, so the list can refresh. */
   onSaved: () => Promise<void>
+  onPendingChange?: (isPending: boolean) => void
 }) {
   const { t } = useTranslation("events")
   const isGendered = term.roomMode === "GENDERED"
@@ -133,16 +129,21 @@ export function BulkRoomsDialog({
       ),
   })
   const submit = form.handleSubmit(async (values) => {
-    let result: BulkRoomsResult
+    onPendingChange?.(true)
     try {
-      result = await mutation.mutateAsync(values)
-    } catch {
-      return
+      let result: BulkRoomsResult
+      try {
+        result = await mutation.mutateAsync(values)
+      } catch {
+        return
+      }
+      await onSaved()
+      const notifyResult = result.skipped.length ? notify.warning : notify.success
+      notifyResult(summarize(result))
+      onClose()
+    } finally {
+      onPendingChange?.(false)
     }
-    await onSaved()
-    const notifyResult = result.skipped.length ? notify.warning : notify.success
-    notifyResult(summarize(result))
-    onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
   const [count, countFemale, countMale, capacity, firstNumber] = useWatch({
@@ -171,19 +172,6 @@ export function BulkRoomsDialog({
       ] as const)
     : ([["count", "rooms.bulk.count"]] as const)
   return (
-    <Dialog
-      open
-      onOpenChange={(isOpen) => {
-        if (!isOpen && !isPending) onClose()
-      }}
-    >
-      <DialogContent
-        className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-170"
-        aria-describedby={undefined}
-      >
-        <DialogHeader>
-          <DialogTitle>{t("rooms.bulk.title")}</DialogTitle>
-        </DialogHeader>
         <Form {...form}>
           <form
             noValidate
@@ -273,7 +261,6 @@ export function BulkRoomsDialog({
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="sm:w-38"
                   disabled={isPending}
                 >
                   {t("rooms.close")}
@@ -283,14 +270,11 @@ export function BulkRoomsDialog({
                 isPending={isPending}
                 type="submit"
                 size="lg"
-                className="sm:w-auto"
               >
                 {t("rooms.bulk.submit")}
               </PendingButton>
             </DialogFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
   )
 }

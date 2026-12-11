@@ -1,3 +1,4 @@
+import { useId, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
@@ -26,6 +27,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -34,13 +37,17 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
+import { cn } from "@/lib/utils"
 import { formatDateRange } from "@/lib/date"
 
 import { saveRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
+import { BulkRoomsForm } from "@/features/events/components/BulkRoomsForm"
 import { RoomBedCountField } from "@/features/events/components/RoomBedCountField"
 
 // Room of one term; the form is the one of the earlier iteration, only the term is new.
 // Figma (Design system v2): US-145 / Přidat individuální pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-3908 (mobile 24910-4362), Změnit příznak po vyhodnocení · 24910-4737
+// Figma (Design system v2): Přidat pokoj · Jeden pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-27894 (360 px: 28222-28179)
+// Figma (Design system v2): Přidat pokoj · Více pokojů najednou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-28378 (360 px: 28222-28671)
 export function RoomDialog({
   term,
   room,
@@ -57,6 +64,10 @@ export function RoomDialog({
   onDelete: (room: Room) => void
 }) {
   const { t } = useTranslation(["events", "common"])
+  const methodId = useId()
+  const [method, setMethod] = useState("single")
+  const [isBulkPending, setIsBulkPending] = useState(false)
+  const isBulk = !room && method === "bulk"
   const schema = z.object({
     name: z.string().trim().min(1, t("rooms.nameRequired")).max(100, t("rooms.nameTooLong")),
     capacity: z
@@ -102,7 +113,7 @@ export function RoomDialog({
     await onSaved(room ? undefined : values.name)
     onClose()
   })
-  const isPending = mutation.isPending || form.formState.isSubmitting
+  const isPending = mutation.isPending || form.formState.isSubmitting || isBulkPending
   const isIndividual = useWatch({ control: form.control, name: "isIndividual" })
   return (
     <Dialog
@@ -113,7 +124,8 @@ export function RoomDialog({
     >
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
-        className="max-h-[90dvh] max-w-full overflow-y-auto bg-card sm:max-w-160"
+        className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-160"
+        closeButtonDisabled={isPending}
       >
         <p className="text-xs font-medium text-muted-foreground uppercase">
           {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
@@ -126,6 +138,29 @@ export function RoomDialog({
             term.roomMode === "GENDERED" ? "rooms.genderedDescription" : "rooms.sharedDescription",
           )}
         </DialogDescription>
+        {room ? null : (
+          <fieldset className="flex flex-col gap-3" disabled={isPending}>
+            <legend className="mb-3 text-sm font-medium">{t("rooms.addMethod.label")}</legend>
+            <RadioGroup value={method} onValueChange={setMethod} disabled={isPending}>
+              {(["single", "bulk"] as const).map((value) => (
+                <div key={value} className="flex items-center gap-3">
+                  <RadioGroupItem id={`${methodId}-${value}`} value={value} />
+                  <Label className="text-base font-normal" htmlFor={`${methodId}-${value}`}>
+                    {t(`rooms.addMethod.${value}`)}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </fieldset>
+        )}
+        {isBulk ? (
+          <BulkRoomsForm
+            term={term}
+            onClose={onClose}
+            onSaved={onSaved}
+            onPendingChange={setIsBulkPending}
+          />
+        ) : (
         <Form {...form}>
           <form
             noValidate
@@ -259,7 +294,7 @@ export function RoomDialog({
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="sm:w-38"
+                  className={cn(room && "sm:w-38")}
                   disabled={isPending}
                 >
                   {t("rooms.close")}
@@ -268,7 +303,7 @@ export function RoomDialog({
               <PendingButton
                 type="submit"
                 size="lg"
-                className="sm:w-38"
+                className={cn(room && "sm:w-38")}
                 isPending={isPending}
               >
                 {isPending
@@ -278,6 +313,7 @@ export function RoomDialog({
             </DialogFooter>
           </form>
         </Form>
+        )}
       </DialogContent>
     </Dialog>
   )

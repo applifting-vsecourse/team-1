@@ -39,16 +39,19 @@ export type CopyTerm = { id: string; name: string | null; startsOn: string; ends
 
 // Figma: #621 Zkopírovat pokoje do termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19138
 // Figma: #875 Optional extra beds · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28027-9029
+// Figma (Design system v2): Zkopírovat pokoje · přidat https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28241-51877 (360 px: 28241-53116), nahradit https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28241-52288 (360 px: 28241-53316)
 export function CopyRoomsDialog({
   target,
   sourceTerms,
   onClose,
+  onCloseAutoFocus,
   onCopied,
 }: {
   target: TermRooms
   /** The other terms of the event with their room mode. */
   sourceTerms: (CopyTerm & { roomMode: RoomMode; roomCount: number })[]
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onCopied: (sourceNames: string[]) => Promise<void>
 }) {
   const { t } = useTranslation(["events", "common"])
@@ -116,6 +119,7 @@ export function CopyRoomsDialog({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className="sm:max-w-160"
         closeButtonDisabled={mutation.isPending}
         aria-describedby={undefined}

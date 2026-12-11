@@ -480,6 +480,11 @@
   "rooms": {
     "actionsColumn": "Akce",
     "add": "Přidat pokoj",
+    "addMethod": {
+      "bulk": "Více pokojů najednou",
+      "label": "Způsob přidání",
+      "single": "Jeden pokoj"
+    },
     "available": "Lůžka dostupná",
     "beds_few": "{{count}} místa",
     "beds_many": "{{count}} míst",
@@ -612,6 +617,8 @@
     "male": "Pánský",
     "maleRooms": "Pánské pokoje",
     "mode": "Režim pokojů",
+    "modeGenderedShort": "Podle pohlaví",
+    "modeSharedShort": "Společný",
     "modeChange": {
       "assignBody": "Před potvrzením změny vyberte u každého existujícího pokoje Dámský nebo Pánský.",
       "assignHeading": "Přiřaďte každý pokoj",

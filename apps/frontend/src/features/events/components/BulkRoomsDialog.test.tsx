@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import { BulkRoomsDialog, nextRoomNumber } from "@/features/events/components/BulkRoomsDialog"
+import { Dialog } from "@/components/ui/dialog"
+import { BulkRoomsForm, nextRoomNumber } from "@/features/events/components/BulkRoomsForm"
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -47,11 +48,13 @@ const renderDialog = (data = term) => {
   const onSaved = vi.fn().mockResolvedValue(undefined)
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <BulkRoomsDialog
+      <Dialog>
+      <BulkRoomsForm
         term={data}
         onClose={onClose}
         onSaved={onSaved}
       />
+      </Dialog>
     </QueryClientProvider>,
   )
   return { onClose, onSaved, user: userEvent.setup() }
