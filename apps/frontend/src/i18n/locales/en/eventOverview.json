@@ -552,7 +552,6 @@
   "overpayments": {
     "allTerms": "All terms",
     "amount": "Overpayment",
-    "back": "Back to payments",
     "clear": "Clear filters",
     "detail": "Details",
     "detailFor": "Application details: {{name}}",
@@ -567,6 +566,7 @@
     "search": "Search by name or payment reference",
     "status": "Application status",
     "symbol": "VS {{symbol}}",
+    "tab": "Overpayments",
     "term": "Term",
     "title": "Outstanding overpayments",
     "total": "Total outstanding overpayments",
@@ -774,7 +774,8 @@
     "title": "Payments",
     "toPay": "To pay",
     "totalDebt": "Debt across the event",
-    "uploadStatement": "Upload bank statement"
+    "uploadStatement": "Upload bank statement",
+    "views": "Payment views"
   },
   "printChecklist": {
     "action": "Print",

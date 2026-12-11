@@ -552,7 +552,6 @@
   "overpayments": {
     "allTerms": "Všechny termíny",
     "amount": "Přeplatek",
-    "back": "Zpět na platby",
     "clear": "Vymazat filtry",
     "detail": "Detail",
     "detailFor": "Detail přihlášky: {{name}}",
@@ -567,6 +566,7 @@
     "search": "Hledat jméno nebo VS",
     "status": "Stav přihlášky",
     "symbol": "VS {{symbol}}",
+    "tab": "Přeplatky",
     "term": "Termín",
     "title": "Nevrácené přeplatky",
     "total": "Nevrácené přeplatky celkem",
@@ -774,7 +774,8 @@
     "title": "Platby",
     "toPay": "K úhradě",
     "totalDebt": "Dluhy celé akce",
-    "uploadStatement": "Nahrát výpis"
+    "uploadStatement": "Nahrát výpis",
+    "views": "Pohled plateb"
   },
   "printChecklist": {
     "action": "Vytisknout",
