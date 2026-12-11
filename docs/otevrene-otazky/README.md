@@ -2,7 +2,7 @@
 
 > Generováno z [`otazky.yaml`](otazky.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**41 neuzavřených** otázek, **99 uzavřených**.
+**40 neuzavřených** otázek, **100 uzavřených**.
 
 ## Role
 
@@ -46,7 +46,7 @@
 
 _Nic._
 
-### `po` (Tomáš): 25
+### `po` (Tomáš): 24
 
 | ID | Otázka | Dotčené US | Priorita | Proč |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,6 @@ _Nic._
 | [Q-TEC-02](#q-tec-02) | Jakou ztrátu dat je PO ochoten unést (hodina, den)? | [US-76](https://github.com/applifting-vsecourse/team-1/issues/76) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-TEC-04](#q-tec-04) | Potřebuješ do systému stará data, nebo ročník 2027 začne načisto? | [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-UCT-02](#q-uct-02) | Od kolika let může účastník podat přihlášku sám? Platí to pro všechny akce stejně, nebo si to nastaví organizátor? | [US-07](https://github.com/applifting-vsecourse/team-1/issues/7) | P3 | US-07 není v prioritách Sprintu 4 (PO 11. 11.). |
-| [Q-UCT-06](#q-uct-06) | Zabírají členové organizačního týmu lůžka v kapacitě akce? Platí za účast? | [US-93](https://github.com/applifting-vsecourse/team-1/issues/93) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 
 ## Rozhodnuto, ale nezapsáno v dokumentaci
 
@@ -185,7 +184,6 @@ _Nic._
 | ID | Otázka | Dotčené US | Stav | Priorita | Čeká na |
 | --- | --- | --- | --- | --- | --- |
 | [Q-UCT-11](#q-uct-11) | Jaké údaje o sobě navzájem uvidí potvrzení účastníci téže akce a jak se k tomu dává souhlas? | [US-92](https://github.com/applifting-vsecourse/team-1/issues/92) | otevřeno | P2 | `po` |
-| [Q-UCT-06](#q-uct-06) | Zabírají členové organizačního týmu lůžka v kapacitě akce? Platí za účast? | [US-93](https://github.com/applifting-vsecourse/team-1/issues/93) | otevřeno | P3 | `po` |
 | [Q-UCT-07](#q-uct-07) | Má nový magic link zneplatnit jen dříve vydané nepoužité odkazy, nebo i aktivní session? | [#127](https://github.com/applifting-vsecourse/team-1/issues/127) | otevřeno | P3 | `pm` |
 
 ## Uzavřeno
@@ -209,6 +207,7 @@ _Nic._
 | [Q-UCT-03](#q-uct-03) | Má si nová organizace založit svůj profil v systému sám, nebo mu ho připravíme my? | [US-08](https://github.com/applifting-vsecourse/team-1/issues/8) | Nepřímá odpověď: status s PO 28. 10. řadí „založení organizace formou self-onboardingu“ do odsouhlaseného rozsahu sprintu. |
 | [Q-UCT-04](#q-uct-04) | Organizace: musí ji mít každý organizátor, nebo může pořádat akce sám? | [US-08](https://github.com/applifting-vsecourse/team-1/issues/8) | Organizátor se zaregistruje e-mailem a heslem, ověří e-mail odkazem (D-109) a založí organizaci bez schvalování správcem platformy; dokud nedoplní profil (kontaktní e-mail, telefon, bankovní účet), nezaloží akci. Každý organizátor patří do organizace. Účet přihlašovatele dál vzniká jen odesláním přihlášky. |
 | [Q-UCT-05](#q-uct-05) | Potřebují lidé v administraci rozdílná oprávnění (např. pokladník jen platby), nebo pro začátek stačí, že všichni vidí všechno? | [US-11](https://github.com/applifting-vsecourse/team-1/issues/11) | Všichni členové organizace vidí vše (OrganizationMember bez role); role až s US-11. |
+| [Q-UCT-06](#q-uct-06) | Zabírají členové organizačního týmu lůžka v kapacitě akce? Platí za účast? | [US-93](https://github.com/applifting-vsecourse/team-1/issues/93) | Členové organizačního týmu zabírají lůžka v kapacitě akce a lze je přiřadit na lůžko. Za účast neplatí, žádná platba se po nich neeviduje. |
 | [Q-UCT-08](#q-uct-08) | Je pro klienta v pořádku, že obecná chybová hláška loginu zůstává bez nápovědy, jen s radou zkontrolovat e-mail z přihlášky? | [#187](https://github.com/applifting-vsecourse/team-1/issues/187) | Obecná hláška loginu zůstává (nesmí prozradit existenci účtu, US-02), doplní se nápověda u pole e-mail. |
 | [Q-UCT-09](#q-uct-09) | Mají se v textech důsledně používat slova „přihlašovatel“ a „účastník“ podle slovníku, i když rodič rozdíl nepozná? | [#187](https://github.com/applifting-vsecourse/team-1/issues/187) | Slovník je závazný (D-032); zbylé texty v UI opraví úklid N-100. |
 | [Q-PLA-01](#q-pla-01) | Vadí, že když přihlašovatel odešle formulář přihlášky za více účastníků, dostane každá přihláška v termínu vlastní variabilní symbol (účastník se dvěma termíny tedy platí dvě platby)? | [US-41](https://github.com/applifting-vsecourse/team-1/issues/41) | Rozhodnuto 21. 10.: jeden souhrnný e-mail, u každé přihlášky v termínu vlastní částka a variabilní symbol. Potvrzeno 28. 10. (platba se váže k termínu). |
@@ -1724,10 +1723,11 @@ _Nic._
 
 ### Q-UCT-06 – Zabírají členové organizačního týmu lůžka v kapacitě akce? Platí za účast?
 
-- **Epic:** účty · **Dotčené US:** [US-93](https://github.com/applifting-vsecourse/team-1/issues/93) · **Stav:** otevřeno · **Čeká na:** `po`
+- **Epic:** účty · **Dotčené US:** [US-93](https://github.com/applifting-vsecourse/team-1/issues/93) · **Stav:** uzavřeno · **Čeká na:** `po`
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/93): „**Otevřená otázka na PO:** F-67 – zabírají členové organizačního týmu lůžka v kapacitě akce? Platí za účast?“
 - **Priorita:** P3 – Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
+- **Rozhodnutí:** [D-336](../rozhodnuti/README.md#d-336): Členové organizačního týmu zabírají lůžka v kapacitě akce a lze je přiřadit na lůžko. Za účast neplatí, žádná platba se po nich neeviduje.
 
 <a id="q-uct-07"></a>
 

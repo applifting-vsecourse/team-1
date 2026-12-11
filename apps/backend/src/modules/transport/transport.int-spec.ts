@@ -10,6 +10,10 @@ type Summary = {
   departurePlace: string | null
   instructions: string | null
   participantsCount: number
+  capacity: number | null
+  exceededBy: number
+  exceededByNextChoice: number
+  absent: { applicationId: string; reason: string; at: string | null }[]
 }
 type TermListing = { termId: string; transports: Summary[] }
 type Listing = { terms: TermListing[] }
@@ -17,6 +21,10 @@ type Participants = {
   name: string
   kind: string
   termId: string
+  capacity: number | null
+  taken: number
+  exceededBy: number
+  absent: { applicationId: string; reason: string; at: string | null; phone: string | null }[]
   participants: { applicationId: string }[]
 }
 type Offer = {
@@ -223,6 +231,135 @@ describe("transport (integration)", () => {
         data: { startsOn: new Date("2022-07-12"), endsOn: new Date("2022-07-18") },
       })
       expect(await ids(`${endpoint}?forPrint=true`)).toEqual([people[1].id])
+    } finally {
+      await prisma.term.delete({ where: { id: term.id } })
+    }
+  })
+
+  it("stores an informative capacity, shows an excess and lists who will not be on the ride", async () => {
+    const people = await prisma.application.findMany({
+      where: { eventId },
+      orderBy: { id: "asc" },
+      take: 5,
+      select: { id: true, organizationId: true },
+    })
+    const [rider, waiting, late, own, none] = people
+    const { organizationId } = rider
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 998,
+        priceCzk: 100,
+        startsOn: new Date("2037-07-12"),
+        endsOn: new Date("2037-07-18"),
+        transports: { create: { organizationId, name: "", kind: "OWN" } },
+      },
+      include: { transports: true },
+    })
+    try {
+      const ride = {
+        name: "Capacity ride",
+        departurePlace: "Praha",
+        departureAt: "2037-07-12T06:00:00.000Z",
+      }
+      const post = (capacity: unknown) =>
+        send(base(), organizer, "POST", {
+          ...ride,
+          kind: "SCHEDULED",
+          termId: term.id,
+          capacity,
+        })
+      for (const invalid of [0, -3]) {
+        const response = await post(invalid)
+        expect(response.status).toBe(400)
+        expect((await response.json()).code).toBe("TRANSPORT_CAPACITY_INVALID")
+      }
+      for (const invalid of ["forty", 1.5, 3_000_000_000]) {
+        expect((await post(invalid)).status).toBe(400)
+      }
+      expect((await post(45)).status).toBe(204)
+
+      const read = async () =>
+        (await listing()).terms.find((item) => item.termId === term.id)!.transports
+      const added = (await read()).find((item) => item.kind === "SCHEDULED")!
+      expect(added.capacity).toBe(45)
+      const edit = (id: string, body: object) => send(`${base()}/${id}`, organizer, "PUT", body)
+      expect((await edit(added.id, { ...ride, capacity: 1 })).status).toBe(204)
+      expect((await edit(term.transports[0].id, { capacity: 5 })).status).toBe(204)
+      expect((await read()).map((item) => item.capacity)).toEqual([1, null])
+      expect(
+        (await send(`${base()}/${added.id}`, otherOrganizer, "PUT", { ...ride, capacity: 9 }))
+          .status,
+      ).toBe(403)
+
+      const row = (applicationId: string, status: "CONFIRMED" | "WAITLISTED" = "CONFIRMED") => ({
+        applicationId,
+        status,
+        organizationId,
+        termId: term.id,
+        priceCzk: 100,
+      })
+      await prisma.applicationTerm.createMany({
+        data: [
+          row(rider.id),
+          // Not confirmed: never in the list, even with a late arrival.
+          { ...row(waiting.id, "WAITLISTED"), lateArrivalAt: new Date("2037-07-13T07:00:00Z") },
+          { ...row(late.id), lateArrivalAt: new Date("2037-07-13T07:00:00Z") },
+          { ...row(own.id), transportId: term.transports[0].id },
+          row(none.id),
+        ],
+      })
+      // Over the capacity of one seat: choosing is never blocked.
+      for (const person of [rider, waiting]) {
+        const chosen = await send(
+          `/organizer/applications/${person.id}/transport`,
+          organizer,
+          "PUT",
+          { termId: term.id, transportId: added.id },
+        )
+        expect(chosen.status).toBe(204)
+      }
+
+      const listed = (await read())[0]
+      // Two people chose a ride of one seat; exactly the capacity is no excess, one more is.
+      expect(listed).toMatchObject({
+        capacity: 1,
+        participantsCount: 2,
+        exceededBy: 1,
+        exceededByNextChoice: 2,
+      })
+      expect((await edit(added.id, { ...ride, capacity: 2 })).status).toBe(204)
+      expect((await read())[0]).toMatchObject({ exceededBy: 0, exceededByNextChoice: 1 })
+      expect((await edit(added.id, { ...ride })).status).toBe(204)
+      expect((await read())[0]).toMatchObject({
+        capacity: null,
+        exceededBy: 0,
+        exceededByNextChoice: 0,
+        absent: [],
+      })
+      expect((await edit(added.id, { ...ride, capacity: 1 })).status).toBe(204)
+      expect(
+        listed.absent.map(({ applicationId, reason, at }) => [applicationId, reason, at]),
+      ).toEqual([
+        [late.id, "LATE_ARRIVAL", "2037-07-13T09:00"],
+        [own.id, "OWN_TRANSPORT", null],
+        [none.id, "NOT_CHOSEN", null],
+      ])
+      expect(listed.absent[0]).not.toHaveProperty("phone")
+      const participants = (query: string): Promise<Participants> =>
+        send(`${base()}/${added.id}/participants${query}`, organizer).then((response) =>
+          response.json(),
+        )
+      // The people who will not be on the ride, with phones, are for the printed list only.
+      const printed = await participants("?forPrint=true")
+      expect(printed).toMatchObject({ capacity: 1, taken: 2, exceededBy: 1 })
+      expect(printed.absent.map(({ applicationId }) => applicationId)).toEqual(
+        listed.absent.map(({ applicationId }) => applicationId),
+      )
+      expect(printed.absent[0]).toHaveProperty("phone")
+      expect(await participants("")).toMatchObject({ capacity: 1, exceededBy: 1, absent: [] })
+      expect((await send(`${base()}/${added.id}/participants`, otherOrganizer)).status).toBe(403)
     } finally {
       await prisma.term.delete({ where: { id: term.id } })
     }
