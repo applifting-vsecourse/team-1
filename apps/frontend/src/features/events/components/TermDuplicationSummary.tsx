@@ -8,19 +8,19 @@ import { Button } from "@/components/ui/button"
 
 import { roomsQueryOptions } from "@/features/events/api/rooms"
 
-// Figma: #1064 Co se duplikuje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-288109 (mobile 28351-288586).
+// Figma: Co se duplikuje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-288109 (mobile 28351-288586).
 export function TermDuplicationSummary({
   eventId,
   termId,
   shouldIncludeExtraBeds,
   onIncludeExtraBedsChange,
-  disabled,
+  isDisabled,
 }: {
   eventId: string
   termId: string
   shouldIncludeExtraBeds: boolean
-  onIncludeExtraBedsChange: (includeExtraBeds: boolean) => void
-  disabled: boolean
+  onIncludeExtraBedsChange: (shouldIncludeExtraBeds: boolean) => void
+  isDisabled: boolean
 }) {
   const { t } = useTranslation(["events", "common"])
   const id = useId()
@@ -58,7 +58,7 @@ export function TermDuplicationSummary({
               variant="link"
               size="sm"
               className="px-0"
-              disabled={isFetching || disabled}
+              disabled={isFetching || isDisabled}
               onClick={() => void refetch()}
             >
               {t("common:state.retry")}
@@ -70,7 +70,7 @@ export function TermDuplicationSummary({
             aria-describedby={`${id}-capacity`}
             checked={shouldIncludeExtraBeds}
             onCheckedChange={(checked) => onIncludeExtraBedsChange(checked === true)}
-            disabled={disabled}
+            disabled={isDisabled}
           />
         </div>
       </div>

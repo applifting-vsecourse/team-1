@@ -49,7 +49,7 @@ function shiftPeriod(period: { startsOn: string; endsOn: string }, days: number)
   }
 }
 
-// Figma: #1064 Duplikovat termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-287246 (mobile 28351-287718).
+// Figma: Duplikovat termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-287246 (mobile 28351-287718).
 // Figma v2: #735 Série · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-6775 (mobile 27828-7011).
 // Figma v2: #735 Hromadná cena · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7904 (mobile 27828-8306).
 export function BatchTermDialog({
@@ -341,7 +341,7 @@ export function BatchTermDialog({
               termId={source.id}
               shouldIncludeExtraBeds={shouldIncludeExtraBeds}
               onIncludeExtraBedsChange={setIncludeExtraBeds}
-              disabled={isPending}
+              isDisabled={isPending}
             />
           ) : null}
           {hasPreview ? (

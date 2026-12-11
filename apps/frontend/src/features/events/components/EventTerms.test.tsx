@@ -169,7 +169,7 @@ describe("EventTerms", () => {
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
-  it.each([false, true])("shows the capacity and duplicates with includeExtraBeds=%s", async (includeExtraBeds) => {
+  it.each([false, true])("shows the capacity and duplicates with includeExtraBeds=%s", async (shouldIncludeExtraBeds) => {
     renderTerms()
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
     await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
@@ -182,7 +182,7 @@ describe("EventTerms", () => {
     expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
     expect(within(dialog).getByText("Not duplicated: applications, programme and transport")).toBeInTheDocument()
     await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
-    if (includeExtraBeds) {
+    if (shouldIncludeExtraBeds) {
       await userEvent.click(extraBeds)
       expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 13 including extra beds")
       await userEvent.click(extraBeds)
@@ -198,7 +198,7 @@ describe("EventTerms", () => {
         startsOn: "2027-07-19",
         endsOn: "2027-07-25",
         priceCzk: 6900,
-        includeExtraBeds,
+        includeExtraBeds: shouldIncludeExtraBeds,
       },
     ])
   })
