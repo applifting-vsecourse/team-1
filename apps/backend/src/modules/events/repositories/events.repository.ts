@@ -67,6 +67,7 @@ function toStored(row: EventRow): StoredEvent {
     applicationCount: row._count.applications,
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
+    setupCompleted: row.setupCompleted,
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
     startsOn: starts[0] ?? null,
