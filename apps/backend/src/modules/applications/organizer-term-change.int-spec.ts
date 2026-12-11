@@ -8,6 +8,7 @@ import { SubstitutesRepository } from "@/modules/applications/repositories/subst
 import { TermStatusRepository } from "@/modules/applications/repositories/term-status.repository"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { buildChangeProps } from "@/modules/participants/domain/confirmation-email"
+import { ApplicationChangeEmailRepository } from "@/modules/participants/repositories/application-change-email.repository"
 import {
   allEmailsTo,
   api,
@@ -432,7 +433,10 @@ describe("organizer changes the terms of an application (integration)", () => {
       skipFilling,
     )
     if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
-    const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
+    const balances = await new ApplicationChangeEmailRepository(prisma).balances(
+      message.application.accessToken,
+    )
+    const props = buildChangeProps({ ...message, kind: message.kind }, "https://app", balances)
     const { prelude } = await prerender(createElement(ApplicationChange, props))
     const html = (await new Response(prelude).text()).replace(/[\u00a0\u202f]/g, " ")
 
@@ -573,7 +577,10 @@ describe("organizer changes the terms of an application (integration)", () => {
         skipFilling,
       )
       if (!message || message.kind !== "TERMS_CHANGED") throw new Error("Missing change email")
-      const props = buildChangeProps({ ...message, kind: message.kind }, "https://app")
+      const balances = await new ApplicationChangeEmailRepository(prisma).balances(
+        message.application.accessToken,
+      )
+      const props = buildChangeProps({ ...message, kind: message.kind }, "https://app", balances)
       const { prelude } = await prerender(createElement(ApplicationChange, props))
       const html = (await new Response(prelude).text()).replace(/[\u00a0\u202f]/g, " ")
 

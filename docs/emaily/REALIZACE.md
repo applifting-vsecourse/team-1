@@ -13,6 +13,7 @@ Aktuální mapu rámců E01–E20, šablon a odesílatelů uvádí [katalog](KAT
 - Odesílá `QueuedEmailDispatcher` hned po akci a každých `EMAIL_QUEUE_INTERVAL_MS` (výchozí 30 s), jednu zprávu po druhé.
 - Nejvýš 5 pokusů (po 1 min, 15 min, 2 h a 12 h). Stav `FAILED` = jistě nedoručeno, `UNCERTAIN` = mohlo být doručeno, proto se neopakuje. Po odeslání se z úlohy mažou data i obsah zprávy; u nedoručených zůstávají.
 - Zprávu, kterou mezitím překonala novější změna (jiný stav v termínu, zrušená nebo vrácená platba), worker neodešle a zapíše k úloze důvod (`QueuedEmailRepository.isOutdated`). Oznámení o zrušeném termínu se posílá vždy.
+- Změnový e-mail načte dluh dotčených termínů při vykreslení. Při opakování po prokazatelném selhání se údaje obnoví. Pokud dřívější pokus mohl zprávu doručit a údaje se změnily, úloha přejde do stavu `UNCERTAIN`.
 - Do fronty jde i potvrzení přijetí přihlášky E01: úloha vzniká v transakci `saveEvaluated`, jedna za odeslání formuláře a patří první přihlášce odeslání (`dedupeKey` `submission-confirmation:<id>`). Odkaz pro nastavení hesla (magic link) se vytvoří až při prvním pokusu workeru a do odeslání leží v úloze.
 - Stav žádosti o změnu (čeká, zamítnuto), oprava platby a potvrzení zaplacení (i ručně zapsaného) jdou frontou také; úloha vzniká v transakci změny.
 

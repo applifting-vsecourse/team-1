@@ -34,6 +34,7 @@ import {
   buildChangeProps,
   buildConfirmationApplications,
   buildTermNoticeProps,
+  canRequestChangePayment,
   confirmationUrl,
   loginUrl,
 } from "@/modules/participants/domain/confirmation-email"
@@ -47,6 +48,7 @@ import {
   SubmissionConfirmation,
   TermCancelledNotice,
 } from "@/modules/participants/domain/submission-confirmation"
+import { ApplicationChangeEmailRepository } from "@/modules/participants/repositories/application-change-email.repository"
 import { MagicLinkService } from "@/shared/auth/services/magic-link.service"
 import { Config } from "@/shared/config/config.service"
 import { Inject, Injectable, Logger } from "@nestjs/common"
@@ -71,6 +73,7 @@ export class ApplicationConfirmationMailer {
     @Inject("EmailService") private readonly email: EmailService,
     private readonly magicLinks: MagicLinkService,
     private readonly config: Config,
+    private readonly changeEmails: ApplicationChangeEmailRepository,
   ) {}
 
   async sendApplicationChange(change: ApplicationChange): Promise<void> {
@@ -86,7 +89,7 @@ export class ApplicationConfirmationMailer {
   async renderQueued(queued: QueuedEmail): Promise<EmailContent> {
     switch (queued.template) {
       case "APPLICATION_CHANGE":
-        return this.renderApplicationChange(queued.data)
+        return this.renderApplicationChange(queued.data, queued.basis?.statusChangeId)
       case "TERM_CANCELLED":
         return this.renderTermCancelled(queued.data)
       case "PAYMENT_RECEIVED":
@@ -149,7 +152,10 @@ export class ApplicationConfirmationMailer {
     }
   }
 
-  private async renderApplicationChange(change: ApplicationChange): Promise<EmailContent> {
+  private async renderApplicationChange(
+    change: ApplicationChange,
+    statusChangeId?: string,
+  ): Promise<EmailContent> {
     // No. 13 has a template of its own (D-074), the others share one.
     const { kind } = change
     if (kind === "WAITLISTED_AFTER_CONFIRMED") {
@@ -161,11 +167,14 @@ export class ApplicationConfirmationMailer {
         ),
       }
     }
+    const balances = canRequestChangePayment(change)
+      ? await this.changeEmails.balances(change.application.accessToken, statusChangeId)
+      : undefined
     return {
       subject: applicationChangeSubject(change.locale, change.eventName, kind),
       html: await renderEmail(
         ApplicationChangeEmail,
-        buildChangeProps({ ...change, kind }, this.config.frontendUrl),
+        buildChangeProps({ ...change, kind }, this.config.frontendUrl, balances),
       ),
     }
   }
