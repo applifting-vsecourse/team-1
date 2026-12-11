@@ -17,12 +17,14 @@
     "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
     "costs": "Náklady při tomto počtu: {{costs}}",
     "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
-    "overCapacity": "Bod zvratu: {{total}} je nad kapacitou {{capacity}}.",
+    "otherIncome": "Další příjmy: {{amount}}",
+    "overCapacity": "Bod zvratu (účastníků): {{total}} je nad kapacitou {{capacity}}.",
     "reserve": "Rezerva: {{total}}",
     "revenue": "Příjmy: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
-    "value": "Bod zvratu: {{total}}"
+    "totalRevenue": "Příjmy celkem: {{revenue}}",
+    "value": "Bod zvratu (účastníků): {{total}}"
   },
   "byCategory": {
     "left": "Plán",
@@ -45,7 +47,7 @@
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",
     "save": "Uložit",
-    "scope": "Platí pro všechny akce organizace {{organization}}.",
+    "scope": "Platí jen pro tuto akci.",
     "title": "Nákladové kategorie"
   },
   "categoryFilter": {
@@ -141,6 +143,25 @@
     "recordedChanged": "Výdaj zapsán · Náklady akce {{change}}",
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
+  },
+  "income": {
+    "add": "Přidat příjmovou položku",
+    "added": "Příjmová položka přidána",
+    "delete": "Smazat příjmovou položku",
+    "deleteDescription": "Příjmová položka {{name}} ({{amount}}) bude trvale smazána.",
+    "deleteFailed": "Příjmovou položku se nepodařilo smazat.",
+    "deleteNamed": "Smazat příjmovou položku: {{name}}",
+    "deleteTitle": "Smazat příjmovou položku?",
+    "deleted": "Příjmová položka smazána",
+    "editNamed": "Upravit příjmovou položku: {{name}}",
+    "editTitle": "Upravit příjmovou položku",
+    "empty": "Zapište dotace, sponzorské dary nebo jiné příjmy mimo platby účastníků.",
+    "namePlaceholder": "Např. Dotace obce",
+    "saveFailed": "Příjmovou položku se nepodařilo uložit.",
+    "saved": "Příjmová položka uložena",
+    "summary": "Další příjmy {{amount}}",
+    "title": "Další příjmy",
+    "total": "Další příjmy celkem"
   },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",

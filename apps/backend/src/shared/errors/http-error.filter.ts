@@ -6,9 +6,11 @@ import {
   HttpStatus,
   Logger,
 } from "@nestjs/common"
+import * as Sentry from "@sentry/nestjs"
 import { Response } from "express"
 import { AppException } from "./app.exception"
 import { ErrorCode } from "./error-code"
+import { isReportable } from "./reportable-error"
 
 export type ErrorBody = {
   statusCode: number
@@ -59,6 +61,8 @@ export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorFilter.name)
 
   catch(exception: unknown, host: ArgumentsHost): void {
+    // Unexpected errors and 5xx go to Sentry; a no-op while Sentry is off.
+    if (isReportable(exception)) Sentry.captureException(exception)
     const body = toErrorBody(exception)
     if (body.statusCode >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : exception)

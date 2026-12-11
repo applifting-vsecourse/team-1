@@ -57,33 +57,38 @@ export function OrganizerMealRow({
     )
   }
   const state = status(data)
+  const selectedRestrictions = restrictions(data)
   return (
     <ExpandableRow
       title={t("own.pageTitle")}
       status={
         <Badge variant={state === "missing" ? "warning" : "secondary"}>{t(`edit.${state}`)}</Badge>
       }
-    >
-      <div className="flex flex-col gap-3">
-        {state === "missing" && <p>{t("edit.missingHint")}</p>}
-        {restrictions(data) && <p>{restrictions(data)}</p>}
-        {data.allergies && (
-          <p className="break-words whitespace-pre-line">
-            <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
-          </p>
-        )}
-        {data.specialRequest && (
-          <p className="break-words whitespace-pre-line">
-            <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
-          </p>
-        )}
-        <div>
+      action={
+        data.editable ? (
           <OrganizerMealEditor
             eventId={eventId}
             meals={data}
           />
+        ) : undefined
+      }
+    >
+      {state === "missing" || selectedRestrictions || data.allergies || data.specialRequest ? (
+        <div className="flex flex-col gap-3">
+          {state === "missing" && <p>{t("edit.missingHint")}</p>}
+          {selectedRestrictions && <p>{selectedRestrictions}</p>}
+          {data.allergies && (
+            <p className="break-words whitespace-pre-line">
+              <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
+            </p>
+          )}
+          {data.specialRequest && (
+            <p className="break-words whitespace-pre-line">
+              <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
+            </p>
+          )}
         </div>
-      </div>
+      ) : null}
     </ExpandableRow>
   )
 }

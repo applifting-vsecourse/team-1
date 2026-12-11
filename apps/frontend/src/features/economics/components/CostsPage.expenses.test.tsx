@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -48,7 +48,9 @@ const overview = (...expenses: Expense[]) => {
     unassignedExpenses: { categoryId: "other", paid: 0, expenses: [] as Expense[] },
     estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
     total: amounts,
+    incomes: [],
     result: {
+      otherIncome: 0,
       collected: 0,
       costs: amounts.forecast,
       paid: amounts.paid,
@@ -318,6 +320,51 @@ describe("CostsPage · expenses of an item", () => {
     await user.upload(input, receipt)
     expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
     expect(dialog.getByText("receipt.png")).toBeVisible()
+  })
+
+  it("validates dropped receipts like picked files and prevents the browser from opening them", async () => {
+    renderPage(overview())
+    const { dialog } = await openRecord()
+    const field = dialog.getByRole("group", { name: "Receipt" })
+    const dataTransfer = { types: ["Files"], files: [], dropEffect: "none" }
+
+    expect(fireEvent.dragOver(field, { dataTransfer })).toBe(false)
+    expect(dataTransfer.dropEffect).toBe("copy")
+    expect(fireEvent.dragOver(field, { dataTransfer: { types: ["text/plain"] } })).toBe(true)
+
+    const wrongType = new File(["text"], "notes.txt", { type: "text/plain" })
+    expect(fireEvent.drop(field, { dataTransfer: { files: [wrongType] } })).toBe(false)
+    expect(dialog.getByRole("alert")).toHaveTextContent("Choose a JPG, PNG or PDF file.")
+
+    const oversized = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", {
+      type: "image/png",
+    })
+    expect(fireEvent.drop(field, { dataTransfer: { files: [oversized] } })).toBe(false)
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "The file is too large. Maximum size: 5 MB.",
+    )
+
+    const photo = new File(["photo"], "receipt.png", { type: "image/png" })
+    expect(fireEvent.drop(field, { dataTransfer: { files: [photo] } })).toBe(false)
+    expect(dialog.getByText("receipt.png")).toBeVisible()
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("keeps the existing receipt and prevents file navigation on a later drop", async () => {
+    renderPage(overview())
+    const { user, dialog } = await openRecord()
+    const field = dialog.getByRole("group", { name: "Receipt" })
+    const original = new File(["photo"], "original.jpg", { type: "image/jpeg" })
+    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), original)
+
+    const replacement = new File(["photo"], "replacement.png", { type: "image/png" })
+    const dataTransfer = { types: ["Files"], files: [replacement], dropEffect: "copy" }
+    expect(fireEvent.dragOver(field, { dataTransfer })).toBe(false)
+    expect(dataTransfer.dropEffect).toBe("none")
+    expect(fireEvent.drop(field, { dataTransfer })).toBe(false)
+    expect(dialog.getByText("original.jpg")).toBeVisible()
+    expect(dialog.queryByText("replacement.png")).not.toBeInTheDocument()
+    expect(dialog.getByRole("button", { name: "Replace" })).toBeEnabled()
   })
 
   it("can save a new expense without the rejected optional receipt", async () => {
@@ -984,7 +1031,7 @@ describe("CostsPage · unassigned expenses", () => {
     ).toHaveAttribute("aria-expanded", "true")
   })
 
-  it("uploads a PDF receipt from the toolbar without choosing a cost item", async () => {
+  it.each(["picker", "drop"])("uploads a PDF with an unassigned expense via %s", async (source) => {
     const receipt = new File(["%PDF-1.4\n"], "receipt.pdf", { type: "application/pdf" })
     const writes = renderPage(unassignedOverview(), (_request, state) => {
       state.list = unassignedOverview([{ ...supplies, receiptFileName: receipt.name }])
@@ -995,7 +1042,13 @@ describe("CostsPage · unassigned expenses", () => {
     const dialog = within(await screen.findByRole("dialog"))
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "1250")
     await user.type(dialog.getByLabelText("Description"), supplies.description)
-    await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), receipt)
+    if (source === "picker") {
+      await user.upload(dialog.getByLabelText("Receipt", { selector: "input" }), receipt)
+    } else {
+      fireEvent.drop(dialog.getByRole("group", { name: "Receipt" }), {
+        dataTransfer: { files: [receipt] },
+      })
+    }
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())

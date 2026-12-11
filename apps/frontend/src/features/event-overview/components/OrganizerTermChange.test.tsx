@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { applicationKeys } from "@/lib/queryKeys"
+
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
 
@@ -77,10 +79,11 @@ const original = {
 } as TermStatusDetail
 
 function setup(term: TermStatusDetail | null = original) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const transportKey = applicationKeys.transport("a1", "organizer")
+  client.setQueryData(transportKey, [])
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <OrganizerTermChange
         applicationId="a1"
         application={application}
@@ -88,6 +91,7 @@ function setup(term: TermStatusDetail | null = original) {
       />
     </QueryClientProvider>,
   )
+  return { client, transportKey }
 }
 
 async function pickNewTerm(user: ReturnType<typeof userEvent.setup>) {
@@ -109,7 +113,7 @@ describe("OrganizerTermChange", () => {
       json: () =>
         Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
     })
-    setup()
+    const { client, transportKey } = setup()
     const user = userEvent.setup()
 
     const dialog = await pickNewTerm(user)
@@ -118,6 +122,7 @@ describe("OrganizerTermChange", () => {
     await user.click(within(dialog).getByRole("button", { name: "Confirm the term change" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(client.getQueryState(transportKey)?.isInvalidated).toBe(true))
     expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
       json: { termIds: ["t2"] },
     })

@@ -55,6 +55,8 @@
     "clearDescription": "All participants and selected terms will be deleted. This can't be undone.",
     "clearTitle": "Start over?",
     "consent": "I agree to the processing of personal data for the purpose of the application. *",
+    "consentPolicy": "Privacy policy",
+    "consentPolicyNewTab": "opens in a new tab",
     "contactHeading": "Contact for the whole application",
     "draftSaved": "Draft saved",
     "email": "Contact e-mail *",

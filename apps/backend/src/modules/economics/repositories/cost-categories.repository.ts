@@ -20,7 +20,6 @@ const orderBy = [
   { createdAt: "asc" },
 ] satisfies Prisma.CostCategoryOrderByWithRelationInput[]
 
-/** The first item of a category over all events of the organization. */
 const firstUse = (organizationId: string) =>
   ({
     where: { organizationId },
@@ -36,14 +35,14 @@ const toUse = ([item]: { name: string; event: { name: string } }[]): CostCategor
 export class CostCategoriesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByOrganization(organizationId: string, tx?: Transaction): Promise<CostCategory[]> {
+  findByEvent(eventId: string, organizationId: string, tx?: Transaction): Promise<CostCategory[]> {
     const client = tx ? prismaTransaction(tx) : this.prisma
-    return client.costCategory.findMany({ where: { organizationId }, select, orderBy })
+    return client.costCategory.findMany({ where: { eventId, organizationId }, select, orderBy })
   }
 
-  async findWithUse(organizationId: string): Promise<ListedCostCategory[]> {
+  async findWithUse(eventId: string, organizationId: string): Promise<ListedCostCategory[]> {
     const categories = await this.prisma.costCategory.findMany({
-      where: { organizationId },
+      where: { eventId, organizationId },
       select: { ...select, items: firstUse(organizationId) },
       orderBy,
     })
@@ -69,13 +68,14 @@ export class CostCategoriesRepository {
   }
 
   insert(
+    eventId: string,
     organizationId: string,
     name: string,
     position: number,
     tx: Transaction,
   ): Promise<{ id: string }> {
     return prismaTransaction(tx).costCategory.create({
-      data: { organizationId, name, position },
+      data: { eventId, organizationId, name, position },
       select: { id: true },
     })
   }
