@@ -105,6 +105,14 @@ test.describe("Application from a link", { tag: "@mobile" }, () => {
     await page.getByLabel(/I agree to the processing/).check()
     await page.getByRole("button", { name: "Continue to review" }).click()
     await expect(page.getByRole("heading", { name: "Review your application" })).toBeVisible()
+    const policyLink = page.getByRole("link", { name: /Privacy policy.*opens in a new tab/ })
+    await expectFitsViewport(page, policyLink)
+    const [policy] = await Promise.all([page.waitForEvent("popup"), policyLink.press("Enter")])
+    await expect(policy).toHaveURL(/\/privacy-policy$/)
+    await policy.close()
+    await expect(page.getByRole("heading", { name: "Review your application" })).toBeVisible()
+    await expect(page.getByText(email, { exact: true })).toBeVisible()
+
     // A temporary failure reading the result must not turn a successful submission into an error.
     let confirmationRequests = 0
     await page.route("**/api/public/applications/*", async (route) => {

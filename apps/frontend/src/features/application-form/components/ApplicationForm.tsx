@@ -4,7 +4,6 @@ import { Check, Plus, TriangleAlert } from "lucide-react"
 import { useFieldArray, useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { BackButton } from "@/components/atoms/BackLink"
 import { BrandDivider } from "@/components/atoms/BrandDivider"
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -34,6 +33,7 @@ import { ClearFormDialog } from "@/features/application-form/components/ClearFor
 import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields"
 import { PriceBar, PriceSummary } from "@/features/application-form/components/PriceSummary"
+import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import { useIsWideLayout } from "@/features/application-form/hooks/useIsWideLayout"
 import {
   canKeepApplicationDrafts,
@@ -439,23 +439,7 @@ export function ApplicationForm({
                   )}
                 />
                 {/* Figma (Design system v2): consent policy link · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033) */}
-                <Button
-                  asChild
-                  variant="link"
-                  size="lg"
-                  className="self-start px-0 text-left whitespace-normal underline"
-                >
-                  <a
-                    href={ROUTES.privacyPolicy}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <span>
-                      {t("form.consentPolicy")}
-                      <span className="sr-only"> ({t("form.consentPolicyNewTab")})</span>
-                    </span>
-                  </a>
-                </Button>
+                <PrivacyPolicyLink />
               </Card>
 
               {hasEntries ? (
