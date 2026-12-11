@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Dialog } from "@/components/ui/dialog"
 
 import type { TermRooms } from "@/features/events/api/rooms"
-import { BulkRoomsForm, nextRoomNumber } from "@/features/events/components/BulkRoomsForm"
+import { BulkRoomsForm } from "@/features/events/components/BulkRoomsForm"
+import { nextRoomNumber } from "@/features/events/lib/bulk-rooms"
 
 vi.stubGlobal(
   "ResizeObserver",
