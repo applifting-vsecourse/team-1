@@ -35,7 +35,7 @@ const options = [
 const application = {
   firstName: "Adam",
   lastName: "Dvořák",
-  eventName: "Camp",
+  code: "0047",
   terms: [{ termId: "t1", priceCzk: 4900 }],
 }
 const preview = (isFitting: boolean, paidCzk = 0) => ({
@@ -117,8 +117,9 @@ describe("OrganizerTermChange", () => {
     const user = userEvent.setup()
 
     const dialog = await pickNewTerm(user)
-    expect(await within(dialog).findByText(/Capacity for men/)).toBeInTheDocument()
-    expect(within(dialog).getByText("Free beds: 2 / 50")).toBeVisible()
+    expect(await within(dialog).findByText("Free beds for men: 2 / 50")).toBeVisible()
+    expect(within(dialog).getByText("Cancelled")).toBeVisible()
+    expect(within(dialog).getByText("Confirmed")).toBeVisible()
     await user.click(within(dialog).getByRole("button", { name: "Confirm the term change" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
@@ -138,12 +139,13 @@ describe("OrganizerTermChange", () => {
     const user = userEvent.setup()
 
     const dialog = await pickNewTerm(user)
-    await user.click(await within(dialog).findByRole("button", { name: "Confirm the term change" }))
-    expect(screen.getByText(/Occupancy if confirmed: 50 \/ 50 → 51 \/ 50/)).toBeVisible()
+    expect(await within(dialog).findByText("Occupancy (men): 50 / 50 → 51 / 50")).toBeVisible()
+    const confirm = within(dialog).getByRole("button", { name: "Confirm the term change" })
+    await user.click(confirm)
+    const consent = within(dialog).getByRole("checkbox")
+    expect(consent).toHaveAttribute("aria-invalid", "true")
     expect(put).not.toHaveBeenCalled()
-    const confirm = screen.getByRole("button", { name: "Confirm the change" })
-    expect(confirm).toBeDisabled()
-    await user.click(screen.getByRole("checkbox"))
+    await user.click(consent)
     await user.click(confirm)
 
     await waitFor(() =>

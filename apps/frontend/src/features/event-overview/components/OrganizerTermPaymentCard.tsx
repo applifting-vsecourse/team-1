@@ -1,0 +1,82 @@
+import { useTranslation } from "react-i18next"
+
+import { CopyButton } from "@/components/atoms/CopyButton"
+import { MoneyAmount } from "@/components/atoms/MoneyAmount"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { termDates, termName } from "@/lib/term-label"
+
+import type { PaymentTerm } from "@/features/event-overview/api/payments"
+import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
+
+const paymentBadge = {
+  NOTHING_DUE: "secondary",
+  UNPAID: "critical",
+  PARTIALLY_PAID: "attention",
+  PAID: "success",
+  OVERPAID: "warning",
+  WAITLISTED: "waitlist",
+} as const
+
+export function OrganizerTermPaymentCard({
+  term,
+  onRecord,
+}: {
+  term: PaymentTerm
+  onRecord: (type: RecordType) => void
+}) {
+  const { t } = useTranslation(["eventOverview", "common"])
+  const name = termName(term)
+  const isUnpaidWaitlist = term.status === "WAITLISTED" && term.paidCzk === 0
+  // A waitlisted term that holds money keeps its payment status (D-088).
+  const status = isUnpaidWaitlist ? "WAITLISTED" : term.paymentStatus
+  const canRefund = term.refundableCzk > 0
+  return (
+    <Card className="min-w-0 gap-4 p-4 shadow-none">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-lg font-semibold wrap-anywhere">{name ?? termDates(term)}</h3>
+          {name ? <p className="text-sm text-muted-foreground">{termDates(term)}</p> : null}
+        </div>
+        <Badge variant={paymentBadge[status]}>{t(`common:termPayment.status.${status}`)}</Badge>
+      </div>
+      <dl className="grid grid-cols-3 gap-2">
+        <SummaryItem label={t("payment.editorDue")}>
+          <MoneyAmount amountCzk={term.dueCzk} />
+        </SummaryItem>
+        <SummaryItem label={t("common:termPayment.paid")}>
+          <MoneyAmount amountCzk={term.paidCzk} />
+        </SummaryItem>
+        <SummaryItem label={t(term.owedCzk < 0 ? "payment.overpaid" : "payment.remaining")}>
+          <MoneyAmount amountCzk={Math.abs(term.owedCzk)} />
+        </SummaryItem>
+      </dl>
+      <dl className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
+        <dt className="text-muted-foreground">{t("common:termPayment.variableSymbol")}</dt>
+        <dd className="flex min-w-0 items-center gap-1">
+          <span className="min-w-0 wrap-anywhere">{term.variableSymbol}</span>
+          <CopyButton
+            value={term.variableSymbol}
+            label={t("common:clipboard.copyVariableSymbol")}
+          />
+        </dd>
+      </dl>
+      {isUnpaidWaitlist ? (
+        <p className="mt-auto flex min-h-11 items-center text-sm text-muted-foreground">
+          {t("payment.waitlistedRecordHint")}
+        </p>
+      ) : (
+        <Button
+          variant="outline"
+          size="lg"
+          className="mt-auto h-auto min-h-11 w-full whitespace-normal"
+          onClick={() => onRecord(canRefund ? "refund" : "payment")}
+        >
+          {t(canRefund ? "payment.returnOverpayment" : "payment.recordForTerm")}
+        </Button>
+      )}
+    </Card>
+  )
+}

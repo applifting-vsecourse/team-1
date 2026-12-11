@@ -709,6 +709,7 @@
     "typeRefund": "Vratka",
     "uncertainCorrection": "Obnovte historii a ověřte, zda oprava proběhla, než ji zopakujete.",
     "uncertainRecord": "Výsledek zápisu není ověřený.",
+    "waitlistedRecordHint": "Platbu zapíšete, až se místo potvrdí.",
     "wholeApplication": "Celá přihláška (souhrn)",
     "wholeApplicationTitle": "Celá přihláška"
   },
@@ -864,29 +865,31 @@
     },
     "event": "Akce",
     "full": {
-      "alertDescription": "{{term}} je plný. Obsazenost při potvrzení: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}.",
       "alertTitle": "Změna překročí kapacitu",
-      "back": "Vybrat jiný termín",
+      "capacityError": "Potvrďte, že změnou termínu překročíte kapacitu.",
       "confirm": "Potvrzuji překročení kapacity termínu",
-      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
-      "submit": "Potvrdit změnu",
-      "title": "Nový termín je plně obsazený"
+      "genderOccupancy": {
+        "FEMALE": "Obsazenost (ženy): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+        "MALE": "Obsazenost (muži): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
+      },
+      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
     },
     "impact": {
+      "availableBeds": {
+        "FEMALE": "Volná lůžka pro ženy: {{free}} / {{capacity}}",
+        "MALE": "Volná lůžka pro muže: {{free}} / {{capacity}}"
+      },
       "errorTitle": "Dopad změny se nepodařilo načíst",
       "freeBeds": {
         "FEMALE": "Volná lůžka · ženy",
         "MALE": "Volná lůžka · muži"
       },
+      "noAutomaticRefund": "Přeplatek původního termínu se automaticky nevrací.",
       "noTransfer": "Platby se mezi termíny nepřevádějí.",
       "overpayment": "Přeplatek",
       "paid": "Zaplaceno",
-      "places": {
-        "FEMALE": "Kapacita pro ženy",
-        "MALE": "Kapacita pro muže"
-      },
-      "placesValue": "Volná lůžka: {{free}} / {{capacity}}",
       "price": "Cena",
+      "status": "Stav po změně",
       "title": "Dopad změny",
       "toPay": "K doplacení"
     },
