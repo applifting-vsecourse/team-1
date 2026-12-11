@@ -33,6 +33,7 @@ class StatusChangeEntryDto {
 
 export class TermStatusResponseDto {
   @ApiProperty() termId!: string
+  @ApiProperty({ nullable: true, type: String }) roomName!: string | null
   @ApiProperty({ nullable: true, type: String }) name!: string | null
   @ApiProperty() startsOn!: string
   @ApiProperty() endsOn!: string
@@ -66,6 +67,7 @@ export class TermStatusResponseDto {
   static fromDomain(term: TermStatusDetail): TermStatusResponseDto {
     return {
       termId: term.termId,
+      roomName: term.roomName,
       name: term.name,
       startsOn: term.startsOn.toISOString().slice(0, 10),
       endsOn: term.endsOn.toISOString().slice(0, 10),

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import { participantKeys } from "@/lib/queryKeys"
 import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -49,12 +50,10 @@ export function PaymentCorrection({
   application,
   payment,
   onClose,
-  onSaved,
 }: {
   application: PaymentApplication
   payment: Payment
   onClose: () => void
-  onSaved: (amountCzk: number, termId?: string) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -82,7 +81,7 @@ export function PaymentCorrection({
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
         client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
-      onSaved(parsed, targetTermId)
+      notify.success(t("payment.correctionSaved"))
       onClose()
     },
   })

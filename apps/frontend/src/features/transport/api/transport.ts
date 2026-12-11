@@ -90,6 +90,8 @@ const stayChangeSchema = z.object({
   at: z.iso.datetime({ local: true, precision: -1 }),
 })
 
+export type ApplicationTransport = z.infer<typeof applicationTransportSchema>
+
 export type StayChange = z.infer<typeof stayChangeSchema>
 
 export type AbsentParticipant = z.infer<typeof summarySchema>["absent"][number]
@@ -119,8 +121,7 @@ export const transportKeys = {
     [...transportKeys.event(eventId), id, "participants", isForPrint] as const,
   stayChanges: (eventId: string, termId: string) =>
     [...transportKeys.event(eventId), "stay-changes", termId] as const,
-  application: (applicationId: string, writer: TransportRole = "participant") =>
-    [...applicationKeys.detail(applicationId), "transport", writer] as const,
+  application: applicationKeys.transport,
 }
 
 export const eventTransportQueryOptions = (eventId: string) =>

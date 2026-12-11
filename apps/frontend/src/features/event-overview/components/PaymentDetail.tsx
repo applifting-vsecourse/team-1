@@ -22,10 +22,6 @@ import type {
 } from "@/features/event-overview/api/payments"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
-import {
-  PaymentCorrectionResult,
-  type SavedPaymentCorrection,
-} from "@/features/event-overview/components/PaymentCorrectionResult"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
 
 /** Needs attention first, then the paid (collapsed) terms, then the waitlisted ones. */
@@ -55,7 +51,6 @@ export function PaymentDetail({
   const [editor, setEditor] = useState<{ term?: PaymentTerm; type: RecordType } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
   const [paymentToCorrect, setPaymentToCorrect] = useState<Payment | null>(null)
-  const [savedCorrection, setSavedCorrection] = useState<SavedPaymentCorrection | null>(null)
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -64,21 +59,6 @@ export function PaymentDetail({
         error={error}
         onRetry={() => void refetch()}
       />
-    )
-  }
-  if (savedCorrection) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Seo title={t("payment.correctionResult")} />
-        <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
-          {data.firstName} {data.lastName}
-        </h2>
-        <PaymentCorrectionResult
-          application={data}
-          correction={savedCorrection}
-          onBack={() => setSavedCorrection(null)}
-        />
-      </div>
     )
   }
   const terms = data.terms.filter(isShown).sort((a, b) => cardRank(a) - cardRank(b))
@@ -211,9 +191,6 @@ export function PaymentDetail({
         <PaymentCorrection
           application={data}
           payment={paymentToCorrect}
-          onSaved={(amountCzk, termId) =>
-            setSavedCorrection({ original: paymentToCorrect, amountCzk, termId })
-          }
           onClose={() => setPaymentToCorrect(null)}
         />
       ) : null}

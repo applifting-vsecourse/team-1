@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto"
+import { applicationChangeSubject } from "@/core/email/templates/application-change"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
+  allEmailsTo,
   api,
   connectTestPrisma,
   latestEmailTo,
@@ -254,6 +256,7 @@ describe("change requests after cancellation starts (integration)", () => {
 
   it("approves exactly once and applies the change atomically", async () => {
     const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
+    const approvalJob = { dedupeKey: `change-request-status:${requestId}:APPROVED` }
     const competingTerms: string[] = []
     for (const number of [1, 2]) {
       const competing = await prisma.application.create({
@@ -285,6 +288,7 @@ describe("change requests after cancellation starts (integration)", () => {
     const full = await decide(requestId, "approve")
     expect(full.status).toBe(409)
     expect(await full.json()).toMatchObject({ code: "CAPACITY_EXCEEDED" })
+    expect(await prisma.emailJob.findUnique({ where: approvalJob })).toBeNull()
     expect(
       (await prisma.changeRequest.findUniqueOrThrow({ where: { id: requestId } })).status,
     ).toBe("PENDING")
@@ -298,6 +302,24 @@ describe("change requests after cancellation starts (integration)", () => {
     })
     expect((await decide(requestId, "approve")).status).toBe(204)
     expect((await decide(requestId, "approve")).status).toBe(409)
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+    const deadline = Date.now() + 5000
+    let emailJob = await prisma.emailJob.findUniqueOrThrow({ where: approvalJob })
+    while (emailJob.status !== "SENT" && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      emailJob = await prisma.emailJob.findUniqueOrThrow({ where: approvalJob })
+    }
+    expect(
+      await prisma.emailJob.findMany({ where: { applicationId, template: "APPLICATION_CHANGE" } }),
+    ).toMatchObject([{ ...approvalJob, recipient: application.email, status: "SENT" }])
+    const subject = applicationChangeSubject(emailJob.locale, event.name, "TERMS_CHANGED")
+    const sent = allEmailsTo(application.email).filter((mail) => mail.subject === subject)
+    expect(sent).toHaveLength(1)
+    expect(sent[0].links).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(`/apply/confirmation/${application.accessToken}`),
+      ]),
+    )
     const terms = await prisma.applicationTerm.findMany({
       where: { applicationId },
       orderBy: { termId: "asc" },
