@@ -192,6 +192,26 @@ export function stayChangesForTerm(
     )
 }
 
+type TransportLabel = Pick<TransportOption, "kind" | "name">
+
+export type TermTransportCandidate = {
+  applicationId: string
+  name: string
+  status: ApplicationTermStatus
+  transportId: string | null
+  transport: TransportLabel | null
+}
+
+export type TermTransportCandidates = {
+  endsOn: Date
+  participants: TermTransportCandidate[]
+}
+
+export type TransportAssignmentOption = TransportLabel & {
+  id: string
+  capacity: number | null
+}
+
 export type TermTransportAssignmentPreview = { replacedCount: number; exceededBy: number }
 
 export function isTransportAssignmentOpen(

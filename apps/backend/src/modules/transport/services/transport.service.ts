@@ -5,7 +5,6 @@ import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationTransport,
   EventTransport,
-  fullName,
   isDepartureWithinTerm,
   isTransportAssignmentOpen,
   isValidCapacity,
@@ -64,11 +63,11 @@ export class TransportService {
     const isEditable = isEditWindowOpen(term.endsOn, todayInPrague(new Date()))
     return {
       isEditable,
-      participants: term.applicationTerms
+      participants: term.participants
         .filter(({ status }) => !isEditable || status === "CONFIRMED")
-        .map(({ applicationId, application, status, transportId }) => ({
+        .map(({ applicationId, name, status, transportId }) => ({
           applicationId,
-          name: fullName(application.firstName, application.lastName),
+          name,
           transportId,
           isEditable: isEditable && status === "CONFIRMED",
         })),
@@ -91,12 +90,13 @@ export class TransportService {
         transportId,
         tx,
       )
-      const changes = term.applicationTerms.filter((row) => row.transportId !== transportId)
+      const changes = term.participants.filter((row) => row.transportId !== transportId)
       if (
         !(await this.repository.assignTermTransport(
           scope,
           termId,
           chosen,
+          term.participants,
           changes,
           today,
           editorOf(user),
@@ -122,7 +122,7 @@ export class TransportService {
         ? 0
         : await this.repository.countTermTransportChoices(scope, termId, transportId)
     return previewTransportAssignment(
-      term.applicationTerms.map(({ transportId }) => transportId),
+      term.participants.map(({ transportId }) => transportId),
       chosen,
       taken,
     )
@@ -137,11 +137,11 @@ export class TransportService {
   ) {
     const term = await this.repository.termParticipants(scope, termId, tx, applicationIds)
     const chosen = await this.repository.termTransport(scope, termId, transportId, tx)
-    if (!term || !chosen || term.applicationTerms.length !== applicationIds.length) {
+    if (!term || !chosen || term.participants.length !== applicationIds.length) {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
     const today = todayInPrague(new Date())
-    if (!isTransportAssignmentOpen(term.endsOn, today, term.applicationTerms)) {
+    if (!isTransportAssignmentOpen(term.endsOn, today, term.participants)) {
       throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_EDIT_CLOSED")
     }
     return { term, chosen, today }

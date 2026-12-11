@@ -17,7 +17,9 @@ import {
   stayChangesForTerm,
   TermInfo,
   TermStay,
-  TermTransportParticipant,
+  TermTransportCandidate,
+  TermTransportCandidates,
+  TransportAssignmentOption,
   TransportInput,
   TransportKind,
   TransportOption,
@@ -173,9 +175,9 @@ export class TransportRepository {
     termId: string,
     tx?: Transaction,
     applicationIds?: string[],
-  ) {
+  ): Promise<TermTransportCandidates | null> {
     const db = tx ? prismaTransaction(tx) : this.prisma
-    return db.term.findFirst({
+    const term = await db.term.findFirst({
       where: { id: termId, eventId, organizationId, ...activeTerm },
       select: {
         endsOn: true,
@@ -197,9 +199,22 @@ export class TransportRepository {
         },
       },
     })
+    if (!term) return null
+    return {
+      endsOn: term.endsOn,
+      participants: term.applicationTerms.map(({ application, ...row }) => ({
+        ...row,
+        name: fullName(application.firstName, application.lastName),
+      })),
+    }
   }
 
-  async termTransport({ organizationId }: Scope, termId: string, id: string, tx?: Transaction) {
+  async termTransport(
+    { organizationId }: Scope,
+    termId: string,
+    id: string,
+    tx?: Transaction,
+  ): Promise<TransportAssignmentOption | null> {
     const db = tx ? prismaTransaction(tx) : this.prisma
     return db.transport.findFirst({
       where: { id, termId, organizationId },
@@ -226,10 +241,9 @@ export class TransportRepository {
   async assignTermTransport(
     { eventId, organizationId }: Scope,
     termId: string,
-    chosen: { id: string; kind: TransportKind; name: string },
-    changes: (Pick<TermTransportParticipant, "applicationId" | "transportId"> & {
-      transport: { kind: TransportKind; name: string } | null
-    })[],
+    chosen: TransportAssignmentOption,
+    candidates: TermTransportCandidate[],
+    changes: TermTransportCandidate[],
     today: Date,
     editor: OrganizerEditor,
     tx: Transaction,
@@ -246,11 +260,11 @@ export class TransportRepository {
           term: { eventId, organizationId, ...activeTerm, endsOn: { gte: today } },
           application: { eventId, organizationId },
           status: "CONFIRMED",
-          OR: changes.map(({ applicationId, transportId }) => ({ applicationId, transportId })),
+          OR: candidates.map(({ applicationId, transportId }) => ({ applicationId, transportId })),
         },
         data: { transportId: chosen.id },
       })
-      if (count !== changes.length) return false
+      if (count !== candidates.length) return false
       await logOrganizerEdits(
         db,
         changes.map(({ applicationId, transport }) => ({
