@@ -1,11 +1,10 @@
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
+import { Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { DateTile } from "@/components/atoms/DateTile"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -16,12 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import {
   Table,
   TableBody,
@@ -39,7 +33,19 @@ import { eventQueryOptions } from "@/features/events/api/events"
 import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { BatchTermDialog, type BatchTermAction } from "@/features/events/components/BatchTermDialog"
 import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
+import { MobileTermList } from "@/features/events/components/MobileTermList"
+import { MobileTermSelection } from "@/features/events/components/MobileTermSelection"
+import { TermActions } from "@/features/events/components/TermActions"
 import { TermFormDialog } from "@/features/events/components/TermFormDialog"
+import { TermOccupancy } from "@/features/events/components/TermOccupancy"
+
+const MOBILE_TERM_LIST_QUERY = "(width < 48rem)"
+
+const subscribeToMobileTermList = (onChange: () => void) => {
+  const query = window.matchMedia?.(MOBILE_TERM_LIST_QUERY)
+  query?.addEventListener("change", onChange)
+  return () => query?.removeEventListener("change", onChange)
+}
 
 type Dialog =
   | { kind: "add" }
@@ -57,6 +63,11 @@ type CancelResult = { term: EventTerm; cancelledApplications: number }
 // Figma v2: #735 Hromadná cena · uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-8669 (mobile 27828-8991).
 export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileTermList,
+    () => window.matchMedia?.(MOBILE_TERM_LIST_QUERY).matches ?? false,
+    () => false,
+  )
   const event = useQuery(eventQueryOptions(eventId))
   const terms = useQuery(termsQueryOptions(eventId))
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -87,6 +98,14 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const selectionState = isAllSelected || (isSelecting ? "indeterminate" : false)
   const selectAll = (checked: boolean | "indeterminate") =>
     setSelectedIds(checked === true ? active.map((term) => term.id) : [])
+  const selectTerm = (termId: string, checked: boolean | "indeterminate") => {
+    setChangedIds([])
+    setSelectedIds(
+      checked === true ? [...selected, termId] : selected.filter((id) => id !== termId),
+    )
+  }
+  const openTermAction = (kind: "edit" | "duplicate" | "cancel", term: EventTerm) =>
+    setDialog({ kind, term })
   const close = () => setDialog(null)
   const finishEditing = () => {
     setSelectedIds([])
@@ -110,104 +129,116 @@ export function EventTerms({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("terms.title")}
       />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {isEditing ? (
-          <p
-            role="status"
-            className="text-sm text-muted-foreground"
-          >
-            {t("terms.batch.selected", { count: selected.length })}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("terms.batch.total", { count: terms.data.length })}
-          </p>
-        )}
-        {isEditing ? (
-          <SectionActions
-            secondary={
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={finishEditing}
-              >
-                {t("terms.batch.finishEditing")}
-              </Button>
-            }
-            primary={
-              <Button
-                size="lg"
-                disabled={!isSelecting}
-                onClick={() => setDialog({ kind: "price", termIds: selected })}
-              >
-                {t("terms.batch.changePrice")}
-              </Button>
-            }
-            menu={
-              <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                onSelect={finishEditing}
-              >
-                {t("terms.batch.finishEditing")}
-              </DropdownMenuItem>
-            }
-          />
-        ) : (
-          <SectionActions
-            secondary={
-              <>
-                {active.length > 0 ? (
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    <Pencil aria-hidden />
-                    {t("terms.batch.editTerms")}
-                  </Button>
-                ) : null}
+      {isMobile && isEditing ? (
+        <MobileTermSelection
+          total={terms.data.length}
+          selectedCount={selected.length}
+          selectionState={selectionState}
+          canSelect={active.length > 0}
+          onSelectAll={selectAll}
+          onFinish={finishEditing}
+          onChangePrice={() => setDialog({ kind: "price", termIds: selected })}
+        />
+      ) : (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {isEditing ? (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              {t("terms.batch.selected", { count: selected.length })}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t("terms.batch.total", { count: terms.data.length })}
+            </p>
+          )}
+          {isEditing ? (
+            <SectionActions
+              secondary={
                 <Button
                   size="lg"
                   variant="outline"
-                  onClick={() => setDialog({ kind: "series" })}
+                  onClick={finishEditing}
                 >
-                  <Plus aria-hidden />
-                  {t("terms.batch.addSeries")}
+                  {t("terms.batch.finishEditing")}
                 </Button>
-              </>
-            }
-            primary={
-              <Button
-                size="lg"
-                onClick={() => setDialog({ kind: "add" })}
-              >
-                <Plus aria-hidden />
-                {t("terms.add")}
-              </Button>
-            }
-            menu={
-              <>
-                {active.length > 0 ? (
-                  <DropdownMenuItem
-                    className={sectionMenuItemClassName}
-                    onSelect={() => setIsEditing(true)}
-                  >
-                    <Pencil aria-hidden />
-                    {t("terms.batch.editTerms")}
-                  </DropdownMenuItem>
-                ) : null}
+              }
+              primary={
+                <Button
+                  size="lg"
+                  disabled={!isSelecting}
+                  onClick={() => setDialog({ kind: "price", termIds: selected })}
+                >
+                  {t("terms.batch.changePrice")}
+                </Button>
+              }
+              menu={
                 <DropdownMenuItem
                   className={sectionMenuItemClassName}
-                  onSelect={() => setDialog({ kind: "series" })}
+                  onSelect={finishEditing}
+                >
+                  {t("terms.batch.finishEditing")}
+                </DropdownMenuItem>
+              }
+            />
+          ) : (
+            <SectionActions
+              secondary={
+                <>
+                  {active.length > 0 ? (
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      onClick={() => setIsEditing(true)}
+                    >
+                      <Pencil aria-hidden />
+                      {t("terms.batch.editTerms")}
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={() => setDialog({ kind: "series" })}
+                  >
+                    <Plus aria-hidden />
+                    {t("terms.batch.addSeries")}
+                  </Button>
+                </>
+              }
+              primary={
+                <Button
+                  size="lg"
+                  onClick={() => setDialog({ kind: "add" })}
                 >
                   <Plus aria-hidden />
-                  {t("terms.batch.addSeries")}
-                </DropdownMenuItem>
-              </>
-            }
-          />
-        )}
-      </div>
+                  {t("terms.add")}
+                </Button>
+              }
+              menu={
+                <>
+                  {active.length > 0 ? (
+                    <DropdownMenuItem
+                      className={sectionMenuItemClassName}
+                      onSelect={() => setIsEditing(true)}
+                    >
+                      <Pencil aria-hidden />
+                      {t("terms.batch.editTerms")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem
+                    className={sectionMenuItemClassName}
+                    onSelect={() => setDialog({ kind: "series" })}
+                  >
+                    <Plus aria-hidden />
+                    {t("terms.batch.addSeries")}
+                  </DropdownMenuItem>
+                </>
+              }
+            />
+          )}
+        </div>
+      )}
       {cancelResult ? (
         <CancelledResult
           eventId={eventId}
@@ -219,6 +250,14 @@ export function EventTerms({ eventId }: { eventId: string }) {
           <div className="p-6">
             <EmptyState message={t("terms.empty")} />
           </div>
+        ) : isMobile ? (
+          <MobileTermList
+            terms={terms.data}
+            selectedIds={selected}
+            highlightedIds={isSelecting ? [] : changedIds}
+            onSelectTerm={isEditing ? selectTerm : undefined}
+            onTermAction={openTermAction}
+          />
         ) : (
           <Table
             aria-label={t("terms.title")}
@@ -267,14 +306,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
                           aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
                           checked={isSelected}
                           disabled={Boolean(term.cancelledAt)}
-                          onCheckedChange={(checked) => {
-                            setChangedIds([])
-                            setSelectedIds(
-                              checked === true
-                                ? [...selected, term.id]
-                                : selected.filter((id) => id !== term.id),
-                            )
-                          }}
+                          onCheckedChange={(checked) => selectTerm(term.id, checked)}
                         />
                       </TableCell>
                     ) : null}
@@ -305,9 +337,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
                     <TableCell className="px-0 text-center">
                       <TermActions
                         term={term}
-                        onEdit={() => setDialog({ kind: "edit", term })}
-                        onDuplicate={() => setDialog({ kind: "duplicate", term })}
-                        onCancel={() => setDialog({ kind: "cancel", term })}
+                        onAction={openTermAction}
                       />
                     </TableCell>
                   </TableRow>
@@ -354,78 +384,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
           onCancelled={(term, cancelledApplications) =>
             finishCancel({ term, cancelledApplications })
           }
-        />
-      ) : null}
-    </div>
-  )
-}
-
-function TermActions({
-  term,
-  onEdit,
-  onDuplicate,
-  onCancel,
-}: {
-  term: EventTerm
-  onEdit: () => void
-  onDuplicate: () => void
-  onCancel: () => void
-}) {
-  const { t } = useTranslation("events")
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled={Boolean(term.cancelledAt)}
-          aria-label={t("terms.actions", { name: termTitle(term) })}
-        >
-          <MoreHorizontal aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={onEdit}>
-          <Pencil aria-hidden />
-          {t("terms.edit")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onDuplicate}>{t("terms.batch.duplicate")}</DropdownMenuItem>
-        <DropdownMenuItem
-          variant="destructive"
-          onSelect={onCancel}
-        >
-          <Ban aria-hidden />
-          {t("terms.cancel")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** Confirmed of the event's beds, with a bar as on the event cards; a dash until there are rooms. */
-function TermOccupancy({ term }: { term: EventTerm }) {
-  const { t } = useTranslation("events")
-  const label =
-    term.capacity > 0
-      ? t("terms.occupancy", { confirmed: term.confirmedCount, capacity: term.capacity })
-      : t("list.noCapacity")
-
-  return (
-    <div className="flex w-full max-w-36 flex-col items-start gap-1 md:ml-auto">
-      <span
-        className={cn(
-          "text-xs font-medium tabular-nums md:text-sm",
-          term.confirmedCount > term.capacity && "text-destructive",
-        )}
-      >
-        {label}
-      </span>
-      {term.capacity > 0 ? (
-        <CapacityProgress
-          confirmed={term.confirmedCount}
-          capacity={term.capacity}
-          label={label}
-          className="h-1 w-full"
         />
       ) : null}
     </div>
