@@ -97,7 +97,10 @@ export type AccommodationTerm = {
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
 // Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
-// Figma (Design system v2): #915 · Po nocích bez skončených termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-20836
+// Figma (Design system v2): By night · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-31529
+// 360 px https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-32181
+// No ongoing or upcoming term · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28069-24483
+// 360 px https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28069-25137
 export function RoomsPage({
   eventId,
   termId,
@@ -143,10 +146,14 @@ export function RoomsPage({
     }
   }, [view])
   const today = view === "nightly" ? todayIsoInAppZone() : ""
+  const selectedTerm = terms.find((item) => item.id === termId) ?? terms[0]
   const selectableTerms = view === "nightly" ? terms.filter((item) => item.endsOn >= today) : terms
-  const selected = selectableTerms.find((item) => item.id === termId) ?? selectableTerms[0]
+  const selected =
+    view === "nightly"
+      ? (selectableTerms.find((item) => item.id === termId) ?? selectableTerms[0])
+      : selectedTerm
   const selectView = (next: RoomsView) => {
-    if (view === "nightly" && selected && selected.id !== termId) {
+    if (view === "nightly" && selected && selected.id !== selectedTerm?.id) {
       onSelectView(next, selected.id)
     } else {
       onSelectView(next)
