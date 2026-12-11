@@ -1,0 +1,72 @@
+# Monitoring
+
+Jak poznáme, že staging (https://team-1.vsepractical.applifting.dev) nefunguje, dřív než uživatel. Monitoring má tři díly:
+
+| Díl                                          | Nástroj                      | Issue |
+| -------------------------------------------- | ---------------------------- | ----- |
+| Dostupnost, plánované úlohy, stavová stránka | Better Stack Uptime (zdarma) | #1140 |
+| Chyby a výkon                                | Sentry                       | #1141 |
+| Logy s ID požadavku                          | logy kurzu + `nestjs-pino`   | #1142 |
+
+## Endpointy backendu
+
+Veřejné, bez přihlášení a bez rate limitu; odpovědi se necachují.
+
+| Endpoint                | Odpověď                                                                                                  | Kdo ho volá                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `GET /api/health`       | 200 `{ status: "ok", version, uptimeSeconds }`                                                           | healthcheck kontejneru, monitor |
+| `GET /api/health/ready` | 200 `{ status: "ok", database: "up" }`, při výpadku databáze 503 `{ status: "error", database: "down" }` | monitor Better Stacku           |
+
+- `version` je commit, ze kterého se image postavil (`CI_COMMIT_SHA` z `deploy.yml`); lokálně `local`. Podle něj ověříte, že deploy doběhl.
+- `/api/health` říká jen „proces běží“. Healthcheck kontejneru (`docker-compose.yml`) volá schválně tenhle, ne `/ready`: výpadek databáze nemá restartovat backend.
+- Databáze, která neodpoví do 3 s, se počítá jako nedostupná.
+
+## Better Stack
+
+Bezplatný plán: 10 monitorů, heartbeaty, 1 veřejná stavová stránka, kontrola po 3 minutách, upozornění e-mailem a do Slacku. Účet je týmový; přístupy má tech lead.
+
+### Monitory
+
+| Monitor            | Typ                        | Nastavení                                                                                      |
+| ------------------ | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| Frontend           | URL je dostupná            | `https://team-1.vsepractical.applifting.dev`                                                   |
+| Backend a databáze | Klíčové slovo v odpovědi   | `https://team-1.vsepractical.applifting.dev/api/health/ready`, klíčové slovo `"database":"up"` |
+| SSL certifikát     | volba u monitoru frontendu | upozornit 14 dní před vypršením                                                                |
+| Rušení náhradníků  | Heartbeat                  | perioda 1 h, tolerance 15 min (viz níže)                                                       |
+
+U každého monitoru: kontrola po 3 minutách, ověření z víc regionů, incident až po potvrzení z druhého regionu (méně planých poplachů).
+
+### Heartbeat plánované úlohy
+
+Backend jednou za hodinu ruší náhradníky v termínech, které už začaly (`WaitlistExpiryScheduler`). Běží na časovači uvnitř procesu: když se zasekne, backend dál odpovídá a uptime monitor nic nepozná. Proto úloha po každém běhu pošle ping:
+
+- úspěšný běh → `GET <WAITLIST_EXPIRY_HEARTBEAT_URL>`
+- chyba → `GET <WAITLIST_EXPIRY_HEARTBEAT_URL>/fail` (Better Stack hned otevře incident)
+- žádný ping déle než perioda + tolerance → incident
+
+Bez proměnné (lokálně, v testech) se nic neposílá; nedostupný Better Stack běh úlohy neshodí.
+
+### Stavová stránka
+
+Veřejná stránka Better Stacku s monitory Frontend a Backend a databáze (heartbeat je interní). Ukazuje historii dostupnosti za 90 dní a probíhající incidenty.
+
+### Upozornění
+
+E-mail všem členům týmu v Better Stacku, volitelně týmový Slack. Incident potvrdí (acknowledge) ten, kdo ho řeší, aby upozornění nechodila dál.
+
+### Nastavení od nuly
+
+1. Založte účet na betterstack.com (týmový e-mail) a pozvěte členy týmu.
+2. Vytvořte monitory podle tabulky výše.
+3. Vytvořte heartbeat „Rušení náhradníků“ a jeho URL uložte do GitHub Secret `WAITLIST_EXPIRY_HEARTBEAT_URL` (Settings → Secrets and variables → Actions).
+4. Spusťte workflow Build & Deploy (nebo počkejte na merge do `main`): `deploy.yml` URL předá do image backendu. Do 5 minut po startu by měl heartbeat přijmout první ping.
+5. Vytvořte stavovou stránku a přidejte na ni oba veřejné monitory.
+
+## Když něco spadne
+
+1. **Co přesně nefunguje?** Stavová stránka nebo incident v Better Stacku: frontend, backend, databáze, nebo jen heartbeat.
+2. **Běží nová verze?** `GET /api/health` → `version` porovnejte s posledním commitem v `main` a s během workflow Build & Deploy v GitHub Actions.
+3. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází.
+4. **Databáze:** `/api/health/ready` vrací `"database":"down"` → zkontrolujte databázi v Admineru (https://db.vsepractical.applifting.dev). Prostředí spravuje kurz; výpadek databáze nebo serveru hlaste správcům kurzu.
+5. **Heartbeat:** chybí ping, ale backend běží → v logu hledejte `Waitlist expiry failed` nebo `Heartbeat failed`.
+6. Do incidentu v Better Stacku zapište příčinu a řešení; po vyřešení ho uzavřete.
