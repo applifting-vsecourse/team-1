@@ -153,6 +153,24 @@ function renderRooms(
         return Promise.resolve({
           beds: 5,
           nights: [{ startsOn: "2027-07-26", endsOn: "2027-07-27", occupied: 2 }],
+          rooms: [
+            {
+              id: "night-room",
+              name: "Night room",
+              gender: null,
+              beds: 5,
+              nights: [
+                {
+                  startsOn: "2027-07-26",
+                  occupied: 2,
+                  changes: [
+                    { id: "a1", firstName: "Eva", lastName: "Horáková", kind: "arrival" },
+                    { id: "a2", firstName: "Petr", lastName: "Malý", kind: "departure" },
+                  ],
+                },
+              ],
+            },
+          ],
         })
       }
       const requestsTerm = /terms\/([^/]+)\/individual-requests/.exec(path)?.[1]
@@ -324,7 +342,7 @@ describe("accommodation by term", () => {
     vi.setSystemTime(new Date("2027-07-24T22:00:00Z"))
     try {
       const { user } = renderRooms("t1", "nightly")
-      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
       expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t3/rooms/nightly-occupancy")
       expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/nightly-occupancy")
       const term = screen.getByRole("combobox", { name: "Term" })
@@ -337,12 +355,26 @@ describe("accommodation by term", () => {
     }
   })
 
+  it("shows abbreviated stay changes in the room and night with accessible full names (#974)", async () => {
+    renderRooms("t3", "nightly")
+    const table = await screen.findByRole("table", { name: "Nightly occupancy" })
+    const room = within(table).getByRole("row", { name: /Night room/ })
+    expect(within(room).getByText("Eva H.")).toBeVisible()
+    expect(within(room).getByText("Late arrival: Eva Horáková")).toBeInTheDocument()
+    expect(within(room).getByText("Petr M.")).toBeVisible()
+    expect(within(room).getByText("Early departure: Petr Malý")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Night room" })).toBeVisible()
+    const printReport = screen.getByText("Mon 26 Jul → Tue 27 Jul").closest("ul")!
+    expect(within(printReport).getByText("2 / 5")).toBeInTheDocument()
+    expect(within(printReport).queryByText("Eva H.")).not.toBeInTheDocument()
+  })
+
   it("clears the printable report when Prague midnight ends the last term", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-08-01T21:59:59Z"))
     try {
       renderRooms("t3", "nightly")
-      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).toBeInTheDocument()
       vi.setSystemTime(new Date("2027-08-01T22:00:00Z"))
       act(() => {
