@@ -13,6 +13,7 @@ import {
 
 import type { TermChangePreview } from "@/features/event-overview/api/termChange"
 
+// Figma (Design system v2): Dopad změny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28357-40584
 export function TermChangeImpact({
   added,
   removed,
@@ -30,7 +31,7 @@ export function TermChangeImpact({
     {
       key: "overpayment",
       original: removed.overpaymentCzk,
-      next: Math.max(0, added.paidCzk - added.priceCzk),
+      next: added.overpaymentCzk,
     },
   ] as const
 

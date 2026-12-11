@@ -30,7 +30,7 @@ import { notify } from "@/lib/notify"
 import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 import { termLine } from "@/lib/term-label"
 
-import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
   changeTerms,
@@ -55,11 +55,7 @@ export function OrganizerTermChange({
   isIconTrigger = false,
 }: {
   applicationId: string
-  application:
-    | (Pick<PaymentApplication, "firstName" | "lastName" | "code"> & {
-        terms: Pick<PaymentTerm, "termId" | "priceCzk">[]
-      })
-    | undefined
+  application: Pick<PaymentApplication, "firstName" | "lastName" | "code"> | undefined
   /** A current term to swap, a cancelled term to restore, or null to add a new term. */
   term: TermStatusDetail | null
   existingTermIds?: string[]
@@ -102,7 +98,6 @@ export function OrganizerTermChange({
   const shouldConfirmCapacity = added?.fits === false
   const isMissingCapacityConfirmation =
     shouldConfirmCapacity && shouldShowCapacityError && !isOverCapacityConfirmed
-  const originalPrice = application?.terms.find((row) => row.termId === term?.termId)?.priceCzk ?? 0
 
   const close = () => {
     setIsOpen(false)
@@ -333,7 +328,6 @@ export function OrganizerTermChange({
               : actionLabel
           }
           original={original}
-          originalPrice={originalPrice}
           candidates={candidates}
           nextId={nextId}
           preview={preview.data}

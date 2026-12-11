@@ -36,7 +36,6 @@ const application = {
   firstName: "Adam",
   lastName: "Dvořák",
   code: "0047",
-  terms: [{ termId: "t1", priceCzk: 4900 }],
 }
 const preview = (isFitting: boolean, paidCzk = 0) => ({
   gender: "MALE",
@@ -49,6 +48,7 @@ const preview = (isFitting: boolean, paidCzk = 0) => ({
       priceCzk: 5600,
       paidCzk,
       toPayCzk: Math.max(0, 5600 - paidCzk),
+      overpaymentCzk: Math.max(0, paidCzk - 5600),
       fits: isFitting,
       genderCapacity: 50,
       genderFree: isFitting ? 2 : 0,
@@ -76,9 +76,10 @@ const original = {
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
   status: "CONFIRMED",
+  priceCzk: 4900,
 } as TermStatusDetail
 
-function setup(term: TermStatusDetail | null = original) {
+function setup(term: TermStatusDetail | null = original, hasPaymentDetail = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const transportKey = applicationKeys.transport("a1", "organizer")
   client.setQueryData(transportKey, [])
@@ -86,7 +87,7 @@ function setup(term: TermStatusDetail | null = original) {
     <QueryClientProvider client={client}>
       <OrganizerTermChange
         applicationId="a1"
-        application={application}
+        application={hasPaymentDetail ? application : undefined}
         term={term}
       />
     </QueryClientProvider>,
@@ -153,6 +154,14 @@ describe("OrganizerTermChange", () => {
         json: { termIds: ["t2"], confirmOverCapacity: true },
       }),
     )
+  })
+
+  it("shows the original price even without payment details and displays the returned overpayment", async () => {
+    mockApi(true, 5700)
+    setup(original, false)
+    const dialog = within(await pickNewTerm(userEvent.setup()))
+    expect(await dialog.findByRole("row", { name: /Price.*4,900.*5,600/ })).toBeVisible()
+    expect(dialog.getByRole("row", { name: /Overpayment.*4,900.*100/ })).toBeVisible()
   })
 
   it("counts the payments kept in a term the application returns to", async () => {

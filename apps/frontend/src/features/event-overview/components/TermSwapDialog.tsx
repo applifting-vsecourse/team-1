@@ -31,7 +31,6 @@ import { TermChangeImpact } from "@/features/event-overview/components/TermChang
 export function TermSwapDialog({
   description,
   original,
-  originalPrice,
   candidates,
   nextId,
   preview,
@@ -47,7 +46,6 @@ export function TermSwapDialog({
 }: {
   description: string
   original: TermStatusDetail
-  originalPrice: number
   candidates: TermChangeOption[]
   nextId: string
   preview: TermChangePreview | undefined
@@ -137,7 +135,7 @@ export function TermSwapDialog({
         <TermChangeImpact
           added={added}
           removed={removed}
-          originalPrice={originalPrice}
+          originalPrice={original.priceCzk}
         />
       ) : null}
       {shouldConfirmCapacity && preview ? (

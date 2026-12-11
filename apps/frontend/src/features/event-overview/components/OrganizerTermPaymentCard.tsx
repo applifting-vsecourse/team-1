@@ -20,6 +20,7 @@ const paymentBadge = {
   WAITLISTED: "waitlist",
 } as const
 
+// Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
   term,
   onRecord,
