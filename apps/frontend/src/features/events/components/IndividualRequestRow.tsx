@@ -27,7 +27,7 @@ export function IndividualRequestRow({
   const name = participantName(item)
   return (
     <Collapsible asChild>
-      <li className="grid items-start gap-2 px-4 py-3 lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:gap-4">
+      <li className="grid items-start gap-2 border-b px-4 py-3 last:border-b-0 lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:gap-4">
         <div className="min-w-0 wrap-anywhere">
           {item.request ? (
             <>

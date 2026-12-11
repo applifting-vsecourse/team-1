@@ -49,9 +49,9 @@ export function IndividualRequestsCard({
       {requests.length === 0 ? (
         <p className="border-t px-4 py-3">{t("individualRequests.none")}</p>
       ) : (
-        <ul className="grid divide-y border-t lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_auto]">
+        <ul className="grid border-t lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_auto]">
           <li
-            className="hidden px-4 py-2 text-sm font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:gap-4"
+            className="hidden border-b-2 bg-card px-4 py-2 text-sm font-semibold text-foreground lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:gap-4"
             aria-hidden
           >
             <span>{t("individualRequests.participant")}</span>
