@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import ky, { NetworkError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
@@ -20,7 +21,11 @@ import { notify } from "@/lib/notify"
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
+const { get } = vi.hoisted(() => ({
+  get: vi.fn<
+    (path: string, options?: { searchParams?: URLSearchParams }) => { json: () => Promise<unknown> }
+  >(),
+}))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
 const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
   writeXlsxFile:
@@ -255,6 +260,96 @@ describe("ApplicationsPage", () => {
       await i18n.changeLanguage("en")
     }
   })
+
+  it("explains why printing is unavailable offline", async () => {
+    const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    await screen.findAllByText("Jana Test")
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyError).toHaveBeenCalledWith("Printing is unavailable while you are offline.")
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("explains the failed term load and retries it", async () => {
+    const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    const initialGet = get.getMockImplementation()!
+    const loadTerms = vi.fn<() => Promise<unknown>>().mockRejectedValue(new Error("Unavailable"))
+    get.mockImplementation((path: string) =>
+      path.endsWith("occupancy") ? { json: loadTerms } : initialGet(path),
+    )
+    await screen.findAllByText("Jana Test")
+    expect(loadTerms).toHaveBeenCalledOnce()
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyError).toHaveBeenCalledWith(
+      "Printing is unavailable because the terms could not be loaded.",
+    )
+    expect(loadTerms).toHaveBeenCalledTimes(2)
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("only reports the status while terms are still loading", async () => {
+    const notifyInfo = vi.spyOn(notify, "info").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    const initialGet = get.getMockImplementation()!
+    const terms = Promise.withResolvers<unknown>()
+    get.mockImplementation((path: string) =>
+      path.endsWith("occupancy") ? { json: () => terms.promise } : initialGet(path),
+    )
+    await screen.findAllByText("Jana Test")
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyInfo).toHaveBeenCalledWith("Terms are still loading.")
+    expect(print).not.toHaveBeenCalled()
+    terms.resolve({ eventId: "e1", terms: occupancyTerms })
+  })
+
+  it.each([
+    {
+      kind: "connection",
+      failure: () => Promise.reject(new NetworkError(new Request("http://localhost"))),
+      message: "Could not load participants because of a connection error.",
+    },
+    {
+      kind: "server",
+      failure: () =>
+        ky("http://localhost", {
+          fetch: () => Promise.resolve(new Response(null, { status: 503 })),
+          retry: 0,
+        }).json(),
+      message: "The server returned an error while loading participants.",
+    },
+  ])(
+    "explains a $kind failure while loading participants for print",
+    async ({ failure, message }) => {
+      const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      setup()
+      const initialGet = get.getMockImplementation()!
+      get.mockImplementation((path: string, options?: { searchParams?: URLSearchParams }) =>
+        options?.searchParams?.get("status") === "PARTICIPATING"
+          ? { json: failure }
+          : initialGet(path),
+      )
+      await screen.findAllByText("Jana Test")
+      const button = screen.getByRole("button", { name: "Print" })
+      await userEvent.click(button)
+
+      await waitFor(() => expect(notifyError).toHaveBeenCalledWith(message))
+      expect(print).not.toHaveBeenCalled()
+      expect(document.querySelector("[data-print-area]")).toBeNull()
+      expect(button).toBeEnabled()
+    },
+  )
 
   describe("automatic capacity for a selected term (US-27)", () => {
     const figures = (capacity: number, confirmed: number) => ({

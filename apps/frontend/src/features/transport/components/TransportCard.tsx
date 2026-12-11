@@ -1,7 +1,7 @@
-import { Ellipsis, MapPin } from "lucide-react"
+import { useState } from "react"
+import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { DateTile } from "@/components/atoms/DateTile"
 import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import {
   Accordion,
@@ -17,13 +17,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { formatDate, formatTime } from "@/lib/date"
 import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
 import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
 
 import { TransportAbsentList } from "./TransportAbsentList"
+import { TransportCardSummary } from "./TransportCardSummary"
 import { TransportParticipantsPreview } from "./TransportParticipantsPreview"
 
 // Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
@@ -45,6 +45,7 @@ export function TransportCard({
   onDelete: () => void
 }) {
   const { t } = useTranslation("transport")
+  const [expandedId, setExpandedId] = useState("")
   const { absent, capacity, departureAt, departurePlace, exceededBy, id, participantsCount } =
     transport
   const hasCapacity = capacity !== null
@@ -55,6 +56,23 @@ export function TransportCard({
       <Accordion
         type="single"
         collapsible
+        value={expandedId}
+        onValueChange={setExpandedId}
+        onClick={(event) => {
+          // The summary sits above the stretched trigger so its text can be selected.
+          if (!(event.target instanceof Element)) return
+          const summary = event.target.closest("[data-transport-summary]")
+          if (!summary || !event.currentTarget.contains(summary)) return
+          const selection = summary.ownerDocument.getSelection()
+          if (
+            selection &&
+            !selection.isCollapsed &&
+            selection.getRangeAt(0).intersectsNode(summary)
+          ) {
+            return
+          }
+          setExpandedId((current) => (current === id ? "" : id))
+        }}
       >
         <AccordionItem
           value={id}
@@ -66,41 +84,11 @@ export function TransportCard({
               : "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
           )}
         >
-          <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-4">
-            {departureAt ? (
-              <DateTile date={departureAt} />
-            ) : (
-              <span
-                aria-hidden
-                className="grid size-12 shrink-0 place-items-center rounded-md border border-dashed bg-action-subtle text-muted-foreground"
-              >
-                —
-              </span>
-            )}
-            <div className="min-w-0">
-              <h2 className="text-lg/6.5 font-semibold wrap-anywhere">{name}</h2>
-              <div className="mt-1 flex flex-col gap-1 empty:hidden lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3">
-                {departureAt ? (
-                  <time
-                    dateTime={departureAt}
-                    className="font-semibold tabular-nums"
-                  >
-                    <span className="sr-only">{formatDate(departureAt)} </span>
-                    {formatTime(departureAt)}
-                  </time>
-                ) : null}
-                {departurePlace ? (
-                  <span className="flex min-w-0 items-start gap-2 text-sm/5 font-medium wrap-anywhere">
-                    <MapPin
-                      aria-hidden
-                      className="size-5 shrink-0 text-muted-foreground"
-                    />
-                    {departurePlace}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </div>
+          <TransportCardSummary
+            name={name}
+            departureAt={departureAt}
+            departurePlace={departurePlace}
+          />
           {hasCapacity ? (
             <TransportCapacity
               capacity={capacity}
