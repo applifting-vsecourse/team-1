@@ -72,9 +72,9 @@ Chyby a výkon backendu i frontendu. Organizace `togena` na https://togena.sentr
 | `togena-frontend` | neošetřené chyby, pády vykreslení, navigace (TanStack Router), replay kolem chyby                |
 
 - Každá událost nese `release` = commit z `main` a `environment` (`staging`). Trace z frontendu pokračuje v backendu (hlavičky `sentry-trace` a `baggage` jdou jen na naše API).
-- Očekávané chyby (4xx, `AppException`) se nehlásí: to je API, které odpovídá podle návrhu.
+- Očekávané chyby se nehlásí: 4xx z backendu (`AppException`, validace, příliš velké tělo požadavku) a na frontendu 4xx z API a chybějící oprávnění (`ForbiddenError`). Je to aplikace, která odpovídá podle návrhu.
 - **Source mapy** se nahrávají při deployi (`SENTRY_AUTH_TOKEN` jako BuildKit secret, do image se nedostane). Frontend je veřejně neservíruje, stack trace v Sentry ukazuje původní TypeScript.
-- **Vzorkování trace:** lokálně 100 %, v produkci 20 % (`SENTRY_TRACES_SAMPLE_RATE` / `VITE_SENTRY_TRACES_SAMPLE_RATE`).
+- **Vzorkování trace:** lokálně 100 %, v produkci 20 % (`SENTRY_TRACES_SAMPLE_RATE` / `VITE_SENTRY_TRACES_SAMPLE_RATE`, při deployi jako build arg v `deploy.yml`). Trace se posílají jako celé transakce (`traceLifecycle: "static"`), aby jimi prošlo čištění dat; SDK 11 by jinak posílalo spany průběžně a bez čištění.
 - **Upozornění:** oba projekty mají výchozí pravidlo „Send a notification for high priority issues“ — e-mail členům organizace při novém issue s vysokou prioritou (Sentry → Alerts).
 - **Testovací chyba:** přihlášený admin zavolá `POST /api/monitoring/test-error` (např. ze Swaggeru `/api/docs`); v Sentry se objeví „Sentry test error <čas>“. Ostatní dostanou 403.
 
@@ -85,7 +85,9 @@ Aplikace zpracovává osobní a zdravotní údaje účastníků, často dětí. 
 - **Neposílá se:** tělo požadavku a odpovědi, hlavičky, cookies, query string (magic-link tokeny), parametry dotazů do databáze, lokální proměnné, e-mail, jméno ani IP uživatele (`dataCollection` v `shared/monitoring/sentry-options.ts` a `config/sentry.ts`; `scrubEvent` jako pojistka).
 - **Tokeny veřejných odkazů** (odkaz akce, odkaz na podanou přihlášku, reset hesla) se v URL nahrazují textem `[token]` — v událostech, transakcích, breadcrumbs, parametrech route i v replay (`shared/monitoring/redact.ts`, `config/redact.ts`).
 - **Posílá se:** chyba se stack tracem, metoda a URL bez query a bez tokenů, název route (šablona, např. `/apply/confirmation/$accessToken`), časy, ID uživatele.
-- **Replay** jen kolem chyby (běžné relace se nenahrávají), všechny texty a vstupy maskované, obrázky a média blokované.
+- **Replay** jen kolem chyby (běžné relace se nenahrávají), všechny texty a vstupy maskované, obrázky a média blokované. Maskují se i atributy `href` (odkazy `mailto:` a `tel:`), `aria-label`, `title`, `alt` a `placeholder`.
+- **Kliknutí v breadcrumbs** se zapisují jen jako cesta prvků (tag, ID, třídy), bez atributů jako `aria-label` se jménem účastníka.
+- **User agent a IP** se ze spanů odstraňují.
 
 ### Nastavení od nuly
 

@@ -14,4 +14,15 @@ describe("isReportable", () => {
     expect(isReportable(new BadRequestException())).toBe(false)
     expect(isReportable(new NotFoundException())).toBe(false)
   })
+
+  it("doesn't report Express' own 4xx (too large body), but its 5xx", () => {
+    const tooLarge = Object.assign(new Error("request entity too large"), {
+      type: "entity.too.large",
+      status: 413,
+      statusCode: 413,
+    })
+
+    expect(isReportable(tooLarge)).toBe(false)
+    expect(isReportable(Object.assign(new Error("boom"), { status: 500 }))).toBe(true)
+  })
 })

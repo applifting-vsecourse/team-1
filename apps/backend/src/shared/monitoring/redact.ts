@@ -10,8 +10,9 @@ const SECRET_PATH =
 // stay, so the reader still sees which parameters there were.
 const QUERY_VALUE = /([?&][^=&#\s"'?]+=)[^&#\s"']*/g
 
-// Route parameters the tracing integrations attach as attributes: the bare token itself.
-const ROUTE_PARAMETER = /^(?:url\.path\.parameter|params)\./
+// Attributes dropped whole: route parameters (the bare token itself), the user agent and the IP.
+const DROPPED_KEY =
+  /^(?:url\.path\.parameter\.|params\.)|^(?:user_agent\.original|http\.user_agent|client\.address|http\.client_ip|network\.peer\.address|net\.peer\.ip|net\.sock\.peer\.addr)$/
 
 export const REDACTED = "[token]"
 export const FILTERED = "[filtered]"
@@ -25,7 +26,7 @@ export function redactUrl(url: string): string {
   return redactSecrets(url.split(/[?#]/)[0] ?? url)
 }
 
-/** Redacts every string (path tokens and query values) of a Sentry event in place and drops route parameters. */
+/** Redacts every string (path tokens and query values) of a Sentry event in place and drops route parameters, user agent and IP. */
 export function redactDeep<T>(value: T): T {
   return walk(value, new WeakSet()) as T
 }
@@ -43,7 +44,7 @@ function walk(value: unknown, seen: WeakSet<object>): unknown {
   if (prototype !== Object.prototype && prototype !== null) return value
   const record = value as Record<string, unknown>
   for (const key of Object.keys(record)) {
-    if (ROUTE_PARAMETER.test(key)) delete record[key]
+    if (DROPPED_KEY.test(key)) delete record[key]
     else record[key] = walk(record[key], seen)
   }
   return value

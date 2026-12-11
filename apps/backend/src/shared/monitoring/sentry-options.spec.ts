@@ -26,6 +26,10 @@ describe("sentryOptions", () => {
     ).toBe(0.5)
   })
 
+  it("sends traces as transactions, so that beforeSendTransaction scrubs them", () => {
+    expect(sentryOptions({}).traceLifecycle).toBe("static")
+  })
+
   it("collects no personal data automatically", () => {
     expect(sentryOptions({}).dataCollection).toEqual({
       userInfo: false,

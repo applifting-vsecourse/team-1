@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest"
 
-import { sampleRate, scrubEvent, sentryOptions } from "@/config/sentry"
+import {
+  isReportable,
+  replayOptions,
+  sampleRate,
+  scrubEvent,
+  sentryOptions,
+  withoutAttributes,
+} from "@/config/sentry"
+import { HTTPError } from "@/lib/api-client"
+import { ForbiddenError } from "@/lib/errors"
 
 const config = { apiUrl: "https://togena.example/api", production: true }
 
@@ -41,6 +50,18 @@ describe("sentryOptions", () => {
       httpBodies: [],
       urlQueryParams: false,
     })
+    expect(replayOptions).toMatchObject({
+      maskAllText: true,
+      maskAllInputs: true,
+      blockAllMedia: true,
+    })
+    expect(replayOptions.maskAttributes).toEqual(
+      expect.arrayContaining(["aria-label", "title", "href"]),
+    )
+  })
+
+  it("sends traces as transactions, so that beforeSendTransaction scrubs them", () => {
+    expect(sentryOptions(config, []).traceLifecycle).toBe("static")
   })
 
   it("samples a fifth of the traces in production unless set", () => {
@@ -112,5 +133,35 @@ describe("scrubEvent", () => {
       { from: "/events/[token]", to: "/apply/[token]" },
       { url: "https://togena.example/api/public/applications/[token]" },
     ])
+  })
+})
+
+describe("isReportable", () => {
+  const httpError = (status: number): HTTPError =>
+    new HTTPError(
+      new Response(null, { status }),
+      new Request("https://togena.example/api/x"),
+      {} as ConstructorParameters<typeof HTTPError>[2],
+    )
+
+  it("doesn't report a missing permission or a 4xx of the API", () => {
+    expect(isReportable(new ForbiddenError())).toBe(false)
+    expect(isReportable(httpError(404))).toBe(false)
+  })
+
+  it("reports a 5xx and anything unexpected", () => {
+    expect(isReportable(httpError(503))).toBe(true)
+    expect(isReportable(new TypeError("x is undefined"))).toBe(true)
+  })
+})
+
+describe("withoutAttributes", () => {
+  it("drops the attributes of a click breadcrumb, which can carry a name", () => {
+    const breadcrumb = withoutAttributes({
+      category: "ui.click",
+      message: 'div.row > button.select[aria-label="Vybrat Jana Nováka"]',
+    })
+
+    expect(breadcrumb.message).toBe("div.row > button.select")
   })
 })

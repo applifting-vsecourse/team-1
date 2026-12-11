@@ -36,6 +36,8 @@ describe("redactDeep", () => {
             "url.full": "http://localhost/api/public/applications/abc123",
             "url.path.parameter.accessToken": "abc123",
             "params.accessToken": "abc123",
+            "user_agent.original": "Mozilla/5.0",
+            "client.address": "10.0.0.1",
             "http.route": "/api/public/applications/:accessToken",
           },
         },

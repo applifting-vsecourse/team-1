@@ -21,6 +21,9 @@ export function sentryOptions(env: Env): NodeOptions {
     release: env.CI_COMMIT_SHA || undefined,
     environment: env.SENTRY_ENVIRONMENT || (production ? "production" : "development"),
     tracesSampleRate: sampleRate(env.SENTRY_TRACES_SAMPLE_RATE, production ? 0.2 : 1),
+    // Traces as whole transactions, so beforeSendTransaction scrubs them; SDK 11 streams spans by
+    // default and skips it.
+    traceLifecycle: "static",
     dataCollection: {
       userInfo: false,
       cookies: false,
