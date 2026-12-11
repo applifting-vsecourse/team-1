@@ -182,6 +182,11 @@ describe("income items (integration)", () => {
       // A foreign income is refused before its body is judged.
       await send("PUT", `${incomes()}/${foreign.id}`, olga, { ...grant, amount: 0 }),
       await send("DELETE", `${incomes()}/missing`, olga),
+      // A body of the wrong shape is no reason to answer 400 where the record is not theirs.
+      await send("POST", incomes(), ondrej, { ...grant, extra: true }),
+      await send("PUT", `${incomes()}/${id}`, ondrej, { ...grant, name: 5 }),
+      await send("PUT", `${incomes()}/${foreign.id}`, olga, { ...grant, extra: true }),
+      await send("PUT", `${incomes()}/missing`, olga, { ...grant, date: 5 }),
     ]
     for (const response of forbidden) expect(response.status).toBe(403)
 

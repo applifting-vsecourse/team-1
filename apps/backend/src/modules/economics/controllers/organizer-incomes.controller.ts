@@ -2,6 +2,7 @@ import {
   IncomeItemIdResponseDto,
   IncomeItemRequestDto,
 } from "@/modules/economics/controllers/dto/income-item.dto"
+import { IncomeAccessGuard } from "@/modules/economics/controllers/income-access.guard"
 import { IncomeItemsService } from "@/modules/economics/services/income-items.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -14,6 +15,7 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -24,6 +26,8 @@ const INVALID_INCOME =
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/incomes")
+// Above `@Auth`: guards run bottom-up, so a missing session is still a 401.
+@UseGuards(IncomeAccessGuard)
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
