@@ -1,0 +1,45 @@
+{
+  "addonsHeading": "Add as needed",
+  "baseHeading": "Required base module",
+  "hero": {
+    "description": "The price is per event participant and depends on the modules you enable for the event. The base module is always included. Add other modules as needed.",
+    "firstEvent": "Your organization's first event is free with all modules.",
+    "firstEventDetails": "There are no limits on participants, terms or how long you can use it.",
+    "firstEventTag": "First event {{amount}}",
+    "label": "Pricing",
+    "register": "Create an account",
+    "title": "Pay only for the modules",
+    "titleAccent": "you use"
+  },
+  "modules": {
+    "base": {
+      "benefit": "Accept applications via a public link without an account, confirm participants based on available beds and use a waitlist when a term fills up.",
+      "features": ["Applications", "Evaluation", "Waitlist", "Accommodation"],
+      "name": "Base"
+    },
+    "economics": {
+      "benefit": "Track costs and see how your event is doing. Find out how many participants you need for the event to pay for itself.",
+      "features": ["Costs", "Event financial result", "Break-even point"],
+      "name": "Economics"
+    },
+    "logistics": {
+      "benefit": "Keep documents, transport, meals and the program in one place. Participants see what applies to them.",
+      "features": ["Participant documents", "Transport", "Meals", "Program", "Notice board"],
+      "name": "Documents and logistics"
+    },
+    "payments": {
+      "benefit": "See who has paid. Participants pay using a QR code and you match payments from a bank statement.",
+      "features": ["QR payments", "Bank statement import", "Payment tracking", "Reminders"],
+      "name": "Payments"
+    }
+  },
+  "modulesHeading": "What each module gives you",
+  "perParticipant": "per participant",
+  "required": "Required",
+  "summary": {
+    "allModules": "With all modules",
+    "moduleRule": "Enable modules separately for each event. You can enable an additional module at any time.",
+    "participantRule": "Pay once per event for each participant confirmed for at least one term, even if they attend multiple terms.",
+    "vat": "Prices exclude VAT."
+  }
+}

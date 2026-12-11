@@ -36,6 +36,7 @@ describe("Header", () => {
       "href",
       "/#organizers",
     )
+    expect(within(nav).getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing")
     expect(within(banner).getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/participant/login",

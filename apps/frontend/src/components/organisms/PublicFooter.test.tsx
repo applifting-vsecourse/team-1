@@ -42,6 +42,10 @@ describe("PublicFooter", () => {
       "href",
       "/organizer/login",
     )
+    expect(within(organizers).getByRole("link", { name: "Pricing" })).toHaveAttribute(
+      "href",
+      "/pricing",
+    )
   })
 
   it("minimal: only the signature", async () => {

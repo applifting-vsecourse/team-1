@@ -1,0 +1,45 @@
+{
+  "addonsHeading": "Přikoupíte podle potřeby",
+  "baseHeading": "Povinný základ",
+  "hero": {
+    "description": "Cena je za účastníka akce a skládá se z modulů, které u akce zapnete. Základ je vždy zapnutý, další moduly přikoupíte podle potřeby.",
+    "firstEvent": "První akce organizace je zdarma se všemi moduly.",
+    "firstEventDetails": "Bez omezení počtu účastníků, termínů i doby používání.",
+    "firstEventTag": "1. akce {{amount}}",
+    "label": "Ceník",
+    "register": "Založit účet",
+    "title": "Platíte jen za moduly,",
+    "titleAccent": "které použijete"
+  },
+  "modules": {
+    "base": {
+      "benefit": "Přihlášky z veřejného odkazu bez účtu, potvrzení podle volných lůžek a náhradníci, když se termín zaplní.",
+      "features": ["Přihlášky", "Vyhodnocení", "Náhradníci", "Ubytování"],
+      "name": "Základ"
+    },
+    "economics": {
+      "benefit": "Náklady a výsledek akce pod kontrolou. Uvidíte, kolik účastníků potřebujete, aby se akce vyplatila.",
+      "features": ["Náklady", "Výsledek akce", "Bod zvratu"],
+      "name": "Ekonomika"
+    },
+    "logistics": {
+      "benefit": "Dokumenty, doprava, jídlo a program na jednom místě. Účastníci vidí, co se jich týká.",
+      "features": ["Dokumenty od účastníků", "Doprava", "Stravování", "Program", "Nástěnka"],
+      "name": "Dokumenty a logistika"
+    },
+    "payments": {
+      "benefit": "Víte, kdo zaplatil. Účastníci platí přes QR kód a platby spárujete z bankovního výpisu.",
+      "features": ["QR platby", "Import výpisu", "Evidence plateb", "Upomínky"],
+      "name": "Platby"
+    }
+  },
+  "modulesHeading": "Co který modul přináší",
+  "perParticipant": "za účastníka",
+  "required": "Povinný",
+  "summary": {
+    "allModules": "Se všemi moduly",
+    "moduleRule": "Moduly zapínáte u každé akce zvlášť. Další modul můžete zapnout kdykoli.",
+    "participantRule": "Platíte za účastníka potvrzeného aspoň v jednom termínu akce, jednou za akci, i když jede na více termínů.",
+    "vat": "Ceny jsou bez DPH."
+  }
+}

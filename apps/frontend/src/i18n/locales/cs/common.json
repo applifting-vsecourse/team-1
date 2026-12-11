@@ -79,6 +79,7 @@
   "language": {
     "cs": "Čeština",
     "en": "English",
+    "label": "Jazyk",
     "toggle": "Změnit jazyk"
   },
   "nav": {
@@ -125,6 +126,7 @@
   "price": {
     "free": "Zdarma"
   },
+  "pricing": "Ceník",
   "publicFooter": {
     "catalog": "Katalog akcí",
     "login": "Přihlásit se",
@@ -204,6 +206,7 @@
   },
   "theme": {
     "dark": "Tmavý",
+    "label": "Vzhled",
     "light": "Světlý",
     "system": "Podle systému",
     "toggle": "Přepnout vzhled"
