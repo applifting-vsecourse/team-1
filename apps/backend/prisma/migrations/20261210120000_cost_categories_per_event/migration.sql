@@ -4,10 +4,10 @@ DROP INDEX "cost_category_organizationId_defaultKey_key";
 -- AlterTable. "copiedFrom" only serves to move the items over and is dropped below.
 ALTER TABLE "cost_category" ADD COLUMN "eventId" TEXT, ADD COLUMN "copiedFrom" TEXT;
 
--- Every existing event gets the six default categories, under the names its organization gave
--- them; one the organization had removed comes back (D-280).
+-- Every existing event gets the six default categories under their original names (no stored
+-- name), even where its organization had renamed one; one it had removed comes back (D-280).
 INSERT INTO "cost_category" ("id", "organizationId", "eventId", "defaultKey", "name", "position", "createdAt", "copiedFrom")
-SELECT gen_random_uuid()::text, e."organizationId", e."id", d."key"::"cost_category_key", c."name",
+SELECT gen_random_uuid()::text, e."organizationId", e."id", d."key"::"cost_category_key", NULL,
     COALESCE(c."position", d."position"), COALESCE(c."createdAt", CURRENT_TIMESTAMP), c."id"
 FROM "event" e
 CROSS JOIN (VALUES

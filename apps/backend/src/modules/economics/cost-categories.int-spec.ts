@@ -341,7 +341,7 @@ describe("cost categories (integration)", () => {
         `SELECT "eventId", array_agg(COALESCE(name, "defaultKey"::text) ORDER BY position) AS labels
          FROM cost_category GROUP BY "eventId" ORDER BY "eventId"`,
       )
-      const defaults = ["Chata", "TRANSPORT", "FOOD", "STAFF", "MATERIALS_AND_PROGRAMME"]
+      const defaults = ["VENUE", "TRANSPORT", "FOOD", "STAFF", "MATERIALS_AND_PROGRAMME"]
       expect(categories).toEqual([
         { eventId: "first", labels: [...defaults, "Propagace", "OTHER"] },
         { eventId: "second", labels: [...defaults, "OTHER"] },
@@ -355,7 +355,7 @@ describe("cost categories (integration)", () => {
       expect(items).toEqual([
         { id: "flyers", label: "Propagace", own: true },
         { id: "insurance", label: "OTHER", own: true },
-        { id: "rent", label: "Chata", own: true },
+        { id: "rent", label: "VENUE", own: true },
       ])
       throw rollback
     })

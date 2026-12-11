@@ -22,7 +22,8 @@ const showInView = (element: HTMLDivElement | null) => {
 }
 
 /**
- * The cost categories of the event: add, rename and remove. „Other“ stays as it is (D-230). A category with a cost item is not removed; the dialog says which item uses it.
+ * The cost categories of the event: add, rename and remove. „Other“ stays as it is (D-230). A
+ * category with a cost item is not removed; the dialog says which item uses it.
  */
 // Figma (Design system v2): #823 Dialog · Kategorie nákladů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-150803 (360 px: node-id=27782-154417)
 // Figma (Design system v2): #823 Úprava a duplicitní název · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-151077 (360 px: node-id=27782-154600)
@@ -128,6 +129,7 @@ export function CostCategoriesDialog({
         ) : query.isError ? null : (
           <ListSkeleton label={t("loading")} />
         )}
+        <p className="text-xs font-medium text-muted-foreground">{t("categories.scope")}</p>
         <DialogFooter className="sm:*:flex-none">
           <DialogClose asChild>
             <Button

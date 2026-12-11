@@ -45,6 +45,7 @@
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",
     "save": "Uložit",
+    "scope": "Platí jen pro tuto akci.",
     "title": "Nákladové kategorie"
   },
   "categoryFilter": {

@@ -129,6 +129,7 @@ describe("cost categories dialog (US-823)", () => {
     expect(within(rows[1]!).getByRole("button", { name: "Edit category: Food" })).toBeEnabled()
     expect(within(rows[1]!).getByRole("button", { name: "Remove category: Food" })).toBeEnabled()
     expect(dialog.getByLabelText("New category")).toHaveAttribute("placeholder", "E.g. Insurance")
+    expect(dialog.getByText("Applies to this event only.")).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Close"])
   })
 
@@ -454,6 +455,7 @@ describe("cost categories dialog (US-823)", () => {
       "placeholder",
       "Např. Pojištění",
     )
+    expect(dialog.getByText("Platí jen pro tuto akci.")).toBeInTheDocument()
     await user.click(dialog.getByRole("button", { name: "Odebrat kategorii: Venue" }))
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Kategorii Venue nejde odebrat, používá ji položka Rent v akci Summer camp.",
