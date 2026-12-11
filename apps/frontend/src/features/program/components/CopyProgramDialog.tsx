@@ -23,8 +23,8 @@ import {
 } from "@/features/program/api/program"
 import { previewCopy } from "@/features/program/lib/copy"
 
-import { CopyProgramTerms } from "./CopyProgramTerms"
 import { CopyProgramPreview } from "./CopyProgramPreview"
+import { CopyProgramTerms } from "./CopyProgramTerms"
 
 // Figma: Zkopírovat program · přidat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-291990
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292295
@@ -78,7 +78,7 @@ export function CopyProgramDialog({
           cancelRef.current?.focus()
         }}
       >
-        <DialogHeader className="min-h-11 justify-center">
+        <DialogHeader className="min-h-control justify-center">
           <DialogTitle>{t("copy.title")}</DialogTitle>
         </DialogHeader>
         <CopyProgramTerms
@@ -93,7 +93,10 @@ export function CopyProgramDialog({
         />
         {plan && hasTargetBlocks ? (
           <section aria-labelledby="copy-program-strategy">
-            <h3 id="copy-program-strategy" className="text-base font-semibold">
+            <h3
+              id="copy-program-strategy"
+              className="text-base font-semibold"
+            >
               {t("copy.strategy")}
             </h3>
             <CopyStrategy

@@ -27,7 +27,7 @@ export function CopyProgramTerms({
   candidates: TermProgram[]
   source: TermProgram | undefined
   target: TermProgram
-isDisabled: boolean
+  isDisabled: boolean
   onSourceChange: (id: string) => void
 }) {
   const { t } = useTranslation("program")
@@ -47,30 +47,48 @@ isDisabled: boolean
     <div className="grid gap-3">
       <div className="grid min-w-0 gap-2">
         <Label htmlFor="copy-program-source">{t("copy.source")}</Label>
-        <Select value={source?.termId ?? ""} disabled={isDisabled} onValueChange={onSourceChange}>
+        <Select
+          value={source?.termId ?? ""}
+          disabled={isDisabled}
+          onValueChange={onSourceChange}
+        >
           <SelectTrigger
             id="copy-program-source"
-            aria-describedby={source ? "copy-program-source-counts copy-program-day-rule" : "copy-program-day-rule"}
+            aria-describedby={
+              source ? "copy-program-source-counts copy-program-day-rule" : "copy-program-day-rule"
+            }
             className="w-full min-w-0 bg-card"
           >
             <SelectValue placeholder={t("copy.sourcePlaceholder")} />
           </SelectTrigger>
           <SelectContent>
             {candidates.map((item) => (
-              <SelectItem key={item.termId} value={item.termId}>
+              <SelectItem
+                key={item.termId}
+                value={item.termId}
+              >
                 {termLabel(item)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {source ? (
-          <p id="copy-program-source-counts" className="text-sm text-muted-foreground">
+          <p
+            id="copy-program-source-counts"
+            className="text-sm text-muted-foreground"
+          >
             {counts(source)}
           </p>
         ) : null}
       </div>
-      <p id="copy-program-day-rule" className="flex items-start gap-2 pl-3 text-sm text-muted-foreground">
-        <ArrowDown aria-hidden className="size-5 shrink-0" />
+      <p
+        id="copy-program-day-rule"
+        className="flex items-start gap-2 pl-3 text-sm text-muted-foreground"
+      >
+        <ArrowDown
+          aria-hidden
+          className="size-5 shrink-0"
+        />
         {t("copy.dayRule")}
       </p>
       <div className="grid gap-2">

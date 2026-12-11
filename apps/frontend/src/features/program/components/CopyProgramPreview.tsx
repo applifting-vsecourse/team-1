@@ -22,12 +22,21 @@ export function CopyProgramPreview({
   const skippedDays = list.format(plan.skippedDays.map((day) => t("copy.dayNumber", { day })))
 
   return (
-    <section aria-labelledby="copy-program-preview" className="grid gap-6 border-t border-border pt-6">
-      <div role="status" className="grid gap-3">
-        <h3 id="copy-program-preview" className="text-base font-semibold">
+    <section
+      aria-labelledby="copy-program-preview"
+      className="grid gap-6 border-t border-border pt-6"
+    >
+      <div
+        role="status"
+        className="grid gap-3"
+      >
+        <h3
+          id="copy-program-preview"
+          className="text-base font-semibold"
+        >
           {t("copy.afterCopy")}
         </h3>
-        <dl className="grid gap-x-4 gap-y-2 grid-cols-[minmax(0,1fr)_auto]">
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2">
           <dt>{t("copy.copyCount")}</dt>
           <dd className="text-right font-semibold tabular-nums">{count}</dd>
           {plan.skipped > 0 ? (
@@ -54,21 +63,30 @@ export function CopyProgramPreview({
         </dl>
       </div>
       {isReplacing || count === 0 || plan.overlaps.length > 0 ? (
-        <Alert variant={isReplacing ? "destructive" : "warning"} className="[&>svg]:text-muted-foreground">
+        <Alert
+          variant={isReplacing ? "destructive" : "warning"}
+          className="[&>svg]:text-muted-foreground"
+        >
           <TriangleAlert aria-hidden />
           {isReplacing ? (
-            <AlertDescription className="text-field-error">{t("copy.replaceWarning")}</AlertDescription>
+            <AlertDescription className="text-field-error">
+              {t("copy.replaceWarning")}
+            </AlertDescription>
           ) : null}
           {count === 0 ? (
-            <AlertDescription className="text-foreground">{t("copy.nothingToCopy")}</AlertDescription>
+            <AlertDescription className="text-foreground">
+              {t("copy.nothingToCopy")}
+            </AlertDescription>
           ) : null}
           {plan.overlaps.length > 0 ? (
             <>
               <AlertTitle>{t("copy.timeOverlaps", { count: plan.overlaps.length })}</AlertTitle>
               <AlertDescription>
-                {plan.overlaps.map(({ date, first, second }) =>
-                  t("copy.overlapDetail", { first, second, date: formatWeekdayDate(date) }),
-                ).join(" ")}{" "}
+                {plan.overlaps
+                  .map(({ date, first, second }) =>
+                    t("copy.overlapDetail", { first, second, date: formatWeekdayDate(date) }),
+                  )
+                  .join(" ")}{" "}
                 {t("copy.overlapCanCopy")}
               </AlertDescription>
             </>

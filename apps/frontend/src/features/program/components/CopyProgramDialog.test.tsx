@@ -79,7 +79,9 @@ describe("CopyProgramDialog", () => {
     expect(screen.getByRole("button", { name: /^Copy/ })).toBeDisabled()
     await pickSource()
     expect(screen.getByRole("status")).toHaveTextContent("Blocks to copy1")
-    expect(screen.getByRole("status")).toHaveTextContent("Blocks to skipThe target term has no day 3.1")
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Blocks to skipThe target term has no day 3.1",
+    )
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Copy program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
