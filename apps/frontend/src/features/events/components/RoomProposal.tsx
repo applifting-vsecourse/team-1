@@ -58,7 +58,6 @@ export function RoomProposal({
   useLayoutEffect(() => {
     viewVisit.current += 1
     shouldFocusDraft.current = false
-    setRepeatOpen(false)
   }, [view])
   const attachDraftHeading = useCallback((heading: HTMLHeadingElement | null) => {
     if (!heading || !shouldFocusDraft.current) return
