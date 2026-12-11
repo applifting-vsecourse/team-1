@@ -30,10 +30,4 @@ export class WelcomeController {
       authEndpointsDocs: "/api/auth/reference",
     }
   }
-
-  @Get("/health")
-  @ApiOperation({ summary: "Health check" })
-  async getHealth(): Promise<{ status: string }> {
-    return { status: "ok" }
-  }
 }
