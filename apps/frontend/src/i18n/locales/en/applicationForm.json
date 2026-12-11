@@ -117,14 +117,7 @@
     "noTerms": "No term",
     "total": "Total"
   },
-  "summary": {
-    "price": "Price",
-    "term": "Term"
-  },
   "review": {
-    "participant": "Participant",
-    "participantTotal": "Total per participant",
-    "price": "Price",
     "accommodation": "Accommodation",
     "backToEditing": "Back to editing",
     "birthGender": "Date of birth and gender",
@@ -136,6 +129,9 @@
     "editDetails": "Edit details",
     "email": "We will send confirmation and access to",
     "individual": "Individual arrangement",
+    "participant": "Participant",
+    "participantTotal": "Total per participant",
+    "price": "Price",
     "removed": "Participant {{number}} was removed from the application.",
     "removedFemale": "{{name}} was removed from the application.",
     "removedMale": "{{name}} was removed from the application.",
@@ -143,5 +139,9 @@
     "terms": "Selected terms",
     "title": "Review your application",
     "undo": "Undo removal"
+  },
+  "summary": {
+    "price": "Price",
+    "term": "Term"
   }
 }

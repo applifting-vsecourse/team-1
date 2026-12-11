@@ -82,13 +82,16 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
             ) : null}
             {hasContact ? (
               <CollapsibleTrigger asChild>
-              <Button variant="outline" size="lg">
-                {t(isContactOpen ? "event.contactHide" : "event.contactShow")}
-                <ChevronDown
-                  aria-hidden
-                  className={isContactOpen ? "size-4 rotate-180" : "size-4"}
-                />
-              </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                >
+                  {t(isContactOpen ? "event.contactHide" : "event.contactShow")}
+                  <ChevronDown
+                    aria-hidden
+                    className={isContactOpen ? "size-4 rotate-180" : "size-4"}
+                  />
+                </Button>
               </CollapsibleTrigger>
             ) : null}
           </div>

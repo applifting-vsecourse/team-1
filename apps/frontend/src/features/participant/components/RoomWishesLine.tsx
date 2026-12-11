@@ -43,7 +43,7 @@ export function RoomWishesLine({
           {t(term.noRoomWishes ? "termDetail.noWishes" : "termDetail.notEntered")}
         </span>
       )}
-      {term.canDecline && !isClosed ? (
+      {term.canDecline && saved.length === 0 && !isClosed ? (
         <div>
           <DeclineWishes
             applicationId={applicationId}

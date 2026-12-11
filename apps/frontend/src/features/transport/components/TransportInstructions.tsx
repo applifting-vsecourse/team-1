@@ -57,7 +57,10 @@ export function TransportInstructions({
           <p
             id={instructionsId}
             ref={textRef}
-            className={cn("leading-6 wrap-anywhere whitespace-pre-line", !isExpanded && "line-clamp-3")}
+            className={cn(
+              "leading-6 wrap-anywhere whitespace-pre-line",
+              !isExpanded && "line-clamp-3",
+            )}
           >
             {instructions}
           </p>
@@ -68,10 +71,20 @@ export function TransportInstructions({
               className="self-start px-0 underline"
               aria-expanded={isExpanded}
               aria-controls={instructionsId}
-              onClick={() => setIsExpanded((wasExpanded) => !wasExpanded)}
+              onClick={() => setIsExpanded((isOpen) => !isOpen)}
             >
               {isExpanded ? t("instructionsShowLess") : t("instructionsShowMore")}
-              {isExpanded ? <ChevronUp aria-hidden className="size-4" /> : <ChevronDown aria-hidden className="size-4" />}
+              {isExpanded ? (
+                <ChevronUp
+                  aria-hidden
+                  className="size-4"
+                />
+              ) : (
+                <ChevronDown
+                  aria-hidden
+                  className="size-4"
+                />
+              )}
             </Button>
           ) : null}
         </div>

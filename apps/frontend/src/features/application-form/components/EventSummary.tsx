@@ -37,36 +37,39 @@ export function EventSummary({ event }: { event: PublicEvent }) {
         {where ? <p className="text-sm text-muted-foreground">{where}</p> : null}
       </div>
       <div>
-      <div aria-hidden className="flex justify-between gap-3 pb-2 text-sm text-muted-foreground">
-        <span>{t("summary.term")}</span>
-        <span>{t("summary.price")}</span>
-      </div>
-      <ul className="flex flex-col">
-        {visible.map((term) => (
-          <li
-            key={term.id}
-            className="flex items-center gap-3 border-t border-border py-3"
-          >
-            <DateTile date={term.startsOn} />
-            <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
-              <span className="font-medium tabular-nums">
-                {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+        <div
+          aria-hidden
+          className="flex justify-between gap-3 pb-2 text-sm text-muted-foreground"
+        >
+          <span>{t("summary.term")}</span>
+          <span>{t("summary.price")}</span>
+        </div>
+        <ul className="flex flex-col">
+          {visible.map((term) => (
+            <li
+              key={term.id}
+              className="flex items-center gap-3 border-t border-border py-3"
+            >
+              <DateTile date={term.startsOn} />
+              <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">
+                <span className="font-medium tabular-nums">
+                  {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+                </span>
+                {termName(term) ? (
+                  <>
+                    <span className="sr-only"> · </span>
+                    <span className="text-sm text-muted-foreground">{termName(term)}</span>
+                  </>
+                ) : null}
               </span>
-              {termName(term) ? (
-                <>
-                  <span className="sr-only"> · </span>
-                  <span className="text-sm text-muted-foreground">{termName(term)}</span>
-                </>
-              ) : null}
-            </span>
-            <span className="sr-only"> · </span>
-            <TermPrice
-              className="shrink-0 font-semibold tabular-nums"
-              amountCzk={term.priceCzk}
-            />
-          </li>
-        ))}
-      </ul>
+              <span className="sr-only"> · </span>
+              <TermPrice
+                className="shrink-0 font-semibold tabular-nums"
+                amountCzk={term.priceCzk}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
       {hiddenCount > 0 ? (
         <p className="text-sm text-muted-foreground">

@@ -199,7 +199,9 @@ export function ApplicationTransport({
                 <p className="text-sm text-muted-foreground">{t("closed")}</p>
               )}
               <ExceededWarning count={exceededBy} />
-              {writer === "participant" && selected && (selected.departureAt || selected.instructions) ? (
+              {writer === "participant" &&
+              selected &&
+              (selected.departureAt || selected.instructions) ? (
                 <TransportInstructions
                   key={selected.id}
                   departureAt={selected.departureAt}
@@ -207,7 +209,9 @@ export function ApplicationTransport({
                   instructions={selected.instructions}
                 />
               ) : null}
-              {writer === "organizer" && selected && (selected.departureAt || selected.instructions) ? (
+              {writer === "organizer" &&
+              selected &&
+              (selected.departureAt || selected.instructions) ? (
                 <Card className="gap-4 p-4">
                   {selected.departureAt ? (
                     <>

@@ -34,15 +34,28 @@ export function ApplicationReviewParticipant({
     <Card className="min-w-0 gap-0 py-0">
       <div className="flex flex-col items-start gap-2 p-4 md:flex-row md:items-center md:justify-between md:px-6">
         <h2 className="flex min-w-0 items-center gap-3 text-xl font-semibold tracking-tight wrap-anywhere md:text-2xl">
-          <Avatar aria-hidden size="lg">
-            <AvatarFallback>{(`${Array.from(person.firstName)[0] ?? ""}${Array.from(person.lastName)[0] ?? ""}`).toUpperCase()}</AvatarFallback>
+          <Avatar
+            aria-hidden
+            size="lg"
+          >
+            <AvatarFallback>
+              {`${Array.from(person.firstName)[0] ?? ""}${Array.from(person.lastName)[0] ?? ""}`.toUpperCase()}
+            </AvatarFallback>
           </Avatar>
-          <span>{person.firstName} {person.lastName}</span>
+          <span>
+            {person.firstName} {person.lastName}
+          </span>
         </h2>
         {editAction}
       </div>
       <section className={block}>
-        <h3 className={heading}><Users aria-hidden className={icon} />{t("review.participant")}</h3>
+        <h3 className={heading}>
+          <Users
+            aria-hidden
+            className={icon}
+          />
+          {t("review.participant")}
+        </h3>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <DetailItem label={t("review.birthGender")}>
             {formatDate(person.birthDate)} ·{" "}
@@ -60,24 +73,47 @@ export function ApplicationReviewParticipant({
         </div>
       </section>
       <section className={block}>
-        <h3 className={heading}><Calendar aria-hidden className={icon} />{t("review.terms")}</h3>
+        <h3 className={heading}>
+          <Calendar
+            aria-hidden
+            className={icon}
+          />
+          {t("review.terms")}
+        </h3>
         <ul className="flex flex-col gap-3">
           {selected.map((term) => (
-            <li className="flex items-center justify-between gap-3" key={term.id}>
+            <li
+              className="flex items-center justify-between gap-3"
+              key={term.id}
+            >
               <span className="min-w-0 wrap-anywhere">
                 <span className="block font-medium">{termDates(term)}</span>
-                {termName(term) ? <span className="block text-sm text-muted-foreground">{termName(term)}</span> : null}
+                {termName(term) ? (
+                  <span className="block text-sm text-muted-foreground">{termName(term)}</span>
+                ) : null}
               </span>
-              <TermPrice className="shrink-0 tabular-nums" amountCzk={term.priceCzk} />
+              <TermPrice
+                className="shrink-0 tabular-nums"
+                amountCzk={term.priceCzk}
+              />
             </li>
           ))}
         </ul>
       </section>
       <section className={block}>
-        <h3 className={heading}><Wallet aria-hidden className={icon} />{t("review.price")}</h3>
+        <h3 className={heading}>
+          <Wallet
+            aria-hidden
+            className={icon}
+          />
+          {t("review.price")}
+        </h3>
         <p className="flex items-center justify-between gap-3">
           {t("review.participantTotal")}
-          <TermPrice className="shrink-0 text-lg font-bold tabular-nums" amountCzk={total} />
+          <TermPrice
+            className="shrink-0 text-lg font-bold tabular-nums"
+            amountCzk={total}
+          />
         </p>
       </section>
     </Card>

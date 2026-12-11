@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button"
 import type { MyApplication, MyApplicationTerm } from "@/features/participant/api/applications"
 import { RoomBeds } from "@/features/participant/components/RoomBeds"
 import { RoomWishesLine } from "@/features/participant/components/RoomWishesLine"
+import { TermDetailRow } from "@/features/participant/components/TermDetailRow"
 import { TermNote } from "@/features/participant/components/TermNote"
 import { TermStayLine } from "@/features/participant/components/TermStayLine"
-
-import { TermDetailRow } from "@/features/participant/components/TermDetailRow"
 
 /** What an opened term row shows: the note on its status, the room, the transport, the roommate wishes and the stay. */
 // Figma (Design system v2): #633 Moje přihláška · rozbalené řádky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28130-15493 (360 px: 28130-16023)
@@ -56,7 +55,12 @@ export function TermDetails({
         <TermDetailRow
           label={t("termDetail.transport")}
           action={
-            <Button asChild size="default" variant="outline" className="sm:w-55">
+            <Button
+              asChild
+              size="default"
+              variant="outline"
+              className="sm:w-55"
+            >
               <Link
                 to={ROUTES.participant.applicationTransport}
                 hash={`transport-${term.termId}`}
@@ -68,7 +72,11 @@ export function TermDetails({
           }
         >
           {term.transport ? (
-            term.transport.kind === "OWN" ? t("transport:own") : term.transport.name
+            term.transport.kind === "OWN" ? (
+              t("transport:own")
+            ) : (
+              term.transport.name
+            )
           ) : !term.transportDecided ? (
             <span className="text-muted-foreground">{t("termDetail.notSelected")}</span>
           ) : null}
