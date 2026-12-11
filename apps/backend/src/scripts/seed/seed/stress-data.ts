@@ -1,6 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { User } from "@/generated/prisma/client"
-import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { AccountType } from "@/shared/auth/domain/identity"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
@@ -67,7 +66,6 @@ export async function seedStressData(
           bankAccount: "2900123456/2010",
           contactEmail: "stres@example.com",
           contactPhone: "+420 777 123 456",
-          costCategories: { create: defaultCostCategories() },
           members: { create: { userId: organizer.id } },
         },
       })

@@ -38,6 +38,8 @@ export const eventKeys = {
 export const applicationKeys = {
   all: () => ["applications"] as const,
   detail: (applicationId: string) => [...applicationKeys.all(), applicationId] as const,
+  transport: (applicationId: string, role: "participant" | "organizer" = "participant") =>
+    [...applicationKeys.detail(applicationId), "transport", role] as const,
 }
 
 /** The organizer's overview of an event: applications, payments, substitutes, change requests. */

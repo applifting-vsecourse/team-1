@@ -65,6 +65,8 @@ services:
         # The backend mounts all REST routes under /api.
         VITE_API_URL: ${BACKEND_URL:-http://localhost:4050}/api
         VITE_BETTER_AUTH_URL: ${BACKEND_URL:-http://localhost:4050}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_RELEASE: ${CI_COMMIT_SHA:-}
     restart: unless-stopped
     depends_on:
       - backend

@@ -29,6 +29,7 @@ const applicationId = "a1"
 const participant = { firstName: "Eva", lastName: "Nováková", eventName: "Summer camp" }
 const term: TermStatusDetail = {
   termId: "t1",
+  roomName: null,
   name: "First term",
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
@@ -103,13 +104,18 @@ const paths = {
   meals: "organizer/events/e1/meals/applications/a1",
   terms: "organizer/applications/a1/terms",
   history: "organizer/applications/a1/history",
+  transport: "organizer/applications/a1/transport",
 }
 
-function renderDetail(loadHistory: () => Promise<unknown>) {
+function renderDetail(loadHistory: () => Promise<unknown>, isFromPayments = false) {
   const dataByPath = new Map<string, unknown>([
     [paths.payment, application],
     [paths.meals, meals],
     [paths.terms, [term]],
+    [
+      paths.transport,
+      { participantName: "Eva Nováková", eventName: participant.eventName, terms: [] },
+    ],
     [`${paths.terms}/change-options`, []],
   ])
   get.mockImplementation((path: string) => ({
@@ -117,9 +123,11 @@ function renderDetail(loadHistory: () => Promise<unknown>) {
   }))
   const root = createRootRoute()
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId, applicationId })
+  vi.spyOn(Route, "useSearch").mockReturnValue(isFromPayments ? { from: "payments" } : {})
   const detail = createRoute({
     getParentRoute: () => root,
     path: ROUTES.organizer.application,
+    validateSearch: Route.options.validateSearch,
     component: Route.options.component,
   })
   const router = createRouter({
@@ -140,7 +148,7 @@ function requestCount(path: string) {
 
 function expectOtherSections() {
   expect(screen.getByRole("heading", { name: "Eva Nováková" })).toBeVisible()
-  expect(screen.getByRole("button", { name: /^Meals/ })).toBeVisible()
+  expect(screen.getByRole("button", { name: "Edit meals for Eva Nováková" })).toBeVisible()
   expect(screen.getByRole("heading", { name: "Terms" })).toBeVisible()
 }
 
@@ -203,4 +211,16 @@ it("keeps the other sections usable when history fails and retries only on reque
   expect(requestCount(paths.payment)).toBe(1)
   expect(requestCount(paths.meals)).toBe(1)
   expect(requestCount(paths.terms)).toBe(1)
+})
+
+it.each([
+  { isFromPayments: false, text: "Back to applications", path: "applications" },
+  { isFromPayments: true, text: "Back to payments", path: "payments" },
+])("returns to $path from the application header", async ({ isFromPayments, text, path }) => {
+  renderDetail(() => Promise.resolve([]), isFromPayments)
+
+  expect(await screen.findByRole("link", { name: text })).toHaveAttribute(
+    "href",
+    `/organizer/events/e1/${path}`,
+  )
 })

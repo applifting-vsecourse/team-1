@@ -27,7 +27,7 @@ Aktuální mapu rámců E01–E20, šablon a odesílatelů uvádí [katalog](KAT
 | Potvrzení zaplacení (E08), z banky i ručně zapsané                      | fronta `PAYMENT_RECEIVED`        |
 | Oprava platby (E16)                                                     | fronta `PAYMENT_CORRECTION`      |
 | Stav žádosti o změnu (čeká, zamítnuto)                                  | fronta `CHANGE_REQUEST_STATUS`   |
-| Změna termínů schválená organizátorem                                   | přímo, s logem při chybě         |
+| Změna termínů schválená organizátorem                                   | fronta `APPLICATION_CHANGE`      |
 | E-maily BetterAuth k účtu: ověření, reset hesla, magic link na vyžádání | přímo, spravuje je BetterAuth    |
 
 Přímé zprávy se při chybě jen zalogují a nikdo je neopakuje. Do fronty patří každá zpráva, kterou vytvoří změna dat v transakci.

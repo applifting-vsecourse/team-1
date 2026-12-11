@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select"
 import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
-import { participantKeys } from "@/lib/queryKeys"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 import { termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -123,8 +123,13 @@ export function OrganizerTermChange({
       } else {
         notify.success(t("termChange.done.title"), t("termChange.done.description"))
       }
-      await client.invalidateQueries({ queryKey: overviewKeys.all() })
-      await client.invalidateQueries({ queryKey: participantKeys.applications() })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
+        client.invalidateQueries({
+          queryKey: applicationKeys.transport(applicationId, "organizer"),
+        }),
+      ])
     },
     onError: async (error) => {
       if (apiErrorCode(error) !== "CAPACITY_EXCEEDED") return
