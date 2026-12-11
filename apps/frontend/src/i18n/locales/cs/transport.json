@@ -1,4 +1,12 @@
 {
+  "absent": {
+    "EARLY_DEPARTURE": "Odjede dříve",
+    "LATE_ARRIVAL": "Přijede později",
+    "NOT_CHOSEN": "Doprava nevybrána",
+    "OWN_TRANSPORT": "Vlastní doprava",
+    "reasonColumn": "Důvod",
+    "title": "Nepojedou tímto spojem: {{count}}"
+  },
   "actionsColumn": "Akce",
   "actionsOf": "Akce pro spoj {{name}}",
   "add": "Přidat způsob dopravy",
@@ -10,6 +18,10 @@
   "backToApplication": "Přihláška",
   "cancel": "Zrušit",
   "cancelChanges": "Zrušit změny",
+  "capacityInvalid": "Zadejte celé číslo větší než 0.",
+  "capacityLabel": "Kapacita dopravy",
+  "capacityUnknown": "Kapacitu spojů se nepodařilo načíst, upozornění na překročení nemusí být úplné.",
+  "capacityValue": "Kapacita: {{count}}",
   "choiceLabel": "Způsob dopravy",
   "choicePlaceholder": "Vyberte způsob dopravy",
   "chooseSave": "Uložit výběr dopravy",
@@ -44,6 +56,8 @@
   "editOwnTitle": "Upravit vlastní dopravu",
   "editTitle": "Upravit dopravu",
   "empty": "Zatím tu nejsou žádné spoje.",
+  "exceededBy": "Překročení: {{count}}",
+  "exceededWarning": "Kapacita tohoto spoje je plná. Po výběru bude překročena, překročení: {{count}}.",
   "expandAllContacts": "Rozbalit všechny kontakty",
   "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",
@@ -74,6 +88,7 @@
     "title": "Seznam pro spoj"
   },
   "required": "Vyplňte toto pole.",
+  "requiredNote": "* Povinné údaje.",
   "save": "Uložit dopravu",
   "saveFailed": "Dopravu se nepodařilo uložit",
   "saved": "Doprava uložena",
@@ -87,6 +102,7 @@
     "error": "Příjezdy a odjezdy se nepodařilo načíst.",
     "name": "Jméno"
   },
+  "takenValue": "Přihlášeno: {{count}}",
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",
   "termParticipants_many": "{{count}} účastníků · {{term}}",
@@ -102,7 +118,7 @@
   "views": {
     "connections": "Spoje",
     "label": "Pohled dopravy",
-    "stay": "Pozdní příjezd a dřívější odjezd"
+    "stay": "Příjezdy a odjezdy"
   },
   "whenHint": "Datum a čas napište nebo vyberte z kalendáře. Např. 12. 7. 2027 8:00.",
   "whenInvalid": "Zadejte platné datum a čas.",

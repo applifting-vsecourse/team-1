@@ -15,7 +15,7 @@ export type SubmittedApplication = {
     name: string
     /** The localized range when the term appears in the submission receipt. */
     dates?: string
-    /** Only changed terms appear in the E13 summary; the payment details still cover the application. */
+    /** Only affected terms appear in the change summary or receive payment instructions. */
     includedInChange?: boolean
     /** `Term.number`, the last three digits of the term's variable symbol. */
     termNumber: number

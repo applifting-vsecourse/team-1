@@ -266,7 +266,8 @@ otazky:
   us:
   - label: US-21
     url: https://github.com/applifting-vsecourse/team-1/issues/21
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-334
   priorita: P3
   priorita_duvod: Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
   ceka_na: po
@@ -444,7 +445,8 @@ otazky:
   us:
   - label: US-93
     url: https://github.com/applifting-vsecourse/team-1/issues/93
-  stav: otevreno
+  stav: uzavreno
+  rozhodnuti_ref: D-336
   priorita: P3
   priorita_duvod: Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
   ceka_na: po
@@ -1011,7 +1013,8 @@ otazky:
   us:
   - label: US-57
     url: https://github.com/applifting-vsecourse/team-1/issues/57
-  stav: otevreno
+  stav: uzavreno
+  uzavreno_duvod: 'US-57 je zařazená ve sprintu 6 (PM 10. 12. 2026), o Mailchimpu se už nerozhoduje.'
   priorita: P3
   priorita_duvod: Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
   ceka_na: po

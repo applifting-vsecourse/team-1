@@ -77,7 +77,10 @@ export class OrganizerTransportController {
 
   @Put(":id")
   @HttpCode(204)
-  @ApiOperation({ summary: "Edit a way of transport" })
+  @ApiOperation({
+    summary:
+      "Edit a way of transport; the fields are replaced as a whole, so an omitted `capacity` clears it",
+  })
   @ApiResponse({ status: 204 })
   @ApiResponse({
     status: 400,
@@ -130,6 +133,8 @@ export class OrganizerTransportController {
     @Param("id") id: string,
     @Query("forPrint") forPrint?: string,
   ): Promise<TransportParticipantsResponseDto> {
-    return this.transport.participants(user, eventId, id, forPrint === "true")
+    return TransportParticipantsResponseDto.fromDomain(
+      await this.transport.participants(user, eventId, id, forPrint === "true"),
+    )
   }
 }

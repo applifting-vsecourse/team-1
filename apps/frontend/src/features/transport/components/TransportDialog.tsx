@@ -50,10 +50,24 @@ import {
 } from "@/features/transport/api/transport"
 import { dayOf, fromDateTimeValue, toDateTimeValue } from "@/features/transport/lib/departure"
 
-type Values = { name: string; departurePlace: string; departureAt: string; instructions: string }
+type Values = {
+  name: string
+  departurePlace: string
+  departureAt: string
+  capacity: string
+  instructions: string
+}
+
+/** The largest whole number the database column holds. */
+// Mirrors MAX_CAPACITY in the backend transport domain: there is no package shared by the apps.
+const MAX_CAPACITY = 2_147_483_647
+
+const isCapacity = (value: string) =>
+  value === "" || (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= MAX_CAPACITY)
 
 // Add or edit a way of transport of a term: a ride (name, place and time of departure) or own
 // transport (only instructions). Both can carry optional instructions for the participant.
+// Figma (Design system v2): Upravit dopravu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-37588 (360 px: 28020-38100)
 // Figma v2: US-65 Přidat způsob dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64321 (360 px: node-id=21206-64486); edit own transport 21206-64053.
 export function TransportDialog({
   eventId,
@@ -88,6 +102,7 @@ export function TransportDialog({
         ? z.string().trim().min(1, required).max(200, t("tooLong"))
         : z.string(),
       departureAt: z.string(),
+      capacity: isRide ? z.string().trim().refine(isCapacity, t("capacityInvalid")) : z.string(),
       instructions: z.string().trim().max(2000, t("tooLong")),
     })
     .superRefine((values, context) => {
@@ -108,6 +123,7 @@ export function TransportDialog({
       name: transport?.name ?? "",
       departurePlace: transport?.departurePlace ?? "",
       departureAt: transport?.departureAt ? toDateTimeValue(transport.departureAt) : "",
+      capacity: String(transport?.capacity ?? ""),
       instructions: transport?.instructions ?? "",
     },
   })
@@ -118,6 +134,7 @@ export function TransportDialog({
             name: values.name,
             departurePlace: values.departurePlace,
             departureAt: fromDateTimeValue(values.departureAt) ?? "",
+            capacity: values.capacity === "" ? null : Number(values.capacity),
             instructions: values.instructions,
           }
         : { instructions: values.instructions }
@@ -139,6 +156,8 @@ export function TransportDialog({
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
+  // Editing a ride has its own, narrower frame; adding and own transport keep theirs.
+  const isRideEdit = Boolean(transport) && isRide
   const title = transport ? t(isRide ? "editTitle" : "editOwnTitle") : t("add")
   return (
     <Dialog
@@ -151,12 +170,14 @@ export function TransportDialog({
         aria-describedby={undefined}
         className={cn(
           "max-h-[90dvh] overflow-y-auto bg-card",
-          transport ? "sm:max-w-132" : "sm:max-w-170",
+          isRideEdit ? "sm:max-w-120" : transport ? "sm:max-w-132" : "sm:max-w-170",
         )}
       >
-        <p className="pr-dialog-close text-xs font-medium wrap-anywhere text-muted-foreground uppercase">
-          {termTitle({ ...term, name: term.termName })}
-        </p>
+        {isRideEdit ? null : (
+          <p className="pr-dialog-close text-xs font-medium wrap-anywhere text-muted-foreground uppercase">
+            {termTitle({ ...term, name: term.termName })}
+          </p>
+        )}
         <DialogTitle className="pr-8">{title}</DialogTitle>
         <Form {...form}>
           <form
@@ -170,11 +191,14 @@ export function TransportDialog({
               disabled={isPending}
               className="flex min-w-0 flex-col gap-4"
             >
-              {!transport && canAddOwn ? (
+              {isRideEdit || (!transport && canAddOwn) ? (
                 <div className="flex flex-col gap-2">
                   <Label>{t("typeLabel")}</Label>
                   <RadioGroup
+                    className={cn(isRideEdit && "gap-2")}
                     value={kind}
+                    // The kind of an existing transport can't change.
+                    disabled={isRideEdit}
                     onValueChange={(value) => {
                       setKind(value === "OWN" ? "OWN" : "SCHEDULED")
                     }}
@@ -182,7 +206,10 @@ export function TransportDialog({
                     {(["SCHEDULED", "OWN"] as const).map((value) => (
                       <div
                         key={value}
-                        className="flex min-h-control items-start gap-2 p-2"
+                        className={cn(
+                          "flex min-h-control items-start gap-2 p-2",
+                          isRideEdit && "min-h-0 p-0",
+                        )}
                       >
                         <RadioGroupItem
                           value={value}
@@ -193,9 +220,11 @@ export function TransportDialog({
                           <Label htmlFor={`transport-kind-${value}`}>
                             {t(value === "OWN" ? "typeOwn" : "typeRide")}
                           </Label>
-                          <p className="text-xs text-muted-foreground">
-                            {t(value === "OWN" ? "typeOwnHint" : "typeRideHint")}
-                          </p>
+                          {isRideEdit ? null : (
+                            <p className="text-xs text-muted-foreground">
+                              {t(value === "OWN" ? "typeOwnHint" : "typeRideHint")}
+                            </p>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -285,7 +314,25 @@ export function TransportDialog({
                             {...field}
                           />
                         </FormControl>
-                        <FormDescription className="text-xs">{t("whenHint")}</FormDescription>
+                        {isRideEdit ? null : (
+                          <FormDescription className="text-xs">{t("whenHint")}</FormDescription>
+                        )}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="capacity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("capacityLabel")}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            inputMode="numeric"
+                          />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -312,19 +359,22 @@ export function TransportDialog({
                 )}
               />
             </fieldset>
+            {isRideEdit ? (
+              <p className="text-xs text-muted-foreground">{t("requiredNote")}</p>
+            ) : null}
             {mutation.isError ? (
               <ErrorState
                 title={t("saveFailed")}
                 error={mutation.error}
               />
             ) : null}
-            <DialogFooter className="gap-4">
+            <DialogFooter className={isRideEdit ? "sm:*:flex-none" : "gap-4"}>
               <DialogClose asChild>
                 <Button
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="sm:w-38"
+                  className={cn(!isRideEdit && "sm:w-38")}
                   disabled={isPending}
                 >
                   {t("cancelChanges")}
@@ -333,7 +383,7 @@ export function TransportDialog({
               <PendingButton
                 type="submit"
                 size="lg"
-                className="sm:w-38"
+                className={cn(!isRideEdit && "sm:w-38")}
                 isPending={isPending}
               >
                 {isPending
