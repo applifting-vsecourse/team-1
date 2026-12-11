@@ -4,7 +4,11 @@ import type { ApplicationChangeProps } from "@/core/email/templates/application-
 import type { ConfirmationWithdrawnProps } from "@/core/email/templates/application-change-confirmation-withdrawn"
 import type { ConfirmationApplicationProps } from "@/core/email/templates/application-confirmation"
 import { SavedApplication } from "@/modules/applications/domain/application-submission"
-import { computeSelectionPrice, computeTermDue } from "@/modules/applications/domain/pricing"
+import {
+  computePayableAmount,
+  computeSelectionPrice,
+  computeTermDue,
+} from "@/modules/applications/domain/pricing"
 import { formatTermDates, termLabel } from "@/modules/applications/domain/term-label"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import {
@@ -75,32 +79,75 @@ export function buildConfirmationApplications(
   }))
 }
 
-/** The kinds that payment details can belong to: where the application became confirmed. */
-const PAYING_KINDS: ApplicationChange["kind"][] = [
-  "CONFIRMED",
-  "CONFIRMED_FROM_WAITLIST",
-  "TERMS_CHANGED",
-]
+/** Current confirmed terms, including those outside the message. */
+export type ChangeEmailBalances = {
+  terms: { termNumber: number; owedCzk: number }[]
+  /** Older queued status changes identify their term via the stored transition. */
+  changedTermNumber?: number
+}
 
-/**
- * Props of the change e-mail; the payment details only when the amount due changed because
- * the application became confirmed (EMAILY.md, rows 2 and 5) — never in a cancelled or
- * waitlisted one, which owes nothing.
- */
+export function canRequestChangePayment(change: ApplicationChange): boolean {
+  return (
+    change.isAmountChanged &&
+    (change.kind === "CONFIRMED" ||
+      change.kind === "CONFIRMED_FROM_WAITLIST" ||
+      change.kind === "TERMS_CHANGED")
+  )
+}
+
+function changePayment(
+  change: ApplicationChange,
+  { terms, changedTermNumber }: ChangeEmailBalances,
+): ApplicationChangeProps["payment"] {
+  const { application, bankAccount, locale } = change
+  const amounts = new Map(terms.map(({ termNumber, owedCzk }) => [termNumber, owedCzk]))
+  const announcedTerms = application.terms.filter((term) => {
+    const isInMessage =
+      changedTermNumber === undefined
+        ? term.includedInChange === true
+        : term.termNumber === changedTermNumber
+    return isInMessage && term.status === "CONFIRMED"
+  })
+  const payableTerms = announcedTerms.flatMap((term) => {
+    const owedCzk = amounts.get(term.termNumber) ?? 0
+    return owedCzk > 0 ? [{ ...term, owedCzk }] : []
+  })
+  const [first] = payableTerms
+  if (!first) return null
+  if (payableTerms.length === 1) {
+    return {
+      amount: formatCzk(first.owedCzk, locale),
+      bankAccount,
+      variableSymbol: variableSymbol(application.number, first.termNumber),
+      terms: [],
+    }
+  }
+
+  const details = payableTerms.map((term) => ({
+    name: term.name,
+    amount: formatCzk(term.owedCzk, locale),
+    variableSymbol: variableSymbol(application.number, term.termNumber),
+  }))
+  // An application-wide payment can reach another confirmed term if its balance changes.
+  const announcedNumbers = new Set(announcedTerms.map((term) => term.termNumber))
+  if (terms.some((term) => !announcedNumbers.has(term.termNumber))) {
+    return { bankAccount, terms: details }
+  }
+  return {
+    amount: formatCzk(computePayableAmount(payableTerms.map((term) => term.owedCzk)), locale),
+    bankAccount,
+    variableSymbol: variableSymbol(application.number),
+    terms: details,
+  }
+}
+
+/** Props of the change e-mail, with current debt only for the terms it confirms. */
 export function buildChangeProps(
   change: ApplicationChange & { kind: ApplicationChangeProps["kind"] },
   frontendUrl: string,
+  balances: ChangeEmailBalances = { terms: [] },
 ): ApplicationChangeProps {
   const { application } = change
-  const payment =
-    change.isAmountChanged && PAYING_KINDS.includes(change.kind)
-      ? paymentOf(application, change.bankAccount, change.locale)
-      : null
-  // An application-wide symbol can allocate a payment to an older term outside this change.
-  const isScopedToSeveralTerms =
-    payment &&
-    payment.terms.length > 0 &&
-    application.terms.some((term) => term.owedCzk !== undefined)
   return {
     locale: change.locale,
     eventName: change.eventName,
@@ -116,9 +163,7 @@ export function buildChangeProps(
             status === "ARCHIVED" || includedInChange === false ? [] : [{ name, dates, status }],
           )
         : [],
-    payment: isScopedToSeveralTerms
-      ? { bankAccount: payment.bankAccount, terms: payment.terms }
-      : payment,
+    payment: canRequestChangePayment(change) ? changePayment(change, balances) : null,
     confirmationUrl: confirmationUrl(frontendUrl, application.accessToken),
   }
 }

@@ -3,10 +3,12 @@ import { toNodeHandler } from "better-auth/node"
 import cookieParser from "cookie-parser"
 import * as express from "express"
 import helmet from "helmet"
+import { Logger } from "nestjs-pino"
 import { requireAdminForApiDocs } from "./shared/auth/api-docs/api-docs-access"
 import { BetterAuth } from "./shared/auth/providers/better-auth.provider"
 import { Config } from "./shared/config/config.service"
 import { HttpErrorFilter } from "./shared/errors/http-error.filter"
+import { requestIdMiddleware } from "./shared/logging/request-id"
 import { TRUSTED_PROXIES } from "./shared/rate-limit/trusted-proxies"
 
 /**
@@ -15,6 +17,11 @@ import { TRUSTED_PROXIES } from "./shared/rate-limit/trusted-proxies"
  */
 export function configureApp(app: INestApplication): void {
   const config = app.get(Config)
+
+  // Nest's own logs (and every `new Logger(...)`) go through pino.
+  app.useLogger(app.get(Logger))
+  // First of all, so every request gets an ID, BetterAuth's included.
+  app.use(requestIdMiddleware)
 
   // Security headers (HSTS, nosniff, frame-ancestors, CSP for Swagger…) and no
   // `X-Powered-By`. `same-site` instead of `same-origin`: locally the frontend

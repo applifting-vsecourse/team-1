@@ -108,6 +108,36 @@ describe("EmailQueueWorker", () => {
     expect(render).toHaveBeenCalledTimes(2)
   })
 
+  it.each([
+    ["NOT_SENT", "SENT"],
+    ["UNKNOWN", "UNCERTAIN"],
+  ] as const)(
+    "refreshes changed payment instructions only after a known failure (%s)",
+    async (outcome, status) => {
+      const jobs = new FakeJobs(["a@example.com"])
+      const email = { isIdempotent: true, sendEmail } as EmailService
+      const renderBalance = jest
+        .fn()
+        .mockResolvedValueOnce({ subject: "Confirmed", html: "Pay CZK 2000" })
+        .mockResolvedValueOnce({
+          subject: "Confirmed",
+          html: "Confirmed without a payment request",
+        })
+      const liveWorker = new EmailQueueWorker(jobs, email, renderBalance, 0, undefined, () => true)
+      sendEmail.mockRejectedValueOnce(new EmailDeliveryError("outage", outcome))
+
+      await liveWorker.drain(() => START)
+      await liveWorker.drain(() => later(1))
+
+      expect(jobs.rows[0].status).toBe(status)
+      expect(sendEmail.mock.calls.map(([, , html]) => html)).toEqual(
+        status === "SENT"
+          ? ["Pay CZK 2000", "Confirmed without a payment request"]
+          : ["Pay CZK 2000"],
+      )
+    },
+  )
+
   it("gives up after the last attempt", async () => {
     const jobs = new FakeJobs(["a@example.com"])
     sendEmail.mockRejectedValue(new EmailDeliveryError("outage", "NOT_SENT"))
