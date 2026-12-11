@@ -26,6 +26,7 @@ test.describe("Payments", () => {
       .getByRole("button", { name: /Record payment/ })
       .click()
     await expect(page.getByRole("dialog")).not.toBeVisible()
+    await expect(page.getByText(/^Payment recorded: CZK\s1$/)).toBeVisible()
     await expect(
       page
         .getByRole("listitem")
