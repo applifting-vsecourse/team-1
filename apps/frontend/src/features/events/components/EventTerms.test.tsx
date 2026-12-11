@@ -137,7 +137,8 @@ describe("EventTerms", () => {
     expect(within(cancelled).queryByRole("progressbar")).not.toBeInTheDocument()
     expect(within(cancelled).getByRole("button", { name: "Actions for Zrušený" })).toBeDisabled()
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit terms" }))
     const selectAll = screen.getByRole("checkbox", { name: "Select all on this page" })
     const firstCheckbox = within(active).getByRole("checkbox")
     const secondCheckbox = within(second).getByRole("checkbox")
@@ -152,7 +153,8 @@ describe("EventTerms", () => {
     expect(selectAll).toBeChecked()
     expect(secondCheckbox).toBeChecked()
     expect(screen.getByRole("status")).toHaveTextContent("Selected: 2")
-    await userEvent.click(screen.getByRole("button", { name: "Done" }))
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Done" }))
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
   })
 

@@ -129,116 +129,112 @@ export function EventTerms({ eventId }: { eventId: string }) {
         isTitleHidden
         title={t("terms.title")}
       />
-      {isMobile && isEditing ? (
-        <MobileTermSelection
-          total={terms.data.length}
-          selectedCount={selected.length}
-          selectionState={selectionState}
-          canSelect={active.length > 0}
-          onSelectAll={selectAll}
-          onFinish={finishEditing}
-          onChangePrice={() => setDialog({ kind: "price", termIds: selected })}
-        />
-      ) : (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {isEditing ? (
-            <p
-              role="status"
-              className="text-sm text-muted-foreground"
-            >
-              {t("terms.batch.selected", { count: selected.length })}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("terms.batch.total", { count: terms.data.length })}
-            </p>
-          )}
-          {isEditing ? (
-            <SectionActions
-              secondary={
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={finishEditing}
-                >
-                  {t("terms.batch.finishEditing")}
-                </Button>
-              }
-              primary={
-                <Button
-                  size="lg"
-                  disabled={!isSelecting}
-                  onClick={() => setDialog({ kind: "price", termIds: selected })}
-                >
-                  {t("terms.batch.changePrice")}
-                </Button>
-              }
-              menu={
-                <DropdownMenuItem
-                  className={sectionMenuItemClassName}
-                  onSelect={finishEditing}
-                >
-                  {t("terms.batch.finishEditing")}
-                </DropdownMenuItem>
-              }
-            />
-          ) : (
-            <SectionActions
-              secondary={
-                <>
-                  {active.length > 0 ? (
-                    <Button
-                      size="lg"
-                      variant="outline"
-                      onClick={() => setIsEditing(true)}
-                    >
-                      <Pencil aria-hidden />
-                      {t("terms.batch.editTerms")}
-                    </Button>
-                  ) : null}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {isMobile && isEditing ? (
+          <MobileTermSelection
+            total={terms.data.length}
+            selectedCount={selected.length}
+            selectionState={selectionState}
+            canSelect={active.length > 0}
+            onSelectAll={selectAll}
+          />
+        ) : isEditing ? (
+          <p
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
+            {t("terms.batch.selected", { count: selected.length })}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("terms.batch.total", { count: terms.data.length })}
+          </p>
+        )}
+        {isEditing ? (
+          <SectionActions
+            secondary={
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={finishEditing}
+              >
+                {t("terms.batch.finishEditing")}
+              </Button>
+            }
+            primary={
+              <Button
+                size="lg"
+                disabled={!isSelecting}
+                onClick={() => setDialog({ kind: "price", termIds: selected })}
+              >
+                {t("terms.batch.changePrice")}
+              </Button>
+            }
+            menu={
+              <DropdownMenuItem
+                className={sectionMenuItemClassName}
+                onSelect={finishEditing}
+              >
+                {t("terms.batch.finishEditing")}
+              </DropdownMenuItem>
+            }
+          />
+        ) : (
+          <SectionActions
+            secondary={
+              <>
+                {active.length > 0 ? (
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => setDialog({ kind: "series" })}
+                    onClick={() => setIsEditing(true)}
                   >
-                    <Plus aria-hidden />
-                    {t("terms.batch.addSeries")}
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
                   </Button>
-                </>
-              }
-              primary={
+                ) : null}
                 <Button
                   size="lg"
-                  onClick={() => setDialog({ kind: "add" })}
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "series" })}
                 >
                   <Plus aria-hidden />
-                  {t("terms.add")}
+                  {t("terms.batch.addSeries")}
                 </Button>
-              }
-              menu={
-                <>
-                  {active.length > 0 ? (
-                    <DropdownMenuItem
-                      className={sectionMenuItemClassName}
-                      onSelect={() => setIsEditing(true)}
-                    >
-                      <Pencil aria-hidden />
-                      {t("terms.batch.editTerms")}
-                    </DropdownMenuItem>
-                  ) : null}
+              </>
+            }
+            primary={
+              <Button
+                size="lg"
+                onClick={() => setDialog({ kind: "add" })}
+              >
+                <Plus aria-hidden />
+                {t("terms.add")}
+              </Button>
+            }
+            menu={
+              <>
+                {active.length > 0 ? (
                   <DropdownMenuItem
                     className={sectionMenuItemClassName}
-                    onSelect={() => setDialog({ kind: "series" })}
+                    onSelect={() => setIsEditing(true)}
                   >
-                    <Plus aria-hidden />
-                    {t("terms.batch.addSeries")}
+                    <Pencil aria-hidden />
+                    {t("terms.batch.editTerms")}
                   </DropdownMenuItem>
-                </>
-              }
-            />
-          )}
-        </div>
-      )}
+                ) : null}
+                <DropdownMenuItem
+                  className={sectionMenuItemClassName}
+                  onSelect={() => setDialog({ kind: "series" })}
+                >
+                  <Plus aria-hidden />
+                  {t("terms.batch.addSeries")}
+                </DropdownMenuItem>
+              </>
+            }
+          />
+        )}
+      </div>
       {cancelResult ? (
         <CancelledResult
           eventId={eventId}
