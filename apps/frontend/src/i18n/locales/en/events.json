@@ -152,7 +152,7 @@
   "modules": {
     "base": {
       "always": "Always on",
-      "description": "Applications, evaluation, waitlist and accommodation.",
+      "description": "Applications, evaluation, substitutes, accommodation",
       "name": "Base",
       "price": "CZK 30 per participant"
     },
@@ -160,19 +160,20 @@
     "description": "You pay per participant according to the modules that are switched on.",
     "discard": "Discard changes",
     "documentsLogistics": {
-      "description": "Documents, transport, meals, program and noticeboard.",
+      "description": "Documents, transport, meals, program, noticeboard",
       "name": "Documents and logistics",
       "price": "+CZK 15 per participant"
     },
     "economics": {
-      "description": "Costs, event result and break-even point.",
+      "description": "Costs, event result, break-even point",
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
     "lockedNote": "A module that is on can no longer be switched off for this event.",
     "lockedRow": "It can be switched off only while the event has no application.",
     "payments": {
-      "description": "QR payments, payment records, bank statement import and reminders.",
+      "description": "QR payments, payment records, statement import, reminders",
       "name": "Payments",
       "price": "+CZK 15 per participant"
     },

@@ -18,7 +18,7 @@ import { EventModuleList } from "@/features/events/components/EventModuleList"
  * The first card of the event settings: which paid modules the event has. Any module can be
  * switched on; once the event has an application the ones that are on stay on.
  */
-// Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-240587
+// Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-190130 (360 px: node-id=28331-190403; bez přihlášek 28331-189669, 360 px 28331-189942)
 export function EventModulesCard({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
   const queryClient = useQueryClient()
@@ -81,7 +81,7 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
             </PendingButton>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="lg"
               className="sm:flex-1"
               disabled={mutation.isPending || !isChanged}

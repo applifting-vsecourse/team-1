@@ -229,8 +229,11 @@ function NewEventCard({
             </FormItem>
           )}
         />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm leading-none font-medium">{t("modules.title")}</legend>
+        <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+          <legend className="float-left mb-2 w-full text-lg font-semibold">
+            {t("modules.title")}
+          </legend>
+          <p className="text-sm text-muted-foreground">{t("modules.intro")}</p>
           <EventModuleList
             idPrefix="new-event-modules"
             value={modules}

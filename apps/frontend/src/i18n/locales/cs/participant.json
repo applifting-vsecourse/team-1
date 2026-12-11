@@ -230,6 +230,8 @@
   },
   "priceSection": {
     "outsideTogena": "Platbu řeší organizace mimo Togenu.",
+    "term": "Cena: {{price}}",
+    "total": "Cena celkem: {{price}}",
     "wholeApplication": "Celá přihláška"
   },
   "request": {

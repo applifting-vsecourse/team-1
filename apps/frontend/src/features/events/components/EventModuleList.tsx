@@ -12,7 +12,8 @@ import { EVENT_MODULE_LIST } from "@/lib/event-modules"
  * description and the price. A module that is on and `locked` (the event has an application) can't
  * be switched off, with the reason under it. Shared by the create dialog and the settings card.
  */
-// Figma (Design system v2): Vytvořit akci, blok „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15398-322 (mobile 15398-382)
+// Figma (Design system v2): Vytvořit akci, blok „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-187916 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-188036)
+// Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-190130 (360 px: node-id=28331-190403)
 export function EventModuleList({
   idPrefix,
   value,
@@ -29,8 +30,8 @@ export function EventModuleList({
 }) {
   const { t } = useTranslation("events")
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-md border border-input bg-card">
-      <li className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-3">
+    <ul className="flex flex-col divide-y divide-border">
+      <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-3">
         <div className="flex flex-1 items-start gap-3">
           <Checkbox
             id={`${idPrefix}-base`}
@@ -55,7 +56,7 @@ export function EventModuleList({
         return (
           <li
             key={module}
-            className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-3"
+            className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-3"
           >
             <div className="flex flex-1 items-start gap-3">
               <Checkbox

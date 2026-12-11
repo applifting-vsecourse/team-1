@@ -80,7 +80,12 @@ export function ApplicationDetail({
       icon: Receipt,
       isShown: !data.modules.payments && !isArchived,
     },
-    { id: "logistics", label: t("detail.sections.logistics"), icon: Route, isShown: !isArchived },
+    {
+      id: "logistics",
+      label: t("detail.sections.logistics"),
+      icon: Route,
+      isShown: !isArchived && data.modules.documentsLogistics,
+    },
     {
       id: "on-site",
       label: t("detail.sections.onSite"),

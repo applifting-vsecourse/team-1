@@ -230,6 +230,8 @@
   },
   "priceSection": {
     "outsideTogena": "The organization arranges payment outside Togena.",
+    "term": "Price: {{price}}",
+    "total": "Total price: {{price}}",
     "wholeApplication": "Whole application"
   },
   "request": {
