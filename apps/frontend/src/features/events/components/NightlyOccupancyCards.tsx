@@ -52,7 +52,7 @@ export function NightlyOccupancyCards({ rooms, nights, beds }: NightlyOccupancy)
               >
                 <time dateTime={night.startsOn}>{formatWeekdayDate(night.startsOn)}</time>
                 <span className="font-semibold tabular-nums">
-                  {night.occupied}/{room.beds}
+                  {night.occupied} / {room.beds}
                 </span>
                 {night.changes.map((change) => (
                   <NightlyStayMarker
