@@ -28,8 +28,7 @@ type WishRow = { participant: AssignmentParticipant; roomName: string | null; wi
 
 const embeddedRowLayout =
   "lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(max-content,1.25fr)_auto] lg:gap-4"
-const standaloneRowLayout =
-  "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(max-content,0.35fr)_auto] lg:gap-4"
+const standaloneRowLayout = "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto] lg:gap-4"
 
 function WishStatus({
   status,
@@ -68,7 +67,7 @@ export function RoomWishesOverview({
   termId,
   children,
   hasProposalAction,
-  renderToolbar,
+  isStandalone = false,
 }: {
   eventId: string
   termId: string
@@ -76,17 +75,16 @@ export function RoomWishesOverview({
   | {
       children: (action: ReactNode) => ReactNode
       hasProposalAction?: boolean
-      renderToolbar?: never
+      isStandalone?: false
     }
   | {
-      renderToolbar: (wishCount: number) => ReactNode
+      isStandalone: true
       children?: never
       hasProposalAction?: never
     }
 )) {
   const { t } = useTranslation("events")
   const { data, isError, error, refetch } = useQuery(roomAssignmentsQueryOptions(eventId, termId))
-  const isStandalone = renderToolbar !== undefined
   const rowLayout = isStandalone ? standaloneRowLayout : embeddedRowLayout
   const [filter, setFilter] = useState<(typeof filters)[number]>("all")
   const [isOpen, setIsOpen] = useState(false)
@@ -225,10 +223,9 @@ export function RoomWishesOverview({
       )}
     </Card>
   )
-  if (renderToolbar) {
+  if (!children) {
     return (
       <>
-        {renderToolbar(attentionCount)}
         {isError ? (
           <ErrorState
             title={t("roomWishes.loadFailed")}

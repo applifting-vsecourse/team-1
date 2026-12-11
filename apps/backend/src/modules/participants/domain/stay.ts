@@ -2,6 +2,7 @@ import { fromPragueWallTime, toPragueWallTime } from "@/shared/domain/prague-wal
 
 /**
  * Later arrival and earlier departure of a participant in a term (US-143, D-239).
+ * Meal counts in the kitchen report use these times (D-239).
  *
  * The participant types Prague wall time, `yyyy-MM-ddTHH:mm` (see `prague-wall-time`).
  */
