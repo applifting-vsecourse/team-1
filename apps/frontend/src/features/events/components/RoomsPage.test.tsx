@@ -425,7 +425,7 @@ describe("accommodation by term", () => {
     expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments")
   })
 
-  it.each(["term", "view", "standalone wishes"] as const)(
+  it.each(["term", "view", "view round trip", "standalone wishes"] as const)(
     "drops the old response and prevents another proposal while switching %s",
     async (destination) => {
       const oldDraft = {
@@ -447,6 +447,8 @@ describe("accommodation by term", () => {
       if (destination === "term") {
         await selectTerm("Week 2")
         await screen.findByText("Shared rooms")
+        expect(screen.queryByText("Creating a proposal")).not.toBeInTheDocument()
+        expect(launch()).toHaveAttribute("aria-busy", "false")
       } else {
         if (destination === "standalone wishes") {
           await user.click(screen.getByRole("radio", { name: "Wishes" }))
@@ -461,6 +463,11 @@ describe("accommodation by term", () => {
       if (destination === "term") {
         await selectTerm("Week 1")
         await waitFor(() => expect(launch()).toBeDisabled())
+        expect(screen.getByText("Creating a proposal")).toBeVisible()
+      }
+      if (destination === "view round trip") {
+        await user.click(screen.getByRole("radio", { name: "Assignment" }))
+        expect(launch()).toBeDisabled()
       }
       await act(async () => {
         firstProposal.resolve(oldDraft)
@@ -474,6 +481,32 @@ describe("accommodation by term", () => {
       expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
     },
   )
+
+  it("shows a proposal failure after switching views in the same term and allows retry", async () => {
+    const firstProposal = Promise.withResolvers<never>()
+    post.mockImplementationOnce(() => ({ json: () => firstProposal.promise }))
+    const { user } = renderRooms("t1", "assignment", { withWish: true })
+    const launch = () => screen.getByRole("button", { name: "Propose distribution" })
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect(screen.getByText("Creating a proposal")).toBeVisible()
+
+    act(() => firstProposal.reject(new Error("Request failed")))
+
+    expect(await screen.findByText("The proposal could not be created")).toBeVisible()
+    expect(launch()).toBeEnabled()
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(launch())
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+    expect(screen.queryByText("The proposal could not be created")).not.toBeInTheDocument()
+  })
 
   it("accepts wishes in a deep link with the chosen term", () => {
     expect(roomsSearchSchema.parse({ view: "wishes", termId: "t2" })).toEqual({
