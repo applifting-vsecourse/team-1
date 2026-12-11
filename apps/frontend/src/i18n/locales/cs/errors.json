@@ -18,6 +18,7 @@
   "COST_CATEGORY_IN_USE": "Kategorii {{category}} nejde odebrat, používá ji položka {{item}} v akci {{event}}.",
   "COST_CATEGORY_NAME_REQUIRED": "Vyplňte název.",
   "COST_CATEGORY_NAME_TAKEN": "Kategorie s tímto názvem už existuje.",
+  "COST_CATEGORY_ORDER_CHANGED": "Pořadí se nepodařilo uložit. Kategorie se mezitím změnily.",
   "COST_CATEGORY_REMOVED": "Vybraná kategorie byla mezitím odebrána. Vyberte jinou.",
   "COST_EXPENSE_AMOUNT_INVALID": "Zadejte částku v celých korunách vyšší než 0.",
   "COST_EXPENSE_AMOUNT_TOO_HIGH": "Zadejte částku nejvýše 100 000 000 Kč.",
