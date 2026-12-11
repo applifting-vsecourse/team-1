@@ -277,6 +277,43 @@ describe("bulk evaluation of applications in a term (integration)", () => {
     expect(await latestEmailTo(rejected.email)).toBeDefined()
   })
 
+  it("confirms the applications that fit and leaves the rest untouched when asked to keep them", async () => {
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 3,
+        startsOn: new Date("2027-09-01"),
+        endsOn: new Date("2027-09-08"),
+        priceCzk: 1000,
+        rooms: { create: [{ organizationId, name: "Shared", capacity: 1 }] },
+      },
+    })
+    const fits = await addApplication(term.id, "FEMALE", 1)
+    const overflow = await addApplication(term.id, "FEMALE", 2)
+    const response = await post(term.id, "", {
+      applicationIds: [fits.id, overflow.id],
+      expectedPlan: { confirm: [fits.id], rest: [overflow.id] },
+      rest: "KEEP",
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      confirmed: [fits.id],
+      waitlisted: [],
+      rejected: [],
+      unchanged: [overflow.id],
+    })
+    expect(await statusOf(fits.id)).toBe("CONFIRMED")
+    expect(await statusOf(overflow.id)).toBe("TO_EVALUATE")
+    expect(
+      await prisma.applicationTermStatusChange.count({
+        where: { applicationTerm: { applicationId: overflow.id } },
+      }),
+    ).toBe(0)
+    expect(await hasSentNothingTo(overflow.email)).toBe(true)
+  })
+
   it("answers 400 when the expected plan is missing", async () => {
     const response = await post(genderedTermId, "", { applicationIds: ["x"] })
     expect(response.status).toBe(400)

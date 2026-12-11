@@ -574,6 +574,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           <Link
             to={ROUTES.organizer.application}
             params={{ eventId, applicationId: entry.applicationId }}
+            search={{ from: "payments" }}
             aria-label={`${action} ${entry.firstName} ${entry.lastName}`}
           >
             {action}

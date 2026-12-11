@@ -5,6 +5,7 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 type Status = "CONFIRMED" | "WAITLISTED" | "CANCELLED"
 type TermView = {
   termId: string
+  roomName: string | null
   status: Status
   waitlistPosition: number | null
   allowedStatuses: Status[]
@@ -289,5 +290,19 @@ describe("manual status change of an application in a term (integration)", () =>
       headers: { Cookie: foreignCookie },
     })
     expect(read.status).toBe(403)
+  })
+  it("reports only the room assigned to this application in the term", async () => {
+    const assigned = await addApplication("FEMALE", "CONFIRMED")
+    const unassigned = await addApplication("FEMALE", "CONFIRMED")
+    const applicationTerm = await prisma.applicationTerm.findUniqueOrThrow({
+      where: { applicationId_termId: { applicationId: assigned, termId } },
+    })
+    const room = await prisma.room.findFirstOrThrow({ where: { termId, gender: "FEMALE" } })
+    await prisma.roomAssignment.create({
+      data: { organizationId, applicationTermId: applicationTerm.id, roomId: room.id },
+    })
+
+    expect(await view(assigned)).toMatchObject({ termId, roomName: room.name })
+    expect(await view(unassigned)).toMatchObject({ termId, roomName: null })
   })
 })

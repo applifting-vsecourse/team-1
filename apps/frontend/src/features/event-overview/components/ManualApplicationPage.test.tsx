@@ -11,13 +11,11 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { EventOccupancy } from "@/features/event-overview/api/occupancy"
-import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { ManualApplicationPage } from "@/features/event-overview/components/ManualApplicationPage"
 
-const { get, post, loadSavedTerms } = vi.hoisted(() => ({
+const { get, post } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
-  loadSavedTerms: vi.fn<() => Promise<TermStatusDetail[]>>(),
 }))
 vi.mock("@/lib/api-client", () => ({ api: { get, post } }))
 
@@ -36,28 +34,6 @@ const term = {
   endsOn: "2027-07-18",
   priceCzk: 4900,
 }
-const savedTerm: TermStatusDetail = {
-  termId: term.id,
-  name: term.name,
-  startsOn: term.startsOn,
-  endsOn: term.endsOn,
-  status: "WAITLISTED",
-  priceCzk: term.priceCzk,
-  owedCzk: 0,
-  capacity: 50,
-  occupied: 48,
-  debtCzk: 0,
-  confirmationExceedsCapacity: false,
-  confirmationNextOccupied: 49,
-  confirmationCapacity: 25,
-  confirmationOccupied: 24,
-  confirmationDueCzk: 4900,
-  allowedStatuses: [],
-  history: [],
-  substituteRecords: [],
-  waitlistPosition: null,
-}
-
 async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   status = "Waitlisted",
@@ -77,19 +53,25 @@ async function fillForm(
 }
 
 function setup(terms = [term]) {
-  const root = createRootRoute({
+  const root = createRootRoute()
+  const route = createRoute({
+    getParentRoute: () => root,
+    path: "/organizer/events/$eventId/applications/new",
     component: () => (
       <ManualApplicationPage
         eventId="e1"
         terms={terms}
-        organizerName="Organizer"
       />
     ),
   })
-  const route = createRoute({ getParentRoute: () => root, path: "/" })
+  const list = createRoute({
+    getParentRoute: () => root,
+    path: "/organizer/events/$eventId/applications",
+    component: () => <h1>Applications</h1>,
+  })
   const router = createRouter({
-    routeTree: root.addChildren([route]),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    routeTree: root.addChildren([route, list]),
+    history: createMemoryHistory({ initialEntries: ["/organizer/events/e1/applications/new"] }),
   })
   render(
     <QueryClientProvider
@@ -102,26 +84,23 @@ function setup(terms = [term]) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  loadSavedTerms.mockResolvedValue([savedTerm])
-  get.mockImplementation((path: string) => ({
+  get.mockImplementation(() => ({
     json: () =>
-      path === "organizer/applications/a1/terms"
-        ? loadSavedTerms()
-        : Promise.resolve({
-            eventId: "e1",
-            terms: [
-              {
-                ...term,
-                roomMode: "SHARED",
-                roomCount: 1,
-                capacity: 1,
-                confirmed: 1,
-                free: 0,
-                waitlisted: 0,
-                byGender: null,
-              },
-            ],
-          }),
+      Promise.resolve({
+        eventId: "e1",
+        terms: [
+          {
+            ...term,
+            roomMode: "SHARED",
+            roomCount: 1,
+            capacity: 1,
+            confirmed: 1,
+            free: 0,
+            waitlisted: 0,
+            byGender: null,
+          },
+        ],
+      }),
   }))
   post.mockReturnValue({
     json: () => Promise.resolve({ applicationId: "a1", number: 1 }),
@@ -210,7 +189,7 @@ describe("ManualApplicationPage", () => {
     await user.click(screen.getByRole("option", { name: "Waitlisted" }))
     expect(screen.queryByText("Choose at least one term and its status.")).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Create application" }))
-    expect(await screen.findByText("Application created")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
   })
 
   it.each([
@@ -220,24 +199,21 @@ describe("ManualApplicationPage", () => {
     "submits only the second term as %s after deselecting the full first term",
     async (label, status) => {
       const secondTerm = { ...term, id: "t2", name: "Second", priceCzk: 5600 }
-      loadSavedTerms.mockResolvedValue([{ ...savedTerm, ...secondTerm, termId: "t2", status }])
-      get.mockImplementation((path: string) => ({
+      get.mockImplementation(() => ({
         json: () =>
-          path === "organizer/applications/a1/terms"
-            ? loadSavedTerms()
-            : Promise.resolve({
-                eventId: "e1",
-                terms: [term, secondTerm].map((option, index) => ({
-                  ...option,
-                  roomMode: "SHARED",
-                  roomCount: 1,
-                  capacity: 1,
-                  confirmed: index === 0 ? 1 : 0,
-                  free: index === 0 ? 0 : 1,
-                  waitlisted: 0,
-                  byGender: null,
-                })),
-              }),
+          Promise.resolve({
+            eventId: "e1",
+            terms: [term, secondTerm].map((option, index) => ({
+              ...option,
+              roomMode: "SHARED",
+              roomCount: 1,
+              capacity: 1,
+              confirmed: index === 0 ? 1 : 0,
+              free: index === 0 ? 0 : 1,
+              waitlisted: 0,
+              byGender: null,
+            })),
+          }),
       }))
       setup([term, secondTerm])
       const user = userEvent.setup()
@@ -251,7 +227,7 @@ describe("ManualApplicationPage", () => {
       )
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledTimes(1)
       expect(post).toHaveBeenCalledWith("organizer/events/e1/applications", {
         json: {
@@ -265,8 +241,6 @@ describe("ManualApplicationPage", () => {
           terms: [{ termId: "t2", status }],
         },
       })
-      expect(screen.getByText(/Second/)).toBeInTheDocument()
-      expect(screen.queryByText(/First/)).not.toBeInTheDocument()
     },
   )
 
@@ -294,7 +268,7 @@ describe("ManualApplicationPage", () => {
       await user.type(screen.getByLabelText("Phone"), " +420 (777) 123-456 ")
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledWith("organizer/events/e1/applications", {
         json: {
           firstName: "Eva",
@@ -321,7 +295,7 @@ describe("ManualApplicationPage", () => {
       )
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(post).toHaveBeenCalledWith("organizer/events/e1/applications", {
         json: {
           firstName: "Eva",
@@ -337,13 +311,12 @@ describe("ManualApplicationPage", () => {
     },
   )
 
-  it("disables returning to waitlist during a slow save and shows the stored confirmation and price", async () => {
+  it("disables returning to waitlist during a slow save and then returns to applications", async () => {
     let complete!: (saved: { applicationId: string; number: number }) => void
     const pending = new Promise<{ applicationId: string; number: number }>((resolve) => {
       complete = resolve
     })
     post.mockReturnValue({ json: () => pending })
-    loadSavedTerms.mockResolvedValue([{ ...savedTerm, status: "CONFIRMED", priceCzk: 5100 }])
     setup()
     const user = userEvent.setup()
     await fillForm(user, "Confirmed, with a debt")
@@ -378,54 +351,36 @@ describe("ManualApplicationPage", () => {
       complete({ applicationId: "a1", number: 1 })
       await pending
     })
-    expect(await screen.findByText("Application created")).toBeInTheDocument()
-    expect(screen.getByText(/Confirmed, with a debt/)).toBeInTheDocument()
-    expect(screen.getByText(/5[,\s]100/)).toBeInTheDocument()
-    expect(screen.queryByText(/Nothing due/)).not.toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
   })
 
-  it("shows the submitted participant and saved status after the draft changes during saving", async () => {
-    let complete!: (saved: { applicationId: string; number: number }) => void
-    const pending = new Promise<{ applicationId: string; number: number }>((resolve) => {
-      complete = resolve
-    })
-    post.mockReturnValue({ json: () => pending })
-    setup()
+  it("shows a few terms initially and submits a term revealed by Show more", async () => {
+    const moreTerms = Array.from({ length: 5 }, (_, index) => ({
+      ...term,
+      id: `term-${index}`,
+      name: `Week ${index + 2}`,
+    }))
+    setup([term, ...moreTerms])
     const user = userEvent.setup()
     await fillForm(user)
+    expect(screen.getAllByRole("combobox")).toHaveLength(4)
+    expect(screen.queryByRole("combobox", { name: /Week 6/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Show 3 more terms" }))
+    await user.click(screen.getByRole("combobox", { name: /Week 6/ }))
+    await user.click(screen.getByRole("option", { name: "Waitlisted" }))
     await user.click(
       screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
     )
     await user.click(screen.getByRole("button", { name: "Create application" }))
-    await user.clear(screen.getByLabelText("First name *"))
-    await user.type(screen.getByLabelText("First name *"), "Other")
-    await user.click(screen.getByRole("combobox", { name: /First/ }))
-    await user.click(screen.getByRole("option", { name: "Confirmed, with a debt" }))
-
-    await act(async () => {
-      complete({ applicationId: "a1", number: 1 })
-      await pending
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeVisible()
+    const [, options] = post.mock.calls[0] as [string, { json: unknown }]
+    expect(options.json).toMatchObject({
+      terms: [
+        { termId: "t1", status: "WAITLISTED" },
+        { termId: "term-4", status: "WAITLISTED" },
+      ],
     })
-    expect(await screen.findByText("Application created")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Eva Novak" })).toBeInTheDocument()
-    expect(screen.getByText(/Waitlisted/)).toBeInTheDocument()
-    expect(screen.getByText(/Nothing due/)).toBeInTheDocument()
-    expect(screen.queryByText(/Confirmed, with a debt/)).not.toBeInTheDocument()
-  })
-
-  it("retries loading the saved statuses without creating another application", async () => {
-    loadSavedTerms.mockRejectedValueOnce(new Error("network unavailable"))
-    setup()
-    const user = userEvent.setup()
-    await fillForm(user)
-    await user.click(
-      screen.getByRole("checkbox", { name: /Consent to the processing of personal data/ }),
-    )
-    await user.click(screen.getByRole("button", { name: "Create application" }))
-    expect(await screen.findByText("The statuses could not be loaded")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: /retry|try again/i }))
-    expect(await screen.findByText("Application created")).toBeInTheDocument()
-    expect(post).toHaveBeenCalledTimes(1)
+    expect(get).not.toHaveBeenCalledWith("organizer/applications/a1/terms")
   })
 
   it("uses the submitted selection for a late capacity rejection after the draft changes", async () => {
@@ -456,27 +411,24 @@ describe("ManualApplicationPage", () => {
       ],
     }
     post.mockReturnValueOnce({ json: () => pending })
-    loadSavedTerms.mockResolvedValue([{ ...savedTerm, status: "CONFIRMED" }])
-    get.mockImplementation((path: string) => ({
+    get.mockImplementation(() => ({
       json: () =>
-        path === "organizer/applications/a1/terms"
-          ? loadSavedTerms()
-          : post.mock.calls.length === 0
-            ? Promise.resolve(initialOccupancy)
-            : refresh.then(() => ({
-                ...initialOccupancy,
-                terms: [
-                  {
-                    ...initialOccupancy.terms[0],
-                    confirmed: 1,
-                    free: 4,
-                    byGender: {
-                      FEMALE: { capacity: 1, confirmed: 1, free: 0, waitlisted: 0 },
-                      MALE: { capacity: 4, confirmed: 0, free: 4, waitlisted: 0 },
-                    },
+        post.mock.calls.length === 0
+          ? Promise.resolve(initialOccupancy)
+          : refresh.then(() => ({
+              ...initialOccupancy,
+              terms: [
+                {
+                  ...initialOccupancy.terms[0],
+                  confirmed: 1,
+                  free: 4,
+                  byGender: {
+                    FEMALE: { capacity: 1, confirmed: 1, free: 0, waitlisted: 0 },
+                    MALE: { capacity: 4, confirmed: 0, free: 4, waitlisted: 0 },
                   },
-                ],
-              })),
+                },
+              ],
+            })),
     }))
     setup()
     const user = userEvent.setup()
@@ -507,7 +459,7 @@ describe("ManualApplicationPage", () => {
     expect(await screen.findByText("Occupancy: 1/1 → 2/1")).toBeInTheDocument()
     await user.click(screen.getByRole("checkbox", { name: "I confirm exceeding capacity" }))
     await user.click(screen.getByRole("button", { name: "Create application" }))
-    expect(await screen.findByText("Application created")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
     expect(post).toHaveBeenLastCalledWith("organizer/events/e1/applications", {
       json: {
         firstName: "Eva",
@@ -543,7 +495,7 @@ describe("ManualApplicationPage", () => {
       await user.click(consent())
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).toMatchObject({
         individualAccommodation: true,
         accommodationRequest: "Ground floor please.",
@@ -560,7 +512,7 @@ describe("ManualApplicationPage", () => {
       await user.click(consent())
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).toMatchObject({
         individualAccommodation: true,
         accommodationRequest: null,
@@ -581,7 +533,7 @@ describe("ManualApplicationPage", () => {
       await user.click(consent())
       await user.click(screen.getByRole("button", { name: "Create application" }))
 
-      expect(await screen.findByText("Application created")).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { name: "Applications" })).toBeInTheDocument()
       expect(sent()).not.toHaveProperty("individualAccommodation")
       expect(sent()).not.toHaveProperty("accommodationRequest")
     })

@@ -78,6 +78,7 @@ export function OverpaymentRow({
             <Link
               to={ROUTES.organizer.application}
               params={{ eventId, applicationId: entry.applicationId }}
+              search={{ from: "payments" }}
               aria-label={t("overpayments.detailFor", { name })}
             >
               {t("overpayments.detail")}
