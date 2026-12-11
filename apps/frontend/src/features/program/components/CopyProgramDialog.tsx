@@ -78,14 +78,14 @@ export function CopyProgramDialog({
           cancelRef.current?.focus()
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="min-h-11 justify-center">
           <DialogTitle>{t("copy.title")}</DialogTitle>
         </DialogHeader>
         <CopyProgramTerms
           candidates={candidates}
           source={source}
           target={target}
-          disabled={mutation.isPending}
+          isDisabled={mutation.isPending}
           onSourceChange={(id) => {
             setSourceId(id)
             mutation.reset()
@@ -122,7 +122,7 @@ export function CopyProgramDialog({
             error={mutation.error}
           />
         ) : null}
-        <DialogFooter>
+        <DialogFooter className="[&>button[data-size=lg]]:min-h-12">
           <DialogClose asChild>
             <Button
               variant="outline"

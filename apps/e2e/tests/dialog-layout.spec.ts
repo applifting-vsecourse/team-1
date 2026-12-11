@@ -226,10 +226,13 @@ for (const [index, width] of [360, 1280].entries()) {
     const sourceBox = await source.boundingBox()
     const targetBox = await target.boundingBox()
     const summaryBox = await summary.boundingBox()
-    expect(sourceBox!.y).toBeLessThan(targetBox!.y)
-    expect(targetBox!.y).toBeLessThan(summaryBox!.y)
-    expect(sourceBox!.x).toBeCloseTo(targetBox!.x, 0)
-    expect(targetBox!.x).toBeCloseTo(summaryBox!.x, 0)
+    if (!sourceBox || !targetBox || !summaryBox) {
+      throw new Error("The source, target and summary must have visible boxes")
+    }
+    expect(sourceBox.y + sourceBox.height).toBeLessThan(targetBox.y)
+    expect(targetBox.y + targetBox.height).toBeLessThan(summaryBox.y)
+    expect(Math.abs(sourceBox.x - targetBox.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(targetBox.x - summaryBox.x)).toBeLessThanOrEqual(1)
     await expectActionOrder(dialog.getByRole("button", { name: "Cancel" }), copy, direction)
     await dialog.getByRole("button", { name: "Cancel" }).click()
     await expect(dialog).toBeHidden()

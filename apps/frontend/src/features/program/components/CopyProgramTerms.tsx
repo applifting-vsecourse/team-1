@@ -21,13 +21,13 @@ export function CopyProgramTerms({
   candidates,
   source,
   target,
-  disabled,
+  isDisabled,
   onSourceChange,
 }: {
   candidates: TermProgram[]
   source: TermProgram | undefined
   target: TermProgram
-  disabled: boolean
+isDisabled: boolean
   onSourceChange: (id: string) => void
 }) {
   const { t } = useTranslation("program")
@@ -47,7 +47,7 @@ export function CopyProgramTerms({
     <div className="grid gap-3">
       <div className="grid min-w-0 gap-2">
         <Label htmlFor="copy-program-source">{t("copy.source")}</Label>
-        <Select value={source?.termId ?? ""} disabled={disabled} onValueChange={onSourceChange}>
+        <Select value={source?.termId ?? ""} disabled={isDisabled} onValueChange={onSourceChange}>
           <SelectTrigger
             id="copy-program-source"
             aria-describedby={source ? "copy-program-source-counts copy-program-day-rule" : "copy-program-day-rule"}
@@ -69,13 +69,13 @@ export function CopyProgramTerms({
           </p>
         ) : null}
       </div>
-      <p id="copy-program-day-rule" className="flex items-start gap-2 px-4 text-sm text-muted-foreground">
+      <p id="copy-program-day-rule" className="flex items-start gap-2 pl-3 text-sm text-muted-foreground">
         <ArrowDown aria-hidden className="size-5 shrink-0" />
         {t("copy.dayRule")}
       </p>
       <div className="grid gap-2">
         <p className="text-sm font-medium">{t("copy.target")}</p>
-        <div className="rounded-control bg-wash px-4 py-3">
+        <div className="grid gap-0.5 rounded-control bg-wash px-4 py-3">
           <p className="font-semibold">{termLabel(target)}</p>
           <p className="text-sm text-muted-foreground">{counts(target)}</p>
         </div>
