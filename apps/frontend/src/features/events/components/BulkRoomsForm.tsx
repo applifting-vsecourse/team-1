@@ -58,18 +58,20 @@ export function BulkRoomsForm({
           disabled={isPending}
           className="flex flex-col gap-4"
         >
-          {[
-            ...countFields,
-            ["capacity", "rooms.bulk.capacity"],
-            ["firstNumber", "rooms.bulk.firstNumber"],
-          ].map(([name, label]) => (
+          {(
+            [
+              ...countFields,
+              ["capacity", "rooms.bulk.capacity"],
+              ["firstNumber", "rooms.bulk.firstNumber"],
+            ] as const
+          ).map(([name, label]) => (
             <FormField
               key={name}
               control={form.control}
-              name={name as keyof z.infer<typeof schema>}
+              name={name}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t(label as "rooms.bulk.count")}</FormLabel>
+                  <FormLabel>{t(label)}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
