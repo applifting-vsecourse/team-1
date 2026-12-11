@@ -54,7 +54,16 @@ const overview = {
   categorySummaries: [{ id: "venue", name: "Venue", forecast: 1000, paid: 0 }],
   estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 1000, paid: 0, forecast: 1000 },
-  result: { collected: 0, costs: 1000, paid: 0, remaining: 1000, balance: -1000, overpayments: 0 },
+  incomes: [],
+  result: {
+    otherIncome: 0,
+    collected: 0,
+    costs: 1000,
+    paid: 0,
+    remaining: 1000,
+    balance: -1000,
+    overpayments: 0,
+  },
 }
 
 const json = (body: unknown, status = 200) =>
