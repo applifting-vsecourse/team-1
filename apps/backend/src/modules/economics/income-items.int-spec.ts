@@ -179,6 +179,8 @@ describe("income items (integration)", () => {
       // Unknown event and unknown income.
       await send("POST", incomes("missing"), olga, grant),
       await send("PUT", `${incomes()}/missing`, olga, grant),
+      // A foreign income is refused before its body is judged.
+      await send("PUT", `${incomes()}/${foreign.id}`, olga, { ...grant, amount: 0 }),
       await send("DELETE", `${incomes()}/missing`, olga),
     ]
     for (const response of forbidden) expect(response.status).toBe(403)

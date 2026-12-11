@@ -59,9 +59,10 @@ describe("break-even", () => {
     expect(breakEvenCount(summer, 5200, 0)).toBe(84)
   })
 
-  it("is 0 when the other income covers the costs, unless the price never pays", () => {
+  it("is 0 when the other income covers the costs, whatever the price (D-335)", () => {
     expect(breakEvenCount(summer, 5200, 1_000_000)).toBe(0)
-    expect(breakEvenCount(summer, 1500, 1_000_000)).toBeNull()
+    expect(breakEvenCount(summer, 1500, 1_000_000)).toBe(0)
+    expect(breakEvenCount(summer, 1500, 10_000)).toBeNull()
   })
 
   it("says null when the price never pays the event", () => {

@@ -73,6 +73,18 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
               revenue: formatCzk(count * averagePrice),
             })}
           </p>
+          {overview.result.otherIncome > 0 ? (
+            <>
+              <p>
+                {t("breakEven.otherIncome", { amount: formatCzk(overview.result.otherIncome) })}
+              </p>
+              <p>
+                {t("breakEven.totalRevenue", {
+                  revenue: formatCzk(count * averagePrice + overview.result.otherIncome),
+                })}
+              </p>
+            </>
+          ) : null}
           <p>{t("breakEven.costs", { costs: formatCzk(costsAt(overview, count)) })}</p>
         </div>
       ) : null}

@@ -59,10 +59,10 @@ describe("IncomeCard", () => {
     const success = vi.spyOn(notify, "success")
     renderCard()
 
-    await user.click(screen.getByRole("button", { name: "Add income" }))
+    await user.click(screen.getByRole("button", { name: "Add income item" }))
     await user.type(screen.getByLabelText("Name *"), "  Sponsor ")
     await user.type(screen.getByLabelText("Amount (CZK) *"), "20000")
-    await user.click(screen.getByRole("button", { name: "Add income" }))
+    await user.click(screen.getByRole("button", { name: "Add income item" }))
 
     expect(await sent(requests)).toEqual({
       method: "POST",
@@ -70,8 +70,8 @@ describe("IncomeCard", () => {
       body: { name: "Sponsor", amount: 20_000, date: todayIsoInAppZone() },
     })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(success).toHaveBeenCalledWith("Income added")
-    expect(screen.getByRole("button", { name: "Add income" })).toHaveFocus()
+    expect(success).toHaveBeenCalledWith("Income item added")
+    expect(screen.getByRole("button", { name: "Add income item" })).toHaveFocus()
   })
 
   it.each([
@@ -83,10 +83,10 @@ describe("IncomeCard", () => {
     const requests = respond(Response.json({ id: "i2" }))
     renderCard()
 
-    await user.click(screen.getByRole("button", { name: "Add income" }))
+    await user.click(screen.getByRole("button", { name: "Add income item" }))
     await user.type(screen.getByLabelText("Amount (CZK) *"), value)
     await user.clear(screen.getByLabelText("Date *"))
-    await user.click(screen.getByRole("button", { name: "Add income" }))
+    await user.click(screen.getByRole("button", { name: "Add income item" }))
 
     expect(await screen.findByText("Enter a name.")).toBeInTheDocument()
     expect(screen.getByText(message)).toBeInTheDocument()
@@ -99,7 +99,7 @@ describe("IncomeCard", () => {
     const requests = respond(Response.json({ id: "i1" }))
     renderCard()
 
-    await user.click(screen.getByRole("button", { name: "Edit income: Municipal grant" }))
+    await user.click(screen.getByRole("button", { name: "Edit income item: Municipal grant" }))
     expect(screen.getByLabelText("Name *")).toHaveValue("Municipal grant")
     const field = screen.getByLabelText("Amount (CZK) *")
     await user.clear(field)
@@ -118,13 +118,13 @@ describe("IncomeCard", () => {
     const requests = respond(new Response(null, { status: 204 }))
     renderCard()
 
-    await user.click(screen.getByRole("button", { name: "Delete income: Municipal grant" }))
-    expect(screen.getByRole("dialog")).toHaveTextContent("The income Municipal grant")
+    await user.click(screen.getByRole("button", { name: "Delete income item: Municipal grant" }))
+    expect(screen.getByRole("dialog")).toHaveTextContent("The income item Municipal grant")
     await user.click(screen.getByRole("button", { name: "Cancel" }))
     expect(requests).toHaveLength(0)
 
-    await user.click(screen.getByRole("button", { name: "Edit income: Municipal grant" }))
-    await user.click(screen.getByRole("button", { name: "Delete income" }))
+    await user.click(screen.getByRole("button", { name: "Edit income item: Municipal grant" }))
+    await user.click(screen.getByRole("button", { name: "Delete income item" }))
     await user.click(screen.getByRole("button", { name: "Delete" }))
 
     expect(await sent(requests)).toMatchObject({ method: "DELETE" })
@@ -136,7 +136,7 @@ describe("IncomeCard", () => {
     respond(Response.json({ code: "INCOME_ITEM_CANCELLATION_FEE" }, { status: 409 }))
     renderCard()
 
-    await user.click(screen.getByRole("button", { name: "Delete income: Municipal grant" }))
+    await user.click(screen.getByRole("button", { name: "Delete income item: Municipal grant" }))
     await user.click(screen.getByRole("button", { name: "Delete" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

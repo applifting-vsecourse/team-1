@@ -11,7 +11,9 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 
 import { costKeys, deleteIncome, type Income } from "@/features/economics/api/costs"
 
@@ -40,6 +42,7 @@ export function DeleteIncomeDialog({
     } catch {
       return
     }
+    notify.success(t("income.deleted"))
     onClose()
   }
 
@@ -60,7 +63,9 @@ export function DeleteIncomeDialog({
         </DialogDescription>
         {mutation.isError ? (
           <Alert variant="destructive">
-            <AlertTitle>{mutation.error.message}</AlertTitle>
+            <AlertTitle>
+              {translatedErrorMessage(mutation.error) ?? t("income.deleteFailed")}
+            </AlertTitle>
           </Alert>
         ) : null}
         <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">

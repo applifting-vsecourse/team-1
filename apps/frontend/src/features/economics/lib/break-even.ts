@@ -30,10 +30,11 @@ export const isOverCapacity = (count: number, capacity: number): boolean =>
  */
 export function breakEvenCount(costs: Costs, price: number, otherIncome = 0): number | null {
   const items = perParticipant(costs)
-  // Costs grow by at most the unit prices per participant. A lower price never catches up, even
-  // when nothing would be lost with no participant at all.
+  // Costs grow by at most the unit prices per participant.
   const gain = price - items.reduce((total, item) => total + item.amount, 0)
-  if (gain < 0) return null
+  // A lower price never catches up, even when nothing would be lost with no participant at all.
+  // Other income that covers the costs outright is the one case that still answers 0 (D-335).
+  if (gain < 0 && otherIncome <= 0) return null
   // `costsAt(count) − count × price` taken apart: with huge counts the difference of the two large
   // numbers would lose crowns, while here the parts that cancel out are never added up.
   const fixed = items.reduce(
@@ -43,8 +44,11 @@ export function breakEvenCount(costs: Costs, price: number, otherIncome = 0): nu
   const pays = (count: number) =>
     gain * count >=
     items.reduce((total, item) => total + Math.max(item.paid - item.amount * count, 0), fixed)
-  // The missing amount never grows with the count, so halving finds the first that pays.
+  // Nobody needed: the other income alone covers the costs, whatever the price (D-335).
   if (pays(0)) return 0
+  // Covered only by the other income, and every participant would add to the loss.
+  if (gain < 0) return null
+  // The missing amount never grows with the count, so halving finds the first that pays.
   if (!pays(Number.MAX_SAFE_INTEGER)) return null
   let [low, high] = [0, Number.MAX_SAFE_INTEGER]
   while (high - low > 1) {

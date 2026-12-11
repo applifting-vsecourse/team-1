@@ -284,7 +284,9 @@ describe("EventResultPage", () => {
     })
     expect(screen.getByText(amount(410_000))).toBeInTheDocument()
     expect(screen.getByText(`Other income ${amount(20_000)}`)).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Break-even point: 85" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 85" }),
+    ).toBeInTheDocument()
   })
 
   it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
@@ -295,17 +297,19 @@ describe("EventResultPage", () => {
     })
     const rows = screen.getAllByRole("listitem")
     expect(rows[0]).toHaveTextContent(formatDate(grant.date))
-    expect(rows[0]).toHaveTextContent(`Municipal grant${amount(20_000)}`)
+    expect(rows[0]).toHaveTextContent(`Municipal grant${formatDate(grant.date)}${amount(20_000)}`)
     expect(rows[1]).toHaveTextContent("Fees")
     expect(screen.getByText("Total other income").parentElement).toHaveTextContent(amount(40_000))
-    expect(screen.getByRole("button", { name: "Edit income: Municipal grant" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
   })
 
   it("offers the first income also on an event without costs, without a total", () => {
     renderPage({ ...overview, itemCount: 0 })
     expect(screen.getByRole("heading", { name: "Other income" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add income" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add income item" })).toBeInTheDocument()
     expect(screen.queryByText("Total other income")).not.toBeInTheDocument()
     expect(screen.queryByText(/^Other income \d/)).not.toBeInTheDocument()
   })

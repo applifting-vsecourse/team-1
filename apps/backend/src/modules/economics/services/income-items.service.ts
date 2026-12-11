@@ -26,9 +26,9 @@ export class IncomeItemsService {
 
   async update(user: Identity, eventId: string, id: string, input: Input): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    const income = this.checked(input)
+    // The income is checked first: a foreign one answers 403 whatever the body says.
     await this.changing({ id, eventId, organizationId }, (key, tx) =>
-      this.incomes.update(key, income, tx),
+      this.incomes.update(key, this.checked(input), tx),
     )
     return { id }
   }

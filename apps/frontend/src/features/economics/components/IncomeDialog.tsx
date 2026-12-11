@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { currentLanguage } from "@/i18n"
+import { translatedErrorMessage } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 
@@ -94,7 +95,7 @@ export function IncomeDialog({
     } catch {
       return
     }
-    if (!income) notify.success(t("income.added"))
+    notify.success(t(income ? "income.saved" : "income.added"))
     onClose()
   })
   const isPending = mutation.isPending || form.formState.isSubmitting
@@ -193,7 +194,9 @@ export function IncomeDialog({
             <p className="text-sm text-muted-foreground">{t("dialog.requiredNote")}</p>
             {mutation.isError ? (
               <Alert variant="destructive">
-                <AlertTitle>{mutation.error.message}</AlertTitle>
+                <AlertTitle>
+                  {translatedErrorMessage(mutation.error) ?? t("income.saveFailed")}
+                </AlertTitle>
               </Alert>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-3 sm:*:flex-none [&>button]:min-h-12">
