@@ -274,7 +274,7 @@ describe("previewing and evaluating the selected applications (#872)", () => {
       })
       expect(onFiltersChange).toHaveBeenLastCalledWith({ term: "t1" })
       expect(notifySuccess).toHaveBeenCalledWith(
-        "3 applications evaluated",
+        rest === "KEEP" ? "2 applications evaluated" : "3 applications evaluated",
         `2 confirmed · ${restText}`,
       )
     },
