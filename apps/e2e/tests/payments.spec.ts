@@ -41,6 +41,12 @@ test.describe("Payments", () => {
       .getByRole("link", { name: /^(Record payment|Application detail) / })
       .first()
       .click()
+    await page.getByRole("link", { name: "Roommate wishes and stay" }).click()
+    await page.getByRole("link", { name: "Back to the application" }).click()
+    await expect(page.getByRole("link", { name: "Back to payments" })).toBeVisible()
+
+    await page.getByRole("link", { name: "Health restriction", exact: true }).click()
+    await page.getByRole("link", { name: "Back to application detail" }).click()
     await page.getByRole("link", { name: "Back to payments" }).click()
     await expect(page).toHaveURL(/\/payments$/)
   })

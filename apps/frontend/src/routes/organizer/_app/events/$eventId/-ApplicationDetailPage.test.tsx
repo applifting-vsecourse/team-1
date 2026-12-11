@@ -25,8 +25,8 @@ const terms = (count: number) =>
     return {
       termId: `t${index + 1}`,
       name: `Week ${index + 1}`,
-      startsOn: `2027-07-${String(index * 7 + 1).padStart(2, "0")}`,
-      endsOn: `2027-07-${String(index * 7 + 6).padStart(2, "0")}`,
+      startsOn: new Date(Date.UTC(2027, 6, index * 7 + 1)).toISOString().slice(0, 10),
+      endsOn: new Date(Date.UTC(2027, 6, index * 7 + 6)).toISOString().slice(0, 10),
       status,
       priceCzk: 1000,
     }
@@ -78,7 +78,7 @@ const paymentOf = (count: number) => {
 const termStatusesOf = (count: number) =>
   terms(count).map((item, index) => ({
     ...item,
-    roomName: index === 0 ? "Juniper" : null,
+    roomName: index === 0 ? "Juniper" : index === 4 ? "Willow" : null,
     owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
     debtCzk: 0,
     confirmationExceedsCapacity: false,
@@ -115,24 +115,27 @@ const transportOf = (count: number) => ({
     termName: name,
     isEditable: true,
     selectedTransportId: ["bus", "own", null, "bus"][index] ?? null,
-    options: [
-      {
-        id: "bus",
-        kind: "SCHEDULED",
-        name: `Term ${index + 1} bus`,
-        departurePlace: "Prague",
-        departureAt: null,
-        instructions: null,
-      },
-      {
-        id: "own",
-        kind: "OWN",
-        name: "",
-        departurePlace: null,
-        departureAt: null,
-        instructions: null,
-      },
-    ],
+    options:
+      index === 4
+        ? []
+        : [
+            {
+              id: "bus",
+              kind: "SCHEDULED",
+              name: `Term ${index + 1} bus`,
+              departurePlace: "Prague",
+              departureAt: null,
+              instructions: null,
+            },
+            {
+              id: "own",
+              kind: "OWN",
+              name: "",
+              departurePlace: null,
+              departureAt: null,
+              instructions: null,
+            },
+          ],
   })),
 })
 
@@ -261,7 +264,7 @@ describe("organizer application detail (one page in sections)", () => {
   })
 
   it("shows each term’s room and selected transport and keeps the participant edit actions", async () => {
-    respond(4)
+    respond(5)
     setup()
 
     const logistics = within(await screen.findByRole("region", { name: "Logistics" }))
@@ -273,9 +276,11 @@ describe("organizer application detail (one page in sections)", () => {
     expect(second).toHaveTextContent("No room assigned")
     expect(second).toHaveTextContent("Own transport")
     expect(third).toHaveTextContent("No transport selected")
-    const cancelled = logistics.getByRole("heading", { name: /Week 4/ }).parentElement!
-    expect(cancelled).toHaveTextContent("No transport selected")
-    expect(cancelled).not.toHaveTextContent("Term 4 bus")
+    expect(logistics.queryByRole("heading", { name: /Week 4/ })).not.toBeInTheDocument()
+    expect(logistics.queryByText("Term 4 bus")).not.toBeInTheDocument()
+    const withoutTransport = logistics.getByRole("heading", { name: /Week 5/ }).parentElement!
+    expect(withoutTransport).toHaveTextContent("Willow")
+    expect(withoutTransport).not.toHaveTextContent("Transport")
     expect(logistics.queryByRole("link", { name: "Accommodation" })).not.toBeInTheDocument()
     expect(logistics.queryByRole("link", { name: "Transport" })).not.toBeInTheDocument()
     expect(logistics.getByRole("button", { name: "Edit meals for Adam Test" })).toBeVisible()

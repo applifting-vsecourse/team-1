@@ -32,6 +32,7 @@ export function ApplicationLogistics({
   isFromPayments: boolean
 }) {
   const { t } = useTranslation(["eventOverview", "transport"])
+  const termsWithLogistics = terms?.filter((term) => term.status !== "CANCELLED")
   return (
     <PageSection
       id="logistics"
@@ -47,13 +48,11 @@ export function ApplicationLogistics({
           link={{
             to: ROUTES.organizer.applicationHealth,
             params: { eventId, applicationId },
+            search: isFromPayments ? { from: "payments" } : undefined,
           }}
         />
-        {terms?.map((term) => {
-          const choice =
-            term.status === "CANCELLED"
-              ? undefined
-              : transport.data?.terms.find(({ termId }) => termId === term.termId)
+        {termsWithLogistics?.map((term) => {
+          const choice = transport.data?.terms.find(({ termId }) => termId === term.termId)
           const selected = choice?.options.find(({ id }) => id === choice.selectedTransportId)
           return (
             <div
@@ -68,7 +67,7 @@ export function ApplicationLogistics({
                     {term.roomName ?? t("detail.logistics.noRoom")}
                   </dd>
                 </div>
-                {transport.data ? (
+                {choice && choice.options.length > 0 ? (
                   <div>
                     <dt className="font-medium">{t("detail.logistics.transport")}</dt>
                     <dd className="text-muted-foreground">

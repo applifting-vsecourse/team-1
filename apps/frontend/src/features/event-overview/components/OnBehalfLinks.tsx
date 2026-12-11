@@ -41,11 +41,7 @@ export function OnBehalfLinks({
           <Link
             to={to}
             params={{ eventId, applicationId }}
-            search={
-              to === ROUTES.organizer.applicationTransport && isFromPayments
-                ? { from: "payments" }
-                : undefined
-            }
+            search={isFromPayments ? { from: "payments" } : undefined}
             // The transport opens as a dialog above the application: the page stays where it is.
             resetScroll={to !== ROUTES.organizer.applicationTransport}
           >
