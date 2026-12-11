@@ -192,6 +192,18 @@ export function stayChangesForTerm(
     )
 }
 
+export type TermTransportParticipant = {
+  applicationId: string
+  name: string
+  transportId: string | null
+  isEditable: boolean
+}
+
+export type TermTransportParticipants = {
+  isEditable: boolean
+  participants: TermTransportParticipant[]
+}
+
 export type TransportParticipant = {
   applicationId: string
   name: string

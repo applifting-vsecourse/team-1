@@ -1,0 +1,109 @@
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import { PendingButton } from "@/components/atoms/PendingButton"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+
+import {
+  type TermTransportParticipant,
+  type TransportSummary,
+} from "@/features/transport/api/transport"
+import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
+
+import { TransportChoice } from "./TransportChoice"
+
+// Figma: Hromadné přiřazení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-35078 (360 px: 28352-63678)
+export function AssignTransportDialog({
+  participants,
+  options,
+  isPending,
+  error,
+  onAssign,
+  onClose,
+}: {
+  participants: TermTransportParticipant[]
+  options: TransportSummary[]
+  isPending: boolean
+  error: Error | null
+  onAssign: (transportId: string) => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation("transport")
+  const [transportId, setTransportId] = useState("")
+  const option = options.find((item) => item.id === transportId)
+  const added = participants.filter((participant) => participant.transportId !== transportId).length
+  const overwrites = participants.filter(
+    ({ transportId: previous }) => previous && previous !== transportId,
+  ).length
+  const exceededBy =
+    option?.capacity == null || added === 0 ? 0 : option.participantsCount + added - option.capacity
+  return (
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isPending) onClose()
+      }}
+    >
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-3rem)] overflow-y-auto sm:max-w-lg"
+      >
+        <DialogTitle>{t("termRoster.assign")}</DialogTitle>
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {t("termRoster.selectedCount", { count: participants.length })}
+          </p>
+          <ul className="mt-2 max-h-32 overflow-y-auto">
+            {participants.map(({ applicationId, name }) => (
+              <li key={applicationId}>{name}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="bulk-transport">{t("choiceLabel")}</Label>
+          <TransportChoice
+            id="bulk-transport"
+            value={transportId}
+            options={options}
+            isDisabled={isPending}
+            placeholder={t("choicePlaceholder")}
+            onChange={setTransportId}
+          />
+        </div>
+        {option ? (
+          <p className="text-sm text-muted-foreground">
+            {t("termRoster.overwriteCount", { count: overwrites })}
+          </p>
+        ) : null}
+        <ExceededWarning count={exceededBy} />
+        {error ? (
+          <ErrorState
+            title={t("saveFailed")}
+            error={error}
+          />
+        ) : null}
+        <DialogFooter>
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={isPending}
+            onClick={onClose}
+          >
+            {t("cancel")}
+          </Button>
+          <PendingButton
+            size="lg"
+            isPending={isPending}
+            disabled={!option || added === 0 || isPending}
+            onClick={() => onAssign(transportId)}
+          >
+            {t("termRoster.assign")}
+          </PendingButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

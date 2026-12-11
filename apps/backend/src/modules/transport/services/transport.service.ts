@@ -1,10 +1,15 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { ApplicationScope, editorOf } from "@/modules/applications/domain/application-scope"
+import { isEditWindowOpen } from "@/modules/applications/domain/edit-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationTransport,
   EventTransport,
+  fullName,
   isDepartureWithinTerm,
   isValidCapacity,
   normalizeInput,
+  TermTransportParticipants,
   TransportInput,
   TransportKind,
   TransportParticipants,
@@ -20,6 +25,7 @@ export class TransportService {
   constructor(
     private readonly repository: TransportRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   private async scope(user: Identity, eventId: string) {
@@ -43,6 +49,65 @@ export class TransportService {
 
   async stayChanges(user: Identity, eventId: string, termId: string) {
     return this.repository.stayChanges(await this.scope(user, eventId), termId)
+  }
+
+  async termParticipants(
+    user: Identity,
+    eventId: string,
+    termId: string,
+  ): Promise<TermTransportParticipants> {
+    const term = await this.repository.termParticipants(await this.scope(user, eventId), termId)
+    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const isEditable = isEditWindowOpen(term.endsOn, todayInPrague(new Date()))
+    return {
+      isEditable,
+      participants: term.applicationTerms
+        .filter(({ status }) => !isEditable || status === "CONFIRMED")
+        .map(({ applicationId, application, status, transportId }) => ({
+          applicationId,
+          name: fullName(application.firstName, application.lastName),
+          transportId,
+          isEditable: isEditable && status === "CONFIRMED",
+        })),
+    }
+  }
+
+  async assignTermTransport(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+    transportId: string,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const term = await this.repository.termParticipants(scope, termId, tx, applicationIds)
+      const chosen = await this.repository.termTransport(scope, termId, transportId, tx)
+      if (!term || !chosen || term.applicationTerms.length !== applicationIds.length) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+      const today = todayInPrague(new Date())
+      if (
+        !isEditWindowOpen(term.endsOn, today) ||
+        term.applicationTerms.some(({ status }) => status === "ARCHIVED")
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_EDIT_CLOSED")
+      }
+      const changes = term.applicationTerms.filter((row) => row.transportId !== transportId)
+      if (
+        !(await this.repository.assignTermTransport(
+          scope,
+          termId,
+          chosen,
+          changes,
+          today,
+          editorOf(user),
+          tx,
+        ))
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_UNAVAILABLE")
+      }
+    })
   }
 
   async create(
