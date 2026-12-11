@@ -11,7 +11,13 @@ import { PaymentEditor } from "@/features/event-overview/components/PaymentEdito
 
 /** Who the application is, and its main action: „Zapsat platbu“ once a term is confirmed. */
 // Figma (Design system v2): Detail přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
-export function ApplicationHeader({ query }: { query: UseQueryResult<PaymentApplication> }) {
+export function ApplicationHeader({
+  query,
+  isFromPayments = false,
+}: {
+  query: UseQueryResult<PaymentApplication>
+  isFromPayments?: boolean
+}) {
   const { t } = useTranslation("eventOverview")
   const [isRecording, setIsRecording] = useState(false)
   const application = query.data
@@ -20,10 +26,10 @@ export function ApplicationHeader({ query }: { query: UseQueryResult<PaymentAppl
   return (
     <div className="flex flex-col gap-3">
       <BackLink
-        to={ROUTES.organizer.eventApplications}
+        to={isFromPayments ? ROUTES.organizer.eventPayments : ROUTES.organizer.eventApplications}
         params={{ eventId: application.eventId }}
       >
-        {t("payment.back")}
+        {t(isFromPayments ? "payment.backToPayments" : "payment.back")}
       </BackLink>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">

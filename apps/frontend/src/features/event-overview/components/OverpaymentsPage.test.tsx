@@ -146,7 +146,7 @@ describe("OverpaymentsPage", () => {
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
     expect(
       within(row).getByRole("link", { name: "Application details: Adam Dvořák" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=payments")
     await userEvent.type(search, "23001")
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.clear(search)

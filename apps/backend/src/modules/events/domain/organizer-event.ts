@@ -51,6 +51,8 @@ export type StoredEvent = {
    * default and must not be shown as chosen (US-560).
    */
   evaluationModePending: boolean
+  /** Setup was complete before a later change could close the application link. */
+  setupCompleted: boolean
   /** First day when cancellation rules apply; null means changes happen immediately. */
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */

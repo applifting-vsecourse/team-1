@@ -25,6 +25,7 @@ const stored: StoredEvent = {
   applicationCount: 0,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
+  setupCompleted: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
   startsOn: null,

@@ -44,7 +44,7 @@ export function SidebarLink({
       title={typeof children === "string" ? children : undefined}
       // Active styling uses the router's data-status attribute.
       className={cn(
-        "group relative flex items-center rounded-control px-3 py-2 text-sidebar-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:bg-nav-active data-[status=active]:font-semibold",
+        "group relative flex items-center rounded-control px-3 py-2 text-sidebar-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent data-[status=active]:bg-nav-active data-[status=active]:font-semibold",
         SIZES[size],
       )}
     >

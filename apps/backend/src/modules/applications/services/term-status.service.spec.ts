@@ -10,6 +10,7 @@ import {
   FreedBedsTransaction,
   TermStatusRepository,
 } from "@/modules/applications/repositories/term-status.repository"
+import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { ApplicationConfirmationMailer } from "@/modules/participants/services/application-confirmation-mailer.service"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
@@ -62,6 +63,7 @@ describe("TermStatusService", () => {
       mailer as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
+      {} as EventSetupService,
     )
   })
 
@@ -291,6 +293,7 @@ describe("TermStatusService.fillFreedBeds (US-31)", () => {
       mailer as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
+      {} as EventSetupService,
     )
   })
 
@@ -435,6 +438,7 @@ describe("TermStatusService: a freed bed is filled in the transaction that freed
       { sendApplicationChange: jest.fn() } as unknown as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
       {} as UnitOfWork,
+      {} as EventSetupService,
     )
   })
 
@@ -486,6 +490,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
     },
     applications: [],
   }
+  const eventSetup = { preserveCompletedSetup: jest.fn().mockResolvedValue(undefined) }
   let repository: { findTermCancellationState: jest.Mock; saveTermCancellation: jest.Mock }
   let emailQueue: { kick: jest.Mock }
   let service: TermStatusService
@@ -510,6 +515,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
       {} as ApplicationConfirmationMailer,
       emailQueue as unknown as QueuedEmailDispatcher,
       unitOfWork as unknown as UnitOfWork,
+      eventSetup as unknown as EventSetupService,
     )
   })
 
@@ -521,6 +527,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
       eventId: "e1",
       termId: "t1",
     })
+    expect(eventSetup.preserveCompletedSetup).toHaveBeenCalledWith(tx, "e1", "org")
     expect(repository.saveTermCancellation).toHaveBeenCalledWith(
       tx,
       "org",

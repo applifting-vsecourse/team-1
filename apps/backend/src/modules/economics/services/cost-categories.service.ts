@@ -16,10 +16,7 @@ import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
-/**
- * Categories belong to the organization, so all its events share them and a change made from one
- * event applies to all of them (D-250).
- */
+/** Each event has its own categories, so a change applies to that event only (D-278). */
 @Injectable()
 export class CostCategoriesService {
   constructor(
@@ -30,21 +27,23 @@ export class CostCategoriesService {
 
   async listForEvent(user: Identity, eventId: string): Promise<ListedCostCategory[]> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    return this.repository.findWithUse(organizationId)
+    return this.repository.findWithUse(eventId, organizationId)
   }
 
   async create(user: Identity, eventId: string, input?: string): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     const name = this.requiredName(input)
-    // One change of an organization's categories at a time, so two cannot pass the same check.
-    return this.unitOfWork.forOrganization(organizationId, async (tx) => {
-      const categories = await this.repository.findByOrganization(organizationId, tx)
+    // One change of an event's categories at a time, so two cannot pass the same check.
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const categories = await this.repository.findByEvent(eventId, organizationId, tx)
+      // „Ostatní“ cannot be removed, so no categories means the event was deleted meanwhile.
+      if (!categories.length) throw this.forbidden()
       this.assertNameFree({ name, defaultKey: null }, categories)
       const { position, last } = newCostCategoryPosition(categories)
       if (last) {
         await this.repository.update(last.id, organizationId, { position: last.position }, tx)
       }
-      return this.repository.insert(organizationId, name, position, tx)
+      return this.repository.insert(eventId, organizationId, name, position, tx)
     })
   }
 
@@ -56,8 +55,8 @@ export class CostCategoriesService {
     locale: Locale,
   ): Promise<{ id: string }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.unitOfWork.forOrganization(organizationId, async (tx) => {
-      const categories = await this.repository.findByOrganization(organizationId, tx)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const categories = await this.repository.findByEvent(eventId, organizationId, tx)
       const category = this.changeable(id, categories)
       const name = this.requiredName(input)
       const stored = renamedCostCategory(category, name, locale)
@@ -76,10 +75,11 @@ export class CostCategoriesService {
 
   async delete(user: Identity, eventId: string, id: string, locale: Locale): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.unitOfWork.forOrganization(organizationId, async (tx) => {
-      const categories = await this.repository.findByOrganization(organizationId, tx)
-      const use = await this.repository.lockAndFindUse(id, organizationId, tx)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const categories = await this.repository.findByEvent(eventId, organizationId, tx)
+      // Checked first: a category of another event must not even be locked.
       const category = costCategoryName(this.changeable(id, categories), locale)
+      const use = await this.repository.lockAndFindUse(id, organizationId, tx)
       if (!isCostCategoryRemovable(use))
         throw new AppException(
           HttpStatus.CONFLICT,
@@ -94,11 +94,15 @@ export class CostCategoriesService {
   /** A category the organizer may rename or remove. */
   private changeable(id: string, categories: CostCategory[]): CostCategory {
     const category = categories.find((candidate) => candidate.id === id)
-    // A category of another organization answers like a missing one: 403, no content.
-    if (!category) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
+    // A category of another event answers like a missing one: 403, no content.
+    if (!category) throw this.forbidden()
     if (isFixedCostCategory(category))
       throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_FIXED")
     return category
+  }
+
+  private forbidden(): AppException {
+    return new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
   }
 
   private requiredName(input: string | undefined): string {
