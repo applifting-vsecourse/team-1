@@ -247,7 +247,7 @@ describe("accommodation by term", () => {
     success.mockReset()
   })
 
-  it("shows only the rooms of the selected term, with its metrics and the gender with the room name", async () => {
+  it("shows only the rooms of the selected term, with the gender with the room name", async () => {
     renderRooms("t1")
     const table = await screen.findByRole("table")
     expect(within(table).getByText(/^Gendered room/)).toBeInTheDocument()
@@ -419,7 +419,7 @@ describe("accommodation by term", () => {
       }
       if (destination === "term") {
         await selectTerm("Week 2")
-        await screen.findByText("Shared rooms")
+        await screen.findByRole("cell", { name: "Shared room", exact: true })
       } else {
         if (destination === "standalone wishes") {
           await user.click(screen.getByRole("radio", { name: /^Wishes/ }))
@@ -621,7 +621,7 @@ describe("accommodation by term", () => {
     })
   })
 
-  it("shows a shared term with its shared capacity and no gender in the room title", async () => {
+  it("shows a shared term without a gender in the room title", async () => {
     renderRooms("t2")
     const table = await screen.findByRole("table")
     expect(within(table).getByText("Shared room")).toBeInTheDocument()

@@ -338,9 +338,7 @@ export function RoomsPage({
                 <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
               </Alert>
             ) : null}
-            {draftView ? (
-              draftView
-            ) : (
+            {draftView ?? (
               <Card className="gap-0 pt-0 print:contents">
                 <RoomListHeader
                   eventId={eventId}

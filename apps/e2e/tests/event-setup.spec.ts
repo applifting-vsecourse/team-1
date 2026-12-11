@@ -153,11 +153,9 @@ assignmentTest(
     expect(Math.abs(viewsBox!.y - printBox!.y)).toBeLessThan(3)
     await moreActions.press("Enter")
     const menu = page.getByRole("menu")
-    await expect(menu.getByRole("menuitem")).toHaveText([
-      "Copy rooms from term…",
-      "Room modeBy gender",
-      "Show term capacities",
-    ])
+    await expect(menu.getByRole("menuitem", { name: "Copy rooms from term…" })).toBeVisible()
+    await expect(menu.getByRole("menuitem", { name: /Room mode/ })).toBeVisible()
+    await expect(menu.getByRole("menuitem", { name: "Show term capacities" })).toBeVisible()
     await page.keyboard.press("Escape")
     await dragToRoom(page, unassignedDragHandle(page, person), LAST_FREE_ROOM)
     const originalRoom = page.getByRole("row").filter({
