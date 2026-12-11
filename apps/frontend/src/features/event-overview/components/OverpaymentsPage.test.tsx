@@ -10,6 +10,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import type { Overpayment } from "@/features/event-overview/api/overpayments"
@@ -336,7 +337,9 @@ describe("OverpaymentsPage", () => {
         expect(within(dialog).queryByText(/Refund not available/)).not.toBeInTheDocument()
         expect(within(dialog).getByRole("button", { name: /Saving/ })).toBeDisabled()
         listRefresh.resolve()
-        await waitFor(() => expect(success).toHaveBeenCalledWith("Refund recorded"))
+        await waitFor(() =>
+          expect(success).toHaveBeenCalledExactlyOnceWith(`Refund recorded: ${formatCzk(700)}`),
+        )
       }
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
       expect(
