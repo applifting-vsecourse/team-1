@@ -77,6 +77,7 @@ describe("organizer events (integration)", () => {
       applicationsOpen: false,
       missing: ["TERM", "EVALUATION_MODE"],
       evaluationModePending: true,
+      setupCompleted: false,
     })
 
     // The organization's e-mail comes with the event, in the list and in the detail the form reads.
@@ -478,6 +479,51 @@ describe("organizer events (integration)", () => {
 
     const detail = async (id: string): Promise<object> =>
       (await fetch(api(`/organizer/events/${id}`), { headers: { Cookie: cookieA } })).json()
+
+    it.each(["add a term", "cancel the only term", "remove the last room"])(
+      "keeps organizer setup complete after the organizer can %s",
+      async (change) => {
+        const { id, termId, publicToken } = await openEvent(change)
+        const terms = `/organizer/events/${id}/terms`
+        const headers = { "Content-Type": "application/json", Cookie: cookieA }
+        expect(await detail(id)).toMatchObject({
+          applicationsOpen: true,
+          setupCompleted: true,
+          hasApplications: false,
+        })
+
+        if (change === "add a term") {
+          const response = await fetch(api(terms), {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ startsOn: "2027-11-01", endsOn: "2027-11-07", priceCzk: 1000 }),
+          })
+          expect(response.status).toBe(201)
+        } else if (change === "cancel the only term") {
+          const response = await fetch(api(`${terms}/${termId}/cancel`), {
+            method: "POST",
+            headers,
+            body: JSON.stringify({}),
+          })
+          expect(response.ok).toBe(true)
+        } else {
+          const { id: roomId } = await prisma.room.findFirstOrThrow({ where: { termId } })
+          const response = await fetch(api(`${terms}/${termId}/rooms/${roomId}`), {
+            method: "DELETE",
+            headers,
+          })
+          expect(response.status).toBe(204)
+        }
+
+        expect(await detail(id)).toMatchObject({
+          applicationsOpen: false,
+          setupCompleted: true,
+          hasApplications: false,
+          missing: [change === "cancel the only term" ? "TERM" : "ROOM"],
+        })
+        expect((await fetch(api(`/public/events/${publicToken}`))).status).toBe(404)
+      },
+    )
 
     it("changes the mode while the event has no application, also after applications open (D-083)", async () => {
       const created = (await (await post(cookieA, { name: "Zamykání" })).json()) as EventBody

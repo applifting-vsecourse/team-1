@@ -1,4 +1,5 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { TermStatusService } from "@/modules/applications/services/term-status.service"
 import { EventTerm } from "@/modules/events/domain/event-term"
 import { TermsRepository } from "@/modules/events/repositories/terms.repository"
@@ -35,6 +36,7 @@ describe("TermsService", () => {
   let access: MockProxy<OrganizationAccessService>
   let meals: MockProxy<MealsService>
   let termStatus: MockProxy<TermStatusService>
+  let eventSetup: MockProxy<EventSetupService>
   let stays: MockProxy<StayService>
   let service: TermsService
 
@@ -48,7 +50,8 @@ describe("TermsService", () => {
     repository.findLastNumber.mockResolvedValue(0)
     meals = mock<MealsService>()
     stays = mock<StayService>()
-    service = new TermsService(repository, access, termStatus, unitOfWork, meals, stays)
+    eventSetup = mock<EventSetupService>()
+    service = new TermsService(repository, access, termStatus, unitOfWork, meals, stays, eventSetup)
   })
 
   it("lists active terms by date, then cancelled ones", async () => {
@@ -65,6 +68,7 @@ describe("TermsService", () => {
     repository.create.mockResolvedValue(term({}))
     await service.create(organizer, "e1", input)
     expect(repository.findLastNumber).toHaveBeenCalledWith(tx, "org-a", "e1")
+    expect(eventSetup.preserveCompletedSetup).toHaveBeenCalledWith(tx, "e1", "org-a")
     expect(repository.create).toHaveBeenCalledWith(tx, "org-a", "e1", {
       ...input,
       name: "Turnus",

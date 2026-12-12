@@ -55,6 +55,8 @@
     "clearDescription": "Smažou se všichni účastníci i vybrané termíny. Nelze vrátit zpět.",
     "clearTitle": "Začít znovu?",
     "consent": "Souhlasím se zpracováním osobních údajů pro účely přihlášky. *",
+    "consentPolicy": "Zásady zpracování osobních údajů",
+    "consentPolicyNewTab": "otevře se na nové kartě",
     "contactHeading": "Kontakt pro celou přihlášku",
     "draftSaved": "Koncept uložen",
     "email": "Kontaktní e-mail *",

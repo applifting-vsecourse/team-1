@@ -1,4 +1,6 @@
-import { QueuedEmail } from "@/modules/participants/domain/queued-email"
+import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import { QueuedEmail, queuedEmailJob } from "@/modules/participants/domain/queued-email"
+import { ApplicationChange } from "@/modules/participants/domain/submission-confirmation"
 
 export type ChangeRequest = {
   id: string
@@ -74,4 +76,33 @@ export function changeRequestStatusEmail(
       },
     },
   }
+}
+
+export function approvedTermChangeEmail(
+  organizationId: string,
+  { id, eventId, applicationId }: Pick<ChangeRequest, "id" | "eventId" | "applicationId">,
+  data: ApplicationChange,
+) {
+  return queuedEmailJob(
+    { organizationId, eventId, applicationId },
+    `change-request-status:${id}:APPROVED`,
+    { template: "APPLICATION_CHANGE", data, basis: { applicationId, organizationId } },
+  )
+}
+
+type TermSelectionEntry = { termNumber: number; status: ApplicationTermStatus }
+
+export function matchesApprovedTermChange(
+  announced: readonly (TermSelectionEntry & { includedInChange?: boolean })[],
+  current: readonly TermSelectionEntry[],
+): boolean {
+  const isActive = ({ status }: TermSelectionEntry): boolean =>
+    status !== "CANCELLED" && status !== "ARCHIVED"
+  const currentByNumber = new Map(current.map(({ termNumber, status }) => [termNumber, status]))
+  return (
+    announced.filter(isActive).length === current.filter(isActive).length &&
+    announced
+      .filter((term) => isActive(term) || (term.status === "CANCELLED" && term.includedInChange))
+      .every(({ termNumber, status }) => currentByNumber.get(termNumber) === status)
+  )
 }
