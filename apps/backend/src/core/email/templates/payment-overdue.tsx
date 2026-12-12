@@ -36,12 +36,12 @@ interface Debt {
   variableSymbol: string
 }
 
-interface PaymentOverdueProps {
+export interface PaymentOverdueProps {
   locale: Locale
   eventName: string
   participant: string
   organizationName: string
-  organizerEmail: string
+  organizerEmail?: string
   applicationUrl: string
   /** The payments domain supplies the outstanding balance and both levels of reference. */
   amountDueCzk: number

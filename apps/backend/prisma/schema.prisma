@@ -140,6 +140,8 @@ model User {
   memberships      OrganizationMember[]
   applications     Application[]
   recordedPayments Payment[]
+  disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
+  sentPaymentReminders     ApplicationTerm[] @relation("PaymentReminderSentBy")
   statusChanges    ApplicationTermStatusChange[]
   submittedChangeRequests ChangeRequest[] @relation("ChangeRequestApplicant")
   reviewedChangeRequests  ChangeRequest[] @relation("ChangeRequestReviewer")
@@ -370,6 +372,9 @@ model Event {
   setupCompleted         Boolean @default(false)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
+  // switches this on; off by default, the organizer then sends it by hand.
+  automaticPaymentReminder Boolean    @default(false)
   // Paid modules (D-320). The base is always on. The column default is "on" so that existing events
   // keep everything after the migration; the API creates a new event with all three off.
   paymentsEnabled           Boolean   @default(true)
@@ -657,6 +662,11 @@ model Application {
   consentAt      DateTime
   // UI language at submission — the confirmation e-mail goes out in it.
   locale         Locale       @default(en)
+  // The organizer switched the payment reminder off for the whole application (e.g. instalments);
+  // neither the manual nor the automatic send then reaches any of its terms.
+  paymentReminderDisabledAt   DateTime?
+  paymentReminderDisabledBy   User?     @relation("PaymentReminderDisabledBy", fields: [paymentReminderDisabledById], references: [id], onDelete: SetNull)
+  paymentReminderDisabledById String?
   // Arrival time on the server — decides the order of evaluation (US-27).
   submittedAt    DateTime     @default(now())
   createdAt      DateTime     @default(now())
@@ -769,8 +779,12 @@ model ApplicationTerm {
   evaluatedAt            DateTime              @default(now())
   // Restart of the payment period after a correction/removal; null = original confirmation period.
   paymentPeriodStartedAt DateTime?
-  // Successful delivery of the one payment reminder for this term (D-102); written by US-46.
+  // The one payment reminder of this term (D-102), set in the transaction that queues the e-mail:
+  // the queue retries the delivery, and the claim keeps a manual and an automatic send apart.
   paymentReminderSentAt  DateTime?
+  // Organizer who sent it by hand; null with `paymentReminderSentAt` set = sent automatically.
+  paymentReminderSentBy   User?        @relation("PaymentReminderSentBy", fields: [paymentReminderSentById], references: [id], onDelete: SetNull)
+  paymentReminderSentById String?
   // Transport of the participant to this term (US-65). Not set = not chosen yet; own transport
   // is a Transport of kind OWN.
   transport              Transport?            @relation(fields: [transportId], references: [id], onDelete: SetNull)
@@ -1028,6 +1042,7 @@ enum EmailJobTemplate {
   SUBMISSION_CONFIRMATION
   CHANGE_REQUEST_STATUS
   PAYMENT_CORRECTION
+  PAYMENT_OVERDUE
 
   @@map("email_job_template")
 }

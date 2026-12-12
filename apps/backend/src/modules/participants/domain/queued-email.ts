@@ -1,6 +1,7 @@
 import { NewEmailJob } from "@/core/email/queue/email-job.repository"
 import { ChangeRequestStatusProps } from "@/core/email/templates/change-request-status"
 import { PaymentCorrectionEmailProps } from "@/core/email/templates/payment-correction"
+import { PaymentOverdueProps } from "@/core/email/templates/payment-overdue"
 import { PaymentReceivedEmailProps } from "@/core/email/templates/payment-received"
 import {
   ApplicationChange,
@@ -18,6 +19,12 @@ export type PaymentReceivedMessage = { email: string; accessToken: string } & Om
 export type PaymentCorrectionMessage = { email: string; accessToken: string } & Omit<
   PaymentCorrectionEmailProps,
   "confirmationUrl"
+>
+
+/** E-mail no. 14 as the payments module hands it over; the link is built at the first attempt. */
+export type PaymentOverdueMessage = { email: string; accessToken: string } & Omit<
+  PaymentOverdueProps,
+  "applicationUrl"
 >
 
 /**
@@ -44,6 +51,12 @@ export type QueuedEmail =
   | { template: "SUBMISSION_CONFIRMATION"; data: SubmissionConfirmation }
   | { template: "CHANGE_REQUEST_STATUS"; data: { email: string } & ChangeRequestStatusProps }
   | { template: "PAYMENT_CORRECTION"; data: PaymentCorrectionMessage }
+  | {
+      template: "PAYMENT_OVERDUE"
+      data: PaymentOverdueMessage
+      /** `termIds` are application terms: the reminder is moot once none of them owes anything. */
+      basis: { termIds: string[] }
+    }
 
 export function queuedEmailJob(
   about: { organizationId: string; eventId: string; applicationId: string },

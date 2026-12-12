@@ -6,6 +6,7 @@ class PaymentOverviewEntryDto {
   @ApiProperty() variableSymbol!: string
   @ApiProperty() summaryVariableSymbol!: string
   @ApiProperty() payableCzk!: number
+  @ApiProperty() applicationTermId!: string
   @ApiProperty() applicationId!: string
   @ApiProperty() applicationNumber!: number
   @ApiProperty() firstName!: string
@@ -25,6 +26,10 @@ class PaymentOverviewEntryDto {
   @ApiProperty() overdue!: boolean
   @ApiProperty() reminderCount!: number
   @ApiProperty({ nullable: true, type: String }) lastReminderAt!: string | null
+  @ApiProperty({ description: "Overdue and unsent: the organizer can send the reminder now" })
+  reminderPending!: boolean
+  @ApiProperty({ description: "The reminder is switched off for the application" })
+  reminderDisabled!: boolean
 }
 
 class DebtByReminderDto {

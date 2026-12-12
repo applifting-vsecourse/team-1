@@ -57,6 +57,7 @@ export class PaymentOverviewRepository {
       this.prisma.applicationTerm.findMany({
         where: { organizationId, status: "CONFIRMED", application: { eventId } },
         select: {
+          id: true,
           application: {
             select: {
               id: true,
@@ -65,6 +66,7 @@ export class PaymentOverviewRepository {
               lastName: true,
               email: true,
               phone: true,
+              paymentReminderDisabledAt: true,
             },
           },
           term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
@@ -86,6 +88,7 @@ export class PaymentOverviewRepository {
     return {
       paymentPeriodDays: event.paymentPeriodDays,
       terms: rows.map((row) => ({
+        applicationTermId: row.id,
         applicationId: row.application.id,
         applicationNumber: row.application.number,
         termNumber: row.term.number,
@@ -102,6 +105,7 @@ export class PaymentOverviewRepository {
         confirmedAt: row.statusChanges[0]?.createdAt ?? null,
         paymentPeriodStartedAt: row.paymentPeriodStartedAt,
         paymentReminderSentAt: row.paymentReminderSentAt,
+        reminderDisabled: row.application.paymentReminderDisabledAt !== null,
         payments: row.payments,
       })),
     }

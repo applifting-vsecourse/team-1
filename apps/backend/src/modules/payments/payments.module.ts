@@ -8,10 +8,14 @@ import { OrganizationAccessModule } from "@/shared/organization-access/organizat
 import { Module } from "@nestjs/common"
 import { BankStatementsController } from "./controllers/bank-statements.controller"
 import { ParticipantPaymentsController } from "./controllers/participant-payments.controller"
+import { PaymentRemindersController } from "./controllers/payment-reminders.controller"
 import { PaymentsController } from "./controllers/payments.controller"
 import { BankTransactionsRepository } from "./repositories/bank-transactions.repository"
+import { PaymentRemindersRepository } from "./repositories/payment-reminders.repository"
 import { PaymentsRepository } from "./repositories/payments.repository"
 import { BankStatementsService } from "./services/bank-statements.service"
+import { PaymentReminderScheduler } from "./services/payment-reminder.scheduler"
+import { PaymentRemindersService } from "./services/payment-reminders.service"
 import { PaymentsService } from "./services/payments.service"
 
 @Module({
@@ -24,10 +28,18 @@ import { PaymentsService } from "./services/payments.service"
     OrganizationAccessModule,
     ParticipantsModule,
   ],
-  controllers: [PaymentsController, ParticipantPaymentsController, BankStatementsController],
+  controllers: [
+    PaymentsController,
+    PaymentRemindersController,
+    ParticipantPaymentsController,
+    BankStatementsController,
+  ],
   providers: [
     PaymentsRepository,
     PaymentsService,
+    PaymentRemindersRepository,
+    PaymentRemindersService,
+    PaymentReminderScheduler,
     BankTransactionsRepository,
     BankStatementsService,
   ],

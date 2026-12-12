@@ -115,6 +115,10 @@ export class Config {
   @Env("WAITLIST_EXPIRY_INTERVAL_MS", { expose: true, defaultValue: 3_600_000 })
   readonly waitlistExpiryIntervalMs!: number
 
+  // How often the automatic payment reminders are sent (D-325); 0 = off.
+  @Env("PAYMENT_REMINDER_INTERVAL_MS", { expose: true, defaultValue: 3_600_000 })
+  readonly paymentReminderIntervalMs!: number
+
   // Heartbeat of the waitlist expiry job (docs/MONITORING.md): pinged after every run,
   // `/fail` appended after a failed one. Unset or empty = no pings (dev, tests); not validated
   // as a URL because the deploy image sets it to "" when the secret is missing.

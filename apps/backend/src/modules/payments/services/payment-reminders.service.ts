@@ -1,0 +1,178 @@
+import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
+import {
+  isDueForAutomaticReminder,
+  isWaitingForReminder,
+  owedCzk,
+  ReminderTerm,
+} from "@/modules/payments/domain/payment-reminder-message"
+import {
+  PaymentRemindersRepository,
+  ReminderSender,
+} from "@/modules/payments/repositories/payment-reminders.repository"
+import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
+import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
+import { HttpStatus, Injectable } from "@nestjs/common"
+
+export type ReminderRow = {
+  applicationId: string
+  applicationTermId: string
+  firstName: string
+  lastName: string
+  termNumber: number
+  termName: string | null
+  startsOn: Date
+  endsOn: Date
+  owedCzk: number
+}
+
+export type ReminderPreview = { applications: number; rows: ReminderRow[] }
+
+function toRow(term: ReminderTerm): ReminderRow {
+  return {
+    applicationId: term.applicationId,
+    applicationTermId: term.applicationTermId,
+    firstName: term.firstName,
+    lastName: term.lastName,
+    termNumber: term.termNumber,
+    termName: term.termName,
+    startsOn: term.startsOn,
+    endsOn: term.endsOn,
+    owedCzk: owedCzk(term),
+  }
+}
+
+function byApplication(terms: ReminderTerm[]): Map<string, ReminderTerm[]> {
+  const groups = new Map<string, ReminderTerm[]>()
+  for (const term of terms)
+    groups.set(term.applicationId, [...(groups.get(term.applicationId) ?? []), term])
+  return groups
+}
+
+@Injectable()
+export class PaymentRemindersService {
+  constructor(
+    private readonly repository: PaymentRemindersRepository,
+    private readonly access: OrganizationAccessService,
+    private readonly emailQueue: QueuedEmailDispatcher,
+  ) {}
+
+  /** Terms an organizer could remind right now: what the manual send selects from. */
+  async waiting(user: Identity, eventId: string): Promise<ReminderRow[]> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const now = new Date()
+    const terms = await this.repository.findUnsent(eventId, organizationId)
+    return terms.filter((term) => isWaitingForReminder(term, now)).map(toRow)
+  }
+
+  /** What switching the automatic send on would send straight away. */
+  async previewAutomatic(user: Identity, eventId: string): Promise<ReminderPreview> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    return this.dueNow(eventId, organizationId, new Date())
+  }
+
+  async send(user: Identity, eventId: string, termIds: string[]): Promise<ReminderRow[]> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    const now = new Date()
+    const requested = await this.repository.findRequested(eventId, organizationId, termIds)
+    const unique = new Set(termIds)
+    // A foreign or missing id is as unsendable as one that is not waiting any more.
+    if (
+      requested.length !== unique.size ||
+      requested.some((term) => !isWaitingForReminder(term, now))
+    )
+      throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
+    const sent = await this.queueGroups(requested, organizationId, { userId: user.id }, now)
+    // A term another send claimed meanwhile is a conflict too: the caller's picture is stale.
+    if (sent.length !== requested.length)
+      throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
+    return sent.map(toRow)
+  }
+
+  /** Switches the automatic send; switching it on sends to the terms already past due at once. */
+  async setAutomatic(
+    user: Identity,
+    eventId: string,
+    isEnabled: boolean,
+  ): Promise<{ sent: number }> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    if (!isEnabled) {
+      await this.repository.setAutomatic(eventId, organizationId, false)
+      return { sent: 0 }
+    }
+    // Sent before the flag is saved: once it is on, the scheduler may claim the same terms and the
+    // count reported to the organizer would not be the one confirmed in the dialog.
+    const now = new Date()
+    const due = await this.dueTerms(eventId, organizationId, now)
+    const sent = await this.queueGroups(due, organizationId, null, now)
+    await this.repository.setAutomatic(eventId, organizationId, true)
+    return { sent: new Set(sent.map((term) => term.applicationId)).size }
+  }
+
+  async setApplicationDisabled(
+    user: Identity,
+    applicationId: string,
+    isDisabled: boolean,
+  ): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    await this.repository.setApplicationDisabled(
+      applicationId,
+      organizationId,
+      isDisabled ? user.id : null,
+      new Date(),
+    )
+  }
+
+  /** The scheduler's run over every event with the automatic send on. Returns applications reminded. */
+  async runAutomatic(now: Date): Promise<number> {
+    const terms = await this.repository.findUnsentOfAutomaticEvents()
+    const due = terms.filter((term) => isDueForAutomaticReminder(term, now))
+    const sent = await this.queueGroups(due, null, null, now)
+    return new Set(sent.map((term) => term.applicationId)).size
+  }
+
+  private async dueNow(
+    eventId: string,
+    organizationId: string,
+    now: Date,
+  ): Promise<ReminderPreview> {
+    const due = await this.dueTerms(eventId, organizationId, now)
+    return {
+      applications: new Set(due.map((term) => term.applicationId)).size,
+      rows: due.map(toRow),
+    }
+  }
+
+  private async dueTerms(
+    eventId: string,
+    organizationId: string,
+    now: Date,
+  ): Promise<ReminderTerm[]> {
+    const terms = await this.repository.findUnsent(eventId, organizationId)
+    return terms.filter((term) => isDueForAutomaticReminder(term, now))
+  }
+
+  private async queueGroups(
+    terms: ReminderTerm[],
+    organizationId: string | null,
+    sender: ReminderSender,
+    now: Date,
+  ): Promise<ReminderTerm[]> {
+    const groups = byApplication(terms)
+    const sent: ReminderTerm[] = []
+    for (const [applicationId, group] of groups) {
+      const claimed = await this.repository.queue(
+        {
+          applicationId,
+          organizationId: organizationId ?? group[0]!.organizationId,
+          termIds: group.map((term) => term.applicationTermId),
+          now,
+        },
+        sender,
+      )
+      sent.push(...claimed)
+    }
+    if (sent.length) this.emailQueue.kick()
+    return sent
+  }
+}

@@ -62,6 +62,8 @@ const paymentTerms: PaymentOverviewTerm[] = applications.flatMap((application) =
       confirmedAt: null,
       paymentPeriodStartedAt: null,
       paymentReminderSentAt: null,
+      reminderDisabled: false,
+      applicationTermId: "at1",
       payments: item.payments,
     })),
 )

@@ -24,6 +24,9 @@ export const paymentApplicationSchema = z.object({
   phone: z.string().nullable(),
   /** The details can still be edited (D-141): the application has a live term that has not ended. */
   isEditable: z.boolean(),
+  /** The payment reminder is switched off for the whole application since this time. */
+  paymentReminderDisabledAt: z.string().nullable(),
+  paymentReminderDisabledByName: z.string().nullable(),
   /** Account the organization receives payments to. */
   bankAccount: z.string(),
   amountDueCzk: z.number().int(),
@@ -54,6 +57,9 @@ export const paymentApplicationSchema = z.object({
       refundableCzk: z.number().int(),
       paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
       paymentDueAt: z.string().datetime().nullable(),
+      paymentReminderSentAt: z.string().nullable(),
+      /** Null with a sent time means the scheduler sent it. */
+      paymentReminderSentByName: z.string().nullable(),
     }),
   ),
   /** Receipts, oldest first: money that arrived at once, split into rows per term. */

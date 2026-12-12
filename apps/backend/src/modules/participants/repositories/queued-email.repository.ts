@@ -1,6 +1,6 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { matchesApprovedTermChange } from "@/modules/applications/domain/change-request"
-import { computeTermOwed } from "@/modules/applications/domain/pricing"
+import { computeTermOwed, termHasDebt } from "@/modules/applications/domain/pricing"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
 import { SubmittedApplication } from "@/modules/participants/domain/submission-confirmation"
 import { Injectable } from "@nestjs/common"
@@ -20,6 +20,8 @@ export class QueuedEmailRepository {
       }
       case "PAYMENT_RECEIVED":
         return this.isPaymentOutdated(email.basis.receiptId, email.basis.settledTermIds)
+      case "PAYMENT_OVERDUE":
+        return this.isReminderOutdated(email.basis.termIds)
       // A cancelled term stays cancelled; the others announce something that stays true.
       case "TERM_CANCELLED":
       case "SUBMISSION_CONFIRMATION":
@@ -27,6 +29,15 @@ export class QueuedEmailRepository {
       case "PAYMENT_CORRECTION":
         return false
     }
+  }
+
+  /** Every term the reminder is about was paid or left confirmed meanwhile. */
+  private async isReminderOutdated(termIds: string[]): Promise<boolean> {
+    const terms = await this.prisma.applicationTerm.findMany({
+      where: { id: { in: termIds } },
+      include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
+    })
+    return !terms.some((term) => termHasDebt(term, term.payments))
   }
 
   /** The application left the announced status in the term, or got there again by a newer change. */

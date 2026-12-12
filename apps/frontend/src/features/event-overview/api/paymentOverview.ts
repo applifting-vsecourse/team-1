@@ -24,6 +24,7 @@ const paymentOverviewSchema = z.object({
   overdueCount: z.number().int(),
   entries: z.array(
     z.object({
+      applicationTermId: z.string(),
       applicationId: z.string(),
       applicationNumber: z.number().int().optional(),
       variableSymbol: z.string(),
@@ -45,6 +46,8 @@ const paymentOverviewSchema = z.object({
       overdue: z.boolean(),
       reminderCount: z.number().int(),
       lastReminderAt: z.string().nullable(),
+      reminderPending: z.boolean(),
+      reminderDisabled: z.boolean(),
     }),
   ),
 })
