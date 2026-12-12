@@ -29,15 +29,18 @@ type Gender = RoomGender["gender"]
 
 // Confirmation of a room mode change in one term. Switching to gendered rooms asks for a gender of
 // every existing room, because a gendered room cannot be without one.
+// Figma (Design system v2): Změnit režim pokojů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28241-52701 (360 px: 28241-53518)
 export function RoomModeDialog({
   term,
   targetMode,
   onClose,
+  onCloseAutoFocus,
   onSaved,
 }: {
   term: TermRooms
   targetMode: RoomMode
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onSaved: () => Promise<void>
 }) {
   const { t } = useTranslation("events")
@@ -68,6 +71,7 @@ export function RoomModeDialog({
       }}
     >
       <DialogContent
+        onCloseAutoFocus={onCloseAutoFocus}
         className="max-h-[90dvh] max-w-full overflow-y-auto bg-card sm:max-w-220"
         onOpenAutoFocus={(e) => {
           e.preventDefault()

@@ -65,7 +65,7 @@ export function RoomsOverview({
   onShowAssignment,
   roomActions,
   isPrintOnly = false,
-  draftView,
+  isInRoomList = false,
   openRoomIds,
   onToggleRoom,
   paging,
@@ -77,7 +77,7 @@ export function RoomsOverview({
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
   isPrintOnly?: boolean
-  draftView?: ReactNode
+  isInRoomList?: boolean
   /** Rooms with their beds listed on screen. */
   openRoomIds?: ReadonlySet<string>
   onToggleRoom?: (roomId: string) => void
@@ -166,26 +166,41 @@ export function RoomsOverview({
       </div>
       {hasRooms ? (
         <>
-          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
-            {metrics.map((metric) => (
-              <Card
-                key={metric.label}
-                className="gap-1 px-4 py-4"
-              >
-                <dt className="text-sm text-muted-foreground">{metric.label}</dt>
-                <dd className="text-2xl font-semibold tracking-tight">{metric.value}</dd>
-                {metric.helper ? (
-                  <dd className="text-xs text-muted-foreground">{metric.helper}</dd>
-                ) : null}
-              </Card>
-            ))}
-          </dl>
-          {draftView}
+          {isInRoomList ? null : (
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
+              {metrics.map((metric) => (
+                <Card
+                  key={metric.label}
+                  className="gap-1 px-4 py-4"
+                >
+                  <dt className="text-sm text-muted-foreground">{metric.label}</dt>
+                  <dd className="text-2xl font-semibold tracking-tight">{metric.value}</dd>
+                  {metric.helper ? (
+                    <dd className="text-xs text-muted-foreground">{metric.helper}</dd>
+                  ) : null}
+                </Card>
+              ))}
+            </dl>
+          )}
+          {isInRoomList ? (
+            <div
+              className={cn(
+                "hidden items-center gap-2 px-4 text-sm font-medium md:grid print:hidden",
+                ROOM_COLUMNS,
+              )}
+            >
+              <span>{t("roomAssignments.roomColumn")}</span>
+              <span>{t("rooms.capacityColumn")}</span>
+              <span>{t("roomAssignments.occupancyColumn")}</span>
+            </div>
+          ) : null}
           <ul
             ref={listRef}
             className={cn(
-              "scroll-mt-32 items-start gap-3 md:scroll-mt-24 md:grid-cols-2 print:block print:columns-2 print:gap-4",
-              draftView ? "hidden" : "grid",
+              "scroll-mt-32 md:scroll-mt-24 print:block print:columns-2 print:gap-4",
+              isInRoomList
+                ? "divide-y divide-border border-y border-border print:divide-y-0 print:border-0"
+                : "grid items-start gap-3 md:grid-cols-2",
             )}
           >
             {data.rooms.map((room) => (
@@ -203,8 +218,9 @@ export function RoomsOverview({
               >
                 <RoomOverviewCard
                   room={room}
+                  isCompact={isInRoomList}
                   controls={
-                    isPrintOnly || draftView || !roomsOnScreen.has(room.id)
+                    isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
                           isEligible: dnd.isEligible(room),
@@ -226,7 +242,7 @@ export function RoomsOverview({
               </li>
             ))}
           </ul>
-          {isPrintOnly || draftView || pages.pageCount <= 1 ? null : (
+          {isPrintOnly || pages.pageCount <= 1 ? null : (
             <div className="print:hidden">
               <Pagination
                 // Compact: on a phone three page numbers fit one row.
@@ -242,9 +258,9 @@ export function RoomsOverview({
               />
             </div>
           )}
-          {isPrintOnly || draftView ? null : (
+          {isPrintOnly ? null : (
             <UnassignedPanel
-              className="print:hidden"
+              className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
               isFullWidth
               unassigned={data.unassigned}
               isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
@@ -258,7 +274,14 @@ export function RoomsOverview({
           {withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
         </>
       ) : (
-        <div className="rounded-lg border border-border-strong px-6 print:hidden nested:border-border">
+        <div
+          className={cn(
+            "px-6 print:hidden",
+            isInRoomList
+              ? "border-t border-border"
+              : "rounded-lg border border-border-strong nested:border-border",
+          )}
+        >
           <EmptyState
             message={t("rooms.empty")}
             action={
@@ -272,7 +295,7 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly || draftView ? null : actions.dialogs(data.rooms)}
+      {isPrintOnly ? null : actions.dialogs(data.rooms)}
     </section>
   )
   return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
@@ -309,7 +332,17 @@ type RoomControls = {
   onRemove: (participant: AssignmentParticipant) => void
 }
 
-function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?: RoomControls }) {
+const ROOM_COLUMNS = "md:grid-cols-[minmax(0,1fr)_8rem_8rem_3rem]"
+
+function RoomOverviewCard({
+  room,
+  controls,
+  isCompact,
+}: {
+  room: AssignmentRoom
+  controls?: RoomControls
+  isCompact?: boolean
+}) {
   const { t } = useTranslation("events")
   const { roomGenderLabel, freeBedsLabel, roomCapacityLabel } = useAssignmentLabels()
   const count = room.participants.length
@@ -329,7 +362,10 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
     <RoomShell
       roomId={room.id}
       controls={controls}
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card print:block print:h-auto print:overflow-visible print:rounded-none print:border-0"
+      className={cn(
+        "flex flex-col overflow-hidden bg-card print:block print:h-auto print:overflow-visible print:rounded-none print:border-0",
+        !isCompact && "rounded-xl border border-border",
+      )}
     >
       {chunks.map((chunk, chunkIndex) => (
         // On screen the pieces are invisible wrappers (`contents`); on paper each is a bordered
@@ -342,7 +378,13 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
           )}
         >
           {chunkIndex === 0 ? (
-            <div className="flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2">
+            <div
+              className={cn(
+                "flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2",
+                isCompact && "grid grid-cols-[minmax(0,1fr)_auto] items-center px-4 print:flex",
+                isCompact && ROOM_COLUMNS,
+              )}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
@@ -365,14 +407,26 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
                       />
                     ))}
                 </div>
-                {controls?.actions}
+                {isCompact ? null : controls?.actions}
               </div>
               {controls ? (
-                <span className="text-sm print:hidden">{roomCapacityLabel(room)}</span>
+                <span
+                  className={cn(
+                    "text-sm print:hidden",
+                    isCompact && "col-start-1 row-start-2 md:col-start-2 md:row-start-1",
+                  )}
+                >
+                  {roomCapacityLabel(room)}
+                </span>
               ) : null}
-              <div className="flex items-center gap-3">
+              <div
+                className={cn(
+                  "flex items-center gap-3",
+                  isCompact && "col-start-1 row-start-3 md:col-start-3 md:row-start-1",
+                )}
+              >
                 <span className="text-sm font-semibold whitespace-nowrap">
-                  <span className="font-normal print:hidden">
+                  <span className={cn("font-normal print:hidden", isCompact && "md:sr-only")}>
                     {t("roomAssignments.occupancyColumn")}:{" "}
                   </span>
                   <span>
@@ -385,25 +439,34 @@ function RoomOverviewCard({ room, controls }: { room: AssignmentRoom; controls?:
                     </span>
                   ) : null}
                 </span>
-                <div
-                  role="presentation"
-                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary print:hidden"
-                >
+                {isCompact ? null : (
                   <div
-                    className={cn(
-                      "h-full rounded-full",
-                      isFull ? "bg-muted-foreground" : "bg-primary",
-                    )}
-                    style={{ width: `${share}%` }}
-                  />
-                </div>
-                <Badge
-                  variant={isFull ? "secondary" : "success"}
-                  className="print:hidden"
-                >
-                  {freeBedsLabel(room)}
-                </Badge>
+                    role="presentation"
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary print:hidden"
+                  >
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        isFull ? "bg-muted-foreground" : "bg-primary",
+                      )}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                )}
+                {isCompact ? null : (
+                  <Badge
+                    variant={isFull ? "secondary" : "success"}
+                    className="print:hidden"
+                  >
+                    {freeBedsLabel(room)}
+                  </Badge>
+                )}
               </div>
+              {isCompact ? (
+                <div className="col-start-2 row-start-1 md:col-start-4 print:hidden">
+                  {controls?.actions}
+                </div>
+              ) : null}
             </div>
           ) : (
             // The header repeated on the next page of a room that is longer than one page.

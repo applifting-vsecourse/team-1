@@ -448,7 +448,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await views.getByRole("radio", { name: "Individual requests" }).click()
     await expect(views.getByRole("radio", { name: "Individual requests" })).toBeChecked()
     await assignment.click()
-    await expect(page.getByRole("combobox", { name: "Room mode" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Add room", exact: true })).toBeHidden()
     await expect(publication).toBeVisible()
     await rooms.click()
     const edit = page.getByRole("button", { name: /^Edit assignment:/ }).first()
