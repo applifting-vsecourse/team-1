@@ -413,6 +413,25 @@ describe("proposeRepeatRoomAssignments", () => {
     ])
   })
 
+  it("prefers moving one roommate into a free bed over swapping two occupants", () => {
+    const occupant = (name: string, wishes: string[] = []) => ({
+      ...person(name, "Test", "FEMALE", wishes),
+      isLocked: false,
+      isConfirmed: true,
+    })
+    const eva = occupant("Eva")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        { id: "A", gender: null, freeBeds: 1, occupants: [occupant("Anna", ["Eva Test"])] },
+        { id: "B", gender: null, freeBeds: 0, occupants: [occupant("Dana"), eva] },
+      ],
+      [],
+    )
+    expect(proposal.placements).toEqual([
+      { applicationTermId: eva.applicationTermId, previousRoomId: "B", roomId: "A" },
+    ])
+  })
+
   it("satisfies a single wish in four full rooms with just one swap", () => {
     const names = [
       ["Anna", "Dana"],

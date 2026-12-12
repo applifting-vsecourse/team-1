@@ -412,7 +412,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
     }
     return total
   }
-  const tryInto = (id: string, roomId: string): boolean => {
+  const tryInto = (id: string, roomId: string, canSwap: boolean): boolean => {
     const person = candidateById.get(id)
     const target = roomById.get(roomId)
     const from = roomOf.get(id)
@@ -425,6 +425,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       if (score() > before) return true
       place(id, from)
     }
+    if (!canSwap) return false
     for (const otherId of [...(members.get(roomId) ?? [])]) {
       const other = candidateById.get(otherId)
       const source = roomById.get(from)
@@ -447,9 +448,10 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
           const matchRoom = roomOf.get(match)
           const ownRoom = roomOf.get(id)
           if (matchRoom === undefined || ownRoom === undefined || matchRoom === ownRoom) continue
-          if (tryInto(id, matchRoom) || (!isFixed(match) && tryInto(match, ownRoom))) {
-            isImproved = true
-          }
+          const improve = (canSwap: boolean) =>
+            tryInto(id, matchRoom, canSwap) || tryInto(match, ownRoom, canSwap)
+          // For a repeat proposal, try a single move in both directions before a swap.
+          if ((input.initialRooms && improve(false)) || improve(true)) isImproved = true
         }
       }
     }
