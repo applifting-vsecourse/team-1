@@ -39,6 +39,7 @@ const bedKind = (list: SubstituteList, gender: Substitute["gender"]): BedKind =>
 // Shown above the waitlist of one term when a bed is free, in both evaluation modes: the
 // automatic mode fills the beds an action freed, a bed a bigger capacity made is the organizer's.
 // The list looks like the applications list (table, cards on mobile), without its filters.
+// Figma (Design system v2): Obsazení uvolněných lůžek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28356-40381 (360 px: 28356-40824)
 export function SubstitutesPanel({
   eventId,
   term,
@@ -112,8 +113,7 @@ export function SubstitutesPanel({
     )
   }
   const range = formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })
-  // Men and women wait for different beds, so each queue is a card of its own; shared rooms have
-  // one queue.
+  // Men and women wait for different beds; shared rooms use one queue.
   const groups =
     list.roomMode === "SHARED"
       ? [
@@ -276,9 +276,9 @@ function SubstituteGroup({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-4 rounded-lg border bg-accent/30 p-4"
+      className="flex flex-col gap-3"
     >
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
           <h3 className="text-base font-semibold">{title}</h3>
           <p className="text-sm text-muted-foreground">
@@ -290,15 +290,23 @@ function SubstituteGroup({
       <div className="hidden md:block">
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="hover:bg-card">
               {(["participant", "terms", "submitted", "actions"] as const).map((key) => (
-                <TableHead key={key}>{t(`applications.${key}`)}</TableHead>
+                <TableHead
+                  key={key}
+                  className={key === "actions" ? "text-right" : undefined}
+                >
+                  {t(`applications.${key}`)}
+                </TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {items.map((item) => (
-              <TableRow key={item.applicationId}>
+              <TableRow
+                key={item.applicationId}
+                className="h-16 focus-within:bg-muted"
+              >
                 <TableCell>
                   <p className="font-medium">{label(item)}</p>
                   <Person item={item} />
@@ -310,7 +318,7 @@ function SubstituteGroup({
                   />
                 </TableCell>
                 <TableCell>{formatDateTime(item.submittedAt)}</TableCell>
-                <TableCell>
+                <TableCell className="text-right">
                   <ConfirmButton
                     item={item}
                     onChoose={onChoose}
@@ -321,11 +329,11 @@ function SubstituteGroup({
           </TableBody>
         </Table>
       </div>
-      <ul className="divide-y md:hidden">
+      <ul className="divide-y text-sm md:hidden">
         {items.map((item) => (
           <li
             key={item.applicationId}
-            className="flex flex-col items-start gap-2 py-3"
+            className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0"
           >
             <span className="font-medium">{label(item)}</span>
             <Person item={item} />
@@ -344,7 +352,6 @@ function SubstituteGroup({
   )
 }
 
-/** The row action in the brand green (the kit's primary), as asked for in the review. */
 function ConfirmButton({
   item,
   onChoose,
@@ -355,7 +362,8 @@ function ConfirmButton({
   const { t } = useTranslation("eventOverview")
   return (
     <Button
-      size="sm"
+      variant="outline"
+      className="w-full md:w-auto md:min-w-48"
       aria-label={`${t("substitutes.confirm")}: ${label(item)}`}
       onClick={() => onChoose(item)}
     >
