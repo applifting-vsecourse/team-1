@@ -267,7 +267,7 @@ describe("organizer changes the terms of an application (integration)", () => {
       expect(await impact.json()).toMatchObject({
         newPriceCzk: 1000,
         amountToPayCzk: 0,
-        added: [{ termId: firstId, priceCzk: 1000, paidCzk: 1000, toPayCzk: 0 }],
+        added: [{ termId: firstId, priceCzk: 1000, paidCzk: 1000, toPayCzk: 0, overpaymentCzk: 0 }],
         removed: [{ termId: secondId }],
       })
       expect((await change([firstId])).status).toBe(200)

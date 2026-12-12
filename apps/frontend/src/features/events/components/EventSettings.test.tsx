@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -42,6 +42,8 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: ["TERM", "ROOM"],
   terms: [],
@@ -146,7 +148,8 @@ describe("EventSettings", () => {
     const patches = renderSettings(event)
     const user = userEvent.setup()
     await user.click(await screen.findByRole("radio", { name: "Manual" }))
-    await user.click(screen.getByRole("button", { name: "Discard changes" }))
+    const modeCard = screen.getByRole("radio", { name: "Manual" }).closest("form")!
+    await user.click(within(modeCard).getByRole("button", { name: "Discard changes" }))
     expect(screen.getByRole("radio", { name: "Automatic" })).toBeChecked()
     expect(patches).toEqual([])
   })

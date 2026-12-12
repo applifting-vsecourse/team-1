@@ -13,6 +13,7 @@ import {
 export function useApplicationsSpreadsheetExport(
   orderedRows: ListedApplication[] | undefined,
   isUnavailable: boolean,
+  hasPayments: boolean,
 ) {
   const { t } = useTranslation(["eventOverview", "common"])
 
@@ -26,11 +27,15 @@ export function useApplicationsSpreadsheetExport(
           t("spreadsheetExport.birthDate", { ns: "common" }),
           t("applications.term"),
           t("spreadsheetExport.applicationStatus", { ns: "common" }),
-          t("spreadsheetExport.paymentStatus", { ns: "common" }),
-          t("spreadsheetExport.amountDue", { ns: "common" }),
-          t("applications.owed"),
+          ...(hasPayments
+            ? [
+                t("spreadsheetExport.paymentStatus", { ns: "common" }),
+                t("spreadsheetExport.amountDue", { ns: "common" }),
+                t("applications.owed"),
+              ]
+            : []),
           t("applications.submitted"),
-          t("termPayment.variableSymbol", { ns: "common" }),
+          ...(hasPayments ? [t("termPayment.variableSymbol", { ns: "common" })] : []),
           t("spreadsheetExport.email", { ns: "common" }),
           t("spreadsheetExport.phone", { ns: "common" }),
         ],
@@ -44,11 +49,15 @@ export function useApplicationsSpreadsheetExport(
               .join("\n"),
             wrap: true,
           },
-          t(`applications.${APPLICATION_PAYMENT_LABEL[row.paymentStatus]}`),
-          row.amountDueCzk,
-          row.amountOwedCzk,
+          ...(hasPayments
+            ? [
+                t(`applications.${APPLICATION_PAYMENT_LABEL[row.paymentStatus]}`),
+                row.amountDueCzk,
+                row.amountOwedCzk,
+              ]
+            : []),
           formatDateTime(row.submittedAt),
-          row.variableSymbol,
+          ...(hasPayments ? [row.variableSymbol] : []),
           row.email,
           row.phone,
         ]),

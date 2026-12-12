@@ -4,6 +4,8 @@ import {
   EventTransport,
   MAX_CAPACITY,
   StayChange,
+  TermTransportAssignmentPreview,
+  TermTransportParticipants,
   TransportInput,
   TransportKind,
   TransportParticipants,
@@ -12,6 +14,9 @@ import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Transform } from "class-transformer"
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
   IsDateString,
   IsIn,
   IsInt,
@@ -134,6 +139,39 @@ export class ChooseTransportRequestDto {
   @IsString()
   @MinLength(1)
   transportId!: string
+}
+
+export class AssignTermTransportRequestDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  applicationIds!: string[]
+
+  @ApiProperty({ description: "Transport offered in this term" })
+  @IsString()
+  @MinLength(1)
+  transportId!: string
+}
+
+export class TermTransportAssignmentPreviewDto implements TermTransportAssignmentPreview {
+  @ApiProperty() replacedCount!: number
+  @ApiProperty() exceededBy!: number
+}
+
+class TermTransportParticipantDto {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() name!: string
+  @ApiProperty({ type: String, nullable: true }) transportId!: string | null
+  @ApiProperty() isEditable!: boolean
+}
+
+export class TermTransportParticipantsResponseDto implements TermTransportParticipants {
+  @ApiProperty() isEditable!: boolean
+  @ApiProperty({ type: [TermTransportParticipantDto] })
+  participants!: TermTransportParticipantDto[]
 }
 
 export class TransportOptionDto {

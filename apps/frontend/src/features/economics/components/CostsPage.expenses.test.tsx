@@ -52,6 +52,8 @@ const overview = (...expenses: Expense[]) => {
     result: {
       otherIncome: 0,
       collected: 0,
+      expectedIncome: 0,
+      expectedBalance: 0,
       costs: amounts.forecast,
       paid: amounts.paid,
       remaining: amounts.forecast - amounts.paid,

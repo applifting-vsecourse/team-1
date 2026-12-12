@@ -33,9 +33,11 @@ type Payment = NonNullable<ConfirmationApplicationProps["payment"]>
  */
 function paymentOf(
   application: SubmittedApplication,
-  bankAccount: string,
+  bankAccount: string | null,
   locale: SubmissionConfirmation["locale"],
 ): Payment | null {
+  // Payments off (D-320): the e-mail has no payment block, as for a term that owes nothing.
+  if (bankAccount === null) return null
   const confirmed = application.terms.filter(
     (term) => term.status === "CONFIRMED" && (term.owedCzk === undefined || term.owedCzk > 0),
   )
@@ -100,6 +102,8 @@ function changePayment(
   { terms, changedTermNumber }: ChangeEmailBalances,
 ): ApplicationChangeProps["payment"] {
   const { application, bankAccount, locale } = change
+  // Payments off (D-320): no payment block in the change e-mail either.
+  if (bankAccount === null) return null
   const amounts = new Map(terms.map(({ termNumber, owedCzk }) => [termNumber, owedCzk]))
   const announcedTerms = application.terms.filter((term) => {
     const isInMessage =
@@ -196,7 +200,7 @@ export function buildSubmissionConfirmation(input: {
   event: {
     name: string
     organizationName: string
-    bankAccount: string
+    bankAccount: string | null
     terms: { id: string; name: string | null; startsOn: string; endsOn: string; number: number }[]
   }
   email: string

@@ -39,7 +39,9 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
             </>
           ) : (
             <>
-              <span className={amountClass}>{breakEven}</span>
+              <span className={amountClass}>
+                {t("scenarios.breakEvenParticipants", { total: breakEven })}
+              </span>
               <span
                 className={cn(
                   "text-sm",

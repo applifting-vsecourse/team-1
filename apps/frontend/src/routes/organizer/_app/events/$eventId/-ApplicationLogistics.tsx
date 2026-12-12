@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LinkRow } from "@/components/molecules/LinkRow"
 import { PageSection } from "@/components/molecules/PageSection"
 import { RowList } from "@/components/molecules/RowList"
+import type { EventModules } from "@/lib/event-modules"
 import { termLine } from "@/lib/term-label"
 
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
@@ -23,6 +24,7 @@ export function ApplicationLogistics({
   terms,
   transport,
   isFromPayments,
+  modules,
 }: {
   eventId: string
   applicationId: string
@@ -30,6 +32,7 @@ export function ApplicationLogistics({
   terms?: TermStatusDetail[]
   transport: UseQueryResult<ApplicationTransport>
   isFromPayments: boolean
+  modules: EventModules
 }) {
   const { t } = useTranslation(["eventOverview", "transport"])
   const termsWithLogistics = terms?.filter((term) => term.status !== "CANCELLED")
@@ -39,18 +42,22 @@ export function ApplicationLogistics({
       title={t("detail.sections.logistics")}
     >
       <RowList>
-        <OrganizerMealRow
-          eventId={eventId}
-          query={meals}
-        />
-        <LinkRow
-          title={t("payment.health")}
-          link={{
-            to: ROUTES.organizer.applicationHealth,
-            params: { eventId, applicationId },
-            search: isFromPayments ? { from: "payments" } : undefined,
-          }}
-        />
+        {modules.documentsLogistics ? (
+          <OrganizerMealRow
+            eventId={eventId}
+            query={meals}
+          />
+        ) : null}
+        {modules.documentsLogistics ? (
+          <LinkRow
+            title={t("payment.health")}
+            link={{
+              to: ROUTES.organizer.applicationHealth,
+              params: { eventId, applicationId },
+              search: isFromPayments ? { from: "payments" } : undefined,
+            }}
+          />
+        ) : null}
         {termsWithLogistics?.map((term) => {
           const choice = transport.data?.terms.find(({ termId }) => termId === term.termId)
           const selected = choice?.options.find(({ id }) => id === choice.selectedTransportId)
@@ -67,7 +74,7 @@ export function ApplicationLogistics({
                     {term.roomName ?? t("detail.logistics.noRoom")}
                   </dd>
                 </div>
-                {choice && choice.options.length > 0 ? (
+                {modules.documentsLogistics && choice && choice.options.length > 0 ? (
                   <div>
                     <dt className="font-medium">{t("detail.logistics.transport")}</dt>
                     <dd className="text-muted-foreground">
@@ -82,7 +89,7 @@ export function ApplicationLogistics({
           )
         })}
       </RowList>
-      {transport.error ? (
+      {modules.documentsLogistics && transport.error ? (
         <ErrorState
           title={t("loadFailed", { ns: "transport" })}
           error={transport.error}
@@ -93,6 +100,7 @@ export function ApplicationLogistics({
         isFromPayments={isFromPayments}
         eventId={eventId}
         applicationId={applicationId}
+        hasTransport={modules.documentsLogistics}
       />
     </PageSection>
   )

@@ -22,6 +22,8 @@ const overview: CostOverview = {
   incomes: [],
   result: {
     collected: 410_000,
+    expectedIncome: 499_200,
+    expectedBalance: 39_600,
     otherIncome: 0,
     costs: 459_600,
     paid: 215_000,
@@ -82,12 +84,43 @@ describe("EventResultPage", () => {
     ).toBeInTheDocument()
   })
 
+  it("switches between actual and expected amounts with the same costs and other income", async () => {
+    const user = userEvent.setup()
+    renderPage({
+      ...overview,
+      incomes: [grant],
+      result: {
+        ...overview.result,
+        otherIncome: 20_000,
+        balance: -29_600,
+        expectedBalance: 59_600,
+      },
+    })
+    const picker = screen.getByRole("combobox", { name: "Amounts" })
+    expect(picker).toHaveTextContent("Actually paid")
+    expect(screen.getByText(amount(-29_600))).toBeInTheDocument()
+
+    await user.click(picker)
+    await user.click(screen.getByRole("option", { name: "Expected" }))
+    expect(picker).toHaveTextContent("Expected")
+    expect(screen.getByText("Expected income")).toBeInTheDocument()
+    expect(screen.getByText(amount(499_200))).toBeInTheDocument()
+    expect(screen.getByText(`+${amount(59_600)}`)).toBeInTheDocument()
+    expect(screen.getByText(amount(459_600))).toBeInTheDocument()
+    expect(screen.getByText(`Other income ${amount(20_000)}`)).toBeInTheDocument()
+
+    await user.click(picker)
+    await user.click(screen.getByRole("option", { name: "Actually paid" }))
+    expect(screen.getByText(amount(-29_600))).toBeInTheDocument()
+  })
+
   it("opens the overpayments explanation from the keyboard", async () => {
     const user = userEvent.setup()
     renderPage(overview)
     const trigger = screen.getByRole("button", { name: "About overpayments" })
     expect(screen.queryByText(/excluded from the result/)).not.toBeInTheDocument()
 
+    await user.tab()
     await user.tab()
     await user.tab()
     expect(trigger).toHaveFocus()
