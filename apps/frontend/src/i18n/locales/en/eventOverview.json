@@ -785,7 +785,7 @@
     "noTerms": "Printing is unavailable because this event has no terms.",
     "offline": "Printing is unavailable while you are offline.",
     "preparing": "Preparing to print…",
-    "termsLoading": "Terms are still loading. Try printing again when they are ready.",
+    "termsLoading": "Terms are still loading.",
     "termsUnavailable": "Printing is unavailable because the terms could not be loaded.",
     "title": "Term participant list"
   },
