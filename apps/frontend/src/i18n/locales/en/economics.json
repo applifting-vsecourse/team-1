@@ -211,6 +211,7 @@
     "title": "Event result"
   },
   "scenarios": {
+    "breakEvenParticipants": "Participants: {{total}}",
     "capacity": "Capacity: {{total}}",
     "chart": {
       "costs": "Costs",

@@ -785,7 +785,7 @@
     "noTerms": "Tisk není dostupný, protože akce nemá žádné termíny.",
     "offline": "Tisk není dostupný bez připojení k internetu.",
     "preparing": "Připravujeme tisk…",
-    "termsLoading": "Termíny se ještě načítají. Po načtení spusťte tisk znovu.",
+    "termsLoading": "Termíny se ještě načítají.",
     "termsUnavailable": "Tisk není dostupný, protože se nepodařilo načíst termíny.",
     "title": "Seznam účastníků termínu"
   },

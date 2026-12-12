@@ -62,6 +62,8 @@
   "hideContact": "Kontakt skrýt",
   "instructionsLabel": "Pokyny pro účastníky s touto dopravou",
   "instructionsPlaceholder": "Čas srazu, adresa, parkování, zavazadla…",
+  "instructionsShowLess": "Zobrazit méně",
+  "instructionsShowMore": "Zobrazit více",
   "instructionsTitle": "Pokyny k dopravě",
   "listTitle": "Způsoby dopravy",
   "loadFailed": "Dopravu se nepodařilo načíst",

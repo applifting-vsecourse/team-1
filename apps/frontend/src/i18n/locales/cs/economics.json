@@ -211,6 +211,7 @@
     "title": "Výsledek akce"
   },
   "scenarios": {
+    "breakEvenParticipants": "Účastníků: {{total}}",
     "capacity": "Kapacita: {{total}}",
     "chart": {
       "costs": "Náklady",
