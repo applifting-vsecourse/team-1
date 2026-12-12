@@ -5,6 +5,7 @@
   "BANK_TRANSACTION_ALREADY_MATCHED": "The payment was already assigned. Refresh the list.",
   "BANK_TRANSACTION_CHANGED": "The amount of the payment changed in the meantime. Check it and assign the payment again.",
   "BANK_TRANSACTION_NOT_ASSIGNABLE": "This payment cannot be assigned: the amount is not in whole crowns or not in CZK.",
+  "BANK_TRANSACTION_NOT_MATCHABLE": "The bank statement payment can no longer be resolved. Check the updated choices.",
   "BED_ALREADY_TAKEN": "The bed has meanwhile been taken by someone else.",
   "BOARD_POST_TERM_INVALID": "Choose at least one term that is not cancelled.",
   "CANCELLATION_APPROVAL_REQUIRED": "Changes now require the organizer's approval. Contact the organizer.",

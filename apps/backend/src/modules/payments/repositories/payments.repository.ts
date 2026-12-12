@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
 import { planPaymentDebtRenewal } from "@/modules/applications/domain/payment-debt-renewal"
@@ -144,6 +145,30 @@ export class PaymentsRepository {
     return row ? toDomain(row) : null
   }
 
+  async findReconciliationTarget(
+    applicationId: string,
+    organizationId: string,
+    termId?: string,
+  ): Promise<{ eventId: string; number: number; termNumber: number | null } | null> {
+    const row = await this.prisma.application.findFirst({
+      where: { id: applicationId, organizationId },
+      select: {
+        eventId: true,
+        number: true,
+        terms: {
+          where: { termId: termId ?? "" },
+          select: { term: { select: { number: true } } },
+        },
+      },
+    })
+    if (!row) return null
+    return {
+      eventId: row.eventId,
+      number: row.number,
+      termNumber: row.terms[0]?.term.number ?? null,
+    }
+  }
+
   /** The organization of an application of this participant; `null` for someone else's or a missing one. */
   async findOrganizationOfUser(userId: string, applicationId: string): Promise<string | null> {
     const application = await this.prisma.application.findFirst({
@@ -158,7 +183,15 @@ export class PaymentsRepository {
    * lock on the application and retries of the same `requestId` add nothing.
    */
   async record(input: RecordPaymentInput): Promise<PaidTermNotice[]> {
-    return this.prisma.$transaction((tx) => this.recordWithin(tx, input))
+    return this.prisma.$transaction(async (tx) => (await this.recordWithin(tx, input)).paid)
+  }
+
+  async recordForReconciliation(
+    transaction: Transaction,
+    input: RecordPaymentInput,
+  ): Promise<boolean> {
+    const { created } = await this.recordWithin(prismaTransaction(transaction), input)
+    return created
   }
 
   /**
@@ -169,7 +202,7 @@ export class PaymentsRepository {
   async recordWithin(
     tx: Prisma.TransactionClient,
     input: RecordPaymentInput,
-  ): Promise<PaidTermNotice[]> {
+  ): Promise<{ created: boolean; paid: PaidTermNotice[] }> {
     const { applicationId, organizationId, requestId, termId, isRefund = false } = input
     const locked = await tx.$queryRaw<
       { id: string }[]
@@ -202,14 +235,14 @@ export class PaymentsRepository {
         (input.amountCzk !== undefined && total !== (isRefund ? -input.amountCzk : input.amountCzk))
       )
         throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-      return []
+      return { created: false, paid: [] }
     }
 
     const owedBefore = await this.confirmedTermBalances(tx, applicationId)
     await this.createReceipt(tx, input)
     const paid = await this.closedDebts(tx, applicationId, owedBefore)
     await this.queuePaymentReceived(tx, input, paid)
-    return paid
+    return { created: true, paid }
   }
 
   private async queuePaymentReceived(
@@ -268,6 +301,7 @@ export class PaymentsRepository {
     if (receiptId === requestId)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
     return this.prisma.$transaction(async (tx) => {
+      await this.reopenReconciliation(tx, applicationId, organizationId, receiptId)
       const locked = await tx.$queryRaw<
         { id: string }[]
       >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
@@ -555,6 +589,20 @@ export class PaymentsRepository {
     return assignment?.receiptId
   }
 
+  private async reopenReconciliation(
+    tx: Prisma.TransactionClient,
+    applicationId: string,
+    organizationId: string,
+    receiptId: string,
+  ): Promise<void> {
+    // Only organizer-entered receipts use a UUID as their bank linkage.
+    if (!/^[\da-f-]{36}$/i.test(receiptId)) return
+    await tx.bankTransaction.updateMany({
+      where: { applicationId, organizationId, receiptId, status: "MATCHED", reason: { not: null } },
+      data: { status: "UNMATCHED", applicationId: null },
+    })
+  }
+
   /** Cancels the whole receipt the row belongs to; the rows stay so a retry cannot restore it. */
   async remove(
     applicationId: string,
@@ -562,6 +610,16 @@ export class PaymentsRepository {
     receiptId: string,
   ): Promise<PaymentDebtNotice | null> {
     return this.prisma.$transaction(async (tx) => {
+      const where = {
+        receiptId,
+        organizationId,
+        cancelledAt: null,
+        applicationTerm: { applicationId },
+      }
+      // A receipt not yet committed cannot be cancelled before its linked row is visible.
+      if (!(await tx.payment.findFirst({ where, select: { id: true } })))
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      await this.reopenReconciliation(tx, applicationId, organizationId, receiptId)
       const assignmentReceipt = await this.findBankReceipt(
         tx,
         applicationId,
@@ -621,12 +679,6 @@ export class PaymentsRepository {
       >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
       if (!locked.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       const paidBefore = await this.confirmedTermBalances(tx, applicationId)
-      const where = {
-        receiptId,
-        organizationId,
-        cancelledAt: null,
-        applicationTerm: { applicationId },
-      }
       const cancelled = await tx.payment.findMany({
         where,
         select: { applicationTermId: true, amountCzk: true },

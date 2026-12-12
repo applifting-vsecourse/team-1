@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
+import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
+import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import {
   allEmailsTo,
   api,
@@ -60,6 +63,9 @@ describe("organizer payments (US-44)", () => {
   let applicationId: string
   let applicationNumber: number
   let eventName: string
+  let eventId: string
+  let organizationId: string
+  let termNumbers: number[]
   /** Terms of the test application: the first is confirmed (6900), the second waitlisted (9900). */
   let termIds: string[]
   const firstTermId = (): string => termIds[0]
@@ -131,10 +137,186 @@ describe("organizer payments (US-44)", () => {
         },
       },
     })
+    eventId = event.id
+    organizationId = event.organizationId
+    termNumbers = event.terms.slice(0, 2).map((term) => term.number)
     eventName = event.name
     applicationId = application.id
     applicationNumber = application.number
     termIds = event.terms.slice(0, 2).map((term) => term.id)
+  })
+
+  describe("reconciling a statement row when recording a payment", () => {
+    const currentDay = (): Date => new Date(toPragueWallTime(new Date()).slice(0, 10))
+    const statementRow = (overrides: Partial<Prisma.BankTransactionUncheckedCreateInput> = {}) =>
+      prisma.bankTransaction.create({
+        data: {
+          organizationId,
+          eventId,
+          externalId: randomUUID(),
+          importedById: organizerId,
+          bookedOn: currentDay(),
+          amountCents: 144_350,
+          currency: "CZK",
+          variableSymbol: variableSymbol(applicationNumber, termNumbers[0]),
+          counterpartyName: "Example payer",
+          message: "Example payment",
+          reason: "AMOUNT_NOT_WHOLE",
+          status: "UNMATCHED",
+          ...overrides,
+        },
+      })
+    const candidates = (termId?: string, auth = cookie) =>
+      request(
+        "GET",
+        `/bank-candidates?amountCzk=1444${termId ? `&termId=${termId}` : ""}`,
+        undefined,
+        auth,
+      )
+    const reconciliation = (id: string, requestId = randomUUID()) => ({
+      requestId,
+      bankTransactionId: id,
+      amountCzk: 1444,
+      termId: firstTermId(),
+    })
+
+    it("lists only eligible rows for the selected term and the summary", async () => {
+      const term = await statementRow()
+      const wholeApplication = await statementRow({
+        variableSymbol: variableSymbol(applicationNumber),
+        amountCents: 144_500,
+      })
+      const anotherEvent = await prisma.event.findFirstOrThrow({
+        where: { organizationId, id: { not: eventId } },
+      })
+      await Promise.all([
+        statementRow({ variableSymbol: null }),
+        statementRow({ currency: "EUR" }),
+        statementRow({ amountCents: 144_501 }),
+        statementRow({ variableSymbol: variableSymbol(applicationNumber, termNumbers[1]) }),
+        statementRow({ eventId: anotherEvent.id }),
+        statementRow({ status: "MATCHED" }),
+      ])
+
+      const response = await candidates(firstTermId())
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({
+        transactions: expect.arrayContaining([
+          {
+            id: term.id,
+            amountCents: 144_350,
+            bookedOn: currentDay().toISOString().slice(0, 10),
+            variableSymbol: term.variableSymbol,
+            counterpartyName: term.counterpartyName,
+            message: term.message,
+            differenceCents: -50,
+            isSummary: false,
+          },
+          { id: wholeApplication.id, differenceCents: 100, isSummary: true },
+        ]),
+      })
+      const all = (await (await candidates(firstTermId())).json()) as {
+        transactions: { id: string }[]
+      }
+      expect(all.transactions.map(({ id }) => id).sort()).toEqual(
+        [term.id, wholeApplication.id].sort(),
+      )
+      expect(await (await candidates()).json()).toMatchObject({
+        transactions: [{ id: wholeApplication.id, isSummary: true }],
+      })
+      expect((await candidates(firstTermId(), foreignCookie)).status).toBe(403)
+      expect((await candidates(firstTermId(), participantCookie)).status).toBe(403)
+      expect((await candidates(firstTermId(), "")).status).toBe(401)
+      expect((await candidates(anotherEvent.id)).status).toBe(400)
+    })
+
+    it("records one receipt under concurrent retries and reopens its statement row on cancellation", async () => {
+      const row = await statementRow()
+      const input = reconciliation(row.id)
+      const responses = await Promise.all([request("POST", "", input), request("POST", "", input)])
+      expect(responses.map(({ status }) => status)).toEqual([204, 204])
+      expect(await summary()).toMatchObject({
+        amountPaidCzk: 1444,
+        amountOwedCzk: 5456,
+        payments: [{ id: input.requestId, amountCzk: 1444 }],
+      })
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } }),
+      ).toMatchObject({
+        status: "MATCHED",
+        receiptId: input.requestId,
+        applicationId,
+        reason: "AMOUNT_NOT_WHOLE",
+      })
+      expect(await (await candidates(firstTermId())).json()).toEqual({ transactions: [] })
+
+      expect((await request("DELETE", `/${input.requestId}`)).status).toBe(204)
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } }),
+      ).toMatchObject({
+        status: "UNMATCHED",
+        applicationId: null,
+        reason: "AMOUNT_NOT_WHOLE",
+      })
+      expect((await request("POST", "", input)).status).toBe(409)
+      expect((await summary()).amountPaidCzk).toBe(0)
+    })
+
+    it("rejects a stale or wrong selection atomically and allows recording without a selection", async () => {
+      const row = await statementRow({
+        variableSymbol: variableSymbol(applicationNumber, termNumbers[1]),
+      })
+      const wrong = await request("POST", "", reconciliation(row.id))
+      expect(wrong.status).toBe(409)
+      expect(await wrong.json()).toMatchObject({ code: "BANK_TRANSACTION_NOT_MATCHABLE" })
+      expect((await summary()).amountPaidCzk).toBe(0)
+      const usable = await statementRow()
+      const original = reconciliation(usable.id)
+      const { requestId, amountCzk, termId } = original
+      const withoutSelection = { requestId, amountCzk, termId }
+      expect((await request("POST", "", withoutSelection)).status).toBe(204)
+      expect((await request("POST", "", original)).status).toBe(409)
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: usable.id } }),
+      ).toMatchObject({
+        status: "UNMATCHED",
+        receiptId: null,
+      })
+      expect((await summary()).amountPaidCzk).toBe(1444)
+    })
+
+    it("chooses one winner when different receipts try to reconcile the same row", async () => {
+      const row = await statementRow({ variableSymbol: variableSymbol(applicationNumber) })
+      const responses = await Promise.all([
+        request("POST", "", reconciliation(row.id)),
+        request("POST", "", reconciliation(row.id)),
+      ])
+      expect(responses.map(({ status }) => status).sort()).toEqual([204, 409])
+      expect((await summary()).amountPaidCzk).toBe(1444)
+      expect((await summary()).payments).toHaveLength(1)
+    })
+
+    it("reopens the bank row when the original manually recorded amount is corrected", async () => {
+      const row = await statementRow({ variableSymbol: variableSymbol(applicationNumber) })
+      const input = reconciliation(row.id)
+      expect((await request("POST", "", input)).status).toBe(204)
+      expect(
+        (
+          await request("PATCH", `/${input.requestId}`, {
+            requestId: randomUUID(),
+            amountCzk: 1666,
+            termId: firstTermId(),
+          })
+        ).status,
+      ).toBe(204)
+      expect((await summary()).amountPaidCzk).toBe(1666)
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } }),
+      ).toMatchObject({
+        status: "UNMATCHED",
+        applicationId: null,
+      })
+    })
   })
 
   it("records the full frozen confirmed price when amount is omitted, with the session's author", async () => {

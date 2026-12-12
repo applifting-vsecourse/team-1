@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeTermOwed, computeTermPaid } from "@/modules/applications/domain/pricing"
 import { CandidateSource, isAssignable } from "@/modules/payments/domain/application-candidates"
@@ -8,6 +9,7 @@ import {
   StatementRow,
   UnmatchedReason,
 } from "@/modules/payments/domain/bank-statement"
+import { ReconciliationWindow } from "@/modules/payments/domain/payment-reconciliation"
 import { PaymentsRepository } from "@/modules/payments/repositories/payments.repository"
 import { Injectable } from "@nestjs/common"
 
@@ -24,12 +26,77 @@ export type StoredBankTransaction = {
   application: { id: string; firstName: string; lastName: string } | null
 }
 
+const reconciliationSelect = {
+  id: true,
+  amountCents: true,
+  bookedOn: true,
+  counterpartyName: true,
+  currency: true,
+  message: true,
+  variableSymbol: true,
+  status: true,
+  applicationId: true,
+  receiptId: true,
+} satisfies Prisma.BankTransactionSelect
+
+type ReconciliationRow = Prisma.BankTransactionGetPayload<{ select: typeof reconciliationSelect }>
+
+type EventScope = { eventId: string; organizationId: string }
+
 @Injectable()
 export class BankTransactionsRepository {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsRepository,
   ) {}
+
+  async listReconciliationRows(
+    scope: EventScope,
+    window: ReconciliationWindow,
+  ): Promise<ReconciliationRow[]> {
+    const maximum = Math.min(window.maximum, 2147483647)
+    if (window.minimum > maximum) return []
+    return this.prisma.bankTransaction.findMany({
+      where: {
+        ...scope,
+        status: "UNMATCHED",
+        currency: "CZK",
+        variableSymbol: { not: null },
+        bookedOn: { gte: window.start, lte: window.end },
+        amountCents: { gte: Math.max(1, window.minimum), lte: maximum },
+      },
+      orderBy: [{ bookedOn: "desc" }, { id: "asc" }],
+      select: reconciliationSelect,
+    })
+  }
+
+  async lockReconciliationRow(
+    transaction: Transaction,
+    scope: EventScope,
+    id: string,
+  ): Promise<ReconciliationRow | null> {
+    const tx = prismaTransaction(transaction)
+    const [locked] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM bank_transaction
+      WHERE id = ${id} AND "eventId" = ${scope.eventId} AND "organizationId" = ${scope.organizationId}
+      FOR UPDATE
+    `
+    if (!locked) return null
+    return tx.bankTransaction.findUnique({ where: { id }, select: reconciliationSelect })
+  }
+
+  async saveReconciliation(
+    transaction: Transaction,
+    id: string,
+    applicationId: string,
+    receiptId: string,
+  ): Promise<void> {
+    await prismaTransaction(transaction).bankTransaction.update({
+      where: { id },
+      // The original unmatched reason is needed if the receipt is cancelled.
+      data: { status: "MATCHED", applicationId, receiptId },
+    })
+  }
 
   /** The application of the event with this number and what each of its terms still owes. */
   async findApplication(eventId: string, number: number): Promise<FoundApplication | null> {
