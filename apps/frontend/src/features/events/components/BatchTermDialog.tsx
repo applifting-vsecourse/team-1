@@ -24,7 +24,7 @@ import {
 
 export type { BatchTermAction } from "@/features/events/components/BatchTermDialog/useBatchTermDialog"
 
-// Figma v2: #735 Duplikace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27829-7791 (mobile 27829-8155).
+// Figma: Duplikovat termín · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-287246 (mobile 28351-287718).
 // Figma v2: Série termínů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5039 (360 px: 28354-5320), Kontrola (28354-5493, 28354-5778).
 // Figma v2: #735 Hromadná cena · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7904 (mobile 27828-8306).
 export function BatchTermDialog(props: BatchTermDialogProps) {
@@ -101,6 +101,7 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
             />
           ) : (
             <BatchTermFields
+              eventId={props.eventId}
               id={id}
               action={props.action}
               state={state}

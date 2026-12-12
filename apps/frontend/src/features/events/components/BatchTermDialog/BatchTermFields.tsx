@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next"
 
-import { CheckboxRow } from "@/components/molecules/CheckboxRow"
 import { DialogDescription } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+
+import { TermDuplicationSummary } from "@/features/events/components/TermDuplicationSummary"
 
 import { BatchTermFieldError } from "./BatchTermFieldError"
 import { BatchTermPeriodField } from "./BatchTermPeriodField"
@@ -11,10 +12,12 @@ import { TermSeriesCountField } from "./TermSeriesCountField"
 import type { BatchTermAction, BatchTermState } from "./useBatchTermDialog"
 
 export function BatchTermFields({
+  eventId,
   id,
   action,
   state,
 }: {
+  eventId: string
   id: string
   action: BatchTermAction
   state: BatchTermState
@@ -94,12 +97,12 @@ export function BatchTermFields({
         ) : null}
       </div>
       {source ? (
-        <CheckboxRow
-          id={`${id}-extra-beds`}
-          label={t("terms.batch.includeExtraBeds")}
-          checked={shouldIncludeExtraBeds}
-          onCheckedChange={(checked) => setIncludeExtraBeds(checked === true)}
-          disabled={isPending}
+        <TermDuplicationSummary
+          eventId={eventId}
+          termId={source.id}
+          shouldIncludeExtraBeds={shouldIncludeExtraBeds}
+          onIncludeExtraBedsChange={setIncludeExtraBeds}
+          isDisabled={isPending}
         />
       ) : null}
     </>
