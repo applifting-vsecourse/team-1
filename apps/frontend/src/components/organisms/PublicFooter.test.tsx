@@ -48,6 +48,13 @@ describe("PublicFooter", () => {
     )
   })
 
+  it("offers language and appearance in the mobile footer when requested", async () => {
+    renderInRouter(<PublicFooter hasMobilePreferences />)
+    const footer = within(await screen.findByRole("contentinfo"))
+    expect(footer.getByRole("button", { name: "Change language" })).toBeInTheDocument()
+    expect(footer.getByRole("radiogroup", { name: "Appearance" })).toBeInTheDocument()
+  })
+
   it("minimal: only the signature", async () => {
     renderInRouter(<PublicFooter isMinimal />)
 
