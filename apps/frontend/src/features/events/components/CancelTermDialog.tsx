@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
+import { isNetworkError } from "ky"
 import { CircleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -21,7 +22,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
 import { termLine } from "@/lib/term-label"
 
-import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import { termCancellationStatusQueryOptions, type EventTerm } from "@/features/events/api/terms"
 import { useCancelTerm } from "@/features/events/hooks/useTermMutations"
 
@@ -46,8 +46,7 @@ export function CancelTermDialog({
   onClose,
   onCancelled,
 }: CancelTermDialogProps) {
-  const { t } = useTranslation("events")
-  const queryClient = useQueryClient()
+  const { t } = useTranslation(["events", "common"])
   const [reason, setReason] = useState("")
   // The number the organizer agreed to; a different one (applications came meanwhile) voids it.
   const [agreedCount, setAgreedCount] = useState<number | null>(null)
@@ -65,6 +64,7 @@ export function CancelTermDialog({
   // before the response failed, so the term may be cancelled all the same. A 4xx is definite.
   const isUnverified =
     cancel.isError && !(cancel.error instanceof HTTPError && cancel.error.response.status < 500)
+  const isConnectionError = isNetworkError(terms.error ?? cancel.error)
 
   const submit = () => {
     // The reason is optional: blank is sent as no reason.
@@ -78,12 +78,6 @@ export function CancelTermDialog({
     setIsVerifying(true)
     try {
       const { data } = await terms.refetch({ throwOnError: true })
-      if (data) {
-        const queryKey = organizerEventKeys.terms(eventId)
-        // A refresh started before verification could overwrite the verified list.
-        await queryClient.cancelQueries({ queryKey, exact: true })
-        queryClient.setQueryData(queryKey, data)
-      }
       const current = data?.find(({ id }) => id === term.id)
       if (current?.cancelledAt) onCancelled(current, affected)
       else cancel.reset()
@@ -124,12 +118,17 @@ export function CancelTermDialog({
           <Alert variant="destructive">
             <CircleAlert />
             <AlertTitle>{t("terms.cancelDialog.unverifiedAlertTitle")}</AlertTitle>
-            <AlertDescription>{t("terms.cancelDialog.unverifiedAlertText")}</AlertDescription>
+            <AlertDescription>
+              {t("terms.cancelDialog.unverifiedAlertText")}
+              {isConnectionError ? (
+                <span className="block">{t("common:state.offline")}</span>
+              ) : null}
+            </AlertDescription>
           </Alert>
         ) : isStale ? (
           <ErrorState
             title={t("terms.cancelDialog.refreshFailedTitle")}
-            error={terms.error}
+            error={isConnectionError ? new Error(t("common:state.offline")) : terms.error}
             onRetry={() => void terms.refetch()}
           />
         ) : (

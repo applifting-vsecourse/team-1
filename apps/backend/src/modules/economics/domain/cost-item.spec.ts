@@ -373,6 +373,9 @@ describe("costs at another count of participants", () => {
     [96, 459_600],
     [84, 434_400],
     [10, 353_100],
+    // Around the break-even point with other income of 20 000 at 5 200 a participant.
+    [77, 419_700],
+    [76, 417_600],
   ])("are the same for %i participants as in the frontend", (count, costs) => {
     expect(costOverview([category("a", 0)], items, count, expenses).total.forecast).toBe(costs)
   })

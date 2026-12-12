@@ -157,7 +157,7 @@ export function CostItemDialog({
     mutationFn: (input: CostItemInput) =>
       item ? updateCostItem(eventId, item.id, input) : createCostItem(eventId, input),
     // The chosen category may have been removed since the list was loaded.
-    onError: () => refreshCostCategories(client),
+    onError: () => refreshCostCategories(client, eventId),
     // The dialog stays pending until the list is current, also after a refused change.
     onSettled: () => client.invalidateQueries({ queryKey: costKeys.items(eventId) }),
   })

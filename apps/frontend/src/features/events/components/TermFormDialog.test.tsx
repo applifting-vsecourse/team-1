@@ -65,7 +65,7 @@ it("keeps the term editor open while saving and allows closing after an offline 
   expect(onCancelTerm).not.toHaveBeenCalled()
 
   reject(new TypeError("Failed to fetch"))
-  expect(await screen.findByRole("alert")).toBeVisible()
+  expect(await screen.findByRole("alert")).toHaveTextContent("Your device is offline.")
   expect(name).toHaveValue("First week updated")
   expect(close).toBeEnabled()
   expect(cancel).toBeEnabled()

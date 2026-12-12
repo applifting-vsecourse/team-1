@@ -28,7 +28,10 @@ export type QueuedEmail =
   | {
       template: "APPLICATION_CHANGE"
       data: ApplicationChange
-      basis: { statusChangeId: string }
+      /** Older approval jobs carry the term snapshot in `data` without a separate basis. */
+      basis?:
+        | { statusChangeId: string }
+        | { applicationId: string; organizationId: string; statusChangeId?: never }
     }
   | { template: "TERM_CANCELLED"; data: TermCancelledNotice }
   | {
