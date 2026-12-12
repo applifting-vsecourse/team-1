@@ -27,11 +27,18 @@ test.describe("Payments", () => {
     const previewAmount = dialog.getByText(/^CZK\s2,147,\d{3},\d{3}$/)
     await previewAmount.scrollIntoViewIfNeeded()
     await expect(previewAmount).toBeInViewport({ ratio: 1 })
-    await expect.poll(async () => {
-      const [label, value] = await Promise.all([previewLabel.boundingBox(), previewAmount.boundingBox()])
-      return label !== null && value !== null && value.y >= label.y + label.height
-    }).toBe(true)
-    await expect.poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+    await expect
+      .poll(async () => {
+        const [label, value] = await Promise.all([
+          previewLabel.boundingBox(),
+          previewAmount.boundingBox(),
+        ])
+        return label !== null && value !== null && value.y >= label.y + label.height
+      })
+      .toBe(true)
+    await expect
+      .poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth))
+      .toBe(0)
 
     await page.setViewportSize(desktopViewport)
     await amount.fill("1")
