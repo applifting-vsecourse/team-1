@@ -10,14 +10,47 @@ import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { footerButtonNames } from "@/test/dialog-footer"
 
-import type { PaymentApplication } from "@/features/event-overview/api/payments"
+import type {
+  PaymentApplication,
+  PaymentBankCandidate,
+} from "@/features/event-overview/api/payments"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
 
-const { recordPayment, recordRefund } = vi.hoisted(() => ({
+const { recordPayment, recordRefund, fetchBankCandidates } = vi.hoisted(() => ({
   recordPayment: vi.fn(),
   recordRefund: vi.fn(),
+  fetchBankCandidates:
+    vi.fn<
+      (amountCzk?: number, termId?: string) => Promise<{ transactions: PaymentBankCandidate[] }>
+    >(),
 }))
-vi.mock("@/features/event-overview/api/payments", () => ({ recordPayment, recordRefund }))
+vi.mock(import("@/features/event-overview/api/payments"), async (importOriginal) => {
+  const original = await importOriginal()
+  return {
+    ...original,
+    recordPayment,
+    recordRefund,
+    paymentBankCandidatesQueryOptions: (
+      applicationId: string,
+      amountCzk?: number,
+      termId?: string,
+    ) => ({
+      ...original.paymentBankCandidatesQueryOptions(applicationId, amountCzk, termId),
+      queryFn: () => fetchBankCandidates(amountCzk, termId),
+    }),
+  }
+})
+
+const bankCandidate = {
+  id: "bank1",
+  bookedOn: "2026-11-18",
+  amountCents: 689950,
+  counterpartyName: "Petr Test",
+  message: "Camp",
+  variableSymbol: "12001",
+  differenceCents: -50,
+  isSummary: false,
+}
 
 const application: PaymentApplication = {
   id: "a1",
@@ -134,9 +167,56 @@ beforeEach(() => {
   )
   vi.clearAllMocks()
   recordPayment.mockResolvedValue(undefined)
+  fetchBankCandidates.mockResolvedValue({ transactions: [] })
 })
 
 describe("PaymentEditor", () => {
+  it("preselects a single bank match and confirms closure with the statement amount", async () => {
+    fetchBankCandidates.mockResolvedValue({ transactions: [bankCandidate] })
+    const success = vi.spyOn(notify, "success")
+    const { user, onClose } = setup(0, undefined, true)
+    const match = await screen.findByRole("checkbox", { name: "Mark as resolved" })
+    expect(match).toBeChecked()
+
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchBankCandidates).toHaveBeenCalledWith(6900, "t1")
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, "t1", "bank1")
+    expect(success).toHaveBeenCalledWith(
+      "Payment recorded",
+      expect.stringMatching(/6,899.50.*resolved/),
+    )
+  })
+
+  it("can record a payment without closing its single bank match", async () => {
+    fetchBankCandidates.mockResolvedValue({ transactions: [bankCandidate] })
+    const { user, onClose } = setup()
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900)
+  })
+
+  it("requires a choice for multiple bank matches and submits the selected transaction", async () => {
+    fetchBankCandidates.mockResolvedValue({
+      transactions: [
+        bankCandidate,
+        { ...bankCandidate, id: "bank2", counterpartyName: "Lenka Test", isSummary: true },
+      ],
+    })
+    const { user, onClose } = setup()
+    const none = await screen.findByRole("radio", { name: "Do not resolve any payment" })
+    expect(none).toBeChecked()
+
+    await user.click(screen.getByRole("radio", { name: /Lenka Test/ }))
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, undefined, "bank2")
+  })
+
   it("puts Cancel before the main action (#757)", () => {
     setup(7400)
     const names = footerButtonNames()

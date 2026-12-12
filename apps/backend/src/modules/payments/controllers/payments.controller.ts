@@ -4,6 +4,10 @@ import {
   PaymentCorrectionPreviewRequestDto,
   PaymentCorrectionPreviewResponseDto,
 } from "@/modules/payments/controllers/dto/payment-correction-preview.dto"
+import {
+  PaymentReconciliationQueryDto,
+  PaymentReconciliationResponseDto,
+} from "@/modules/payments/controllers/dto/payment-reconciliation.dto"
 import { RecordPaymentRequestDto } from "@/modules/payments/controllers/dto/record-payment.request.dto"
 import { RecordRefundRequestDto } from "@/modules/payments/controllers/dto/record-refund.request.dto"
 import { PaymentsService } from "@/modules/payments/services/payments.service"
@@ -20,6 +24,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
@@ -59,6 +64,20 @@ export class PaymentsController {
   }
 
   @RequiresModule("payments")
+  @Get("bank-candidates")
+  @ApiOperation({ summary: "Find unmatched statement payments for a manual receipt" })
+  @ApiResponse({ status: 200, type: PaymentReconciliationResponseDto })
+  async bankCandidates(
+    @User() user: Identity,
+    @Param("applicationId") id: string,
+    @Query() query: PaymentReconciliationQueryDto,
+  ): Promise<PaymentReconciliationResponseDto> {
+    return {
+      transactions: await this.payments.bankCandidates(user, id, query.amountCzk, query.termId),
+    }
+  }
+
+  @RequiresModule("payments")
   @Post()
   @HttpCode(204)
   @ApiOperation({
@@ -72,7 +91,14 @@ export class PaymentsController {
     @Param("applicationId") id: string,
     @Body() body: RecordPaymentRequestDto,
   ): Promise<void> {
-    await this.payments.record(user, id, body.requestId, body.amountCzk, body.termId ?? undefined)
+    await this.payments.record(
+      user,
+      id,
+      body.requestId,
+      body.amountCzk,
+      body.termId ?? undefined,
+      body.bankTransactionId,
+    )
   }
 
   @RequiresModule("payments")

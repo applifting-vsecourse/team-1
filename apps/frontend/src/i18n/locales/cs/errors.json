@@ -5,6 +5,7 @@
   "BANK_TRANSACTION_ALREADY_MATCHED": "Platba už byla přiřazena. Obnovte seznam.",
   "BANK_TRANSACTION_CHANGED": "Částka platby se mezitím změnila. Zkontrolujte ji a přiřaďte platbu znovu.",
   "BANK_TRANSACTION_NOT_ASSIGNABLE": "Tuto platbu nelze přiřadit: částka není v celých korunách nebo není v CZK.",
+  "BANK_TRANSACTION_NOT_MATCHABLE": "Platbu z výpisu už nelze uzavřít. Zkontrolujte aktuální nabídku.",
   "BED_ALREADY_TAKEN": "Lůžko mezitím obsadil jiný organizátor.",
   "BOARD_POST_TERM_INVALID": "Vyberte aspoň jeden termín, který ještě není zrušený.",
   "CANCELLATION_APPROVAL_REQUIRED": "Změny nyní vyžadují schválení organizátora. Obraťte se na organizátora.",

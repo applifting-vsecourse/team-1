@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
 import { planPaymentDebtRenewal } from "@/modules/applications/domain/payment-debt-renewal"
@@ -144,6 +145,42 @@ export class PaymentsRepository {
     return row ? toDomain(row) : null
   }
 
+  async findReconciliationTarget(
+    applicationId: string,
+    organizationId: string,
+    termId?: string,
+  ): Promise<{ eventId: string; number: number; termNumbers: number[] } | null> {
+    const row = await this.prisma.application.findFirst({
+      where: { id: applicationId, organizationId },
+      select: {
+        eventId: true,
+        number: true,
+        terms: {
+          where: termId === undefined ? undefined : { termId },
+          select: { term: { select: { number: true } } },
+        },
+      },
+    })
+    if (!row) return null
+    return {
+      eventId: row.eventId,
+      number: row.number,
+      termNumbers: row.terms.map(({ term }) => term.number),
+    }
+  }
+
+  async hasReceipt(
+    applicationId: string,
+    organizationId: string,
+    receiptId: string,
+  ): Promise<boolean> {
+    const row = await this.prisma.payment.findFirst({
+      where: { receiptId, organizationId, applicationTerm: { applicationId } },
+      select: { id: true },
+    })
+    return row !== null
+  }
+
   /** The organization of an application of this participant; `null` for someone else's or a missing one. */
   async findOrganizationOfUser(userId: string, applicationId: string): Promise<string | null> {
     const application = await this.prisma.application.findFirst({
@@ -158,7 +195,15 @@ export class PaymentsRepository {
    * lock on the application and retries of the same `requestId` add nothing.
    */
   async record(input: RecordPaymentInput): Promise<PaidTermNotice[]> {
-    return this.prisma.$transaction((tx) => this.recordWithin(tx, input))
+    return this.prisma.$transaction(async (tx) => (await this.recordWithin(tx, input)).paid)
+  }
+
+  async recordForReconciliation(
+    transaction: Transaction,
+    input: RecordPaymentInput,
+  ): Promise<boolean> {
+    const { created } = await this.recordWithin(prismaTransaction(transaction), input)
+    return created
   }
 
   /**
@@ -169,7 +214,7 @@ export class PaymentsRepository {
   async recordWithin(
     tx: Prisma.TransactionClient,
     input: RecordPaymentInput,
-  ): Promise<PaidTermNotice[]> {
+  ): Promise<{ created: boolean; paid: PaidTermNotice[] }> {
     const { applicationId, organizationId, requestId, termId, isRefund = false } = input
     const locked = await tx.$queryRaw<
       { id: string }[]
@@ -202,14 +247,14 @@ export class PaymentsRepository {
         (input.amountCzk !== undefined && total !== (isRefund ? -input.amountCzk : input.amountCzk))
       )
         throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-      return []
+      return { created: false, paid: [] }
     }
 
     const owedBefore = await this.confirmedTermBalances(tx, applicationId)
     await this.createReceipt(tx, input)
     const paid = await this.closedDebts(tx, applicationId, owedBefore)
     await this.queuePaymentReceived(tx, input, paid)
-    return paid
+    return { created: true, paid }
   }
 
   private async queuePaymentReceived(
@@ -262,65 +307,69 @@ export class PaymentsRepository {
 
   /** A correction cancels and replaces a whole receipt under the same application lock. */
   async correct(
+    transaction: Transaction,
     input: RecordPaymentInput & { receiptId: string },
-  ): Promise<{ debt: PaymentDebtNotice | null; paid: PaidTermNotice[] }> {
+  ): Promise<{ debt: PaymentDebtNotice | null; paid: PaidTermNotice[] } | null> {
     const { applicationId, organizationId, receiptId, requestId } = input
     if (receiptId === requestId)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<
-        { id: string }[]
-      >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
-      if (!locked.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const tx = prismaTransaction(transaction)
 
-      const original = await tx.payment.findMany({
-        where: { receiptId, organizationId, applicationTerm: { applicationId } },
-      })
-      if (!original.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const originalTotal = original.reduce((sum, row) => sum + row.amountCzk, 0)
-      if (originalTotal < 0 !== (input.isRefund ?? false))
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+    const where = { receiptId, organizationId, applicationTerm: { applicationId } }
+    // A receipt still being recorded has no visible bank link yet. Do not wait on its
+    // application lock without first ensuring both writes have committed.
+    const committed = await tx.payment.findFirst({ where, select: { id: true } })
+    if (!committed) return null
+    const locked = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
+    if (!locked.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
 
-      const existing = await tx.payment.findMany({
-        where: { receiptId: requestId },
-        include: { applicationTerm: { select: { applicationId: true, termId: true } } },
-      })
-      if (existing.length) {
-        if (
-          existing.some(
-            (row) =>
-              row.organizationId !== organizationId ||
-              row.applicationTerm.applicationId !== applicationId,
-          )
-        )
-          throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-        if (
-          existing.some(
-            (row) =>
-              row.correctsReceiptId !== receiptId ||
-              row.isSummary !== (input.termId === undefined) ||
-              (input.termId !== undefined && row.applicationTerm.termId !== input.termId),
-          ) ||
-          existing.reduce((sum, row) => sum + row.amountCzk, 0) !==
-            (input.isRefund ? -input.amountCzk! : input.amountCzk)
-        )
-          throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
-        return { debt: null, paid: [] }
-      }
-      if (original.some((row) => row.cancelledAt !== null))
-        throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
-      const paidBefore = await this.confirmedTermBalances(tx, applicationId)
-      await tx.payment.updateMany({
-        where: { receiptId, organizationId, applicationTerm: { applicationId } },
-        data: { cancelledAt: new Date() },
-      })
-      await this.createReceipt(tx, { ...input, correctsReceiptId: receiptId })
-      const debt = await this.createdDebt(tx, applicationId, paidBefore)
-      const paid = await this.closedDebts(tx, applicationId, paidBefore)
-      await this.queuePaymentCorrection(tx, input, requestId, debt)
-      await this.queuePaymentReceived(tx, input, paid)
-      return { debt, paid }
+    const original = await tx.payment.findMany({ where })
+    if (!original.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const originalTotal = original.reduce((sum, row) => sum + row.amountCzk, 0)
+    if (originalTotal < 0 !== (input.isRefund ?? false))
+      throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+
+    const existing = await tx.payment.findMany({
+      where: { receiptId: requestId },
+      include: { applicationTerm: { select: { applicationId: true, termId: true } } },
     })
+    if (existing.length) {
+      if (
+        existing.some(
+          (row) =>
+            row.organizationId !== organizationId ||
+            row.applicationTerm.applicationId !== applicationId,
+        )
+      )
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (
+        existing.some(
+          (row) =>
+            row.correctsReceiptId !== receiptId ||
+            row.isSummary !== (input.termId === undefined) ||
+            (input.termId !== undefined && row.applicationTerm.termId !== input.termId),
+        ) ||
+        existing.reduce((sum, row) => sum + row.amountCzk, 0) !==
+          (input.isRefund ? -input.amountCzk! : input.amountCzk)
+      )
+        throw new AppException(HttpStatus.CONFLICT, "PAYMENT_ALREADY_RECORDED")
+      return { debt: null, paid: [] }
+    }
+    if (original.some((row) => row.cancelledAt !== null))
+      throw new AppException(HttpStatus.CONFLICT, "PAYMENT_RECEIPT_ALREADY_CANCELLED")
+    const paidBefore = await this.confirmedTermBalances(tx, applicationId)
+    await tx.payment.updateMany({
+      where,
+      data: { cancelledAt: new Date() },
+    })
+    await this.createReceipt(tx, { ...input, correctsReceiptId: receiptId })
+    const debt = await this.createdDebt(tx, applicationId, paidBefore)
+    const paid = await this.closedDebts(tx, applicationId, paidBefore)
+    await this.queuePaymentCorrection(tx, input, requestId, debt)
+    await this.queuePaymentReceived(tx, input, paid)
+    return { debt, paid }
   }
 
   private async confirmedTermBalances(
@@ -557,92 +606,93 @@ export class PaymentsRepository {
 
   /** Cancels the whole receipt the row belongs to; the rows stay so a retry cannot restore it. */
   async remove(
+    transaction: Transaction,
     applicationId: string,
     organizationId: string,
     receiptId: string,
   ): Promise<PaymentDebtNotice | null> {
-    return this.prisma.$transaction(async (tx) => {
-      const assignmentReceipt = await this.findBankReceipt(
-        tx,
-        applicationId,
+    const tx = prismaTransaction(transaction)
+
+    const where = {
+      receiptId,
+      organizationId,
+      cancelledAt: null,
+      applicationTerm: { applicationId },
+    }
+    const assignmentReceipt = await this.findBankReceipt(
+      tx,
+      applicationId,
+      organizationId,
+      receiptId,
+    )
+    // Match and import lock the bank row before locking the application.
+    if (assignmentReceipt) {
+      const where = {
         organizationId,
-        receiptId,
-      )
-      // Match and import lock the bank row before locking the application.
-      if (assignmentReceipt) {
-        const where = {
-          organizationId,
-          applicationId,
-          receiptId: assignmentReceipt,
-          status: "MATCHED" as const,
-        }
-        // A legacy `bank:` receipt is shared with the automatic import: it is reopened only when
-        // the symbol and the original receipt show that the import could not have made the match.
-        let legacyReason: UnmatchedReason | null = null
-        if (assignmentReceipt.startsWith("bank:")) {
-          const row = await tx.bankTransaction.findFirst({
-            where,
-            select: { variableSymbol: true, application: { select: { number: true } } },
-          })
-          if (row?.application) {
-            const original = await tx.payment.findMany({
-              where: {
-                receiptId: assignmentReceipt,
-                organizationId,
-                applicationTerm: { applicationId },
-              },
-              select: {
-                isSummary: true,
-                applicationTerm: { select: { term: { select: { number: true } } } },
-              },
-            })
-            legacyReason = manualMatchReason(
-              row.variableSymbol,
-              row.application.number,
-              original.map((payment) => ({
-                isSummary: payment.isSummary,
-                termNumber: payment.applicationTerm.term.number,
-              })),
-            )
-          }
-        }
-        if (assignmentReceipt.startsWith("bank-manual:") || legacyReason)
-          await tx.bankTransaction.updateMany({
-            where,
-            data: {
-              status: "UNMATCHED",
-              applicationId: null,
-              ...(legacyReason && { reason: legacyReason }),
+        applicationId,
+        receiptId: assignmentReceipt,
+        status: "MATCHED" as const,
+      }
+      // A legacy `bank:` receipt is shared with the automatic import: it is reopened only when
+      // the symbol and the original receipt show that the import could not have made the match.
+      let legacyReason: UnmatchedReason | null = null
+      if (assignmentReceipt.startsWith("bank:")) {
+        const row = await tx.bankTransaction.findFirst({
+          where,
+          select: { variableSymbol: true, application: { select: { number: true } } },
+        })
+        if (row?.application) {
+          const original = await tx.payment.findMany({
+            where: {
+              receiptId: assignmentReceipt,
+              organizationId,
+              applicationTerm: { applicationId },
+            },
+            select: {
+              isSummary: true,
+              applicationTerm: { select: { term: { select: { number: true } } } },
             },
           })
+          legacyReason = manualMatchReason(
+            row.variableSymbol,
+            row.application.number,
+            original.map((payment) => ({
+              isSummary: payment.isSummary,
+              termNumber: payment.applicationTerm.term.number,
+            })),
+          )
+        }
       }
-      const locked = await tx.$queryRaw<
-        { id: string }[]
-      >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
-      if (!locked.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const paidBefore = await this.confirmedTermBalances(tx, applicationId)
-      const where = {
-        receiptId,
-        organizationId,
-        cancelledAt: null,
-        applicationTerm: { applicationId },
-      }
-      const cancelled = await tx.payment.findMany({
-        where,
-        select: { applicationTermId: true, amountCzk: true },
-      })
-      const result = await tx.payment.updateMany({ where, data: { cancelledAt: new Date() } })
-      if (!result.count) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      await this.notifications.notifyPayment(tx, {
-        applicationId,
-        organizationId,
-        kind: "PAYMENT_CANCELLED",
-        rows: cancelled,
-      })
-      const debt = await this.createdDebt(tx, applicationId, paidBefore)
-      await this.queuePaymentCorrection(tx, { applicationId, organizationId }, receiptId, debt)
-      return debt
+      if (assignmentReceipt.startsWith("bank-manual:") || legacyReason)
+        await tx.bankTransaction.updateMany({
+          where,
+          data: {
+            status: "UNMATCHED",
+            applicationId: null,
+            ...(legacyReason && { reason: legacyReason }),
+          },
+        })
+    }
+    const locked = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
+    if (!locked.length) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const paidBefore = await this.confirmedTermBalances(tx, applicationId)
+    const cancelled = await tx.payment.findMany({
+      where,
+      select: { applicationTermId: true, amountCzk: true },
     })
+    const result = await tx.payment.updateMany({ where, data: { cancelledAt: new Date() } })
+    if (!result.count) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    await this.notifications.notifyPayment(tx, {
+      applicationId,
+      organizationId,
+      kind: "PAYMENT_CANCELLED",
+      rows: cancelled,
+    })
+    const debt = await this.createdDebt(tx, applicationId, paidBefore)
+    await this.queuePaymentCorrection(tx, { applicationId, organizationId }, receiptId, debt)
+    return debt
   }
 }
 
