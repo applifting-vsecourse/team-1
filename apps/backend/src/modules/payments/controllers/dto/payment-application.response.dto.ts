@@ -51,6 +51,18 @@ class PaymentTermResponseDto {
     description: "Restarted payment deadline; null without a renewed period or debt.",
   })
   paymentDueAt!: string | null
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "When the payment reminder was queued.",
+  })
+  paymentReminderSentAt!: string | null
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "Organizer who sent the reminder; null with a sent time means automatically.",
+  })
+  paymentReminderSentByName!: string | null
 }
 
 export class PaymentApplicationResponseDto {
@@ -82,6 +94,13 @@ export class PaymentApplicationResponseDto {
       "The organizer can edit the details (D-141): the application has a live term that has not ended.",
   })
   isEditable!: boolean
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "The payment reminder is switched off since this time.",
+  })
+  paymentReminderDisabledAt!: string | null
+  @ApiProperty({ nullable: true, type: String }) paymentReminderDisabledByName!: string | null
   @ApiProperty({ example: "12345000", description: "Summary symbol: pays the whole debt." })
   variableSymbol!: string
   @ApiProperty() amountDueCzk!: number
@@ -117,6 +136,8 @@ export class PaymentApplicationResponseDto {
       email: application.email,
       phone: application.phone,
       isEditable: application.isEditable,
+      paymentReminderDisabledAt: application.paymentReminderDisabledAt?.toISOString() ?? null,
+      paymentReminderDisabledByName: application.paymentReminderDisabledByName,
       variableSymbol: application.variableSymbol,
       amountDueCzk: application.amountDueCzk,
       amountPaidCzk: application.amountPaidCzk,
@@ -138,6 +159,8 @@ export class PaymentApplicationResponseDto {
         paymentStatus: term.paymentStatus,
         refundableCzk: term.refundableCzk,
         paymentDueAt: term.paymentDueAt?.toISOString() ?? null,
+        paymentReminderSentAt: term.paymentReminderSentAt?.toISOString() ?? null,
+        paymentReminderSentByName: term.paymentReminderSentByName,
       })),
       payments: application.receipts.map((receipt) => ({
         id: receipt.id,

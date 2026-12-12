@@ -41,6 +41,9 @@ export type PaymentTerm = {
   startsOn: Date
   endsOn: Date
   paymentPeriodStartedAt: Date | null
+  paymentReminderSentAt: Date | null
+  /** Who sent the reminder by hand; null with a sent time means the scheduler did. */
+  paymentReminderSentByName: string | null
   /** Stored rows, including cancelled entries for the audit history. */
   payments: PaymentRow[]
 }
@@ -58,6 +61,9 @@ export type PaymentApplication = {
   pronouns: string | null
   individualAccommodation: boolean
   accommodationRequest: string | null
+  /** The reminder is switched off for the whole application (D-102); null = on. */
+  paymentReminderDisabledAt: Date | null
+  paymentReminderDisabledByName: string | null
   birthDate: Date
   gender: "FEMALE" | "MALE"
   /** Contact of the applicant who submitted the application. */

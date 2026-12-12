@@ -53,6 +53,7 @@ export default async function globalSetup(): Promise<void> {
       PAYMENT_SIMULATION_ENABLED: "true",
       // US-106: the waitlist expiry job runs every second so a test does not have to wait.
       WAITLIST_EXPIRY_INTERVAL_MS: "1000",
+      PAYMENT_REMINDER_INTERVAL_MS: "1000",
       APPLICATION_ARCHIVE_INTERVAL_MS: "1000",
       // #737: no timer, so the server sends only what its own requests queued and
       // email-queue.int-spec.ts can run the worker itself.

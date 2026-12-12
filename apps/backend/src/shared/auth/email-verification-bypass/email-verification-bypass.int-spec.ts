@@ -186,6 +186,7 @@ describe("e-mail verification bypass (integration)", () => {
           SMTP_HOST: "",
           RATE_LIMIT_ENABLED: "false",
           WAITLIST_EXPIRY_INTERVAL_MS: "0",
+          PAYMENT_REMINDER_INTERVAL_MS: "0",
         },
         stdio: "ignore",
       })

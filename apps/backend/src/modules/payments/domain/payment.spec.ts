@@ -10,6 +10,8 @@ const term = (id: string, number: number, priceCzk: number, paidCzk: number): Pa
   startsOn: new Date(Date.UTC(2027, 6, 10 + number * 7)),
   endsOn: new Date(Date.UTC(2027, 6, 16 + number * 7)),
   paymentPeriodStartedAt: null,
+  paymentReminderSentAt: null,
+  paymentReminderSentByName: null,
   payments: paidCzk
     ? [
         {
@@ -38,6 +40,8 @@ const application = (terms: PaymentTerm[]): PaymentApplication => ({
   lastName: "Test",
   individualAccommodation: false,
   accommodationRequest: null,
+  paymentReminderDisabledAt: null,
+  paymentReminderDisabledByName: null,
   birthDate: new Date("2011-05-04"),
   gender: "MALE",
   email: "eva.mala@example.cz",

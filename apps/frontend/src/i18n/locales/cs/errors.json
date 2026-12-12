@@ -110,5 +110,6 @@
   "UNAUTHORIZED": "Přihlaste se prosím.",
   "UNKNOWN": "Něco se pokazilo.",
   "VALIDATION_FAILED": "Některá pole nejsou vyplněná správně.",
-  "WITHDRAWAL_SUBSTITUTE_CHANGED": "Pořadník se od zobrazení náhledu změnil. Zkontrolujte, kdo obsadí uvolněné lůžko, a potvrďte znovu."
+  "WITHDRAWAL_SUBSTITUTE_CHANGED": "Pořadník se od zobrazení náhledu změnil. Zkontrolujte, kdo obsadí uvolněné lůžko, a potvrďte znovu.",
+  "PAYMENT_REMINDER_NOT_ALLOWED": "Výzvu k zaplacení už nelze této přihlášce poslat: už odešla, je vypnutá, nebo není dluh po splatnosti."
 }

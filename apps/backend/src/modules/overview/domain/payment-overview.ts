@@ -1,5 +1,6 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import { isAwaitingPaymentReminder } from "@/modules/applications/domain/payment-reminder"
 import {
   computePayableAmount,
   computeRefundableAmount,
@@ -29,6 +30,7 @@ export type PaymentOverviewTerm = {
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
   paymentReminderSentAt: Date | null
+  reminderDisabled: boolean
   payments: { amountCzk: number }[]
 }
 
@@ -38,6 +40,7 @@ export type OutstandingOverpaymentTerm = Omit<
   | "confirmedAt"
   | "paymentPeriodStartedAt"
   | "paymentReminderSentAt"
+  | "reminderDisabled"
   | "email"
   | "phone"
 > & { status: ApplicationTermStatus }
@@ -82,6 +85,9 @@ export type PaymentOverviewEntry = {
   overdue: boolean
   reminderCount: number
   lastReminderAt: Date | null
+  /** Past due, unsent and not switched off: the organizer can send it now. */
+  reminderPending: boolean
+  reminderDisabled: boolean
 }
 
 type DebtByReminder = { ALL: number; SENT: number; NOT_SENT: number }
@@ -144,6 +150,19 @@ export function paymentOverview(
       overdue: amountOwedCzk > 0 && paymentDueAt.getTime() <= now.getTime(),
       reminderCount: term.paymentReminderSentAt === null ? 0 : 1,
       lastReminderAt: term.paymentReminderSentAt,
+      // The overview is only served with the Payments module on.
+      reminderPending: isAwaitingPaymentReminder(
+        {
+          status: "CONFIRMED",
+          owedCzk: amountOwedCzk,
+          paymentDeadline: paymentDueAt,
+          paymentReminderSentAt: term.paymentReminderSentAt,
+          reminderDisabled: term.reminderDisabled,
+          paymentsModuleEnabled: true,
+        },
+        now,
+      ),
+      reminderDisabled: term.reminderDisabled,
     }
   })
   entries.sort(

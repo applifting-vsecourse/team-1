@@ -31,8 +31,10 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 const include = {
   event: { select: { name: true, paymentPeriodDays: true } },
   organization: { select: { bankAccount: true } },
+  paymentReminderDisabledBy: { select: { name: true } },
   terms: {
     include: {
+      paymentReminderSentBy: { select: { name: true } },
       term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
       payments: {
         include: { recordedBy: { select: { name: true } } },
@@ -55,6 +57,8 @@ const toDomain = (row: Row): PaymentApplication => ({
   pronouns: row.pronouns,
   individualAccommodation: row.individualAccommodation,
   accommodationRequest: row.accommodationRequest,
+  paymentReminderDisabledAt: row.paymentReminderDisabledAt,
+  paymentReminderDisabledByName: row.paymentReminderDisabledBy?.name ?? null,
   birthDate: row.birthDate,
   gender: row.gender,
   email: row.email,
@@ -69,6 +73,8 @@ const toDomain = (row: Row): PaymentApplication => ({
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
+    paymentReminderSentAt: applicationTerm.paymentReminderSentAt,
+    paymentReminderSentByName: applicationTerm.paymentReminderSentBy?.name ?? null,
     payments: applicationTerm.payments.map(
       ({
         id,
