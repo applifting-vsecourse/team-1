@@ -15,11 +15,11 @@ describe("SessionLoadError", () => {
 })
 
 describe("isPassingSessionError", () => {
-  it.each([500, 502, 503, 504, 408])("retries HTTP %i", (status) => {
+  it.each([500, 502, 503, 504, 404, 408])("retries HTTP %i", (status) => {
     expect(isPassingSessionError(new SessionLoadError(status))).toBe(true)
   })
 
-  it.each([400, 401, 403, 404, 429])("does not retry HTTP %i", (status) => {
+  it.each([400, 401, 403, 429])("does not retry HTTP %i", (status) => {
     expect(isPassingSessionError(new SessionLoadError(status))).toBe(false)
   })
 

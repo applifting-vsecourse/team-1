@@ -14,10 +14,14 @@ export class SessionLoadError extends Error {
 
 /**
  * A failure that may pass by itself: the server is restarting (5xx), the request timed out
- * (408) or never got an answer (fetch rejects with a TypeError). A rate limit (429) is left
- * out: its window outlasts the retries, which would only extend it.
+ * (408) or never got an answer (fetch rejects with a TypeError). A 404 counts too: a signed-out
+ * visitor gets an empty session, so it can only come from the proxy while it has no backend to
+ * route to. A rate limit (429) is left out: its window outlasts the retries, which would only
+ * extend it.
  */
 export function isPassingSessionError(error: Error): boolean {
-  if (error instanceof SessionLoadError) return error.status >= 500 || error.status === 408
+  if (error instanceof SessionLoadError) {
+    return error.status >= 500 || error.status === 404 || error.status === 408
+  }
   return error instanceof TypeError
 }
