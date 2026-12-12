@@ -123,7 +123,7 @@ export class PaymentsService {
     await this.unitOfWork.run(async (tx) => {
       // Bank assignment, import and cancellation take the bank lock before recording a receipt.
       const row = await this.bankTransactions.lockReconciliationRow(tx, scope, bankTransactionId)
-      if (!row) throw new AppException(HttpStatus.CONFLICT, "BANK_TRANSACTION_NOT_MATCHABLE")
+      if (!row) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       const alreadyLinked =
         row.status === "MATCHED" &&
         row.receiptId === requestId &&
@@ -214,6 +214,9 @@ export class PaymentsService {
 
   async remove(user: Identity, applicationId: string, receiptId: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    // Resolve only committed receipts before taking any lock, so their bank linkage is visible.
+    if (!(await this.repository.hasReceipt(applicationId, organizationId, receiptId)))
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     await this.repository.remove(applicationId, organizationId, receiptId)
     this.emailQueue.kick()
   }
@@ -229,6 +232,8 @@ export class PaymentsService {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     const application = await this.repository.find(applicationId, organizationId)
     if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    // Read the committed original first. The repository must see its bank linkage before locking
+    // the application, in the same bank row → application order as the initial write.
     const original = paymentSummary(application).receipts.find(
       (receipt) => receipt.id === receiptId,
     )

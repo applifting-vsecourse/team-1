@@ -1,7 +1,7 @@
 import { parseVariableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 
-type StatementPayment = {
+export type StatementPayment = {
   id: string
   amountCents: number
   bookedOn: Date

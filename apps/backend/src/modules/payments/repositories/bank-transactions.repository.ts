@@ -9,7 +9,10 @@ import {
   StatementRow,
   UnmatchedReason,
 } from "@/modules/payments/domain/bank-statement"
-import { ReconciliationWindow } from "@/modules/payments/domain/payment-reconciliation"
+import {
+  ReconciliationWindow,
+  StatementPayment,
+} from "@/modules/payments/domain/payment-reconciliation"
 import { PaymentsRepository } from "@/modules/payments/repositories/payments.repository"
 import { Injectable } from "@nestjs/common"
 
@@ -34,12 +37,13 @@ const reconciliationSelect = {
   currency: true,
   message: true,
   variableSymbol: true,
-  status: true,
-  applicationId: true,
-  receiptId: true,
 } satisfies Prisma.BankTransactionSelect
 
-type ReconciliationRow = Prisma.BankTransactionGetPayload<{ select: typeof reconciliationSelect }>
+type ReconciliationRow = StatementPayment & {
+  status: "MATCHED" | "UNMATCHED"
+  applicationId: string | null
+  receiptId: string | null
+}
 
 type EventScope = { eventId: string; organizationId: string }
 
@@ -53,7 +57,7 @@ export class BankTransactionsRepository {
   async listReconciliationRows(
     scope: EventScope,
     window: ReconciliationWindow,
-  ): Promise<ReconciliationRow[]> {
+  ): Promise<StatementPayment[]> {
     const maximum = Math.min(window.maximum, 2147483647)
     if (window.minimum > maximum) return []
     return this.prisma.bankTransaction.findMany({
@@ -82,7 +86,10 @@ export class BankTransactionsRepository {
       FOR UPDATE
     `
     if (!locked) return null
-    return tx.bankTransaction.findUnique({ where: { id }, select: reconciliationSelect })
+    return tx.bankTransaction.findUnique({
+      where: { id },
+      select: { ...reconciliationSelect, status: true, applicationId: true, receiptId: true },
+    })
   }
 
   async saveReconciliation(

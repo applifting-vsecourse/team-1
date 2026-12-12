@@ -169,6 +169,18 @@ export class PaymentsRepository {
     }
   }
 
+  async hasReceipt(
+    applicationId: string,
+    organizationId: string,
+    receiptId: string,
+  ): Promise<boolean> {
+    const row = await this.prisma.payment.findFirst({
+      where: { receiptId, organizationId, applicationTerm: { applicationId } },
+      select: { id: true },
+    })
+    return row !== null
+  }
+
   /** The organization of an application of this participant; `null` for someone else's or a missing one. */
   async findOrganizationOfUser(userId: string, applicationId: string): Promise<string | null> {
     const application = await this.prisma.application.findFirst({
@@ -616,9 +628,6 @@ export class PaymentsRepository {
         cancelledAt: null,
         applicationTerm: { applicationId },
       }
-      // A receipt not yet committed cannot be cancelled before its linked row is visible.
-      if (!(await tx.payment.findFirst({ where, select: { id: true } })))
-        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       await this.reopenReconciliation(tx, applicationId, organizationId, receiptId)
       const assignmentReceipt = await this.findBankReceipt(
         tx,

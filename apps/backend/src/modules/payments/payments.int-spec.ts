@@ -279,6 +279,66 @@ describe("organizer payments (US-44)", () => {
       expect((await summary()).amountPaidCzk).toBe(1444)
     })
 
+    it("rejects a bank row from another organization without recording the payment", async () => {
+      const foreign = await prisma.event.findFirstOrThrow({
+        where: { organizationId: { not: organizationId } },
+      })
+      const row = await statementRow({
+        eventId: foreign.id,
+        organizationId: foreign.organizationId,
+      })
+      const response = await request("POST", "", reconciliation(row.id))
+      expect(response.status).toBe(403)
+      expect(await response.json()).toMatchObject({ code: "FORBIDDEN" })
+      expect((await summary()).payments).toEqual([])
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } }),
+      ).toMatchObject({
+        status: "UNMATCHED",
+        receiptId: null,
+      })
+    })
+
+    it("rejects removal and correction until the initial receipt and bank link both commit", async () => {
+      const row = await statementRow()
+      const applicationTerm = await prisma.applicationTerm.findFirstOrThrow({
+        where: { applicationId, termId: firstTermId() },
+      })
+      const receiptId = randomUUID()
+      const correction = { requestId: randomUUID(), amountCzk: 1500, termId: firstTermId() }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} FOR UPDATE`
+        await tx.payment.create({
+          data: {
+            organizationId,
+            applicationTermId: applicationTerm.id,
+            recordedById: organizerId,
+            amountCzk: 1444,
+            isSummary: false,
+            receiptId,
+          },
+        })
+        await tx.bankTransaction.update({
+          where: { id: row.id },
+          data: { status: "MATCHED", receiptId, applicationId },
+        })
+        const responses = await Promise.all([
+          request("DELETE", `/${receiptId}`),
+          request("PATCH", `/${receiptId}`, correction),
+        ])
+        expect(responses.map(({ status }) => status)).toEqual([403, 403])
+      })
+
+      expect((await request("PATCH", `/${receiptId}`, correction)).status).toBe(204)
+      expect(
+        await prisma.bankTransaction.findUniqueOrThrow({ where: { id: row.id } }),
+      ).toMatchObject({
+        status: "UNMATCHED",
+        receiptId,
+      })
+    })
+
     it("chooses one winner when different receipts try to reconcile the same row", async () => {
       const row = await statementRow({ variableSymbol: variableSymbol(applicationNumber) })
       const responses = await Promise.all([
