@@ -128,13 +128,13 @@ describe("ProgramPage", () => {
       within(screen.getByRole("region", { name: "Program calendar" })).getAllByRole("heading"),
     ).toHaveLength(3)
     expect(screen.getByText("Dílny")).toBeInTheDocument()
-    expect(screen.queryByText("10:00–12:00")).not.toBeInTheDocument()
+    expect(screen.getByText("10:00–12:00")).toBeInTheDocument()
   })
 
   it.each([
     { endTime: "10:15", place: "Chata A–C", size: "icon-xs" },
-    { endTime: "11:00", place: null, size: "icon-sm" },
-    { endTime: "11:00", place: "Chata A–C", size: "icon-sm" },
+    { endTime: "11:00", place: null, size: "icon-xs" },
+    { endTime: "11:00", place: "Chata A–C", size: "icon-xs" },
   ])(
     "sizes controls for a block ending at $endTime with place $place",
     async ({ endTime, place, size }) => {
@@ -377,13 +377,16 @@ describe("ProgramPage", () => {
 
     const calendar = await screen.findByRole("region", { name: "Program calendar" })
     const timeline = calendar.firstElementChild
-    const columns = "var(--time-column) minmax(150px, 1fr) minmax(3000px, 1fr) minmax(150px, 1fr)"
-    expect(timeline).toHaveStyle({ minWidth: "calc(var(--time-column) + 3300px)" })
+    const columns = "var(--time-column) repeat(3, minmax(120px, 1fr))"
+    expect(timeline).toHaveStyle({ minWidth: "calc(var(--time-column) + 360px)" })
     expect(timeline?.firstElementChild).toHaveStyle({ gridTemplateColumns: columns })
     expect(timeline?.lastElementChild).toHaveStyle({ gridTemplateColumns: columns })
     expect(
       within(calendar).getAllByRole("button", { name: /Show details of Workshop/ }),
-    ).toHaveLength(20)
+    ).toHaveLength(2)
+    const overflow = within(calendar).getByRole("button", { name: /^More blocks: 18/ })
+    await userEvent.click(overflow)
+    expect(within(screen.getByRole("dialog")).getAllByRole("listitem")).toHaveLength(20)
   })
 
   it("previews a keyboard move, warns about overlaps and only writes on confirmation", async () => {
