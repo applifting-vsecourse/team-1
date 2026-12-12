@@ -17,11 +17,13 @@
     "basisTermsPrice": "Odhad z průměrné ceny termínů {{price}}",
     "costs": "Náklady při tomto počtu: {{costs}}",
     "never": "Při ceně {{price}} se akce nezaplatí při žádném počtu.",
+    "otherIncome": "Další příjmy: {{amount}}",
     "overCapacity": "Bod zvratu (účastníků): {{total}} je nad kapacitou {{capacity}}.",
     "reserve": "Rezerva: {{total}}",
     "revenue": "Příjmy: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Chybí: {{total}}",
     "title": "Bod zvratu",
+    "totalRevenue": "Příjmy celkem: {{revenue}}",
     "value": "Bod zvratu (účastníků): {{total}}"
   },
   "byCategory": {
@@ -37,13 +39,19 @@
   },
   "categories": {
     "add": "Přidat",
+    "alwaysLast": "Vždy poslední",
     "edit": "Upravit kategorii: {{name}}",
     "editLabel": "Název kategorie: {{name}}",
     "loadFailed": "Kategorie se nepodařilo načíst.",
     "manage": "Spravovat kategorie",
+    "move": "Změnit pořadí kategorie: {{name}}",
+    "moveDown": "Posunout níž",
+    "moveUp": "Posunout výš",
+    "moved": "Kategorie {{name}} přesunuta na pozici {{position}}.",
     "newLabel": "Nová kategorie",
     "newPlaceholder": "Např. Pojištění",
     "remove": "Odebrat kategorii: {{name}}",
+    "reorderFailed": "Pořadí kategorií se nepodařilo uložit.",
     "save": "Uložit",
     "scope": "Platí jen pro tuto akci.",
     "title": "Nákladové kategorie"
@@ -142,6 +150,25 @@
     "saved": "Výdaj uložen",
     "unassigned": "Výdaje bez položky"
   },
+  "income": {
+    "add": "Přidat příjmovou položku",
+    "added": "Příjmová položka přidána",
+    "delete": "Smazat příjmovou položku",
+    "deleteDescription": "Příjmová položka {{name}} ({{amount}}) bude trvale smazána.",
+    "deleteFailed": "Příjmovou položku se nepodařilo smazat.",
+    "deleteNamed": "Smazat příjmovou položku: {{name}}",
+    "deleteTitle": "Smazat příjmovou položku?",
+    "deleted": "Příjmová položka smazána",
+    "editNamed": "Upravit příjmovou položku: {{name}}",
+    "editTitle": "Upravit příjmovou položku",
+    "empty": "Zapište dotace, sponzorské dary nebo jiné příjmy mimo platby účastníků.",
+    "namePlaceholder": "Např. Dotace obce",
+    "saveFailed": "Příjmovou položku se nepodařilo uložit.",
+    "saved": "Příjmová položka uložena",
+    "summary": "Další příjmy {{amount}}",
+    "title": "Další příjmy",
+    "total": "Další příjmy celkem"
+  },
   "itemCount": "Položky: {{total}}",
   "loadFailed": "Náklady se nepodařilo načíst.",
   "loading": "Načítám…",
@@ -168,13 +195,20 @@
   },
   "receiptActions": {
     "download": "Stáhnout",
+    "downloadFailed": "Účtenku se nepodařilo stáhnout.",
     "open": "Otevřít na nové kartě"
   },
   "result": {
+    "amountView": {
+      "actual": "Skutečně zaplacené",
+      "expected": "Očekávané",
+      "label": "Částky"
+    },
     "collected": "Vybráno",
     "costs": "Náklady akce",
     "emptyMessage": "Zapište náklady akce a uvidíte, jak akce vychází.",
     "emptyTitle": "Zatím žádné náklady",
+    "expectedIncome": "Očekávaný příjem",
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
     "overpaymentsHelp": "Informace o přeplatcích",
@@ -183,6 +217,7 @@
     "title": "Výsledek akce"
   },
   "scenarios": {
+    "breakEvenParticipants": "Účastníků: {{total}}",
     "capacity": "Kapacita: {{total}}",
     "chart": {
       "costs": "Náklady",

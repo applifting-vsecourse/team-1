@@ -39,8 +39,8 @@ export type SubmissionConfirmation = {
   locale: Locale
   eventName: string
   organizationName: string
-  /** Account number of the organization that runs the event. */
-  bankAccount: string
+  /** Account number of the organization; `null` while payments are off (D-320). */
+  bankAccount: string | null
   /**
    * `ensureAccount().mustSetPassword`: the account has no password yet, so the
    * e-mail carries a magic link; otherwise a link to the sign-in page.
@@ -82,7 +82,7 @@ export type ApplicationChange = {
   eventName: string
   /** The organization that runs the event; the footer of the e-mail. */
   organizationName: string
-  bankAccount: string
+  bankAccount: string | null
   kind: ApplicationChangeKind
   /** The term that changed: its name, else its dates. */
   termName: string

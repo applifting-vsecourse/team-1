@@ -131,6 +131,27 @@ describe("ProgramPage", () => {
     expect(screen.queryByText("10:00–12:00")).not.toBeInTheDocument()
   })
 
+  it.each([
+    { endTime: "10:15", place: "Chata A–C", size: "icon-xs" },
+    { endTime: "11:00", place: null, size: "icon-sm" },
+    { endTime: "11:00", place: "Chata A–C", size: "icon-sm" },
+  ])(
+    "sizes controls for a block ending at $endTime with place $place",
+    async ({ endTime, place, size }) => {
+      renderPage(program([{ ...term, blocks: [{ ...term.blocks[0]!, endTime, place }] }]))
+      const calendar = within(await screen.findByRole("region", { name: "Program calendar" }))
+
+      expect(calendar.getByRole("button", { name: "Move block Dílny" })).toHaveAttribute(
+        "data-size",
+        size,
+      )
+      expect(calendar.getByRole("button", { name: "Actions for Dílny" })).toHaveAttribute(
+        "data-size",
+        size,
+      )
+    },
+  )
+
   it("prefills a reverse drag on its starting day and saves only on submit", async () => {
     const onPost = vi.fn()
     const fetchMock = renderPage(program([term]), { onPost })
