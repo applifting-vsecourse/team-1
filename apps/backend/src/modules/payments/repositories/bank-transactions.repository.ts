@@ -105,6 +105,31 @@ export class BankTransactionsRepository {
     })
   }
 
+  async lockReconciliationByReceipt(
+    transaction: Transaction,
+    applicationId: string,
+    organizationId: string,
+    receiptId: string,
+  ): Promise<{ id: string; status: string; reason: string | null } | undefined> {
+    const [row] = await prismaTransaction(transaction).$queryRaw<
+      { id: string; status: string; reason: string | null }[]
+    >`
+      SELECT id, status::text, reason::text FROM bank_transaction
+      WHERE "applicationId" = ${applicationId}
+        AND "organizationId" = ${organizationId}
+        AND "receiptId" = ${receiptId}
+      FOR UPDATE
+    `
+    return row
+  }
+
+  async reopenReconciliation(transaction: Transaction, id: string): Promise<void> {
+    await prismaTransaction(transaction).bankTransaction.update({
+      where: { id },
+      data: { status: "UNMATCHED", applicationId: null },
+    })
+  }
+
   /** The application of the event with this number and what each of its terms still owes. */
   async findApplication(eventId: string, number: number): Promise<FoundApplication | null> {
     const application = await this.prisma.application.findFirst({

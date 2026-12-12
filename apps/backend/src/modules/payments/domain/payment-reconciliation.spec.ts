@@ -1,4 +1,9 @@
-import { reconciliationCandidate, reconciliationWindow } from "./payment-reconciliation"
+import {
+  canReopenReconciliation,
+  isManualReceiptId,
+  reconciliationCandidate,
+  reconciliationWindow,
+} from "./payment-reconciliation"
 
 describe("bank statement reconciliation", () => {
   // It is already March 29 in Prague. Both ends are dates, including across the DST change.
@@ -54,5 +59,20 @@ describe("bank statement reconciliation", () => {
     { variableSymbol: "49.001" },
   ])("rejects a row with an unusable currency or symbol (%j)", (change) => {
     expect(reconciliationCandidate({ ...row, ...change }, term, window)).toBeNull()
+  })
+})
+
+describe("reopening a reconciled statement payment", () => {
+  it("recognizes manual receipt ids separately from import and assignment receipts", () => {
+    const receiptId = "2fcaf36a-8788-4c13-aa8b-238adb6ffe70"
+    expect(isManualReceiptId(receiptId)).toBe(true)
+    expect(isManualReceiptId(`bank-manual:${receiptId}`)).toBe(false)
+    expect(isManualReceiptId(`bank:${receiptId}`)).toBe(false)
+  })
+
+  it("reopens a matched row only if its original unmatched reason is available", () => {
+    expect(canReopenReconciliation({ status: "MATCHED", reason: "AMOUNT_NOT_WHOLE" })).toBe(true)
+    expect(canReopenReconciliation({ status: "MATCHED", reason: null })).toBe(false)
+    expect(canReopenReconciliation({ status: "UNMATCHED", reason: "AMOUNT_NOT_WHOLE" })).toBe(false)
   })
 })

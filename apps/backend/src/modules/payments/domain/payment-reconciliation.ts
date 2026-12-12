@@ -84,3 +84,11 @@ export function reconciliationCandidate(
     isSummary: parsed.termNumber === null,
   }
 }
+
+export function isManualReceiptId(receiptId: string): boolean {
+  return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(receiptId)
+}
+
+export function canReopenReconciliation(row: { status: string; reason: string | null }): boolean {
+  return row.status === "MATCHED" && row.reason !== null
+}

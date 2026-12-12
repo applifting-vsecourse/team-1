@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   computePaymentCorrectionPreview,
   PaymentCorrectionPreview,
@@ -7,6 +7,8 @@ import {
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
 import {
+  canReopenReconciliation,
+  isManualReceiptId,
   reconciliationCandidate,
   ReconciliationCandidate,
   ReconciliationSymbol,
@@ -212,12 +214,33 @@ export class PaymentsService {
     })
   }
 
+  private async reopenBankReconciliation(
+    transaction: Transaction,
+    applicationId: string,
+    organizationId: string,
+    receiptId: string,
+  ): Promise<void> {
+    // Imported receipts have their own legacy cancellation handling in the payments repository.
+    if (!isManualReceiptId(receiptId)) return
+    const row = await this.bankTransactions.lockReconciliationByReceipt(
+      transaction,
+      applicationId,
+      organizationId,
+      receiptId,
+    )
+    if (row && canReopenReconciliation(row))
+      await this.bankTransactions.reopenReconciliation(transaction, row.id)
+  }
+
   async remove(user: Identity, applicationId: string, receiptId: string): Promise<void> {
     const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
     // Resolve only committed receipts before taking any lock, so their bank linkage is visible.
     if (!(await this.repository.hasReceipt(applicationId, organizationId, receiptId)))
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    await this.repository.remove(applicationId, organizationId, receiptId)
+    await this.unitOfWork.run(async (tx) => {
+      await this.reopenBankReconciliation(tx, applicationId, organizationId, receiptId)
+      await this.repository.remove(tx, applicationId, organizationId, receiptId)
+    })
     this.emailQueue.kick()
   }
 
@@ -238,15 +261,19 @@ export class PaymentsService {
       (receipt) => receipt.id === receiptId,
     )
     if (!original) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    await this.repository.correct({
-      applicationId,
-      organizationId,
-      recordedById: user.id,
-      receiptId,
-      requestId,
-      amountCzk,
-      termId,
-      isRefund: original.amountCzk < 0,
+    await this.unitOfWork.run(async (tx) => {
+      await this.reopenBankReconciliation(tx, applicationId, organizationId, receiptId)
+      const result = await this.repository.correct(tx, {
+        applicationId,
+        organizationId,
+        recordedById: user.id,
+        receiptId,
+        requestId,
+        amountCzk,
+        termId,
+        isRefund: original.amountCzk < 0,
+      })
+      if (!result) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     })
     this.emailQueue.kick()
   }

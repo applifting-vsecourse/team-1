@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto"
+import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
+import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
+import { PaymentsRepository } from "@/modules/payments/repositories/payments.repository"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import {
   allEmailsTo,
@@ -328,6 +332,22 @@ describe("organizer payments (US-44)", () => {
           request("PATCH", `/${receiptId}`, correction),
         ])
         expect(responses.map(({ status }) => status)).toEqual([403, 403])
+        const repository = new PaymentsRepository(
+          prisma,
+          new NotificationsRepository(prisma),
+          new PrismaEmailJobRepository(prisma),
+        )
+        expect(
+          await new UnitOfWork(prisma).run((transaction) =>
+            repository.correct(transaction, {
+              ...correction,
+              receiptId,
+              applicationId,
+              organizationId,
+              recordedById: organizerId,
+            }),
+          ),
+        ).toBeNull()
       })
 
       expect((await request("PATCH", `/${receiptId}`, correction)).status).toBe(204)
