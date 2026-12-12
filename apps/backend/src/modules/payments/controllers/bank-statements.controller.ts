@@ -13,6 +13,7 @@ import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
@@ -28,6 +29,7 @@ import {
 import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("payments")
+@RequiresModule("payments")
 @Auth("ORGANIZER")
 @Controller("organizer/events/:eventId")
 export class BankStatementsController {

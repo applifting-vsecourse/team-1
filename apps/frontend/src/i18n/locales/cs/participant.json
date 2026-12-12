@@ -84,6 +84,7 @@
       "onSite": "Na místě",
       "participant": "Údaje účastníka",
       "payments": "Platby",
+      "price": "Cena",
       "terms": "Termíny"
     },
     "steps": {
@@ -227,6 +228,12 @@
     "vs": "VS {{vs}}",
     "wholeApplication": "Celá přihláška"
   },
+  "priceSection": {
+    "outsideTogena": "Platbu řeší organizace mimo Togenu.",
+    "term": "Cena: {{price}}",
+    "total": "Cena celkem: {{price}}",
+    "wholeApplication": "Celá přihláška"
+  },
   "request": {
     "cancelTitle": "Požadované odhlášení",
     "changeTitle": "Požadovaná změna termínu",
@@ -324,6 +331,8 @@
     "enter": "Zadat",
     "enterWishes": "Zadat přání",
     "noWishes": "Nemám přání",
+    "notEntered": "Nezadáno",
+    "notSelected": "Nevybráno",
     "room": "Pokoj",
     "roomWishes": "Přání spolubydlení",
     "stay": "Pozdější příjezd nebo dřívější odjezd",
