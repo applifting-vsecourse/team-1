@@ -426,6 +426,8 @@
     "freeBeds": "Free beds",
     "individual": "Individual accommodation, handled manually.",
     "lockedCount": "Locked: {{count}}",
+    "individualRequestFor": "{{name}} · individual accommodation",
+    "individualRequestTrigger": "Individual · {{name}}",
     "maleRooms": "Men's rooms",
     "moveFrom": "{{name}} (from {{room}})",
     "moveLine": "{{name}}: {{from}} → {{to}}",

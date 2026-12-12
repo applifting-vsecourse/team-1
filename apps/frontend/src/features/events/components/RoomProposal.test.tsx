@@ -104,6 +104,7 @@ function renderProposal(result: Proposal = proposal) {
 
 describe("room proposal (US-147)", () => {
   beforeEach(() => {
+    vi.unstubAllGlobals()
     data = base()
     for (const mock of [get, post, success]) mock.mockReset()
   })
@@ -207,6 +208,65 @@ describe("room proposal (US-147)", () => {
         json: { assignments: placements },
       }),
     )
+  })
+
+  it.each([false, true])(
+    "shows the individual request for an occupied room (mobile: %s)",
+    async (isMobile) => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: isMobile,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      data.rooms.push(
+        room("r3", "Room C", 4, [
+          {
+            ...person("p4", "Marie", "Kolářová", true),
+            accommodationRequest: "A room to myself, please.",
+          },
+          { ...person("p5", "Martin", "Beneš", true), accommodationRequest: "  " },
+        ]),
+      )
+      const user = renderProposal()
+      await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+      await user.click(
+        within(await screen.findByRole("dialog", { name: "Propose distribution?" })).getByRole(
+          "button",
+          { name: "Propose distribution" },
+        ),
+      )
+      const trigger = await screen.findByRole("button", { name: "Individual · Marie Kolářová" })
+      expect(screen.queryByText("A room to myself, please.")).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: /Martin Beneš|Lucie Veselá/ }),
+      ).not.toBeInTheDocument()
+      expect(screen.getAllByText("Individual")).toHaveLength(3)
+
+      await user.click(trigger)
+      const dialog = await screen.findByRole("dialog", {
+        name: isMobile ? "Marie Kolářová · individual accommodation" : "Individual accommodation",
+      })
+      expect(dialog).toHaveAttribute("data-slot", isMobile ? "sheet-content" : "popover-content")
+      expect(within(dialog).getByText("A room to myself, please.")).toBeInTheDocument()
+      expect(within(dialog).queryByText(/handled manually/)).not.toBeInTheDocument()
+
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      expect(trigger).toHaveFocus()
+      expect(post).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it("shows a request for a participant left without a bed", async () => {
+    const participant = data.unassigned.find((person) => person.applicationTermId === "p3")
+    if (!participant) throw new Error("Missing participant fixture")
+    participant.accommodationRequest = "Please arrange a family room."
+    const user = renderProposal()
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    await user.click(await screen.findByRole("button", { name: "Individual · Lucie Veselá" }))
+    expect(
+      within(await screen.findByRole("dialog")).getByText("Please arrange a family room."),
+    ).toBeInTheDocument()
   })
 
   it("discards the draft after confirming without saving", async () => {

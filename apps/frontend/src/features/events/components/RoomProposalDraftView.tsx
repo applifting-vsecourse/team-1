@@ -1,4 +1,4 @@
-import type { Ref } from "react"
+import { useSyncExternalStore, type Ref } from "react"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -8,10 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 import type { RoomAssignments } from "@/features/events/api/room-assignments"
-import {
-  participantName,
-  useAssignmentLabels,
-} from "@/features/events/components/room-assignment-labels"
+import { participantName } from "@/features/events/components/room-assignment-labels"
 import {
   changedPlacements,
   proposedIn,
@@ -19,6 +16,18 @@ import {
   unfulfilledWishes,
   type RoomDraft,
 } from "@/features/events/components/room-proposal"
+import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
+import { RoomProposalRoomCard } from "@/features/events/components/RoomProposalRoomCard"
+
+const compactProposal = () => window.matchMedia?.("(width < 48rem)")
+
+function subscribeToProposalViewport(onChange: () => void) {
+  const media = compactProposal()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+
+const isCompactProposal = () => compactProposal()?.matches ?? false
 
 // Figma: Návrh rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28116-23504 (mobile 28116-24142)
 // Figma (Design system v2): Neuložený návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-7903 (mobile 24910-8356)
@@ -39,7 +48,7 @@ export function RoomProposalDraftView({
   onDiscard: () => void
 }) {
   const { t } = useTranslation("events")
-  const { roomGenderLabel } = useAssignmentLabels()
+  const isCompact = useSyncExternalStore(subscribeToProposalViewport, isCompactProposal)
   const people = new Map(
     [...data.unassigned, ...data.rooms.flatMap((room) => room.participants)].map((person) => [
       person.applicationTermId,
@@ -88,73 +97,24 @@ export function RoomProposalDraftView({
         <AlertDescription>{t("roomProposal.unsavedDescription")}</AlertDescription>
       </Alert>
       <ul className="grid gap-4 md:grid-cols-2">
-        {data.rooms.map((room) => {
-          const proposed = proposedIn(draft, room.id)
-          const staying = stayingIn(room, draft)
-          return (
-            <li key={room.id}>
-              <Card className="h-full gap-3 py-4">
-                <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <CardTitle className="flex flex-wrap items-center gap-2">
-                    <h4>{room.name}</h4>
-                    {room.gender ? (
-                      <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
-                    ) : null}
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground">
-                    {[
-                      t("roomProposal.occupancy", {
-                        occupied: staying.length + proposed.length,
-                        beds: room.beds,
-                      }),
-                      proposed.length > 0
-                        ? t("roomProposal.proposedCount", { count: proposed.length })
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </CardHeader>
-                {staying.length + proposed.length > 0 ? (
-                  <CardContent>
-                    <ul className="flex flex-wrap gap-2">
-                      {staying.map((person) => (
-                        <li
-                          key={person.applicationTermId}
-                          className="inline-flex h-8 items-center rounded-sm border border-border bg-secondary px-3 text-sm"
-                        >
-                          {participantName(person)}
-                          {person.isLocked ? (
-                            <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
-                          ) : null}
-                        </li>
-                      ))}
-                      {proposed.map((id) => (
-                        <li key={id}>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="border-primary bg-accent"
-                            aria-label={t("roomProposal.editFor", { name: nameOf(id) })}
-                            onClick={() => onEdit(id)}
-                          >
-                            {draft.previousRooms?.[id] && draft.previousRooms[id] !== room.id
-                              ? t("roomProposal.moveFrom", {
-                                  name: nameOf(id),
-                                  room: roomName(draft.previousRooms[id]),
-                                })
-                              : nameOf(id)}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                ) : null}
-              </Card>
-            </li>
-          )
-        })}
+        {data.rooms.map((room) => (
+          <li key={room.id}>
+            <RoomProposalRoomCard
+              room={room}
+              proposed={proposedIn(draft, room.id)}
+              staying={stayingIn(room, draft)}
+              labelOf={(id) => {
+                const previous = draft.previousRooms?.[id]
+                return previous && previous !== room.id
+                  ? t("roomProposal.moveFrom", { name: nameOf(id), room: roomName(previous) })
+                  : nameOf(id)
+              }}
+              nameOf={nameOf}
+              isCompact={isCompact}
+              onEdit={onEdit}
+            />
+          </li>
+        ))}
       </ul>
       {draft.unplaced.length > 0 || failedWishes.length > 0 ? (
         <Card className="gap-4 py-4">
@@ -166,19 +126,33 @@ export function RoomProposalDraftView({
               <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                 {draft.unplaced.map((item) => {
                   const person = people.get(item.applicationTermId)
-                  const reason =
-                    item.reason === "INDIVIDUAL_ACCOMMODATION"
-                      ? t("roomProposal.individual")
-                      : hasSharedRooms
-                        ? t("roomProposal.noBedAny")
-                        : t(
-                            person?.gender === "MALE"
-                              ? "roomProposal.noBedMale"
-                              : "roomProposal.noBedFemale",
-                          )
+                  const name = nameOf(item.applicationTermId)
+                  if (item.reason === "INDIVIDUAL_ACCOMMODATION") {
+                    return (
+                      <li key={item.applicationTermId}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>{name}</span>
+                          <RoomProposalIndividualBadge
+                            name={name}
+                            note={person?.accommodationRequest ?? null}
+                            isCompact={isCompact}
+                          />
+                        </div>
+                        <p>{t("roomProposal.individual")}</p>
+                      </li>
+                    )
+                  }
+
+                  const reason = hasSharedRooms
+                    ? t("roomProposal.noBedAny")
+                    : t(
+                        person?.gender === "MALE"
+                          ? "roomProposal.noBedMale"
+                          : "roomProposal.noBedFemale",
+                      )
                   return (
                     <li key={item.applicationTermId}>
-                      {nameOf(item.applicationTermId)} · {reason}
+                      {name} · {reason}
                     </li>
                   )
                 })}
