@@ -190,6 +190,7 @@ model Organization {
   costCategories   CostCategory[]
   costItems        CostItem[]
   expenses         Expense[]
+  incomeItems     IncomeItem[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]
@@ -292,6 +293,31 @@ model Expense {
   @@map("expense")
 }
 
+/// Money that comes to an event apart from the participants' payments, such as a grant (D-210).
+model IncomeItem {
+  id             String         @id @default(cuid())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  name           String
+  // Whole CZK, more than 0.
+  amount         Int
+  date           DateTime       @db.Date
+  kind           IncomeItemKind @default(OTHER)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+
+  @@index([eventId])
+  @@map("income_item")
+}
+
+/// A cancellation fee is changed only through its application (D-266).
+enum IncomeItemKind {
+  OTHER
+  CANCELLATION_FEE
+}
+
 model ExpenseReceipt {
   expenseId   String  @id
   expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
@@ -344,6 +370,11 @@ model Event {
   setupCompleted         Boolean @default(false)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  // Paid modules (D-320). The base is always on. The column default is "on" so that existing events
+  // keep everything after the migration; the API creates a new event with all three off.
+  paymentsEnabled           Boolean   @default(true)
+  documentsLogisticsEnabled Boolean   @default(true)
+  economicsEnabled          Boolean   @default(true)
   // First calendar day when participant changes require organizer approval (US-113/114).
   // Null leaves changes immediate.
   cancellationStartsOn DateTime?      @db.Date
@@ -373,6 +404,7 @@ model Event {
   costCategories CostCategory[]
   costItems    CostItem[]
   expenses     Expense[]
+  incomeItems IncomeItem[]
 
   bankTransactions BankTransaction[]
   emailJobs EmailJob[]

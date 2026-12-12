@@ -68,6 +68,22 @@ const participantsSchema = termSchema.extend({
     }),
   ),
 })
+const termParticipantsSchema = z.object({
+  isEditable: z.boolean(),
+  participants: z.array(
+    z.object({
+      applicationId: z.string(),
+      name: z.string(),
+      transportId: z.string().nullable(),
+      isEditable: z.boolean(),
+    }),
+  ),
+})
+
+export type TermTransportParticipant = z.infer<
+  typeof termParticipantsSchema
+>["participants"][number]
+
 const applicationTransportSchema = z.object({
   participantName: z.string(),
   eventName: z.string(),
@@ -121,6 +137,20 @@ export const transportKeys = {
     [...transportKeys.event(eventId), id, "participants", isForPrint] as const,
   stayChanges: (eventId: string, termId: string) =>
     [...transportKeys.event(eventId), "stay-changes", termId] as const,
+  termParticipants: (eventId: string, termId: string) =>
+    [...transportKeys.event(eventId), "term-participants", termId] as const,
+  assignmentPreview: (
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+    transportId: string,
+  ) =>
+    [
+      ...transportKeys.termParticipants(eventId, termId),
+      "assignment-preview",
+      transportId,
+      applicationIds,
+    ] as const,
   application: applicationKeys.transport,
 }
 
@@ -129,6 +159,52 @@ export const eventTransportQueryOptions = (eventId: string) =>
     queryKey: transportKeys.event(eventId),
     queryFn: async () => eventTransportSchema.parse(await api.get(base(eventId)).json()),
   })
+
+const termParticipantsPath = (eventId: string, termId: string) =>
+  `${base(eventId)}/terms/${encodeURIComponent(termId)}/participants`
+
+export const termTransportParticipantsQueryOptions = (eventId: string, termId: string) =>
+  queryOptions({
+    queryKey: transportKeys.termParticipants(eventId, termId),
+    queryFn: async ({ signal }) =>
+      termParticipantsSchema.parse(
+        await api.get(termParticipantsPath(eventId, termId), { signal }).json(),
+      ),
+  })
+
+const assignmentPreviewSchema = z.object({
+  replacedCount: z.number().int().nonnegative(),
+  exceededBy: z.number().int().nonnegative(),
+})
+
+export const transportAssignmentPreviewQueryOptions = (
+  eventId: string,
+  termId: string,
+  applicationIds: string[],
+  transportId: string,
+) =>
+  queryOptions({
+    queryKey: transportKeys.assignmentPreview(eventId, termId, applicationIds, transportId),
+    enabled: transportId !== "" && applicationIds.length > 0,
+    queryFn: async ({ signal }) =>
+      assignmentPreviewSchema.parse(
+        await api
+          .post(`${termParticipantsPath(eventId, termId)}/assignment-preview`, {
+            json: { applicationIds, transportId },
+            signal,
+          })
+          .json(),
+      ),
+  })
+
+export async function assignTermTransport(
+  eventId: string,
+  termId: string,
+  applicationIds: string[],
+  transportId: string,
+): Promise<void> {
+  await api.put(termParticipantsPath(eventId, termId), { json: { applicationIds, transportId } })
+}
 
 export const stayChangesQueryOptions = (eventId: string, termId: string) =>
   queryOptions({

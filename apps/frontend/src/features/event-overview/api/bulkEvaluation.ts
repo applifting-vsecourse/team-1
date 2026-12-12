@@ -6,6 +6,8 @@ import { api } from "@/lib/api-client"
 import type { BulkDecision } from "@/features/event-overview/api/bulkDecision"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 
+export type BulkEvaluationRestChoice = BulkDecision | "KEEP"
+
 const genderCountsSchema = z.object({ FEMALE: z.number().int(), MALE: z.number().int() })
 const breakdownSchema = z.object({ total: z.number().int(), byGender: genderCountsSchema })
 const groupSchema = breakdownSchema.extend({
@@ -59,7 +61,7 @@ export async function evaluateSelected(
   termId: string,
   applicationIds: string[],
   expectedPlan: { confirm: string[]; rest: string[] },
-  rest: BulkDecision | undefined,
+  rest: BulkEvaluationRestChoice | undefined,
 ): Promise<BulkEvaluationResult> {
   return resultSchema.parse(
     await api.post(path(eventId, termId), { json: { applicationIds, expectedPlan, rest } }).json(),

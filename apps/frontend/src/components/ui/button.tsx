@@ -19,15 +19,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: `${raised} bg-primary text-primary-foreground active:bg-primary-pressed`,
-        destructive: `${raised} bg-action-destructive text-action-destructive-foreground active:bg-action-destructive-pressed`,
+        default: `${raised} bg-primary text-primary-foreground not-disabled:not-aria-disabled:active:bg-primary-pressed`,
+        destructive: `${raised} bg-action-destructive text-action-destructive-foreground not-disabled:not-aria-disabled:active:bg-action-destructive-pressed`,
         success: `${raised} bg-status-success text-white dark:text-background`,
-        outline: `${raised} bg-card text-foreground hover:bg-brand-warm-subtle active:bg-brand-warm-subtle`,
-        secondary: `${raised} bg-secondary text-secondary-foreground hover:bg-brand-warm-subtle active:bg-brand-warm-subtle`,
+        outline: `${raised} bg-card text-foreground not-disabled:not-aria-disabled:hover:bg-brand-warm-subtle not-disabled:not-aria-disabled:active:bg-brand-warm-subtle`,
+        secondary: `${raised} bg-secondary text-secondary-foreground not-disabled:not-aria-disabled:hover:bg-brand-warm-subtle not-disabled:not-aria-disabled:active:bg-brand-warm-subtle`,
         // Quiet: no edge and no lift, the subtle surface on hover.
         ghost:
-          "transition-colors hover:bg-secondary active:bg-accent disabled:text-disabled-foreground dark:hover:bg-action-subtle",
-        link: "text-primary underline-offset-4 hover:underline disabled:text-disabled-foreground",
+          "transition-colors not-disabled:not-aria-disabled:hover:bg-secondary not-disabled:not-aria-disabled:active:bg-accent disabled:text-disabled-foreground dark:not-disabled:not-aria-disabled:hover:bg-action-subtle",
+        link: "text-primary underline-offset-4 not-disabled:not-aria-disabled:hover:underline disabled:text-disabled-foreground",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",

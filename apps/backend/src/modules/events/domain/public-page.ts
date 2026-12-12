@@ -68,5 +68,5 @@ export function cleanFileName(
     .pop()
     ?.replace(/[^\p{L}\p{N}._ -]/gu, "")
     .trim()
-  return base ? base.slice(0, 100) : fallbackFileNames[contentType]
+  return base ? Array.from(base).slice(0, 100).join("") : fallbackFileNames[contentType]
 }

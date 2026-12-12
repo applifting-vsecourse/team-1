@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatDateRange, formatDateTime } from "@/lib/date"
+import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 
 import { eventChangeRequestQueryOptions } from "@/features/event-overview/api/changeRequests"
@@ -32,6 +33,7 @@ export function ChangeRequestResult({
   const { t } = useTranslation("eventOverview")
   const request = useQuery(eventChangeRequestQueryOptions(eventId, requestId))
   const application = useQuery(paymentQueryOptions(applicationId))
+  const { payments: hasPayments } = useEventModules(eventId)
   const item = request.data
   const isApproved = item?.status === "APPROVED"
   const hasRequestedTerms =
@@ -116,7 +118,7 @@ export function ChangeRequestResult({
                 </DetailItem>
               </>
             )}
-            {isApproved && (
+            {isApproved && hasPayments && (
               <p>
                 {t(
                   hasRequestedTerms
@@ -125,7 +127,7 @@ export function ChangeRequestResult({
                 )}
               </p>
             )}
-            {isApproved && hasRequestedTerms && (
+            {isApproved && hasRequestedTerms && hasPayments && (
               <Button
                 asChild
                 variant="outline"

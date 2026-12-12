@@ -1,6 +1,3 @@
-import { useTranslation } from "react-i18next"
-
-import close from "@/assets/toasts/close.svg"
 import error from "@/assets/toasts/error.svg"
 import info from "@/assets/toasts/info.svg"
 import success from "@/assets/toasts/success.svg"
@@ -22,16 +19,13 @@ function toastIcon(asset: string, className: string) {
 // Brand look A (specimen, Toast · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27536-3834):
 // an ink edge and the 4 px hard ink shadow of the sticker.
 export function AppToaster() {
-  const { t } = useTranslation("common")
   return (
     <Toaster
-      closeButton
       position="bottom-right"
       offset={24}
       mobileOffset={16}
       toastOptions={{
         unstyled: true,
-        closeButtonAriaLabel: t("close"),
         classNames: {
           toast:
             "flex min-h-14 w-full items-center gap-3 rounded-lg border border-border-strong bg-popover p-4 text-sm leading-5 text-popover-foreground shadow-sticker",
@@ -39,8 +33,6 @@ export function AppToaster() {
           content: "flex min-w-0 flex-1 flex-col gap-1 break-words",
           title: "font-bold",
           description: "text-muted-foreground",
-          closeButton:
-            "order-last flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring",
         },
       }}
       icons={{
@@ -48,7 +40,6 @@ export function AppToaster() {
         info: toastIcon(info, "text-status-info"),
         warning: toastIcon(warning, "text-status-warning"),
         error: toastIcon(error, "text-action-destructive"),
-        close: toastIcon(close, "size-6"),
       }}
     />
   )
