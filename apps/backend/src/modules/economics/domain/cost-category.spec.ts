@@ -7,6 +7,7 @@ import {
   isFixedCostCategory,
   newCostCategoryPosition,
   renamedCostCategory,
+  reorderedCostCategoryPositions,
 } from "./cost-category"
 
 const venue: CostCategory = { id: "venue", defaultKey: "VENUE", name: null, position: 0 }
@@ -14,7 +15,7 @@ const insurance: CostCategory = { id: "own", defaultKey: null, name: "Pojištěn
 
 describe("default cost categories", () => {
   it("come in the order of D-213, in both languages", () => {
-    const categories = defaultCostCategories().map((category) => ({ ...category, name: null }))
+    const categories = defaultCostCategories("org").map((category) => ({ ...category, name: null }))
 
     expect(categories.map((category) => category.position)).toEqual([0, 1, 2, 3, 4, 5])
     expect(categories.map((category) => costCategoryName(category, "cs"))).toEqual([
@@ -41,9 +42,9 @@ describe("default cost categories", () => {
   })
 })
 
-describe("rules of the organization's categories (US-823)", () => {
+describe("rules of an event's categories (US-823)", () => {
   it("keep only „Ostatní“ from being renamed or removed (D-230)", () => {
-    const fixed = defaultCostCategories().filter(isFixedCostCategory)
+    const fixed = defaultCostCategories("org").filter(isFixedCostCategory)
 
     expect(fixed.map((category) => category.defaultKey)).toEqual(["OTHER"])
     expect(isFixedCostCategory(insurance)).toBe(false)
@@ -100,8 +101,53 @@ describe("newCostCategoryPosition (D-277)", () => {
 })
 
 describe("removing a cost category", () => {
-  it("is allowed only without a cost item (D-250)", () => {
+  it("is allowed only without a cost item", () => {
     expect(isCostCategoryRemovable(null)).toBe(true)
     expect(isCostCategoryRemovable({ item: "Rent", event: "Camp" })).toBe(false)
+  })
+})
+
+describe("reordering cost categories (US-957)", () => {
+  const food: CostCategory = { id: "food", defaultKey: "FOOD", name: null, position: 2 }
+  const other: CostCategory = { id: "other", defaultKey: "OTHER", name: null, position: 7 }
+  const categories = [venue, food, insurance, other]
+  const previous = ["venue", "food", "own"]
+
+  it("writes the new positions, closing gaps and keeping Other last", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, { previous, ordered: ["venue", "own", "food"] }),
+    ).toEqual([
+      { id: "own", position: 1 },
+      { id: "other", position: 3 },
+    ])
+  })
+
+  it("ignores an already applied order", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, {
+        previous: ["food", "venue", "own"],
+        ordered: previous,
+      }),
+    ).toEqual([])
+  })
+
+  it("rejects a stale order when the requested order differs from the current one", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, {
+        previous: ["food", "venue", "own"],
+        ordered: ["own", "food", "venue"],
+      }),
+    ).toBeNull()
+  })
+
+  it.each([
+    ["fixed", ["other", "food", "own"]],
+    ["duplicate", ["venue", "venue", "own"]],
+    ["missing", ["venue", "food"]],
+  ])("rejects a %s category in either list", (_description, invalid) => {
+    expect(reorderedCostCategoryPositions(categories, { previous, ordered: invalid })).toBeNull()
+    expect(
+      reorderedCostCategoryPositions(categories, { previous: invalid, ordered: previous }),
+    ).toBeNull()
   })
 })

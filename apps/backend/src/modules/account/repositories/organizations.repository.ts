@@ -3,7 +3,6 @@ import {
   OrganizationProfile,
   OrganizationProfileInput,
 } from "@/modules/account/domain/organization"
-import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { Injectable } from "@nestjs/common"
 
 @Injectable()
@@ -21,7 +20,6 @@ export class OrganizationsRepository {
           name,
           bankAccount: "",
           members: { create: { userId } },
-          costCategories: { create: defaultCostCategories() },
         },
       })
     })

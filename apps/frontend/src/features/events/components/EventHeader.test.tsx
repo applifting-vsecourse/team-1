@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -37,6 +37,8 @@ const event: OrganizerEvent = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: true,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: [],
   terms: [],
@@ -130,6 +132,24 @@ describe("EventHeader sections", () => {
     await vi.waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Event sections" })).not.toBeInTheDocument(),
     )
+  })
+
+  it("keeps the mobile sheet open when the organizer taps a locked section", async () => {
+    renderHeader("/organizer/events/e1", {
+      ...event,
+      applicationsOpen: false,
+      missing: ["TERM", "EVALUATION_MODE"],
+    })
+    await userEvent.click(await screen.findByRole("button", { name: "Overview" }))
+
+    const dialog = await screen.findByRole("dialog", { name: "Event sections" })
+    const applications = within(dialog).getByRole("link", { name: "Applications" })
+    expect(applications).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(applications)
+    expect(dialog).toBeVisible()
+
+    await userEvent.click(within(dialog).getByRole("link", { name: "Overview" }))
+    await vi.waitFor(() => expect(dialog).not.toBeInTheDocument())
   })
 
   // The row of tabs is gone (D-038): from lg the sections are in the contextual sidebar.

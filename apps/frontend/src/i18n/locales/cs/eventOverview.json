@@ -127,7 +127,9 @@
     "bedMALE": "mužské lůžko",
     "bedSHARED": "lůžko",
     "bodyFemale": "{{name}} obsadila první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail s platebními údaji.",
+    "bodyFemaleNoPayment": "{{name}} obsadila první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail o potvrzení.",
     "bodyMale": "{{name}} obsadil první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail s platebními údaji.",
+    "bodyMaleNoPayment": "{{name}} obsadil první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail o potvrzení.",
     "title": "Účast byla potvrzena automaticky"
   },
   "automaticCapacity": {
@@ -261,11 +263,16 @@
     "doneTitle_many": "Vyhodnoceno {{count}} přihlášek",
     "doneTitle_one": "Vyhodnocena {{count}} přihláška",
     "doneTitle_other": "Vyhodnoceno {{count}} přihlášek",
+    "doneUnchanged": "{{count}} beze změny",
     "empty": "Žádná z vybraných přihlášek není ve stavu K vyhodnocení.",
+    "keep": "Nedělat nic",
+    "keepAll": "Nic se nezmění. Přihlášky zůstanou ve stavu Čeká na vyhodnocení.",
+    "keepNamed": "{{name}} zůstane ve stavu Čeká na vyhodnocení.",
+    "keepSeveral": "Přihlášky zůstanou ve stavu Čeká na vyhodnocení.",
     "previewAllFit": "K potvrzení: {{selected}} (podle pořadí přijetí)",
     "previewSummary": "K potvrzení: {{confirmed}} / {{selected}} (podle pořadí přijetí)",
     "restQuestion": "Co s nimi *",
-    "restRequired": "Vyberte, co se stane s přihláškami, které se nevejdou: zařadit mezi náhradníky, nebo zamítnout.",
+    "restRequired": "Vyberte, co se stane s přihláškami, které se nevejdou.",
     "selectedCount": "Vybráno: {{count}}"
   },
   "capacity": {
@@ -379,8 +386,10 @@
   "detail": {
     "anchors": "Na této stránce",
     "logistics": {
-      "accommodation": "Ubytování",
+      "noRoom": "Pokoj nepřiřazen",
+      "noTransport": "Doprava nezvolena",
       "onBehalf": "Zápis za účastníka",
+      "room": "Pokoj",
       "transport": "Doprava"
     },
     "participant": {
@@ -510,21 +519,17 @@
     "create": "Vytvořit přihlášku",
     "created": "Přihláška byla vytvořena",
     "email": "Kontaktní e-mail *",
-    "emailSent": "Potvrzovací e-mail byl odeslán.",
     "firstName": "Jméno *",
     "gender": "Pohlaví pro rozdělení pokojů *",
     "genderFemale": "Žena",
     "genderMale": "Muž",
-    "history": "Historie · Přidáno organizátorem · {{name}}",
     "individualAccommodation": "Chci ubytování řešit individuálně",
     "invalidDate": "Zadejte platné datum narození.",
     "invalidEmail": "Zadejte platnou e-mailovou adresu.",
     "invalidPhone": "Zadejte platné telefonní číslo, například +420 777 123 456.",
     "lastName": "Příjmení *",
     "nameRequired": "Vyplňte jméno a příjmení.",
-    "noPayment": "Nic k úhradě",
     "noteTooLong": "Poznámka může mít nejvýše 2 000 znaků.",
-    "openDetail": "Otevřít detail přihlášky",
     "overCapacity": "Potvrzení nad kapacitu",
     "overCapacityDescription": "Obsazenost: {{before}}/{{capacity}} → {{after}}/{{capacity}}",
     "overCapacityTitle": "{{term}} je plně obsazený",
@@ -549,7 +554,6 @@
   "overpayments": {
     "allTerms": "Všechny termíny",
     "amount": "Přeplatek",
-    "back": "Zpět na platby",
     "clear": "Vymazat filtry",
     "detail": "Detail",
     "detailFor": "Detail přihlášky: {{name}}",
@@ -560,11 +564,11 @@
     "participant": "Účastník",
     "refund": "Zapsat vratku",
     "refundNoLongerAvailable": "U tohoto termínu už není evidován přeplatek.",
-    "refundRecorded": "Vratka zapsána",
     "remaining": "Zbývající přeplatek",
     "search": "Hledat jméno nebo VS",
     "status": "Stav přihlášky",
     "symbol": "VS {{symbol}}",
+    "tab": "Přeplatky",
     "term": "Termín",
     "title": "Nevrácené přeplatky",
     "total": "Nevrácené přeplatky celkem",
@@ -578,6 +582,7 @@
     "freeBeds": "Volná lůžka",
     "occupancy": "Obsazenost po termínech",
     "occupied": "Obsazeno",
+    "setupIncomplete": "Akce zatím není založená",
     "title": "Přehled akce",
     "viewApplications": "Zobrazit přihlášky",
     "viewWaitlist": "Zobrazit náhradníky"
@@ -610,6 +615,7 @@
     "cancelTitle": "Zrušit zápis platby?",
     "cancelWholeReceipt": "Zruší se celý příjem",
     "cancelledHistory": "Zrušeno",
+    "cancelledToast": "Zápis zrušen: {{amount}}",
     "cancelling": "Rušení…",
     "confirm": "Potvrdit",
     "correctRecord": "Upravit",
@@ -619,9 +625,6 @@
     "correctionAfter": "Po opravě",
     "correctionAllocation": "{{term}} · {{amount}} · {{balanceLabel}}: {{balance}}",
     "correctionAmount": "Nová částka *",
-    "correctionAudit": "Systémový záznam",
-    "correctionAuthor": "Provedla",
-    "correctionBalance": "Zaplaceno {{paid}} · {{balanceLabel}} {{owed}}",
     "correctionDebt": "dluh",
     "correctionDecreases": "sníží",
     "correctionHistory": "Oprava",
@@ -635,9 +638,7 @@
     "correctionPreviewMove": "Dluh {{originalTerm}} se {{originalDirection}} o {{old}}. Dluh {{targetTerm}} se {{targetDirection}} o {{amount}}. Původní záznam zůstane v historii.",
     "correctionPreviewRefund": "Vratka {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}. Původní hodnota zůstane v historii.",
     "correctionPreviewTerm": "Platba {{old}} → {{amount}}. {{balanceLabel}} v tomto termínu po opravě: {{owed}}.",
-    "correctionResult": "Výsledek opravy",
     "correctionSaved": "Oprava je uložená.",
-    "correctionSavedDescription": "Dluh se přepočítal. Původní hodnota zůstává v historii.",
     "correctionUnchanged": "Zatím se nic nemění.",
     "currency": "Kč",
     "customAmount": "Zapsat jinou částku",
@@ -659,11 +660,9 @@
     "keep": "Zpět",
     "keepRefund": "Zpět",
     "manual": "Platba",
-    "newShort": "Nové",
     "nothingDueDescription": "Přihláška nemá potvrzený žádný termín, takže zatím nic neplatí. Platbu zapíšete, až se místo potvrdí.",
     "nothingDueTitle": "Zatím nic k úhradě",
     "onBehalf": "Zápis za účastníka",
-    "originalShort": "Původní",
     "originalValue": "Původní zápis",
     "overpaid": "Přeplatek",
     "overpaidPreview": "Po uložení vznikne přeplatek",
@@ -687,6 +686,7 @@
     "recordForTerm": "Zapsat platbu k termínu",
     "recordRefundAction": "Zapsat vrácení přeplatku",
     "recordedBy": "Zapsal(a) {{name}} · {{date}}",
+    "recordedToast": "Platba zapsána: {{amount}}",
     "refreshHistory": "Obnovit historii",
     "refreshOverview": "Obnovit přehled",
     "refund": "Zapsat vratku",
@@ -694,6 +694,7 @@
     "refundHint": "Zadejte kladnou částku. Zápis vratky neodesílá peníze.",
     "refundMethod": "Vratka",
     "refundOverLimit": "Vrácená částka nesmí být vyšší než přeplatek {{amount}}.",
+    "refundRecordedToast": "Vratka zapsána: {{amount}}",
     "refundResult": "Zaplaceno {{paid}} → {{newPaid}}. Přeplatek bude {{overpayment}}.",
     "refundTermLimit": "můžete vrátit nejvýše {{amount}}.",
     "refundTitle": "Zapsat vratku",
@@ -715,6 +716,7 @@
     "typeRefund": "Vratka",
     "uncertainCorrection": "Obnovte historii a ověřte, zda oprava proběhla, než ji zopakujete.",
     "uncertainRecord": "Výsledek zápisu není ověřený.",
+    "waitlistedRecordHint": "Platbu zapíšete, až se místo potvrdí.",
     "wholeApplication": "Celá přihláška (souhrn)",
     "wholeApplicationTitle": "Celá přihláška"
   },
@@ -775,7 +777,8 @@
     "title": "Platby",
     "toPay": "K úhradě",
     "totalDebt": "Dluhy celé akce",
-    "uploadStatement": "Nahrát výpis"
+    "uploadStatement": "Nahrát výpis",
+    "views": "Pohled plateb"
   },
   "printChecklist": {
     "action": "Vytisknout",
@@ -785,7 +788,7 @@
     "noTerms": "Tisk není dostupný, protože akce nemá žádné termíny.",
     "offline": "Tisk není dostupný bez připojení k internetu.",
     "preparing": "Připravujeme tisk…",
-    "termsLoading": "Termíny se ještě načítají. Po načtení spusťte tisk znovu.",
+    "termsLoading": "Termíny se ještě načítají.",
     "termsUnavailable": "Tisk není dostupný, protože se nepodařilo načíst termíny.",
     "title": "Seznam účastníků termínu"
   },
@@ -818,7 +821,9 @@
     "confirm": "Potvrdit náhradníka",
     "confirmed": "Náhradník je potvrzen. Přihlašovateli odešel e-mail.",
     "dialogBodyLast": "Obsadí poslední volné {{bed}} v termínu {{term}}. K úhradě bude {{price}}. Přihlašovatel dostane e-mail a upozornění s platebními údaji.",
+    "dialogBodyLastNoPayment": "Obsadí poslední volné {{bed}} v termínu {{term}}. Přihlašovatel dostane e-mail o potvrzení účasti.",
     "dialogBodyMore": "Obsadí jedno volné {{bed}} v termínu {{term}}. K úhradě bude {{price}}. Přihlašovatel dostane e-mail a upozornění s platebními údaji.",
+    "dialogBodyMoreNoPayment": "Obsadí jedno volné {{bed}} v termínu {{term}}. Přihlašovatel dostane e-mail o potvrzení účasti.",
     "dialogSubmit": "Potvrdit účast",
     "dialogTitle": "Potvrdit {{name}}?",
     "emptyTitle": "Pro tuto skupinu nečeká žádný náhradník",
@@ -870,29 +875,31 @@
     },
     "event": "Akce",
     "full": {
-      "alertDescription": "{{term}} je plný. Obsazenost při potvrzení: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}.",
       "alertTitle": "Změna překročí kapacitu",
-      "back": "Vybrat jiný termín",
+      "capacityError": "Potvrďte, že změnou termínu překročíte kapacitu.",
       "confirm": "Potvrzuji překročení kapacity termínu",
-      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
-      "submit": "Potvrdit změnu",
-      "title": "Nový termín je plně obsazený"
+      "genderOccupancy": {
+        "FEMALE": "Obsazenost (ženy): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+        "MALE": "Obsazenost (muži): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
+      },
+      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
     },
     "impact": {
+      "availableBeds": {
+        "FEMALE": "Volná lůžka pro ženy: {{free}} / {{capacity}}",
+        "MALE": "Volná lůžka pro muže: {{free}} / {{capacity}}"
+      },
       "errorTitle": "Dopad změny se nepodařilo načíst",
       "freeBeds": {
         "FEMALE": "Volná lůžka · ženy",
         "MALE": "Volná lůžka · muži"
       },
+      "noAutomaticRefund": "Přeplatek původního termínu se automaticky nevrací.",
       "noTransfer": "Platby se mezi termíny nepřevádějí.",
       "overpayment": "Přeplatek",
       "paid": "Zaplaceno",
-      "places": {
-        "FEMALE": "Kapacita pro ženy",
-        "MALE": "Kapacita pro muže"
-      },
-      "placesValue": "Volná lůžka: {{free}} / {{capacity}}",
       "price": "Cena",
+      "status": "Stav po změně",
       "title": "Dopad změny",
       "toPay": "K doplacení"
     },
@@ -969,6 +976,8 @@
     },
     "summary": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Dluh: {{debt}}",
     "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
+    "summaryNoPayments": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}}",
+    "summaryOccupancy": "Obsazenost: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Cena: {{price}}",
     "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
@@ -995,6 +1004,7 @@
     "submitWholeAll": "Odhlásit ze všech termínů",
     "submitWholeTwo": "Odhlásit oba termíny",
     "substituteDescription": "Po odhlášení se uvolněné lůžko v termínu {{term}} automaticky potvrdí náhradníkovi {{name}}. Náhradník dostane e-mail o změně přihlášky s platebními údaji.",
+    "substituteDescriptionNoPayment": "Po odhlášení se uvolněné lůžko v termínu {{term}} automaticky potvrdí náhradníkovi {{name}}. Náhradník dostane e-mail o změně přihlášky.",
     "substituteTitle": "Lůžko automaticky zaplní náhradník",
     "title": "Odhlásit účastníka",
     "trigger": "Odhlásit",

@@ -55,6 +55,8 @@
     "clearDescription": "Smažou se všichni účastníci i vybrané termíny. Nelze vrátit zpět.",
     "clearTitle": "Začít znovu?",
     "consent": "Souhlasím se zpracováním osobních údajů pro účely přihlášky. *",
+    "consentPolicy": "Zásady zpracování osobních údajů",
+    "consentPolicyNewTab": "otevře se na nové kartě",
     "contactHeading": "Kontakt pro celou přihlášku",
     "draftSaved": "Koncept uložen",
     "email": "Kontaktní e-mail *",
@@ -127,6 +129,9 @@
     "editDetails": "Upravit údaje",
     "email": "Potvrzení a přístup pošleme na",
     "individual": "Individuální řešení",
+    "participant": "Účastník",
+    "participantTotal": "Celkem za účastníka",
+    "price": "Cena",
     "removed": "Účastník {{number}} byl odebrán z přihlášky.",
     "removedFemale": "{{name}} byla odebrána z přihlášky.",
     "removedMale": "{{name}} byl odebrán z přihlášky.",
@@ -134,5 +139,9 @@
     "terms": "Vybrané termíny",
     "title": "Kontrola přihlášky před odesláním",
     "undo": "Vrátit odebrání"
+  },
+  "summary": {
+    "price": "Cena",
+    "term": "Termín"
   }
 }

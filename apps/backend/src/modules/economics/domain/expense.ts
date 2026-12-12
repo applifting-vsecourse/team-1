@@ -14,13 +14,14 @@ export type Expense = {
   date: Date
   description: string | null
   receiptFileName?: string
+  receiptContentType?: string
 }
 
 /** What the organizer enters, for a new expense and for a change of one. */
 export type ExpenseInput = Pick<Expense, "amount" | "date" | "description">
 
 /** The calendar day written as `yyyy-MM-dd`, or null when it is not a real one. */
-const parseDay = (text: string): Date | null => {
+export const parseDay = (text: string): Date | null => {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(text)) return null
   const day = new Date(`${text}T00:00:00.000Z`)
   // `2026-02-31` would roll over to March.

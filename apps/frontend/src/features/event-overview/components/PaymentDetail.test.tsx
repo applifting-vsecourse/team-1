@@ -12,6 +12,8 @@ import { NetworkError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { RowList } from "@/components/molecules/RowList"
+import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 
 import {
   paymentQueryOptions,
@@ -341,10 +343,9 @@ describe("PaymentDetail", () => {
     expect(url).toBe("organizer/applications/a1/payments/p1")
     expect(options.json).toMatchObject({ amountCzk: 700, termId: "t2" })
     expect(options.json.requestId).toMatch(/[0-9a-f-]{36}/)
-    expect(await screen.findByText("Correction saved.")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "System record" })).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Back to payments" }))
-    expect(screen.getByRole("list", { name: "Payment history" })).toBeInTheDocument()
+    expect(await screen.findByRole("list", { name: "Payment history" })).toBeVisible()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Correction result" })).not.toBeInTheDocument()
   })
 
   it("shows loading in the preview's space and waits for the current result before saving", async () => {
@@ -505,18 +506,19 @@ describe("PaymentDetail", () => {
     const cardOne = one.closest<HTMLElement>("[data-slot='card']")!
     const cardTwo = card("19–25 Jul 2027")
     expect(within(cardOne).getByText("Partly paid")).toBeInTheDocument()
-    expect(within(cardOne).getAllByText("Left to pay")[0]?.nextSibling).toHaveTextContent("500")
+    expect(within(cardOne).getByText("Remaining").nextSibling).toHaveTextContent("500")
     expect(within(cardOne).getByText("12001")).toBeInTheDocument()
-    expect(within(cardTwo).getAllByText("Left to pay")[0]?.nextSibling).toHaveTextContent("700")
+    expect(within(cardTwo).getByText("Remaining").nextSibling).toHaveTextContent("700")
     expect(within(cardTwo).getByText("12002")).toBeInTheDocument()
-    expect(within(cardTwo).getByText("123456789/0000")).toBeInTheDocument()
+    expect(whole.getByText("123456789/0000")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Copy account number" })).toHaveLength(1)
     // One button per term with a debt, and one for the whole application under the cards.
     expect(screen.getAllByRole("button", { name: "Record payment for the term" })).toHaveLength(2)
     expect(screen.getByRole("button", { name: "Record payment" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Record refund" })).toBeNull()
   })
 
-  it("keeps a paid term collapsed and puts the debt on the term confirmed later", async () => {
+  it("shows paid and waitlisted terms with the same payment fields and the applicable action", async () => {
     respondWith(() =>
       application(
         [
@@ -527,12 +529,19 @@ describe("PaymentDetail", () => {
       ),
     )
     setup()
-    expect(await screen.findByRole("button", { name: /12–18 Jul 2027,\s?Paid/ })).toHaveAttribute(
-      "aria-expanded",
-      "false",
+    await screen.findByRole("heading", { name: "12–18 Jul 2027" })
+    const paid = within(card("12–18 Jul 2027"))
+    expect(paid.getByText("Paid", { selector: "[data-slot=badge]" })).toBeVisible()
+    expect(paid.getByText("12001")).toBeVisible()
+    expect(paid.getByRole("button", { name: "Record payment for the term" })).toHaveAttribute(
+      "data-variant",
+      "outline",
     )
-    expect(screen.getByText("19–25 Jul 2027 · Waitlisted")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Record payment for the term" })).toBeNull()
+    const waitlisted = within(card("19–25 Jul 2027"))
+    expect(waitlisted.getByText("Waitlisted")).toBeVisible()
+    expect(waitlisted.getByText("Remaining").nextSibling).toHaveTextContent("CZK 0")
+    expect(waitlisted.getByRole("button", { name: "Copy variable symbol" })).toBeVisible()
+    expect(waitlisted.queryByRole("button", { name: "Record payment for the term" })).toBeNull()
   })
 
   it("lists the term confirmed later, with its debt, before the paid one", async () => {
@@ -544,16 +553,16 @@ describe("PaymentDetail", () => {
       ),
     )
     setup()
-    const paid = await screen.findByRole("button", { name: /12–18 Jul 2027,\s?Paid/ })
+    const paid = await screen.findByRole("heading", { name: /12–18 Jul 2027/ })
     const unpaid = screen.getByRole("heading", { name: /19–25 Jul 2027/ })
-    expect(
-      within(card("19–25 Jul 2027")).getAllByText("Left to pay")[0]?.nextSibling,
-    ).toHaveTextContent("5,600")
-    expect(screen.getAllByRole("button", { name: "Record payment for the term" })).toHaveLength(1)
+    expect(within(card("19–25 Jul 2027")).getByText("Remaining").nextSibling).toHaveTextContent(
+      "5,600",
+    )
+    expect(screen.getAllByRole("button", { name: "Record payment for the term" })).toHaveLength(2)
     expect(unpaid.compareDocumentPosition(paid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it("collapses both terms when each is paid and records nothing more", async () => {
+  it("shows both paid terms and keeps their secondary recording actions", async () => {
     respondWith(() =>
       application([
         { ...first, paidCzk: 4900 },
@@ -561,10 +570,8 @@ describe("PaymentDetail", () => {
       ]),
     )
     setup()
-    const toggles = await screen.findAllByRole("button", { name: /Paid/ })
-    expect(toggles).toHaveLength(2)
-    toggles.forEach((toggle) => expect(toggle).toHaveAttribute("aria-expanded", "false"))
-    expect(screen.queryByRole("button", { name: "Record payment for the term" })).toBeNull()
+    expect(await screen.findAllByText("Paid", { selector: "[data-slot=badge]" })).toHaveLength(2)
+    expect(screen.getAllByRole("button", { name: "Record payment for the term" })).toHaveLength(2)
   })
 
   it("records a payment for the chosen term only", async () => {
@@ -598,7 +605,7 @@ describe("PaymentDetail", () => {
     respondWith(() => application([{ ...first, status: "WAITLISTED" }]))
     setup()
     expect(await screen.findByText("Nothing due yet")).toBeInTheDocument()
-    expect(screen.getByText("12–18 Jul 2027 · Waitlisted")).toBeInTheDocument()
+    expect(within(card("12–18 Jul 2027")).getByText("Waitlisted")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Record payment/ })).not.toBeInTheDocument()
   })
 
@@ -710,6 +717,7 @@ describe("PaymentDetail", () => {
       data = application([{ ...first, paidCzk: 3000 }], [payments[0]!])
       return Promise.resolve()
     })
+    const success = vi.spyOn(notify, "success")
     setup()
     const user = userEvent.setup()
     await screen.findByRole("list", { name: "Payment history" })
@@ -730,6 +738,25 @@ describe("PaymentDetail", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(historyItems()).toHaveLength(1)
     expect(historyItem(/3,000/)).toBeInTheDocument()
+    expect(success).toHaveBeenCalledExactlyOnceWith(`Record cancelled: ${formatCzk(1000)}`)
+    success.mockRestore()
+  })
+
+  it("keeps the cancellation open with an Alert and shows no toast when it fails", async () => {
+    const payment = receipt("p1", "2027-03-10T12:00:00Z", [{ termId: "t1", amountCzk: 3000 }])
+    respondWith(() => application([{ ...first, paidCzk: 3000 }], [payment]))
+    remove.mockRejectedValueOnce(new Error("The record could not be cancelled"))
+    const success = vi.spyOn(notify, "success")
+    setup()
+    const user = userEvent.setup()
+    await screen.findByRole("list", { name: "Payment history" })
+    await user.click(within(historyItem(/3,000/)).getByRole("button", { name: "Cancel record" }))
+    const dialog = screen.getByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Cancel record" }))
+    const error = await within(dialog).findByText("The record could not be cancelled")
+    expect(error.closest("[data-slot='alert']")).toBeInTheDocument()
+    expect(success).not.toHaveBeenCalled()
+    success.mockRestore()
   })
 
   it("records a refund of an overpayment of a term, clears it and previews cancelling the refund", async () => {
@@ -759,7 +786,7 @@ describe("PaymentDetail", () => {
     )
   })
 
-  it("shows an overpaid term as an overpayment without payment details", async () => {
+  it("shows the overpayment and the variable symbol for an overpaid term", async () => {
     respondWith(() =>
       application(
         [{ ...first, paidCzk: 5400 }],
@@ -770,7 +797,7 @@ describe("PaymentDetail", () => {
     expect(await screen.findByText("Overpaid")).toBeInTheDocument()
     const card = screen.getByText("Overpaid").closest<HTMLElement>("[data-slot=card]")!
     expect(within(card).getByText("Overpayment").nextSibling).toHaveTextContent("500")
-    expect(screen.queryByText("Variable symbol")).not.toBeInTheDocument()
+    expect(within(card).getByText("Variable symbol")).toBeInTheDocument()
     // The overpaid term offers the refund, not a payment for the term; a further payment
     // can still be recorded as an overpayment from the actions under the cards.
     expect(screen.getByRole("button", { name: "Record refund" })).toBeInTheDocument()

@@ -1,5 +1,7 @@
+import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator"
+import { Type } from "class-transformer"
+import { IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator"
 
 export class CreateEventDto {
   @ApiPropertyOptional({
@@ -27,4 +29,14 @@ export class CreateEventDto {
   @IsString()
   @MaxLength(200)
   location?: string
+
+  @ApiPropertyOptional({
+    type: EventModulesDto,
+    description:
+      "Paid modules to switch on. Left out, the event starts with the base only (D-320); existing events keep every module.",
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => EventModulesDto)
+  modules?: EventModulesDto
 }

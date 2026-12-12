@@ -8,7 +8,7 @@ const { toDataURL } = vi.hoisted(() => ({
 }))
 vi.mock("qrcode", () => ({ default: { toDataURL } }))
 
-const renderQr = (layout?: "stacked" | "inline") =>
+const renderQr = (layout?: "payment" | "confirmation") =>
   render(
     <PaymentQrDownload
       spayd="SPD*1.0*ACC:CZ0000000000000000000000*AM:4500.00*X-VS:166000"
@@ -22,7 +22,7 @@ describe("PaymentQrDownload", () => {
     renderQr()
 
     const image = await screen.findByRole("img", { name: "QR code for the combined payment" })
-    expect(image).toHaveClass("size-40")
+    expect(image).toHaveClass("size-36")
     expect(image).not.toHaveClass("hidden")
     expect(image.parentElement).toHaveClass("flex-col")
     expect(
@@ -30,27 +30,14 @@ describe("PaymentQrDownload", () => {
     ).not.toBeNull()
   })
 
-  // The summary row after sending the application (Figma 27439-16621).
-  it("centres the code above the button on a phone and next to it from sm when inline", async () => {
-    renderQr("inline")
+  it("places the confirmation download below the code at every width", async () => {
+    renderQr("confirmation")
 
     const image = await screen.findByRole("img", { name: "QR code for the combined payment" })
-    // Shown on a phone too (the user's wish), smaller next to the button from sm.
-    expect(image).not.toHaveClass("hidden")
-    expect(image).toHaveClass("size-40", "sm:size-28")
-    const row = image.parentElement
-    expect(row).toHaveClass(
-      "flex-col",
-      "items-center",
-      "sm:flex-row",
-      "sm:justify-center",
-      "sm:gap-4",
-    )
     const button = screen.getByRole("button", { name: "Download QR code" })
     expect(image.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // Text only, at the width of the other actions on the page (Figma 27439:16627).
+    expect(image.parentElement).toHaveClass("flex-col", "items-center")
     expect(button).toBeEnabled()
-    expect(button).toHaveClass("min-w-55")
-    expect(button.querySelector("svg")).toBeNull()
+    expect(button.querySelector("svg")).not.toBeNull()
   })
 })

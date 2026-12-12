@@ -38,6 +38,8 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: true,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: [],
   terms: [],
@@ -83,7 +85,8 @@ function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
       return new Response(null, { status: 204 })
     }
     const isTerms = request.url.endsWith("/terms")
-    const body = request.method === "POST" ? created : isTerms ? list : event
+    const body =
+      request.method === "POST" || request.method === "PATCH" ? created : isTerms ? list : event
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -130,7 +133,6 @@ describe("EventTerms", () => {
   })
 
   it("changes the price of selected active terms and clears selection after save", async () => {
-    const success = vi.spyOn(notify, "success")
     renderTerms()
     const table = await screen.findByRole("table", { name: "Terms" })
     await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
@@ -141,9 +143,26 @@ describe("EventTerms", () => {
     await userEvent.type(within(dialog).getByLabelText("Price", { exact: true }), "5500")
     await userEvent.click(within(dialog).getByRole("button", { name: "Change price" }))
 
-    await waitFor(() => expect(success).toHaveBeenCalledWith("Price changed · Terms: 2"))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Price changed · Terms: 2")
+    for (const row of within(table).getAllByRole("row")) {
+      expect(row).not.toHaveAttribute("data-state", "selected")
+    }
     expect(sentBodies).toEqual([{ termIds: ["t1", "t2"], priceCzk: 5500 }])
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  it("shows a price alert without highlighting the term after an individual edit", async () => {
+    renderTerms(terms, { ...terms[0], priceCzk: 5500 })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }))
+    const dialog = within(screen.getByRole("dialog"))
+    const price = dialog.getByLabelText("Term price (CZK) *")
+    await userEvent.clear(price)
+    await userEvent.type(price, "5500")
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Price changed · Terms: 1")
+    expect(screen.getByRole("row", { name: /Letní turnus 1/ })).not.toHaveAttribute("data-state")
   })
 
   it("prefills a duplicate one week later and only includes extra beds when selected", async () => {
@@ -440,12 +459,10 @@ describe("EventTerms", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel term" }))
 
     expect(sentBodies).toEqual([{ reason: "Areál" }])
-    expect(
-      await screen.findByText("19 applications in this term were cancelled."),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText("We sent one e-mail for each affected application."),
-    ).toBeInTheDocument()
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent("Term cancelled")
+    expect(alert).toHaveTextContent("19 applications in this term were cancelled.")
+    expect(alert).toHaveTextContent("We sent one e-mail for each affected application.")
     expect(screen.getByRole("link", { name: "Go to term payments" })).toHaveAttribute(
       "href",
       expect.stringContaining("/payments"),

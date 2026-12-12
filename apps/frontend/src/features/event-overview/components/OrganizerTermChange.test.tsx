@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { applicationKeys } from "@/lib/queryKeys"
+
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerTermChange } from "@/features/event-overview/components/OrganizerTermChange"
 
@@ -33,8 +35,7 @@ const options = [
 const application = {
   firstName: "Adam",
   lastName: "Dvořák",
-  eventName: "Camp",
-  terms: [{ termId: "t1", priceCzk: 4900 }],
+  code: "0047",
 }
 const preview = (isFitting: boolean, paidCzk = 0) => ({
   gender: "MALE",
@@ -47,6 +48,7 @@ const preview = (isFitting: boolean, paidCzk = 0) => ({
       priceCzk: 5600,
       paidCzk,
       toPayCzk: Math.max(0, 5600 - paidCzk),
+      overpaymentCzk: Math.max(0, paidCzk - 5600),
       fits: isFitting,
       genderCapacity: 50,
       genderFree: isFitting ? 2 : 0,
@@ -74,20 +76,23 @@ const original = {
   startsOn: "2027-07-12",
   endsOn: "2027-07-18",
   status: "CONFIRMED",
+  priceCzk: 4900,
 } as TermStatusDetail
 
-function setup(term: TermStatusDetail | null = original) {
+function setup(term: TermStatusDetail | null = original, hasPaymentDetail = true) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const transportKey = applicationKeys.transport("a1", "organizer")
+  client.setQueryData(transportKey, [])
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <OrganizerTermChange
         applicationId="a1"
-        application={application}
+        application={hasPaymentDetail ? application : undefined}
         term={term}
       />
     </QueryClientProvider>,
   )
+  return { client, transportKey }
 }
 
 async function pickNewTerm(user: ReturnType<typeof userEvent.setup>) {
@@ -109,15 +114,17 @@ describe("OrganizerTermChange", () => {
       json: () =>
         Promise.resolve({ changed: true, changedAt: "2026-11-05T14:30:00Z", changedByName: "Eva" }),
     })
-    setup()
+    const { client, transportKey } = setup()
     const user = userEvent.setup()
 
     const dialog = await pickNewTerm(user)
-    expect(await within(dialog).findByText(/Capacity for men/)).toBeInTheDocument()
-    expect(within(dialog).getByText("Free beds: 2 / 50")).toBeVisible()
+    expect(await within(dialog).findByText("Free beds for men: 2 / 50")).toBeVisible()
+    expect(within(dialog).getByText("Cancelled")).toBeVisible()
+    expect(within(dialog).getByText("Confirmed")).toBeVisible()
     await user.click(within(dialog).getByRole("button", { name: "Confirm the term change" }))
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(client.getQueryState(transportKey)?.isInvalidated).toBe(true))
     expect(put).toHaveBeenCalledWith("organizer/applications/a1/terms", {
       json: { termIds: ["t2"] },
     })
@@ -133,12 +140,13 @@ describe("OrganizerTermChange", () => {
     const user = userEvent.setup()
 
     const dialog = await pickNewTerm(user)
-    await user.click(await within(dialog).findByRole("button", { name: "Confirm the term change" }))
-    expect(screen.getByText(/Occupancy if confirmed: 50 \/ 50 → 51 \/ 50/)).toBeVisible()
+    expect(await within(dialog).findByText("Occupancy (men): 50 / 50 → 51 / 50")).toBeVisible()
+    const confirm = within(dialog).getByRole("button", { name: "Confirm the term change" })
+    await user.click(confirm)
+    const consent = within(dialog).getByRole("checkbox")
+    expect(consent).toHaveAttribute("aria-invalid", "true")
     expect(put).not.toHaveBeenCalled()
-    const confirm = screen.getByRole("button", { name: "Confirm the change" })
-    expect(confirm).toBeDisabled()
-    await user.click(screen.getByRole("checkbox"))
+    await user.click(consent)
     await user.click(confirm)
 
     await waitFor(() =>
@@ -146,6 +154,14 @@ describe("OrganizerTermChange", () => {
         json: { termIds: ["t2"], confirmOverCapacity: true },
       }),
     )
+  })
+
+  it("shows the original price even without payment details and displays the returned overpayment", async () => {
+    mockApi(true, 5700)
+    setup(original, false)
+    const dialog = within(await pickNewTerm(userEvent.setup()))
+    expect(await dialog.findByRole("row", { name: /Price.*4,900.*5,600/ })).toBeVisible()
+    expect(dialog.getByRole("row", { name: /Overpayment.*4,900.*100/ })).toBeVisible()
   })
 
   it("counts the payments kept in a term the application returns to", async () => {
