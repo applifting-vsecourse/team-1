@@ -425,7 +425,8 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       if (score() > before) return true
       place(id, from)
     }
-    if (!canSwap) return false
+    // A swap preserves both occupancy counts, so it cannot fix an overfilled room.
+    if (!canSwap || (free.get(roomId) ?? 0) < 0 || (free.get(from) ?? 0) < 0) return false
     for (const otherId of [...(members.get(roomId) ?? [])]) {
       const other = candidateById.get(otherId)
       const source = roomById.get(from)

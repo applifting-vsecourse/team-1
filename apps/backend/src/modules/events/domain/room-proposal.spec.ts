@@ -413,6 +413,21 @@ describe("proposeRepeatRoomAssignments", () => {
     ])
   })
 
+  it.each(["A", "B"])("avoids a swap that leaves room %s over capacity", (overfull) => {
+    const occupant = (name: string, isLocked: boolean, wishes: string[] = []) => ({
+      ...person(name, "Test", "FEMALE", wishes),
+      isLocked,
+      isConfirmed: true,
+    })
+    const rooms = [
+      { id: "A", occupants: [occupant("Anna", true, ["Eva Test"]), occupant("Dana", false)] },
+      { id: "B", occupants: [occupant("Eva", false), occupant("Hana", true)] },
+    ].map((room) => ({ ...room, gender: null, freeBeds: room.id === overfull ? -1 : 0 }))
+    const proposal = proposeRepeatRoomAssignments(rooms, [])
+    expect(proposal.placements).toEqual([])
+    expect(proposal.wishes).toMatchObject([{ fulfilled: false }])
+  })
+
   it("prefers moving one roommate into a free bed over swapping two occupants", () => {
     const occupant = (name: string, wishes: string[] = []) => ({
       ...person(name, "Test", "FEMALE", wishes),
