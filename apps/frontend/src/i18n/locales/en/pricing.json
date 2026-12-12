@@ -39,7 +39,7 @@
   "summary": {
     "allModules": "With all modules",
     "moduleRule": "Enable modules separately for each event. You can enable an additional module at any time.",
-    "participantRule": "Pay once per event for each participant confirmed for at least one term, even if they attend multiple terms.",
+    "participantRule": "Pay once per event for each participant confirmed for at least one term, even if they attend multiple terms. There is no charge if they cancel before their first term starts. Later cancellations do not change the fee.",
     "vat": "Prices exclude VAT."
   }
 }

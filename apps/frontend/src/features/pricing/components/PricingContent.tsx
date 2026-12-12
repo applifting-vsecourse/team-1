@@ -36,7 +36,7 @@ export function PricingContent() {
                 price={BASE_PRICE}
               />
             </div>
-            <div className="grid gap-3 lg:col-span-3 lg:row-span-2 lg:grid-cols-subgrid lg:grid-rows-subgrid">
+            <div className="grid gap-3 lg:col-span-3 lg:row-span-2 lg:grid-cols-subgrid lg:grid-rows-subgrid lg:gap-x-6">
               <p className="text-sm font-semibold text-muted-foreground lg:col-span-3">
                 {t("addonsHeading")}
               </p>

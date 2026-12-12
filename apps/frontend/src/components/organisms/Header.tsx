@@ -40,14 +40,14 @@ export function Header({
     <header className="sticky top-0 z-40 w-full border-b border-border bg-card px-4 md:px-8">
       <div
         className={cn(
-          "mx-auto flex h-14 w-full items-center gap-4 md:h-18 lg:gap-10",
+          "mx-auto flex h-14 w-full items-center gap-4 md:max-lg:h-auto md:max-lg:flex-wrap md:max-lg:gap-y-0 md:max-lg:py-2 lg:h-18 lg:gap-10",
           contentClassName,
         )}
       >
         <Logo onClick={onLogoClick} />
         <nav
           aria-label={t("nav.main")}
-          className="hidden items-center gap-1 md:flex lg:gap-2"
+          className="hidden items-center gap-1 md:flex md:max-lg:order-last md:max-lg:w-full lg:gap-2"
         >
           <Button
             asChild

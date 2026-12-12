@@ -19,7 +19,7 @@ export function ModuleCard({ id, price }: { id: ModuleId; price: number }) {
     <Card className="h-full gap-4 p-5 md:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-lg/6 font-semibold">{t(`modules.${id}.name`)}</h3>
-        {isBase && <Badge>{t("required")}</Badge>}
+        {isBase && <Badge variant="neutral">{t("required")}</Badge>}
       </div>
       <ParticipantPrice
         amount={price}

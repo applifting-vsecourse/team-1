@@ -39,7 +39,7 @@
   "summary": {
     "allModules": "Se všemi moduly",
     "moduleRule": "Moduly zapínáte u každé akce zvlášť. Další modul můžete zapnout kdykoli.",
-    "participantRule": "Platíte za účastníka potvrzeného aspoň v jednom termínu akce, jednou za akci, i když jede na více termínů.",
+    "participantRule": "Platíte za účastníka potvrzeného aspoň v jednom termínu akce, jednou za akci, i když jede na více termínů. Při zrušení před začátkem prvního termínu účastníka poplatek neplatíte. Pozdější zrušení jeho výši nemění.",
     "vat": "Ceny jsou bez DPH."
   }
 }
