@@ -413,6 +413,8 @@
     "femaleRooms": "Dámské pokoje",
     "freeBeds": "Volná lůžka",
     "individual": "Individuální ubytování, řeší se ručně.",
+    "individualRequestFor": "{{name}} · individuální ubytování",
+    "individualRequestTrigger": "Individuální · {{name}}",
     "maleRooms": "Pánské pokoje",
     "newAssignments_few": "{{count}} nová přiřazení",
     "newAssignments_many": "{{count}} nových přiřazení",
