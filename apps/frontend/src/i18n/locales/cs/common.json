@@ -64,6 +64,12 @@
     "timePlaceholder": "H:mm",
     "year": "Rok"
   },
+  "dialogStep": {
+    "back": "Zpět",
+    "cancel": "Zrušit",
+    "label": "Krok {{step}} ze {{total}} · {{title}}",
+    "next": "Další"
+  },
   "eventTabs": {
     "applications": "Přihlášky",
     "board": "Nástěnka",

@@ -1,10 +1,6 @@
 import { useRef } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -18,52 +14,14 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { parseTimeInput } from "@/lib/date-input"
-import { notify } from "@/lib/notify"
-import { termDates } from "@/lib/term-label"
+import { Form } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
-import {
-  programKeys,
-  saveProgramBlock,
-  type ProgramBlock,
-  type ProgramBlockInput,
-  type TermProgram,
-} from "@/features/program/api/program"
-import { TimeSelect } from "@/features/program/components/TimeSelect"
-import { overlapping, toMinutes } from "@/features/program/lib/calendar"
-import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
-
-type Values = ProgramBlockInput
-
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
-
-/** A new block starts at 9:00 and lasts an hour; the minutes stay on `00` until changed. */
-const DEFAULT_START = "09:00"
-const DEFAULT_END = "10:00"
-
-/** One hour after `time`, kept within the day. */
-function hourAfter(time: string): string {
-  const minutes = Math.min(toMinutes(time) + 60, 23 * 60 + 59)
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
-}
+import type { ProgramBlock, ProgramBlockInput, TermProgram } from "@/features/program/api/program"
+import { ProgramBlockFields } from "@/features/program/components/ProgramBlockDialog/ProgramBlockFields"
+import { ProgramBlockOptions } from "@/features/program/components/ProgramBlockDialog/ProgramBlockOptions"
+import { useProgramBlockForm } from "@/features/program/components/ProgramBlockDialog/useProgramBlockForm"
+import { timeRange } from "@/features/program/lib/days"
 
 // Add or edit a block of the program of a term: day (only the days of the term), time from–to, name
 // (required), place and description. A change shows to the participants at once.
@@ -87,82 +45,23 @@ export function ProgramBlockDialog({
   block?: ProgramBlock
   /** The day a new block starts on. */
   defaultDate: string
-  defaultTimes?: Pick<Values, "startTime" | "endTime">
+  defaultTimes?: Pick<ProgramBlockInput, "startTime" | "endTime">
   onClose: () => void
   onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation("program")
-  const client = useQueryClient()
   const nameInput = useRef<HTMLInputElement>(null)
-  const days = daysOfTerm(term)
-  // A block that kept a day the term no longer has stays selectable, so the error can be shown.
-  const options = block && !days.includes(block.date) ? [block.date, ...days] : days
-  const timeField = z
-    .string()
-    .transform((value) => parseTimeInput(value) ?? value)
-    .pipe(z.string().regex(TIME, t("timeInvalid")))
-  const schema = z
-    .object({
-      date: z.string(),
-      startTime: timeField,
-      endTime: timeField,
-      name: z.string().trim().min(1, t("nameRequired")).max(100, t("tooLong")),
-      place: z.string().trim().max(200, t("tooLong")),
-      description: z.string().trim().max(2000, t("tooLong")),
-    })
-    .superRefine((values, context) => {
-      if (!days.includes(values.date)) {
-        context.addIssue({
-          code: "custom",
-          path: ["date"],
-          message: t("dayOutsideTerm", { dates: termDates(term) }),
-        })
-      }
-      if (
-        TIME.test(values.startTime) &&
-        TIME.test(values.endTime) &&
-        values.endTime <= values.startTime
-      ) {
-        context.addIssue({ code: "custom", path: ["endTime"], message: t("endBeforeStart") })
-      }
-    })
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      date: block?.date ?? defaultDate,
-      startTime: block?.startTime ?? defaultTimes?.startTime ?? DEFAULT_START,
-      endTime: block?.endTime ?? defaultTimes?.endTime ?? DEFAULT_END,
-      name: block?.name ?? "",
-      place: block?.place ?? "",
-      description: block?.description ?? "",
-    },
-  })
-  const mutation = useMutation({
-    mutationFn: (values: Values) =>
-      saveProgramBlock(eventId, values, block ? { id: block.id } : { termId: term.termId }),
-    onSuccess: () => client.invalidateQueries({ queryKey: programKeys.event(eventId) }),
-  })
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      await mutation.mutateAsync(values)
-    } catch {
-      return
-    }
-    notify.success(t("saved"), t("savedDescription"), `program-block-saved:${eventId}`)
-    onClose()
-  })
-  const [date, startTime, endTime] = useWatch({
-    control: form.control,
-    name: ["date", "startTime", "endTime"],
-  })
-  // A warning, not an error: parallel activities are allowed, but a clash is usually a slip.
-  const start = parseTimeInput(startTime, { canAcceptBareHour: false })
-  const end = parseTimeInput(endTime, { canAcceptBareHour: false })
-  const clashes =
-    start && end && start < end
-      ? overlapping(term.blocks, { date, startTime: start, endTime: end }, block?.id)
-      : []
-  const isPending = mutation.isPending || form.formState.isSubmitting
+  const {
+    form,
+    submit,
+    options,
+    isOptionsOpen,
+    setOptionsOpen,
+    clashes,
+    isPending,
+    updateEndTime,
+    error,
+  } = useProgramBlockForm({ eventId, term, block, defaultDate, defaultTimes, onClose })
   return (
     <Dialog
       open
@@ -194,136 +93,16 @@ export function ProgramBlockDialog({
               disabled={isPending}
               className={cn("flex min-w-0 flex-col", defaultTimes ? "gap-4" : "gap-3 px-1 py-1")}
             >
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("dayLabel")} *</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {options.map((day) => (
-                          <SelectItem
-                            key={day}
-                            value={day}
-                          >
-                            {formatDay(day, defaultTimes ? "short" : "long")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              <ProgramBlockFields
+                nameInput={nameInput}
+                options={options}
+                hasDefaultTimes={Boolean(defaultTimes)}
+                updateEndTime={updateEndTime}
               />
-              <div
-                className={cn(
-                  "grid items-start sm:grid-cols-2",
-                  defaultTimes ? "grid-cols-2 gap-3" : "grid-cols-1 gap-4",
-                )}
-              >
-                <FormField
-                  control={form.control}
-                  name="startTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("startLabel")} *</FormLabel>
-                      <FormControl>
-                        <TimeSelect
-                          value={field.value}
-                          hasSuggestions={!defaultTimes}
-                          onChange={(time) => {
-                            field.onChange(time)
-                            if (TIME.test(time) && form.getValues("endTime") <= time) {
-                              form.setValue("endTime", hourAfter(time))
-                            }
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="endTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("endLabel")} *</FormLabel>
-                      <FormControl>
-                        <TimeSelect
-                          value={field.value}
-                          hasSuggestions={!defaultTimes}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("nameLabel")} *</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        ref={(input) => {
-                          field.ref(input)
-                          nameInput.current = input
-                        }}
-                        maxLength={100}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="place"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("placeLabel")}</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        maxLength={200}
-                        placeholder={defaultTimes ? t("placePlaceholder") : undefined}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("descriptionLabel")}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={4}
-                        maxLength={2000}
-                        placeholder={defaultTimes ? t("descriptionPlaceholder") : undefined}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              <ProgramBlockOptions
+                isOptionsOpen={isOptionsOpen}
+                setOptionsOpen={setOptionsOpen}
+                hasDefaultTimes={Boolean(defaultTimes)}
               />
               {clashes.length > 0 && (
                 <Alert
@@ -350,10 +129,10 @@ export function ProgramBlockDialog({
               )}
               <p className="text-xs text-muted-foreground">* {t("required")}</p>
             </fieldset>
-            {mutation.isError ? (
+            {error ? (
               <ErrorState
                 title={t("saveFailed")}
-                error={mutation.error}
+                error={error}
               />
             ) : null}
             <DialogFooter

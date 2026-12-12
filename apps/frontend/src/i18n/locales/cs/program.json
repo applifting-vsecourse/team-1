@@ -113,6 +113,7 @@
   "info": "Zobrazit podrobnosti bloku {{name}}",
   "loadFailed": "Program se nepodařilo načíst",
   "minutes": "Minuty",
+  "moreOptions": "Další možnosti",
   "move": {
     "hint": "Čas můžete upravit také šipkami.",
     "instructions": "Přesun zahájíte mezerníkem nebo Enterem. Šipky nahoru a dolů posunou čas o 30 minut, doleva a doprava změní den. Mezerník nebo Enter přesun uloží, Escape ho zruší.",
