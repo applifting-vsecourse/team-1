@@ -40,13 +40,15 @@ export function PaymentReminderForm({ event }: { event: OrganizerEvent }) {
   const save = useMutation({
     mutationFn: (isOn: boolean) => setAutomaticPaymentReminder(event.id, isOn),
     onSuccess: async ({ sent }, isOn) => {
+      // The draft is kept until the saved value is back: dropping it first showed the old value
+      // for the moment the event was being reloaded and the switch flipped back and forth.
+      await queryClient.invalidateQueries({ queryKey: eventKeys.all() })
       setPreview(null)
       setIsDraftEnabled(null)
       notify.success(
         t(isOn ? "paymentReminder.onTitle" : "paymentReminder.offTitle"),
         isOn && sent > 0 ? t("paymentReminder.onSent", { count: sent }) : undefined,
       )
-      await queryClient.invalidateQueries({ queryKey: eventKeys.all() })
     },
   })
   // Switching on asks first how many applications get the reminder at once, when any would.
