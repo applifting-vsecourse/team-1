@@ -1046,3 +1046,9 @@ body:has([data-price-bar]) {
     }
   }
 }
+
+@keyframes participant-highlight {
+  40% {
+    background-color: var(--nav-active);
+  }
+}

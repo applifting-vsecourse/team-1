@@ -39,6 +39,10 @@ import type {
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -210,11 +214,13 @@ export function ParticipantChip({
 /** A confirmed / to-evaluate participant without a room: name, gender and status, and "Assign". */
 export function UnassignedRow({
   participant,
+  isHighlighted = false,
   isFirst,
   isDisabled,
   onAssign,
 }: {
   participant: UnassignedParticipant
+  isHighlighted?: boolean
   isFirst: boolean
   isDisabled: boolean
   onAssign: () => void
@@ -234,8 +240,12 @@ export function UnassignedRow({
   })
   return (
     <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
       className={cn(
         "flex items-center gap-3 px-3 py-2",
+        isHighlighted && participantHighlightClass,
         !isFirst && "border-t border-border",
         isDragging && "opacity-40",
       )}

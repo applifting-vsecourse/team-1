@@ -40,6 +40,7 @@ export function UnassignedPanel({
   hasRooms,
   isDragActive,
   isFullWidth = false,
+  highlightedParticipant,
   panelRef = () => undefined,
   onAssign,
   className,
@@ -51,6 +52,7 @@ export function UnassignedPanel({
   /** A person sitting in a room is being dragged, so the panel is a valid target. */
   isDragActive: boolean
   isFullWidth?: boolean
+  highlightedParticipant?: string
   panelRef?: (element: HTMLDivElement | null) => void
   onAssign: (participant: UnassignedParticipant) => void
   className?: string
@@ -125,6 +127,7 @@ export function UnassignedPanel({
               <UnassignedRow
                 key={participant.applicationTermId}
                 participant={participant}
+                isHighlighted={participant.applicationTermId === highlightedParticipant}
                 isFirst={isFullWidth || index === 0}
                 isDisabled={!hasRooms}
                 onAssign={() => onAssign(participant)}
