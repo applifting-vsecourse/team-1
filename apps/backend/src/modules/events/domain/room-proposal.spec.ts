@@ -413,6 +413,28 @@ describe("proposeRepeatRoomAssignments", () => {
     ])
   })
 
+  it("satisfies a single wish in four full rooms with just one swap", () => {
+    const names = [
+      ["Anna", "Dana"],
+      ["Beata", "Hana"],
+      ["Cecilie", "Eva"],
+      ["Flora", "Gita"],
+    ]
+    const rooms = names.map((pair, index) => ({
+      id: String(index),
+      gender: null,
+      freeBeds: 0,
+      occupants: pair.map((name) => ({
+        ...person(name, "Test", "FEMALE", name === "Anna" ? ["Gita Test"] : []),
+        isConfirmed: true,
+        isLocked: false,
+      })),
+    }))
+    const result = proposeRepeatRoomAssignments(rooms, [])
+    expect(result.placements).toHaveLength(2)
+    expect(result.wishes).toMatchObject([{ fulfilled: true }])
+  })
+
   it("retains the current room when redistributing brings no improvement", () => {
     const resident = person("Eva", "Černá", "FEMALE")
     const proposal = proposeRepeatRoomAssignments(
