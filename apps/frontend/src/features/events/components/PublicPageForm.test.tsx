@@ -296,7 +296,7 @@ describe("PublicPageForm", () => {
     await open(user)
 
     await user.clear(screen.getByLabelText("Venue"))
-    await user.type(screen.getByLabelText("Venue"), "Praha")
+    await user.type(screen.getByLabelText("Venue"), "Praha ")
     await user.click(screen.getByRole("checkbox", { name: "List the event in the catalog" }))
     await user.click(screen.getByRole("button", { name: "Save public details" }))
 
@@ -306,7 +306,7 @@ describe("PublicPageForm", () => {
     expect(sent[0]!.body).toEqual({
       name: "Letní kemp Lipno 2027",
       description: "Týden v přírodě.",
-      location: "Praha",
+      location: "Praha ",
       contactEmail: "info@alpine.example",
       contactPhone: "+420 000 000 000",
       publishedInCatalog: true,
@@ -321,6 +321,8 @@ describe("PublicPageForm", () => {
       "aria-expanded",
       "false",
     )
+    await open(user)
+    expect(screen.getByLabelText("Venue")).toHaveValue("Praha")
   })
 
   it.each([

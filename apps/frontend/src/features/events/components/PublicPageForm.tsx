@@ -114,6 +114,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       } else {
         notify.success(t("publicPage.saved"))
       }
+      setValues(valuesOf(saved))
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -162,7 +163,6 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
 
   return (
     <Accordion
-      className="max-w-form"
       type="single"
       collapsible
       value={openSection}
