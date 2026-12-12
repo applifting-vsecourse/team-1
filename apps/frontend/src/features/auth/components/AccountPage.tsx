@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
+import { useBlocker } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { BrandPageHeader } from "@/components/molecules/BrandPageHeader"
+import { DiscardChangesDialog } from "@/components/molecules/DiscardChangesDialog"
 import { SettingsRow, SettingsSection } from "@/components/molecules/SettingsRows"
 import { Button } from "@/components/ui/button"
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
@@ -13,13 +15,12 @@ import { ProfileForm } from "@/features/auth/components/ProfileForm"
 import { useEmailChangedNotice } from "@/features/auth/hooks/useEmailChangedNotice"
 import { useSession } from "@/features/auth/hooks/useSession"
 
-type Setting = "name" | "password"
+type Setting = "name" | "email" | "password"
 
 /**
  * Account settings of every signed-in account on one page, without tabs: „Profil“ (name, sign-in
  * e-mail), „Předvolby“ (language, appearance) and „Zabezpečení“ (password). Each setting is a row
- * with its value; the name and the password open an inline form, the e-mail its dialog. Signing out
- * stays in the account menu.
+ * with its value; the name, e-mail and password open inline forms.
  */
 // Figma (Design system v2): US-124 / Nastavení účtu · výchozí · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19504-8672 (360 px: node-id=19504-8792)
 // Figma (Design system v2): US-124 / Změnit heslo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19504-9261 (360 px: node-id=19504-9400); US-125 / Změna e-mailu · node-id=22404-23993
@@ -30,28 +31,47 @@ export function AccountPage({ isEmailChanged = false }: { isEmailChanged?: boole
   useEmailChangedNotice(isEmailChanged, user?.email)
   const [editing, setEditing] = useState<Setting | null>(null)
   const [lastEdited, setLastEdited] = useState<Setting | null>(null)
+  const [isEmailDirty, setEmailDirty] = useState(false)
+  const [nextSetting, setNextSetting] = useState<{ value: Setting | null } | null>(null)
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    disabled: !isEmailDirty,
+    withResolver: true,
+  })
   const formRef = useRef<HTMLDivElement>(null)
   const nameButton = useRef<HTMLButtonElement>(null)
+  const emailButton = useRef<HTMLButtonElement>(null)
   const passwordButton = useRef<HTMLButtonElement>(null)
 
   // The button disappears while its form is open: focus moves into the form and back to the button.
   useEffect(() => {
     if (editing) formRef.current?.querySelector("input")?.focus()
-    else if (lastEdited) (lastEdited === "name" ? nameButton : passwordButton).current?.focus()
+    else if (lastEdited) {
+      const buttons = { name: nameButton, email: emailButton, password: passwordButton }
+      buttons[lastEdited].current?.focus()
+    }
   }, [editing, lastEdited])
 
   if (!user) return null
 
-  const editButton = (setting: Setting, label: string, accessibleLabel?: string) =>
+  const switchSetting = (setting: Setting | null) => {
+    if (setting) setLastEdited(setting)
+    setEditing(setting)
+    setEmailDirty(false)
+  }
+
+  const requestSetting = (setting: Setting | null) => {
+    if (isEmailDirty) setNextSetting({ value: setting })
+    else switchSetting(setting)
+  }
+
+  const editButton = (setting: "name" | "password", label: string, accessibleLabel?: string) =>
     editing === setting ? null : (
       <Button
         ref={setting === "name" ? nameButton : passwordButton}
         variant="ghost"
         aria-label={accessibleLabel}
-        onClick={() => {
-          setLastEdited(setting)
-          setEditing(setting)
-        }}
+        onClick={() => requestSetting(setting)}
       >
         {label}
       </Button>
@@ -59,6 +79,20 @@ export function AccountPage({ isEmailChanged = false }: { isEmailChanged?: boole
 
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-8">
+      {blocker.status === "blocked" ? (
+        <DiscardChangesDialog
+          onKeepEditing={blocker.reset}
+          onDiscard={blocker.proceed}
+        />
+      ) : nextSetting ? (
+        <DiscardChangesDialog
+          onKeepEditing={() => setNextSetting(null)}
+          onDiscard={() => {
+            switchSetting(nextSetting.value)
+            setNextSetting(null)
+          }}
+        />
+      ) : null}
       <BrandPageHeader
         title={t("account.title")}
         hasIllustration={user.accountType === "PARTICIPANT"}
@@ -81,7 +115,14 @@ export function AccountPage({ isEmailChanged = false }: { isEmailChanged?: boole
             </div>
           ) : null}
         </SettingsRow>
-        <ChangeEmailSection user={user} />
+        <ChangeEmailSection
+          user={user}
+          isOpen={editing === "email"}
+          triggerRef={emailButton}
+          onOpen={() => requestSetting("email")}
+          onClose={() => requestSetting(null)}
+          onDirtyChange={setEmailDirty}
+        />
       </SettingsSection>
       <PreferencesCard user={user} />
       <SettingsSection

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
+import { ArrowRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { DiscardChangesDialog } from "@/components/molecules/DiscardChangesDialog"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
 import { UploadField } from "@/components/molecules/UploadField"
@@ -20,12 +22,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { formatDateRange } from "@/lib/date"
-import { todayIsoInAppZone } from "@/lib/date-input"
-import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
-import { termName } from "@/lib/term-label"
 
 import {
   deleteEventPhoto,
@@ -36,7 +34,7 @@ import {
   type OrganizerEvent,
   type PublicPageInput,
 } from "@/features/events/api/events"
-import { termsQueryOptions } from "@/features/events/api/terms"
+import { PublicPageTerms } from "@/features/events/components/PublicPageTerms"
 import {
   validatePublicPage,
   type PublicPageError,
@@ -71,16 +69,18 @@ const isAcceptedType = (file: File): boolean =>
  */
 // Figma (Design system v2): #916 / Nastavení · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-15545 (mobile 28040-15956); rozbalené 28064-22075 (mobile 28064-22616)
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
+// Figma (Design system v2): Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761 (360 px: 28354-38048)
 // Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const { data: terms } = useQuery(termsQueryOptions(event.id))
+  const [isDiscardOpen, setDiscardOpen] = useState(false)
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
   // The catalog lists a published event only while its registration works.
@@ -114,6 +114,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       } else {
         notify.success(t("publicPage.saved"))
       }
+      setValues(valuesOf(saved))
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -155,10 +156,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  // What the public page lists: neither cancelled nor started terms (D-271).
-  const today = todayIsoInAppZone()
-  const offeredTerms = (terms ?? []).filter(
-    (term) => term.cancelledAt === null && term.startsOn > today,
+  const termsLocation = { to: ROUTES.organizer.eventTerms, params: { eventId: event.id } } as const
+  const isDirty = Object.entries(valuesOf(event)).some(
+    ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
   )
 
   return (
@@ -180,7 +180,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
           className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 rounded-md hover:no-underline [&>svg]:col-start-2 [&>svg]:row-start-1 [&>svg]:size-5 [&>svg]:translate-y-0"
         >
           <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="font-semibold">{t("publicPage.title")}</span>
+            <span className="text-lg font-semibold tracking-tight">{t("publicPage.title")}</span>
             <Badge
               variant={isListed ? "success" : "default"}
               className={isListed ? undefined : "bg-wash"}
@@ -312,42 +312,37 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               </div>
             </section>
 
-            <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
-              {event.allTermsStarted ? (
-                <p className="text-sm text-muted-foreground">{t("publicPage.noOfferedTerms")}</p>
-              ) : null}
-              <ul className="flex flex-col gap-3 empty:hidden">
-                {offeredTerms.map((term) => (
-                  <li
-                    key={term.id}
-                    className="flex flex-col py-2 tabular-nums"
-                  >
-                    <span>
-                      {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })} ·{" "}
-                      {formatCzk(term.priceCzk)}
-                    </span>
-                    {termName(term) ? (
-                      <span className="text-sm text-muted-foreground">{termName(term)}</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              <div>
-                <Button
-                  asChild
-                  variant="outline"
+            <section className="grid items-center gap-3 border-t border-border pt-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <h4 className="font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
+              <PublicPageTerms eventId={event.id} />
+              <Button
+                asChild
+                variant="link"
+                className="w-fit px-0 text-link underline sm:col-start-2 sm:row-start-1"
+              >
+                <Link
+                  {...termsLocation}
+                  onClick={(event) => {
+                    if (
+                      isDirty &&
+                      event.button === 0 &&
+                      !event.metaKey &&
+                      !event.altKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey
+                    ) {
+                      event.preventDefault()
+                      setDiscardOpen(true)
+                    }
+                  }}
                 >
-                  <Link
-                    to={ROUTES.organizer.eventTerms}
-                    params={{ eventId: event.id }}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    {t("publicPage.editTerms")}
-                  </Link>
-                </Button>
-              </div>
+                  {t("publicPage.editTerms")}
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4"
+                  />
+                </Link>
+              </Button>
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
@@ -419,6 +414,15 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               </Button>
             </div>
           </form>
+          {isDiscardOpen ? (
+            <DiscardChangesDialog
+              onKeepEditing={() => setDiscardOpen(false)}
+              onDiscard={() => {
+                setDiscardOpen(false)
+                void navigate(termsLocation)
+              }}
+            />
+          ) : null}
         </AccordionContent>
       </AccordionItem>
     </Accordion>

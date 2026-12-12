@@ -1,229 +1,53 @@
-import { useMemo, useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { CircleAlert, TriangleAlert } from "lucide-react"
-import { useForm } from "react-hook-form"
+import type { Ref } from "react"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { DetailItem } from "@/components/molecules/DetailItem"
 import { SettingsRow } from "@/components/molecules/SettingsRows"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { apiErrorCode } from "@/lib/api-client"
 
 import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"
-import { useRequestEmailChange } from "@/features/auth/hooks/useRequestEmailChange"
-
-const createSchema = (invalid: string) =>
-  z.object({ newEmail: z.string().trim().pipe(z.email(invalid)) })
-
-type FormValues = z.infer<ReturnType<typeof createSchema>>
+import { ChangeEmailEditor } from "@/features/auth/components/ChangeEmailEditor"
 
 type ChangeEmailSectionProps = {
   user: SessionUser
+  isOpen: boolean
+  triggerRef: Ref<HTMLButtonElement>
+  onOpen: () => void
+  onClose: () => void
+  onDirtyChange: (isDirty: boolean) => void
 }
 
-/**
- * The „Přihlašovací e-mail“ card of the account settings and the note under it. The card
- * only shows the current e-mail, so it never changes size; the new address is entered in
- * a dialog, which then tells that the link is on its way. The old e-mail keeps working
- * until the link is clicked. Sits in the two-column grid of the page.
- */
-export function ChangeEmailSection({ user }: ChangeEmailSectionProps) {
-  const { t } = useTranslation(["auth", "common"])
-  const { t: tErrors } = useTranslation("errors")
-  const request = useRequestEmailChange()
-  const schema = useMemo(() => createSchema(t("changeEmail.errors.invalid")), [t])
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { newEmail: "" },
-  })
-  // Only the browser knows a change is waiting: the link is a signed token, nothing is stored.
-  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
-  const [isResent, setResent] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
-  // Errors shown under the field; the rest (delivery, unknown) is an alert above the buttons.
-  const errorCode = request.isError ? apiErrorCode(request.error) : undefined
-  const isFieldError = errorCode === "EMAIL_TAKEN" || errorCode === "VALIDATION_FAILED"
+// Figma (Design system v2): Nastavení účtu · změna e-mailu · sbaleno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-39335 (360 px: 28355-39498)
+export function ChangeEmailSection({
+  user,
+  isOpen,
+  triggerRef,
+  onOpen,
+  onClose,
+  onDirtyChange,
+}: ChangeEmailSectionProps) {
+  const { t } = useTranslation("auth")
 
-  const onSubmit = async ({ newEmail }: FormValues) => {
-    try {
-      await request.mutateAsync(newEmail)
-      setResent(newEmail === pendingEmail)
-      setPendingEmail(newEmail)
-    } catch (error) {
-      const code = apiErrorCode(error)
-      // The address is the current one or already belongs to an account (PO).
-      if (code === "EMAIL_TAKEN") form.setError("newEmail", { message: tErrors("EMAIL_TAKEN") })
-      else if (code === "VALIDATION_FAILED") {
-        form.setError("newEmail", { message: t("changeEmail.errors.invalid") })
+  return isOpen ? (
+    <ChangeEmailEditor
+      user={user}
+      onClose={onClose}
+      onDirtyChange={onDirtyChange}
+    />
+  ) : (
+    <SettingsRow
+      label={t("account.email")}
+      value={user.email}
+      action={
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="ghost"
+          aria-label={t("changeEmail.start")}
+          onClick={onOpen}
+        >
+          {t("account.change")}
+        </Button>
       }
-    }
-  }
-
-  const setOpen = (isNowOpen: boolean) => {
-    setIsOpen(isNowOpen)
-    if (isNowOpen) return
-    setPendingEmail(null)
-    setResent(false)
-    form.reset()
-    request.reset()
-  }
-
-  return (
-    <>
-      <SettingsRow
-        label={t("account.email")}
-        value={user.email}
-        action={
-          <Button
-            type="button"
-            variant="ghost"
-            // „Změnit“ alone would not say what changes among the other rows.
-            aria-label={t("changeEmail.start")}
-            onClick={() => setOpen(true)}
-          >
-            {t("account.change")}
-          </Button>
-        }
-      />
-
-      <Dialog
-        open={isOpen}
-        onOpenChange={setOpen}
-      >
-        <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 sm:max-w-130">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">{t("changeEmail.title")}</DialogTitle>
-            <DialogDescription>{t("changeEmail.hint")}</DialogDescription>
-          </DialogHeader>
-          <DetailItem label={t("changeEmail.footer.label")}>
-            {t("changeEmail.footer.default")}
-          </DetailItem>
-
-          {pendingEmail ? (
-            <>
-              <Alert
-                role="status"
-                className="rounded-lg border-border bg-accent/30 p-4"
-              >
-                <TriangleAlert />
-                <AlertTitle>
-                  {t(isResent ? "changeEmail.pending.resent" : "changeEmail.pending.title")}
-                </AlertTitle>
-                <AlertDescription>
-                  {t("changeEmail.pending.description", { email: pendingEmail })}
-                </AlertDescription>
-              </Alert>
-              <DetailItem label={t("changeEmail.pending.original")}>{user.email}</DetailItem>
-              <DetailItem label={t("changeEmail.pending.new")}>{pendingEmail}</DetailItem>
-              <PendingButton
-                type="button"
-                size="lg"
-                className="h-12 w-full rounded-lg"
-                isPending={request.isPending}
-                onClick={() => void onSubmit({ newEmail: pendingEmail })}
-              >
-                {t("changeEmail.pending.resend")}
-              </PendingButton>
-              {request.isError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{request.error.message}</AlertDescription>
-                </Alert>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                disabled={request.isPending}
-                onClick={() => {
-                  setPendingEmail(null)
-                  setResent(false)
-                  request.reset()
-                }}
-              >
-                {t("changeEmail.pending.edit")}
-              </Button>
-            </>
-          ) : (
-            <Form {...form}>
-              <form
-                noValidate
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="flex flex-col gap-4"
-              >
-                <DetailItem label={t("changeEmail.current")}>{user.email}</DetailItem>
-                <FormField
-                  control={form.control}
-                  name="newEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("changeEmail.new")}</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          autoComplete="email"
-                          className="h-12 rounded-lg text-base md:text-base"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {request.isError && !isFieldError ? (
-                  <Alert variant="destructive">
-                    <CircleAlert />
-                    <AlertDescription>
-                      {tErrors(
-                        errorCode === "EMAIL_DELIVERY_FAILED" ? "EMAIL_DELIVERY_FAILED" : "UNKNOWN",
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-
-                <DialogFooter>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="lg"
-                    onClick={() => setOpen(false)}
-                  >
-                    {t("changeEmail.cancel")}
-                  </Button>
-                  <PendingButton
-                    type="submit"
-                    size="lg"
-                    isPending={request.isPending}
-                  >
-                    {request.isPending
-                      ? t("state.saving", { ns: "common" })
-                      : t("changeEmail.submit")}
-                  </PendingButton>
-                </DialogFooter>
-              </form>
-            </Form>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
+    />
   )
 }

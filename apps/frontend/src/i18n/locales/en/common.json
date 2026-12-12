@@ -64,6 +64,12 @@
     "timePlaceholder": "HH:mm",
     "year": "Year"
   },
+  "discardChanges": {
+    "description": "Your unsaved changes will be lost.",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing",
+    "title": "Discard changes?"
+  },
   "eventTabs": {
     "applications": "Applications",
     "board": "Board",
