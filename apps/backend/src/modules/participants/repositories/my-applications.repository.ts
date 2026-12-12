@@ -9,7 +9,15 @@ const include = {
   _count: { select: { mealOptions: true } },
   health: { select: { id: true } },
   event: {
-    select: { name: true, contactEmail: true, contactPhone: true, paymentPeriodDays: true },
+    select: {
+      name: true,
+      contactEmail: true,
+      contactPhone: true,
+      paymentPeriodDays: true,
+      paymentsEnabled: true,
+      documentsLogisticsEnabled: true,
+      economicsEnabled: true,
+    },
   },
   organization: { select: { name: true, bankAccount: true } },
   terms: {
@@ -135,6 +143,11 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
     gender: row.gender,
     bankAccount: row.organization.bankAccount,
     paymentPeriodDays: row.event.paymentPeriodDays,
+    modules: {
+      payments: row.event.paymentsEnabled,
+      documentsLogistics: row.event.documentsLogisticsEnabled,
+      economics: row.event.economicsEnabled,
+    },
     organizationName: row.organization.name,
     contactEmail: row.event.contactEmail,
     contactPhone: row.event.contactPhone,

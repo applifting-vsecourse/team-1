@@ -37,10 +37,13 @@ import {
 export function TermStatusChange({
   applicationId,
   term,
+  hasPayments = true,
   onClose,
 }: {
   applicationId: string
   term: TermStatusDetail
+  /** The event has the Platby module; without it a confirmation is just „Potvrzená“. */
+  hasPayments?: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -138,7 +141,7 @@ export function TermStatusChange({
                   value={status}
                 >
                   {t(
-                    status === "CONFIRMED"
+                    status === "CONFIRMED" && hasPayments
                       ? term.confirmationDueCzk > 0
                         ? "termStatus.confirmedWithDebt"
                         : "termStatus.confirmedPaid"
