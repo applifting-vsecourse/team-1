@@ -28,6 +28,10 @@ export class IncomeItemsRepository {
     })
   }
 
+  async exists(key: IncomeItemKey): Promise<boolean> {
+    return (await this.prisma.incomeItem.count({ where: key })) > 0
+  }
+
   findOne(key: IncomeItemKey, tx: Transaction): Promise<IncomeItem | null> {
     return prismaTransaction(tx).incomeItem.findFirst({ where: key, select })
   }

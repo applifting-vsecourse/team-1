@@ -12,7 +12,7 @@ import type { evaluateScenario } from "@/features/economics/lib/scenario"
 // Figma (Design system v2): Co kdyby · souhrn · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-143017; ztráta 27782-143254, nezaplatí se 27782-143491
 export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evaluateScenario> }) {
   const { t } = useTranslation("economics")
-  const { result, breakEven, exceededCapacity, margin, expected, difference } = outcome
+  const { result, breakEven, exceededCapacity, margin, isCovered, expected, difference } = outcome
 
   return (
     <Card className="p-0">
@@ -40,16 +40,18 @@ export function ScenarioSummary({ outcome }: { outcome: ReturnType<typeof evalua
           ) : (
             <>
               <span className={amountClass}>{breakEven}</span>
-              <span
-                className={cn(
-                  "text-sm",
-                  margin < 0 ? "text-status-critical" : "text-status-success",
-                )}
-              >
-                {margin < 0
-                  ? t("breakEven.shortfall", { total: -margin })
-                  : t("breakEven.reserve", { total: margin })}
-              </span>
+              {margin < 0 || isCovered ? (
+                <span
+                  className={cn(
+                    "text-sm",
+                    margin < 0 ? "text-status-critical" : "text-status-success",
+                  )}
+                >
+                  {margin < 0
+                    ? t("breakEven.shortfall", { total: -margin })
+                    : t("breakEven.reserve", { total: margin })}
+                </span>
+              ) : null}
               {exceededCapacity === null ? null : (
                 <Warning>
                   {t("breakEven.overCapacity", { total: breakEven, capacity: exceededCapacity })}

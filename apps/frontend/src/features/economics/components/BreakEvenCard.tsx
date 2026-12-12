@@ -35,6 +35,10 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
   // The basis names the price only where nothing else on the card does: with nothing to cover.
   const hasPriceInBasis = count === 0
   const reserve = overview.participantCount - (count ?? 0)
+  // A reserve is only a reserve while the costs are covered at the current count.
+  const isCovered =
+    overview.participantCount * averagePrice + overview.result.otherIncome >=
+    costsAt(overview, overview.participantCount)
 
   return (
     <Card className="gap-3 p-5">
@@ -48,7 +52,7 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
       ) : (
         <>
           <h3 className="text-xl font-bold">{t("breakEven.value", { total: count })}</h3>
-          {overview.participantCount === 0 ? null : reserve >= 0 ? (
+          {overview.participantCount === 0 || (reserve >= 0 && !isCovered) ? null : reserve >= 0 ? (
             <p className="text-base font-semibold text-status-success">
               {t("breakEven.reserve", { total: reserve })}
             </p>
