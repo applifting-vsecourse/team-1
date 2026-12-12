@@ -1,16 +1,33 @@
-import { TermAssignments } from "@/modules/events/domain/room-assignment"
-import { RoomProposal } from "@/modules/events/domain/room-proposal"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import {
+  findSameNamedRoom,
+  isAssignmentChangeBlocked,
+  rejectAssignment,
+  TermAssignments,
+} from "@/modules/events/domain/room-assignment"
+import {
+  ProposalPlacement,
+  proposeRepeatRoomAssignments,
+  rejectProposalChanges,
+  RoomProposal,
+} from "@/modules/events/domain/room-proposal"
 import { RoomWarningKind } from "@/modules/events/domain/room-warnings"
-import { RoomAssignmentsRepository } from "@/modules/events/repositories/room-assignments.repository"
+import {
+  RoomAssignmentsRepository,
+  TermScope,
+} from "@/modules/events/repositories/room-assignments.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
-import { Injectable } from "@nestjs/common"
+import { HttpStatus, Injectable } from "@nestjs/common"
 
 @Injectable()
 export class RoomAssignmentsService {
   constructor(
     private readonly repository: RoomAssignmentsRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   private async scope(user: Identity, eventId: string, termId: string) {
@@ -22,6 +39,41 @@ export class RoomAssignmentsService {
     return this.repository.find(await this.scope(user, eventId, termId))
   }
 
+  private async withinTerm<T>(scope: TermScope, work: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.unitOfWork.forEvent(scope.eventId, async (tx) => {
+      const term = await this.repository.findTerm(scope, tx)
+      if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (term.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
+      return work(tx)
+    })
+  }
+
+  private async place(
+    scope: TermScope,
+    applicant: {
+      id: string
+      status: ApplicationTermStatus
+      roomAssignment: { roomId: string; isLocked: boolean } | null
+    },
+    room: { id: string; capacity: number; extraBeds: number },
+    confirmExtraBed: boolean,
+    confirmLocked: boolean,
+    tx: Transaction,
+  ): Promise<void> {
+    if (isAssignmentChangeBlocked(applicant.roomAssignment, room.id, confirmLocked)) {
+      throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_LOCKED")
+    }
+    const rejection = rejectAssignment({
+      status: applicant.status,
+      room,
+      assignedCount: await this.repository.countAssigned(scope, room.id, tx),
+      alreadyInRoom: applicant.roomAssignment?.roomId === room.id,
+    })
+    const addExtraBed = rejection === "ROOM_FULL" && confirmExtraBed
+    if (rejection && !addExtraBed) throw new AppException(HttpStatus.CONFLICT, rejection)
+    await this.repository.saveAssignment(scope, applicant.id, room.id, addExtraBed, tx)
+  }
+
   async assign(
     user: Identity,
     eventId: string,
@@ -30,27 +82,81 @@ export class RoomAssignmentsService {
     roomId: string,
     alsoTermIds: string[],
     confirmExtraBed: boolean,
+    confirmLocked = false,
   ): Promise<void> {
-    await this.repository.assign(
-      await this.scope(user, eventId, termId),
-      applicationTermId,
-      roomId,
-      alsoTermIds,
-      confirmExtraBed,
-    )
+    const scope = await this.scope(user, eventId, termId)
+    await this.withinTerm(scope, async (tx) => {
+      const application = await this.repository.findApplication(scope, applicationTermId, tx)
+      const room = await this.repository.findRoom(scope, roomId, tx)
+      if (!application || !room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (room.termId !== termId) throw new AppException(HttpStatus.CONFLICT, "ROOM_NOT_IN_TERM")
+      await this.place(scope, application, room, confirmExtraBed, confirmLocked, tx)
+
+      for (const otherTermId of new Set(alsoTermIds)) {
+        if (otherTermId === termId) continue
+        const other = await this.repository.findOtherApplication(
+          scope,
+          application.applicationId,
+          otherTermId,
+          tx,
+        )
+        if (!other) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+        if (other.term.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
+        const match = findSameNamedRoom(other.term.rooms, room.name)
+        if (!match) throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_NO_MATCHING_ROOM")
+        await this.place(scope, other, match, confirmExtraBed, false, tx)
+      }
+      await this.repository.finishAssignmentChange(scope, tx)
+    })
   }
 
   async propose(user: Identity, eventId: string, termId: string): Promise<RoomProposal> {
-    return this.repository.propose(await this.scope(user, eventId, termId))
+    const scope = await this.scope(user, eventId, termId)
+    const { rooms, participants } = await this.withinTerm(scope, (tx) =>
+      this.repository.findProposalInput(scope, tx),
+    )
+    return proposeRepeatRoomAssignments(rooms, participants)
   }
 
   async assignMany(
     user: Identity,
     eventId: string,
     termId: string,
-    items: { applicationTermId: string; roomId: string }[],
+    items: ProposalPlacement[],
   ): Promise<void> {
-    await this.repository.assignMany(await this.scope(user, eventId, termId), items)
+    const scope = await this.scope(user, eventId, termId)
+    await this.withinTerm(scope, async (tx) => {
+      const state = await this.repository.findProposalSaveState(scope, items, tx)
+      const rejection = rejectProposalChanges(termId, items, state)
+      if (rejection) {
+        throw new AppException(
+          rejection === "FORBIDDEN" ? HttpStatus.FORBIDDEN : HttpStatus.CONFLICT,
+          rejection,
+        )
+      }
+      await this.repository.saveProposal(scope, items, tx)
+      await this.repository.finishAssignmentChange(scope, tx)
+    })
+  }
+
+  async setLocked(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    applicationTermId: string,
+    roomId: string,
+    isLocked: boolean,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId, termId)
+    await this.withinTerm(scope, async (tx) => {
+      const application = await this.repository.findApplication(scope, applicationTermId, tx)
+      const room = await this.repository.findRoom(scope, roomId, tx)
+      if (!application || !room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (application.roomAssignment?.roomId !== roomId) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_PROPOSAL_OUTDATED")
+      }
+      await this.repository.setLocked(scope, applicationTermId, roomId, isLocked, tx)
+    })
   }
 
   async unassign(
@@ -58,8 +164,18 @@ export class RoomAssignmentsService {
     eventId: string,
     termId: string,
     applicationTermId: string,
+    confirmLocked = false,
   ): Promise<void> {
-    await this.repository.unassign(await this.scope(user, eventId, termId), applicationTermId)
+    const scope = await this.scope(user, eventId, termId)
+    await this.withinTerm(scope, async (tx) => {
+      const application = await this.repository.findApplication(scope, applicationTermId, tx)
+      if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (isAssignmentChangeBlocked(application.roomAssignment, null, confirmLocked)) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_LOCKED")
+      }
+      await this.repository.removeAssignment(applicationTermId, tx)
+      await this.repository.finishAssignmentChange(scope, tx)
+    })
   }
 
   async acknowledgeWarning(

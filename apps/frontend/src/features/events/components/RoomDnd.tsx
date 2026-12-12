@@ -32,13 +32,18 @@ export function useRoomDnd(
   )
   // A full room is a target too: the organizer confirms an extra bed for the one dropped on it.
   const isEligible = (room: AssignmentRoom) => dragged !== null && dragged.fromRoomId !== room.id
-  const dropOn = (drag: DragData, room: AssignmentRoom) => {
+  const findAssigned = (drag: DragData) =>
+    data?.rooms
+      .find((room) => room.id === drag.fromRoomId)
+      ?.participants.find((person) => person.applicationTermId === drag.applicationTermId)
+  const dropOn = (drag: DragData, room: AssignmentRoom, isLockConfirmed: boolean) => {
     if (drag.fromRoomId === room.id) return
     if (freeBedCount(room) === 0) {
       actions.openExtraBed({
         applicationTermId: drag.applicationTermId,
         name: drag.name,
         isMove: drag.fromRoomId !== null,
+        isLockConfirmed,
         room,
         // Only an unassigned participant is placed in their other terms too; a move stays here.
         alsoInTerms:
@@ -50,7 +55,7 @@ export function useRoomDnd(
       return
     }
     actions.assign.mutate(
-      { applicationTermId: drag.applicationTermId, roomId: room.id },
+      { applicationTermId: drag.applicationTermId, roomId: room.id, isLockConfirmed },
       {
         onSuccess: () => actions.confirmPlacement(room, drag.name, drag.fromRoomId !== null),
         onError: actions.notifyFailure,
@@ -64,11 +69,16 @@ export function useRoomDnd(
     const over = event.over?.data.current as { roomId?: string; isUnassigned?: boolean } | undefined
     setDragged(null)
     if (drag && over?.isUnassigned) {
-      if (drag.fromRoomId !== null) actions.removeFromRoom(drag.applicationTermId, drag.name)
+      const participant = findAssigned(drag)
+      if (participant) actions.removeFromRoom(participant)
       return
     }
     const room = data?.rooms.find((item) => item.id === over?.roomId)
-    if (drag && room) dropOn(drag, room)
+    if (drag && room && drag.fromRoomId !== room.id) {
+      actions.confirmManualChange(findAssigned(drag), "move", (isConfirmed) =>
+        dropOn(drag, room, isConfirmed),
+      )
+    }
   }
   return {
     dragged,

@@ -4,7 +4,11 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
+import type {
+  AssignmentParticipant,
+  RoomProposal as Proposal,
+  RoomAssignments,
+} from "@/features/events/api/room-assignments"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomProposal } from "@/features/events/components/RoomProposal"
 
@@ -53,7 +57,7 @@ const base = (): RoomAssignments => ({
   warnings: [],
   summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 3 },
 })
-const proposal = {
+const proposal: Proposal = {
   placements: [
     { applicationTermId: "p1", roomId: "r1" },
     { applicationTermId: "p2", roomId: "r1" },
@@ -65,10 +69,10 @@ const proposal = {
 let data = base()
 const term = { eventId: "e1", termId: "t1", startsOn: "2027-07-12", endsOn: "2027-07-18" }
 
-function renderProposal() {
+function renderProposal(result: Proposal = proposal) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   post.mockImplementation((url: string) =>
-    url.endsWith("/proposal") ? { json: () => Promise.resolve(proposal) } : Promise.resolve(),
+    url.endsWith("/proposal") ? { json: () => Promise.resolve(result) } : Promise.resolve(),
   )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   function TestProposal() {
@@ -173,6 +177,39 @@ describe("room proposal (US-147)", () => {
     expect(await screen.findByText("Regular assignment")).toBeInTheDocument()
   })
 
+  it("previews a move and saves only the changes when confirmed", async () => {
+    data = {
+      ...base(),
+      unassigned: [],
+      rooms: [
+        room("r1", "Room A", 2, [{ ...person("p1", "Jana", "Nováková"), isLocked: true }]),
+        room("r2", "Room B", 2, [person("p2", "Eva", "Horká")]),
+      ],
+    }
+    const placements = [{ applicationTermId: "p2", previousRoomId: "r2", roomId: "r1" }]
+    const user = renderProposal({ placements, unplaced: [], wishes: [] })
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeat = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    expect(within(repeat).getByText("Locked: 1", { exact: false })).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
+    await user.click(within(repeat).getByRole("button", { name: "Propose distribution" }))
+
+    expect(await screen.findByText("Eva Horká: Room B → Room A")).toBeVisible()
+    expect(screen.getByText("Eva Horká (from Room B)")).toBeVisible()
+    expect(screen.getByText("Locked")).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Edit assignment: Jana Nováková" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Save distribution" }))
+    const save = await screen.findByRole("dialog", { name: "Save the distribution?" })
+    expect(within(save).getByText("Moves")).toBeVisible()
+    expect(post).toHaveBeenCalledTimes(1)
+    await user.click(within(save).getByRole("button", { name: "Save distribution" }))
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+        json: { assignments: placements },
+      }),
+    )
+  })
+
   it.each([false, true])(
     "shows the individual request for an occupied room (mobile: %s)",
     async (isMobile) => {
@@ -192,6 +229,12 @@ describe("room proposal (US-147)", () => {
       )
       const user = renderProposal()
       await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+      await user.click(
+        within(await screen.findByRole("dialog", { name: "Propose distribution?" })).getByRole(
+          "button",
+          { name: "Propose distribution" },
+        ),
+      )
       const trigger = await screen.findByRole("button", { name: "Individual · Marie Kolářová" })
       expect(screen.queryByText("A room to myself, please.")).not.toBeInTheDocument()
       expect(

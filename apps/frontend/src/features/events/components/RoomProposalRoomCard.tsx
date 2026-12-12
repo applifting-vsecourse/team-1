@@ -15,11 +15,15 @@ import { RoomProposalIndividualBadge } from "@/features/events/components/RoomPr
 export function RoomProposalRoomCard({
   room,
   proposed,
+  staying,
+  labelOf,
   nameOf,
   isCompact,
   onEdit,
 }: {
   room: AssignmentRoom
+  staying: AssignmentRoom["participants"]
+  labelOf: (id: string) => string
   proposed: string[]
   nameOf: (id: string) => string
   isCompact: boolean
@@ -37,7 +41,7 @@ export function RoomProposalRoomCard({
         <p className="text-sm text-muted-foreground">
           {[
             t("roomProposal.occupancy", {
-              occupied: room.participants.length + proposed.length,
+              occupied: staying.length + proposed.length,
               beds: room.beds,
             }),
             proposed.length > 0
@@ -48,10 +52,10 @@ export function RoomProposalRoomCard({
             .join(" · ")}
         </p>
       </CardHeader>
-      {room.participants.length + proposed.length > 0 ? (
+      {staying.length + proposed.length > 0 ? (
         <CardContent>
           <ul className="flex flex-wrap gap-2">
-            {room.participants.map((person) => (
+            {staying.map((person) => (
               <li
                 key={person.applicationTermId}
                 className="flex min-w-0 flex-wrap items-center gap-1.5"
@@ -59,6 +63,9 @@ export function RoomProposalRoomCard({
                 <span className="inline-flex min-h-8 max-w-full items-center rounded-sm border border-border bg-secondary px-3 text-sm wrap-anywhere">
                   {participantName(person)}
                 </span>
+                {person.isLocked ? (
+                  <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+                ) : null}
                 {person.individualAccommodation ? (
                   <RoomProposalIndividualBadge
                     name={participantName(person)}
@@ -78,7 +85,7 @@ export function RoomProposalRoomCard({
                   aria-label={t("roomProposal.editFor", { name: nameOf(id) })}
                   onClick={() => onEdit(id)}
                 >
-                  {nameOf(id)}
+                  {labelOf(id)}
                 </Button>
               </li>
             ))}

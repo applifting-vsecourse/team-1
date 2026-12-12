@@ -385,6 +385,8 @@ describe("expand and collapse all beds (#698)", () => {
     expect(button("Expand all")).toBeInTheDocument()
 
     await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeatDialog = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    await user.click(within(repeatDialog).getByRole("button", { name: "Propose distribution" }))
     await screen.findByText("Unsaved proposal")
     expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Expand all" })).not.toBeInTheDocument()

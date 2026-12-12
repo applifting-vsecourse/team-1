@@ -587,6 +587,7 @@ model RoomAssignment {
   applicationTermId String          @unique
   room              Room            @relation(fields: [roomId], references: [id], onDelete: Cascade)
   roomId            String
+  isLocked          Boolean         @default(false)
   createdAt         DateTime        @default(now())
 
   @@index([roomId])

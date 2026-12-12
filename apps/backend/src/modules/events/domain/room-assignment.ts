@@ -35,7 +35,16 @@ export function findSameNamedRoom<T extends { name: string }>(
   return rooms.find((room) => normalize(room.name) === normalize(name))
 }
 
+export function isAssignmentChangeBlocked(
+  assignment: { isLocked: boolean; roomId: string } | null,
+  nextRoomId: string | null,
+  isConfirmed: boolean,
+): boolean {
+  return !!assignment?.isLocked && assignment.roomId !== nextRoomId && !isConfirmed
+}
+
 export type AssignmentParticipant = {
+  isLocked: boolean
   applicationTermId: string
   applicationId: string
   firstName: string

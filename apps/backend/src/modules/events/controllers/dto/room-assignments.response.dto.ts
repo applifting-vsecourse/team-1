@@ -22,6 +22,7 @@ class RoomWishDto {
   roomName!: string | null
 }
 class ParticipantDto {
+  @ApiProperty() isLocked!: boolean
   @ApiProperty({ description: "Application in the term; the id the assignment endpoints take" })
   applicationTermId!: string
   @ApiProperty() applicationId!: string
@@ -117,6 +118,7 @@ export class RoomAssignmentsResponseDto {
 }
 
 class ProposalPlacementDto {
+  @ApiProperty({ required: false }) previousRoomId?: string
   @ApiProperty() applicationTermId!: string
   @ApiProperty() roomId!: string
 }

@@ -70,6 +70,7 @@ export function ParticipantChip({
   scope,
   onMove,
   onRemove,
+  onToggleLock,
 }: {
   participant: AssignmentParticipant
   room: AssignmentRoom
@@ -77,6 +78,7 @@ export function ParticipantChip({
   scope: "row" | "card"
   onMove: () => void
   onRemove: () => void
+  onToggleLock: () => void
 }) {
   const { t } = useTranslation("events")
   const { roomTitle } = useAssignmentLabels()
@@ -125,6 +127,9 @@ export function ParticipantChip({
         aria-hidden
       />
       <span className="min-w-0 break-words">{name}</span>
+      {participant.isLocked ? (
+        <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+      ) : null}
       {participant.individualAccommodation ? (
         <IndividualBadge
           note={participant.accommodationRequest}
@@ -166,6 +171,15 @@ export function ParticipantChip({
               <Button
                 variant="ghost"
                 className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
+                onClick={onToggleLock}
+              >
+                {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
+              </Button>
+            </SheetClose>
+            <SheetClose asChild>
+              <Button
+                variant="ghost"
+                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
                 onClick={onRemove}
               >
                 {t("roomAssignments.remove")}
@@ -201,6 +215,9 @@ export function ParticipantChip({
           {name}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onToggleLock}>
+          {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -337,6 +354,7 @@ type RoomProps = {
   actions: ReactNode
   onMoveParticipant: (participant: AssignmentParticipant) => void
   onRemoveParticipant: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
 }
 
 function Chips({
@@ -344,7 +362,8 @@ function Chips({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
-}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant"> & {
+  onToggleLock,
+}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant" | "onToggleLock"> & {
   scope: "row" | "card"
 }) {
   return (
@@ -357,6 +376,7 @@ function Chips({
           scope={scope}
           onMove={() => onMoveParticipant(participant)}
           onRemove={() => onRemoveParticipant(participant)}
+          onToggleLock={() => onToggleLock(participant)}
         />
       ))}
     </div>
@@ -368,6 +388,7 @@ function AssignedParticipants({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
@@ -403,6 +424,7 @@ function AssignedParticipants({
             scope={scope}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </AccordionContent>
       </AccordionItem>
@@ -556,6 +578,7 @@ export function RoomTableRow({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -604,6 +627,7 @@ export function RoomTableRow({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </TableCell>
         <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
@@ -651,6 +675,7 @@ export function RoomCard({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -718,6 +743,7 @@ export function RoomCard({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </div>
       ) : null}

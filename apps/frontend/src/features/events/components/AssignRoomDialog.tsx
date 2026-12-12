@@ -44,6 +44,7 @@ export type AssignTarget = {
   gender: "FEMALE" | "MALE"
   status: "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED"
   currentRoomId: string | null
+  isLockConfirmed?: boolean
   alsoInTerms: AssignmentOtherTerm[]
 }
 
@@ -96,7 +97,10 @@ export function AssignRoomDialog({
   const fullChecked = checked.filter(({ state }) => state === "full")
   const isExtraBedNeeded = fullChecked.length > 0
   const mutation = useMutation({
-    mutationFn: () => assignRoom(eventId, term.termId, target.applicationTermId, roomId, alsoIds),
+    mutationFn: () =>
+      target.isLockConfirmed
+        ? assignRoom(eventId, term.termId, target.applicationTermId, roomId, alsoIds, false, true)
+        : assignRoom(eventId, term.termId, target.applicationTermId, roomId, alsoIds),
   })
   // Best place first; the overview and the table keep their own order.
   const offered = useMemo(
