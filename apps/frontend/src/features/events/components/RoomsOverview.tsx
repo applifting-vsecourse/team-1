@@ -65,7 +65,6 @@ export function RoomsOverview({
   onShowAssignment,
   roomActions,
   isPrintOnly = false,
-  draftView,
   isInRoomList = false,
   openRoomIds,
   onToggleRoom,
@@ -78,7 +77,6 @@ export function RoomsOverview({
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
   isPrintOnly?: boolean
-  draftView?: ReactNode
   isInRoomList?: boolean
   /** Rooms with their beds listed on screen. */
   openRoomIds?: ReadonlySet<string>
@@ -184,7 +182,18 @@ export function RoomsOverview({
               ))}
             </dl>
           )}
-          {draftView}
+          {isInRoomList ? (
+            <div
+              className={cn(
+                "hidden items-center gap-2 px-4 text-sm font-medium md:grid print:hidden",
+                ROOM_COLUMNS,
+              )}
+            >
+              <span>{t("roomAssignments.roomColumn")}</span>
+              <span>{t("rooms.capacityColumn")}</span>
+              <span>{t("roomAssignments.occupancyColumn")}</span>
+            </div>
+          ) : null}
           <ul
             ref={listRef}
             className={cn(
@@ -192,7 +201,6 @@ export function RoomsOverview({
               isInRoomList
                 ? "divide-y divide-border border-y border-border print:divide-y-0 print:border-0"
                 : "grid items-start gap-3 md:grid-cols-2",
-              draftView && "hidden",
             )}
           >
             {data.rooms.map((room) => (
@@ -212,7 +220,7 @@ export function RoomsOverview({
                   room={room}
                   isCompact={isInRoomList}
                   controls={
-                    isPrintOnly || draftView || !roomsOnScreen.has(room.id)
+                    isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
                           isEligible: dnd.isEligible(room),
@@ -234,7 +242,7 @@ export function RoomsOverview({
               </li>
             ))}
           </ul>
-          {isPrintOnly || draftView || pages.pageCount <= 1 ? null : (
+          {isPrintOnly || pages.pageCount <= 1 ? null : (
             <div className="print:hidden">
               <Pagination
                 // Compact: on a phone three page numbers fit one row.
@@ -250,9 +258,9 @@ export function RoomsOverview({
               />
             </div>
           )}
-          {isPrintOnly || draftView ? null : (
+          {isPrintOnly ? null : (
             <UnassignedPanel
-              className="print:hidden"
+              className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
               isFullWidth
               unassigned={data.unassigned}
               isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
@@ -287,7 +295,7 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly || draftView ? null : actions.dialogs(data.rooms)}
+      {isPrintOnly ? null : actions.dialogs(data.rooms)}
     </section>
   )
   return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
@@ -323,6 +331,8 @@ type RoomControls = {
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
 }
+
+const ROOM_COLUMNS = "md:grid-cols-[minmax(0,1fr)_8rem_8rem_3rem]"
 
 function RoomOverviewCard({
   room,
@@ -371,8 +381,8 @@ function RoomOverviewCard({
             <div
               className={cn(
                 "flex flex-col gap-2 p-3 print:flex-row print:items-center print:justify-between print:gap-3 print:px-2 print:py-2",
-                isCompact &&
-                  "grid grid-cols-[minmax(0,1fr)_auto] items-center px-4 md:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)_8rem_auto]",
+                isCompact && "grid grid-cols-[minmax(0,1fr)_auto] items-center px-4 print:flex",
+                isCompact && ROOM_COLUMNS,
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -401,7 +411,10 @@ function RoomOverviewCard({
               </div>
               {controls ? (
                 <span
-                  className={cn("text-sm print:hidden", isCompact && "row-start-2 md:row-start-1")}
+                  className={cn(
+                    "text-sm print:hidden",
+                    isCompact && "col-start-1 row-start-2 md:col-start-2 md:row-start-1",
+                  )}
                 >
                   {roomCapacityLabel(room)}
                 </span>

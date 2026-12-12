@@ -44,7 +44,7 @@ export function RoomListHeader({
   const toggleLabel = t(isAnyBedListOpen ? "roomOverview.collapseAll" : "roomOverview.expandAll")
 
   return (
-    <CardHeader className="flex flex-col gap-3 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between print:hidden">
+    <CardHeader className="flex flex-col items-stretch gap-3 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between print:hidden">
       <CardTitle>
         <h3>{t("roomAssignments.cardTitle")}</h3>
       </CardTitle>
