@@ -19,28 +19,35 @@ export function TimeSelect({
   value,
   onChange,
   hasSuggestions = true,
+  type = hasSuggestions ? "time" : "text",
+  className,
+  suggestionLabel,
   ...props
-}: { value: string; onChange: (value: string) => void; hasSuggestions?: boolean } & Omit<
-  React.ComponentProps<typeof Input>,
-  "onChange" | "value"
->) {
+}: {
+  value: string
+  onChange: (value: string) => void
+  hasSuggestions?: boolean
+  suggestionLabel?: string
+} & Omit<React.ComponentProps<typeof Input>, "onChange" | "value">) {
   const { t } = useTranslation("common")
+  const chooseTimeLabel = suggestionLabel ?? t("dateField.chooseTime")
   const fieldRef = useRef<HTMLDivElement>(null)
   const [menuWidth, setMenuWidth] = useState<number>()
   // The range dialog displays editable 24-hour times regardless of the native time input locale.
   const field = (
     <Input
       {...props}
-      type={hasSuggestions ? "time" : "text"}
-      step={hasSuggestions ? 60 : undefined}
+      type={type}
+      step={type === "time" ? 60 : undefined}
       className={cn(
         "tabular-nums",
         hasSuggestions && "pr-12 [&::-webkit-calendar-picker-indicator]:hidden",
+        className,
       )}
       value={value}
       onBlur={(event) => {
         const normalized = parseTimeInput(event.currentTarget.value)
-        if (!hasSuggestions && normalized && normalized !== value) onChange(normalized)
+        if (type === "text" && normalized && normalized !== value) onChange(normalized)
         props.onBlur?.(event)
       }}
       onChange={(event) => onChange(event.target.value)}
@@ -62,9 +69,9 @@ export function TimeSelect({
           if (isOpen) setMenuWidth(fieldRef.current?.getBoundingClientRect().width)
         }}
       >
-        <LabelTooltip label={t("dateField.chooseTime")}>
+        <LabelTooltip label={chooseTimeLabel}>
           <SelectPrimitive.Trigger
-            aria-label={t("dateField.chooseTime")}
+            aria-label={chooseTimeLabel}
             className="group absolute inset-y-0 right-0 flex items-center pr-1 outline-none disabled:pointer-events-none"
           >
             <span className="grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">

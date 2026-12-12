@@ -77,7 +77,7 @@ export function ChangeRequestNotifications({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-96 w-[calc(100vw-2rem)] max-w-80 overflow-y-auto"
+        className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-[calc(100vw-2rem)] max-w-80 overflow-y-auto"
       >
         <h2 className="mb-3 font-semibold">{t("notifications.title")}</h2>
         {query.isPending ? (

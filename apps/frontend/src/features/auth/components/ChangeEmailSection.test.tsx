@@ -1,13 +1,13 @@
-import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
+import { notify } from "@/lib/notify"
 
 import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"
-import { ChangeEmailSection } from "@/features/auth/components/ChangeEmailSection"
+import { AccountPage } from "@/features/auth/components/AccountPage"
 
 const { requestEmailChange } = vi.hoisted(() => ({ requestEmailChange: vi.fn() }))
 
@@ -17,9 +17,13 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   apiErrorCode: (error: unknown) => (error as { code?: string }).code,
 }))
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle" }) }))
+vi.mock("@/hooks/useConnectionFeedback", () => ({ useConnectionFeedback: () => undefined }))
+vi.mock("@/features/auth/hooks/useEmailChangedNotice", () => ({
+  useEmailChangedNotice: () => undefined,
 }))
+vi.mock("@/features/auth/hooks/useSession", () => ({ useSession: () => ({ user }) }))
+vi.mock("@/features/auth/components/PreferencesCard", () => ({ PreferencesCard: () => null }))
 
 const user: SessionUser = {
   id: "u1",
@@ -33,9 +37,7 @@ const user: SessionUser = {
 const renderSection = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <div className="grid grid-cols-1 md:grid-cols-2">
-        <ChangeEmailSection user={user} />
-      </div>
+      <AccountPage />
     </QueryClientProvider>,
   )
 
@@ -58,16 +60,6 @@ describe("ChangeEmailSection", () => {
     expect(screen.getByText("eva.mala@example.cz")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Change e-mail" })).toHaveTextContent("Change")
     expect(screen.queryByLabelText("New e-mail *")).not.toBeInTheDocument()
-  })
-
-  it("says once in the dialog that applications already sent keep their contact e-mail", async () => {
-    renderSection()
-
-    await userEvent.click(screen.getByRole("button", { name: "Change e-mail" }))
-
-    expect(
-      screen.getAllByText(/contact (address|e-mail) in applications already sent/),
-    ).toHaveLength(1)
   })
 
   it("opens the form with the field and what the change does", async () => {
@@ -106,22 +98,34 @@ describe("ChangeEmailSection", () => {
         "We sent a verification link to eva.nova@example.cz. Until you confirm, your original e-mail stays in use.",
       ),
     ).toBeInTheDocument()
-    expect(screen.getByText("Original e-mail").nextSibling).toHaveTextContent("eva.mala@example.cz")
-    expect(screen.getByText("New e-mail").nextSibling).toHaveTextContent("eva.nova@example.cz")
+    expect(screen.getByText("eva.mala@example.cz")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(screen.queryByLabelText("New e-mail *")).not.toBeInTheDocument()
   })
 
-  it("closes the dialog from the waiting state", async () => {
+  it("closes the inline panel from the waiting state", async () => {
     requestEmailChange.mockResolvedValue(undefined)
     renderSection()
     await send("eva.nova@example.cz")
 
-    // The dialog's own cross is named „Close“ too.
-    const [closeButton] = await screen.findAllByRole("button", { name: "Close" })
-    await userEvent.click(closeButton!)
+    await userEvent.click(await screen.findByRole("button", { name: /^Close$/ }))
 
     expect(screen.queryByText("Confirm the new address.")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Change e-mail" })).toBeInTheDocument()
+  })
+
+  it("resends the link and lets the user edit the submitted address", async () => {
+    requestEmailChange.mockResolvedValue(undefined)
+    renderSection()
+    await send("eva.nova@example.cz")
+
+    await userEvent.click(await screen.findByRole("button", { name: "Send link again" }))
+    expect(await screen.findByText("We sent the link again")).toBeInTheDocument()
+    expect(requestEmailChange).toHaveBeenNthCalledWith(2, "eva.nova@example.cz")
+
+    await userEvent.click(screen.getByRole("button", { name: "Change the e-mail address" }))
+    expect(screen.getByLabelText("New e-mail *")).toHaveValue("eva.nova@example.cz")
+    expect(screen.getByLabelText("New e-mail *")).toHaveFocus()
   })
 
   it("says the address is taken when the server refuses it for belonging to an account", async () => {
@@ -168,16 +172,39 @@ describe("ChangeEmailSection", () => {
     )
   })
 
-  it("closes the form with Cancel and starts empty the next time", async () => {
+  it("keeps typed changes when discard is declined and clears them after confirmation", async () => {
     renderSection()
     await userEvent.click(screen.getByRole("button", { name: "Change e-mail" }))
     await userEvent.type(screen.getByLabelText("New e-mail *"), "eva.nova@example.cz")
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }))
+    expect(screen.getByLabelText("New e-mail *")).toHaveValue("eva.nova@example.cz")
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit full name" }))
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }))
 
     expect(screen.queryByLabelText("New e-mail *")).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Change e-mail" }))
     expect(screen.getByLabelText("New e-mail *")).toHaveValue("")
+  })
+
+  it("reports delivery after the organizer leaves a pending email change", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    requestEmailChange.mockReturnValue(promise)
+    const success = vi.spyOn(notify, "success")
+    renderSection()
+    await send("eva.nova@example.cz")
+    await userEvent.click(screen.getByRole("button", { name: "Edit full name" }))
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }))
+    resolve()
+    await vi.waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Confirm the new address.",
+        expect.stringContaining("eva.nova@example.cz"),
+      ),
+    )
+    success.mockRestore()
   })
 
   it("is written in Czech with the texts of the design", async () => {
@@ -188,6 +215,8 @@ describe("ChangeEmailSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Změnit e-mail" }))
     expect(screen.getByLabelText("Nový e-mail *")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Odeslat ověřovací odkaz" })).toBeInTheDocument()
-    expect(screen.getByText("Vaše přihlášky zůstávají v účtu")).toBeInTheDocument()
+    expect(screen.getByLabelText("Nový e-mail *")).toHaveAccessibleDescription(
+      "Změna začne platit až po potvrzení odkazu zaslaného na novou adresu.",
+    )
   })
 })
