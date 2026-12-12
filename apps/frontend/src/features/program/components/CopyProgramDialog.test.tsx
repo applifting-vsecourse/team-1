@@ -98,7 +98,11 @@ describe("CopyProgramDialog", () => {
     await pickSource()
     expect(screen.getByRole("radio", { name: "Add to the existing blocks" })).toBeChecked()
     expect(screen.getByRole("alert")).toHaveTextContent("Time overlaps: 1")
-    expect(screen.getByRole("alert")).toHaveTextContent("Orientační běh")
+    expect(screen.getByText("“Orientační běh” and “Hry”")).toBeVisible()
+    await userEvent.click(screen.getByRole("button", { name: "Hide overview by day" }))
+    expect(screen.queryByText("“Orientační běh” and “Hry”")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Show overview by day" }))
+    expect(screen.getByText("“Orientační běh” and “Hry”")).toBeVisible()
     expect(screen.getByRole("status")).toHaveTextContent("1 → 2")
     await userEvent.click(screen.getByRole("radio", { name: "Replace the existing program" }))
     expect(screen.queryByText(/Time overlaps/)).not.toBeInTheDocument()
@@ -117,6 +121,10 @@ describe("CopyProgramDialog", () => {
     expect(screen.queryByText("Blocks to copy")).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "After copying" })).not.toBeInTheDocument()
     expect(screen.getByText("Blocks: 0 · Days: 2")).toBeInTheDocument()
+    const overview = screen.getByRole("button", { name: "Show overview by day" })
+    expect(overview).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(overview)
+    expect(screen.getByText("Day 1")).toBeVisible()
   })
 
   it("says there is no suitable source when no other term has a program", () => {
