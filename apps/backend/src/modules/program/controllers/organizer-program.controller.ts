@@ -10,6 +10,7 @@ import { ProgramService } from "@/modules/program/services/program.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -25,6 +26,7 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("program")
+@RequiresModule("documentsLogistics")
 @Auth("ORGANIZER")
 @Controller("organizer/events/:eventId/program")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))

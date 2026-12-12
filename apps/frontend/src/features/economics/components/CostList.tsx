@@ -69,6 +69,14 @@ const onRowClick = (toggle: () => void) => (event: MouseEvent<HTMLTableRowElemen
     event.currentTarget.contains(event.target) &&
     !event.target.closest("button")
   ) {
+    const selection = event.currentTarget.ownerDocument.getSelection()
+    if (
+      selection &&
+      !selection.isCollapsed &&
+      selection.getRangeAt(0).intersectsNode(event.currentTarget)
+    ) {
+      return
+    }
     toggle()
   }
 }

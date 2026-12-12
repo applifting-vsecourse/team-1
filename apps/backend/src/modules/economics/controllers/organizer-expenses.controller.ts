@@ -9,6 +9,7 @@ import { ExpensesService } from "@/modules/economics/services/expenses.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -29,6 +30,7 @@ const INVALID_EXPENSE =
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId")
+@RequiresModule("economics")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })

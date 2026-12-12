@@ -6,11 +6,13 @@ import { HealthService } from "@/modules/health/services/health.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { Body, Controller, Get, Param, Put, UsePipes, ValidationPipe } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("health")
 @Controller("participant/applications/:applicationId/health")
+@RequiresModule("documentsLogistics")
 @Auth("PARTICIPANT")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 export class ParticipantHealthController {

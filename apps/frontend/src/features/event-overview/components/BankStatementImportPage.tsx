@@ -248,6 +248,9 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
                         {row.message ? (
                           <span className="block text-muted-foreground">{row.message}</span>
                         ) : null}
+                        {!row.counterpartyName && !row.message ? (
+                          <span className="md:hidden">–</span>
+                        ) : null}
                       </TableCell>
                       <TableCell className="px-4 py-4 whitespace-normal">
                         <MobileTransactionLabel>
@@ -296,12 +299,5 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
 }
 
 function MobileTransactionLabel({ children }: { children: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="block text-muted-foreground md:hidden"
-    >
-      {children}
-    </span>
-  )
+  return <span className="block text-muted-foreground md:hidden">{children}</span>
 }

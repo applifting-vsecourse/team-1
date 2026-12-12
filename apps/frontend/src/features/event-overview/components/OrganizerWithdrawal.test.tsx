@@ -41,7 +41,13 @@ const terms = [
   term("t1", "First", "2027-07-12", "2027-07-18"),
   term("t2", "Second", "2027-07-19", "2027-07-25"),
 ]
-const application = { firstName: "Adam", lastName: "Dvořák", eventName: "Camp", terms: [] }
+const application = {
+  eventId: "e1",
+  firstName: "Adam",
+  lastName: "Dvořák",
+  eventName: "Camp",
+  terms: [],
+}
 const row = (termId: string, isWithdrawn: boolean, paidCzk: number, overpaymentCzk: number) => ({
   termId,
   status: "CONFIRMED",

@@ -2,6 +2,7 @@ import { CancellationStartRequestDto } from "@/modules/events/controllers/dto/ca
 import { CancellationTermsRequestDto } from "@/modules/events/controllers/dto/cancellation-terms.request.dto"
 import { CreateEventDto } from "@/modules/events/controllers/dto/create-event.dto"
 import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evaluation-mode.request.dto"
+import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
 import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
 import { EventsService } from "@/modules/events/services/events.service"
@@ -158,6 +159,33 @@ export class OrganizerEventsController {
   ): Promise<OrganizerEventResponseDto> {
     return OrganizerEventResponseDto.fromDomain(
       await this.events.setEvaluationMode(user, eventId, body.evaluationMode),
+    )
+  }
+
+  @Put(":eventId/modules")
+  @ApiOperation({
+    summary:
+      "Switch the paid modules of an event on or off; off only while it has no application (D-320)",
+  })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "Missing or unknown module." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({
+    status: 409,
+    description:
+      "The event has an application, so a module cannot be switched off (EVENT_MODULE_LOCKED).",
+  })
+  async setModules(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: EventModulesDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.setModules(user, eventId, {
+        payments: dto.payments,
+        documentsLogistics: dto.documentsLogistics,
+        economics: dto.economics,
+      }),
     )
   }
 

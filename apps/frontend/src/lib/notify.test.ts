@@ -14,6 +14,9 @@ describe("notify", () => {
   ] as const)("%s uses the matching sonner tone and a %i ms duration", (tone, duration) => {
     const spy = vi.spyOn(toast, tone).mockReturnValue("id")
     notify[tone]("Title", "Details")
-    expect(spy).toHaveBeenCalledWith("Title", { description: "Details", duration })
+    expect(spy).toHaveBeenCalledWith(
+      "Title",
+      expect.objectContaining({ description: "Details", duration }),
+    )
   })
 })

@@ -9,7 +9,15 @@ const include = {
   _count: { select: { mealOptions: true } },
   health: { select: { id: true } },
   event: {
-    select: { name: true, contactEmail: true, contactPhone: true, paymentPeriodDays: true },
+    select: {
+      name: true,
+      contactEmail: true,
+      contactPhone: true,
+      paymentPeriodDays: true,
+      paymentsEnabled: true,
+      documentsLogisticsEnabled: true,
+      economicsEnabled: true,
+    },
   },
   organization: { select: { name: true, bankAccount: true } },
   terms: {
@@ -60,6 +68,7 @@ const detailInclude = (applicationId: string) =>
     terms: {
       include: {
         ...include.terms.include,
+        transport: { select: { kind: true, name: true } },
         roomAssignment: { select: { room: { select: roomDetailSelect(applicationId) } } },
       },
     },
@@ -134,6 +143,11 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
     gender: row.gender,
     bankAccount: row.organization.bankAccount,
     paymentPeriodDays: row.event.paymentPeriodDays,
+    modules: {
+      payments: row.event.paymentsEnabled,
+      documentsLogistics: row.event.documentsLogisticsEnabled,
+      economics: row.event.economicsEnabled,
+    },
     organizationName: row.organization.name,
     contactEmail: row.event.contactEmail,
     contactPhone: row.event.contactPhone,
@@ -159,6 +173,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         noRoomWishes,
         lateArrivalAt,
         earlyDepartureAt,
+        ...details
       }) => ({
         termId: term.id,
         termNumber: term.number,
@@ -174,6 +189,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         // A cancelled term keeps the status of its applications, but nothing is arranged for it.
         transportOffered: term.cancelledAt === null && term._count.transports > 0,
         transportDecided: transportId !== null,
+        ...("transport" in details && details.transport ? { transport: details.transport } : {}),
         roomsPublished: term.roomsPublishedAt !== null,
         roomName: roomAssignment?.room.name ?? null,
         ...(status === "CONFIRMED" &&

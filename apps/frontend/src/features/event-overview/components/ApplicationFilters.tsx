@@ -41,7 +41,9 @@ export function ApplicationFilters({
   terms,
   onChange,
   onClear,
+  hasPayments,
 }: {
+  hasPayments: boolean
   filters: ApplicationsSearch
   terms: { id: string; name: string }[]
   onChange: (filters: ApplicationsSearch) => void
@@ -84,19 +86,23 @@ export function ApplicationFilters({
           },
         ]
       : []),
-    {
-      key: "payment",
-      label: t("applications.paymentFilter"),
-      all: t("applications.allPayments"),
-      values: [
-        { id: "DEBT", name: t("applications.debt") },
-        { id: "NOTHING_DUE", name: t("applications.nothingDue") },
-        { id: "UNPAID", name: t("applications.unpaid") },
-        { id: "PARTIALLY_PAID", name: t("applications.partial") },
-        { id: "PAID", name: t("applications.paid") },
-        { id: "OVERPAID", name: t("applications.overpaid") },
-      ],
-    },
+    ...(hasPayments
+      ? [
+          {
+            key: "payment" as const,
+            label: t("applications.paymentFilter"),
+            all: t("applications.allPayments"),
+            values: [
+              { id: "DEBT", name: t("applications.debt") },
+              { id: "NOTHING_DUE", name: t("applications.nothingDue") },
+              { id: "UNPAID", name: t("applications.unpaid") },
+              { id: "PARTIALLY_PAID", name: t("applications.partial") },
+              { id: "PAID", name: t("applications.paid") },
+              { id: "OVERPAID", name: t("applications.overpaid") },
+            ],
+          },
+        ]
+      : []),
     // Who asked to settle the accommodation individually.
     {
       key: "accommodation",

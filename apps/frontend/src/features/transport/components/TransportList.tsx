@@ -25,6 +25,7 @@ import {
 } from "@/features/transport/api/transport"
 import { DeleteTransportDialog } from "@/features/transport/components/DeleteTransportDialog"
 import { StayChanges } from "@/features/transport/components/StayChanges"
+import { TermTransportRoster } from "@/features/transport/components/TermTransportRoster/TermTransportRoster"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
 import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
@@ -94,8 +95,27 @@ export function TransportList({ eventId }: { eventId: string }) {
     })
   }
 
+  const termSelect = (
+    <Select
+      value={term.termId}
+      onValueChange={setTermId}
+    >
+      <ToolbarSelectTrigger label={t("termLabel")} />
+      <SelectContent>
+        {terms.map((item) => (
+          <SelectItem
+            key={item.termId}
+            value={item.termId}
+          >
+            {termDatesLine({ ...item, name: item.termName })}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className={view === "participants" ? "flex flex-col gap-4" : "flex flex-col gap-6"}>
       <Seo title={t("title")} />
       <PrintChecklist checklist={checklist} />
       <SectionHeader
@@ -113,6 +133,9 @@ export function TransportList({ eventId }: { eventId: string }) {
             }}
           >
             <ViewToggleGroupItem value="connections">{t("views.connections")}</ViewToggleGroupItem>
+            <ViewToggleGroupItem value="participants">
+              {t("views.participants")}
+            </ViewToggleGroupItem>
             <ViewToggleGroupItem value="stay">
               <span className="text-center whitespace-normal">
                 <SelectedLabel>{t("views.stay")}</SelectedLabel>
@@ -136,26 +159,16 @@ export function TransportList({ eventId }: { eventId: string }) {
             />
           ) : null}
         </div>
-        <div className="flex">
-          <Select
-            value={term.termId}
-            onValueChange={setTermId}
-          >
-            <ToolbarSelectTrigger label={t("termLabel")} />
-            <SelectContent>
-              {terms.map((item) => (
-                <SelectItem
-                  key={item.termId}
-                  value={item.termId}
-                >
-                  {termDatesLine({ ...item, name: item.termName })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {view === "participants" ? null : <div className="flex">{termSelect}</div>}
       </div>
-      {view === "stay" ? (
+      {view === "participants" ? (
+        <TermTransportRoster
+          key={term.termId}
+          eventId={eventId}
+          term={term}
+          termSelect={termSelect}
+        />
+      ) : view === "stay" ? (
         <StayChanges
           eventId={eventId}
           termId={term.termId}

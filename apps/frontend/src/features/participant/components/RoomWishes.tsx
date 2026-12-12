@@ -259,10 +259,12 @@ export function DeclineWishes({
   applicationId,
   termId,
   writer,
+  variant = "outline",
 }: {
   applicationId: string
   termId: string
   writer: WriterRole
+  variant?: "outline" | "ghost"
 }) {
   const { t } = useTranslation("participant")
   const client = useQueryClient()
@@ -274,8 +276,8 @@ export function DeclineWishes({
   return (
     <PendingButton
       type="button"
-      variant="outline"
-      size="lg"
+      variant={variant}
+      size={variant === "ghost" ? "default" : "lg"}
       isPending={mutation.isPending}
       onClick={() => mutation.mutate()}
     >

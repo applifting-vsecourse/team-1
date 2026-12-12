@@ -79,7 +79,7 @@ describe("ApplicationsService", () => {
       const userId = applications[0].userId
       if (typeof userId === "function") await userId()
       const saved = savedResult
-      queued.push(make(saved))
+      queued.push(make(saved, event.bankAccount))
       return saved
     })
   })

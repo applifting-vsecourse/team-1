@@ -1,6 +1,7 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
 import { ApplicationsModule } from "@/modules/applications/applications.module"
 import { AuthModule } from "@/shared/auth/auth.module"
+import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
 import { ApplicationListController } from "./controllers/application-list.controller"
@@ -17,7 +18,13 @@ import { OccupancyService } from "./services/occupancy.service"
 import { PaymentOverviewService } from "./services/payment-overview.service"
 
 @Module({
-  imports: [PrismaModule, OrganizationAccessModule, AuthModule, ApplicationsModule],
+  imports: [
+    EventModulesModule,
+    PrismaModule,
+    OrganizationAccessModule,
+    AuthModule,
+    ApplicationsModule,
+  ],
   controllers: [
     OccupancyController,
     ApplicationListController,

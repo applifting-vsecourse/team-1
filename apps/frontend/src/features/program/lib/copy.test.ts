@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { previewCopy } from "@/features/program/lib/copy"
+import { copyDayOverview, previewCopy } from "@/features/program/lib/copy"
 
 const block = (date: string, startTime: string, endTime: string, name: string) => ({
   date,
@@ -33,5 +33,56 @@ describe("previewCopy", () => {
       block("2027-07-12", "11:00", "12:00", "Touch"),
     ])
     expect(plan.overlaps).toEqual([{ date: "2027-07-12", first: "A", second: "Hry" }])
+  })
+})
+
+describe("copyDayOverview", () => {
+  it("counts blocks by source day and associates overlaps with the matching target day", () => {
+    const source = {
+      startsOn: "2027-07-19",
+      endsOn: "2027-07-21",
+      blocks: [
+        block("2027-07-21", "09:00", "10:00", "Last"),
+        block("2027-07-19", "10:00", "11:00", "A"),
+        block("2027-07-19", "11:00", "12:00", "B"),
+        block("2027-07-18", "09:00", "10:00", "Outside"),
+      ],
+    }
+    const target = { startsOn: "2027-08-01", endsOn: "2027-08-02" }
+    const plan = previewCopy(source, target, [block("2027-08-01", "10:15", "10:45", "Kept")])
+    expect(copyDayOverview(source, target, plan)).toEqual([
+      {
+        sourceDate: "2027-07-18",
+        targetDate: undefined,
+        day: undefined,
+        count: 1,
+        isSkipped: true,
+        overlaps: [],
+      },
+      {
+        sourceDate: "2027-07-19",
+        targetDate: "2027-08-01",
+        day: 1,
+        count: 2,
+        isSkipped: false,
+        overlaps: [{ date: "2027-08-01", first: "A", second: "Kept" }],
+      },
+      {
+        sourceDate: "2027-07-20",
+        targetDate: "2027-08-02",
+        day: 2,
+        count: 0,
+        isSkipped: false,
+        overlaps: [],
+      },
+      {
+        sourceDate: "2027-07-21",
+        targetDate: undefined,
+        day: 3,
+        count: 1,
+        isSkipped: true,
+        overlaps: [],
+      },
+    ])
   })
 })

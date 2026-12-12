@@ -14,6 +14,7 @@ export type Expense = {
   date: Date
   description: string | null
   receiptFileName?: string
+  receiptContentType?: string
 }
 
 /** What the organizer enters, for a new expense and for a change of one. */

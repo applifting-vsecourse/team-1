@@ -3,12 +3,14 @@ import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   CostCategory,
   costCategoryName,
+  CostCategoryOrder,
   isCostCategoryNameTaken,
   isCostCategoryRemovable,
   isFixedCostCategory,
   ListedCostCategory,
   newCostCategoryPosition,
   renamedCostCategory,
+  reorderedCostCategoryPositions,
 } from "@/modules/economics/domain/cost-category"
 import { CostCategoriesRepository } from "@/modules/economics/repositories/cost-categories.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -44,6 +46,25 @@ export class CostCategoriesService {
         await this.repository.update(last.id, organizationId, { position: last.position }, tx)
       }
       return this.repository.insert(eventId, organizationId, name, position, tx)
+    })
+  }
+
+  async reorder(user: Identity, eventId: string, order: CostCategoryOrder): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const categories = await this.repository.findByEvent(eventId, organizationId, tx)
+      const eventCategoryIds = new Set(categories.map(({ id }) => id))
+      if (
+        !eventCategoryIds.size ||
+        [...order.previous, ...order.ordered].some((id) => !eventCategoryIds.has(id))
+      )
+        throw this.forbidden()
+      const positions = reorderedCostCategoryPositions(categories, order)
+      if (positions === null)
+        throw new AppException(HttpStatus.CONFLICT, "COST_CATEGORY_ORDER_CHANGED")
+      for (const { id, position } of positions) {
+        await this.repository.update(id, organizationId, { position }, tx)
+      }
     })
   }
 

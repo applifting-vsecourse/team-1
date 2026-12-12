@@ -8,6 +8,7 @@ import { BoardService } from "@/modules/board/services/board.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -23,6 +24,7 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("board")
+@RequiresModule("documentsLogistics")
 @Auth("ORGANIZER")
 @Controller("organizer/events/:eventId/board")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))

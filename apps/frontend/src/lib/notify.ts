@@ -1,12 +1,22 @@
+import { createElement } from "react"
 import { toast } from "sonner"
+
+import { ToastDismissButton } from "@/components/atoms/ToastDismissButton"
 
 /** Success and info toasts disappear after 4 s, warning and error after 8 s. */
 export const TOAST_DURATION = { success: 4000, info: 4000, warning: 8000, error: 8000 } as const
 
 type Tone = keyof typeof TOAST_DURATION
 
-const show = (tone: Tone, title: string, description?: string, id?: string) =>
-  toast[tone](title, { description, duration: TOAST_DURATION[tone], ...(id && { id }) })
+const show = (tone: Tone, title: string, description?: string, id?: string) => {
+  const toastId: string | number = toast[tone](title, {
+    description,
+    duration: TOAST_DURATION[tone],
+    ...(id && { id }),
+    cancel: createElement(ToastDismissButton, { onDismiss: () => toast.dismiss(toastId) }),
+  })
+  return toastId
+}
 
 /**
  * The one way to show a toast. Title = result of the action, description only when it adds

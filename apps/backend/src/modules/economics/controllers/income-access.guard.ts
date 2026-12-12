@@ -1,7 +1,8 @@
 import { IncomeItemsRepository } from "@/modules/economics/repositories/income-items.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common"
+import { CanActivate, ExecutionContext, HttpStatus, Injectable } from "@nestjs/common"
 
 /**
  * Guards run before the validation pipe, so a foreign event or income answers 403 whatever
@@ -20,13 +21,17 @@ export class IncomeAccessGuard implements CanActivate {
       session?: { user?: Identity }
     }>()
     const user = request.session?.user
-    if (!user) throw new ForbiddenException()
+    if (!user) throw forbidden()
     const { eventId, incomeId } = request.params
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
     if (incomeId === undefined) return true
     if (!(await this.incomes.exists({ id: incomeId, eventId, organizationId }))) {
-      throw new ForbiddenException()
+      throw forbidden()
     }
     return true
   }
+}
+
+function forbidden(): AppException {
+  return new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Forbidden")
 }

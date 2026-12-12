@@ -353,7 +353,7 @@ describe("PaymentsOverviewPage", () => {
       },
     ])
     expect(await screen.findByText("Eva Malá")).toBeVisible()
-    expect(screen.getByText(/Overpayment/)).toHaveTextContent("Overpayment CZK 500")
+    expect(screen.getByText("Overpayment")).toHaveTextContent("Overpayment CZK 500")
   })
 
   it("uses the overdue and reminder tiles as shortcuts to the filters", async () => {

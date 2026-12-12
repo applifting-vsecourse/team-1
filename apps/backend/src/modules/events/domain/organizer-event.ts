@@ -8,6 +8,7 @@ import {
   MissingForApplications,
 } from "@/modules/applications/domain/public-event"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -53,6 +54,8 @@ export type StoredEvent = {
   evaluationModePending: boolean
   /** Setup was complete before a later change could close the application link. */
   setupCompleted: boolean
+  /** Paid modules switched on for this event (D-320). */
+  modules: EventModules
   /** First day when cancellation rules apply; null means changes happen immediately. */
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */
@@ -73,6 +76,8 @@ export type OrganizerEvent = StoredEvent & {
   missing: MissingForApplications[]
   /** The evaluation mode can no longer be changed (applications are open, US-101). */
   evaluationModeLocked: boolean
+  /** A module can no longer be switched off: the event has an application (D-320). */
+  modulesLocked: boolean
 }
 
 export type NewEvent = {
@@ -81,6 +86,7 @@ export type NewEvent = {
   description: string | null
   location: string | null
   publicToken: string
+  modules: EventModules
 }
 
 /** Readiness comes only from `applications/domain/public-event` — never recomputed here. */
@@ -106,5 +112,6 @@ export function toOrganizerEvent(event: StoredEvent, today: Date): OrganizerEven
     applicationsOpen: !allTermsStarted && isOpenForApplications(setup),
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
+    modulesLocked: areModulesLocked({ applicationCount: event.applicationCount }),
   }
 }

@@ -4,6 +4,7 @@ import { ROUTES } from "@/app/routes"
 import { ErrorPage } from "@/components/pages/ErrorPage"
 import { HTTPError } from "@/lib/api-client"
 import { ForbiddenError } from "@/lib/errors"
+import { moduleOfEventPath } from "@/lib/event-modules"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { EventHeader } from "@/features/events/components/EventHeader"
@@ -26,7 +27,14 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId")({
       .catch((error: unknown) => {
         if (error instanceof HTTPError && error.response.status === 403) throw new ForbiddenError()
       })
-    if (!event || !isEventSetupIncomplete(event)) return
+    if (!event) return
+
+    // A page of a switched-off module is not there: back to the overview (the API refuses it too).
+    const module = moduleOfEventPath(location.pathname)
+    if (module && !event.modules[module]) {
+      throw redirect({ to: ROUTES.organizer.event, params, replace: true })
+    }
+    if (!isEventSetupIncomplete(event)) return
 
     // The setup links open the same screens as the locked tabs.
     const path = location.pathname.replace(/\/$/, "")

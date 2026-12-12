@@ -4,11 +4,12 @@ import { ParticipantProgramController } from "@/modules/program/controllers/part
 import { ProgramRepository } from "@/modules/program/repositories/program.repository"
 import { ProgramService } from "@/modules/program/services/program.service"
 import { AuthModule } from "@/shared/auth/auth.module"
+import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
 
 @Module({
-  imports: [PrismaModule, AuthModule, OrganizationAccessModule],
+  imports: [EventModulesModule, PrismaModule, AuthModule, OrganizationAccessModule],
   controllers: [OrganizerProgramController, ParticipantProgramController],
   providers: [ProgramService, ProgramRepository],
 })

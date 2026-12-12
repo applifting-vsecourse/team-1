@@ -33,6 +33,11 @@ describe("ApplicationsRepository deferred account creation", () => {
           .mockResolvedValue([{ termId: "t1", capacity: 1, extraBeds: 0, gender: "FEMALE" }]),
       },
       application: { create: jest.fn().mockResolvedValue({ id: "a1", number: 1 }) },
+      event: {
+        findUniqueOrThrow: jest
+          .fn()
+          .mockResolvedValue({ paymentsEnabled: true, organization: { bankAccount: null } }),
+      },
     }
     const prisma = { $transaction: (fn: (t: typeof tx) => unknown): unknown => fn(tx) }
     const resolveUserId = jest.fn().mockResolvedValue("u1")

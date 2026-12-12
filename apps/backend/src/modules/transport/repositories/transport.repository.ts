@@ -1,8 +1,12 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { ApplicationScope, OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { isEditWindowOpen, isTermEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
-import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
+import {
+  logOrganizerEdit,
+  logOrganizerEdits,
+} from "@/modules/applications/repositories/application-edit-log"
 import {
   absentFromRide,
   ApplicationTransport,
@@ -13,6 +17,9 @@ import {
   stayChangesForTerm,
   TermInfo,
   TermStay,
+  TermTransportCandidate,
+  TermTransportCandidates,
+  TransportAssignmentOption,
   TransportInput,
   TransportKind,
   TransportOption,
@@ -26,6 +33,9 @@ type Scope = { eventId: string; organizationId: string }
 
 /** The history says "own transport" with this token, the screen translates it. */
 export const OWN_TRANSPORT = "@own"
+
+const historyLabel = (transport: { kind: TransportKind; name: string } | null) =>
+  transport === null ? null : transport.kind === "OWN" ? OWN_TRANSPORT : transport.name
 
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10)
 const termInfo = (term: {
@@ -158,6 +168,121 @@ export class TransportRepository {
       },
     })
     return rows.map(({ transport, ...row }) => ({ ...row, chosenKind: transport?.kind ?? null }))
+  }
+
+  async termParticipants(
+    { eventId, organizationId }: Scope,
+    termId: string,
+    tx?: Transaction,
+    applicationIds?: string[],
+  ): Promise<TermTransportCandidates | null> {
+    const db = tx ? prismaTransaction(tx) : this.prisma
+    const term = await db.term.findFirst({
+      where: { id: termId, eventId, organizationId, ...activeTerm },
+      select: {
+        endsOn: true,
+        applicationTerms: {
+          where: {
+            organizationId,
+            application: { eventId, organizationId },
+            status: { in: ["CONFIRMED", "ARCHIVED"] },
+            ...(applicationIds ? { applicationId: { in: applicationIds } } : {}),
+          },
+          orderBy: [{ application: { lastName: "asc" } }, { application: { firstName: "asc" } }],
+          select: {
+            applicationId: true,
+            status: true,
+            transportId: true,
+            application: { select: { firstName: true, lastName: true } },
+            transport: { select: { kind: true, name: true } },
+          },
+        },
+      },
+    })
+    if (!term) return null
+    return {
+      endsOn: term.endsOn,
+      participants: term.applicationTerms.map(({ application, ...row }) => ({
+        ...row,
+        name: fullName(application.firstName, application.lastName),
+      })),
+    }
+  }
+
+  async termTransport(
+    { organizationId }: Scope,
+    termId: string,
+    id: string,
+    tx?: Transaction,
+  ): Promise<TransportAssignmentOption | null> {
+    const db = tx ? prismaTransaction(tx) : this.prisma
+    return db.transport.findFirst({
+      where: { id, termId, organizationId },
+      select: { id: true, kind: true, name: true, capacity: true },
+    })
+  }
+
+  async countTermTransportChoices(
+    { eventId, organizationId }: Scope,
+    termId: string,
+    transportId: string,
+  ) {
+    return this.prisma.applicationTerm.count({
+      where: {
+        organizationId,
+        termId,
+        transportId,
+        ...taking,
+        term: { eventId, organizationId, ...activeTerm },
+      },
+    })
+  }
+
+  async assignTermTransport(
+    { eventId, organizationId }: Scope,
+    termId: string,
+    chosen: TransportAssignmentOption,
+    candidates: TermTransportCandidate[],
+    changes: TermTransportCandidate[],
+    today: Date,
+    editor: OrganizerEditor,
+    tx: Transaction,
+  ): Promise<boolean> {
+    if (changes.length === 0) return true
+    const db = prismaTransaction(tx)
+    try {
+      // The old application-detail and participant writers do not take the event lock.
+      // Compare the previous choices so a concurrent write cannot corrupt the audit history.
+      const { count } = await db.applicationTerm.updateMany({
+        where: {
+          organizationId,
+          termId,
+          term: { eventId, organizationId, ...activeTerm, endsOn: { gte: today } },
+          application: { eventId, organizationId },
+          status: "CONFIRMED",
+          OR: candidates.map(({ applicationId, transportId }) => ({ applicationId, transportId })),
+        },
+        data: { transportId: chosen.id },
+      })
+      if (count !== candidates.length) return false
+      await logOrganizerEdits(
+        db,
+        changes.map(({ applicationId, transport }) => ({
+          organizationId,
+          applicationId,
+          editor,
+          field: "transport",
+          termId,
+          from: historyLabel(transport),
+          to: historyLabel(chosen),
+        })),
+      )
+      return true
+    } catch (error) {
+      // The connection can be deleted while the transaction is in progress.
+      if (isPrismaError(error, "P2003")) return false
+      throw error
+    }
   }
 
   async stayChanges({ eventId, organizationId }: Scope, termId: string): Promise<StayChange[]> {
@@ -392,8 +517,6 @@ export class TransportRepository {
     const chosen = await this.prisma.transport.findFirst({ where: { id: transportId, termId } })
     if (!chosen) return "NOT_FOUND"
     if (!isEditWindowOpen(row.term.endsOn, todayInPrague(new Date()))) return "CLOSED"
-    const label = (transport: { kind: TransportKind; name: string } | null) =>
-      transport === null ? null : transport.kind === "OWN" ? OWN_TRANSPORT : transport.name
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.applicationTerm.update({ where: { id: row.id }, data: { transportId } })
@@ -404,8 +527,8 @@ export class TransportRepository {
             editor,
             field: "transport",
             termId,
-            from: label(row.transport),
-            to: label(chosen),
+            from: historyLabel(row.transport),
+            to: historyLabel(chosen),
           })
         }
       })

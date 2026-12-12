@@ -1,5 +1,6 @@
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { MissingForApplications } from "@/modules/applications/domain/public-event"
+import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { EventTermSummary, OrganizerEvent } from "@/modules/events/domain/organizer-event"
 import { ApiProperty } from "@nestjs/swagger"
 
@@ -117,6 +118,15 @@ export class OrganizerEventResponseDto {
   })
   evaluationModeLocked!: boolean
 
+  @ApiProperty({ type: EventModulesDto, description: "Paid modules switched on (D-320)." })
+  modules!: EventModulesDto
+
+  @ApiProperty({
+    description:
+      "The event has an application, so a switched-on module can no longer be switched off (D-320).",
+  })
+  modulesLocked!: boolean
+
   @ApiProperty({
     description:
       "At least one application exists, so the event cannot be deleted (the server still checks on delete).",
@@ -177,6 +187,8 @@ export class OrganizerEventResponseDto {
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
       evaluationModeLocked: event.evaluationModeLocked,
+      modules: { ...event.modules },
+      modulesLocked: event.modulesLocked,
       hasApplications: event.applicationCount > 0,
       terms: event.terms.map((term) => EventTermSummaryDto.fromDomain(term)),
     }

@@ -189,6 +189,8 @@ describe("planned cost items (integration)", () => {
       },
       result: {
         collected: expect.any(Number),
+        expectedIncome: expect.any(Number),
+        expectedBalance: expect.any(Number),
         otherIncome: 0,
         costs: 0,
         paid: 0,
@@ -608,6 +610,8 @@ describe("planned cost items (integration)", () => {
       expect(result.participantCount).toBe(96)
       expect(result.result).toEqual({
         collected: 410_000,
+        expectedIncome: 498_400,
+        expectedBalance: 38_800,
         otherIncome: 0,
         costs: 459_600,
         paid: 215_000,
@@ -634,6 +638,7 @@ describe("planned cost items (integration)", () => {
         costs: 460_300,
         paid: 215_700,
         balance: -50_300,
+        expectedBalance: 38_100,
       })
       const { categorySummaries } = await overview(participationEventId)
       expect(total(categorySummaries)).toEqual({ forecast: 460_300, paid: 215_700 })

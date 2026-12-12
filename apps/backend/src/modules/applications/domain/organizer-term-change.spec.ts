@@ -50,6 +50,21 @@ describe("previewTermChange", () => {
     expect(impact).toMatchObject({ amountToPayCzk: 0, overpaymentCzk: 0 })
     expect(impact.added[0].paidCzk).toBe(4900)
     expect(impact.added[0].toPayCzk).toBe(0)
+    expect(impact.added[0].overpaymentCzk).toBe(0)
+  })
+
+  it("returns an overpayment on a restored term when its retained payment exceeds its price", () => {
+    const impact = previewTermChange({
+      gender: "MALE",
+      current: [],
+      selectedIds: ["a"],
+      added: [{ termId: "a", priceCzk: 4900, paidCzk: 5000, freePlaces: free, genderCapacity: 50 }],
+    })
+    expect(impact).toMatchObject({
+      amountToPayCzk: 0,
+      overpaymentCzk: 100,
+      added: [{ termId: "a", toPayCzk: 0, overpaymentCzk: 100 }],
+    })
   })
 
   it("does not count a removed term without payments as an overpayment", () => {

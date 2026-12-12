@@ -66,6 +66,24 @@ describe("application e-mail previews", () => {
     expect(html).not.toContain("Variabilní symbol")
   })
 
+  it("does not promise payment details for a confirmed term without payment", async () => {
+    const html = await render(
+      React.createElement(ApplicationConfirmation, {
+        ...ApplicationConfirmation.PreviewProps,
+        applications: [
+          {
+            ...ApplicationConfirmation.PreviewProps.applications[0],
+            terms: [{ name: "Léto", status: "CONFIRMED" }],
+            payment: null,
+          },
+        ],
+      }),
+    )
+
+    expect(html).toContain("Účast v uvedeném termínu byla potvrzena.")
+    expect(html).not.toContain("Platební údaje")
+  })
+
   it("lists a term without a name by its dates", async () => {
     const html = await render(
       React.createElement(ApplicationConfirmation, {

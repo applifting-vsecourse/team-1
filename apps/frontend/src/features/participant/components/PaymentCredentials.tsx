@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
+import { QrCode } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { CopyButton } from "@/components/atoms/CopyButton"
@@ -19,6 +20,7 @@ type PaymentCredentialsProps = {
 
 /** The account and the variable symbol with copy buttons, and the QR of the debt when there is one. */
 // Figma (Design system v2): #633 Moje přihláška · rozbalené řádky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28130-15493 (360 px: 28130-16023)
+// Figma (Design system v2): Moje přihláška · Platby, Zobrazit QR kód · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-64561 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-64953
 export function PaymentCredentials({
   bankAccount,
   variableSymbol,
@@ -28,6 +30,12 @@ export function PaymentCredentials({
 }: PaymentCredentialsProps) {
   const { t } = useTranslation(["participant", "common"])
   const [isQrOpen, setIsQrOpen] = useState(false)
+  const shouldRestoreFocus = useRef(false)
+  const restoreFocus = useCallback((button: HTMLButtonElement | null) => {
+    if (!button || !shouldRestoreFocus.current) return
+    shouldRestoreFocus.current = false
+    button.focus()
+  }, [])
   const spayd = paymentSpayd({
     bankAccount,
     amountCzk: qrAmountCzk,
@@ -66,24 +74,42 @@ export function PaymentCredentials({
         ))}
       </dl>
       {spayd ? (
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="self-start"
-            aria-expanded={isQrOpen}
-            onClick={() => setIsQrOpen((isOpen) => !isOpen)}
-          >
-            {t(isQrOpen ? "detail.tasks.hideQr" : "detail.tasks.showQr")}
-          </Button>
+        <div className="flex flex-col border-t border-border pt-4">
           {isQrOpen ? (
             <PaymentQrDownload
               spayd={spayd}
               variableSymbol={variableSymbol}
+              shouldFocusDownload
+              action={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  aria-expanded
+                  onClick={() => {
+                    shouldRestoreFocus.current = true
+                    setIsQrOpen(false)
+                  }}
+                >
+                  {t("detail.tasks.hideQr")}
+                </Button>
+              }
             />
-          ) : null}
-        </>
+          ) : (
+            <Button
+              type="button"
+              ref={restoreFocus}
+              variant="outline"
+              size="lg"
+              className="self-center"
+              aria-expanded={false}
+              onClick={() => setIsQrOpen(true)}
+            >
+              <QrCode aria-hidden />
+              {t("detail.tasks.showQr")}
+            </Button>
+          )}
+        </div>
       ) : null}
     </div>
   )

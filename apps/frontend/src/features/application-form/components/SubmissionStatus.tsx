@@ -270,7 +270,7 @@ function ApplicationSummary({
             </SummaryRow>
             <SummaryRow label={t("confirmation.summary.qr")}>
               <PaymentQrDownload
-                layout="inline"
+                layout="confirmation"
                 spayd={summaryPaymentSpayd(
                   payment.bankAccount,
                   payment.summary.payableCzk,
@@ -311,7 +311,7 @@ function SummaryRow({
     <div className="flex flex-col gap-1 border-t border-border py-2 first:border-t-0 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-center sm:gap-4">
       <dt className={cn("text-sm text-muted-foreground", isLabelHidden && "sr-only")}>{label}</dt>
       <dd className="flex min-h-8 min-w-0 items-center gap-3 sm:col-start-2">
-        <span className="min-w-0 flex-1 break-words">{children}</span>
+        <div className="min-w-0 flex-1 wrap-anywhere">{children}</div>
         {aside}
       </dd>
     </div>

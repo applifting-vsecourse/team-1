@@ -141,6 +141,31 @@ describe("organizer writes for the participant (integration)", () => {
       return body.terms
     }
 
+    it("returns the selected transport in the participant's application detail", async () => {
+      const applicationId = await makeApplication([{ termId: futureTermId }])
+      const getTerm = async () => {
+        const response = await call(
+          "GET",
+          `/participant/applications/${applicationId}`,
+          participant,
+        )
+        expect(response.status).toBe(200)
+        const application = (await response.json()) as { terms: unknown[] }
+        return application.terms[0]
+      }
+      expect(await getTerm()).not.toHaveProperty("transport")
+      expect((await choose(applicationId, participant, futureTermId, busId)).status).toBe(204)
+      expect(await getTerm()).toMatchObject({
+        transportDecided: true,
+        transport: { kind: "SCHEDULED", name: "Autobus" },
+      })
+      expect((await choose(applicationId, participant, futureTermId, ownId)).status).toBe(204)
+      expect(await getTerm()).toMatchObject({
+        transportDecided: true,
+        transport: { kind: "OWN", name: "" },
+      })
+    })
+
     it("chooses and changes the transport, the participant sees it, others stay", async () => {
       const applicationId = await makeApplication([{ termId: futureTermId }])
       const other = await makeApplication([{ termId: futureTermId }])

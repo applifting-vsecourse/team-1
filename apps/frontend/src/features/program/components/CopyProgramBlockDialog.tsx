@@ -32,8 +32,8 @@ import {
 import { overlapping } from "@/features/program/lib/calendar"
 import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
 
-// Figma (Design system v2): Kopírovat blok · desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-6317
-// Figma (Design system v2): Kopírovat blok · mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27775-9762
+// Figma: Kopírovat blok · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60897
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-61002
 export function CopyProgramBlockDialog({
   eventId,
   block,
@@ -81,13 +81,9 @@ export function CopyProgramBlockDialog({
         onCloseAutoFocus={onCloseAutoFocus}
         aria-describedby={undefined}
         closeButtonDisabled={mutation.isPending}
-        className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:gap-4 max-sm:rounded-b-none sm:top-20 sm:max-h-[calc(100dvh-6rem)] sm:max-w-140 sm:translate-y-0 max-sm:[&>[data-slot=dialog-close]]:top-10"
+        className="gap-4 sm:max-w-140 sm:gap-5"
       >
-        <div
-          aria-hidden
-          className="mx-auto h-1 w-10 rounded-full bg-border sm:hidden"
-        />
-        <DialogHeader>
+        <DialogHeader className="min-h-control justify-center">
           <DialogTitle>{t("blockCopy.title")}</DialogTitle>
         </DialogHeader>
         <dl className="space-y-1 rounded-lg bg-wash p-4">

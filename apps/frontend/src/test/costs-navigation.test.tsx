@@ -50,6 +50,8 @@ const overview = {
   total: { plan: 2_000, paid: 0, forecast: 2_000 },
   result: {
     collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
     otherIncome: 0,
     costs: 2_000,
     paid: 0,

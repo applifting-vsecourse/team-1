@@ -7,6 +7,7 @@ import {
   isFixedCostCategory,
   newCostCategoryPosition,
   renamedCostCategory,
+  reorderedCostCategoryPositions,
 } from "./cost-category"
 
 const venue: CostCategory = { id: "venue", defaultKey: "VENUE", name: null, position: 0 }
@@ -103,5 +104,50 @@ describe("removing a cost category", () => {
   it("is allowed only without a cost item", () => {
     expect(isCostCategoryRemovable(null)).toBe(true)
     expect(isCostCategoryRemovable({ item: "Rent", event: "Camp" })).toBe(false)
+  })
+})
+
+describe("reordering cost categories (US-957)", () => {
+  const food: CostCategory = { id: "food", defaultKey: "FOOD", name: null, position: 2 }
+  const other: CostCategory = { id: "other", defaultKey: "OTHER", name: null, position: 7 }
+  const categories = [venue, food, insurance, other]
+  const previous = ["venue", "food", "own"]
+
+  it("writes the new positions, closing gaps and keeping Other last", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, { previous, ordered: ["venue", "own", "food"] }),
+    ).toEqual([
+      { id: "own", position: 1 },
+      { id: "other", position: 3 },
+    ])
+  })
+
+  it("ignores an already applied order", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, {
+        previous: ["food", "venue", "own"],
+        ordered: previous,
+      }),
+    ).toEqual([])
+  })
+
+  it("rejects a stale order when the requested order differs from the current one", () => {
+    expect(
+      reorderedCostCategoryPositions(categories, {
+        previous: ["food", "venue", "own"],
+        ordered: ["own", "food", "venue"],
+      }),
+    ).toBeNull()
+  })
+
+  it.each([
+    ["fixed", ["other", "food", "own"]],
+    ["duplicate", ["venue", "venue", "own"]],
+    ["missing", ["venue", "food"]],
+  ])("rejects a %s category in either list", (_description, invalid) => {
+    expect(reorderedCostCategoryPositions(categories, { previous, ordered: invalid })).toBeNull()
+    expect(
+      reorderedCostCategoryPositions(categories, { previous: invalid, ordered: previous }),
+    ).toBeNull()
   })
 })

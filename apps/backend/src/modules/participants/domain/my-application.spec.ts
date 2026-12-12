@@ -13,6 +13,7 @@ const record = (overrides: Partial<MyApplicationRecord> = {}): MyApplicationReco
   eventName: "Letní kemp 2027",
   bankAccount: "2900123456/2010",
   paymentPeriodDays: 10,
+  modules: { payments: true, documentsLogistics: true, economics: true },
   organizationName: "Letní kemp z. s.",
   contactEmail: "info@letni-kemp.example",
   contactPhone: "+420 777 000 003",
@@ -387,6 +388,48 @@ describe("buildMyApplication", () => {
       expect(stay({ status: "CANCELLED" })).toBeUndefined()
       expect(stay({ status: "ARCHIVED" })).toBeUndefined()
       expect(stay({ termCancelled: true })).toBeUndefined()
+    })
+  })
+
+  describe("modules of the event (D-320)", () => {
+    const off = { payments: false, documentsLogistics: false, economics: true }
+
+    it("hides the payment details and the simulation while payments are off", () => {
+      const application = buildMyApplication(record({ modules: off }), true)
+
+      expect(application.paymentDetails).toBeNull()
+      expect(application.canSimulatePayment).toBe(false)
+      expect(application.simulatedPayments).toEqual([])
+      expect(application.amountDueCzk).toBe(9400)
+      expect(application.terms.map((term) => term.priceCzk)).toEqual([4500, 4900])
+    })
+
+    it("hides transport and meals while documents and logistics are off", () => {
+      const base = record()
+      const application = buildMyApplication(
+        record({
+          modules: off,
+          mealsFilled: true,
+          terms: base.terms.map((term) => ({
+            ...term,
+            transportOffered: true,
+            transportDecided: true,
+          })),
+        }),
+      )
+
+      expect(application.terms.every((term) => !term.transportOffered)).toBe(true)
+      expect(application.terms.every((term) => !term.transportDecided)).toBe(true)
+      expect(application.mealsDecided).toBe(false)
+      expect(application.mealsEditable).toBe(false)
+      expect(application.modules).toEqual(off)
+    })
+
+    it("keeps everything with every module on", () => {
+      const application = buildMyApplication(record(), true)
+
+      expect(application.paymentDetails).not.toBeNull()
+      expect(application.canSimulatePayment).toBe(true)
     })
   })
 })

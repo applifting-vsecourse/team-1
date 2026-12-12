@@ -55,9 +55,11 @@ export class ExpenseDto {
   @ApiProperty({ format: "date" }) date!: string
   @ApiProperty({ nullable: true, type: String }) description!: string | null
   @ApiProperty({ required: false }) receiptFileName?: string
+  @ApiProperty({ required: false }) receiptContentType?: string
 
-  static fromDomain({ id, amount, date, description, receiptFileName }: Expense): ExpenseDto {
-    return { id, amount, date: isoDate(date), description, receiptFileName }
+  static fromDomain(expense: Expense): ExpenseDto {
+    const { id, amount, date, description, receiptFileName, receiptContentType } = expense
+    return { id, amount, date: isoDate(date), description, receiptFileName, receiptContentType }
   }
 }
 

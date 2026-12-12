@@ -42,6 +42,7 @@ const application = {
   eventName: "Camp",
   firstName: "Jana",
   lastName: "Nováková",
+  modules: { payments: true, documentsLogistics: true, economics: true },
   terms: [{ termId: "t1", status: "CONFIRMED" }],
 } as unknown as MyApplication
 
@@ -54,7 +55,13 @@ function setup(
     mode = "change",
     isImmediate = false,
     status = "CONFIRMED",
-  }: { mode?: "change" | "cancel"; isImmediate?: boolean; status?: string } = {},
+    hasPayments = true,
+  }: {
+    mode?: "change" | "cancel"
+    isImmediate?: boolean
+    status?: string
+    hasPayments?: boolean
+  } = {},
 ) {
   get.mockReturnValue({
     json: () => Promise.resolve({ canChangeImmediately: isImmediate, terms }),
@@ -64,7 +71,10 @@ function setup(
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ParticipantTermChange
-        application={withStatus(status)}
+        application={{
+          ...withStatus(status),
+          modules: { payments: hasPayments, documentsLogistics: true, economics: true },
+        }}
         mode={mode}
         onClose={vi.fn()}
       />
@@ -98,6 +108,13 @@ describe("ParticipantTermChange", () => {
     setup([term("t1", true), term("t2", false)])
 
     expect(await screen.findByRole("combobox", { name: "New term" })).toBeEnabled()
+  })
+
+  it("shows no payment impact when the event has no Platby module", async () => {
+    setup([term("t1", true)], { mode: "cancel", isImmediate: true, hasPayments: false })
+
+    expect(await screen.findByRole("dialog")).toBeVisible()
+    expect(screen.queryByText(/paid anything yet/)).toBeNull()
   })
 
   describe("payment impact", () => {

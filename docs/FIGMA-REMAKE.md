@@ -63,6 +63,11 @@ Schválil uživatel 27. 11. 2026 ([porovnání](https://www.figma.com/design/6Mu
 
 **Dialogy:** karta se stínem, radius 12, nadpis H3 s popisem a zavíracím křížkem, souhrn v boxu `bg/subtle`, výsledek („Po uložení …“) oddělený hairline, patička vpravo: Secondary + Primary / Destructive; destruktivní akce uvnitř editačního dialogu (Zrušit termín, Smazat pokoj) je červený Quiet vlevo. Ve Figmě se kreslí nad ztmavenou stránkou, ze které se otevírají.
 
+Příklady z nástěnky akce v Design system v2
+
+- **Upravit příspěvek** má předvyplněný nadpis a text, výběr termínů a tlačítka Zrušit a Uložit. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66319) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66514)
+- **Smazat příspěvek?** vysvětluje, komu příspěvek zmizí, a nabízí tlačítka Zrušit a Smazat. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66692) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66764)
+
 ## Postup práce
 
 1. Načti aktuální rámec v2 z podkladů issue (u staršího `// Figma:` odkazu nejdřív ověř soubor a cílový rámec) a jeho texty read-only skriptem.

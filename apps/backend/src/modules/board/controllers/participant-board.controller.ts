@@ -7,11 +7,13 @@ import { BoardService } from "@/modules/board/services/board.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { Controller, Get, HttpCode, Param, Post } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 /** The board of the signed-in account; there is no way to name someone else's. */
 @ApiTags("board")
+@RequiresModule("documentsLogistics")
 @Auth("PARTICIPANT")
 @Controller("participant/board")
 @ApiResponse({ status: 401, description: "Session required" })

@@ -59,6 +59,35 @@ export const newCostCategoryPosition = (
   return { position, last: last ? { id: last.id, position: position + 1 } : null }
 }
 
+export type CostCategoryOrder = { previous: string[]; ordered: string[] }
+
+const sameOrder = (left: string[], right: string[]): boolean =>
+  left.length === right.length && left.every((id, index) => id === right[index])
+
+/** Accept only a permutation of the current editable categories, or a retry already applied. */
+export const reorderedCostCategoryPositions = (
+  categories: CostCategory[],
+  { previous, ordered }: CostCategoryOrder,
+): { id: string; position: number }[] | null => {
+  const editable = categories.filter((category) => !isFixedCostCategory(category))
+  const current = editable.map(({ id }) => id)
+  const editableIds = new Set(current)
+  const matchesCategories = (ids: string[]): boolean =>
+    ids.length === current.length &&
+    new Set(ids).size === current.length &&
+    ids.every((id) => editableIds.has(id))
+
+  if (!matchesCategories(previous) || !matchesCategories(ordered)) return null
+  if (sameOrder(ordered, current)) return []
+  if (!sameOrder(previous, current)) return null
+
+  const destinations = new Map(ordered.map((id, position) => [id, position]))
+  return categories.flatMap((category) => {
+    const position = destinations.get(category.id) ?? ordered.length
+    return category.position === position ? [] : [{ id: category.id, position }]
+  })
+}
+
 const comparable = (name: string): string => name.trim().normalize("NFC").toLocaleLowerCase("cs")
 
 /** Every name a category is shown under: a default one differs by language. */

@@ -4,6 +4,30 @@ import { HttpStatus } from "@nestjs/common"
 
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 
+const receiptExtensions = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "application/pdf": ".pdf",
+} as const
+
+type ReceiptContentType = keyof typeof receiptExtensions
+
+export function isReceiptContentType(value: string): value is ReceiptContentType {
+  return Object.prototype.hasOwnProperty.call(receiptExtensions, value)
+}
+
+export function receiptDownloadName(raw: string, contentType: ReceiptContentType): string {
+  const extension = receiptExtensions[contentType]
+  const stem = cleanFileName(raw, contentType)
+    .replace(/\.[^.]*$/, "")
+    .trim()
+  return `${
+    Array.from(stem)
+      .slice(0, 100 - extension.length)
+      .join("") || "receipt"
+  }${extension}`
+}
+
 const PDF_SIGNATURE = Buffer.from("%PDF-")
 
 export type UploadedReceipt = { buffer: Buffer; mimetype: string; originalname: string }

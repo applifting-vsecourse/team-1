@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 
 import { LogoSymbol } from "@/components/atoms/Logo"
 import { Button } from "@/components/ui/button"
@@ -45,6 +45,24 @@ export function UploadField({
   onSelect,
 }: UploadFieldProps) {
   const input = useRef<HTMLInputElement>(null)
+
+  // A file missed by the picker must not replace the page and its unsaved form.
+  useEffect(() => {
+    const preventDragOver = (event: DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = "none"
+    }
+    const preventDrop = (event: DragEvent) => {
+      if (event.dataTransfer?.files.length) event.preventDefault()
+    }
+    document.addEventListener("dragover", preventDragOver)
+    document.addEventListener("drop", preventDrop)
+    return () => {
+      document.removeEventListener("dragover", preventDragOver)
+      document.removeEventListener("drop", preventDrop)
+    }
+  }, [])
 
   return (
     <div className="flex flex-col gap-2">

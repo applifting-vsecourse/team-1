@@ -50,6 +50,8 @@ export const summerCamp: CostOverview = {
   result: {
     otherIncome: 0,
     collected: 410_000,
+    expectedIncome: 499_200,
+    expectedBalance: 39_600,
     costs: 459_600,
     paid: 215_000,
     remaining: 244_600,

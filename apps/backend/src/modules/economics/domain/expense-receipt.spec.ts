@@ -1,4 +1,9 @@
-import { MAX_RECEIPT_BYTES, receiptChange } from "./expense-receipt"
+import {
+  isReceiptContentType,
+  MAX_RECEIPT_BYTES,
+  receiptChange,
+  receiptDownloadName,
+} from "./expense-receipt"
 
 describe("receiptChange", () => {
   const png = {
@@ -67,5 +72,32 @@ describe("receiptChange", () => {
     const buffer = Buffer.alloc(MAX_RECEIPT_BYTES + 1)
     png.buffer.copy(buffer)
     expect(() => receiptChange({ ...png, buffer }, undefined)).toThrow("COST_RECEIPT_TOO_LARGE")
+  })
+})
+
+describe("receiptDownloadName", () => {
+  it.each([
+    ["scan.txt", "image/png", "scan.png"],
+    ["photo.jpeg", "image/jpeg", "photo.jpg"],
+    ["účtenka.pdf", "application/pdf", "účtenka.pdf"],
+    ["", "application/pdf", "receipt.pdf"],
+  ] as const)("uses the extension matching %s with type %s", (source, type, expected) => {
+    expect(receiptDownloadName(source, type)).toBe(expected)
+  })
+
+  it("reserves room for the extension without splitting Unicode characters", () => {
+    expect(receiptDownloadName(`${"𠮷".repeat(110)}.png`, "image/png")).toBe(
+      `${"𠮷".repeat(96)}.png`,
+    )
+  })
+})
+
+describe("isReceiptContentType", () => {
+  it.each(["image/jpeg", "image/png", "application/pdf"])("accepts %s", (type) => {
+    expect(isReceiptContentType(type)).toBe(true)
+  })
+
+  it.each(["text/plain", "image/svg+xml", "constructor"])("does not accept %s", (type) => {
+    expect(isReceiptContentType(type)).toBe(false)
   })
 })

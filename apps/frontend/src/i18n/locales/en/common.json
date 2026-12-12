@@ -34,12 +34,14 @@
   },
   "characterCounter": "{{count}} / {{max}}",
   "checklist": {
+    "connectionFailed": "Could not load participants because of a connection error.",
     "failed": "Could not prepare the checklist for printing",
     "name": "Name",
     "page": "Page",
     "pageOf": "of",
     "participants": "Participants: {{count}}",
-    "printed": "Printed on {{date}}"
+    "printed": "Printed on {{date}}",
+    "serverFailed": "The server returned an error while loading participants."
   },
   "clipboard": {
     "copied": "Copied to the clipboard",
@@ -62,6 +64,18 @@
     "timePlaceholder": "HH:mm",
     "year": "Year"
   },
+  "dialogStep": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "label": "Step {{step}} of {{total}} · {{title}}",
+    "next": "Next"
+  },
+  "discardChanges": {
+    "description": "Your unsaved changes will be lost.",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing",
+    "title": "Discard changes?"
+  },
   "eventTabs": {
     "applications": "Applications",
     "board": "Board",
@@ -79,6 +93,7 @@
   "language": {
     "cs": "Čeština",
     "en": "English",
+    "label": "Language",
     "toggle": "Change language"
   },
   "nav": {
@@ -125,6 +140,7 @@
   "price": {
     "free": "Free"
   },
+  "pricing": "Pricing",
   "publicFooter": {
     "catalog": "Event catalog",
     "login": "Sign in",
@@ -204,6 +220,7 @@
   },
   "theme": {
     "dark": "Dark",
+    "label": "Appearance",
     "light": "Light",
     "system": "System",
     "toggle": "Toggle theme"

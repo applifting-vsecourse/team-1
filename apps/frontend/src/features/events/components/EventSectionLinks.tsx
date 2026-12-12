@@ -4,10 +4,11 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { SidebarLink } from "@/components/atoms/SidebarLink"
+import { useEventModules } from "@/lib/event-modules"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
-import { EVENT_SECTION_GROUPS } from "@/features/events/lib/event-sections"
+import { eventSectionGroups } from "@/features/events/lib/event-sections"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 /**
@@ -27,6 +28,7 @@ export function EventSectionLinks({
   onNavigate?: () => void
 }) {
   const { t } = useTranslation()
+  const modules = useEventModules(eventId)
   const matchRoute = useMatchRoute()
   const { data: event } = useQuery(eventQueryOptions(eventId))
   const isLocked = event ? isEventSetupIncomplete(event) : true
@@ -37,7 +39,7 @@ export function EventSectionLinks({
 
   return (
     <div className="flex flex-col gap-2">
-      {EVENT_SECTION_GROUPS.map((group) => (
+      {eventSectionGroups(modules).map((group) => (
         <ul
           key={group[0]!.key}
           className={cn(

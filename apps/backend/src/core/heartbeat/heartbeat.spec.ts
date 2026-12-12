@@ -31,6 +31,16 @@ describe("sendHeartbeat", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("keeps the private heartbeat URL out of warnings when fetch fails", async () => {
+    const target = "monitor.invalid/heartbeat/private-test-token"
+    fetchMock.mockRejectedValueOnce(new TypeError(`Failed to parse URL from ${target}`))
+
+    await sendHeartbeat(target, true)
+
+    expect(Logger.prototype.warn).toHaveBeenCalledTimes(1)
+    expect(Logger.prototype.warn).toHaveBeenCalledWith("Heartbeat failed")
+  })
+
   it("doesn't throw when the monitor is unreachable or answers an error", async () => {
     fetchMock.mockRejectedValueOnce(new Error("ECONNREFUSED"))
     await expect(sendHeartbeat(url, true)).resolves.toBeUndefined()

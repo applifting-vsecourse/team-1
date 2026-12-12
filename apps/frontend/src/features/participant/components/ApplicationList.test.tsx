@@ -38,6 +38,7 @@ const application = (overrides: Partial<MyApplication> = {}): MyApplication => (
   variableSymbol: "48000",
   canSimulatePayment: false,
   simulatedPayments: [],
+  modules: { payments: true, documentsLogistics: true, economics: true },
   terms: [
     {
       termId: "t1",

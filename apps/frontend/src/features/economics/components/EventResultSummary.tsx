@@ -11,9 +11,25 @@ import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
 
 // Figma (Design system v2): Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-141278
 // Figma (Design system v2): #835 / Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144708 (360 px: 27777-145004)
-export function EventResultSummary({ result }: { result: CostOverview["result"] }) {
+export function EventResultSummary({
+  result,
+  hasExpectedIncome = false,
+}: {
+  result: CostOverview["result"]
+  hasExpectedIncome?: boolean
+}) {
   const { t } = useTranslation("economics")
-  const { collected, otherIncome, costs, paid, remaining, balance, overpayments } = result
+  const {
+    collected,
+    expectedIncome,
+    expectedBalance,
+    otherIncome,
+    costs,
+    paid,
+    remaining,
+    balance,
+    overpayments,
+  } = result
 
   return (
     <Card className="p-0">
@@ -22,12 +38,14 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
           icon={Wallet}
           label={
             <span className="inline-flex items-center gap-1">
-              {t("result.collected")}
+              {t(hasExpectedIncome ? "result.expectedIncome" : "result.collected")}
               {overpayments > 0 ? <OverpaymentsTooltip amount={overpayments} /> : null}
             </span>
           }
         >
-          <span className={amountClass}>{formatCzk(collected)}</span>
+          <span className={amountClass}>
+            {formatCzk(hasExpectedIncome ? expectedIncome : collected)}
+          </span>
           {otherIncome > 0 ? (
             <span className="text-sm text-muted-foreground">
               {t("income.summary", { amount: formatCzk(otherIncome) })}
@@ -47,7 +65,7 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
           icon={TrendingUp}
           label={t("result.title")}
         >
-          <SignedAmount value={balance} />
+          <SignedAmount value={hasExpectedIncome ? expectedBalance : balance} />
         </Metric>
       </dl>
     </Card>

@@ -15,7 +15,8 @@ export async function sendHeartbeat(url: string | undefined, ok: boolean): Promi
   try {
     const response = await fetch(target, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     if (!response.ok) logger.warn(`Heartbeat answered ${response.status}`)
-  } catch (error) {
-    logger.warn(`Heartbeat failed: ${error instanceof Error ? error.message : String(error)}`)
+  } catch {
+    // Fetch errors can include the full heartbeat URL, which contains the monitor token.
+    logger.warn("Heartbeat failed")
   }
 }

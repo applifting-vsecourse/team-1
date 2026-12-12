@@ -3,18 +3,18 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { DetailLine } from "@/components/molecules/DetailLine"
+import { Button } from "@/components/ui/button"
 
 import type { MyApplication, MyApplicationTerm } from "@/features/participant/api/applications"
 import { RoomBeds } from "@/features/participant/components/RoomBeds"
 import { RoomWishesLine } from "@/features/participant/components/RoomWishesLine"
+import { TermDetailRow } from "@/features/participant/components/TermDetailRow"
 import { TermNote } from "@/features/participant/components/TermNote"
 import { TermStayLine } from "@/features/participant/components/TermStayLine"
 
-const linkClass =
-  "flex min-h-control items-center font-medium text-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-
 /** What an opened term row shows: the note on its status, the room, the transport, the roommate wishes and the stay. */
 // Figma (Design system v2): #633 Moje přihláška · rozbalené řádky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28130-15493 (360 px: 28130-16023)
+// Figma (Design system v2): Moje přihláška · Termíny, přání a pozdější odjezd · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-65317 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-65713
 export function TermDetails({
   application,
   term,
@@ -22,7 +22,7 @@ export function TermDetails({
   application: MyApplication
   term: MyApplicationTerm
 }) {
-  const { t } = useTranslation("participant")
+  const { t } = useTranslation(["participant", "transport"])
   // Transport is chosen from the moment the application is sent, also for a term to evaluate (D-270).
   const hasTransport =
     (term.status === "CONFIRMED" ||
@@ -30,7 +30,7 @@ export function TermDetails({
       term.status === "TO_EVALUATE") &&
     term.transportOffered
   return (
-    <dl className="flex flex-col">
+    <dl className="flex flex-col divide-y divide-border">
       <TermNote
         application={application}
         term={term}
@@ -52,16 +52,35 @@ export function TermDetails({
         </DetailLine>
       ) : null}
       {hasTransport ? (
-        <DetailLine label={t("termDetail.transport")}>
-          <Link
-            to={ROUTES.participant.applicationTransport}
-            hash={`transport-${term.termId}`}
-            params={{ applicationId: application.id }}
-            className={linkClass}
-          >
-            {t(term.transportDecided ? "termDetail.chosen" : "termDetail.choose")}
-          </Link>
-        </DetailLine>
+        <TermDetailRow
+          label={t("termDetail.transport")}
+          action={
+            <Button
+              asChild
+              size="default"
+              variant="outline"
+              className="sm:w-55"
+            >
+              <Link
+                to={ROUTES.participant.applicationTransport}
+                hash={`transport-${term.termId}`}
+                params={{ applicationId: application.id }}
+              >
+                {t(term.transportDecided ? "termDetail.chosen" : "termDetail.choose")}
+              </Link>
+            </Button>
+          }
+        >
+          {term.transport ? (
+            term.transport.kind === "OWN" ? (
+              t("transport:own")
+            ) : (
+              term.transport.name
+            )
+          ) : !term.transportDecided ? (
+            <span className="text-muted-foreground">{t("termDetail.notSelected")}</span>
+          ) : null}
+        </TermDetailRow>
       ) : null}
       {term.roomWishes !== undefined ? (
         <RoomWishesLine

@@ -14,14 +14,19 @@ export function OnBehalfLinks({
   eventId,
   applicationId,
   isFromPayments,
+  hasTransport = true,
 }: {
   eventId: string
   applicationId: string
   isFromPayments: boolean
+  /** The transport module is on; without it only the arrangements stay. */
+  hasTransport?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const links = [
-    [ROUTES.organizer.applicationTransport, Bus, t("payment.transportLink")],
+    ...(hasTransport
+      ? ([[ROUTES.organizer.applicationTransport, Bus, t("payment.transportLink")]] as const)
+      : []),
     [ROUTES.organizer.applicationArrangements, BedDouble, t("payment.arrangementsLink")],
   ] as const
 

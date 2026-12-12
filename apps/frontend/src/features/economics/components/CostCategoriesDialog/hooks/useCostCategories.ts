@@ -57,6 +57,7 @@ export function useCostCategories(eventId: string) {
     query,
     isRemoving: removal.isPending,
     refusal,
+    setRefusal,
     editingId,
     focus,
     add: (name: string) => save(createCostCategory(eventId, name)),

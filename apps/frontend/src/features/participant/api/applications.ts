@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventModulesSchema } from "@/lib/event-modules"
 import { participantKeys } from "@/lib/queryKeys"
 
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
@@ -19,6 +20,7 @@ const termSchema = z.object({
   transportOffered: z.boolean(),
   /** The participant chose a transport or their own transport for this term. */
   transportDecided: z.boolean(),
+  transport: z.object({ kind: z.enum(["OWN", "SCHEDULED"]), name: z.string() }).optional(),
   /** The term is not over or cancelled: transport, wishes and stay can still be changed. */
   termEditable: z.boolean(),
   /**
@@ -126,6 +128,8 @@ export const myApplicationSchema = z.object({
     z.object({ termId: z.string(), amountCzk: z.number().int(), createdAt: z.string() }),
   ),
   organizationContact: organizationContactSchema,
+  /** Modules of the event: a switched-off one shows nothing of itself here (D-320). */
+  modules: eventModulesSchema,
 })
 export type MyApplication = z.infer<typeof myApplicationSchema>
 export type PaymentStatus = MyApplication["paymentStatus"]
