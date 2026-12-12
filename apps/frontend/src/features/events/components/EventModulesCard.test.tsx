@@ -61,6 +61,7 @@ describe("EventModulesCard", () => {
     expect(screen.getByRole("checkbox", { name: "Base" })).toBeChecked()
     expect(screen.getByRole("checkbox", { name: "Base" })).toBeDisabled()
     expect(screen.getByText("Always on")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing")
   })
 
   it("saves only what was ticked, with a toast", async () => {

@@ -36,6 +36,7 @@ describe("Header", () => {
       "href",
       "/#organizers",
     )
+    expect(within(nav).getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing")
     expect(within(banner).getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/participant/login",
@@ -49,6 +50,14 @@ describe("Header", () => {
     const banner = await screen.findByRole("banner")
     expect(within(banner).queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument()
     expect(within(banner).getByRole("link", { name: "Event catalog" })).toBeInTheDocument()
+  })
+
+  it("hides the language switcher below the desktop breakpoint when the footer provides it", async () => {
+    renderInRouter(<Header hasMobileLanguageSwitcher={false} />)
+    const banner = within(await screen.findByRole("banner"))
+    expect(banner.getByRole("button", { name: "Change language" }).closest(".hidden")).toHaveClass(
+      "md:block",
+    )
   })
 
   it("puts another action in the place of Sign in", async () => {

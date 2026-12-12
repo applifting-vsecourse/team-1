@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Blocks } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { SettingsCard } from "@/components/molecules/SettingsCard"
@@ -20,7 +21,7 @@ import { EventModuleList } from "@/features/events/components/EventModuleList"
  */
 // Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-190130 (360 px: node-id=28331-190403; bez přihlášek 28331-189669, 360 px 28331-189942)
 export function EventModulesCard({ event }: { event: OrganizerEvent }) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(event.modules)
   // Everything is on and locked: nothing left to change, so no buttons.
@@ -60,7 +61,15 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
         />
         <p className="mt-auto text-sm text-muted-foreground">
           {t("modules.vatNote")}{" "}
-          {event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}
+          {event.modulesLocked ? t("modules.lockedNote") : t("modules.creationNote")}{" "}
+          <a
+            className="font-medium text-link underline"
+            href={ROUTES.pricing}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("pricing", { ns: "common" })}
+          </a>
         </p>
         {mutation.isError ? (
           <ErrorState

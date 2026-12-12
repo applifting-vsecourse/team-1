@@ -81,6 +81,7 @@
   "language": {
     "cs": "Čeština",
     "en": "English",
+    "label": "Language",
     "toggle": "Change language"
   },
   "nav": {
@@ -127,6 +128,7 @@
   "price": {
     "free": "Free"
   },
+  "pricing": "Pricing",
   "publicFooter": {
     "catalog": "Event catalog",
     "login": "Sign in",
@@ -206,6 +208,7 @@
   },
   "theme": {
     "dark": "Dark",
+    "label": "Appearance",
     "light": "Light",
     "system": "System",
     "toggle": "Toggle theme"

@@ -13,6 +13,7 @@ type PublicLayoutProps = {
   headerContentClassName?: string
   /** The footer with the brand and the link groups (landing, catalog, event page); otherwise the minimal one. */
   hasFullFooter?: boolean
+  hasMobileFooterPreferences?: boolean
   /** The page has a fixed bar at the bottom on mobile; keeps the footer clear of it. */
   hasBottomBar?: boolean
   /** Full-width sections that manage their own width (landing). */
@@ -26,6 +27,7 @@ export function PublicLayout({
   hasOrganizersLink = true,
   headerContentClassName,
   hasFullFooter = false,
+  hasMobileFooterPreferences = false,
   hasBottomBar = false,
   isFullWidth = false,
 }: PublicLayoutProps) {
@@ -33,6 +35,7 @@ export function PublicLayout({
     <div className="flex min-h-svh flex-col">
       <Header
         action={headerAction}
+        hasMobileLanguageSwitcher={!hasMobileFooterPreferences || !hasFullFooter}
         hasOrganizersLink={hasOrganizersLink}
         contentClassName={headerContentClassName}
       />
@@ -45,6 +48,7 @@ export function PublicLayout({
       </main>
       <PublicFooter
         isMinimal={!hasFullFooter}
+        hasMobilePreferences={hasMobileFooterPreferences}
         contentClassName={headerContentClassName}
       />
       {hasBottomBar ? (

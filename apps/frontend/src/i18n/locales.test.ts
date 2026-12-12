@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { resources } from "@/i18n/resources"
 
-type Tree = { [key: string]: string | Tree }
+type Tree = { [key: string]: string | Tree } | readonly string[]
 
 const keysOf = (tree: Tree, prefix = ""): string[] =>
   Object.entries(tree).flatMap(([key, value]) =>
