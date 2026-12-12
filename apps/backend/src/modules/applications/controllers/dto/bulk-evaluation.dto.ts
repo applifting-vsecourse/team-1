@@ -1,4 +1,8 @@
 import {
+  BULK_EVALUATION_REST_CHOICES,
+  BulkEvaluationRestChoice,
+} from "@/modules/applications/domain/bulk-evaluation"
+import {
   BulkEvaluationPreview,
   BulkEvaluationResult,
 } from "@/modules/applications/services/bulk-evaluation.service"
@@ -41,14 +45,14 @@ export class BulkEvaluationRequestDto extends BulkConfirmationRequestDto {
   expectedPlan!: ExpectedPlanDto
 
   @ApiProperty({
-    enum: ["WAITLIST", "REJECT"],
+    enum: [...BULK_EVALUATION_REST_CHOICES],
     required: false,
     description:
-      "What happens to the applications that do not fit: put them on the waitlist, or reject them. Required when some do not fit (400 EVALUATION_REST_REQUIRED).",
+      "What happens to the applications that do not fit: put them on the waitlist, reject them, or leave them waiting for evaluation. Required when some do not fit (400 EVALUATION_REST_REQUIRED).",
   })
   @IsOptional()
-  @IsIn(["WAITLIST", "REJECT"])
-  rest?: "WAITLIST" | "REJECT"
+  @IsIn(BULK_EVALUATION_REST_CHOICES)
+  rest?: BulkEvaluationRestChoice
 }
 
 class GenderBreakdownDto {

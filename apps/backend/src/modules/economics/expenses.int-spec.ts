@@ -146,7 +146,14 @@ describe("expenses of cost items (integration)", () => {
     const photo = `/organizer/events/${eventId}/expenses/${id}/receipt`
     const edit = `${path}/${id}`
     expect(await listedExpenses()).toEqual([
-      { id, amount: 120, date: "2026-11-20", description: null, receiptFileName: "účtenka.png" },
+      {
+        id,
+        amount: 120,
+        date: "2026-11-20",
+        description: null,
+        receiptFileName: "účtenka.png",
+        receiptContentType: "image/png",
+      },
     ])
     const received = await send("GET", photo, olga)
     expect(received.status).toBe(200)
@@ -169,7 +176,10 @@ describe("expenses of cost items (integration)", () => {
       (await attach("PUT", edit, Uint8Array.from(pdf), "faktura.pdf", "application/pdf")).status,
     ).toBe(200)
     expect(await prisma.expenseReceipt.count({ where: { expenseId: id } })).toBe(1)
-    expect((await listedExpenses())[0]).toMatchObject({ receiptFileName: "faktura.pdf" })
+    expect((await listedExpenses())[0]).toMatchObject({
+      receiptFileName: "faktura.pdf",
+      receiptContentType: "application/pdf",
+    })
     const invoice = await send("GET", photo, olga)
     expect(invoice.status).toBe(200)
     expect(invoice.headers.get("content-type")).toContain("application/pdf")
@@ -202,7 +212,9 @@ describe("expenses of cost items (integration)", () => {
 
     const inline = await send("GET", route, olga)
     expect(inline.status).toBe(200)
-    expect(inline.headers.get("content-disposition")).toBeNull()
+    expect(inline.headers.get("content-disposition")).toBe(
+      "inline; filename*=UTF-8''%C3%BA%C4%8Dtenka.png",
+    )
 
     const attachment = await send("GET", download, olga)
     expect(attachment.status).toBe(200)
@@ -218,6 +230,22 @@ describe("expenses of cost items (integration)", () => {
       (await send("GET", `${unassigned(foreignEventId)}/${id}/receipt?download=1`, ondrej)).status,
     ).toBe(403)
   })
+
+  it.each(["scan.txt", `${"x".repeat(110)}.png`])(
+    "serves an attachment with the extension matching its stored media type (%s)",
+    async (uploadedName) => {
+      const created = await attach("POST", unassigned(), Uint8Array.from(png), uploadedName)
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const attachment = await send("GET", `${unassigned()}/${id}/receipt?download=1`, olga)
+      expect(attachment.status).toBe(200)
+      expect(attachment.headers.get("content-disposition")).toMatch(
+        /^attachment; filename="[^"]{1,96}\.png"$/,
+      )
+      expect(attachment.headers.get("content-type")).toContain("image/png")
+      expect(Buffer.from(await attachment.arrayBuffer())).toEqual(png)
+    },
+  )
 
   it("rejects oversized and wrongly typed receipt bytes without saving the expense", async () => {
     const atLimit = new Uint8Array(5 * 1024 * 1024)
@@ -637,7 +665,14 @@ describe("expenses of cost items (integration)", () => {
         expect(await code(response)).toBe("COST_ITEM_CLOSED")
       }
       expect((await listed()).expenses).toEqual([
-        { id, amount: 120, date: "2026-11-20", description: null, receiptFileName: "original.png" },
+        {
+          id,
+          amount: 120,
+          date: "2026-11-20",
+          description: null,
+          receiptFileName: "original.png",
+          receiptContentType: "image/png",
+        },
       ])
       const received = await send("GET", photo, olga)
       expect(received.status).toBe(200)

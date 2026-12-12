@@ -96,6 +96,7 @@ describe("CancelTermDialog", () => {
     onlineManager.setOnline(false)
     await user.click(confirm)
     const verify = await screen.findByRole("button", { name: "Check term status" })
+    expect(screen.getByText("Your device is offline.")).toBeVisible()
     expect(back).toBeEnabled()
     expect(close).toBeEnabled()
 
@@ -146,6 +147,23 @@ describe("CancelTermDialog", () => {
     staleList.resolve([term])
     await backgroundRefresh
     expect(client.getQueryData(termListKey)).toEqual([cancelled])
+  })
+
+  it("updates the term list with the counts refreshed when the dialog opens", async () => {
+    const latest = { ...term, confirmedCount: 20, waitlistedCount: 3, toEvaluateCount: 2 }
+    const { client } = renderDialog(() => json([latest]))
+
+    expect(await screen.findByRole("checkbox", { name: /25/ })).toBeVisible()
+    expect(client.getQueryData(termListKey)).toEqual([latest])
+  })
+
+  it("localizes an offline count refresh and keeps the existing term list", async () => {
+    onlineManager.setOnline(false)
+    const { client } = renderDialog(() => Promise.reject(new TypeError("Failed to fetch")))
+
+    expect(await screen.findByText("Your device is offline.")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Cancel term" })).toBeDisabled()
+    expect(client.getQueryData(termListKey)).toEqual([term])
   })
 
   it("blocks the cancellation while the counts cannot be refreshed, until a retry succeeds", async () => {

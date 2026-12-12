@@ -60,6 +60,7 @@ const detailInclude = (applicationId: string) =>
     terms: {
       include: {
         ...include.terms.include,
+        transport: { select: { kind: true, name: true } },
         roomAssignment: { select: { room: { select: roomDetailSelect(applicationId) } } },
       },
     },
@@ -159,6 +160,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         noRoomWishes,
         lateArrivalAt,
         earlyDepartureAt,
+        ...details
       }) => ({
         termId: term.id,
         termNumber: term.number,
@@ -174,6 +176,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
         // A cancelled term keeps the status of its applications, but nothing is arranged for it.
         transportOffered: term.cancelledAt === null && term._count.transports > 0,
         transportDecided: transportId !== null,
+        ...("transport" in details && details.transport ? { transport: details.transport } : {}),
         roomsPublished: term.roomsPublishedAt !== null,
         roomName: roomAssignment?.room.name ?? null,
         ...(status === "CONFIRMED" &&

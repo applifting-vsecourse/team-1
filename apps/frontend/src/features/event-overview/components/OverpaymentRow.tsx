@@ -73,7 +73,7 @@ export function OverpaymentRow({
             asChild
             size="sm"
             variant="outline"
-            className="max-md:w-full"
+            className="max-md:flex-1"
           >
             <Link
               to={ROUTES.organizer.application}
@@ -87,7 +87,7 @@ export function OverpaymentRow({
           <Button
             variant="outline"
             size="sm"
-            className="max-md:w-full"
+            className="max-md:flex-1"
             onClick={onRefund}
           >
             {t("overpayments.refund")}

@@ -15,6 +15,7 @@ const expenseSchema = z.object({
   date: z.string(),
   description: z.string().nullable(),
   receiptFileName: z.string().optional(),
+  receiptContentType: z.string().optional(),
 })
 const itemSchema = z.object({
   id: z.string(),
@@ -37,6 +38,15 @@ const itemSchema = z.object({
   saved: z.number().int(),
   /** Oldest day first. */
   expenses: z.array(expenseSchema),
+})
+const incomeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  amount: z.number().int(),
+  /** `yyyy-MM-dd`. */
+  date: z.string(),
+  /** A cancellation fee is changed only in the application (D-266). */
+  kind: z.enum(["OTHER", "CANCELLATION_FEE"]),
 })
 const overviewSchema = z.object({
   itemCount: z.number().int(),
@@ -68,8 +78,13 @@ const overviewSchema = z.object({
       paid: z.number().int(),
     }),
   ),
+  /** Oldest day first. */
+  incomes: z.array(incomeSchema),
   result: z.object({
     collected: z.number().int(),
+    expectedIncome: z.number().int(),
+    expectedBalance: z.number().int(),
+    otherIncome: z.number().int(),
     costs: z.number().int(),
     paid: z.number().int(),
     remaining: z.number().int(),
@@ -124,10 +139,13 @@ export type ListedCostItem = CostOverview["categories"][number]["items"][number]
 }
 export type Expense = z.infer<typeof expenseSchema>
 /** What the organizer enters, for a new expense and for a change of one. */
-export type ExpenseInput = Omit<Expense, "id" | "receiptFileName"> & {
+export type ExpenseInput = Omit<Expense, "id" | "receiptFileName" | "receiptContentType"> & {
   receipt?: File
   removeReceipt?: boolean
 }
+
+export type Income = z.infer<typeof incomeSchema>
+export type IncomeInput = Pick<Income, "name" | "amount" | "date">
 
 export const costKeys = {
   items: (eventId: string) => [...eventKeys.detail(eventId), "cost-items"] as const,
@@ -199,13 +217,35 @@ const expenseReceiptPath = (eventId: string, expenseId: string) =>
 export const expenseReceiptUrl = (eventId: string, expenseId: string) =>
   new URL(expenseReceiptPath(eventId, expenseId), `${env.VITE_API_URL.replace(/\/$/, "")}/`)
 
+const requestExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
+  api.get(expenseReceiptPath(eventId, expenseId), {
+    signal,
+    timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
+  })
+
 export const readExpenseReceipt = (eventId: string, expenseId: string, signal: AbortSignal) =>
-  api
-    .get(expenseReceiptPath(eventId, expenseId), {
-      signal,
-      timeout: RECEIPT_TRANSFER_TIMEOUT_MS,
-    })
-    .blob()
+  requestExpenseReceipt(eventId, expenseId, signal).blob()
+
+export async function fetchReceiptDownload(
+  eventId: string,
+  expenseId: string,
+  signal: AbortSignal,
+) {
+  const response = await requestExpenseReceipt(eventId, expenseId, signal)
+  const blob = await response.blob()
+  const encodedName = /filename\*=UTF-8''([^;]+)/i.exec(
+    response.headers.get("Content-Disposition") ?? "",
+  )?.[1]
+  const fallbackNames: Partial<Record<string, string>> = {
+    "image/jpeg": "receipt.jpg",
+    "image/png": "receipt.png",
+    "application/pdf": "receipt.pdf",
+  }
+  const fallbackName = fallbackNames[blob.type]
+  if (!fallbackName) throw new Error("Unsupported receipt media type")
+  const fileName = encodedName ? decodeURIComponent(encodedName) : fallbackName
+  return { blob, fileName }
+}
 
 export const createExpense = async (
   eventId: string,
@@ -228,4 +268,16 @@ export const updateExpense = async (
 
 export const deleteExpense = async (eventId: string, itemId: string | null, expenseId: string) => {
   await api.delete(`${expensesPath(eventId, itemId)}/${expenseId}`)
+}
+
+const incomesPath = (eventId: string) => `organizer/events/${eventId}/incomes`
+
+export const createIncome = async (eventId: string, income: IncomeInput) =>
+  savedSchema.parse(await api.post(incomesPath(eventId), { json: income }).json())
+
+export const updateIncome = async (eventId: string, incomeId: string, income: IncomeInput) =>
+  savedSchema.parse(await api.put(`${incomesPath(eventId)}/${incomeId}`, { json: income }).json())
+
+export const deleteIncome = async (eventId: string, incomeId: string) => {
+  await api.delete(`${incomesPath(eventId)}/${incomeId}`)
 }

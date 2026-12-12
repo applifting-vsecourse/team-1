@@ -27,12 +27,18 @@ export function useKitchenSpreadsheetExport(term: KitchenTerm | undefined) {
       return [
         {
           sheet: t("kitchen.dailyMeals"),
-          headers: [t("kitchen.day"), t("kitchen.exportCombination"), ...term.meals.map(mealLabel)],
+          headers: [
+            termHeader,
+            t("kitchen.day"),
+            t("kitchen.exportCombination"),
+            ...term.meals.map(mealLabel),
+          ],
           rows: term.dailyMeals.flatMap((day) => {
             const date = formatDate(day.date)
             return [
-              [date, dayTotal, ...term.meals.map(({ id }) => day.counts[id])],
+              [termLabel, date, dayTotal, ...term.meals.map(({ id }) => day.counts[id])],
               ...day.combinations.map(({ optionIds, counts }) => [
+                termLabel,
                 date,
                 combinationName(optionIds),
                 ...term.meals.map(({ id }) => counts[id]),

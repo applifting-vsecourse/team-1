@@ -29,7 +29,7 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
   if (averagePrice === null) return null
 
   const price = formatCzk(averagePrice)
-  const count = breakEvenCount(overview, averagePrice)
+  const count = breakEvenCount(overview, averagePrice, overview.result.otherIncome)
   const isFromTerms = priceSource === "TERMS"
   const isOver = count !== null && isOverCapacity(count, capacity)
   // The basis names the price only where nothing else on the card does: with nothing to cover.
@@ -73,6 +73,18 @@ export function BreakEvenCard({ overview }: { overview: CostOverview }) {
               revenue: formatCzk(count * averagePrice),
             })}
           </p>
+          {overview.result.otherIncome > 0 ? (
+            <>
+              <p>
+                {t("breakEven.otherIncome", { amount: formatCzk(overview.result.otherIncome) })}
+              </p>
+              <p>
+                {t("breakEven.totalRevenue", {
+                  revenue: formatCzk(count * averagePrice + overview.result.otherIncome),
+                })}
+              </p>
+            </>
+          ) : null}
           <p>{t("breakEven.costs", { costs: formatCzk(costsAt(overview, count)) })}</p>
         </div>
       ) : null}

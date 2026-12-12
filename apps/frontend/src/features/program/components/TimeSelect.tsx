@@ -1,3 +1,4 @@
+import { useRef, useState } from "react"
 import { Clock } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 import { useTranslation } from "react-i18next"
@@ -24,6 +25,8 @@ export function TimeSelect({
   "onChange" | "value"
 >) {
   const { t } = useTranslation("common")
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const [menuWidth, setMenuWidth] = useState<number>()
   // The range dialog displays editable 24-hour times regardless of the native time input locale.
   const field = (
     <Input
@@ -46,20 +49,25 @@ export function TimeSelect({
   if (!hasSuggestions) return field
 
   return (
-    <div className="relative">
+    <div
+      ref={fieldRef}
+      className="relative"
+    >
       {field}
       <Select
         value={value}
         onValueChange={onChange}
         disabled={props.disabled}
+        onOpenChange={(isOpen) => {
+          if (isOpen) setMenuWidth(fieldRef.current?.getBoundingClientRect().width)
+        }}
       >
-        {/* The full-width anchor aligns the menu with the field. Only the clock intercepts pointer input. */}
         <LabelTooltip label={t("dateField.chooseTime")}>
           <SelectPrimitive.Trigger
             aria-label={t("dateField.chooseTime")}
-            className="group pointer-events-none absolute inset-0 flex w-full items-center justify-end pr-1 outline-none"
+            className="group absolute inset-y-0 right-0 flex items-center pr-1 outline-none disabled:pointer-events-none"
           >
-            <span className="pointer-events-auto grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
+            <span className="grid size-control place-items-center rounded-control text-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-ring group-disabled:pointer-events-none group-disabled:opacity-45">
               <Clock
                 aria-hidden="true"
                 className="size-5"
@@ -67,7 +75,11 @@ export function TimeSelect({
             </span>
           </SelectPrimitive.Trigger>
         </LabelTooltip>
-        <SelectContent className="max-h-50.5">
+        <SelectContent
+          align="end"
+          className="max-h-50.5"
+          style={{ width: menuWidth }}
+        >
           {HALF_HOURS.map((time) => (
             <SelectItem
               key={time}
