@@ -29,7 +29,9 @@ export function todoTasks(application: MyApplication): TodoTask[] {
       .filter((term) => term.transportOffered && !term.transportDecided)
       .map((term) => ({ kind: "transport" as const, term })),
     ...(application.mealsEditable && !application.mealsDecided ? [{ kind: "meals" as const }] : []),
-    ...(!application.healthDecided ? [{ kind: "health" as const }] : []),
+    ...(application.modules.documentsLogistics && !application.healthDecided
+      ? [{ kind: "health" as const }]
+      : []),
     ...open
       .filter((term) => term.roomWishes?.length === 0 && !term.noRoomWishes)
       .map((term) => ({ kind: "wishes" as const, term })),

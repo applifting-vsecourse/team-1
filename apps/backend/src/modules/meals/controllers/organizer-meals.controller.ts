@@ -12,6 +12,7 @@ import { MealsService } from "@/modules/meals/services/meals.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -28,6 +29,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("meals")
 @Controller("organizer/events/:eventId/meals")
+@RequiresModule("documentsLogistics")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 export class OrganizerMealsController {

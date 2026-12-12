@@ -10,6 +10,7 @@ import { PaymentsService } from "@/modules/payments/services/payments.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -25,12 +26,15 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("payments")
+// The detail of the application (the GET) is the base: it feeds the application page of an event
+// without Platby. Everything that records or changes a payment needs the module.
 @Controller("organizer/applications/:applicationId/payments")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
+  @RequiresModule("payments")
   @Post(":receiptId/preview")
   @HttpCode(200)
   @ApiOperation({ summary: "Preview a receipt correction using the application pricing domain" })
@@ -54,6 +58,7 @@ export class PaymentsController {
     return PaymentApplicationResponseDto.fromDomain(await this.payments.get(user, id))
   }
 
+  @RequiresModule("payments")
   @Post()
   @HttpCode(204)
   @ApiOperation({
@@ -70,6 +75,7 @@ export class PaymentsController {
     await this.payments.record(user, id, body.requestId, body.amountCzk, body.termId ?? undefined)
   }
 
+  @RequiresModule("payments")
   @Post("refunds")
   @HttpCode(204)
   @ApiOperation({
@@ -84,6 +90,7 @@ export class PaymentsController {
     await this.payments.refund(user, id, body.requestId, body.amountCzk, body.termId ?? undefined)
   }
 
+  @RequiresModule("payments")
   @Delete(":receiptId")
   @HttpCode(204)
   @ApiOperation({ summary: "Cancel a mistakenly recorded receipt, all its rows" })
@@ -96,6 +103,7 @@ export class PaymentsController {
     await this.payments.remove(user, id, receiptId)
   }
 
+  @RequiresModule("payments")
   @Patch(":receiptId")
   @HttpCode(204)
   @ApiOperation({ summary: "Atomically cancel and replace a payment or refund receipt" })
