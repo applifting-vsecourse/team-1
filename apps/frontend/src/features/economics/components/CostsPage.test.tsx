@@ -35,6 +35,8 @@ const empty = {
   result: {
     otherIncome: 0,
     collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
     costs: 0,
     paid: 0,
     remaining: 0,
@@ -71,6 +73,8 @@ const filled = {
   result: {
     otherIncome: 0,
     collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
     costs: 57_000,
     paid: 0,
     remaining: 57_000,
@@ -624,6 +628,8 @@ const moved = {
   result: {
     otherIncome: 0,
     collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
     costs: 60_000,
     paid: 0,
     remaining: 60_000,
@@ -977,6 +983,8 @@ const calculated = (participantCount: number) => {
     result: {
       otherIncome: 0,
       collected: 0,
+      expectedIncome: 0,
+      expectedBalance: 0,
       costs: total,
       paid: 0,
       remaining: total,

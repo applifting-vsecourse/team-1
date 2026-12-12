@@ -86,6 +86,7 @@ describe("meals (integration)", () => {
   it("configures meals and term bounds in an isolated event and feeds the ordered kitchen columns", async () => {
     const created = await request("POST", "/organizer/events", organizer, {
       name: "Kitchen schedule camp",
+      modules: { payments: true, documentsLogistics: true, economics: true },
     })
     expect(created.status).toBe(201)
     const { id } = (await created.json()) as { id: string }
@@ -189,7 +190,10 @@ describe("meals (integration)", () => {
   })
 
   it("offers vegetarian and gluten-free in a newly created event", async () => {
-    const created = await request("POST", "/organizer/events", organizer, { name: "Winter camp" })
+    const created = await request("POST", "/organizer/events", organizer, {
+      name: "Winter camp",
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
     expect(created.status).toBe(201)
     const { id } = (await created.json()) as { id: string }
     const options = await request("GET", `/organizer/events/${id}/meals/options`, organizer)
