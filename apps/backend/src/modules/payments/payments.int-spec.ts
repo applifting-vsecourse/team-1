@@ -200,27 +200,21 @@ describe("organizer payments (US-44)", () => {
 
       const response = await candidates(firstTermId())
       expect(response.status).toBe(200)
-      expect(await response.json()).toMatchObject({
-        transactions: expect.arrayContaining([
-          {
-            id: term.id,
-            amountCents: 144_350,
-            bookedOn: currentDay().toISOString().slice(0, 10),
-            variableSymbol: term.variableSymbol,
-            counterpartyName: term.counterpartyName,
-            message: term.message,
-            differenceCents: -50,
-            isSummary: false,
-          },
-          { id: wholeApplication.id, differenceCents: 100, isSummary: true },
-        ]),
+      const payload = (await response.json()) as { transactions: { id: string }[] }
+      expect(payload.transactions).toHaveLength(2)
+      expect(payload.transactions.find(({ id }) => id === term.id)).toMatchObject({
+        amountCents: 144_350,
+        bookedOn: term.bookedOn.toISOString().slice(0, 10),
+        variableSymbol: term.variableSymbol,
+        counterpartyName: term.counterpartyName,
+        message: term.message,
+        differenceCents: -50,
+        isSummary: false,
       })
-      const all = (await (await candidates(firstTermId())).json()) as {
-        transactions: { id: string }[]
-      }
-      expect(all.transactions.map(({ id }) => id).sort()).toEqual(
-        [term.id, wholeApplication.id].sort(),
-      )
+      expect(payload.transactions.find(({ id }) => id === wholeApplication.id)).toMatchObject({
+        differenceCents: 100,
+        isSummary: true,
+      })
       expect(await (await candidates()).json()).toMatchObject({
         transactions: [{ id: wholeApplication.id, isSummary: true }],
       })
