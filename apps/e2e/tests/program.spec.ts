@@ -202,19 +202,31 @@ test("organizer copies a day and the participant sees its blocks on the destinat
   await expect(block).toHaveCount(2)
 })
 
-test("the desktop calendar keeps its width and opens hidden blocks with the keyboard", async ({ page }) => {
+test("the desktop calendar keeps its width and opens hidden blocks with the keyboard", async ({
+  page,
+}) => {
   await signIn(page, "organizer", ORGANIZER)
   await openEventList(page)
   await page.getByRole("link", { name: camp }).click()
-  await page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Program", exact: true }).click()
+  await page
+    .getByRole("navigation", { name: "Event sections" })
+    .getByRole("link", { name: "Program", exact: true })
+    .click()
   await page.setViewportSize({ width: 1280, height: 800 })
   const calendar = page.getByRole("region", { name: "Program calendar" })
   const scrollWidth = await calendar.evaluate((element) => element.scrollWidth)
   const time = { start: "06:00", end: "06:30" }
-  const names = [`Overflow workshop ${"long title ".repeat(6)}first`, "Overflow workshop second", "Overflow workshop third", "Overflow workshop fourth"]
+  const names = [
+    `Overflow workshop ${"long title ".repeat(6)}first`,
+    "Overflow workshop second",
+    "Overflow workshop third",
+    "Overflow workshop fourth",
+  ]
   for (const name of names) await addBlock(page, { name, ...time })
   expect(await calendar.evaluate((element) => element.scrollWidth)).toBe(scrollWidth)
-  await expect(calendar.getByRole("button", { name: /^Show details of Overflow workshop/ })).toHaveCount(2)
+  await expect(
+    calendar.getByRole("button", { name: /^Show details of Overflow workshop/ }),
+  ).toHaveCount(2)
   const first = calendar.getByRole("button", { name: `Show details of ${names[0]}`, exact: true })
   await first.focus()
   await expect(page.getByRole("tooltip")).toContainText(names[0]!)

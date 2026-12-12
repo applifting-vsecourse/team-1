@@ -250,12 +250,19 @@ for (const [index, width] of [360, 1280].entries()) {
   test(`program day and block copy open as dialogs at ${width} px`, async ({ page }) => {
     await openEventSection(page, "Program", width, 800)
     const name = await addBlock(page, "", { start: "05:00", end: "06:00" })
-    const dayMenu = page.getByRole("button", { name: "Actions for Sunday, 04/07/2027", exact: true })
+    const dayMenu = page.getByRole("button", {
+      name: "Actions for Sunday, 04/07/2027",
+      exact: true,
+    })
     await dayMenu.click()
     await page.getByRole("menuitem", { name: "Copy day", exact: true }).click()
     const day = page.getByRole("dialog", { name: "Copy day program" })
     await expectCenteredDialog(day, width, 800)
-    await expectActionOrder(day.getByRole("button", { name: "Cancel" }), day.getByRole("button", { name: "Copy", exact: true }), direction)
+    await expectActionOrder(
+      day.getByRole("button", { name: "Cancel" }),
+      day.getByRole("button", { name: "Copy", exact: true }),
+      direction,
+    )
     await page.keyboard.press("Escape")
     await expect(day).toBeHidden()
     await expect(dayMenu).toBeFocused()
@@ -265,7 +272,11 @@ for (const [index, width] of [360, 1280].entries()) {
     await page.getByRole("menuitem", { name: "Copy block", exact: true }).click()
     const block = page.getByRole("dialog", { name: "Copy block", exact: true })
     await expectCenteredDialog(block, width, 800)
-    await expectActionOrder(block.getByRole("button", { name: "Cancel" }), block.getByRole("button", { name: "Copy", exact: true }), direction)
+    await expectActionOrder(
+      block.getByRole("button", { name: "Cancel" }),
+      block.getByRole("button", { name: "Copy", exact: true }),
+      direction,
+    )
     await block.getByRole("combobox", { name: "Target day" }).click()
     await page.getByRole("option", { name: "Mon, 05/07/2027" }).click()
     await block.getByRole("button", { name: "Copy", exact: true }).click()
