@@ -418,6 +418,8 @@
     "femaleRooms": "Women's rooms",
     "freeBeds": "Free beds",
     "individual": "Individual accommodation, handled manually.",
+    "individualRequestFor": "{{name}} · individual accommodation",
+    "individualRequestTrigger": "Individual · {{name}}",
     "maleRooms": "Men's rooms",
     "newAssignments_few": "{{count}} new assignment",
     "newAssignments_many": "{{count}} new assignments",
