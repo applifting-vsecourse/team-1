@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -110,6 +110,16 @@ describe("TermStaySection", () => {
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(action).toHaveFocus())
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it("sets the late arrival time from the clock menu", async () => {
+    renderSection([term()])
+    await open()
+    const arrival = screen.getByRole("group", { name: "Late arrival" })
+    await userEvent.click(within(arrival).getByRole("combobox", { name: "Choose time" }))
+    await userEvent.click(screen.getByRole("option", { name: /^10:30$/ }))
+
+    expect(within(arrival).getByRole("textbox", { name: "Time" })).toHaveValue("10:30")
   })
 
   it("saves a departure only, leaving the arrival empty", async () => {

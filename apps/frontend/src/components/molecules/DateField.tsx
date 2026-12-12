@@ -134,7 +134,7 @@ export function DateField({
     const place = () => {
       if (!anchor.current) return
       const top = anchor.current.getBoundingClientRect().bottom + CALENDAR_GAP
-      const overflow = top + calendar.offsetHeight + SCREEN_EDGE - window.innerHeight
+      const overflow = top + calendar.scrollHeight + SCREEN_EDGE - window.innerHeight
       // Never so far up that its top leaves the screen.
       setLift(Math.max(0, Math.min(Math.ceil(overflow), top - SCREEN_EDGE)))
     }

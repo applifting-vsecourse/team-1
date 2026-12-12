@@ -1,10 +1,11 @@
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock, Clock, LogIn, LogOut, Pencil, Plus } from "lucide-react"
+import { CalendarClock, LogIn, LogOut, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { DateField } from "@/components/molecules/DateField"
+import { TimeSelect } from "@/components/molecules/TimeSelect"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -16,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { formatDate, formatDateRange, formatTime } from "@/lib/date"
 import { isIsoDate, parseTimeInput, splitDateTime } from "@/lib/date-input"
@@ -428,23 +428,7 @@ function StayFields({
   onTime: (value: string) => void
 }) {
   const { t } = useTranslation("participant")
-  const picker = useRef<HTMLInputElement>(null)
-  const timeInput = useRef<HTMLInputElement>(null)
   const hasValue = date.trim() !== "" || time.trim() !== ""
-  /** The browser's own time picker; without `showPicker` the field itself gets the focus. */
-  const pickTime = () => {
-    const native = picker.current
-    if (native && typeof native.showPicker === "function") {
-      native.value = parseTimeInput(time) ?? ""
-      try {
-        native.showPicker()
-        return
-      } catch {
-        // not allowed here: fall through to the text field
-      }
-    }
-    timeInput.current?.focus()
-  }
   return (
     <div
       role="group"
@@ -487,44 +471,19 @@ function StayFields({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-time`}>{t("stay.timeLabel")}</Label>
-          <div className="relative">
-            <Input
-              id={`${id}-time`}
-              ref={timeInput}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={t("stay.timePlaceholder")}
-              className="pr-10 pl-2 sm:pr-12 sm:pl-3"
-              value={time}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${id}-error` : undefined}
-              onChange={(event) => onTime(event.target.value)}
-              onBlur={() => {
-                const parsed = parseTimeInput(time)
-                if (parsed) onTime(parsed)
-              }}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("stay.pickTime")}
-              className="absolute top-1/2 right-1 size-9 -translate-y-1/2 text-muted-foreground"
-              onClick={pickTime}
-            >
-              <Clock className="size-5" />
-            </Button>
-            <input
-              ref={picker}
-              type="time"
-              tabIndex={-1}
-              aria-hidden
-              className="pointer-events-none absolute right-0 bottom-0 size-0 opacity-0"
-              onChange={(event) => {
-                if (event.target.value) onTime(event.target.value)
-              }}
-            />
-          </div>
+          <TimeSelect
+            id={`${id}-time`}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder={t("stay.timePlaceholder")}
+            suggestionLabel={t("stay.pickTime")}
+            className="pr-10 pl-2 sm:pr-12 sm:pl-3"
+            value={time}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onChange={onTime}
+          />
         </div>
       </div>
       {error ? (
