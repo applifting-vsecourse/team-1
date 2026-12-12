@@ -126,6 +126,9 @@ export function BatchTermDialog(props: BatchTermDialogProps) {
             </Button>
             <PendingButton
               type="submit"
+              onClick={(event) => {
+                if (event.detail > 1) event.preventDefault()
+              }}
               size="lg"
               isPending={isPending}
             >

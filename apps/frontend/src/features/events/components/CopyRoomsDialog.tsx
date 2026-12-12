@@ -114,7 +114,9 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
             size="lg"
             variant={isReviewing && isReplacing ? "destructive" : "default"}
             disabled={!isReady || source.isError || (isReviewing && collidingNames.length > 0)}
-            onClick={advance}
+            onClick={(event) => {
+              if (event.detail <= 1) advance()
+            }}
           >
             {!isReviewing
               ? t("common:dialogStep.next")

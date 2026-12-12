@@ -156,6 +156,7 @@ export function useTransportDialog({
     setSourceId(source?.id ?? "")
     form.setValue("name", source?.name ?? "")
     form.setValue("departurePlace", source?.departurePlace ?? "")
+    form.setValue("instructions", source?.instructions ?? "")
   }
   const goBack = () => {
     mutation.reset()

@@ -57,7 +57,7 @@ const listing = {
       termName: null,
       startsOn: "2027-07-19",
       endsOn: "2027-07-25",
-      transports: [bus],
+      transports: [{ ...bus, instructions: "Meet at the main gate" }],
     },
   ],
 }
@@ -495,6 +495,21 @@ describe("TransportList add dialog", () => {
     expect(
       fetchTransport.mock.calls.some(([request]) => (request as Request).method === "POST"),
     ).toBe(false)
+  })
+
+  it("copies participant instructions from the selected ride", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Copy from existing transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.type(dialog.getByLabelText("Departure date and time *"), "12/07/2027 08:00")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(
+      await dialog.findByLabelText("Instructions for participants on this transport"),
+    ).toHaveValue("Meet at the main gate")
   })
 
   it("offers own transport as a type of the one add flow, only while the term has none", async () => {

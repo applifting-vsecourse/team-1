@@ -48,6 +48,9 @@ export function TransportDialogActions({
       )}
       <PendingButton
         type="submit"
+        onClick={(event) => {
+          if (event.detail > 1) event.preventDefault()
+        }}
         size="lg"
         className={cn(!isAdding && !isRideEdit && "sm:w-38")}
         isPending={isPending}
