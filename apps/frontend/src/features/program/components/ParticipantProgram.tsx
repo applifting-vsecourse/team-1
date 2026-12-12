@@ -30,7 +30,10 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
   const { t } = useTranslation("program")
   const query = useQuery(applicationProgramQueryOptions(applicationId))
   const [termId, setTermId] = useState<string | null>(null)
-  const [viewing, setViewing] = useState<ProgramBlock | null>(null)
+  const [viewing, setViewing] = useState<{
+    block: ProgramBlock
+    trigger?: HTMLButtonElement
+  } | null>(null)
 
   if (!query.data) {
     return query.isError ? (
@@ -97,11 +100,11 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
         <ProgramCalendar
           key={term.termId}
           term={term}
-          onSelect={setViewing}
+          onSelect={(block, trigger) => setViewing({ block, trigger })}
           compactView={
             <ParticipantProgramDayList
               term={term}
-              onSelect={setViewing}
+              onSelect={(block) => setViewing({ block })}
             />
           }
         />
@@ -110,7 +113,8 @@ export function ParticipantProgram({ applicationId }: { applicationId: string })
       )}
       {viewing ? (
         <ProgramBlockDetailDialog
-          block={viewing}
+          block={viewing.block}
+          returnFocus={viewing.trigger}
           onClose={() => {
             setViewing(null)
           }}
