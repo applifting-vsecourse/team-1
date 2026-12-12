@@ -91,7 +91,7 @@ export function ProgramCalendarBlock({
         className={cn(
           "pointer-events-none relative min-w-0 px-2 py-1",
           onMoveKeyDown &&
-            "group-focus-within/block:pl-5 group-hover/block:pl-5 [@media(pointer:coarse)]:pl-5",
+            "group-focus-within/block:pl-5 group-hover/block:pl-5 max-lg:pl-5 [@media(pointer:coarse)]:pl-5",
         )}
       >
         <span className="block truncate text-sm leading-tight font-medium">{block.name}</span>

@@ -28,12 +28,16 @@ async function closeSavedToast(page: Page, title: string) {
   await expect(toast).toBeHidden()
 }
 
-async function addBlock(page: Page, description = "") {
+async function addBlock(page: Page, description = "", time?: { start: string; end: string }) {
   const name = `E2E block ${Date.now()}`
   await page.getByRole("button", { name: "Add block", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Add block" })
   await dialog.getByLabel("Block name").fill(name)
   await dialog.getByLabel("Description").fill(description)
+  if (time) {
+    await dialog.getByLabel(/^From/).fill(time.start)
+    await dialog.getByLabel(/^To/).fill(time.end)
+  }
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
   await closeSavedToast(page, "Block saved")
@@ -245,7 +249,7 @@ for (const [index, width] of [360, 1280].entries()) {
 
   test(`program day and block copy open as dialogs at ${width} px`, async ({ page }) => {
     await openEventSection(page, "Program", width, 800)
-    const name = await addBlock(page)
+    const name = await addBlock(page, "", { start: "05:00", end: "06:00" })
     const dayMenu = page.getByRole("button", { name: "Actions for Sunday, 04/07/2027", exact: true })
     await dayMenu.click()
     await page.getByRole("menuitem", { name: "Copy day", exact: true }).click()

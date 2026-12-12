@@ -211,10 +211,10 @@ test("the desktop calendar keeps its width and opens hidden blocks with the keyb
   const calendar = page.getByRole("region", { name: "Program calendar" })
   const scrollWidth = await calendar.evaluate((element) => element.scrollWidth)
   const time = { start: "06:00", end: "06:30" }
-  const names = [`Workshop ${"long title ".repeat(9)}first`, "Workshop second", "Workshop third", "Workshop fourth"]
+  const names = [`Overflow workshop ${"long title ".repeat(6)}first`, "Overflow workshop second", "Overflow workshop third", "Overflow workshop fourth"]
   for (const name of names) await addBlock(page, { name, ...time })
   expect(await calendar.evaluate((element) => element.scrollWidth)).toBe(scrollWidth)
-  await expect(calendar.getByRole("button", { name: /^Show details of Workshop/ })).toHaveCount(2)
+  await expect(calendar.getByRole("button", { name: /^Show details of Overflow workshop/ })).toHaveCount(2)
   const first = calendar.getByRole("button", { name: `Show details of ${names[0]}`, exact: true })
   await first.focus()
   await expect(page.getByRole("tooltip")).toContainText(names[0]!)
@@ -226,8 +226,8 @@ test("the desktop calendar keeps its width and opens hidden blocks with the keyb
   await expect(list).toBeHidden()
   await expect(overflow).toBeFocused()
   await overflow.press("Enter")
-  await list.getByRole("button", { name: /Workshop fourth ·? ?06:00/ }).press("Enter")
-  const detail = page.getByRole("dialog", { name: "Workshop fourth" })
+  await list.getByRole("button", { name: /Overflow workshop fourth ·? ?06:00/ }).press("Enter")
+  const detail = page.getByRole("dialog", { name: "Overflow workshop fourth" })
   await expect(detail).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(detail).toBeHidden()
