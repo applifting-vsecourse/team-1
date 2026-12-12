@@ -27,6 +27,7 @@ import {
 } from "@/features/events/api/events"
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
+import { EventFeeCard } from "@/features/events/components/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm"
 
@@ -67,6 +68,9 @@ export function EventSettings({ eventId }: { eventId: string }) {
             key={event.id + JSON.stringify(event.modules)}
             event={event}
           />
+        </div>
+        <div className={CARD_GRID_WIDE}>
+          <EventFeeCard eventId={event.id} />
         </div>
         {event.evaluationModeLocked ? (
           <LockedMode mode={event.evaluationMode} />

@@ -104,6 +104,29 @@
     "title": "{{room}} je plný",
     "titleTerms": "{{room}}: přidat přistýlku"
   },
+  "fee": {
+    "card": {
+      "fee": "Poplatek",
+      "feeHint": "{{participants}} × {{price}} · bez DPH",
+      "freeHint": "První akce organizace je zdarma",
+      "loadFailed": "Poplatek se nepodařilo načíst",
+      "moduleColumn": "Zapnutý modul",
+      "modulesCaption": "Zapnuté moduly a jejich cena za účastníka",
+      "participants": "Účastníci",
+      "participantsHint": "Potvrzení v termínu",
+      "price": "Cena za účastníka",
+      "priceColumn": "Cena za účastníka",
+      "priceHint": "Podle zapnutých modulů",
+      "title": "Poplatek za akci"
+    },
+    "free": "Zdarma",
+    "rules": {
+      "cancelled": "Účastník zrušený před začátkem svého prvního termínu se nepočítá. Zrušení po začátku poplatek nemění.",
+      "confirmed": "Počítá se účastník potvrzený aspoň v jednom termínu, v akci jednou i při více termínech.",
+      "excluded": "Nepočítají se náhradníci ani nevyhodnocené a zamítnuté přihlášky.",
+      "title": "Koho počítáme"
+    }
+  },
   "header": {
     "allEvents": "Všechny akce",
     "applicationsOpen": "Přihláška otevřená",

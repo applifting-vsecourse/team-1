@@ -51,9 +51,10 @@ describe("redirectSignedIn", () => {
     expect(error).toMatchObject({ options: { to: ROUTES.participant.applications } })
   })
 
-  it("keeps the admin on the landing, since the admin has no area", async () => {
+  it("sends the admin to the fee overview", async () => {
     const session = { user: user({ accountType: "ADMIN" }) }
-    await expect(redirectSignedIn(withSession(session))).resolves.toBeUndefined()
+    const error = await rejection(redirectSignedIn(withSession(session)))
+    expect(error).toMatchObject({ options: { to: ROUTES.admin.fees } })
   })
 
   it("shows the landing when the session request fails", async () => {

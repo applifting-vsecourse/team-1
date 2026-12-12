@@ -2,7 +2,7 @@ import { ROUTES } from "@/app/routes"
 
 import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"
 
-/** Where a signed-in user belongs. The admin has no UI in sprint 1. */
+/** Where a signed-in user belongs. The admin's area is the fee overview. */
 export function accountHome(user: SessionUser) {
   switch (user.accountType) {
     case "ORGANIZER":
@@ -10,6 +10,6 @@ export function accountHome(user: SessionUser) {
     case "PARTICIPANT":
       return user.mustSetPassword ? ROUTES.participant.setPassword : ROUTES.participant.applications
     case "ADMIN":
-      return ROUTES.home
+      return ROUTES.admin.fees
   }
 }

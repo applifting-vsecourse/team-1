@@ -38,8 +38,13 @@ export function AccountMenu({ items }: { items: AccountMenuItem[] }) {
 
   if (!user) return null
 
+  // The admin has no account settings page.
   const accountRoute =
-    user.accountType === "ORGANIZER" ? ROUTES.organizer.account : ROUTES.participant.account
+    user.accountType === "ADMIN"
+      ? null
+      : user.accountType === "ORGANIZER"
+        ? ROUTES.organizer.account
+        : ROUTES.participant.account
 
   return (
     <DropdownMenu>
@@ -87,15 +92,17 @@ export function AccountMenu({ items }: { items: AccountMenuItem[] }) {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator className="my-0" />
-        <DropdownMenuItem
-          asChild
-          className={ITEM}
-        >
-          <Link to={accountRoute}>
-            <Settings />
-            {t("menu.accountSettings")}
-          </Link>
-        </DropdownMenuItem>
+        {accountRoute ? (
+          <DropdownMenuItem
+            asChild
+            className={ITEM}
+          >
+            <Link to={accountRoute}>
+              <Settings />
+              {t("menu.accountSettings")}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           onSelect={() => signOut.mutate()}
           disabled={signOut.isPending}

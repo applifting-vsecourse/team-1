@@ -1,8 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { redirect } from "@tanstack/react-router"
 
-import { ROUTES } from "@/app/routes"
-
 import { authSessionQueryOptions } from "@/features/auth/api/authSessionQueryOptions"
 import { accountHome } from "@/features/auth/lib/account-home"
 
@@ -14,6 +12,5 @@ import { accountHome } from "@/features/auth/lib/account-home"
 export async function redirectSignedIn(queryClient: QueryClient) {
   const session = await queryClient.ensureQueryData(authSessionQueryOptions()).catch(() => null)
   if (!session) return
-  const home = accountHome(session.user)
-  if (home !== ROUTES.home) throw redirect({ to: home })
+  throw redirect({ to: accountHome(session.user) })
 }
