@@ -44,6 +44,7 @@ export type TermChangeImpact = {
     paidCzk: number
     /** Debt left in the term (an overpaid one counts as zero). */
     toPayCzk: number
+    overpaymentCzk: number
     fits: boolean
     genderCapacity: number
     genderFree: number
@@ -79,9 +80,12 @@ export function previewTermChange(input: {
     ])
     return { termId: term.termId, paidCzk, overpaymentCzk: Math.max(0, -owed) }
   })
-  const addedOwed = input.added.map((term) => term.priceCzk - (term.paidCzk ?? 0))
+  const addedTerms = input.added.map((term) => {
+    const paidCzk = term.paidCzk ?? 0
+    return { ...term, paidCzk, owedCzk: term.priceCzk - paidCzk }
+  })
 
-  const owedAll = [...keptOwed, ...addedOwed]
+  const owedAll = [...keptOwed, ...addedTerms.map((term) => term.owedCzk)]
   return {
     gender: input.gender,
     newPriceCzk: [
@@ -90,13 +94,14 @@ export function previewTermChange(input: {
     ].reduce((sum, price) => sum + price, 0),
     amountToPayCzk: owedAll.reduce((sum, owed) => sum + Math.max(0, owed), 0),
     overpaymentCzk:
-      [...keptOwed, ...addedOwed].reduce((sum, owed) => sum + Math.max(0, -owed), 0) +
+      owedAll.reduce((sum, owed) => sum + Math.max(0, -owed), 0) +
       removedRows.reduce((sum, row) => sum + row.overpaymentCzk, 0),
-    added: input.added.map((term) => ({
+    added: addedTerms.map((term) => ({
       termId: term.termId,
       priceCzk: term.priceCzk,
-      paidCzk: term.paidCzk ?? 0,
-      toPayCzk: Math.max(0, term.priceCzk - (term.paidCzk ?? 0)),
+      paidCzk: term.paidCzk,
+      toPayCzk: Math.max(0, term.owedCzk),
+      overpaymentCzk: Math.max(0, -term.owedCzk),
       fits: addedTermFits(input.gender, term.freePlaces),
       genderCapacity: term.genderCapacity,
       genderFree: term.freePlaces[input.gender],

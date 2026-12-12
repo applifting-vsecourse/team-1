@@ -93,11 +93,11 @@ export class PaymentsService {
       termId,
     )
     if (!target) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    if (termId !== undefined && target.termNumber === null)
+    if (termId !== undefined && target.termNumbers.length === 0)
       throw new AppException(HttpStatus.BAD_REQUEST, "PAYMENT_TERM_NOT_IN_APPLICATION")
     return {
       scope: { eventId: target.eventId, organizationId },
-      symbol: { applicationNumber: target.number, termNumber: target.termNumber },
+      symbol: { applicationNumber: target.number, termNumbers: target.termNumbers },
     }
   }
 

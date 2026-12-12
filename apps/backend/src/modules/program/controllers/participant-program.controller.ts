@@ -3,10 +3,12 @@ import { ProgramService } from "@/modules/program/services/program.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { Controller, Get, Param, UsePipes, ValidationPipe } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("program")
+@RequiresModule("documentsLogistics")
 @Auth("PARTICIPANT")
 @Controller("participant/applications/:applicationId/program")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))

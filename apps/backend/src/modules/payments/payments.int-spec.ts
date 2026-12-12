@@ -193,11 +193,14 @@ describe("organizer payments (US-44)", () => {
       const anotherEvent = await prisma.event.findFirstOrThrow({
         where: { organizationId, id: { not: eventId } },
       })
+      const otherTerm = await statementRow({
+        variableSymbol: variableSymbol(applicationNumber, termNumbers[1]),
+      })
       await Promise.all([
         statementRow({ variableSymbol: null }),
         statementRow({ currency: "EUR" }),
         statementRow({ amountCents: 144_501 }),
-        statementRow({ variableSymbol: variableSymbol(applicationNumber, termNumbers[1]) }),
+        statementRow({ variableSymbol: variableSymbol(applicationNumber, 999) }),
         statementRow({ eventId: anotherEvent.id }),
         statementRow({ status: "MATCHED" }),
       ])
@@ -219,9 +222,10 @@ describe("organizer payments (US-44)", () => {
         differenceCents: 100,
         isSummary: true,
       })
-      expect(await (await candidates()).json()).toMatchObject({
-        transactions: [{ id: wholeApplication.id, isSummary: true }],
-      })
+      const all = (await (await candidates()).json()) as { transactions: { id: string }[] }
+      expect(all.transactions.map(({ id }) => id).sort()).toEqual(
+        [term.id, otherTerm.id, wholeApplication.id].sort(),
+      )
       expect((await candidates(firstTermId(), foreignCookie)).status).toBe(403)
       expect((await candidates(firstTermId(), participantCookie)).status).toBe(403)
       expect((await candidates(firstTermId(), "")).status).toBe(401)

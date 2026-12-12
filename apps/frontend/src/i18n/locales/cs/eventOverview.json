@@ -127,7 +127,9 @@
     "bedMALE": "mužské lůžko",
     "bedSHARED": "lůžko",
     "bodyFemale": "{{name}} obsadila první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail s platebními údaji.",
+    "bodyFemaleNoPayment": "{{name}} obsadila první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail o potvrzení.",
     "bodyMale": "{{name}} obsadil první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail s platebními údaji.",
+    "bodyMaleNoPayment": "{{name}} obsadil první dostupné {{bed}} v termínu {{range}}. Přihlašovateli jsme poslali e-mail o potvrzení.",
     "title": "Účast byla potvrzena automaticky"
   },
   "automaticCapacity": {
@@ -727,6 +729,7 @@
     "typeRefund": "Vratka",
     "uncertainCorrection": "Obnovte historii a ověřte, zda oprava proběhla, než ji zopakujete.",
     "uncertainRecord": "Výsledek zápisu není ověřený.",
+    "waitlistedRecordHint": "Platbu zapíšete, až se místo potvrdí.",
     "wholeApplication": "Celá přihláška (souhrn)",
     "wholeApplicationTitle": "Celá přihláška"
   },
@@ -831,7 +834,9 @@
     "confirm": "Potvrdit náhradníka",
     "confirmed": "Náhradník je potvrzen. Přihlašovateli odešel e-mail.",
     "dialogBodyLast": "Obsadí poslední volné {{bed}} v termínu {{term}}. K úhradě bude {{price}}. Přihlašovatel dostane e-mail a upozornění s platebními údaji.",
+    "dialogBodyLastNoPayment": "Obsadí poslední volné {{bed}} v termínu {{term}}. Přihlašovatel dostane e-mail o potvrzení účasti.",
     "dialogBodyMore": "Obsadí jedno volné {{bed}} v termínu {{term}}. K úhradě bude {{price}}. Přihlašovatel dostane e-mail a upozornění s platebními údaji.",
+    "dialogBodyMoreNoPayment": "Obsadí jedno volné {{bed}} v termínu {{term}}. Přihlašovatel dostane e-mail o potvrzení účasti.",
     "dialogSubmit": "Potvrdit účast",
     "dialogTitle": "Potvrdit {{name}}?",
     "emptyTitle": "Pro tuto skupinu nečeká žádný náhradník",
@@ -883,29 +888,31 @@
     },
     "event": "Akce",
     "full": {
-      "alertDescription": "{{term}} je plný. Obsazenost při potvrzení: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}.",
       "alertTitle": "Změna překročí kapacitu",
-      "back": "Vybrat jiný termín",
+      "capacityError": "Potvrďte, že změnou termínu překročíte kapacitu.",
       "confirm": "Potvrzuji překročení kapacity termínu",
-      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
-      "submit": "Potvrdit změnu",
-      "title": "Nový termín je plně obsazený"
+      "genderOccupancy": {
+        "FEMALE": "Obsazenost (ženy): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+        "MALE": "Obsazenost (muži): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
+      },
+      "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
     },
     "impact": {
+      "availableBeds": {
+        "FEMALE": "Volná lůžka pro ženy: {{free}} / {{capacity}}",
+        "MALE": "Volná lůžka pro muže: {{free}} / {{capacity}}"
+      },
       "errorTitle": "Dopad změny se nepodařilo načíst",
       "freeBeds": {
         "FEMALE": "Volná lůžka · ženy",
         "MALE": "Volná lůžka · muži"
       },
+      "noAutomaticRefund": "Přeplatek původního termínu se automaticky nevrací.",
       "noTransfer": "Platby se mezi termíny nepřevádějí.",
       "overpayment": "Přeplatek",
       "paid": "Zaplaceno",
-      "places": {
-        "FEMALE": "Kapacita pro ženy",
-        "MALE": "Kapacita pro muže"
-      },
-      "placesValue": "Volná lůžka: {{free}} / {{capacity}}",
       "price": "Cena",
+      "status": "Stav po změně",
       "title": "Dopad změny",
       "toPay": "K doplacení"
     },
@@ -982,6 +989,8 @@
     },
     "summary": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Dluh: {{debt}}",
     "summaryCancelled": "Cena: {{price}} · Zaplaceno: {{paid}}",
+    "summaryNoPayments": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}}",
+    "summaryOccupancy": "Obsazenost: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Cena: {{price}}",
     "summaryWithPaid": "Obsazenost: {{occupied}} / {{capacity}} · Cena: {{price}} · Zaplaceno: {{paid}} · Dluh: {{debt}}",
     "summaryWithoutPrice": "Obsazenost: {{occupied}} / {{capacity}} · Dluh: {{debt}}",
@@ -1008,6 +1017,7 @@
     "submitWholeAll": "Odhlásit ze všech termínů",
     "submitWholeTwo": "Odhlásit oba termíny",
     "substituteDescription": "Po odhlášení se uvolněné lůžko v termínu {{term}} automaticky potvrdí náhradníkovi {{name}}. Náhradník dostane e-mail o změně přihlášky s platebními údaji.",
+    "substituteDescriptionNoPayment": "Po odhlášení se uvolněné lůžko v termínu {{term}} automaticky potvrdí náhradníkovi {{name}}. Náhradník dostane e-mail o změně přihlášky.",
     "substituteTitle": "Lůžko automaticky zaplní náhradník",
     "title": "Odhlásit účastníka",
     "trigger": "Odhlásit",

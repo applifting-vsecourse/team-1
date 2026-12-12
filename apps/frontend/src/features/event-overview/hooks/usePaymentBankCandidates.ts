@@ -23,7 +23,6 @@ export function usePaymentBankCandidates(
   ])
   const [choice, setChoice] = useState<{ key: string; id: string | null }>()
   const hasCurrentChoice = choice?.key === selectionKey
-  if (choice && !hasCurrentChoice) setChoice(undefined)
   const defaultId = candidates.length === 1 ? candidates[0]!.id : null
   const selectedId = hasCurrentChoice ? choice.id : defaultId
 

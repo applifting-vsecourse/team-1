@@ -149,14 +149,14 @@ export class PaymentsRepository {
     applicationId: string,
     organizationId: string,
     termId?: string,
-  ): Promise<{ eventId: string; number: number; termNumber: number | null } | null> {
+  ): Promise<{ eventId: string; number: number; termNumbers: number[] } | null> {
     const row = await this.prisma.application.findFirst({
       where: { id: applicationId, organizationId },
       select: {
         eventId: true,
         number: true,
         terms: {
-          where: { termId: termId ?? "" },
+          where: termId === undefined ? undefined : { termId },
           select: { term: { select: { number: true } } },
         },
       },
@@ -165,7 +165,7 @@ export class PaymentsRepository {
     return {
       eventId: row.eventId,
       number: row.number,
-      termNumber: row.terms[0]?.term.number ?? null,
+      termNumbers: row.terms.map(({ term }) => term.number),
     }
   }
 

@@ -19,7 +19,7 @@ export type ReconciliationWindow = {
   end: Date
 }
 
-export type ReconciliationSymbol = { applicationNumber: number; termNumber: number | null }
+export type ReconciliationSymbol = { applicationNumber: number; termNumbers: number[] }
 
 export type ReconciliationCandidate = {
   id: string
@@ -69,7 +69,7 @@ export function reconciliationCandidate(
   if (
     !parsed ||
     parsed.applicationNumber !== expectedSymbol.applicationNumber ||
-    (parsed.termNumber !== null && parsed.termNumber !== expectedSymbol.termNumber)
+    (parsed.termNumber !== null && !expectedSymbol.termNumbers.includes(parsed.termNumber))
   )
     return null
 

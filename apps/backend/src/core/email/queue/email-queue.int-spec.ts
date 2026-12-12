@@ -307,6 +307,46 @@ describe("e-mail queue (integration)", () => {
       termId = term.id
     })
 
+    it("marks only the newly confirmed term for payment in the change e-mail", async () => {
+      const [application] = await addApplications(1)
+      const changedNumber = freshTerm
+      const other = await prisma.term.create({
+        data: {
+          organizationId,
+          eventId,
+          number: ++freshTerm,
+          startsOn: new Date("2027-09-01"),
+          endsOn: new Date("2027-09-08"),
+          priceCzk: 1500,
+        },
+      })
+      await prisma.applicationTerm.create({
+        data: {
+          organizationId,
+          applicationId: application.id,
+          termId: other.id,
+          status: "CONFIRMED",
+          priceCzk: other.priceCzk,
+        },
+      })
+
+      await change(application.id, "CONFIRMED")
+
+      const job = await prisma.emailJob.findFirstOrThrow({
+        where: { applicationId: application.id, template: "APPLICATION_CHANGE" },
+      })
+      expect(job.payload).toMatchObject({
+        data: {
+          application: {
+            terms: [
+              { termNumber: changedNumber, status: "CONFIRMED", includedInChange: true },
+              { termNumber: other.number, status: "CONFIRMED", includedInChange: false },
+            ],
+          },
+        },
+      })
+    })
+
     it("uses the payment ledger at delivery for a confirmation already in the queue", async () => {
       const [application] = await addApplications(1)
       await change(application.id, "CONFIRMED")
@@ -354,7 +394,7 @@ describe("e-mail queue (integration)", () => {
       }
       expect(buildChangeProps(legacyChange, "https://app", balances).payment).toMatchObject({
         amount: expect.stringContaining("500"),
-        variableSymbol: variableSymbol(data.application.number, termNumber),
+        variableSymbol: variableSymbol(data.application.number),
       })
     })
 

@@ -17,8 +17,8 @@ describe("bank statement reconciliation", () => {
     counterpartyName: "Example payer",
     message: null,
   }
-  const term = { applicationNumber: 49, termNumber: 1 }
-  const summary = { applicationNumber: 49, termNumber: null }
+  const term = { applicationNumber: 49, termNumbers: [1] }
+  const summary = { applicationNumber: 49, termNumbers: [1, 2] }
 
   it("recognizes fractional CZK and normalizes leading zeros when comparing the VS", () => {
     expect(reconciliationCandidate(row, term, window)).toMatchObject({
@@ -48,7 +48,8 @@ describe("bank statement reconciliation", () => {
     const summaryRow = { ...row, variableSymbol: "49000" }
     expect(reconciliationCandidate(summaryRow, term, window)).toMatchObject({ isSummary: true })
     expect(reconciliationCandidate(summaryRow, summary, window)).not.toBeNull()
-    expect(reconciliationCandidate(row, summary, window)).toBeNull()
+    expect(reconciliationCandidate(row, summary, window)).not.toBeNull()
+    expect(reconciliationCandidate({ ...row, variableSymbol: "49003" }, summary, window)).toBeNull()
     expect(reconciliationCandidate({ ...row, variableSymbol: "49002" }, term, window)).toBeNull()
   })
 
