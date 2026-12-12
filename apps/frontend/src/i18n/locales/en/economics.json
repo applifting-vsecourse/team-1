@@ -17,11 +17,13 @@
     "basisTermsPrice": "Estimate from the average term price {{price}}",
     "costs": "Costs at this count: {{costs}}",
     "never": "At the price of {{price}} the event never pays for itself, whatever the number.",
+    "otherIncome": "Other income: {{amount}}",
     "overCapacity": "Break-even point (participants): {{total}} is above the capacity of {{capacity}}.",
     "reserve": "Margin: {{total}}",
     "revenue": "Revenue: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Short by: {{total}}",
     "title": "Break-even point",
+    "totalRevenue": "Total revenue: {{revenue}}",
     "value": "Break-even point (participants): {{total}}"
   },
   "byCategory": {
@@ -45,7 +47,7 @@
     "newPlaceholder": "E.g. Insurance",
     "remove": "Remove category: {{name}}",
     "save": "Save",
-    "scope": "Applies to all events of the organization {{organization}}.",
+    "scope": "Applies to this event only.",
     "title": "Cost categories"
   },
   "categoryFilter": {
@@ -142,6 +144,25 @@
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
+  "income": {
+    "add": "Add income item",
+    "added": "Income item added",
+    "delete": "Delete income item",
+    "deleteDescription": "The income item {{name}} ({{amount}}) will be permanently deleted.",
+    "deleteFailed": "The income item could not be deleted.",
+    "deleteNamed": "Delete income item: {{name}}",
+    "deleteTitle": "Delete income item?",
+    "deleted": "Income item deleted",
+    "editNamed": "Edit income item: {{name}}",
+    "editTitle": "Edit income item",
+    "empty": "Record grants, sponsor gifts or other income apart from participants' payments.",
+    "namePlaceholder": "E.g. Municipal grant",
+    "saveFailed": "The income item could not be saved.",
+    "saved": "Income item saved",
+    "summary": "Other income {{amount}}",
+    "title": "Other income",
+    "total": "Total other income"
+  },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
@@ -168,6 +189,7 @@
   },
   "receiptActions": {
     "download": "Download",
+    "downloadFailed": "The receipt could not be downloaded.",
     "open": "Open in a new tab"
   },
   "result": {

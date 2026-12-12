@@ -23,20 +23,13 @@ export function OverPlanTooltip({
 
   return (
     <TooltipProvider>
-      {id ? (
-        <span
-          id={id}
-          className="sr-only"
-        >
-          {warning}
-        </span>
-      ) : null}
       <Tooltip
         open={isOpen}
         onOpenChange={setIsOpen}
       >
         <TooltipTrigger asChild>
           <Button
+            id={id}
             type="button"
             variant="ghost"
             size="icon-sm"
@@ -49,6 +42,7 @@ export function OverPlanTooltip({
             }}
           >
             <TriangleAlert aria-hidden />
+            {id ? <span className="sr-only">{warning}</span> : null}
           </Button>
         </TooltipTrigger>
         <HelpTooltipContent className="w-max">{warning}</HelpTooltipContent>

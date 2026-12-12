@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { useMatchRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -5,7 +6,9 @@ import { ROUTES } from "@/app/routes"
 import { SidebarLink } from "@/components/atoms/SidebarLink"
 import { cn } from "@/lib/utils"
 
+import { eventQueryOptions } from "@/features/events/api/events"
 import { EVENT_SECTION_GROUPS } from "@/features/events/lib/event-sections"
+import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 /**
  * The event's sections in their groups, a hairline between the groups and no group headings. The
@@ -25,6 +28,8 @@ export function EventSectionLinks({
 }) {
   const { t } = useTranslation()
   const matchRoute = useMatchRoute()
+  const { data: event } = useQuery(eventQueryOptions(eventId))
+  const isLocked = event ? isEventSetupIncomplete(event) : true
   const isEmailDeliveryIssues = matchRoute({
     to: ROUTES.organizer.eventEmailDeliveryIssues,
     params: { eventId },
@@ -42,28 +47,32 @@ export function EventSectionLinks({
               : "flex flex-col gap-0.5",
           )}
         >
-          {group.map(({ key, to, icon, isExact }) => (
-            <li
-              key={key}
-              className={size === "touch" ? "last:odd:col-span-2" : undefined}
-            >
-              <SidebarLink
-                to={to}
-                params={{ eventId }}
-                icon={icon}
-                size={size}
-                activeOptions={isExact ? { exact: true } : undefined}
-                inactiveProps={
-                  key === "overview" && isEmailDeliveryIssues
-                    ? { "data-status": "active", "aria-current": "location" }
-                    : undefined
-                }
-                onClick={onNavigate}
+          {group.map(({ key, to, icon, isExact }) => {
+            const isDisabled = isLocked && key !== "overview"
+            return (
+              <li
+                key={key}
+                className={size === "touch" ? "last:odd:col-span-2" : undefined}
               >
-                {t(`eventTabs.${key}`)}
-              </SidebarLink>
-            </li>
-          ))}
+                <SidebarLink
+                  to={to}
+                  params={{ eventId }}
+                  disabled={isDisabled}
+                  icon={icon}
+                  size={size}
+                  activeOptions={isExact ? { exact: true } : undefined}
+                  inactiveProps={
+                    key === "overview" && isEmailDeliveryIssues
+                      ? { "data-status": "active", "aria-current": "location" }
+                      : undefined
+                  }
+                  onClick={isDisabled ? undefined : onNavigate}
+                >
+                  {t(`eventTabs.${key}`)}
+                </SidebarLink>
+              </li>
+            )
+          })}
         </ul>
       ))}
     </div>

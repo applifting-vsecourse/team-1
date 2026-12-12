@@ -2,14 +2,12 @@ import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
-import { BackLink } from "@/components/atoms/BackLink"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { notify } from "@/lib/notify"
 
 import {
   overpaymentsQueryOptions,
@@ -22,6 +20,7 @@ import {
 import { OverpaymentsFilters } from "@/features/event-overview/components/OverpaymentsFilters"
 import { OverpaymentsTable } from "@/features/event-overview/components/OverpaymentsTable"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
 import {
   ALL_OVERPAYMENT_TERMS,
   overpaymentRowKey,
@@ -51,17 +50,14 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
   return (
     <section className="flex min-w-0 flex-col gap-6">
       <Seo title={t("overpayments.title")} />
-      <div className="flex flex-col gap-3">
-        <BackLink
-          to={ROUTES.organizer.eventPayments}
-          params={{ eventId }}
-        >
-          {t("overpayments.back")}
-        </BackLink>
-        <div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
-          <h2 className="text-2xl font-bold tracking-tight">{t("overpayments.title")}</h2>
-        </div>
-      </div>
+      <SectionHeader
+        isTitleHidden
+        title={t("overpayments.title")}
+      />
+      <PaymentsViewNavigation
+        eventId={eventId}
+        view="overpayments"
+      />
 
       {query.isPending ? (
         <LoadingState />
@@ -73,13 +69,13 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
         />
       ) : (
         <>
-          <div className="flex flex-col items-start gap-1 rounded-lg border border-border-strong bg-card p-5 nested:border-border">
-            <span className="text-sm text-muted-foreground">{t("overpayments.total")}</span>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg border border-border-strong bg-card p-4 nested:border-border">
+            <span className="text-sm font-medium">{t("overpayments.total")}</span>
             <MoneyAmount
               amountCzk={total}
-              className="text-2xl font-bold"
+              className="text-2xl font-medium"
             />
-            <p className="text-sm text-muted-foreground">
+            <p className="col-span-2 text-sm">
               {t("overpayments.totalScope", {
                 count: applicationCount,
               })}
@@ -121,7 +117,6 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
           onStale={query.refetch}
           onRecorded={(type, termId) => {
             if (type === "refund" && termId) {
-              notify.success(t("overpayments.refundRecorded"))
               setRefundedKey(overpaymentRowKey({ applicationId: editor.applicationId, termId }))
             }
           }}

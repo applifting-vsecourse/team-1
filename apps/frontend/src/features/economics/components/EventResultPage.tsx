@@ -10,6 +10,7 @@ import { BreakEvenCard } from "@/features/economics/components/BreakEvenCard"
 import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
+import { IncomeCard } from "@/features/economics/components/IncomeCard"
 import {
   NoCosts,
   OverviewError,
@@ -30,6 +31,8 @@ export function EventResultPage({
   const { t } = useTranslation("economics")
   const query = useQuery(costOverviewQueryOptions(eventId, currentLanguage()))
 
+  const hasNoCosts = query.data?.itemCount === 0 && !query.data.hasUnassignedExpenses
+
   return (
     <div className="flex flex-col gap-6">
       <Seo title={t("result.title")} />
@@ -48,17 +51,23 @@ export function EventResultPage({
       {query.data ? (
         <>
           <EventResultSummary result={query.data.result} />
-          {query.data.itemCount === 0 && !query.data.hasUnassignedExpenses ? (
+          {hasNoCosts ? (
             <NoCosts onShowCosts={onShowCosts} />
           ) : (
-            <>
-              <div className="grid gap-4 md:grid-cols-2">
-                <BreakEvenCard overview={query.data} />
-                <ParticipantCostCard overview={query.data} />
-              </div>
-              <CostCategoriesChart categories={query.data.categorySummaries} />
-            </>
+            <div className="grid gap-4 md:grid-cols-2">
+              <BreakEvenCard overview={query.data} />
+              <ParticipantCostCard overview={query.data} />
+            </div>
           )}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            {hasNoCosts ? null : <CostCategoriesChart categories={query.data.categorySummaries} />}
+            {/* Also without costs: an income can come before the first of them. */}
+            <IncomeCard
+              eventId={eventId}
+              incomes={query.data.incomes}
+              total={query.data.result.otherIncome}
+            />
+          </div>
         </>
       ) : query.isPending ? (
         <OverviewLoading />

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
 import { Controller, useForm, useWatch, type FieldError, type Resolver } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -28,8 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { COMPACT_LIMITS, compactList } from "@/lib/compact-list"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import {
   contactEmailSchema,
   createParticipantSchema,
@@ -50,7 +52,6 @@ import {
 } from "@/features/event-overview/api/manualApplication"
 import { occupancyQueryOptions } from "@/features/event-overview/api/occupancy"
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
-import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 
 const STATUSES = ["CONFIRMED", "WAITLISTED"] as const
 type Status = (typeof STATUSES)[number]
@@ -105,15 +106,14 @@ type TermOption = {
 export function ManualApplicationPage({
   eventId,
   terms,
-  organizerName,
 }: {
   eventId: string
   terms: TermOption[]
-  organizerName: string
 }) {
-  const { t } = useTranslation(["eventOverview", "common"])
+  const { t } = useTranslation(["eventOverview", "common", "applicationForm"])
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
+  const navigate = useNavigate()
   const schema = useMemo(() => createManualApplicationSchema(t), [t])
   const form = useForm<Draft, unknown, ManualApplicationValues>({
     // The schema is the stricter twin of the draft: it also demands a gender.
@@ -125,17 +125,21 @@ export function ManualApplicationPage({
     control: form.control,
     name: ["firstName", "lastName", "gender", "individualAccommodation", "statuses"],
   })
-  const [step, setStep] = useState<"FORM" | "CAPACITY" | "CREATED">("FORM")
+  const [step, setStep] = useState<"FORM" | "CAPACITY">("FORM")
+  const [isExpanded, setIsExpanded] = useState(false)
+  const { visible: initialTerms, hiddenCount } = compactList(terms, COMPACT_LIMITS.formSummary)
+  const hasHiddenSelection = terms.slice(initialTerms.length).some(({ id }) => statuses[id])
+  const isFolded = hiddenCount > 0 && !isExpanded && !hasHiddenSelection
+  const visibleTerms = isFolded ? initialTerms : terms
   const [isOverCapacityConfirmed, setIsOverCapacityConfirmed] = useState(false)
   const [payload, setPayload] = useState<ManualApplicationInput | null>(null)
-  const [created, setCreated] = useState<{ id: string; name: string } | null>(null)
   const mutation = useMutation({
     mutationFn: (input: ManualApplicationInput) => createManualApplication(eventId, input),
-    onSuccess: (saved, input) => {
-      setCreated({ id: saved.applicationId, name: `${input.firstName} ${input.lastName}` })
-      setStep("CREATED")
+    onSuccess: () => {
       void client.invalidateQueries({ queryKey: overviewKeys.all() })
       void client.invalidateQueries({ queryKey: eventKeys.detail(eventId) })
+      notify.success(t("manual.created"))
+      void navigate({ to: ROUTES.organizer.eventApplications, params: { eventId }, replace: true })
     },
     onError: (error) => {
       if ((error as { code?: string }).code === "CAPACITY_EXCEEDED") {
@@ -145,24 +149,8 @@ export function ManualApplicationPage({
       }
     },
   })
-  const savedTerms = useQuery({
-    ...termStatusesQueryOptions(created?.id ?? ""),
-    enabled: created !== null,
-  })
-
-  if (created && savedTerms.isPending) return <LoadingState />
-  if (created && savedTerms.isError) {
-    return (
-      <ErrorState
-        title={t("termStatus.errorTitle")}
-        error={savedTerms.error}
-        onRetry={() => void savedTerms.refetch()}
-      />
-    )
-  }
-
-  if (!created && occupancy.isPending) return <LoadingState />
-  if (!created && occupancy.isError) {
+  if (occupancy.isPending) return <LoadingState />
+  if (occupancy.isError) {
     return (
       <ErrorState
         title={t("manual.title")}
@@ -240,46 +228,8 @@ export function ManualApplicationPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Seo title={step === "CREATED" ? t("manual.created") : t("manual.title")} />
-      {step === "CREATED" && created && savedTerms.data ? (
-        <>
-          <h2 className="text-2xl font-bold tracking-tight">{t("manual.created")}</h2>
-          <Card className="gap-4 p-4 md:p-6">
-            <h3 className="text-2xl font-bold tracking-tight">{created.name}</h3>
-            {savedTerms.data.map((term) => (
-              <p key={term.termId}>
-                {termTitle(term)} ·{" "}
-                {term.status === "CONFIRMED"
-                  ? t("manual.statusConfirmed")
-                  : term.status === "WAITLISTED"
-                    ? t("manual.statusWaitlisted")
-                    : t(`termStatus.state.${term.status}`)}{" "}
-                ·{" "}
-                {term.status === "CONFIRMED" ? (
-                  <TermPrice amountCzk={term.priceCzk} />
-                ) : (
-                  t("manual.noPayment")
-                )}
-              </p>
-            ))}
-            <p>{t("manual.history", { name: organizerName })}</p>
-            <p>{t("manual.emailSent")}</p>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="max-w-full self-start whitespace-normal"
-            >
-              <Link
-                to={ROUTES.organizer.application}
-                params={{ eventId, applicationId: created.id }}
-              >
-                {t("manual.openDetail")}
-              </Link>
-            </Button>
-          </Card>
-        </>
-      ) : step === "CAPACITY" ? (
+      <Seo title={t("manual.title")} />
+      {step === "CAPACITY" ? (
         <>
           <h2 className="text-2xl font-bold tracking-tight">{t("manual.overCapacity")}</h2>
           {warnedTerms.map((term) => {
@@ -532,7 +482,7 @@ export function ManualApplicationPage({
                   name="statuses"
                   render={({ field }) => (
                     <>
-                      {terms.map((term, index) => (
+                      {visibleTerms.map((term, index) => (
                         <div
                           key={term.id}
                           data-slot="form-item"
@@ -582,6 +532,19 @@ export function ManualApplicationPage({
                   id="manual-terms-error"
                   message={termsError}
                 />
+                {hiddenCount > 0 && !hasHiddenSelection ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    aria-expanded={!isFolded}
+                    onClick={() => setIsExpanded(isFolded)}
+                  >
+                    {isFolded
+                      ? t("form.showMoreTerms", { ns: "applicationForm", count: hiddenCount })
+                      : t("form.showFewerTerms", { ns: "applicationForm" })}
+                  </Button>
+                ) : null}
               </Card>
               <Card className="gap-4 p-4 md:p-6">
                 <h3 className="text-2xl font-bold tracking-tight">{t("manual.applicant")}</h3>

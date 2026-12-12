@@ -1,5 +1,6 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { computeIndividualBeds, computeRoomCapacity } from "@/modules/applications/domain/capacity"
+import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { BulkRoomsPlan, BulkRoomsResult } from "@/modules/events/domain/bulk-rooms"
 import {
   isNightlyOccupancyAvailable,
@@ -26,6 +27,7 @@ export class RoomsService {
     private readonly repository: RoomsRepository,
     private readonly access: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly eventSetup: EventSetupService,
   ) {}
 
   private async scope(user: Identity, eventId: string, termId: string) {
@@ -106,7 +108,16 @@ export class RoomsService {
   }
 
   async remove(user: Identity, eventId: string, termId: string, id: string): Promise<void> {
-    await this.repository.remove(await this.scope(user, eventId, termId), id)
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const room = await this.repository.findRoomForRemoval(tx, scope, id)
+      if (!room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (room.assignmentCount > 0) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_HAS_ASSIGNMENTS")
+      }
+      await this.eventSetup.preserveCompletedSetup(tx, eventId, scope.organizationId)
+      await this.repository.remove(tx, scope, id)
+    })
   }
 
   async copy(

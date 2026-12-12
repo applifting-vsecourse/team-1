@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Clock, Search, Upload } from "lucide-react"
+import { ArrowRight, Clock, Plus, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -42,6 +42,7 @@ import {
 } from "@/features/event-overview/api/paymentOverview"
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
+import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
@@ -93,14 +94,30 @@ export function PaymentsOverviewPage({
   )
   const spreadsheet = usePaymentsSpreadsheetExport(entries)
 
-  if (isPending) return <LoadingState />
-  if (error) {
+  if (isPending || error) {
     return (
-      <ErrorState
-        title={t("paymentsOverview.error")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
+      <section className="flex flex-col gap-6">
+        <Seo title={t("paymentsOverview.title")} />
+        <SectionHeader
+          isTitleHidden
+          title={t("paymentsOverview.title")}
+        />
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+          <PaymentsViewNavigation
+            eventId={eventId}
+            view="payments"
+          />
+        </div>
+        {isPending ? (
+          <LoadingState />
+        ) : (
+          <ErrorState
+            title={t("paymentsOverview.error")}
+            error={error}
+            onRetry={() => void refetch()}
+          />
+        )}
+      </section>
     )
   }
 
@@ -265,78 +282,61 @@ export function PaymentsOverviewPage({
         isTitleHidden
         title={t("paymentsOverview.title")}
       />
-      <SectionActions
-        secondary={
-          <>
-            {spreadsheet.button}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+        <PaymentsViewNavigation
+          eventId={eventId}
+          view="payments"
+        />
+        <SectionActions
+          secondary={
+            <>
+              {spreadsheet.button}
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+              >
+                <Link
+                  to={ROUTES.organizer.eventCancellationTerms}
+                  params={{ eventId }}
+                >
+                  {t("paymentsOverview.cancellationTerms")}
+                </Link>
+              </Button>
+            </>
+          }
+          menu={
+            <>
+              {spreadsheet.menuItem}
+              <DropdownMenuItem
+                asChild
+                className={sectionMenuItemClassName}
+              >
+                <Link
+                  to={ROUTES.organizer.eventCancellationTerms}
+                  params={{ eventId }}
+                >
+                  {t("paymentsOverview.cancellationTerms")}
+                </Link>
+              </DropdownMenuItem>
+            </>
+          }
+          primary={
             <Button
               asChild
-              variant="outline"
               size="lg"
             >
               <Link
-                to={ROUTES.organizer.eventOverpayments}
+                to={ROUTES.organizer.eventPaymentsImport}
                 params={{ eventId }}
               >
-                {t("overpayments.title")}
+                <Plus aria-hidden />
+                {t("paymentsOverview.uploadStatement")}
               </Link>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-            >
-              <Link
-                to={ROUTES.organizer.eventCancellationTerms}
-                params={{ eventId }}
-              >
-                {t("paymentsOverview.cancellationTerms")}
-              </Link>
-            </Button>
-          </>
-        }
-        menu={
-          <>
-            {spreadsheet.menuItem}
-            <DropdownMenuItem
-              asChild
-              className={sectionMenuItemClassName}
-            >
-              <Link
-                to={ROUTES.organizer.eventOverpayments}
-                params={{ eventId }}
-              >
-                {t("overpayments.title")}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              asChild
-              className={sectionMenuItemClassName}
-            >
-              <Link
-                to={ROUTES.organizer.eventCancellationTerms}
-                params={{ eventId }}
-              >
-                {t("paymentsOverview.cancellationTerms")}
-              </Link>
-            </DropdownMenuItem>
-          </>
-        }
-        primary={
-          <Button
-            asChild
-            size="lg"
-          >
-            <Link
-              to={ROUTES.organizer.eventPaymentsImport}
-              params={{ eventId }}
-            >
-              <Upload aria-hidden />
-              {t("paymentsOverview.uploadStatement")}
-            </Link>
-          </Button>
-        }
-      />
+          }
+        />
+      </div>
       {/* F7: one card, three cells split by grey hairlines (https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27930-126837); a cell with a shortcut
           sets the same filters as the table below. */}
       <div
@@ -574,6 +574,7 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           <Link
             to={ROUTES.organizer.application}
             params={{ eventId, applicationId: entry.applicationId }}
+            search={{ from: "payments" }}
             aria-label={`${action} ${entry.firstName} ${entry.lastName}`}
           >
             {action}
