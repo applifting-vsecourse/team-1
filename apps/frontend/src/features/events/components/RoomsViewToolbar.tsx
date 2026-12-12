@@ -1,14 +1,15 @@
+import { Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import { roomsViews, type RoomsView } from "@/features/events/lib/rooms-search"
-
-import { RoomsToolbarActions, type RoomsToolbarActionsProps } from "./RoomsToolbarActions"
 
 const viewLabels = {
   assignment: "roomOverview.viewAssignment",
@@ -25,9 +26,10 @@ export type RoomsViewToolbarProps = {
   terms: { id: string; name: string | null; startsOn: string; endsOn: string }[]
   onSelectTerm: (termId: string) => void
   wishCount: number
-  actions?: RoomsToolbarActionsProps
+  isPrintDisabled?: boolean
 }
 
+// Figma: Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
 // Figma: Přepínač pohledů Ubytování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28345-25190 (360 px: 28345-25541)
 export function RoomsViewToolbar({
   view,
@@ -36,15 +38,29 @@ export function RoomsViewToolbar({
   terms,
   onSelectTerm,
   wishCount,
-  actions,
+  isPrintDisabled,
 }: RoomsViewToolbarProps) {
   const { t } = useTranslation("events")
+  const hasCompactPrint = view === "assignment" || view === "overview"
+  const printLabel = t("roomOverview.print")
   return (
-    <div className="flex flex-col gap-3 print:hidden">
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+    <div
+      className={cn(
+        "gap-3 print:hidden",
+        hasCompactPrint ? "grid grid-cols-[minmax(0,1fr)_auto] items-center" : "flex flex-col",
+      )}
+    >
+      <div
+        className={cn(
+          hasCompactPrint ? "contents" : "flex flex-col gap-3 lg:flex-row lg:items-center",
+        )}
+      >
         <ViewToggleGroup
+          className={cn(
+            "lg:[&_[role=radiogroup]]:max-w-full",
+            hasCompactPrint ? "col-span-2 lg:col-span-1" : "lg:flex-[1_1_36rem]",
+          )}
           isGrid
-          className="lg:flex-[1_1_36rem] lg:[&_[role=radiogroup]]:max-w-full"
           aria-label={t("roomOverview.views")}
           value={view}
           onValueChange={(next) => {
@@ -70,7 +86,22 @@ export function RoomsViewToolbar({
             </ViewToggleGroupItem>
           ))}
         </ViewToggleGroup>
-        {actions ? <RoomsToolbarActions {...actions} /> : null}
+        {isPrintDisabled !== undefined ? (
+          <Button
+            variant={hasCompactPrint ? "secondary" : "outline"}
+            size={hasCompactPrint ? "icon-lg" : "lg"}
+            className={
+              hasCompactPrint
+                ? "col-start-2 row-start-2 justify-self-end lg:row-start-1"
+                : "lg:ml-auto"
+            }
+            aria-label={hasCompactPrint ? printLabel : undefined}
+            disabled={isPrintDisabled}
+            onClick={() => window.print()}
+          >
+            {hasCompactPrint ? <Printer aria-hidden /> : printLabel}
+          </Button>
+        ) : null}
       </div>
       {selectedTermId ? (
         <Select
@@ -79,7 +110,7 @@ export function RoomsViewToolbar({
         >
           <ToolbarSelectTrigger
             label={t("rooms.termLabel")}
-            className="print:hidden"
+            className={cn(hasCompactPrint && "col-start-1 row-start-2")}
           />
           <SelectContent>
             {terms.map((item) => (

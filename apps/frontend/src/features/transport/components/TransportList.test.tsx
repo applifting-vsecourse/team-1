@@ -57,7 +57,7 @@ const listing = {
       termName: null,
       startsOn: "2027-07-19",
       endsOn: "2027-07-25",
-      transports: [bus],
+      transports: [{ ...bus, instructions: "Meet at the main gate" }],
     },
   ],
 }
@@ -435,10 +435,11 @@ describe("TransportList capacity", () => {
   it("rejects a capacity that is not a positive whole number, then saves a valid one", async () => {
     const fetchTransport = renderList()
     const { user, dialog } = await openEdit("Autobus z Prahy")
+    expect(dialog.queryByRole("radio", { name: "Own transport" })).not.toBeInTheDocument()
+    expect(dialog.getByText("* Required fields.")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Capacity and instructions" }))
     const capacity = dialog.getByRole("textbox", { name: "Transport capacity" })
     expect(capacity).toHaveValue("45")
-    expect(dialog.getByRole("radio", { name: "Own transport" })).toBeDisabled()
-    expect(dialog.getByText("* Required fields.")).toBeVisible()
 
     for (const invalid of ["0", "-3", "abc", "2.5"]) {
       await user.clear(capacity)
@@ -469,6 +470,48 @@ describe("TransportList capacity", () => {
 })
 
 describe("TransportList add dialog", () => {
+  it("validates the departure step and retains it on returning from the last step", async () => {
+    const fetchTransport = renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(await dialog.findByText("Enter a valid date and time.")).toBeVisible()
+    expect(dialog.getByText("Step 2 of 3 · Departure")).toBeVisible()
+    expect(dialog.queryByLabelText("Transport capacity")).not.toBeInTheDocument()
+
+    await user.type(dialog.getByLabelText("Name *"), "Test ride")
+    await user.type(dialog.getByLabelText("Meeting point *"), "Railway station")
+    await user.type(dialog.getByLabelText("Departure date and time *"), "12/07/2027 08:00")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(await dialog.findByText("Step 3 of 3 · Capacity and instructions")).toBeVisible()
+    expect(dialog.getByText("Organized transport · Test ride")).toBeVisible()
+    await user.type(dialog.getByLabelText("Transport capacity"), "40")
+    await user.click(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByLabelText("Name *")).toHaveValue("Test ride")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(await dialog.findByLabelText("Transport capacity")).toHaveValue("40")
+    expect(
+      fetchTransport.mock.calls.some(([request]) => (request as Request).method === "POST"),
+    ).toBe(false)
+  })
+
+  it("copies participant instructions from the selected ride", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Copy from existing transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.type(dialog.getByLabelText("Departure date and time *"), "12/07/2027 08:00")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(
+      await dialog.findByLabelText("Instructions for participants on this transport"),
+    ).toHaveValue("Meet at the main gate")
+  })
+
   it("offers own transport as a type of the one add flow, only while the term has none", async () => {
     renderList()
     const user = userEvent.setup()
