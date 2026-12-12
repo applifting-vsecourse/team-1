@@ -14,7 +14,7 @@ import { timeRange } from "@/features/program/lib/days"
 import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
 import type { SelectProgramBlock } from "./ProgramCalendarOverflow"
 
-// Figma: #1112 · Úchyt na levé hraně a tooltip · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66680
+// Figma: Úchyt na levé hraně a tooltip · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66680
 export function ProgramCalendarBlock({
   block,
   column,

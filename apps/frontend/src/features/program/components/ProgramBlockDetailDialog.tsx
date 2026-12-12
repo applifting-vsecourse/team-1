@@ -41,8 +41,9 @@ export function ProgramBlockDetailDialog({
     >
       <DialogContent
         onCloseAutoFocus={(event) => {
-          if (!returnFocus?.isConnected || document.activeElement?.closest('[role="dialog"]'))
-            {return}
+          if (!returnFocus?.isConnected || document.activeElement?.closest('[role="dialog"]')) {
+            return
+          }
           event.preventDefault()
           returnFocus.focus({ preventScroll: true })
         }}

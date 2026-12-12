@@ -26,7 +26,7 @@ import { copyDayOverview, previewCopy } from "@/features/program/lib/copy"
 import { CopyProgramPreview } from "./CopyProgramPreview"
 import { CopyProgramTerms } from "./CopyProgramTerms"
 
-// Figma: #1112 · Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-59983
+// Figma: Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-59983
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60350
 // Figma: Zkopírovat program · přidat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-291990
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292295

@@ -13,6 +13,7 @@ function shortDay(date: string) {
   return `${weekday} ${shortDate}`
 }
 
+// Figma: Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-59983
 export function CopyProgramDayOverview({
   days,
   shouldOpenByDefault,

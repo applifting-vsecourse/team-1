@@ -54,12 +54,13 @@ export function ProgramCalendar({
 }) {
   const [selectedDay, setSelectedDay] = useState(props.term.startsOn)
   const isCompact = useSyncExternalStore(subscribeToAgendaViewport, showAgenda, () => false)
-  if (!isCompact)
-    {return (
+  if (!isCompact) {
+    return (
       <TooltipProvider delayDuration={350}>
         <ProgramTimeline {...props} />
       </TooltipProvider>
-    )}
+    )
+  }
 
   return (
     compactView ?? (
@@ -85,7 +86,7 @@ export function ProgramCalendar({
  * block drawn over its time span. Short blocks can truncate their titles; a click on any block
  * opens its details (`onSelect`).
  */
-// Figma: #1112 · Pevné sloupce a souběhy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66209
+// Figma: Pevné sloupce a souběhy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66209
 // Figma: #660 · Drag selection and cancellation · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27774-44849
 function ProgramTimeline({
   term,

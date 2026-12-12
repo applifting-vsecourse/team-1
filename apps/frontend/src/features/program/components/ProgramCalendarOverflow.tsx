@@ -12,7 +12,7 @@ import { ProgramBlockMenu, type OnBlockAction } from "./ProgramBlockMenu"
 
 export type SelectProgramBlock = (block: ProgramBlock, trigger?: HTMLButtonElement) => void
 
-// Figma: #1112 · Souběžné bloky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66209
+// Figma: Souběžné bloky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-66209
 export function ProgramCalendarOverflow({
   hidden,
   blocks,

@@ -32,7 +32,7 @@ import {
 import { overlapping } from "@/features/program/lib/calendar"
 import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
 
-// Figma: #1112 · Kopírovat blok · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60897
+// Figma: Kopírovat blok · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60897
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-61002
 export function CopyProgramBlockDialog({
   eventId,

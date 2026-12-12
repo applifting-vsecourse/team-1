@@ -37,7 +37,7 @@ import { daysOfTerm, formatDayHeader } from "@/features/program/lib/days"
 
 const shortDate = (day: string) => `${formatDayHeader(day).weekday} ${formatDate(day)}`
 
-// Figma: #1112 · Kopírovat program dne · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60609
+// Figma: Kopírovat program dne · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60609
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60720
 export function CopyProgramDayDialog({
   eventId,
