@@ -123,10 +123,6 @@ test("organizer moves a short block into an overlap and the participant can read
     (element) => getComputedStyle(element).backgroundColor,
   )
   const organizerBlockWidth = (await organizerBlock.boundingBox())!.width
-  const calendarOverflow = await calendar.evaluate(
-    (element) => element.scrollWidth - element.clientWidth,
-  )
-  expect(calendarOverflow).toBeGreaterThan(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280)
   await move.press("Space")
   await move.press("ArrowDown")
@@ -204,4 +200,36 @@ test("organizer copies a day and the participant sees its blocks on the destinat
   }
   // The source day and the destination day each list the block.
   await expect(block).toHaveCount(2)
+})
+
+test("the desktop calendar keeps its width and opens hidden blocks with the keyboard", async ({ page }) => {
+  await signIn(page, "organizer", ORGANIZER)
+  await openEventList(page)
+  await page.getByRole("link", { name: camp }).click()
+  await page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Program", exact: true }).click()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const calendar = page.getByRole("region", { name: "Program calendar" })
+  const scrollWidth = await calendar.evaluate((element) => element.scrollWidth)
+  const time = { start: "06:00", end: "06:30" }
+  const names = [`Workshop ${"long title ".repeat(9)}first`, "Workshop second", "Workshop third", "Workshop fourth"]
+  for (const name of names) await addBlock(page, { name, ...time })
+  expect(await calendar.evaluate((element) => element.scrollWidth)).toBe(scrollWidth)
+  await expect(calendar.getByRole("button", { name: /^Show details of Workshop/ })).toHaveCount(2)
+  const first = calendar.getByRole("button", { name: `Show details of ${names[0]}`, exact: true })
+  await first.focus()
+  await expect(page.getByRole("tooltip")).toContainText(names[0]!)
+  const overflow = calendar.getByRole("button", { name: /^More blocks: 2/ })
+  await overflow.press("Enter")
+  const list = page.getByRole("dialog", { name: /06:00–06:30/ })
+  await expect(list.getByRole("listitem")).toHaveCount(4)
+  await page.keyboard.press("Escape")
+  await expect(list).toBeHidden()
+  await expect(overflow).toBeFocused()
+  await overflow.press("Enter")
+  await list.getByRole("button", { name: /Workshop fourth ·? ?06:00/ }).press("Enter")
+  const detail = page.getByRole("dialog", { name: "Workshop fourth" })
+  await expect(detail).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(detail).toBeHidden()
+  await expect(overflow).toBeFocused()
 })

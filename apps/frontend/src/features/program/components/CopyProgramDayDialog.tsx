@@ -37,8 +37,8 @@ import { daysOfTerm, formatDayHeader } from "@/features/program/lib/days"
 
 const shortDate = (day: string) => `${formatDayHeader(day).weekday} ${formatDate(day)}`
 
-// Figma v2: Cílový den bez bloků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27773-125967 (360 px: 27775-8778)
-// Cílový den s bloky a překryvem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27773-126117 (360 px: 27775-9043)
+// Figma: #1112 · Kopírovat program dne · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60609
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60720
 export function CopyProgramDayDialog({
   eventId,
   source,
@@ -115,14 +115,10 @@ export function CopyProgramDayDialog({
             returnFocus.focus()
           }
         }}
-        className="gap-4 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:shadow-none sm:top-[calc(var(--dialog-viewport-top,0px)+min(4.5rem,8dvh))] sm:max-w-140 sm:translate-y-0 sm:gap-5 max-sm:[&_[data-slot=dialog-close]]:top-11"
+        className="gap-4 sm:max-w-140 sm:gap-5"
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto h-1 w-10 rounded-full bg-border sm:hidden"
-        />
         <DialogHeader className="min-h-control justify-center">
-          <DialogTitle className="max-sm:text-xl">{t("copyDay.title")}</DialogTitle>
+          <DialogTitle>{t("copyDay.title")}</DialogTitle>
         </DialogHeader>
         <dl className="space-y-2 rounded-lg bg-wash px-4 py-3">
           <dt className="text-sm text-muted-foreground">{t("copyDay.source")}</dt>
@@ -233,6 +229,7 @@ export function CopyProgramDayDialog({
           <DialogClose asChild>
             <Button
               type="button"
+              size="lg"
               variant="outline"
               disabled={mutation.isPending}
             >
@@ -241,6 +238,7 @@ export function CopyProgramDayDialog({
           </DialogClose>
           <PendingButton
             type="button"
+            size="lg"
             isPending={mutation.isPending}
             disabled={!target || !day || sourceBlocks.length === 0}
             onClick={() => {
