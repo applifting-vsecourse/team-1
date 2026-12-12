@@ -21,6 +21,7 @@ export function ProgramBlockDetailDialog({
   onEdit,
   onDelete,
   onClose,
+  returnFocus,
 }: {
   block: ProgramBlock
   /** Organizer only. */
@@ -28,6 +29,7 @@ export function ProgramBlockDetailDialog({
   /** Organizer only. */
   onDelete?: () => void
   onClose: () => void
+  returnFocus?: HTMLButtonElement
 }) {
   const { t } = useTranslation("program")
   return (
@@ -37,7 +39,16 @@ export function ProgramBlockDetailDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] gap-0 overflow-y-auto bg-card p-0 sm:max-w-130">
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocus?.isConnected || document.activeElement?.closest('[role="dialog"]')) {
+            return
+          }
+          event.preventDefault()
+          returnFocus.focus({ preventScroll: true })
+        }}
+        className="max-h-[90dvh] gap-0 overflow-y-auto bg-card p-0 sm:max-w-130"
+      >
         <div className="flex flex-col gap-1 p-6 pr-dialog-close">
           <DialogTitle className="text-lg leading-snug tracking-tight break-words">
             {block.name}
