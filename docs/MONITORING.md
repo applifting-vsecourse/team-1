@@ -117,5 +117,5 @@ Backend loguje přes `nestjs-pino` (`shared/logging/`): na stagingu jako JSON (j
 3. **Chyby:** Sentry → Issues, filtr `release` na nasazený commit — stack trace, route, kolik uživatelů chyba zasáhla.
 4. **Logy:** https://logs.vsepractical.applifting.dev (login `team-1`, heslo má tech lead) — chyby startu, migrací, spojení s databází; konkrétní požadavek podle `reqId` (viz Logy).
 5. **Databáze:** `/api/health/ready` vrací `"database":"down"` → zkontrolujte databázi v Admineru (https://db.vsepractical.applifting.dev). Prostředí spravuje kurz; výpadek databáze nebo serveru hlaste správcům kurzu.
-6. **Heartbeat:** chybí ping, ale backend běží → v logu hledejte `Waitlist expiry failed` nebo `Heartbeat failed`.
+6. **Heartbeat:** pokud backend běží, ale monitor hlásí výpadek, zkontrolujte log úlohy. `Waitlist expiry failed` znamená selhání celé úlohy, `Could not cancel application …` selhání u konkrétní přihlášky. Při `Heartbeat failed` ověřte dostupnost monitoru a nastavení URL včetně `https://`. Při `Heartbeat answered <status>` monitor odpověděl chybovým HTTP stavem.
 7. Do incidentu v Better Stacku zapište příčinu a řešení; po vyřešení ho uzavřete.
