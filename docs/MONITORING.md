@@ -21,6 +21,8 @@ Veřejné, bez přihlášení a bez rate limitu; odpovědi se necachují.
 - `/api/health` říká jen „proces běží“. Healthcheck kontejneru (`docker-compose.yml`) volá schválně tenhle, ne `/ready`: výpadek databáze nemá restartovat backend.
 - Databáze, která neodpoví do 3 s, se počítá jako nedostupná.
 
+Postup při incidentu najdete v příručce [Výpadek při otevření přihlášek](../apps/backend/benchmarks/README.md#výpadek-při-otevření-přihlášek).
+
 ## Better Stack
 
 Bezplatný plán: 10 monitorů, heartbeaty, 1 veřejná stavová stránka, kontrola po 3 minutách, upozornění e-mailem a do Slacku. Účet je týmový; přístupy má tech lead.
