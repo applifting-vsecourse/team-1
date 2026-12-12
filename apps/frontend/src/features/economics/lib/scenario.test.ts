@@ -98,4 +98,33 @@ describe("scenario", () => {
       [120, 354_200],
     ])
   })
+
+  it("counts the other income into the scenario, like the result page does", () => {
+    const funded: CostOverview = {
+      ...summerCamp,
+      result: { ...summerCamp.result, otherIncome: 20_000 },
+    }
+    // The same control numbers as the break-even test: 76 pays no more, 77 pays.
+    expect(evaluateScenario(funded, { count: 77, price: 5200 })).toMatchObject({
+      result: 77 * 5200 + 20_000 - 419_700,
+      breakEven: 77,
+    })
+    expect(evaluateScenario(funded, { count: 76, price: 5200 }).result).toBeLessThan(0)
+    // The expectation has the income too, so the difference does not move.
+    expect(evaluateScenario(funded, { count: 96, price: 5200 }).difference).toBe(0)
+
+    const chart = breakEvenChart(funded, { count: 76, price: 5200 }, 120)
+    expect(chart).toMatchObject({ breakEven: 77, otherIncome: 20_000 })
+    expect(chart.intersection).toBeCloseTo((258_000 - 20_000) / (5_200 - 2_100))
+  })
+
+  it("shows a break-even point of 0 when the other income covers the costs", () => {
+    const covered: CostOverview = {
+      ...summerCamp,
+      result: { ...summerCamp.result, otherIncome: 1_000_000 },
+    }
+    const outcome = evaluateScenario(covered, { count: 96, price: 5200 })
+    expect(outcome).toMatchObject({ breakEven: 0, margin: 96 })
+    expect(breakEvenChart(covered, { count: 96, price: 5200 }, 120).intersection).toBe(0)
+  })
 })

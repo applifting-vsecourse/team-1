@@ -10,9 +10,10 @@ import { amountClass, Metric, SignedAmount } from "@/features/economics/componen
 import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
 
 // Figma (Design system v2): Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-141278
+// Figma (Design system v2): #835 / Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144708 (360 px: 27777-145004)
 export function EventResultSummary({ result }: { result: CostOverview["result"] }) {
   const { t } = useTranslation("economics")
-  const { collected, costs, paid, remaining, balance, overpayments } = result
+  const { collected, otherIncome, costs, paid, remaining, balance, overpayments } = result
 
   return (
     <Card className="p-0">
@@ -27,6 +28,11 @@ export function EventResultSummary({ result }: { result: CostOverview["result"] 
           }
         >
           <span className={amountClass}>{formatCzk(collected)}</span>
+          {otherIncome > 0 ? (
+            <span className="text-sm text-muted-foreground">
+              {t("income.summary", { amount: formatCzk(otherIncome) })}
+            </span>
+          ) : null}
         </Metric>
         <Metric
           icon={Receipt}

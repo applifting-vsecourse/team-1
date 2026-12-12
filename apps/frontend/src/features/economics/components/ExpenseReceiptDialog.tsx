@@ -3,20 +3,14 @@ import { FileTextIcon, ImageIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 import { expenseReceiptUrl, readExpenseReceipt } from "@/features/economics/api/costs"
 
+import { ExpenseReceiptDownload } from "./ExpenseReceiptDownload"
 import { ExpenseReceiptImage } from "./ExpenseReceiptImage"
 
-type PreviewState = { kind: "loading" } | { kind: "error" } | { kind: "pdf" | "image"; url: string }
+type PreviewState = { kind: "loading" | "error" | "pdf" } | { kind: "image"; url: string }
 
 // Figma (Design system v2): #824 Dialog · Účtenka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-152688 (360 px: 27782-155578)
 export function ExpenseReceiptDialog({
@@ -24,19 +18,20 @@ export function ExpenseReceiptDialog({
   expenseId,
   name,
   fileName,
+  contentType,
   className,
 }: {
   eventId: string
   expenseId: string
   name: string
   fileName: string
+  contentType?: string
   className: string
 }) {
   const { t } = useTranslation("economics")
   const [isOpen, setOpen] = useState(false)
   const title = t("receipt.title", { name })
-  const downloadUrl = expenseReceiptUrl(eventId, expenseId)
-  downloadUrl.searchParams.set("download", "1")
+  const ReceiptIcon = contentType === "application/pdf" ? FileTextIcon : ImageIcon
 
   return (
     <Dialog
@@ -52,7 +47,7 @@ export function ExpenseReceiptDialog({
           aria-label={title}
           title={title}
         >
-          <ImageIcon aria-hidden />
+          <ReceiptIcon aria-hidden />
         </Button>
       </DialogTrigger>
       {isOpen ? (
@@ -67,23 +62,10 @@ export function ExpenseReceiptDialog({
             fileName={fileName}
           />
           <p className="text-sm text-muted-foreground">{fileName}</p>
-          <DialogFooter className="sm:*:flex-none">
-            <DialogClose asChild>
-              <Button
-                variant="outline"
-                size="lg"
-              >
-                {t("delete.close")}
-              </Button>
-            </DialogClose>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-            >
-              <a href={downloadUrl.href}>{t("receiptActions.download")}</a>
-            </Button>
-          </DialogFooter>
+          <ExpenseReceiptDownload
+            eventId={eventId}
+            expenseId={expenseId}
+          />
         </DialogContent>
       ) : null}
     </Dialog>
@@ -109,8 +91,12 @@ function ReceiptPreview({
     readExpenseReceipt(eventId, expenseId, controller.signal).then(
       (blob) => {
         if (controller.signal.aborted) return
-        url = URL.createObjectURL(blob)
-        setState({ kind: blob.type === "application/pdf" ? "pdf" : "image", url })
+        if (blob.type === "application/pdf") {
+          setState({ kind: "pdf" })
+        } else {
+          url = URL.createObjectURL(blob)
+          setState({ kind: "image", url })
+        }
       },
       () => {
         if (!controller.signal.aborted) setState({ kind: "error" })
@@ -151,7 +137,7 @@ function ReceiptPreview({
           variant="outline"
         >
           <a
-            href={state.url}
+            href={expenseReceiptUrl(eventId, expenseId).href}
             target="_blank"
             rel="noopener noreferrer"
           >

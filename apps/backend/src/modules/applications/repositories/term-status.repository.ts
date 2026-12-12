@@ -10,6 +10,7 @@ import {
   hasSharedRooms,
 } from "@/modules/applications/domain/capacity"
 import {
+  ChangeRequest,
   sameSelection,
   termChangeApprovalPolicy,
 } from "@/modules/applications/domain/change-request"
@@ -85,6 +86,23 @@ import { Gender } from "@/shared/domain/gender"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
+
+type ChangeTermsInput = {
+  where: Prisma.ApplicationWhereInput
+  applicationId: string
+  selectedIds: string[]
+  approvedRequest?: { id: string; reviewerId: string }
+  organizer?: {
+    actorId: string
+    isOverCapacityConfirmed: boolean
+    addOnly?: boolean
+    withdrawnIds?: string[]
+    /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
+    beforeWrite?: () => Promise<void>
+  }
+  /** Required: a change that frees a bed hands it to the next substitute (D-108). */
+  fillFreedBeds: FillFreedBeds
+}
 
 /** What a change of terms leaves behind: the e-mail and the confirmed beds it gave up (US-31). */
 export type TermsChange = ApplicationChange &
@@ -304,16 +322,42 @@ export class TermStatusRepository {
     userId: string,
     applicationId: string,
     selectedIds: string[],
-    approvedRequest: { id: string; reviewerId: string } | undefined,
     fillFreedBeds: FillFreedBeds,
   ): Promise<TermsChange | null | undefined> {
     return this.changeTerms({
       where: { id: applicationId, userId },
       applicationId,
       selectedIds,
-      approvedRequest,
       fillFreedBeds,
     })
+  }
+
+  async applyApprovedTermChange(
+    tx: Transaction,
+    organizationId: string,
+    request: Pick<
+      ChangeRequest,
+      "id" | "eventId" | "applicantId" | "applicationId" | "requestedTermIds"
+    >,
+    reviewerId: string,
+    fillFreedBeds: FillFreedBeds,
+  ): Promise<ApplicationChange | undefined> {
+    const result = await this.writeTermChange(
+      {
+        where: {
+          id: request.applicationId,
+          userId: request.applicantId,
+          eventId: request.eventId,
+          organizationId,
+        },
+        applicationId: request.applicationId,
+        selectedIds: request.requestedTermIds,
+        approvedRequest: { id: request.id, reviewerId },
+        fillFreedBeds,
+      },
+      tx,
+    )
+    return result?.email
   }
 
   /**
@@ -484,36 +528,25 @@ export class TermStatusRepository {
     return { impact, gender: application.gender }
   }
 
-  private async changeTerms({
-    where,
-    applicationId,
-    selectedIds,
-    approvedRequest,
-    organizer,
-    fillFreedBeds,
-  }: {
-    where: Prisma.ApplicationWhereInput
-    applicationId: string
-    selectedIds: string[]
-    approvedRequest?: { id: string; reviewerId: string }
-    organizer?: {
-      actorId: string
-      isOverCapacityConfirmed: boolean
-      addOnly?: boolean
-      withdrawnIds?: string[]
-      /** Runs under the event lock before anything is written; throws to abort the withdrawal. */
-      beforeWrite?: () => Promise<void>
-    }
-    /** Required: a change that frees a bed hands it to the next substitute (D-108). */
-    fillFreedBeds: FillFreedBeds
-  }): Promise<TermsChange | null | undefined> {
-    return this.prisma.$transaction(async (tx) => {
-      const target = await tx.application.findFirst({
-        where,
-        select: { eventId: true },
-      })
-      if (!target) return undefined
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${target.eventId} FOR UPDATE`
+  private async changeTerms(input: ChangeTermsInput): Promise<TermsChange | null | undefined> {
+    const result = await this.writeTermChange(input)
+    if (!result) return result
+    const { email, ...details } = result
+    return { ...email, ...details }
+  }
+
+  private async writeTermChange(
+    {
+      where,
+      applicationId,
+      selectedIds,
+      approvedRequest,
+      organizer,
+      fillFreedBeds,
+    }: ChangeTermsInput,
+    transaction?: Transaction,
+  ) {
+    const apply = async (tx: Prisma.TransactionClient) => {
       // An edit of the participant's identity can commit while we wait for the event lock.
       const application = await tx.application.findFirst({
         where,
@@ -855,9 +888,7 @@ export class TermStatusRepository {
       if (freedBeds.length > 0) {
         await fillFreedBeds(freedBeds, this.freedBedsTransaction(tx))
       }
-      return {
-        addedTerms,
-        freedBeds,
+      const change: ApplicationChange = {
         email: application.email,
         locale,
         eventName: application.event.name,
@@ -898,6 +929,18 @@ export class TermStatusRepository {
             })),
         },
       }
+      return { email: change, addedTerms, freedBeds }
+    }
+
+    if (transaction) return apply(prismaTransaction(transaction))
+    return this.prisma.$transaction(async (tx) => {
+      const target = await tx.application.findFirst({
+        where,
+        select: { eventId: true },
+      })
+      if (!target) return undefined
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${target.eventId} FOR UPDATE`
+      return apply(tx)
     })
   }
 
@@ -934,6 +977,7 @@ export class TermStatusRepository {
       orderBy: { term: { startsOn: "asc" } },
       include: {
         application: { select: { gender: true } },
+        roomAssignment: { select: { room: { select: { name: true } } } },
         term: {
           include: {
             rooms: { select: ROOM_CAPACITY_SELECT },
@@ -989,6 +1033,7 @@ export class TermStatusRepository {
     })
     return rows.map((row) => ({
       termId: row.termId,
+      roomName: row.roomAssignment?.room.name ?? null,
       name: row.term.name,
       startsOn: row.term.startsOn,
       endsOn: row.term.endsOn,

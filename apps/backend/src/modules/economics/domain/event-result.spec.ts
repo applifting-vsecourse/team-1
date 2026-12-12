@@ -14,9 +14,11 @@ describe("eventResult", () => {
           { status: "CANCELLED", priceCzk: 500, payments: [{ amountCzk: 100 }] },
         ],
         { plan: 800, paid: 620, forecast: 920 },
+        [],
       ),
     ).toEqual({
       collected: 700,
+      otherIncome: 0,
       costs: 920,
       paid: 620,
       remaining: 300,
@@ -31,8 +33,19 @@ describe("eventResult", () => {
         { status: "CANCELLED", priceCzk: 500, payments: [{ amountCzk: -100 }] },
       ],
       { plan: 0, paid: 0, forecast: 0 },
+      [],
     )
     expect(collected).toBe(-100)
     expect(overpayments).toBe(0)
+  })
+
+  it("adds other income to the result and leaves what was collected alone", () => {
+    expect(
+      eventResult(
+        [{ status: "CONFIRMED", priceCzk: 500, payments: [{ amountCzk: 500 }] }],
+        { plan: 0, paid: 0, forecast: 900 },
+        [{ amount: 20_000 }, { amount: 100 }],
+      ),
+    ).toMatchObject({ collected: 500, otherIncome: 20_100, costs: 900, balance: 19_700 })
   })
 })

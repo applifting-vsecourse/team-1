@@ -57,22 +57,23 @@ export function RoomProposal({
   const [dialog, setDialog] = useState<"save" | "discard" | null>(null)
   const mutationKey = ["events", term.eventId, "propose-rooms"]
   const proposalMutation = { mutationKey, exact: true }
-  const isProposing = useIsMutating(proposalMutation) > 0
-  const {
-    mutate: propose,
-    isError: hasProposalError,
-    reset: resetProposal,
-  } = useMutation({
+  const hasPendingProposal = useIsMutating(proposalMutation) > 0
+  const isProposing =
+    useIsMutating({
+      ...proposalMutation,
+      predicate: (mutation) => mutation.state.variables === term.termId,
+    }) > 0
+  const { mutate: propose, isError: hasProposalError } = useMutation({
     mutationKey,
-    mutationFn: () => proposeRooms(term.eventId, term.termId),
+    mutationFn: (termId: string) => proposeRooms(term.eventId, termId),
   })
-  // Both room views share this component. Drop the old view's per-call callbacks on navigation.
-  // The cache still tracks the request so another term or view cannot start one while it runs.
+  // Keep the failure visible across room views, but only accept a draft in its original visit.
+  const viewVisit = useRef(0)
   const shouldFocusDraft = useRef(false)
   useLayoutEffect(() => {
+    viewVisit.current += 1
     shouldFocusDraft.current = false
-    resetProposal()
-  }, [view, resetProposal])
+  }, [view])
   const attachDraftHeading = useCallback((heading: HTMLHeadingElement | null) => {
     if (!heading || !shouldFocusDraft.current) return
     shouldFocusDraft.current = false
@@ -182,10 +183,13 @@ export function RoomProposal({
       size="lg"
       className="w-55 max-w-full"
       isPending={isProposing}
+      disabled={hasPendingProposal}
       onClick={() => {
         if (client.isMutating(proposalMutation) > 0) return
-        propose(undefined, {
+        const startedIn = viewVisit.current
+        propose(term.termId, {
           onSuccess: (proposal) => {
+            if (startedIn !== viewVisit.current) return
             shouldFocusDraft.current = true
             onDraftChange(toDraft(proposal))
           },

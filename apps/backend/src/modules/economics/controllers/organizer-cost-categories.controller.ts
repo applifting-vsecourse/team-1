@@ -33,7 +33,7 @@ export class OrganizerCostCategoriesController {
   constructor(private readonly categories: CostCategoriesService) {}
 
   @Get()
-  @ApiOperation({ summary: "Cost categories of the event's organization, in order (US-813)" })
+  @ApiOperation({ summary: "Cost categories of the event, in order (US-813)" })
   @ApiResponse({ status: 200, type: [CostCategoryResponseDto] })
   async list(
     @User() user: Identity,
@@ -45,7 +45,7 @@ export class OrganizerCostCategoriesController {
   }
 
   @Post()
-  @ApiOperation({ summary: "Add a cost category for all events of the organization (US-823)" })
+  @ApiOperation({ summary: "Add a cost category to the event (US-823)" })
   @ApiResponse({ status: 201, type: CostCategoryIdResponseDto })
   @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN" })
@@ -58,7 +58,7 @@ export class OrganizerCostCategoriesController {
   }
 
   @Put(":categoryId")
-  @ApiOperation({ summary: "Rename a cost category for all events of the organization (US-823)" })
+  @ApiOperation({ summary: "Rename a cost category of the event (US-823)" })
   @ApiResponse({ status: 200, type: CostCategoryIdResponseDto })
   @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN or COST_CATEGORY_FIXED" })
@@ -74,7 +74,7 @@ export class OrganizerCostCategoriesController {
 
   @Delete(":categoryId")
   @HttpCode(204)
-  @ApiOperation({ summary: "Remove an unused cost category of the organization (US-823)" })
+  @ApiOperation({ summary: "Remove an unused cost category of the event (US-823)" })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_IN_USE or COST_CATEGORY_FIXED" })
   delete(

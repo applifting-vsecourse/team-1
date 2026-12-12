@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { applicationKeys } from "@/lib/queryKeys"
 
 import { ChangeRequestsPanel } from "@/features/event-overview/components/ChangeRequestsPanel"
 
@@ -81,6 +83,8 @@ describe("ChangeRequestsPanel", () => {
   it("opens the review dialog and approves the request", async () => {
     patch.mockResolvedValue(undefined)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const transportKey = applicationKeys.transport(request.applicationId, "organizer")
+    client.setQueryData(transportKey, [])
     render(
       <QueryClientProvider client={client}>
         <ChangeRequestsPanel eventId="e1" />
@@ -93,6 +97,7 @@ describe("ChangeRequestsPanel", () => {
     expect(within(dialog).getByText(/CZK\s*4,900/)).toBeInTheDocument()
     expect(await within(dialog).findByText(/1 free bed/)).toBeInTheDocument()
     await user.click(within(dialog).getByRole("button", { name: "Approve request" }))
+    await waitFor(() => expect(client.getQueryState(transportKey)?.isInvalidated).toBe(true))
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/change-requests/r1/approve", {
       json: {},
     })

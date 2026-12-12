@@ -228,19 +228,26 @@ export class RoomsRepository {
     })
   }
 
-  async remove(scope: TermScope, id: string): Promise<void> {
-    const { termId, organizationId } = scope
-    await this.write(scope, async (tx) => {
-      const room = await tx.room.findFirst({
-        where: { id, termId, organizationId },
-        select: { _count: { select: { assignments: true } } },
-      })
-      if (!room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      if (room._count.assignments > 0) {
-        throw new AppException(HttpStatus.CONFLICT, "ROOM_HAS_ASSIGNMENTS")
-      }
-      await tx.room.delete({ where: { id } })
+  async findRoomForRemoval(
+    transaction: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    id: string,
+  ): Promise<{ assignmentCount: number } | null> {
+    const room = await prismaTransaction(transaction).room.findFirst({
+      where: { id, termId, organizationId, term: { eventId, organizationId } },
+      select: { _count: { select: { assignments: true } } },
     })
+    return room ? { assignmentCount: room._count.assignments } : null
+  }
+
+  async remove(
+    transaction: Transaction,
+    { termId, organizationId }: TermScope,
+    id: string,
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    await tx.room.delete({ where: { id, termId, organizationId } })
+    await pruneAcknowledgements(tx, { termId, organizationId })
   }
 
   async findCopyTerm(
