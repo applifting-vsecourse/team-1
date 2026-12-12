@@ -327,13 +327,13 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
-  it("keeps the existing page when switching back from By night with the default term", async () => {
+  it("keeps the existing page when switching back from Nightly occupancy with the default term", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-07-12T10:00:00Z"))
     try {
       const { user, onSelectView } = renderRooms(undefined)
       await screen.findByRole("table")
-      await user.click(screen.getByRole("radio", { name: "By night" }))
+      await user.click(screen.getByRole("radio", { name: "Nightly occupancy" }))
       expect(await screen.findByText("2 / 5")).toBeInTheDocument()
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Week 1")
 
