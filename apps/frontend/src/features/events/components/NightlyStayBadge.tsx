@@ -50,7 +50,9 @@ export function NightlyStayBadge({
             <span className="md:hidden">{fullName}</span>
             <span className="hidden md:inline">{shortName}</span>
           </>
-        ) : shortName}
+        ) : (
+          shortName
+        )}
       </span>
     </Badge>
   )

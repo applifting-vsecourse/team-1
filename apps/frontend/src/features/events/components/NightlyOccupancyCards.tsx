@@ -44,7 +44,7 @@ export function NightlyOccupancyCards({ rooms, nights, beds }: NightlyOccupancy)
               {t("nightlyOccupancy.beds", { count: room.beds })}
             </span>
           </header>
-          <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-1 gap-y-3">
+          <ul className="grid grid-cols-2 gap-x-1 gap-y-3 sm:grid-cols-4">
             {room.nights.map((night) => (
               <li
                 key={night.startsOn}
