@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 
 import { ROUTES } from "@/app/routes"
+import { useEventModules, type EventModule, type EventModules } from "@/lib/event-modules"
 
 const SECTION_ROUTES = {
   overview: ROUTES.organizer.event,
@@ -38,15 +39,21 @@ export type EventSection = {
   key: SectionKey
   to: (typeof SECTION_ROUTES)[SectionKey]
   icon: LucideIcon
+  /** The module that owns the section; without one it belongs to the base and is always shown. */
+  module?: EventModule
   /** Only the overview is matched exactly; every other section stays current on its sub-pages. */
   isExact?: true
 }
 
-const section = (key: SectionKey, icon: LucideIcon, isExact?: true): EventSection => ({
+const section = (
+  key: SectionKey,
+  icon: LucideIcon,
+  options: { module?: EventModule; isExact?: true } = {},
+): EventSection => ({
   key,
   to: SECTION_ROUTES[key],
   icon,
-  isExact,
+  ...options,
 })
 
 /**
@@ -56,26 +63,37 @@ const section = (key: SectionKey, icon: LucideIcon, isExact?: true): EventSectio
  */
 export const EVENT_SECTION_GROUPS: EventSection[][] = [
   [
-    section("overview", LayoutGrid, true),
+    section("overview", LayoutGrid, { isExact: true }),
     section("applications", ClipboardList),
-    section("payments", Wallet),
-    section("economics", ChartColumn),
+    section("payments", Wallet, { module: "payments" }),
+    section("economics", ChartColumn, { module: "economics" }),
   ],
   [
     section("capacity", Gauge),
-    section("meals", Utensils),
+    section("meals", Utensils, { module: "documentsLogistics" }),
     section("rooms", BedDouble),
     section("terms", CalendarDays),
-    section("transport", Bus),
+    section("transport", Bus, { module: "documentsLogistics" }),
   ],
-  [section("program", CalendarClock), section("board", Megaphone)],
+  [
+    section("program", CalendarClock, { module: "documentsLogistics" }),
+    section("board", Megaphone, { module: "documentsLogistics" }),
+  ],
   [section("settings", Settings)],
 ]
+
+/** The groups without the sections of switched-off modules; a group left empty goes with its separator. */
+export function eventSectionGroups(modules: EventModules): EventSection[][] {
+  return EVENT_SECTION_GROUPS.map((group) =>
+    group.filter((item) => !item.module || modules[item.module]),
+  ).filter((group) => group.length > 0)
+}
 
 /** The section the current page belongs to; the overview when none matches. */
 export function useCurrentEventSection(eventId: string): EventSection {
   const matchRoute = useMatchRoute()
-  const sections = EVENT_SECTION_GROUPS.flat()
+  const modules = useEventModules(eventId)
+  const sections = eventSectionGroups(modules).flat()
   return (
     sections.find((item) =>
       matchRoute({ to: item.to, params: { eventId }, fuzzy: !item.isExact }),

@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
@@ -38,12 +38,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
 
 import {
   myOrganizationsQueryOptions,
   type OrganizationSummary,
 } from "@/features/events/api/organizations"
+import { EventModuleList } from "@/features/events/components/EventModuleList"
 import { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
 
 const createSchema = (t: TFunction<"events">) =>
@@ -124,6 +126,8 @@ function NewEventCard({
     },
   })
 
+  const [modules, setModules] = useState(NO_OPTIONAL_MODULES)
+
   const onSubmit = (values: FormValues) =>
     create.mutate(
       {
@@ -131,6 +135,7 @@ function NewEventCard({
         name: values.name,
         location: values.location,
         description: values.description,
+        modules,
       },
       {
         onSuccess: (event) => {
@@ -224,6 +229,21 @@ function NewEventCard({
             </FormItem>
           )}
         />
+        <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
+          <legend className="float-left mb-2 w-full text-lg font-semibold">
+            {t("modules.title")}
+          </legend>
+          <p className="text-sm text-muted-foreground">{t("modules.intro")}</p>
+          <EventModuleList
+            idPrefix="new-event-modules"
+            value={modules}
+            onChange={setModules}
+            isDisabled={create.isPending}
+          />
+          <p className="text-sm text-muted-foreground">
+            {t("modules.vatNote")} {t("modules.creationNote")}
+          </p>
+        </fieldset>
         <p className="text-sm text-muted-foreground">{t("new.form.required")}</p>
 
         {create.isError ? (

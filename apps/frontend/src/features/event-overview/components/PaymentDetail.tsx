@@ -1,13 +1,14 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { CopyButton } from "@/components/atoms/CopyButton"
 import { MoneyAmount } from "@/components/atoms/MoneyAmount"
 import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { PageSection } from "@/components/molecules/PageSection"
-import { TermPaymentCard, TermPaymentCards } from "@/components/molecules/TermPaymentCard"
+import { TermPaymentCards } from "@/components/molecules/TermPaymentCard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -20,11 +21,13 @@ import type {
   PaymentApplication,
   PaymentTerm,
 } from "@/features/event-overview/api/payments"
+import { OrganizerTermPaymentCard } from "@/features/event-overview/components/OrganizerTermPaymentCard"
 import { PaymentCancellation } from "@/features/event-overview/components/PaymentCancellation"
 import { PaymentCorrection } from "@/features/event-overview/components/PaymentCorrection"
 import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 
-/** Needs attention first, then the paid (collapsed) terms, then the waitlisted ones. */
+/** Needs attention first, then the paid terms, then the waitlisted ones. */
 const cardRank = (term: PaymentTerm): number =>
   term.status === "WAITLISTED" ? 2 : term.paymentStatus === "PAID" ? 1 : 0
 
@@ -32,12 +35,7 @@ const cardRank = (term: PaymentTerm): number =>
 const isShown = (term: PaymentTerm): boolean =>
   term.status === "CONFIRMED" || term.status === "WAITLISTED" || term.paidCzk !== 0
 
-/**
- * O34: payments of one application under the event's Applications tab — a card per term with
- * what is due, paid and left, the account and the term's variable symbol, a button to record a
- * payment for the term (a refund of the overpayment when the term is overpaid), and the payment history. A paid term is a collapsed card. On a phone the
- * cards stack and the history becomes a list (M13).
- */
+// Figma (Design system v2): Detail přihlášky · Platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40487 (360 px: 28358-41006)
 // Figma v2: US-111 Detail plateb · dva přeplatky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-71534 (360 px: node-id=21524-71833)
 // Figma v2: US-111 Detail plateb · dluh po termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21524-70991 (360 px: node-id=21524-71302)
 // Figma v2: US-112 Historie plateb · akce Upravit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21569-72401 (360 px: node-id=21569-72747)
@@ -46,7 +44,7 @@ export function PaymentDetail({
 }: {
   query: UseQueryResult<PaymentApplication>
 }) {
-  const { t } = useTranslation("eventOverview")
+  const { t } = useTranslation(["eventOverview", "common"])
   // The record dialog: for one term or the whole application, opened on a payment or a refund.
   const [editor, setEditor] = useState<{ term?: PaymentTerm; type: RecordType } | null>(null)
   const [paymentToCancel, setPaymentToCancel] = useState<Payment | null>(null)
@@ -85,10 +83,10 @@ export function PaymentDetail({
           aria-label={t("payment.wholeApplicationTitle")}
           className="gap-3 p-4"
         >
-          <h3 className="text-xl font-bold tracking-tight md:text-2xl">
+          <h3 className="text-lg font-semibold tracking-tight">
             {t("payment.wholeApplicationTitle")}
           </h3>
-          <dl className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <SummaryItem label={t("payment.due")}>
               <MoneyAmount amountCzk={data.amountDueCzk} />
             </SummaryItem>
@@ -97,6 +95,20 @@ export function PaymentDetail({
             </SummaryItem>
             <SummaryItem label={t("payment.remainingToPay")}>
               <MoneyAmount amountCzk={data.payableCzk} />
+            </SummaryItem>
+            <SummaryItem
+              label={t("common:termPayment.account")}
+              className="col-span-2 lg:col-span-1"
+            >
+              <span className="flex items-center gap-1">
+                <span className="min-w-0 wrap-anywhere">{data.bankAccount}</span>
+                {data.bankAccount ? (
+                  <CopyButton
+                    value={data.bankAccount}
+                    label={t("common:clipboard.copyAccount")}
+                  />
+                ) : null}
+              </span>
             </SummaryItem>
             {/* The whole application's overpayment is exact only when no term still owes. */}
             {data.payableCzk === 0 && data.amountOwedCzk < 0 ? (
@@ -107,40 +119,15 @@ export function PaymentDetail({
           </dl>
         </Card>
       ) : null}
-      <TermPaymentCards>
+      <TermPaymentCards
+        headingLevel="h3"
+        shouldStretch
+      >
         {terms.map((term) => (
-          <TermPaymentCard
+          <OrganizerTermPaymentCard
             key={term.termId}
-            title={termLine(term)}
-            // A waitlisted term that still holds money keeps its payment status (D-088).
-            status={
-              term.status === "WAITLISTED" && term.paidCzk === 0 ? "WAITLISTED" : term.paymentStatus
-            }
-            dueCzk={term.dueCzk}
-            paidCzk={term.paidCzk}
-            owedCzk={term.owedCzk}
-            bankAccount={data.bankAccount}
-            variableSymbol={term.variableSymbol}
-            action={
-              // Also after the term is paid: a payment sent by mistake is recorded as an overpayment.
-              term.status === "WAITLISTED" && term.paidCzk === 0 ? null : term.refundableCzk > 0 ? (
-                <Button
-                  size="lg"
-                  className="min-h-12 w-full"
-                  onClick={() => setEditor({ term, type: "refund" })}
-                >
-                  {t("payment.returnOverpayment")}
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  className="min-h-12 w-full"
-                  onClick={() => setEditor({ term, type: "payment" })}
-                >
-                  {t("payment.recordForTerm")}
-                </Button>
-              )
-            }
+            term={term}
+            onRecord={(type) => setEditor({ term, type })}
           />
         ))}
       </TermPaymentCards>
@@ -290,14 +277,5 @@ function PaymentHistory({
         </li>
       ))}
     </ul>
-  )
-}
-
-function SummaryItem({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
-    </div>
   )
 }

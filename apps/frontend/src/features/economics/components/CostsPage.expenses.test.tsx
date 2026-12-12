@@ -52,6 +52,8 @@ const overview = (...expenses: Expense[]) => {
     result: {
       otherIncome: 0,
       collected: 0,
+      expectedIncome: 0,
+      expectedBalance: 0,
       costs: amounts.forecast,
       paid: amounts.paid,
       remaining: amounts.forecast - amounts.paid,
@@ -350,6 +352,29 @@ describe("CostsPage · expenses of an item", () => {
     expect(fireEvent.drop(field, { dataTransfer: { files: [photo] } })).toBe(false)
     expect(dialog.getByText("receipt.png")).toBeVisible()
     expect(dialog.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("discards file drops outside the receipt field even while the expense is being saved", async () => {
+    let finishWrite: (response: Response) => void = () => undefined
+    renderPage(overview(), () => new Promise<Response>((resolve) => (finishWrite = resolve)))
+    const { user, dialog } = await openRecord()
+    const heading = dialog.getByRole("heading", { name: "Record expense" })
+    const photo = new File(["photo"], "receipt.png", { type: "image/png" })
+    const dataTransfer = { types: ["Files"], files: [photo], dropEffect: "copy" }
+
+    expect(fireEvent.dragOver(heading, { dataTransfer })).toBe(false)
+    expect(dataTransfer.dropEffect).toBe("none")
+    expect(fireEvent.drop(heading, { dataTransfer })).toBe(false)
+    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+
+    await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
+    await user.click(dialog.getByRole("button", { name: "Record expense" }))
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled())
+    expect(fireEvent.drop(heading, { dataTransfer })).toBe(false)
+    expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
+
+    finishWrite(json({ id: "x", forecastChange: 0 }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 
   it("keeps the existing receipt and prevents file navigation on a later drop", async () => {

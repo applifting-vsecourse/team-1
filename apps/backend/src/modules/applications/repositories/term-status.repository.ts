@@ -893,7 +893,9 @@ export class TermStatusRepository {
         locale,
         eventName: application.event.name,
         organizationName: application.event.organization.name,
-        bankAccount: application.event.organization.bankAccount,
+        bankAccount: application.event.paymentsEnabled
+          ? application.event.organization.bankAccount
+          : null,
         gender: application.gender,
         termName: changedTerm ? termLabel(changedTerm.term, locale) : "",
         hadPayment: oneCancelled && computeTermPaid(removed[0].payments) > 0,
@@ -1227,7 +1229,9 @@ export class TermStatusRepository {
         locale,
         eventName: application.event.name,
         organizationName: application.event.organization.name,
-        bankAccount: application.event.organization.bankAccount,
+        bankAccount: application.event.paymentsEnabled
+          ? application.event.organization.bankAccount
+          : null,
         gender: application.gender,
         termName: termLabel(current.term, locale),
         hadPayment: command.to === "CANCELLED" && computeTermPaid(current.payments) > 0,

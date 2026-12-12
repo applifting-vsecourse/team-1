@@ -165,6 +165,64 @@ describe("cost categories (integration)", () => {
       expect(positions).toEqual([...positions].sort((a, b) => a - b))
     })
 
+    it("persists the order for this event only and handles retrying the same request", async () => {
+      const categories = await categoriesOf(eventId, olga)
+      const previous = categories.slice(0, -1).map(({ id }) => id)
+      const [venue, transport, food, ...rest] = previous
+      const ordered = [venue, food, transport, ...rest]
+      const path = `${eventId}/cost-categories/order`
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        expect((await send("PUT", path, olga, { previous, ordered })).status).toBe(204)
+      }
+      expect(await names()).toEqual([CZECH[0], CZECH[2], CZECH[1], ...CZECH.slice(3)])
+      expect(await names("cs", events[1].id)).toEqual(CZECH)
+
+      expect((await add("Pojištění")).status).toBe(201)
+      expect((await names()).slice(-2)).toEqual(["Pojištění", "Ostatní"])
+      expect((await refusal(await send("PUT", path, olga, { previous, ordered }), 409)).code).toBe(
+        "COST_CATEGORY_ORDER_CHANGED",
+      )
+    })
+
+    it("rejects foreign, fixed and duplicate categories and only accepts one concurrent change", async () => {
+      const categories = await categoriesOf(eventId, olga)
+      const previous = categories.slice(0, -1).map(({ id }) => id)
+      const foreign = (await categoriesOf(events[1].id, olga))[0].id
+      const fixed = categories[categories.length - 1].id
+      const path = `${eventId}/cost-categories/order`
+
+      for (const order of [
+        { previous, ordered: [foreign, ...previous.slice(1)] },
+        { previous: [foreign, ...previous.slice(1)], ordered: previous },
+      ]) {
+        expect((await refusal(await send("PUT", path, olga, order), 403)).code).toBe("FORBIDDEN")
+      }
+      expect(
+        (await send("PUT", path, olga, { previous, ordered: [fixed, ...previous.slice(1)] }))
+          .status,
+      ).toBe(409)
+      expect(
+        (await send("PUT", path, olga, { previous, ordered: [previous[1], ...previous.slice(1)] }))
+          .status,
+      ).toBe(400)
+      const [first, second, ...rest] = previous
+      const orders = [
+        [second, first, ...rest],
+        [...rest, first, second],
+      ]
+      expect((await send("PUT", path, ondrej, { previous, ordered: orders[0] })).status).toBe(403)
+
+      const responses = await Promise.all(
+        orders.map((ordered) => send("PUT", path, olga, { previous, ordered })),
+      )
+      expect(responses.map(({ status }) => status).sort()).toEqual([204, 409])
+      expect((await categoriesOf(eventId, olga)).map(({ id }) => id)).toEqual([
+        ...orders[responses.findIndex(({ status }) => status === 204)],
+        fixed,
+      ])
+    })
+
     it("lets a default one follow the language again, or stay so when saved unchanged", async () => {
       const venue = await idOf("Prostory")
 
@@ -399,7 +457,10 @@ describe("cost categories (integration)", () => {
       bankAccount: "2900123456/2010",
     })
     expect(profile.status).toBe(200)
-    const event = await send("POST", "/organizer/events", { name: "První akce" })
+    const event = await send("POST", "/organizer/events", {
+      name: "První akce",
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
     expect(event.status).toBe(201)
 
     const categories = await categoriesOf(((await event.json()) as { id: string }).id, ondrej)
