@@ -25,8 +25,8 @@ const terms = (count: number) =>
     return {
       termId: `t${index + 1}`,
       name: `Week ${index + 1}`,
-      startsOn: `2027-07-${String(index * 7 + 1).padStart(2, "0")}`,
-      endsOn: `2027-07-${String(index * 7 + 6).padStart(2, "0")}`,
+      startsOn: new Date(Date.UTC(2027, 6, index * 7 + 1)).toISOString().slice(0, 10),
+      endsOn: new Date(Date.UTC(2027, 6, index * 7 + 6)).toISOString().slice(0, 10),
       status,
       priceCzk: 1000,
     }
@@ -76,8 +76,9 @@ const paymentOf = (count: number) => {
 }
 
 const termStatusesOf = (count: number) =>
-  terms(count).map((item) => ({
+  terms(count).map((item, index) => ({
     ...item,
+    roomName: index === 0 ? "Juniper" : index === 4 ? "Willow" : null,
     owedCzk: item.status === "CONFIRMED" ? 1000 : 0,
     debtCzk: 0,
     confirmationExceedsCapacity: false,
@@ -106,6 +107,38 @@ const meals = {
   editable: true,
 }
 
+const transportOf = (count: number) => ({
+  participantName: "Adam Test",
+  eventName: "Camp",
+  terms: terms(count).map(({ name, ...term }, index) => ({
+    ...term,
+    termName: name,
+    isEditable: true,
+    selectedTransportId: ["bus", "own", null, "bus"][index] ?? null,
+    options:
+      index === 4
+        ? []
+        : [
+            {
+              id: "bus",
+              kind: "SCHEDULED",
+              name: `Term ${index + 1} bus`,
+              departurePlace: "Prague",
+              departureAt: null,
+              instructions: null,
+            },
+            {
+              id: "own",
+              kind: "OWN",
+              name: "",
+              departurePlace: null,
+              departureAt: null,
+              instructions: null,
+            },
+          ],
+  })),
+})
+
 function respond(count: number) {
   get.mockImplementation((path: string) => ({
     json: () =>
@@ -116,7 +149,9 @@ function respond(count: number) {
             ? termStatusesOf(count)
             : path.endsWith("/history")
               ? []
-              : meals,
+              : path.endsWith("/transport")
+                ? transportOf(count)
+                : meals,
       ),
   }))
 }
@@ -228,18 +263,26 @@ describe("organizer application detail (one page in sections)", () => {
     expect(within(terms).getAllByRole("heading", { level: 3 })).toHaveLength(4)
   })
 
-  it("links logistics to the event's accommodation and transport tabs", async () => {
-    respond(3)
+  it("shows each term’s room and selected transport and keeps the participant edit actions", async () => {
+    respond(5)
     setup()
 
-    const logistics = await screen.findByRole("region", { name: "Logistics" })
-    expect(within(logistics).getByRole("link", { name: "Accommodation" })).toHaveAttribute(
-      "href",
-      "/organizer/events/e1/rooms",
-    )
-    expect(within(logistics).getByRole("link", { name: "Transport" })).toHaveAttribute(
-      "href",
-      "/organizer/events/e1/transport",
-    )
+    const logistics = within(await screen.findByRole("region", { name: "Logistics" }))
+    const first = logistics.getByRole("heading", { name: /Week 1/ }).parentElement!
+    const second = logistics.getByRole("heading", { name: /Week 2/ }).parentElement!
+    const third = logistics.getByRole("heading", { name: /Week 3/ }).parentElement!
+    expect(first).toHaveTextContent("Juniper")
+    expect(first).toHaveTextContent("Term 1 bus")
+    expect(second).toHaveTextContent("No room assigned")
+    expect(second).toHaveTextContent("Own transport")
+    expect(third).toHaveTextContent("No transport selected")
+    expect(logistics.queryByRole("heading", { name: /Week 4/ })).not.toBeInTheDocument()
+    expect(logistics.queryByText("Term 4 bus")).not.toBeInTheDocument()
+    const withoutTransport = logistics.getByRole("heading", { name: /Week 5/ }).parentElement!
+    expect(withoutTransport).toHaveTextContent("Willow")
+    expect(withoutTransport).not.toHaveTextContent("Transport")
+    expect(logistics.queryByRole("link", { name: "Accommodation" })).not.toBeInTheDocument()
+    expect(logistics.queryByRole("link", { name: "Transport" })).not.toBeInTheDocument()
+    expect(logistics.getByRole("button", { name: "Edit meals for Adam Test" })).toBeVisible()
   })
 })

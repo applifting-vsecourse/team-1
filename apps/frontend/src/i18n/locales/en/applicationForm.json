@@ -55,6 +55,8 @@
     "clearDescription": "All participants and selected terms will be deleted. This can't be undone.",
     "clearTitle": "Start over?",
     "consent": "I agree to the processing of personal data for the purpose of the application. *",
+    "consentPolicy": "Privacy policy",
+    "consentPolicyNewTab": "opens in a new tab",
     "contactHeading": "Contact for the whole application",
     "draftSaved": "Draft saved",
     "email": "Contact e-mail *",
@@ -127,6 +129,9 @@
     "editDetails": "Edit details",
     "email": "We will send confirmation and access to",
     "individual": "Individual arrangement",
+    "participant": "Participant",
+    "participantTotal": "Total per participant",
+    "price": "Price",
     "removed": "Participant {{number}} was removed from the application.",
     "removedFemale": "{{name}} was removed from the application.",
     "removedMale": "{{name}} was removed from the application.",
@@ -134,5 +139,9 @@
     "terms": "Selected terms",
     "title": "Review your application",
     "undo": "Undo removal"
+  },
+  "summary": {
+    "price": "Price",
+    "term": "Term"
   }
 }

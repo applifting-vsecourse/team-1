@@ -29,6 +29,8 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null as string | null,
   evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: ["TERM", "ROOM"],
   terms: [],

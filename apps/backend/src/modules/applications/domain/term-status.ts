@@ -42,6 +42,7 @@ export type SubstituteRecord = {
 /** An application in a term as the organizer sees it in the detail. */
 export type TermStatusDetail = {
   termId: string
+  roomName: string | null
   name: string | null
   startsOn: Date
   endsOn: Date
@@ -91,7 +92,8 @@ export type StatusChangeResult = {
   locale: Locale
   eventName: string
   organizationName: string
-  bankAccount: string
+  /** `null` while the event has payments off (D-320): the e-mail carries no payment details. */
+  bankAccount: string | null
   /** The changed term: its name, else its dates. */
   termName: string
   hadPayment?: boolean

@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { applicationKeys } from "@/lib/queryKeys"
+
 import { type TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OrganizerWithdrawal } from "@/features/event-overview/components/OrganizerWithdrawal"
 
@@ -14,6 +16,7 @@ vi.mock("@/lib/api-client", async () => ({
 
 const term = (id: string, name: string, startsOn: string, endsOn: string) =>
   ({
+    roomName: null,
     termId: id,
     name,
     startsOn,
@@ -38,7 +41,13 @@ const terms = [
   term("t1", "First", "2027-07-12", "2027-07-18"),
   term("t2", "Second", "2027-07-19", "2027-07-25"),
 ]
-const application = { firstName: "Adam", lastName: "Dvořák", eventName: "Camp", terms: [] }
+const application = {
+  eventId: "e1",
+  firstName: "Adam",
+  lastName: "Dvořák",
+  eventName: "Camp",
+  terms: [],
+}
 const row = (termId: string, isWithdrawn: boolean, paidCzk: number, overpaymentCzk: number) => ({
   termId,
   status: "CONFIRMED",
@@ -75,10 +84,11 @@ function mockApi(
 }
 
 function setup(initialTermId: string | null, onClose = vi.fn()) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const transportKey = applicationKeys.transport("a1", "organizer")
+  client.setQueryData(transportKey, [])
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <OrganizerWithdrawal
         applicationId="a1"
         application={application}
@@ -88,7 +98,7 @@ function setup(initialTermId: string | null, onClose = vi.fn()) {
       />
     </QueryClientProvider>,
   )
-  return onClose
+  return { onClose, client, transportKey }
 }
 
 beforeEach(() => {
@@ -98,7 +108,7 @@ beforeEach(() => {
 
 describe("OrganizerWithdrawal", () => {
   it("shows the impact of withdrawing from one term and confirms it", async () => {
-    const onClose = setup("t1")
+    const { onClose, client, transportKey } = setup("t1")
     const user = userEvent.setup()
 
     const dialog = await screen.findByRole("dialog")
@@ -120,6 +130,7 @@ describe("OrganizerWithdrawal", () => {
     await user.click(within(dialog).getByRole("button", { name: "Withdraw participant" }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(client.getQueryState(transportKey)?.isInvalidated).toBe(true)
     expect(post).toHaveBeenCalledWith("organizer/applications/a1/terms/withdraw", {
       json: { termIds: ["t1"], expectedSubstitutes: [{ termId: "t1", applicationId: null }] },
     })
@@ -170,7 +181,7 @@ describe("OrganizerWithdrawal", () => {
   })
 
   it("withdraws from the whole application with the impact per term", async () => {
-    const onClose = setup(null)
+    const { onClose } = setup(null)
     const user = userEvent.setup()
 
     const dialog = await screen.findByRole("dialog")

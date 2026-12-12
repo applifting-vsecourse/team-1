@@ -54,6 +54,7 @@ function renderOverview(
   setup?: ReactNode,
   proposals: object[] = [],
   waitForOverview?: Promise<void>,
+  isSetupIncomplete = false,
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
@@ -82,6 +83,7 @@ function renderOverview(
       <EventOverview
         eventId="e1"
         setup={setup}
+        isSetupIncomplete={isSetupIncomplete}
       />
     ),
   })
@@ -156,6 +158,26 @@ describe("EventOverview", () => {
     )
     expect(screen.getByRole("button", { name: "View waitlist" })).toBeDisabled()
     expect(screen.queryByRole("combobox", { name: "Event" })).not.toBeInTheDocument()
+  })
+
+  it("shows occupancy without links into locked application sections during setup", async () => {
+    renderOverview(
+      {
+        toEvaluateCount: 0,
+        substituteCount: 0,
+        debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
+        changeRequestCount: 0,
+        emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      },
+      undefined,
+      [],
+      undefined,
+      true,
+    )
+
+    expect(await screen.findByRole("heading", { name: "Occupancy by term" })).toBeVisible()
+    expect(screen.queryByRole("link", { name: "View applications" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "View waitlist" })).not.toBeInTheDocument()
   })
 
   it("shows the buttons to applications and the waitlist as outlined actions (#753)", async () => {

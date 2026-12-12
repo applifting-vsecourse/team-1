@@ -37,6 +37,8 @@ const base = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: ["TERM", "EVALUATION_MODE"],
   evaluationModePending: true,
@@ -78,7 +80,7 @@ describe("EventSetup", () => {
     renderSetup(base)
 
     expect(await screen.findByRole("heading", { name: "Application setup" })).toBeInTheDocument()
-    expect(screen.getByText("Done: 0 / 2")).toBeInTheDocument()
+    expect(screen.getByText("Done: 0 / 3")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Capacity" })).toBeInTheDocument()
@@ -116,7 +118,7 @@ describe("EventSetup", () => {
   it("counts the capacity as not done while the event has no term", async () => {
     renderSetup({ ...base, missing: ["TERM", "EVALUATION_MODE"] })
 
-    expect(await screen.findByText("Done: 0 / 2")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 0 / 3")).toBeInTheDocument()
     expect(screen.queryByText("Done")).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" }).closest("li")).toHaveAttribute(
       "aria-current",
@@ -124,18 +126,22 @@ describe("EventSetup", () => {
     )
   })
 
-  it("offers one action: the step to do now", async () => {
+  it("keeps the active action primary and offers access to event settings", async () => {
     renderSetup(base)
 
     const addTerm = await screen.findByRole("link", { name: "Add a term and price" })
     expect(addTerm.className).toContain("bg-primary")
+    expect(screen.getByRole("link", { name: "Open settings" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/settings",
+    )
     expect(screen.queryByRole("link", { name: "Set capacity" })).not.toBeInTheDocument()
   })
 
   it("marks the finished step done and moves on to the capacity", async () => {
     renderSetup({ ...base, termCount: 1, missing: ["ROOM", "EVALUATION_MODE"] })
 
-    expect(await screen.findByText("Done: 1 / 2")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 1 / 3")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" }).closest("li")).toHaveTextContent(
       "Done",
     )
@@ -144,9 +150,12 @@ describe("EventSetup", () => {
       "aria-current",
       "step",
     )
-    expect(screen.queryByRole("link", { name: "Add a term and price" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/terms",
+    )
     expect(screen.getByRole("link", { name: "Set capacity" }).className).toContain("bg-primary")
-    expect(screen.queryByRole("link", { name: "event settings" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Open settings" })).toBeVisible()
   })
 
   it("says that every term has started and offers no link or setup step (D-271)", async () => {
@@ -203,19 +212,23 @@ describe("EventSetup", () => {
     renderSetup({ ...base, termCount: 1, missing: ["EVALUATION_MODE"] })
 
     const steps = await screen.findByRole("list", { name: "Application setup steps" })
-    expect(steps.querySelectorAll("li")).toHaveLength(2)
-    expect(steps.querySelector('[aria-current="step"]')).toBeNull()
-    expect(screen.getByText("Done: 2 / 2")).toBeInTheDocument()
-    const settingsLink = screen.getByRole("link", { name: "event settings" })
+    expect(steps.querySelectorAll("li")).toHaveLength(3)
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Event settings")
+    expect(screen.getByText("Done: 2 / 3")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms",
+    )
+    const settingsLink = screen.getByRole("link", { name: "Open settings" })
     expect(settingsLink).toHaveAttribute("href", "/organizer/events/e1/settings")
-    expect(settingsLink.closest("p")).toHaveTextContent(
-      "Choose an evaluation mode in event settings to make the application available.",
+    expect(settingsLink.closest("li")).toHaveTextContent(
+      "Choose and save the evaluation mode for the event.",
     )
     expect(screen.queryByRole("radio")).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument()
   })
 
-  it("omits the saved mode and the change link when capacity is still missing", async () => {
+  it("marks saved event settings as done while capacity is still missing", async () => {
     renderSetup({
       ...base,
       termCount: 1,
@@ -224,7 +237,10 @@ describe("EventSetup", () => {
       missing: ["ROOM"],
     })
 
-    expect(await screen.findByText("Done: 1 / 2")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 2 / 3")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Event settings" }).closest("li")).toHaveTextContent(
+      "Done",
+    )
     expect(screen.queryByText(/Evaluation mode|Manual/)).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Change" })).not.toBeInTheDocument()
   })

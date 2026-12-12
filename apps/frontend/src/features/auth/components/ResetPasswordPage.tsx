@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -24,10 +23,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { notify } from "@/lib/notify"
 
-import { InvalidPasswordResetToken, resetPassword } from "@/features/auth/api/password-reset"
+import { InvalidPasswordResetToken } from "@/features/auth/api/password-reset"
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/components/PasswordRule"
+import { usePasswordReset } from "@/features/auth/hooks/usePasswordReset"
 import { isRateLimited } from "@/features/auth/lib/auth-request-error"
 
 const MAX_PASSWORD_LENGTH = 128
@@ -38,12 +37,8 @@ const MAX_PASSWORD_LENGTH = 128
 export function ResetPasswordPage({ token }: { token?: string }) {
   const { t } = useTranslation("auth")
   const { t: tErrors } = useTranslation("errors")
-  const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
-  const reset = useMutation({
-    mutationFn: ({ token, password }: { token: string; password: string }) =>
-      resetPassword(token, password),
-  })
+  const { reset, signOut } = usePasswordReset()
   const form = useForm({
     resolver: zodResolver(
       z
@@ -105,14 +100,14 @@ export function ResetPasswordPage({ token }: { token?: string }) {
                 noValidate
                 className="mt-8 flex flex-col gap-4"
                 onSubmit={form.handleSubmit(async ({ password }) => {
+                  if (reset.isSuccess) return
                   try {
                     // Sign-in trims passwords. Validate and save the same value it will use.
                     await reset.mutateAsync({ token, password: password.trim() })
                   } catch {
                     return
                   }
-                  await navigate({ to: ROUTES.organizer.login, replace: true })
-                  notify.success(t("changePassword.saved"))
+                  form.reset()
                 })}
               >
                 <FormField
@@ -126,6 +121,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
                           autoComplete="new-password"
                           placeholder={t("passwordReset.passwordPlaceholder")}
                           required
+                          disabled={reset.isSuccess}
                           {...field}
                         />
                       </FormControl>
@@ -148,6 +144,7 @@ export function ResetPasswordPage({ token }: { token?: string }) {
                           autoComplete="new-password"
                           placeholder={t("passwordReset.confirmationPlaceholder")}
                           required
+                          disabled={reset.isSuccess}
                           {...field}
                         />
                       </FormControl>
@@ -165,13 +162,30 @@ export function ResetPasswordPage({ token }: { token?: string }) {
                     </AlertTitle>
                   </Alert>
                 ) : null}
-                <PendingButton
-                  type="submit"
-                  size="lg"
-                  isPending={reset.isPending}
-                >
-                  {t("passwordReset.resetSubmit")}
-                </PendingButton>
+                {signOut.isError ? (
+                  <Alert variant="destructive">
+                    <TriangleAlert aria-hidden />
+                    <AlertTitle>{t("menu.signOutFailedTitle")}</AlertTitle>
+                  </Alert>
+                ) : null}
+                {reset.isSuccess ? (
+                  <PendingButton
+                    type="button"
+                    size="lg"
+                    isPending={signOut.isPending}
+                    onClick={() => signOut.mutate()}
+                  >
+                    {t("menu.signOut")}
+                  </PendingButton>
+                ) : (
+                  <PendingButton
+                    type="submit"
+                    size="lg"
+                    isPending={reset.isPending}
+                  >
+                    {t("passwordReset.resetSubmit")}
+                  </PendingButton>
+                )}
               </form>
             </Form>
           </>

@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -140,17 +141,23 @@ export function PaymentEditor({
       ? formatCzk(Math.abs(projectedBalance))
       : "—"
   const mutation = useMutation({
-    mutationFn: () =>
+    // The amount is a variable so that the toast names what was sent, even after a refetch.
+    mutationFn: (amountCzk: number) =>
       isRefund
-        ? recordRefund(application.id, requestId, receipt!, term!.termId)
+        ? recordRefund(application.id, requestId, amountCzk, term!.termId)
         : term
-          ? recordPayment(application.id, requestId, receipt, term.termId)
-          : recordPayment(application.id, requestId, receipt),
-    onSuccess: async () => {
+          ? recordPayment(application.id, requestId, amountCzk, term.termId)
+          : recordPayment(application.id, requestId, amountCzk),
+    onSuccess: async (_, amountCzk) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: overviewKeys.all() }),
         client.invalidateQueries({ queryKey: participantKeys.applications() }),
       ])
+      notify.success(
+        t(isRefund ? "payment.refundRecordedToast" : "payment.recordedToast", {
+          amount: formatCzk(amountCzk),
+        }),
+      )
       onRecorded?.(type, term?.termId)
       onClose()
     },
@@ -191,7 +198,7 @@ export function PaymentEditor({
               setIsInvalid(true)
               return
             }
-            mutation.mutate()
+            mutation.mutate(receipt)
           }}
         >
           <RadioGroup
@@ -414,7 +421,7 @@ export function PaymentEditor({
                 })}
               </DetailItem>
             ) : isValid ? (
-              <div className="flex items-baseline justify-between gap-4 border-t pt-3">
+              <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <span className="text-sm text-muted-foreground">
                   {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")}
                 </span>
@@ -422,28 +429,15 @@ export function PaymentEditor({
               </div>
             ) : null}
           </div>
-          {isUncertain ? (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {t("payment.uncertainRecord")}
-            </p>
-          ) : mutation.error && isRefund ? (
-            <Alert
-              variant="destructive"
-              role="alert"
-            >
-              <AlertTitle className="line-clamp-none">{t("payment.refundFailed")}</AlertTitle>
-              <AlertDescription>{mutation.error.message}</AlertDescription>
+          {mutation.error ? (
+            <Alert variant="destructive">
+              {isRefund && !isUncertain ? (
+                <AlertTitle className="line-clamp-none">{t("payment.refundFailed")}</AlertTitle>
+              ) : null}
+              <AlertDescription>
+                {isUncertain ? t("payment.uncertainRecord") : mutation.error.message}
+              </AlertDescription>
             </Alert>
-          ) : mutation.error ? (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {mutation.error.message}
-            </p>
           ) : null}
           <DialogFooter>
             <Button

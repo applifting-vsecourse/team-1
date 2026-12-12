@@ -13,6 +13,7 @@ export type TermStatus = z.infer<typeof targetSchema>
 
 const termStatusSchema = z.object({
   termId: z.string(),
+  roomName: z.string().nullable().default(null),
   name: z.string().nullable(),
   startsOn: z.string(),
   endsOn: z.string(),

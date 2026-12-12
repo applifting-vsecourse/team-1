@@ -1,6 +1,7 @@
 import { Locale } from "@/core/email/locale"
 import {
   CostCategoryIdResponseDto,
+  CostCategoryOrderRequestDto,
   CostCategoryRequestDto,
 } from "@/modules/economics/controllers/dto/cost-category.request.dto"
 import { CostCategoryResponseDto } from "@/modules/economics/controllers/dto/cost-category.response.dto"
@@ -8,6 +9,7 @@ import { CostCategoriesService } from "@/modules/economics/services/cost-categor
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
@@ -25,6 +27,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-categories")
+@RequiresModule("economics")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
@@ -33,7 +36,7 @@ export class OrganizerCostCategoriesController {
   constructor(private readonly categories: CostCategoriesService) {}
 
   @Get()
-  @ApiOperation({ summary: "Cost categories of the event's organization, in order (US-813)" })
+  @ApiOperation({ summary: "Cost categories of the event, in order (US-813)" })
   @ApiResponse({ status: 200, type: [CostCategoryResponseDto] })
   async list(
     @User() user: Identity,
@@ -45,7 +48,7 @@ export class OrganizerCostCategoriesController {
   }
 
   @Post()
-  @ApiOperation({ summary: "Add a cost category for all events of the organization (US-823)" })
+  @ApiOperation({ summary: "Add a cost category to the event (US-823)" })
   @ApiResponse({ status: 201, type: CostCategoryIdResponseDto })
   @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN" })
@@ -57,8 +60,22 @@ export class OrganizerCostCategoriesController {
     return this.categories.create(user, eventId, body.name)
   }
 
+  @Put("order")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Reorder the cost categories of the event (US-957)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_ORDER_CHANGED" })
+  reorder(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: CostCategoryOrderRequestDto,
+  ): Promise<void> {
+    return this.categories.reorder(user, eventId, body)
+  }
+
   @Put(":categoryId")
-  @ApiOperation({ summary: "Rename a cost category for all events of the organization (US-823)" })
+  @ApiOperation({ summary: "Rename a cost category of the event (US-823)" })
   @ApiResponse({ status: 200, type: CostCategoryIdResponseDto })
   @ApiResponse({ status: 400, description: "COST_CATEGORY_NAME_REQUIRED or VALIDATION_FAILED" })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_NAME_TAKEN or COST_CATEGORY_FIXED" })
@@ -74,7 +91,7 @@ export class OrganizerCostCategoriesController {
 
   @Delete(":categoryId")
   @HttpCode(204)
-  @ApiOperation({ summary: "Remove an unused cost category of the organization (US-823)" })
+  @ApiOperation({ summary: "Remove an unused cost category of the event (US-823)" })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 409, description: "COST_CATEGORY_IN_USE or COST_CATEGORY_FIXED" })
   delete(

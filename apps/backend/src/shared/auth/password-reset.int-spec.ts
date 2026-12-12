@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
+  allEmailsTo,
   api,
   connectTestPrisma,
   hasSentNothingTo,
@@ -13,6 +16,8 @@ const organizer = "reset-organizer@example.com"
 const participant = "reset-participant@example.com"
 const missing = "missing-organizer@example.com"
 const resetSubject = "Obnova hesla do Togeny"
+const resetTokenNamespace = "reset-password:"
+const storedResetTokenNamespace = "reset-password-sha256:"
 const newPassword = "new-password-123"
 
 function post(path: string, body: Record<string, string>): Promise<Response> {
@@ -62,8 +67,15 @@ describe("organizer password reset (integration)", () => {
     expect(await outsideScope.json()).toEqual(expected)
     expect(await unknown.json()).toEqual(expected)
     expect(
-      await prisma.verification.count({ where: { identifier: { startsWith: "reset-password:" } } }),
+      await prisma.verification.count({
+        where: { identifier: { startsWith: storedResetTokenNamespace } },
+      }),
     ).toBe(1)
+    expect(
+      await prisma.verification.count({
+        where: { identifier: { startsWith: resetTokenNamespace } },
+      }),
+    ).toBe(0)
     expect(await latestEmailTo(email)).toBeDefined()
     for (const recipient of [participant, missing]) {
       expect(await hasSentNothingTo(recipient)).toBe(true)
@@ -71,7 +83,7 @@ describe("organizer password reset (integration)", () => {
   })
 
   it("sends an approved 1-hour link, sets the password once and allows signing in", async () => {
-    await prisma.user.update({
+    const user = await prisma.user.update({
       where: { email: "organizator@example.com" },
       data: { email: organizer, locale: "cs" },
     })
@@ -85,10 +97,12 @@ describe("organizer password reset (integration)", () => {
     const target = await follow(link)
     expect(`${target.origin}${target.pathname}`).toBe(`${frontend}/reset-password`)
     const token = target.searchParams.get("token")!
-    expect(token).toBeTruthy()
+    expect(token).toMatch(/^[a-zA-Z0-9]{24}$/)
     const row = await prisma.verification.findFirstOrThrow({
-      where: { identifier: `reset-password:${token}` },
+      where: { value: user.id, identifier: { startsWith: storedResetTokenNamespace } },
     })
+    expect(row.identifier).toMatch(/^reset-password-sha256:[a-f0-9]{64}$/)
+    expect(row.identifier).not.toContain(token)
     expect(row.expiresAt.getTime()).toBeGreaterThanOrEqual(requestedAt + 3_600_000)
     expect(row.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 3_600_000)
 
@@ -122,17 +136,101 @@ describe("organizer password reset (integration)", () => {
     expect((await fetch(api("/me"), { headers: { Cookie: cookie } })).status).toBe(200)
   })
 
-  it("redirects expired and unknown tokens to the same error screen", async () => {
-    await post("request-password-reset", { email: "organizator2@example.com" })
-    const row = await prisma.verification.findFirstOrThrow({
-      where: { identifier: { startsWith: "reset-password:" } },
+  it("revokes other reset links for this user while preserving unrelated verifications", async () => {
+    const email = "reset-multiple@example.com"
+    const user = await prisma.user.update({
+      where: { email: "organizator@example.com" },
+      data: { email },
     })
-    await prisma.verification.update({
-      where: { id: row.id },
+    for (let count = 0; count < 2; count++) {
+      expect((await post("request-password-reset", { email })).status).toBe(200)
+    }
+    const deadline = Date.now() + 5000
+    while (allEmailsTo(email).length < 2 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    const links = allEmailsTo(email).map((mail) => mail.links[0])
+    expect(links).toHaveLength(2)
+    const token = (await follow(links[0])).searchParams.get("token")!
+    expect((await follow(links[1])).searchParams.has("token")).toBe(true)
+
+    await prisma.verification.create({
+      data: {
+        id: "separate-verification",
+        identifier: "separate-verification",
+        value: user.id,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    })
+    const otherEmail = "reset-other-user@example.com"
+    await prisma.user.update({
+      where: { email: "organizator2@example.com" },
+      data: { email: otherEmail },
+    })
+    expect((await post("request-password-reset", { email: otherEmail })).status).toBe(200)
+    const otherLink = (await latestEmailTo(otherEmail))!.links[0]
+
+    expect((await post("reset-password", { token, newPassword })).ok).toBe(true)
+    expect((await follow(links[1])).searchParams.get("error")).toBe("INVALID_TOKEN")
+    expect((await follow(otherLink)).searchParams.has("token")).toBe(true)
+    expect(
+      await prisma.verification.findUnique({ where: { id: "separate-verification" } }),
+    ).not.toBeNull()
+  })
+
+  it("preserves previously issued links while migrating their identifiers", async () => {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    const token = "synthetic-legacy-reset-token"
+    const rawIdentifier = `${resetTokenNamespace}${token}`
+    const id = "legacy-password-reset-verification"
+    const expiresAt = new Date(Date.now() + 3_600_000)
+    await prisma.verification.create({
+      data: {
+        id,
+        identifier: rawIdentifier,
+        value: user.id,
+        expiresAt,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    })
+    const migration = readFileSync(
+      resolve(
+        __dirname,
+        "../../../prisma/migrations/20261210180100_hash_password_reset_identifiers/migration.sql",
+      ),
+      "utf8",
+    )
+    await prisma.$executeRawUnsafe(migration)
+    const migrated = await prisma.verification.findUniqueOrThrow({ where: { id } })
+    expect(migrated.identifier).toBe(
+      "reset-password-sha256:690497e9414ffc85e9ca3ca09768137e8c7aa16859fee07078504ed87e763b19",
+    )
+    expect(migrated.expiresAt).toEqual(expiresAt)
+    const link = new URL(api(`/auth/reset-password/${token}`))
+    link.searchParams.set("callbackURL", `${frontend}/reset-password`)
+    expect((await follow(link.toString())).searchParams.get("token")).toBe(token)
+    expect((await post("reset-password", { token, newPassword })).ok).toBe(true)
+  })
+
+  it("redirects expired and unknown tokens to the same error screen", async () => {
+    const email = "reset-expired@example.com"
+    const user = await prisma.user.update({
+      where: { email: "organizator2@example.com" },
+      data: { email },
+    })
+    await post("request-password-reset", { email })
+    const mail = await latestEmailTo(email)
+    const token = (await follow(mail!.links[0])).searchParams.get("token")!
+    const expired = await prisma.verification.updateMany({
+      where: { value: user.id, identifier: { startsWith: storedResetTokenNamespace } },
       data: { expiresAt: new Date(Date.now() - 1000) },
     })
-    for (const token of [row.identifier.slice("reset-password:".length), "unknown-token"]) {
-      const link = new URL(api(`/auth/reset-password/${token}`))
+    expect(expired.count).toBe(1)
+    for (const candidate of [token, "unknown-token"]) {
+      const link = new URL(api(`/auth/reset-password/${candidate}`))
       link.searchParams.set("callbackURL", `${frontend}/reset-password`)
       expect((await follow(link.toString())).href).toBe(
         `${frontend}/reset-password?error=INVALID_TOKEN`,

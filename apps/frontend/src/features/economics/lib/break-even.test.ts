@@ -51,6 +51,20 @@ describe("break-even", () => {
     expect(breakEvenCount(winter, 4900)).toBe(66)
   })
 
+  // The backend's spec of costs at another count expects the same numbers around this point.
+  it("lowers the break-even point by the other income", () => {
+    expect(costsAt(summer, 77)).toBe(419_700)
+    expect(costsAt(summer, 76)).toBe(417_600)
+    expect(breakEvenCount(summer, 5200, 20_000)).toBe(77)
+    expect(breakEvenCount(summer, 5200, 0)).toBe(84)
+  })
+
+  it("is 0 when the other income covers the costs, whatever the price (D-335)", () => {
+    expect(breakEvenCount(summer, 5200, 1_000_000)).toBe(0)
+    expect(breakEvenCount(summer, 1500, 1_000_000)).toBe(0)
+    expect(breakEvenCount(summer, 1500, 10_000)).toBeNull()
+  })
+
   it("says null when the price never pays the event", () => {
     expect(breakEvenCount(summer, 1500)).toBeNull()
     expect(breakEvenCount(costs(["FIXED", 100, 100]), 0)).toBeNull()

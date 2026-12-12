@@ -13,13 +13,20 @@ import { Button } from "@/components/ui/button"
 export function OnBehalfLinks({
   eventId,
   applicationId,
+  isFromPayments,
+  hasTransport = true,
 }: {
   eventId: string
   applicationId: string
+  isFromPayments: boolean
+  /** The transport module is on; without it only the arrangements stay. */
+  hasTransport?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const links = [
-    [ROUTES.organizer.applicationTransport, Bus, t("payment.transportLink")],
+    ...(hasTransport
+      ? ([[ROUTES.organizer.applicationTransport, Bus, t("payment.transportLink")]] as const)
+      : []),
     [ROUTES.organizer.applicationArrangements, BedDouble, t("payment.arrangementsLink")],
   ] as const
 
@@ -39,6 +46,7 @@ export function OnBehalfLinks({
           <Link
             to={to}
             params={{ eventId, applicationId }}
+            search={isFromPayments ? { from: "payments" } : undefined}
             // The transport opens as a dialog above the application: the page stays where it is.
             resetScroll={to !== ROUTES.organizer.applicationTransport}
           >

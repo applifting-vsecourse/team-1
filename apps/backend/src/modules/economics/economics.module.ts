@@ -1,25 +1,30 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
 import { AuthModule } from "@/shared/auth/auth.module"
+import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
 import { OrganizerCostCategoriesController } from "./controllers/organizer-cost-categories.controller"
 import { OrganizerCostItemsController } from "./controllers/organizer-cost-items.controller"
 import { OrganizerExpenseReceiptsController } from "./controllers/organizer-expense-receipts.controller"
 import { OrganizerExpensesController } from "./controllers/organizer-expenses.controller"
+import { OrganizerIncomesController } from "./controllers/organizer-incomes.controller"
 import { CostCategoriesRepository } from "./repositories/cost-categories.repository"
 import { CostItemsRepository } from "./repositories/cost-items.repository"
 import { ExpensesRepository } from "./repositories/expenses.repository"
+import { IncomeItemsRepository } from "./repositories/income-items.repository"
 import { CostCategoriesService } from "./services/cost-categories.service"
 import { CostItemsService } from "./services/cost-items.service"
 import { ExpensesService } from "./services/expenses.service"
+import { IncomeItemsService } from "./services/income-items.service"
 
 @Module({
-  imports: [PrismaModule, AuthModule, OrganizationAccessModule],
+  imports: [EventModulesModule, PrismaModule, AuthModule, OrganizationAccessModule],
   controllers: [
     OrganizerCostCategoriesController,
     OrganizerCostItemsController,
     OrganizerExpensesController,
     OrganizerExpenseReceiptsController,
+    OrganizerIncomesController,
   ],
   providers: [
     CostCategoriesRepository,
@@ -28,6 +33,8 @@ import { ExpensesService } from "./services/expenses.service"
     CostItemsService,
     ExpensesRepository,
     ExpensesService,
+    IncomeItemsRepository,
+    IncomeItemsService,
   ],
 })
 export class EconomicsModule {}

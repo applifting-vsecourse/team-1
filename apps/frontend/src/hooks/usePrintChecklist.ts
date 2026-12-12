@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { isHTTPError, isNetworkError, isTimeoutError } from "ky"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
@@ -20,6 +21,13 @@ export function usePrintChecklist() {
     }
   }, [])
 
+  const cancel = useCallback(() => {
+    if (!job.current) return false
+    job.current = null
+    setIsPreparing(false)
+    return true
+  }, [])
+
   const print = async (load: () => Promise<Checklist>) => {
     if (job.current) return
     const id = Symbol()
@@ -30,10 +38,16 @@ export function usePrintChecklist() {
       if (job.current !== id) return
       flushSync(() => setChecklist(prepared))
       window.print()
-    } catch {
+    } catch (error) {
       if (job.current === id) {
         setChecklist(null)
-        notify.error(t("checklist.failed"))
+        const reason =
+          isNetworkError(error) || isTimeoutError(error)
+            ? "checklist.connectionFailed"
+            : isHTTPError(error)
+              ? "checklist.serverFailed"
+              : "checklist.failed"
+        notify.error(t(reason))
       }
     } finally {
       if (job.current === id) {
@@ -43,5 +57,5 @@ export function usePrintChecklist() {
     }
   }
 
-  return { checklist, isPreparing, print }
+  return { checklist, isPreparing, print, cancel }
 }

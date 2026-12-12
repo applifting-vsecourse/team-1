@@ -34,12 +34,14 @@
   },
   "characterCounter": "{{count}} / {{max}}",
   "checklist": {
+    "connectionFailed": "Účastníky se nepodařilo načíst kvůli chybě připojení.",
     "failed": "Tiskovou sestavu se nepodařilo připravit",
     "name": "Jméno",
     "page": "Strana",
     "pageOf": "z",
     "participants": "Účastníci: {{count}}",
-    "printed": "Vytištěno {{date}}"
+    "printed": "Vytištěno {{date}}",
+    "serverFailed": "Server při načítání účastníků vrátil chybu."
   },
   "clipboard": {
     "copied": "Zkopírováno do schránky",
@@ -147,6 +149,7 @@
   "spreadsheetExport": {
     "action": "Exportovat",
     "amountDue": "K úhradě",
+    "amountReceived": "Přijato",
     "applicationNumber": "Číslo přihlášky",
     "applicationStatus": "Stav přihlášky",
     "birthDate": "Datum narození",

@@ -1,3 +1,5 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -25,6 +27,8 @@ const stored: StoredEvent = {
   applicationCount: 0,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
+  setupCompleted: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
   cancellationStartsOn: null,
   cancellationTerms: null,
   startsOn: null,
@@ -36,6 +40,7 @@ const organizer = new Identity("u1", "o@example.com", "Olga", "ORGANIZER", false
 describe("EventsService", () => {
   let repository: MockProxy<EventsRepository>
   let access: MockProxy<OrganizationAccessService>
+  let unitOfWork: MockProxy<UnitOfWork>
   let service: EventsService
 
   beforeEach(() => {
@@ -43,7 +48,9 @@ describe("EventsService", () => {
     access = mock<OrganizationAccessService>()
     repository.create.mockResolvedValue(stored)
     repository.hasBankAccount.mockResolvedValue(true)
-    service = new EventsService(repository, access)
+    unitOfWork = mock<UnitOfWork>()
+    unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
+    service = new EventsService(repository, access, unitOfWork)
   })
 
   it("creates an event in the only organization of the organizer with a fresh token", async () => {
@@ -62,6 +69,7 @@ describe("EventsService", () => {
         description: null,
         location: "Lipno",
         publicToken: expect.stringMatching(/^[\w-]{20,}$/) as string,
+        modules: NO_OPTIONAL_MODULES,
       }),
     )
     expect(event.applicationsOpen).toBe(false)
@@ -252,6 +260,40 @@ describe("EventsService", () => {
 
       expect(repository.setCancellationStart).toHaveBeenCalledWith("e1", "org-a", day(0))
       expect(repository.setCancellationStart).toHaveBeenCalledWith("e1", "org-a", day(30))
+    })
+  })
+
+  describe("setModules", () => {
+    const allOn = { payments: true, documentsLogistics: true, economics: true }
+
+    it("saves a module that goes off while nobody has applied", async () => {
+      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 0 })
+      repository.findById.mockResolvedValue(stored)
+
+      await service.setModules(organizer, "e1", { ...allOn, economics: false })
+
+      expect(repository.saveModules).toHaveBeenCalledWith({}, "e1", { ...allOn, economics: false })
+    })
+
+    it("refuses to switch a module off once an application exists", async () => {
+      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 1 })
+
+      await expect(
+        service.setModules(organizer, "e1", { ...allOn, payments: false }),
+      ).rejects.toMatchObject({ status: 409 })
+      expect(repository.saveModules).not.toHaveBeenCalled()
+    })
+
+    it("switches a module on even with applications", async () => {
+      repository.findModulesState.mockResolvedValue({
+        modules: NO_OPTIONAL_MODULES,
+        applicationCount: 4,
+      })
+      repository.findById.mockResolvedValue(stored)
+
+      await service.setModules(organizer, "e1", { ...NO_OPTIONAL_MODULES, payments: true })
+
+      expect(repository.saveModules).toHaveBeenCalled()
     })
   })
 })

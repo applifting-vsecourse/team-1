@@ -8,8 +8,9 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import ky, { NetworkError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
@@ -20,7 +21,16 @@ import { notify } from "@/lib/notify"
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }))
+const { get } = vi.hoisted(() => ({
+  get: vi.fn<
+    (
+      path: string,
+      options?: { searchParams?: URLSearchParams },
+    ) => {
+      json: () => Promise<unknown>
+    }
+  >(),
+}))
 vi.mock("@/lib/api-client", () => ({ api: { get } }))
 const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
   writeXlsxFile:
@@ -256,6 +266,170 @@ describe("ApplicationsPage", () => {
     }
   })
 
+  it("explains why printing is unavailable offline", async () => {
+    const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    await screen.findAllByText("Jana Test")
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyError).toHaveBeenCalledWith("Printing is unavailable while you are offline.")
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("explains the failed term load and retries it", async () => {
+    const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    const initialGet = get.getMockImplementation()!
+    const loadTerms = vi.fn<() => Promise<unknown>>().mockRejectedValue(new Error("Unavailable"))
+    get.mockImplementation((path: string) =>
+      path.endsWith("occupancy") ? { json: loadTerms } : initialGet(path),
+    )
+    await screen.findAllByText("Jana Test")
+    expect(loadTerms).toHaveBeenCalledOnce()
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyError).toHaveBeenCalledWith(
+      "Printing is unavailable because the terms could not be loaded.",
+    )
+    expect(loadTerms).toHaveBeenCalledTimes(2)
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("only reports the status while terms are still loading", async () => {
+    const notifyInfo = vi.spyOn(notify, "info").mockImplementation(() => "")
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    setup()
+    const initialGet = get.getMockImplementation()!
+    const terms = Promise.withResolvers<unknown>()
+    get.mockImplementation((path: string) =>
+      path.endsWith("occupancy") ? { json: () => terms.promise } : initialGet(path),
+    )
+    await screen.findAllByText("Jana Test")
+
+    await userEvent.click(screen.getByRole("button", { name: "Print" }))
+
+    expect(notifyInfo).toHaveBeenCalledWith("Terms are still loading.")
+    expect(print).not.toHaveBeenCalled()
+    terms.resolve({ eventId: "e1", terms: occupancyTerms })
+  })
+
+  it.each([
+    {
+      kind: "connection",
+      failure: () => Promise.reject(new NetworkError(new Request("http://localhost"))),
+      message: "Could not load participants because of a connection error.",
+    },
+    {
+      kind: "server",
+      failure: () =>
+        ky("http://localhost", {
+          fetch: () => Promise.resolve(new Response(null, { status: 503 })),
+          retry: 0,
+        }).json(),
+      message: "The server returned an error while loading participants.",
+    },
+  ])(
+    "explains a $kind failure while loading participants for print",
+    async ({ failure, message }) => {
+      const notifyError = vi.spyOn(notify, "error").mockImplementation(() => "")
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      setup()
+      const initialGet = get.getMockImplementation()!
+      get.mockImplementation((path: string, options?: { searchParams?: URLSearchParams }) =>
+        options?.searchParams?.get("status") === "PARTICIPATING"
+          ? { json: failure }
+          : initialGet(path),
+      )
+      await screen.findAllByText("Jana Test")
+      const button = screen.getByRole("button", { name: "Print" })
+      await userEvent.click(button)
+
+      await waitFor(() => expect(notifyError).toHaveBeenCalledWith(message))
+      expect(print).not.toHaveBeenCalled()
+      expect(document.querySelector("[data-print-area]")).toBeNull()
+      expect(button).toBeEnabled()
+    },
+  )
+
+  function deferPrintRows() {
+    const pending = Promise.withResolvers<unknown>()
+    const normalRequest = get.getMockImplementation()!
+    get.mockImplementation((path: string, options?: { searchParams?: URLSearchParams }) =>
+      options?.searchParams?.get("status") === "PARTICIPATING"
+        ? { json: () => pending.promise }
+        : normalRequest(path, options),
+    )
+    return pending
+  }
+
+  it("uses the prepared list after changing views and sorts by Czech surname then name", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const capturedNames: string[] = []
+    const print = vi.spyOn(window, "print").mockImplementation(() => {
+      const printed = document.querySelector("[data-print-area]")
+      capturedNames.push(
+        ...Array.from(
+          printed?.querySelectorAll("tbody tr") ?? [],
+          (row) => row.children[1]?.textContent ?? "",
+        ),
+      )
+    })
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    expect(screen.getByRole("button", { name: "Preparing to print…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    await userEvent.click(screen.getByRole("radio", { name: "Change requests" }))
+    await act(() => {
+      pending.resolve([
+        { ...application, id: "z", firstName: "Adam", lastName: "Žák" },
+        { ...application, id: "c2", firstName: "Jana", lastName: "Černá" },
+        { ...application, id: "c1", firstName: "Eva", lastName: "Černá" },
+      ])
+      return pending.promise.then(() => undefined)
+    })
+    expect(print).toHaveBeenCalledOnce()
+    expect(capturedNames).toEqual(["Eva Černá", "Jana Černá", "Adam Žák"])
+  })
+
+  it("explains a failed print fetch and re-enables printing", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const error = vi.spyOn(notify, "error").mockImplementation(() => "")
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    await act(() => {
+      pending.reject(new Error("Cannot fetch print rows"))
+      return pending.promise.catch(() => undefined)
+    })
+    expect(error).toHaveBeenCalledWith("Could not prepare the checklist for printing")
+    expect(screen.getByRole("button", { name: "Print" })).toHaveAttribute("aria-disabled", "false")
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it("cancels a pending print when the connection drops", async () => {
+    setup([application], false, undefined, null, {})
+    const pending = deferPrintRows()
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+    const error = vi.spyOn(notify, "error").mockImplementation(() => "")
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }))
+    fireEvent(window, new Event("offline"))
+    expect(error).toHaveBeenCalledWith("Printing is unavailable while you are offline.")
+    expect(screen.getByRole("button", { name: "Print" })).toHaveAttribute("aria-disabled", "false")
+    fireEvent(window, new Event("online"))
+    await act(() => {
+      pending.resolve([application])
+      return pending.promise.then(() => undefined)
+    })
+    expect(print).not.toHaveBeenCalled()
+  })
+
   describe("automatic capacity for a selected term (US-27)", () => {
     const figures = (capacity: number, confirmed: number) => ({
       capacity,
@@ -422,12 +596,14 @@ describe("ApplicationsPage", () => {
     expect(within(chips).getByRole("button", { name: /Remove filter:.*2027/ })).toBeInTheDocument()
   })
 
-  it("opens the mobile panel, clears all criteria immediately and restores trigger focus on close", async () => {
+  it("opens a modal bottom sheet, clears all criteria immediately and restores trigger focus on close", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
     const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
+    expect(dialog).toHaveAttribute("aria-modal", "true")
+    expect(dialog).toHaveClass("bottom-0")
     // Status, payment, term and accommodation.
     expect(within(dialog).getAllByRole("combobox")).toHaveLength(4)
     await user.click(within(dialog).getByRole("button", { name: "Clear filters" }))

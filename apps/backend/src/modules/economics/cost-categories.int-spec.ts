@@ -52,7 +52,7 @@ describe("cost categories (integration)", () => {
     await prisma.$disconnect()
   })
 
-  it("returns the organization's categories in order, the same for all its events", async () => {
+  it("returns the event's own categories in order", async () => {
     const [first, second] = await eventsOf("organizator@example.com")
 
     const categories = await categoriesOf(first.id, olga)
@@ -61,7 +61,11 @@ describe("cost categories (integration)", () => {
     expect((await categoriesOf(first.id, olga, "en")).map((category) => category.name)).toEqual(
       ENGLISH,
     )
-    expect(await categoriesOf(second.id, olga)).toEqual(categories)
+    const siblings = await categoriesOf(second.id, olga)
+    expect(siblings.map((category) => category.name)).toEqual(CZECH)
+    expect(
+      siblings.filter((sibling) => categories.some((category) => category.id === sibling.id)),
+    ).toEqual([])
   })
 
   it("does not show them to another organization", async () => {
@@ -126,14 +130,14 @@ describe("cost categories (integration)", () => {
       eventId = events[0].id
     })
 
-    it("adds, renames and removes them for all events of the organization", async () => {
+    it("adds, renames and removes them for that event only", async () => {
       expect((await add("  Pojištění ")).status).toBe(201)
       expect((await rename(await idOf("Prostory"), "Chata")).status).toBe(200)
       expect((await remove(await idOf("Doprava"))).status).toBe(204)
 
       const expected = ["Chata", "Strava", "Lidé", "Materiál a program", "Pojištění", "Ostatní"]
       expect(await names()).toEqual(expected)
-      expect(await names("cs", events[1].id)).toEqual(expected)
+      expect(await names("cs", events[1].id)).toEqual(CZECH)
       // A name of its own is not translated, an unedited default one is.
       expect(await names("en")).toEqual([
         "Chata",
@@ -159,6 +163,64 @@ describe("cost categories (integration)", () => {
       const positions = categories.map((category) => category.position)
       expect(new Set(positions).size).toBe(positions.length)
       expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    })
+
+    it("persists the order for this event only and handles retrying the same request", async () => {
+      const categories = await categoriesOf(eventId, olga)
+      const previous = categories.slice(0, -1).map(({ id }) => id)
+      const [venue, transport, food, ...rest] = previous
+      const ordered = [venue, food, transport, ...rest]
+      const path = `${eventId}/cost-categories/order`
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        expect((await send("PUT", path, olga, { previous, ordered })).status).toBe(204)
+      }
+      expect(await names()).toEqual([CZECH[0], CZECH[2], CZECH[1], ...CZECH.slice(3)])
+      expect(await names("cs", events[1].id)).toEqual(CZECH)
+
+      expect((await add("Pojištění")).status).toBe(201)
+      expect((await names()).slice(-2)).toEqual(["Pojištění", "Ostatní"])
+      expect((await refusal(await send("PUT", path, olga, { previous, ordered }), 409)).code).toBe(
+        "COST_CATEGORY_ORDER_CHANGED",
+      )
+    })
+
+    it("rejects foreign, fixed and duplicate categories and only accepts one concurrent change", async () => {
+      const categories = await categoriesOf(eventId, olga)
+      const previous = categories.slice(0, -1).map(({ id }) => id)
+      const foreign = (await categoriesOf(events[1].id, olga))[0].id
+      const fixed = categories[categories.length - 1].id
+      const path = `${eventId}/cost-categories/order`
+
+      for (const order of [
+        { previous, ordered: [foreign, ...previous.slice(1)] },
+        { previous: [foreign, ...previous.slice(1)], ordered: previous },
+      ]) {
+        expect((await refusal(await send("PUT", path, olga, order), 403)).code).toBe("FORBIDDEN")
+      }
+      expect(
+        (await send("PUT", path, olga, { previous, ordered: [fixed, ...previous.slice(1)] }))
+          .status,
+      ).toBe(409)
+      expect(
+        (await send("PUT", path, olga, { previous, ordered: [previous[1], ...previous.slice(1)] }))
+          .status,
+      ).toBe(400)
+      const [first, second, ...rest] = previous
+      const orders = [
+        [second, first, ...rest],
+        [...rest, first, second],
+      ]
+      expect((await send("PUT", path, ondrej, { previous, ordered: orders[0] })).status).toBe(403)
+
+      const responses = await Promise.all(
+        orders.map((ordered) => send("PUT", path, olga, { previous, ordered })),
+      )
+      expect(responses.map(({ status }) => status).sort()).toEqual([204, 409])
+      expect((await categoriesOf(eventId, olga)).map(({ id }) => id)).toEqual([
+        ...orders[responses.findIndex(({ status }) => status === 204)],
+        fixed,
+      ])
     })
 
     it("lets a default one follow the language again, or stay so when saved unchanged", async () => {
@@ -194,13 +256,14 @@ describe("cost categories (integration)", () => {
         expect((await refusal(renamed, 409)).code).toBe("COST_CATEGORY_NAME_TAKEN")
       }
       expect(await names()).toHaveLength(7)
-      // Another organization may use the same name.
+      // Another event and another organization may use the same name.
+      expect((await add("x".repeat(200), events[1].id)).status).toBe(201)
       const [ondrejs] = await eventsOf("organizator2@example.com")
       expect((await add("x".repeat(200), ondrejs.id, ondrej)).status).toBe(201)
     })
 
     it("keeps one of two equal names added at once", async () => {
-      const responses = await Promise.all([add("Dárky"), add("Dárky", events[1].id)])
+      const responses = await Promise.all([add("Dárky"), add("Dárky")])
 
       expect(responses.map((response) => response.status).sort()).toEqual([201, 409])
       expect((await names()).filter((name) => name === "Dárky")).toHaveLength(1)
@@ -214,16 +277,16 @@ describe("cost categories (integration)", () => {
       expect(await names()).toEqual(CZECH)
     })
 
-    it("keeps a category an item of any event uses, and says which", async () => {
+    it("keeps a category an item uses, and says which", async () => {
       const venue = await idOf("Prostory")
-      const item = await send("POST", `${events[1].id}/cost-items`, olga, {
+      const item = await send("POST", `${eventId}/cost-items`, olga, {
         name: "Pronájem areálu",
         categoryId: venue,
         calculation: "FIXED",
         amount: 1000,
       })
       expect(item.status).toBe(201)
-      const { name: event } = await prisma.event.findUniqueOrThrow({ where: { id: events[1].id } })
+      const { name: event } = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
 
       const usage = (await categoriesOf(eventId, olga)).map((category) => category.usedBy)
       expect(usage).toEqual([{ item: "Pronájem areálu", event }, null, null, null, null, null])
@@ -233,6 +296,11 @@ describe("cost categories (integration)", () => {
       expect(await names()).toEqual(CZECH)
       // Renaming a used one is fine.
       expect((await rename(venue, "Chata")).status).toBe(200)
+      // The item holds nothing in another event.
+      const sibling = (await categoriesOf(events[1].id, olga))[0].id
+      expect(
+        (await send("DELETE", `${events[1].id}/cost-categories/${sibling}`, olga)).status,
+      ).toBe(204)
     })
 
     it("answers an item saved while its category is being removed", async () => {
@@ -253,6 +321,27 @@ describe("cost categories (integration)", () => {
 
       expect(response.status).toBe(409)
       expect(await response.json()).toMatchObject({ code: "COST_CATEGORY_REMOVED" })
+    })
+
+    it("answers a category added while its event is being deleted", async () => {
+      let save!: Promise<Response>
+      await prisma.$transaction(async (tx) => {
+        await tx.event.delete({ where: { id: events[1].id } })
+        // The request still sees the event, then waits for this removal to commit.
+        save = add("Pojištění", events[1].id)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      })
+
+      expect((await save).status).toBe(403)
+    })
+
+    it("does not change a category through another event of the organization", async () => {
+      const venue = await idOf("Prostory")
+      const path = `${events[1].id}/cost-categories/${venue}`
+
+      expect((await send("PUT", path, olga, { name: "Chata" })).status).toBe(403)
+      expect((await send("DELETE", path, olga)).status).toBe(403)
+      expect(await names()).toEqual(CZECH)
     })
 
     it("lets nobody else change them", async () => {
@@ -283,21 +372,68 @@ describe("cost categories (integration)", () => {
     })
   })
 
-  it("backfills organizations that existed before the migration", async () => {
+  it("moves the categories of existing organizations to their events (D-280)", async () => {
     const migrations = resolve(__dirname, "../../../prisma/migrations")
-    const folder = readdirSync(migrations).find((name) => name.endsWith("_cost_categories"))!
-    const sql = readFileSync(join(migrations, folder, "migration.sql"), "utf8")
-    await prisma.costCategory.deleteMany()
+    const sqlOf = (suffix: string): string => {
+      const folder = readdirSync(migrations).find((name) => name.endsWith(suffix))!
+      return readFileSync(join(migrations, folder, "migration.sql"), "utf8")
+    }
+    const rollback = new Error("rollback")
 
-    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('INSERT INTO "cost_category"')))
+    const run = prisma.$transaction(async (tx) => {
+      const sql = (query: string) => tx.$executeRawUnsafe(query)
+      // The tables as they were before, in a schema of their own that the rollback removes.
+      await sql(`CREATE SCHEMA before_migration`)
+      await sql(`SET LOCAL search_path TO before_migration`)
+      await sql(`CREATE TABLE organization (id text PRIMARY KEY)`)
+      await sql(`CREATE TABLE event (id text PRIMARY KEY, "organizationId" text NOT NULL)`)
+      await sql(`INSERT INTO organization VALUES ('org')`)
+      // Creates the old table and gives the organization its six default categories.
+      await sql(sqlOf("_cost_categories"))
+      await sql(`CREATE TABLE cost_item (id text PRIMARY KEY, "eventId" text NOT NULL,
+        "categoryId" text NOT NULL REFERENCES cost_category(id))`)
+      await sql(`INSERT INTO event VALUES ('first', 'org'), ('second', 'org')`)
+      // The organization renamed one default category, removed another and added two of its own.
+      await sql(`UPDATE cost_category SET name = 'Chata' WHERE "defaultKey" = 'VENUE'`)
+      await sql(`DELETE FROM cost_category WHERE "defaultKey" = 'TRANSPORT'`)
+      await sql(`UPDATE cost_category SET position = 8 WHERE "defaultKey" = 'OTHER'`)
+      await sql(`INSERT INTO cost_category (id, "organizationId", name, position)
+        VALUES ('used', 'org', 'Propagace', 6), ('unused', 'org', 'Dárky', 7)`)
+      await sql(`INSERT INTO cost_item
+        SELECT 'rent', 'first', id FROM cost_category WHERE "defaultKey" = 'VENUE'`)
+      await sql(`INSERT INTO cost_item VALUES ('flyers', 'first', 'used')`)
+      await sql(`INSERT INTO cost_item
+        SELECT 'insurance', 'second', id FROM cost_category WHERE "defaultKey" = 'OTHER'`)
 
-    const organizations = await prisma.organization.count()
-    expect(await prisma.costCategory.count()).toBe(organizations * 6)
-    const [event] = await eventsOf("organizator@example.com")
-    expect((await categoriesOf(event.id, olga)).map((category) => category.name)).toEqual(CZECH)
+      await sql(sqlOf("_cost_categories_per_event"))
+
+      const categories = await tx.$queryRawUnsafe<{ eventId: string; labels: string[] }[]>(
+        `SELECT "eventId", array_agg(COALESCE(name, "defaultKey"::text) ORDER BY position) AS labels
+         FROM cost_category GROUP BY "eventId" ORDER BY "eventId"`,
+      )
+      const defaults = ["VENUE", "TRANSPORT", "FOOD", "STAFF", "MATERIALS_AND_PROGRAMME"]
+      expect(categories).toEqual([
+        { eventId: "first", labels: [...defaults, "Propagace", "OTHER"] },
+        { eventId: "second", labels: [...defaults, "OTHER"] },
+      ])
+      // Every item stays in its category, now the one of its own event.
+      const items = await tx.$queryRawUnsafe(
+        `SELECT i.id, COALESCE(c.name, c."defaultKey"::text) AS label,
+           c."eventId" = i."eventId" AS own
+         FROM cost_item i JOIN cost_category c ON c.id = i."categoryId" ORDER BY i.id`,
+      )
+      expect(items).toEqual([
+        { id: "flyers", label: "Propagace", own: true },
+        { id: "insurance", label: "OTHER", own: true },
+        { id: "rent", label: "VENUE", own: true },
+      ])
+      throw rollback
+    })
+
+    await expect(run).rejects.toBe(rollback)
   })
 
-  it("gives them to a newly created organization", async () => {
+  it("gives a newly created event its own copy of the defaults", async () => {
     // An organizer without an organization, as right after sign-up.
     await prisma.organizationMember.deleteMany({
       where: { user: { email: "organizator2@example.com" } },
@@ -321,7 +457,10 @@ describe("cost categories (integration)", () => {
       bankAccount: "2900123456/2010",
     })
     expect(profile.status).toBe(200)
-    const event = await send("POST", "/organizer/events", { name: "První akce" })
+    const event = await send("POST", "/organizer/events", {
+      name: "První akce",
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
     expect(event.status).toBe(201)
 
     const categories = await categoriesOf(((await event.json()) as { id: string }).id, ondrej)
