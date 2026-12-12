@@ -8,6 +8,7 @@ import { z } from "zod"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { TimeSelect } from "@/components/molecules/TimeSelect"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -47,7 +48,6 @@ import {
   type ProgramBlockInput,
   type TermProgram,
 } from "@/features/program/api/program"
-import { TimeSelect } from "@/features/program/components/TimeSelect"
 import { overlapping, toMinutes } from "@/features/program/lib/calendar"
 import { daysOfTerm, formatDay, timeRange } from "@/features/program/lib/days"
 
