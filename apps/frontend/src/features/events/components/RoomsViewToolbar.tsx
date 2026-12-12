@@ -5,7 +5,6 @@ import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/Vie
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { termDatesLine } from "@/lib/term-label"
-import { cn } from "@/lib/utils"
 
 import { roomsViews, type RoomsView } from "@/features/events/lib/rooms-search"
 
@@ -29,7 +28,7 @@ export type RoomsViewToolbarProps = {
   actions?: RoomsToolbarActionsProps
 }
 
-// Figma: Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (360 px: 27272-118920)
+// Figma: Přepínač pohledů Ubytování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28345-25190 (360 px: 28345-25541)
 export function RoomsViewToolbar({
   view,
   onSelectView,
@@ -42,14 +41,10 @@ export function RoomsViewToolbar({
   const { t } = useTranslation("events")
   return (
     <div className="flex flex-col gap-3 print:hidden">
-      <div
-        className={cn(
-          "flex flex-col gap-3 lg:flex-row lg:items-center",
-          actions?.onAddRoom && "lg:flex-wrap",
-        )}
-      >
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <ViewToggleGroup
           isGrid
+          className="lg:flex-[1_1_36rem] lg:[&_[role=radiogroup]]:max-w-full"
           aria-label={t("roomOverview.views")}
           value={view}
           onValueChange={(next) => {
@@ -61,6 +56,7 @@ export function RoomsViewToolbar({
             <ViewToggleGroupItem
               key={item}
               value={item}
+              className="lg:min-h-control lg:shrink lg:py-0 lg:whitespace-normal lg:max-2xl:px-2"
             >
               {t(viewLabels[item])}
               {item === "wishes" && wishCount > 0 ? (
