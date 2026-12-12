@@ -68,53 +68,58 @@ export function ProgramCalendarOverflow({
           +{hidden.length}
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        side="right"
-        align="start"
-        aria-labelledby={heading}
-        className="max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto"
-        onCloseAutoFocus={(event) => {
-          if (endingForDialog.current) event.preventDefault()
-          endingForDialog.current = false
-        }}
-      >
-        <h3
-          id={heading}
-          className="text-sm font-semibold"
+      {/* Unmount the popover when opening a dialog so only the dialog handles Escape. */}
+      {isOpen && (
+        <PopoverContent
+          side="right"
+          align="start"
+          aria-labelledby={heading}
+          className="max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            if (endingForDialog.current) event.preventDefault()
+            endingForDialog.current = false
+          }}
         >
-          {day.weekday} {day.date} · {time}
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          {t("overflow.concurrent", { count: blocks.length })}
-        </p>
-        <ul className="mt-3 space-y-2">
-          {blocks.map((block) => (
-            <li
-              key={block.id}
-              className="flex items-center gap-1 border-l-2 border-primary pl-2"
-            >
-              <Button
-                variant="ghost"
-                className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-1 text-left whitespace-normal"
-                onClick={() => runFromPopover((button) => onSelect(block, button))}
+          <h3
+            id={heading}
+            className="text-sm font-semibold"
+          >
+            {day.weekday} {day.date} · {time}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {t("overflow.concurrent", { count: blocks.length })}
+          </p>
+          <ul className="mt-3 space-y-2">
+            {blocks.map((block) => (
+              <li
+                key={block.id}
+                className="flex items-center gap-1 border-l-2 border-primary pl-2"
               >
-                <span className="wrap-anywhere">{block.name}</span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {timeRange(block)}
-                  {block.place && ` · ${block.place}`}
-                </span>
-              </Button>
-              {onAction && (
-                <ProgramBlockMenu
-                  block={block}
-                  size="icon-sm"
-                  onAction={(action) => runFromPopover((button) => onAction(action, block, button))}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
+                <Button
+                  variant="ghost"
+                  className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-1 text-left whitespace-normal"
+                  onClick={() => runFromPopover((button) => onSelect(block, button))}
+                >
+                  <span className="wrap-anywhere">{block.name}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {timeRange(block)}
+                    {block.place && ` · ${block.place}`}
+                  </span>
+                </Button>
+                {onAction && (
+                  <ProgramBlockMenu
+                    block={block}
+                    size="icon-sm"
+                    onAction={(action) =>
+                      runFromPopover((button) => onAction(action, block, button))
+                    }
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </PopoverContent>
+      )}
     </Popover>
   )
 }

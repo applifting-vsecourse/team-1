@@ -241,6 +241,7 @@ test("the desktop calendar keeps its width and opens hidden blocks with the keyb
   await list.getByRole("button", { name: /Overflow workshop fourth ·? ?06:00/ }).press("Enter")
   const detail = page.getByRole("dialog", { name: "Overflow workshop fourth" })
   await expect(detail).toBeVisible()
+  await expect(list).toHaveCount(0)
   await page.keyboard.press("Escape")
   await expect(detail).toBeHidden()
   await expect(overflow).toBeFocused()
