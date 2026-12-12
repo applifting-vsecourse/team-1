@@ -6,9 +6,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { TransportList } from "@/features/transport/components/TransportList"
 
@@ -155,6 +155,34 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("keeps the transport details stable while its summary text is selected", async () => {
+    renderList()
+    const user = userEvent.setup()
+    const details = await screen.findByRole("button", {
+      name: /^Participants: 24.*Autobus z Prahy/,
+    })
+    const departure = screen.getByText("Praha, Černý Most")
+    const selection = document.getSelection()!
+    onTestFinished(() => selection.removeAllRanges())
+
+    selection.selectAllChildren(departure)
+    expect(selection.toString()).toBe("Praha, Černý Most")
+    fireEvent.click(departure)
+    expect(details).toHaveAttribute("aria-expanded", "false")
+
+    selection.removeAllRanges()
+    await user.click(screen.getByRole("heading", { name: "Autobus z Prahy" }))
+    expect(details).toHaveAttribute("aria-expanded", "true")
+
+    selection.selectAllChildren(departure)
+    fireEvent.click(departure)
+    expect(details).toHaveAttribute("aria-expanded", "true")
+
+    details.focus()
+    await user.keyboard("{Enter}")
+    expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
   it("shows the capacity and, once opened, who will not be on the ride", async () => {
