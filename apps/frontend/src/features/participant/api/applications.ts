@@ -20,6 +20,7 @@ const termSchema = z.object({
   transportOffered: z.boolean(),
   /** The participant chose a transport or their own transport for this term. */
   transportDecided: z.boolean(),
+  transport: z.object({ kind: z.enum(["OWN", "SCHEDULED"]), name: z.string() }).optional(),
   /** The term is not over or cancelled: transport, wishes and stay can still be changed. */
   termEditable: z.boolean(),
   /**

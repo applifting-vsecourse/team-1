@@ -331,6 +331,8 @@
     "enter": "Enter",
     "enterWishes": "Enter wishes",
     "noWishes": "No wishes",
+    "notEntered": "Not entered",
+    "notSelected": "Not selected",
     "room": "Room",
     "roomWishes": "Roommate wishes",
     "stay": "Later arrival or earlier departure",

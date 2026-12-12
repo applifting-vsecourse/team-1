@@ -62,6 +62,8 @@
   "hideContact": "Hide contact",
   "instructionsLabel": "Instructions for participants on this transport",
   "instructionsPlaceholder": "Meeting time, address, parking, luggage…",
+  "instructionsShowLess": "Show less",
+  "instructionsShowMore": "Show more",
   "instructionsTitle": "Transport instructions",
   "listTitle": "Ways of transport",
   "loadFailed": "Couldn't load the transport",

@@ -129,6 +129,9 @@
     "editDetails": "Edit details",
     "email": "We will send confirmation and access to",
     "individual": "Individual arrangement",
+    "participant": "Participant",
+    "participantTotal": "Total per participant",
+    "price": "Price",
     "removed": "Participant {{number}} was removed from the application.",
     "removedFemale": "{{name}} was removed from the application.",
     "removedMale": "{{name}} was removed from the application.",
@@ -136,5 +139,9 @@
     "terms": "Selected terms",
     "title": "Review your application",
     "undo": "Undo removal"
+  },
+  "summary": {
+    "price": "Price",
+    "term": "Term"
   }
 }

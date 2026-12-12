@@ -25,6 +25,8 @@ export type RoomOccupancy = {
 }
 
 /** One application of the signed-in participant as stored — what the overview is built from (US-54). */
+type SelectedTransport = { kind: "OWN" | "SCHEDULED"; name: string }
+
 export type MyApplicationRecord = {
   id: string
   /** Global sequence, the variable symbol. */
@@ -77,6 +79,7 @@ export type MyApplicationRecord = {
     transportOffered: boolean
     /** The participant chose a transport or their own transport for this term. */
     transportDecided: boolean
+    transport?: SelectedTransport
     /** The organizer published the room assignment of this term (US-144). */
     roomsPublished: boolean
     /** Name of the assigned room, `null` while not assigned. */
@@ -107,6 +110,7 @@ export type MyApplicationTerm = {
   transportOffered: boolean
   /** The participant has told how they get there. */
   transportDecided: boolean
+  transport?: SelectedTransport
   /** The term is not over or cancelled: transport, wishes and stay can still be changed. */
   termEditable: boolean
   /**
@@ -254,6 +258,7 @@ export function buildMyApplication(
           : {}),
         transportOffered: documentsLogistics && term.transportOffered,
         transportDecided: documentsLogistics && term.transportDecided,
+        ...(documentsLogistics && term.transport ? { transport: term.transport } : {}),
         termEditable: isTermEditable(
           {
             status: term.status,

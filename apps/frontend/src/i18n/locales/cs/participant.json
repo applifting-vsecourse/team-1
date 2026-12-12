@@ -331,6 +331,8 @@
     "enter": "Zadat",
     "enterWishes": "Zadat přání",
     "noWishes": "Nemám přání",
+    "notEntered": "Nezadáno",
+    "notSelected": "Nevybráno",
     "room": "Pokoj",
     "roomWishes": "Přání spolubydlení",
     "stay": "Pozdější příjezd nebo dřívější odjezd",
