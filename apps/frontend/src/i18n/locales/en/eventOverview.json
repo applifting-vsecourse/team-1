@@ -127,7 +127,9 @@
     "bedMALE": "men's bed",
     "bedSHARED": "bed",
     "bodyFemale": "{{name}} took the first available {{bed}} in the term {{range}}. We have e-mailed the applicant the payment details.",
+    "bodyFemaleNoPayment": "{{name}} took the first available {{bed}} in the term {{range}}. We have e-mailed the applicant the confirmation.",
     "bodyMale": "{{name}} took the first available {{bed}} in the term {{range}}. We have e-mailed the applicant the payment details.",
+    "bodyMaleNoPayment": "{{name}} took the first available {{bed}} in the term {{range}}. We have e-mailed the applicant the confirmation.",
     "title": "Attendance was confirmed automatically"
   },
   "automaticCapacity": {
@@ -714,6 +716,7 @@
     "typeRefund": "Refund",
     "uncertainCorrection": "Refresh the history to check whether the correction was applied before trying again.",
     "uncertainRecord": "The result of this entry could not be verified.",
+    "waitlistedRecordHint": "You can record a payment once the place is confirmed.",
     "wholeApplication": "Whole application (summary)",
     "wholeApplicationTitle": "Whole application"
   },
@@ -818,7 +821,9 @@
     "confirm": "Confirm substitute",
     "confirmed": "The substitute is confirmed. The applicant has been e-mailed.",
     "dialogBodyLast": "This takes the last free {{bed}} in the term {{term}}. The amount due will be {{price}}. The applicant gets an e-mail and a notification with the payment details.",
+    "dialogBodyLastNoPayment": "This takes the last free {{bed}} in the term {{term}}. The applicant gets an e-mail confirming the place.",
     "dialogBodyMore": "This takes one free {{bed}} in the term {{term}}. The amount due will be {{price}}. The applicant gets an e-mail and a notification with the payment details.",
+    "dialogBodyMoreNoPayment": "This takes one free {{bed}} in the term {{term}}. The applicant gets an e-mail confirming the place.",
     "dialogSubmit": "Confirm attendance",
     "dialogTitle": "Confirm {{name}}?",
     "emptyTitle": "No suitable substitutes are waiting",
@@ -870,29 +875,31 @@
     },
     "event": "Event",
     "full": {
-      "alertDescription": "{{term}} is full. Occupancy if confirmed: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}.",
       "alertTitle": "The change exceeds the capacity",
-      "back": "Choose another term",
+      "capacityError": "Confirm that the term change will exceed capacity.",
       "confirm": "I confirm exceeding the capacity of the term",
-      "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
-      "submit": "Confirm the change",
-      "title": "The new term is full"
+      "genderOccupancy": {
+        "FEMALE": "Occupancy (women): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+        "MALE": "Occupancy (men): {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
+      },
+      "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}"
     },
     "impact": {
+      "availableBeds": {
+        "FEMALE": "Free beds for women: {{free}} / {{capacity}}",
+        "MALE": "Free beds for men: {{free}} / {{capacity}}"
+      },
       "errorTitle": "The impact of the change could not be loaded",
       "freeBeds": {
         "FEMALE": "Free beds · women",
         "MALE": "Free beds · men"
       },
+      "noAutomaticRefund": "Any overpayment on the original term is not refunded automatically.",
       "noTransfer": "Payments are not transferred between terms.",
       "overpayment": "Overpayment",
       "paid": "Paid",
-      "places": {
-        "FEMALE": "Capacity for women",
-        "MALE": "Capacity for men"
-      },
-      "placesValue": "Free beds: {{free}} / {{capacity}}",
       "price": "Price",
+      "status": "Status after change",
       "title": "Impact of the change",
       "toPay": "To pay"
     },
@@ -969,6 +976,8 @@
     },
     "summary": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Debt: {{debt}}",
     "summaryCancelled": "Price: {{price}} · Paid: {{paid}}",
+    "summaryNoPayments": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}}",
+    "summaryOccupancy": "Occupancy: {{occupied}} / {{capacity}}",
     "summaryPriceOnly": "Price: {{price}}",
     "summaryWithPaid": "Occupancy: {{occupied}} / {{capacity}} · Price: {{price}} · Paid: {{paid}} · Balance due: {{debt}}",
     "summaryWithoutPrice": "Occupancy: {{occupied}} / {{capacity}} · Debt: {{debt}}",
@@ -995,6 +1004,7 @@
     "submitWholeAll": "Withdraw from all terms",
     "submitWholeTwo": "Withdraw from both terms",
     "substituteDescription": "After the withdrawal the freed bed in the term {{term}} is confirmed automatically to the substitute {{name}}. The substitute gets an e-mail about the change of the application with payment details.",
+    "substituteDescriptionNoPayment": "After the withdrawal the freed bed in the term {{term}} is confirmed automatically to the substitute {{name}}. The substitute gets an e-mail about the change of the application.",
     "substituteTitle": "A substitute fills the bed automatically",
     "title": "Withdraw participant",
     "trigger": "Withdraw",

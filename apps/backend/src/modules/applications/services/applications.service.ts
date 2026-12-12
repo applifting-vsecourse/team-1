@@ -155,10 +155,10 @@ export class ApplicationsService {
           }
           return [result.terms]
         },
-        (stored) => ({
+        (stored, bankAccount) => ({
           template: "SUBMISSION_CONFIRMATION",
           data: buildSubmissionConfirmation({
-            event,
+            event: { ...event, bankAccount },
             email,
             locale,
             mustSetPassword,
@@ -269,10 +269,10 @@ export class ApplicationsService {
             snapshot,
             mode,
           ),
-        (stored) => ({
+        (stored, bankAccount) => ({
           template: "SUBMISSION_CONFIRMATION",
           data: buildSubmissionConfirmation({
-            event,
+            event: { ...event, bankAccount },
             email,
             locale,
             mustSetPassword: account.mustSetPassword,

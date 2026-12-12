@@ -222,7 +222,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
       <EventTermNotice
         eventId={eventId}
         notice={notice}
-        isPaymentsAvailable={!isEventSetupIncomplete(event.data)}
+        isPaymentsAvailable={event.data.modules.payments && !isEventSetupIncomplete(event.data)}
       />
       <Card className="block overflow-hidden p-0">
         {terms.data.length === 0 ? (

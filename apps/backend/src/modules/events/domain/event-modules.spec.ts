@@ -1,0 +1,48 @@
+import {
+  areModulesLocked,
+  EVENT_MODULES,
+  EventModules,
+  isModuleChangeAllowed,
+  modulesTurnedOff,
+  NO_OPTIONAL_MODULES,
+} from "@/modules/events/domain/event-modules"
+
+const all: EventModules = { payments: true, documentsLogistics: true, economics: true }
+
+describe("event modules", () => {
+  it("has no flag for the base, so it cannot be turned off", () => {
+    expect(EVENT_MODULES).toEqual(["payments", "documentsLogistics", "economics"])
+    expect(Object.keys(NO_OPTIONAL_MODULES)).toEqual([...EVENT_MODULES])
+  })
+
+  it("starts a new event without any paid module", () => {
+    expect(Object.values(NO_OPTIONAL_MODULES)).toEqual([false, false, false])
+  })
+
+  it("lists only the modules that go from on to off", () => {
+    expect(modulesTurnedOff(all, { ...all, payments: false, economics: false })).toEqual([
+      "payments",
+      "economics",
+    ])
+    expect(modulesTurnedOff(NO_OPTIONAL_MODULES, all)).toEqual([])
+  })
+
+  it("locks once the event has any application", () => {
+    expect(areModulesLocked({ applicationCount: 0 })).toBe(false)
+    expect(areModulesLocked({ applicationCount: 1 })).toBe(true)
+  })
+
+  it("turns a module on at any time", () => {
+    expect(isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, { applicationCount: 12 })).toBe(true)
+  })
+
+  it("turns a module off only without applications", () => {
+    const next = { ...all, payments: false }
+    expect(isModuleChangeAllowed(all, next, { applicationCount: 0 })).toBe(true)
+    expect(isModuleChangeAllowed(all, next, { applicationCount: 1 })).toBe(false)
+  })
+
+  it("accepts saving the same modules when the event has applications", () => {
+    expect(isModuleChangeAllowed(all, all, { applicationCount: 3 })).toBe(true)
+  })
+})

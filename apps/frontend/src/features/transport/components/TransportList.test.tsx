@@ -104,9 +104,38 @@ const ownParticipants = {
   ],
 }
 
-function renderList(data: object = listing, preview = ownParticipants) {
-  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
+const rosterParticipants = [
+  { applicationId: "a1", name: "Jana Nováková", transportId: own.id, isEditable: true },
+  { applicationId: "a2", name: "Petr Dvořák", transportId: null, isEditable: true },
+  { applicationId: "a3", name: "Nela Test", transportId: bus.id, isEditable: true },
+]
+
+function renderList(data: object = listing, preview = ownParticipants, isRosterEditable = true) {
+  let participants = rosterParticipants.map((participant) => ({
+    ...participant,
+    isEditable: isRosterEditable,
+  }))
+
+  const fetchTransport = vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
     const url = request instanceof Request ? request.url : String(request)
+    if (url.endsWith("/term1/participants/assignment-preview")) {
+      return Response.json({ replacedCount: 1, exceededBy: 2 })
+    }
+    if (url.endsWith("/term1/participants")) {
+      if (request instanceof Request && request.method === "PUT") {
+        const { applicationIds, transportId } = (await request.json()) as {
+          applicationIds: string[]
+          transportId: string
+        }
+        participants = participants.map((participant) =>
+          applicationIds.includes(participant.applicationId)
+            ? { ...participant, transportId }
+            : participant,
+        )
+        return new Response(null, { status: 204 })
+      }
+      return Response.json({ participants, isEditable: isRosterEditable })
+    }
     if (url.endsWith("/term1/stay-changes")) {
       return Promise.resolve(
         Response.json([
@@ -448,5 +477,40 @@ describe("TransportList add dialog", () => {
     // Term 1 already has own transport: no choice of type.
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
     expect(screen.queryByRole("radio", { name: "Own transport" })).not.toBeInTheDocument()
+  })
+})
+
+describe("TransportList term participants", () => {
+  it("counts replaced choices separately from unchanged and first-time choices", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    expect(await screen.findByRole("heading", { name: "Confirmed participants: 3" })).toBeVisible()
+    expect(screen.getByText("Not chosen: 1")).toBeVisible()
+    await user.click(screen.getByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.getByText("Selected: 3")).toBeVisible()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("Replaced choices: 1")).toBeVisible()
+    expect(dialog.getByRole("alert")).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Assign transport" }))
+    expect(await screen.findByText("Not chosen: 0")).toBeVisible()
+    expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
+      bus.name,
+    )
+  })
+
+  it("shows ended terms without selection or editors", async () => {
+    renderList(listing, ownParticipants, false)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("The term is over")
+    expect(screen.getByRole("table", { name: "Confirmed participants: 3" })).toHaveTextContent(
+      "Own transport",
+    )
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+    expect(screen.getAllByRole("combobox")).toHaveLength(1)
   })
 })
