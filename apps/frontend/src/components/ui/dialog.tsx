@@ -138,7 +138,7 @@ function DialogContent({
             <DialogClose
               disabled={closeButtonDisabled}
               aria-label={t("close")}
-              className="absolute top-[18px] right-6 inline-flex size-11 items-center justify-center rounded-control transition-colors outline-none hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5"
+              className="absolute top-[18px] right-6 inline-flex size-11 items-center justify-center rounded-control transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid enabled:hover:bg-action-subtle disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5"
             >
               <XIcon aria-hidden />
             </DialogClose>

@@ -457,7 +457,10 @@ describe("cost categories (integration)", () => {
       bankAccount: "2900123456/2010",
     })
     expect(profile.status).toBe(200)
-    const event = await send("POST", "/organizer/events", { name: "První akce" })
+    const event = await send("POST", "/organizer/events", {
+      name: "První akce",
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
     expect(event.status).toBe(201)
 
     const categories = await categoriesOf(((await event.json()) as { id: string }).id, ondrej)

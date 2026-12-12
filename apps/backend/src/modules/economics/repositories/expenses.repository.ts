@@ -15,7 +15,7 @@ const select = {
   amount: true,
   date: true,
   description: true,
-  receipt: { select: { fileName: true } },
+  receipt: { select: { fileName: true, contentType: true } },
 } satisfies Prisma.ExpenseSelect
 
 /** The ids an expense is looked up by: all of them have to fit. */
@@ -40,6 +40,7 @@ export class ExpensesRepository {
     return rows.map(({ receipt, ...expense }) => ({
       ...expense,
       receiptFileName: receipt?.fileName,
+      receiptContentType: receipt?.contentType,
     }))
   }
 
