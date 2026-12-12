@@ -587,10 +587,10 @@ describe("organizer changes the terms of an application (integration)", () => {
       expect(html).toContain(`>Restored ${paidCzk}</`)
       if (owed) {
         expect(html).toContain(owed)
-        expect(html).toContain(`>${variableSymbol(target.number, number)}</`)
+        expect(html).toContain(`>${variableSymbol(target.number)}</`)
       } else {
         expect(props.payment).toBeNull()
-        expect(html).not.toContain(variableSymbol(target.number, number))
+        expect(html).not.toContain(variableSymbol(target.number))
         expect(html).not.toContain(">CZK 2,000</")
       }
     },

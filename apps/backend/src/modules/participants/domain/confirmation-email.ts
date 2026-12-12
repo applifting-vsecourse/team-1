@@ -122,7 +122,10 @@ function changePayment(
     return {
       amount: formatCzk(first.owedCzk, locale),
       bankAccount,
-      variableSymbol: variableSymbol(application.number, first.termNumber),
+      variableSymbol: variableSymbol(
+        application.number,
+        terms.length > 1 ? first.termNumber : undefined,
+      ),
       terms: [],
     }
   }
