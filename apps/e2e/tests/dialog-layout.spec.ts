@@ -193,7 +193,7 @@ for (const [index, width] of [360, 1280].entries()) {
     page,
   }) => {
     await openEventSection(page, "Program", width, 800)
-    const name = await addBlock(page)
+    const name = await addBlock(page, "", { start: "04:00", end: "05:00" })
     await page.getByRole("button", { name: `Show details of ${name}` }).click()
     const detail = page.getByRole("dialog", { name })
     const deleteBlock = detail.getByRole("button", { name: "Delete block" })
@@ -286,7 +286,7 @@ for (const [index, width] of [360, 1280].entries()) {
 
   test(`program edit can validate, scroll and save at ${width} px`, async ({ page }) => {
     await openEventSection(page, "Program", width, 800)
-    const name = await addBlock(page)
+    const name = await addBlock(page, "", { start: "03:00", end: "04:00" })
     await openBlock(page, name, "Edit")
     const dialog = page.getByRole("dialog", { name: "Edit block" })
     const nameField = dialog.getByLabel("Block name")
