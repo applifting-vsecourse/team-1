@@ -51,6 +51,7 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
       }}
     >
       <DialogContent
+        onCloseAutoFocus={props.onCloseAutoFocus}
         className="max-sm:p-5 sm:max-w-160 max-sm:[&_[data-slot=dialog-close]]:top-8 max-sm:[&_[data-slot=dialog-close]]:right-5"
         closeButtonDisabled={isPending}
         aria-describedby={undefined}

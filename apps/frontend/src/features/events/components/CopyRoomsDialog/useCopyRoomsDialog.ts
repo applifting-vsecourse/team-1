@@ -17,6 +17,7 @@ export type CopyRoomsDialogProps = {
   target: TermRooms
   sourceTerms: (CopyTerm & { roomMode: RoomMode; roomCount: number })[]
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   onCopied: (sourceNames: string[]) => Promise<void>
 }
 
