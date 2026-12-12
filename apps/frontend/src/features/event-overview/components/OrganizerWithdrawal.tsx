@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
-import { participantKeys } from "@/lib/queryKeys"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 import { termDates, termTitle } from "@/lib/term-label"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -82,8 +82,13 @@ export function OrganizerWithdrawal({
     onSuccess: async () => {
       onClose()
       notify.success(t("withdrawal.done"))
-      await client.invalidateQueries({ queryKey: overviewKeys.all() })
-      await client.invalidateQueries({ queryKey: participantKeys.applications() })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
+        client.invalidateQueries({
+          queryKey: applicationKeys.transport(applicationId, "organizer"),
+        }),
+      ])
     },
   })
 

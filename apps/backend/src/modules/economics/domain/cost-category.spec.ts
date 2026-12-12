@@ -14,7 +14,7 @@ const insurance: CostCategory = { id: "own", defaultKey: null, name: "Pojištěn
 
 describe("default cost categories", () => {
   it("come in the order of D-213, in both languages", () => {
-    const categories = defaultCostCategories().map((category) => ({ ...category, name: null }))
+    const categories = defaultCostCategories("org").map((category) => ({ ...category, name: null }))
 
     expect(categories.map((category) => category.position)).toEqual([0, 1, 2, 3, 4, 5])
     expect(categories.map((category) => costCategoryName(category, "cs"))).toEqual([
@@ -41,9 +41,9 @@ describe("default cost categories", () => {
   })
 })
 
-describe("rules of the organization's categories (US-823)", () => {
+describe("rules of an event's categories (US-823)", () => {
   it("keep only „Ostatní“ from being renamed or removed (D-230)", () => {
-    const fixed = defaultCostCategories().filter(isFixedCostCategory)
+    const fixed = defaultCostCategories("org").filter(isFixedCostCategory)
 
     expect(fixed.map((category) => category.defaultKey)).toEqual(["OTHER"])
     expect(isFixedCostCategory(insurance)).toBe(false)
@@ -100,7 +100,7 @@ describe("newCostCategoryPosition (D-277)", () => {
 })
 
 describe("removing a cost category", () => {
-  it("is allowed only without a cost item (D-250)", () => {
+  it("is allowed only without a cost item", () => {
     expect(isCostCategoryRemovable(null)).toBe(true)
     expect(isCostCategoryRemovable({ item: "Rent", event: "Camp" })).toBe(false)
   })

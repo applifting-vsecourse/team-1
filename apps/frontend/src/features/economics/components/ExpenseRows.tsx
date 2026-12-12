@@ -153,6 +153,7 @@ function ExpenseButtons({
           expenseId={expense.id}
           name={name}
           fileName={expense.receiptFileName}
+          contentType={expense.receiptContentType}
         />
       ) : null}
       {canChangeExpense ? (

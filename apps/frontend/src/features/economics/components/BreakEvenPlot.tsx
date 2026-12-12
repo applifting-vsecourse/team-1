@@ -14,7 +14,7 @@ export function BreakEvenPlot({
   scenario: Scenario
 }) {
   const { count, price } = scenario
-  const { breakEven, intersection, xMax, yMax, costs, yTicks } = chart
+  const { breakEven, intersection, xMax, yMax, costs, otherIncome, yTicks } = chart
   // The axis is in crowns without the currency, as drawn.
   const axis = new Intl.NumberFormat(INTL_LOCALES[currentLanguage()])
   const labels = yTicks.map((value) => axis.format(value))
@@ -62,8 +62,8 @@ export function BreakEvenPlot({
             strokeWidth={2.5}
             vectorEffect="non-scaling-stroke"
             points={points([
-              [0, 0],
-              [xMax, xMax * price],
+              [0, otherIncome],
+              [xMax, xMax * price + otherIncome],
             ])}
           />
           <polyline
@@ -78,7 +78,7 @@ export function BreakEvenPlot({
           <div
             data-marker="break-even"
             className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-foreground"
-            style={{ left: x(intersection), top: y(intersection * price) }}
+            style={{ left: x(intersection), top: y(intersection * price + otherIncome) }}
           >
             <span
               className={cn(

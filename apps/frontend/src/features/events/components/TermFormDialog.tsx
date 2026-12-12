@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { TFunction } from "i18next"
+import { isNetworkError } from "ky"
 import { CircleAlert } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -94,7 +95,7 @@ export function TermFormDialog({
   onSaved,
   onCancelTerm,
 }: TermFormDialogProps) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
   const schema = useMemo(() => createSchema(t), [t])
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -261,7 +262,11 @@ export function TermFormDialog({
             {mutation.isError ? (
               <Alert variant="destructive">
                 <CircleAlert />
-                <AlertDescription>{mutation.error.message}</AlertDescription>
+                <AlertDescription>
+                  {isNetworkError(mutation.error)
+                    ? t("common:state.offline")
+                    : mutation.error.message}
+                </AlertDescription>
               </Alert>
             ) : null}
 

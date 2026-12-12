@@ -23,6 +23,7 @@ import { apiErrorCode } from "@/lib/api-client"
 import { formatDateRange, formatDateTime } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { applicationKeys } from "@/lib/queryKeys"
 
 import {
   decideChangeRequest,
@@ -66,6 +67,12 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
     onSuccess: async (_data, variables) => {
       await client.invalidateQueries({ queryKey: overviewKeys.all() })
       await client.invalidateQueries({ queryKey: overviewKeys.occupancy(eventId) })
+      const { request, decision } = variables
+      if (request.kind === "TERMS" && decision === "approve") {
+        await client.invalidateQueries({
+          queryKey: applicationKeys.transport(request.applicationId, "organizer"),
+        })
+      }
       setDeclining(false)
       setSelectedId(null)
       setReason("")

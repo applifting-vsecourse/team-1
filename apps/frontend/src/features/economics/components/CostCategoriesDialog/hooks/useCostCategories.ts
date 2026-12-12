@@ -31,7 +31,7 @@ export function useCostCategories(eventId: string) {
   const removal = useMutation({
     mutationFn: (id: string) => deleteCostCategory(eventId, id),
     // The removal stays pending until the lists are current.
-    onSettled: () => refreshCostCategories(client),
+    onSettled: () => refreshCostCategories(client, eventId),
   })
 
   const save = async (change: Promise<void>) => {
@@ -41,7 +41,7 @@ export function useCostCategories(eventId: string) {
       await change
     } finally {
       // Also after a refused change: the list may be out of date.
-      await refreshCostCategories(client)
+      await refreshCostCategories(client, eventId)
     }
   }
   // A save that ends after a row was opened again, this or another, leaves that opening alone.
