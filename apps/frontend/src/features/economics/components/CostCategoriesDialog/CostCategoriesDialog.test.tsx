@@ -58,6 +58,8 @@ const overview = {
   result: {
     otherIncome: 0,
     collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
     costs: 1000,
     paid: 0,
     remaining: 1000,

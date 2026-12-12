@@ -4,7 +4,13 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 type Income = { id: string; name: string; amount: number; date: string; kind: string }
 type Overview = {
   incomes: Income[]
-  result: { collected: number; otherIncome: number; balance: number }
+  result: {
+    collected: number
+    expectedIncome: number
+    otherIncome: number
+    balance: number
+    expectedBalance: number
+  }
 }
 
 describe("income items (integration)", () => {
@@ -74,6 +80,8 @@ describe("income items (integration)", () => {
     expect(after.result.otherIncome).toBe(20_000)
     expect(after.result.collected).toBe(before.result.collected)
     expect(after.result.balance).toBe(before.result.balance + 20_000)
+    expect(after.result.expectedIncome).toBe(before.result.expectedIncome)
+    expect(after.result.expectedBalance).toBe(before.result.expectedBalance + 20_000)
     expect(await prisma.payment.count()).toBe(paymentsBefore)
   })
 

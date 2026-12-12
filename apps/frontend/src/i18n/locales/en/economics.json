@@ -193,10 +193,16 @@
     "open": "Open in a new tab"
   },
   "result": {
+    "amountView": {
+      "actual": "Actually paid",
+      "expected": "Expected",
+      "label": "Amounts"
+    },
     "collected": "Collected",
     "costs": "Event costs",
     "emptyMessage": "Record the event costs to see how the event is doing.",
     "emptyTitle": "No costs yet",
+    "expectedIncome": "Expected income",
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
     "overpaymentsHelp": "About overpayments",

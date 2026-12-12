@@ -193,10 +193,16 @@
     "open": "Otevřít na nové kartě"
   },
   "result": {
+    "amountView": {
+      "actual": "Skutečně zaplacené",
+      "expected": "Očekávané",
+      "label": "Částky"
+    },
     "collected": "Vybráno",
     "costs": "Náklady akce",
     "emptyMessage": "Zapište náklady akce a uvidíte, jak akce vychází.",
     "emptyTitle": "Zatím žádné náklady",
+    "expectedIncome": "Očekávaný příjem",
     "loadFailed": "Výsledek se nepodařilo načíst.",
     "overpayments": "Přeplatky {{amount}} nejsou ve výsledku.",
     "overpaymentsHelp": "Informace o přeplatcích",
