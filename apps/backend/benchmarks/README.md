@@ -34,9 +34,11 @@ Běh 11. 12. 2026 na lokálním Linuxu (AMD Ryzen 7 9800X3D, benchmark a API ome
 
 ## Výpadek při otevření přihlášek
 
+HTTP 429 značí překročení limitu odeslání. Z jedné IP adresy lze odeslat nejvýše 100 přihlášek za minutu a 500 za hodinu, z jednoho e-mailu nejvýše 10 za hodinu. Samotná odpověď 429 neznamená výpadek.
+
 Role týmu jsou uvedené v [projektovém dokumentu](../../../docs/PROJEKT.md#3-tým).
 
-1. Organizátor oznámí tech leadovi a product managerovi čas prvního selhání, dotčenou akci, termín a příznak. Tech lead ověří dostupnost API a databáze a v logu odliší odmítnutá podání od zpožděného odeslání e-mailu. Pokud problém vyžaduje zásah do infrastruktury spravované kurzem, předá ho jejímu správci.
+1. Organizátor oznámí tech leadovi a product managerovi čas prvního selhání, dotčenou akci, termín a příznak. Tech lead ověří [dostupnost API a databáze](../../../docs/MONITORING.md#endpointy-backendu) a v logu odliší odmítnutá podání od zpožděného odeslání e-mailu. Pokud problém vyžaduje zásah do infrastruktury spravované kurzem, předá ho jejímu správci.
 2. Product manager s organizátorem domluví čas další zprávy. Organizátor přestane šířit přihlašovací odkaz a zveřejní pokyn vyčkat ve stejném kanálu, kterým odkaz rozesílal. Pokud je nutné zastavit příjem i u lidí s odkazem, tech lead požádá správce prostředí o zásah a ověří jeho účinek, než organizátor oznámí zastavení příjmu. Pozastavení v aplikaci je zatím ve výhledu ([D-082](../../../docs/PROJEKT.md#5-klíčová-pravidla-z-akceptačních-kritérií)).
 3. První zpráva může znít „Při přihlašování na [akci] dochází od [čas] k výpadku. Vyčkejte prosím s odesíláním a neposílejte již odeslanou přihlášku znovu, dokud neověříme přijaté přihlášky. Další zprávu zveřejníme v [čas].“ U nejasného výsledku organizátor soukromě ověří záznam v seznamu přihlášek. Údaje z přihlášek nepatří do veřejných oznámení.
 4. Po opravě tech lead zkontroluje přijaté záznamy, pořadí podle serveru a případná zpožděná potvrzení. Organizátor ověří seznam a kapacitu termínu. S product managerem stanoví čas obnovení a zveřejní jej ve stejném kanálu. Pokud byl příjem technicky zastaven, tech lead se správcem obnoví a ověří jeho dostupnost před opětovným šířením odkazu. Přihlašovatele s uloženou přihláškou ujistí, že ji mají evidovanou. K opakování vyzve ty, u kterých po ověření podání chybí.

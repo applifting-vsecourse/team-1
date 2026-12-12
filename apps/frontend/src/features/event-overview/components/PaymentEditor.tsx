@@ -421,7 +421,7 @@ export function PaymentEditor({
                 })}
               </DetailItem>
             ) : isValid ? (
-              <div className="flex items-baseline justify-between gap-4 border-t pt-3">
+              <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <span className="text-sm text-muted-foreground">
                   {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")}
                 </span>

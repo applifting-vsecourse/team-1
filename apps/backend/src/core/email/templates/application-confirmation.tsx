@@ -21,6 +21,8 @@ const copy: Record<
     intro: { one: (event: string, termCount: number) => string; many: (event: string) => string }
     badge: Record<"TO_EVALUATE" | "CONFIRMED" | "WAITLISTED", string>
     termText: Record<"TO_EVALUATE" | "CONFIRMED" | "WAITLISTED", string>
+    /** Confirmed term of an event without the Platby module: there are no payment details below. */
+    confirmedWithoutPayment: string
     viewApplication: string
     severalPayments: string
     magicLinkNote: string
@@ -54,6 +56,7 @@ const copy: Record<
       WAITLISTED:
         "The application is waitlisted. We will e-mail you if the place is confirmed. Please do not pay yet.",
     },
+    confirmedWithoutPayment: "The place in the term shown below has been confirmed.",
     viewApplication: "View application",
     severalPayments:
       "Please pay only for confirmed terms. Pay for each application separately using the amount and variable symbol shown.",
@@ -84,6 +87,7 @@ const copy: Record<
       WAITLISTED:
         "Přihláška je zařazena mezi náhradníky. Pokud bude účast potvrzena, informujeme vás e-mailem. Zatím nic neplaťte.",
     },
+    confirmedWithoutPayment: "Účast v uvedeném termínu byla potvrzena.",
     viewApplication: "Zobrazit přihlášku",
     severalPayments:
       "Plaťte pouze za potvrzené termíny. Každou přihlášku zaplaťte samostatně podle uvedené částky a variabilního symbolu.",
@@ -183,7 +187,11 @@ export function ApplicationConfirmation({
                 name={term.dates && term.name !== term.dates ? term.name : undefined}
                 tone={tones[term.status]}
                 badge={text.badge[term.status]}
-                description={text.termText[term.status]}
+                description={
+                  term.status === "CONFIRMED" && !payment
+                    ? text.confirmedWithoutPayment
+                    : text.termText[term.status]
+                }
                 last={index === terms.length - 1}
               />
             ))}
