@@ -135,12 +135,11 @@ export const seedDatabase = async (
 
   console.log("Creating organizations and events")
 
-  const costCategories = { create: defaultCostCategories() }
   const summerCamp = await prisma.organization.create({
-    data: { name: "Letní kemp z. s.", bankAccount: "2900123456/2010", costCategories },
+    data: { name: "Letní kemp z. s.", bankAccount: "2900123456/2010" },
   })
   const mountainClub = await prisma.organization.create({
-    data: { name: "Horský spolek Sněžka", bankAccount: "123456789/0100", costCategories },
+    data: { name: "Horský spolek Sněžka", bankAccount: "123456789/0100" },
   })
   await prisma.organizationMember.createMany({
     data: [
@@ -465,6 +464,7 @@ export async function createEvent(prisma: PrismaService, params: CreateEventPara
       location: params.location,
       publicToken: params.publicToken,
       evaluationMode: params.evaluationMode,
+      costCategories: { create: defaultCostCategories(organizationId) },
       ...(params.contact && {
         contactEmail: params.contact.email,
         contactPhone: params.contact.phone,

@@ -127,6 +127,11 @@ export class OrganizerEventResponseDto {
   applicationsOpen!: boolean
 
   @ApiProperty({
+    description: "The event meets or has previously met the initial setup requirements.",
+  })
+  setupCompleted!: boolean
+
+  @ApiProperty({
     description:
       "Every offered term has already started: registration is closed and the event is not in the catalog (D-271).",
   })
@@ -164,6 +169,7 @@ export class OrganizerEventResponseDto {
       startsOn: event.startsOn,
       endsOn: event.endsOn,
       applicationsOpen: event.applicationsOpen,
+      setupCompleted: event.setupCompleted || event.missing.length === 0,
       allTermsStarted: event.allTermsStarted,
       missing: event.missing,
       evaluationMode: event.evaluationMode,

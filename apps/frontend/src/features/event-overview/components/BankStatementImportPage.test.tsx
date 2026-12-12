@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -99,6 +99,15 @@ describe("BankStatementImportPage", () => {
     expect(screen.queryByRole("button", { name: /^Assign/ })).toBeNull()
     expect(screen.queryByText(/Cannot assign/i)).toBeNull()
     expect(screen.queryByRole("link", { name: /Detail/ })).toBeNull()
+  })
+
+  it("shows an accessible mobile label and a dash when the payer and message are missing", async () => {
+    renderPage()
+    const row = (await screen.findByText("The currency is not CZK")).closest("tr")!
+    const label = within(row).getByText("Payer and message")
+    const cell = label.closest("td")!
+    expect(label).not.toHaveAttribute("aria-hidden")
+    expect(within(cell).getByText("–")).toHaveClass("md:hidden")
   })
 
   it("shows the summary after the upload: matched, unmatched, overpayments, skipped duplicates", async () => {

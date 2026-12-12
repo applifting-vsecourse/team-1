@@ -21,9 +21,11 @@ import { OrganizerHealthForm } from "@/features/health/components/OrganizerHealt
 export function OrganizerHealth({
   eventId,
   applicationId,
+  from,
 }: {
   eventId: string
   applicationId: string
+  from?: "payments"
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(organizerHealthQueryOptions(applicationId))
@@ -45,6 +47,7 @@ export function OrganizerHealth({
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}
+          search={{ from }}
         >
           {t("backToApplication")}
         </BackLink>
@@ -78,6 +81,7 @@ export function OrganizerHealth({
         <OrganizerHealthForm
           eventId={eventId}
           applicationId={applicationId}
+          from={from}
           hasConfirmedNone={data.noRestriction}
           isClosed={!data.editable}
         />

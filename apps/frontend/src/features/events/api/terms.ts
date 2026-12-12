@@ -42,22 +42,30 @@ export type TermInput = {
 
 const termsPath = (eventId: string) => `organizer/events/${encodeURIComponent(eventId)}/terms`
 
-async function fetchTerms(eventId: string): Promise<EventTerm[]> {
-  return z.array(termSchema).parse(await api.get(termsPath(eventId)).json())
+async function fetchTerms(eventId: string, signal: AbortSignal): Promise<EventTerm[]> {
+  return z.array(termSchema).parse(await api.get(termsPath(eventId), { signal }).json())
 }
 
 /** `GET /api/organizer/events/:eventId/terms` — active terms by date, then cancelled ones. */
 export const termsQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: organizerEventKeys.terms(eventId),
-    queryFn: () => fetchTerms(eventId),
+    queryFn: ({ signal }) => fetchTerms(eventId, signal),
   })
 
 // Keep failed dialog requests from replacing the terms page with its list error state.
 export const termCancellationStatusQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: organizerEventKeys.termCancellationStatus(eventId),
-    queryFn: () => fetchTerms(eventId),
+    queryFn: async ({ client, signal }) => {
+      const terms = await fetchTerms(eventId, signal)
+      const queryKey = organizerEventKeys.terms(eventId)
+      // A list request started before the dialog's refresh could overwrite the refreshed counts.
+      await client.cancelQueries({ queryKey, exact: true })
+      signal.throwIfAborted()
+      client.setQueryData(queryKey, terms)
+      return terms
+    },
     networkMode: "always",
     refetchOnMount: "always",
   })

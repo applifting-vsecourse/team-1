@@ -17,13 +17,14 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }))
 const CONSENT = /I confirm that I have the applicant’s explicit consent/
 const SAVE = "Save for the participant"
 
-function setup(hasConfirmedNone = false, isClosed = false) {
+function setup(hasConfirmedNone = false, isClosed = false, from?: "payments") {
   const client = new QueryClient()
   const form = (hasStoredConfirmation: boolean) => (
     <QueryClientProvider client={client}>
       <OrganizerHealthForm
         eventId="e1"
         applicationId="a1"
+        from={from}
         hasConfirmedNone={hasStoredConfirmation}
         isClosed={isClosed}
       />
@@ -38,6 +39,7 @@ function setup(hasConfirmedNone = false, isClosed = false) {
 describe("OrganizerHealthForm (#789)", () => {
   beforeEach(() => {
     saveOrganizerHealth.mockReset().mockResolvedValue({})
+    navigate.mockClear()
   })
 
   it("does not save a note until the organizer confirms the applicant's consent", async () => {
@@ -71,18 +73,22 @@ describe("OrganizerHealthForm (#789)", () => {
     )
   })
 
-  it("returns to the application once saved", async () => {
-    setup()
-    await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
-    await userEvent.click(screen.getByRole("checkbox", { name: CONSENT }))
-    await userEvent.click(screen.getByRole("button", { name: SAVE }))
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith({
-        to: "/organizer/events/$eventId/applications/$applicationId",
-        params: { eventId: "e1", applicationId: "a1" },
-      }),
-    )
-  })
+  it.each([undefined, "payments"] as const)(
+    "returns to the application with origin %s once saved",
+    async (from) => {
+      setup(false, false, from)
+      await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
+      await userEvent.click(screen.getByRole("checkbox", { name: CONSENT }))
+      await userEvent.click(screen.getByRole("button", { name: SAVE }))
+      await waitFor(() =>
+        expect(navigate).toHaveBeenCalledWith({
+          to: "/organizer/events/$eventId/applications/$applicationId",
+          params: { eventId: "e1", applicationId: "a1" },
+          search: { from },
+        }),
+      )
+    },
+  )
 
   it("withdraws a stored confirmation without seeking consent again (#868)", async () => {
     setup(true)

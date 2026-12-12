@@ -113,7 +113,7 @@ const rooms = (count: number, capacity: number): SeedRoom[] =>
   )
 
 type CostLine = {
-  /** A default category, or the name of the organization's own one. */
+  /** A default category, or the name of the event's own one. */
   category: CostCategoryKey | (string & {})
   name: string
   calculation?: CostCalculation
@@ -214,15 +214,18 @@ export async function seedEconomicsEvents(
     data: { evaluationModePending: true },
   })
   // A category of the organizer's own, placed before "Other", which stays last.
+  const { id: eventId } = await prisma.event.findUniqueOrThrow({
+    where: { publicToken: "ekonomika-a-prazdny-stav" },
+  })
   const other = await prisma.costCategory.findFirstOrThrow({
-    where: { organizationId, defaultKey: "OTHER" },
+    where: { eventId, defaultKey: "OTHER" },
   })
   await prisma.costCategory.update({
     where: { id: other.id },
     data: { position: other.position + 1 },
   })
   await prisma.costCategory.create({
-    data: { organizationId, name: "Propagace", position: other.position },
+    data: { organizationId, eventId, name: "Propagace", position: other.position },
   })
   await seedCosts(prisma, organizationId, "ekonomika-a-prazdny-stav", [
     { category: "VENUE", name: "Pronájem chaty", amount: 62_000 },
@@ -447,7 +450,7 @@ async function seedCosts(
   lines: CostLine[],
 ): Promise<void> {
   const event = await prisma.event.findUniqueOrThrow({ where: { publicToken: token } })
-  const categories = await prisma.costCategory.findMany({ where: { organizationId } })
+  const categories = await prisma.costCategory.findMany({ where: { eventId: event.id } })
   for (const line of lines) {
     const category = categories.find(
       (c) => c.defaultKey === line.category || c.name === line.category,

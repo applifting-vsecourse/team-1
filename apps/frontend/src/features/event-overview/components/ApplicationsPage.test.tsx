@@ -505,12 +505,14 @@ describe("ApplicationsPage", () => {
     expect(within(chips).getByRole("button", { name: /Remove filter:.*2027/ })).toBeInTheDocument()
   })
 
-  it("opens the mobile panel, clears all criteria immediately and restores trigger focus on close", async () => {
+  it("opens a modal bottom sheet, clears all criteria immediately and restores trigger focus on close", async () => {
     const change = setup([application], false, "Jana")
     const user = userEvent.setup()
     const trigger = await screen.findByRole("button", { name: "Filters (4)" })
     await user.click(trigger)
     const dialog = screen.getByRole("dialog", { name: "Filters" })
+    expect(dialog).toHaveAttribute("aria-modal", "true")
+    expect(dialog).toHaveClass("bottom-0")
     // Status, payment, term and accommodation.
     expect(within(dialog).getAllByRole("combobox")).toHaveLength(4)
     await user.click(within(dialog).getByRole("button", { name: "Clear filters" }))

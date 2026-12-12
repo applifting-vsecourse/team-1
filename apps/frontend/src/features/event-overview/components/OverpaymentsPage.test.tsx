@@ -10,6 +10,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 import type { Overpayment } from "@/features/event-overview/api/overpayments"
@@ -145,7 +146,7 @@ describe("OverpaymentsPage", () => {
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
     expect(
       within(row).getByRole("link", { name: "Application details: Adam Dvořák" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=payments")
     await userEvent.type(search, "23001")
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.clear(search)
@@ -186,17 +187,14 @@ describe("OverpaymentsPage", () => {
     expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
   })
 
-  it("applies and removes the term from the mobile filter sheet", async () => {
+  it("applies and clears the term directly from the toolbar", async () => {
     const user = userEvent.setup()
     setup([first, second])
-    await user.click(await screen.findByRole("button", { name: "Filters" }))
-    const sheet = screen.getByRole("dialog", { name: "Filters" })
-    await user.click(within(sheet).getByRole("combobox", { name: "Term" }))
+    const table = await screen.findByRole("table")
+    await user.click(screen.getByRole("combobox", { name: "Term" }))
     await user.click(screen.getByRole("option", { name: /Second week/ }))
-    await user.click(within(sheet).getByRole("button", { name: "Close filters" }))
-    const table = screen.getByRole("table")
     expect(within(table).queryByRole("row", { name: /23001/ })).not.toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: /Remove filter: Second week/ }))
+    await user.click(screen.getByRole("button", { name: "Clear filters" }))
     expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
   })
@@ -336,7 +334,9 @@ describe("OverpaymentsPage", () => {
         expect(within(dialog).queryByText(/Refund not available/)).not.toBeInTheDocument()
         expect(within(dialog).getByRole("button", { name: /Saving/ })).toBeDisabled()
         listRefresh.resolve()
-        await waitFor(() => expect(success).toHaveBeenCalledWith("Refund recorded"))
+        await waitFor(() =>
+          expect(success).toHaveBeenCalledExactlyOnceWith(`Refund recorded: ${formatCzk(700)}`),
+        )
       }
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
       expect(

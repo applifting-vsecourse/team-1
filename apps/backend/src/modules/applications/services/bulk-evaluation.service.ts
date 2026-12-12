@@ -1,7 +1,8 @@
 import { inReceiptOrder } from "@/modules/applications/domain/bulk-confirmation"
-import { BulkDecision, DECISION_TARGET } from "@/modules/applications/domain/bulk-decision"
+import { DECISION_TARGET } from "@/modules/applications/domain/bulk-decision"
 import {
   BulkEvaluationPlan,
+  BulkEvaluationRestChoice,
   planBulkEvaluation,
 } from "@/modules/applications/domain/bulk-evaluation"
 import {
@@ -80,7 +81,7 @@ export class BulkEvaluationService {
     termId: string,
     applicationIds: string[],
     expectedPlan: BulkEvaluationPlan,
-    rest?: BulkDecision,
+    rest?: BulkEvaluationRestChoice,
   ): Promise<BulkEvaluationResult> {
     const { organizationId, state } = await this.load(user, eventId, termId, applicationIds)
     const plan = planBulkEvaluation(state.rooms, state.confirmedGenders, state.candidates)
@@ -90,7 +91,7 @@ export class BulkEvaluationService {
     if (plan.rest.length > 0 && !rest)
       throw new AppException(HttpStatus.BAD_REQUEST, "EVALUATION_REST_REQUIRED")
     const toConfirm = new Set(plan.confirm)
-    const restTarget = rest ? DECISION_TARGET[rest] : undefined
+    const restTarget = rest && rest !== "KEEP" ? DECISION_TARGET[rest] : undefined
     const result: BulkEvaluationResult = {
       confirmed: [],
       waitlisted: [],
@@ -101,7 +102,11 @@ export class BulkEvaluationService {
     result.unchanged.push(...[...new Set(applicationIds)].filter((id) => !waiting.has(id)))
     for (const candidate of inReceiptOrder(state.candidates)) {
       const id = candidate.applicationId
-      const to = toConfirm.has(id) ? "CONFIRMED" : restTarget!
+      const to = toConfirm.has(id) ? "CONFIRMED" : restTarget
+      if (!to) {
+        result.unchanged.push(id)
+        continue
+      }
       try {
         await this.statuses.applyChange({
           organizationId,

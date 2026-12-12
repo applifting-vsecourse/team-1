@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
+import { applicationKeys } from "@/lib/queryKeys"
 import { footerButtonNames } from "@/test/dialog-footer"
 
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
@@ -47,13 +48,15 @@ function TermStatusesUnderTest() {
 }
 
 function setup() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const transportKey = applicationKeys.transport("a1", "organizer")
+  client.setQueryData(transportKey, [])
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <TermStatusesUnderTest />
     </QueryClientProvider>,
   )
+  return { client, transportKey }
 }
 
 beforeEach(() => {
@@ -163,7 +166,7 @@ describe("TermStatuses", () => {
   it("confirms a waitlisted application after the dialog", async () => {
     get.mockReturnValue({ json: () => Promise.resolve([term()]) })
     patch.mockResolvedValue(undefined)
-    setup()
+    const { client, transportKey } = setup()
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole("button", { name: "Change status" }))
@@ -173,6 +176,7 @@ describe("TermStatuses", () => {
     )
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await waitFor(() => expect(client.getQueryState(transportKey)?.isInvalidated).toBe(true))
     expect(patch).toHaveBeenCalledWith("organizer/applications/a1/terms/t1/status", {
       json: { status: "CONFIRMED" },
     })
