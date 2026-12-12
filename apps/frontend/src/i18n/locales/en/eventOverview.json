@@ -261,11 +261,16 @@
     "doneTitle_many": "{{count}} applications evaluated",
     "doneTitle_one": "{{count}} application evaluated",
     "doneTitle_other": "{{count}} applications evaluated",
+    "doneUnchanged": "{{count}} unchanged",
     "empty": "None of the selected applications are awaiting evaluation.",
+    "keep": "Do nothing",
+    "keepAll": "Nothing will change. The applications will keep the Awaiting evaluation status.",
+    "keepNamed": "{{name}} will keep the Awaiting evaluation status.",
+    "keepSeveral": "The applications will keep the Awaiting evaluation status.",
     "previewAllFit": "To confirm: {{selected}} (by order received)",
     "previewSummary": "To confirm: {{confirmed}} / {{selected}} (by order received)",
     "restQuestion": "What should happen to them? *",
-    "restRequired": "Choose what happens to the applications that do not fit: move them to the waitlist or reject them.",
+    "restRequired": "Choose what happens to the applications that do not fit.",
     "selectedCount": "Selected: {{count}}"
   },
   "capacity": {
@@ -547,7 +552,6 @@
   "overpayments": {
     "allTerms": "All terms",
     "amount": "Overpayment",
-    "back": "Back to payments",
     "clear": "Clear filters",
     "detail": "Details",
     "detailFor": "Application details: {{name}}",
@@ -562,6 +566,7 @@
     "search": "Search by name or payment reference",
     "status": "Application status",
     "symbol": "VS {{symbol}}",
+    "tab": "Overpayments",
     "term": "Term",
     "title": "Outstanding overpayments",
     "total": "Total outstanding overpayments",
@@ -770,7 +775,8 @@
     "title": "Payments",
     "toPay": "To pay",
     "totalDebt": "Debt across the event",
-    "uploadStatement": "Upload bank statement"
+    "uploadStatement": "Upload bank statement",
+    "views": "Payment views"
   },
   "printChecklist": {
     "action": "Print",
@@ -780,7 +786,7 @@
     "noTerms": "Printing is unavailable because this event has no terms.",
     "offline": "Printing is unavailable while you are offline.",
     "preparing": "Preparing to print…",
-    "termsLoading": "Terms are still loading. Try printing again when they are ready.",
+    "termsLoading": "Terms are still loading.",
     "termsUnavailable": "Printing is unavailable because the terms could not be loaded.",
     "title": "Term participant list"
   },

@@ -48,7 +48,7 @@ export function BreakEvenChart({
       <p className="text-sm">
         {t("scenarios.chart.summary", {
           participants: count,
-          revenue: formatCzk(count * price),
+          revenue: formatCzk(count * price + overview.result.otherIncome),
           costs: formatCzk(costsAt(overview, count)),
         })}
       </p>

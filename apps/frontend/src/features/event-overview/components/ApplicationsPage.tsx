@@ -177,6 +177,7 @@ export function ApplicationsPage({
     delete next.status
     onFiltersChange(next)
   }
+  // Figma: Výsledek · část beze změny · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22478 · mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-22552
   const finishEvaluation = ({
     confirmed,
     waitlisted,
@@ -202,7 +203,7 @@ export function ApplicationsPage({
       unchanged.length > 0
         ? t("bulkEvaluation.doneSplit", {
             confirmed: summary,
-            rest: t("bulk.doneUnchanged", { count: unchanged.length }),
+            rest: t("bulkEvaluation.doneUnchanged", { count: unchanged.length }),
           })
         : summary,
     )

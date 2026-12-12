@@ -17,11 +17,13 @@
     "basisTermsPrice": "Estimate from the average term price {{price}}",
     "costs": "Costs at this count: {{costs}}",
     "never": "At the price of {{price}} the event never pays for itself, whatever the number.",
+    "otherIncome": "Other income: {{amount}}",
     "overCapacity": "Break-even point (participants): {{total}} is above the capacity of {{capacity}}.",
     "reserve": "Margin: {{total}}",
     "revenue": "Revenue: {{participants}} × {{price}} = {{revenue}}",
     "shortfall": "Short by: {{total}}",
     "title": "Break-even point",
+    "totalRevenue": "Total revenue: {{revenue}}",
     "value": "Break-even point (participants): {{total}}"
   },
   "byCategory": {
@@ -142,6 +144,25 @@
     "saved": "Expense saved",
     "unassigned": "Expenses without a cost item"
   },
+  "income": {
+    "add": "Add income item",
+    "added": "Income item added",
+    "delete": "Delete income item",
+    "deleteDescription": "The income item {{name}} ({{amount}}) will be permanently deleted.",
+    "deleteFailed": "The income item could not be deleted.",
+    "deleteNamed": "Delete income item: {{name}}",
+    "deleteTitle": "Delete income item?",
+    "deleted": "Income item deleted",
+    "editNamed": "Edit income item: {{name}}",
+    "editTitle": "Edit income item",
+    "empty": "Record grants, sponsor gifts or other income apart from participants' payments.",
+    "namePlaceholder": "E.g. Municipal grant",
+    "saveFailed": "The income item could not be saved.",
+    "saved": "Income item saved",
+    "summary": "Other income {{amount}}",
+    "title": "Other income",
+    "total": "Total other income"
+  },
   "itemCount": "Items: {{total}}",
   "loadFailed": "The costs could not be loaded.",
   "loading": "Loading…",
@@ -168,13 +189,20 @@
   },
   "receiptActions": {
     "download": "Download",
+    "downloadFailed": "The receipt could not be downloaded.",
     "open": "Open in a new tab"
   },
   "result": {
+    "amountView": {
+      "actual": "Actually paid",
+      "expected": "Expected",
+      "label": "Amounts"
+    },
     "collected": "Collected",
     "costs": "Event costs",
     "emptyMessage": "Record the event costs to see how the event is doing.",
     "emptyTitle": "No costs yet",
+    "expectedIncome": "Expected income",
     "loadFailed": "The result could not be loaded.",
     "overpayments": "Overpayments: {{amount}} · excluded from the result",
     "overpaymentsHelp": "About overpayments",
@@ -183,6 +211,7 @@
     "title": "Event result"
   },
   "scenarios": {
+    "breakEvenParticipants": "Participants: {{total}}",
     "capacity": "Capacity: {{total}}",
     "chart": {
       "costs": "Costs",
