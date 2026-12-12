@@ -56,6 +56,7 @@ export function PaymentReminderForm({ event }: { event: OrganizerEvent }) {
     mutationFn: () => queryClient.fetchQuery(automaticReminderPreviewQueryOptions(event.id)),
     onSuccess: (result) => (result.rows.length > 0 ? setPreview(result) : save.mutate(true)),
   })
+  const isBusy = save.isPending || check.isPending
   const submit = () => (isEnabled ? check.mutate() : save.mutate(false))
 
   return (
@@ -69,8 +70,11 @@ export function PaymentReminderForm({ event }: { event: OrganizerEvent }) {
           <Switch
             id="automatic-payment-reminder"
             checked={isEnabled}
-            disabled={save.isPending || check.isPending}
+            aria-busy={isBusy}
+            // Not `disabled`: the kit recolours a disabled switch, and it must not change colour
+            // while saving. A click during the save is simply ignored.
             onCheckedChange={(isChecked) => {
+              if (isBusy) return
               setIsDraftEnabled(isChecked === event.automaticPaymentReminder ? null : isChecked)
               save.reset()
               check.reset()
@@ -78,8 +82,7 @@ export function PaymentReminderForm({ event }: { event: OrganizerEvent }) {
           />
           <Label
             htmlFor="automatic-payment-reminder"
-            // Stays as it is while saving: the switch is locked then, which would otherwise fade the text.
-            className="min-w-0 text-base leading-6 font-normal peer-disabled:opacity-100"
+            className="min-w-0 text-base leading-6 font-normal"
           >
             {t("paymentReminder.enable")}
           </Label>
