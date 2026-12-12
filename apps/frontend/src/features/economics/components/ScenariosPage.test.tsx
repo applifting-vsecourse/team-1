@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import { currentLanguage } from "@/i18n"
+import { currentLanguage, i18n } from "@/i18n"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -45,6 +45,19 @@ const count = () => screen.getByRole("textbox", { name: "Participants" })
 const price = () => screen.getByRole("textbox", { name: "Price per participant" })
 
 describe("ScenariosPage", () => {
+  it.each([
+    ["cs", "Účastníků: 84"],
+    ["en", "Participants: 84"],
+  ])("labels the break-even participant count in %s", async (language, label) => {
+    await i18n.changeLanguage(language)
+    try {
+      renderPage(summerCamp)
+      expect(screen.getByText(label)).toBeInTheDocument()
+    } finally {
+      await i18n.changeLanguage("en")
+    }
+  })
+
   it("recounts from the typed number and returns to the expectation", async () => {
     const user = userEvent.setup()
     const { client } = renderPage(summerCamp)

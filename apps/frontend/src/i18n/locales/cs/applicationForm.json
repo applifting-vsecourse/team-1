@@ -129,6 +129,9 @@
     "editDetails": "Upravit údaje",
     "email": "Potvrzení a přístup pošleme na",
     "individual": "Individuální řešení",
+    "participant": "Účastník",
+    "participantTotal": "Celkem za účastníka",
+    "price": "Cena",
     "removed": "Účastník {{number}} byl odebrán z přihlášky.",
     "removedFemale": "{{name}} byla odebrána z přihlášky.",
     "removedMale": "{{name}} byl odebrán z přihlášky.",
@@ -136,5 +139,9 @@
     "terms": "Vybrané termíny",
     "title": "Kontrola přihlášky před odesláním",
     "undo": "Vrátit odebrání"
+  },
+  "summary": {
+    "price": "Cena",
+    "term": "Termín"
   }
 }

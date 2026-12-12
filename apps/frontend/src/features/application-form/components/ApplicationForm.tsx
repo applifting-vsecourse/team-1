@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Check, Plus, TriangleAlert } from "lucide-react"
+import { Check, Plus, RotateCcw, TriangleAlert } from "lucide-react"
 import { useFieldArray, useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
@@ -442,15 +442,17 @@ export function ApplicationForm({
                 <PrivacyPolicyLink />
               </Card>
 
+              {/* Figma (Design system v2): Přihláška · Začít znovu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28461 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28679 */}
               {hasEntries ? (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="lg"
                   className="w-full sm:w-auto sm:self-start"
                   disabled={isSubmitting}
                   onClick={() => setIsClearing(true)}
                 >
+                  <RotateCcw aria-hidden />
                   {t("form.clear")}
                 </Button>
               ) : null}

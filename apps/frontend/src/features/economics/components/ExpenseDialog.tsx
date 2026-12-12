@@ -170,6 +170,14 @@ export function ExpenseDialog({
         className="gap-4 sm:max-w-120"
         {...(itemOptions && { "aria-describedby": undefined })}
         onCloseAutoFocus={onCloseAutoFocus}
+        onDragOver={(event) => {
+          if (event.defaultPrevented || !event.dataTransfer.types.includes("Files")) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect = "none"
+        }}
+        onDrop={(event) => {
+          if (event.dataTransfer.files.length > 0) event.preventDefault()
+        }}
       >
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}

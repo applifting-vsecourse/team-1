@@ -199,7 +199,7 @@ describe("buildChangeProps", () => {
       } else {
         expect(props.payment).toMatchObject({
           amount: expect.stringMatching(new RegExp(amount)),
-          variableSymbol: "49002",
+          variableSymbol: "49000",
         })
       }
     },
@@ -228,7 +228,7 @@ describe("buildChangeProps", () => {
     } else {
       expect(props.payment).toMatchObject({
         amount: expect.stringContaining("750"),
-        variableSymbol: "49002",
+        variableSymbol: "49000",
       })
     }
   })
@@ -251,7 +251,10 @@ describe("buildChangeProps", () => {
     )
 
     expect(props.terms).toEqual([{ name: "Second term", status: "CONFIRMED" }])
-    expect(props.payment).toMatchObject({ amount: expect.stringMatching(/^4\D500\D/) })
+    expect(props.payment).toMatchObject({
+      amount: expect.stringMatching(/^4\D500\D/),
+      variableSymbol: "49000",
+    })
   })
 
   const balance: ChangeEmailBalances = { terms: [{ termNumber: 1, owedCzk: 4500 }] }
@@ -261,7 +264,7 @@ describe("buildChangeProps", () => {
     for (const kind of ["CONFIRMED", "CONFIRMED_FROM_WAITLIST"] as const) {
       expect(
         buildChangeProps(change({ isAmountChanged: true, kind }), "https://app", balance).payment,
-      ).toMatchObject({ bankAccount: "2900123456/2010", variableSymbol: "49001" })
+      ).toMatchObject({ bankAccount: "2900123456/2010", variableSymbol: "49000" })
     }
     for (const kind of ["WAITLISTED", "REJECTED", "CANCELLED", "CANCELLED_BY_ORGANIZER"] as const) {
       expect(
@@ -399,7 +402,7 @@ describe("payment details of the e-mails (US-137)", () => {
     expect(built.payment).toMatchObject({ variableSymbol: "49000", terms: [] })
   })
 
-  it("repeats the symbols in the change e-mail that confirms a term", () => {
+  it("uses the application-wide symbol when confirming its only term", () => {
     const props = buildChangeProps(
       {
         email: "a@example.com",
@@ -417,7 +420,7 @@ describe("payment details of the e-mails (US-137)", () => {
       { terms: [{ termNumber: 1, owedCzk: 4500 }] },
     )
 
-    expect(props.payment).toMatchObject({ variableSymbol: "12345001", terms: [] })
+    expect(props.payment).toMatchObject({ variableSymbol: "12345000", terms: [] })
   })
 })
 

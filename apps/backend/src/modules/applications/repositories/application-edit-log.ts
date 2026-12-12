@@ -23,15 +23,21 @@ export type LoggedEdit = {
  * edits of the details, a row that carries one of the `LogisticsField`s.
  */
 export async function logOrganizerEdit(db: Db, entry: LoggedEdit): Promise<void> {
-  await db.applicationEdit.create({
-    data: {
-      organizationId: entry.organizationId,
-      applicationId: entry.applicationId,
-      changedById: entry.editor.id,
-      authorName: entry.editor.name,
-      changedFields: [entry.field],
-      before: { value: entry.from, termId: entry.termId },
-      after: { value: entry.to, termId: entry.termId },
-    },
-  })
+  await db.applicationEdit.create({ data: editData(entry) })
+}
+
+export async function logOrganizerEdits(db: Db, entries: LoggedEdit[]): Promise<void> {
+  await db.applicationEdit.createMany({ data: entries.map(editData) })
+}
+
+function editData(entry: LoggedEdit): Prisma.ApplicationEditCreateManyInput {
+  return {
+    organizationId: entry.organizationId,
+    applicationId: entry.applicationId,
+    changedById: entry.editor.id,
+    authorName: entry.editor.name,
+    changedFields: [entry.field],
+    before: { value: entry.from, termId: entry.termId },
+    after: { value: entry.to, termId: entry.termId },
+  }
 }

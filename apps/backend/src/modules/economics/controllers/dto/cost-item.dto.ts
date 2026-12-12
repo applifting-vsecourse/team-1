@@ -111,6 +111,9 @@ export class CostTotalDto {
 
 export class EventResultDto implements EventResult {
   @ApiProperty() collected!: number
+  @ApiProperty({ description: "Collected payments plus outstanding debt on confirmed terms" })
+  expectedIncome!: number
+  @ApiProperty() expectedBalance!: number
   @ApiProperty({ description: "Income items, apart from the participants' payments" })
   otherIncome!: number
   @ApiProperty() costs!: number
