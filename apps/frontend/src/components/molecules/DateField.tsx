@@ -134,13 +134,15 @@ export function DateField({
     const place = () => {
       if (!anchor.current) return
       const top = anchor.current.getBoundingClientRect().bottom + CALENDAR_GAP
-      const overflow = top + calendar.offsetHeight + SCREEN_EDGE - window.innerHeight
+      const borderHeight = calendar.offsetHeight - calendar.clientHeight
+      const overflow = top + calendar.scrollHeight + borderHeight + SCREEN_EDGE - window.innerHeight
       // Never so far up that its top leaves the screen.
       setLift(Math.max(0, Math.min(Math.ceil(overflow), top - SCREEN_EDGE)))
     }
     place()
     const observer = new ResizeObserver(place)
     observer.observe(calendar)
+    for (const child of calendar.children) observer.observe(child)
     window.addEventListener("resize", place)
     return () => {
       observer.disconnect()

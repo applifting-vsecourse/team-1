@@ -1,74 +1,29 @@
-import { useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { DateField } from "@/components/molecules/DateField"
+import { DialogStep } from "@/components/molecules/DialogStep"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { formatDate } from "@/lib/date"
-import { notify } from "@/lib/notify"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Form } from "@/components/ui/form"
+import { formatDateTime } from "@/lib/date"
 import { termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import {
-  saveTransport,
-  transportKeys,
-  type TermTransport,
-  type TransportKind,
-  type TransportSummary,
+import type {
+  TermTransport,
+  TransportKind,
+  TransportSummary,
 } from "@/features/transport/api/transport"
-import { dayOf, fromDateTimeValue, toDateTimeValue } from "@/features/transport/lib/departure"
-
-type Values = {
-  name: string
-  departurePlace: string
-  departureAt: string
-  capacity: string
-  instructions: string
-}
-
-/** The largest whole number the database column holds. */
-// Mirrors MAX_CAPACITY in the backend transport domain: there is no package shared by the apps.
-const MAX_CAPACITY = 2_147_483_647
-
-const isCapacity = (value: string) =>
-  value === "" || (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= MAX_CAPACITY)
+import { TransportDepartureFields } from "@/features/transport/components/TransportDialog/TransportDepartureFields"
+import { TransportDialogActions } from "@/features/transport/components/TransportDialog/TransportDialogActions"
+import { TransportOptionFields } from "@/features/transport/components/TransportDialog/TransportOptionFields"
+import { TransportTypeFields } from "@/features/transport/components/TransportDialog/TransportTypeFields"
+import { useTransportDialog } from "@/features/transport/components/TransportDialog/useTransportDialog"
 
 // Add or edit a way of transport of a term: a ride (name, place and time of departure) or own
 // transport (only instructions). Both can carry optional instructions for the participant.
-// Figma (Design system v2): Upravit dopravu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-37588 (360 px: 28020-38100)
-// Figma v2: US-65 Přidat způsob dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64321 (360 px: node-id=21206-64486); edit own transport 21206-64053.
+// Figma v2: Přidat způsob dopravy · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-4859
+// 360 px: 28355-5095; Odjezd: 28355-5221, 28355-5450; Kapacita a pokyny: 28355-5576, 28355-5804.
+// The design notes (28354-4837) describe navigation and saving for edits.
 export function TransportDialog({
   eventId,
   term,
@@ -91,73 +46,13 @@ export function TransportDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation(["transport", "common"])
-  const client = useQueryClient()
-  const required = t("required")
-  const [kind, setKind] = useState(initialKind)
-  const isRide = kind === "SCHEDULED"
-  const schema = z
-    .object({
-      name: isRide ? z.string().trim().min(1, required).max(100, t("tooLong")) : z.string(),
-      departurePlace: isRide
-        ? z.string().trim().min(1, required).max(200, t("tooLong"))
-        : z.string(),
-      departureAt: z.string(),
-      capacity: isRide ? z.string().trim().refine(isCapacity, t("capacityInvalid")) : z.string(),
-      instructions: z.string().trim().max(2000, t("tooLong")),
-    })
-    .superRefine((values, context) => {
-      if (!isRide) return
-      if (fromDateTimeValue(values.departureAt) === null) {
-        context.addIssue({ code: "custom", path: ["departureAt"], message: t("whenInvalid") })
-      } else if (dayOf(values.departureAt) > term.endsOn) {
-        context.addIssue({
-          code: "custom",
-          path: ["departureAt"],
-          message: t("afterTermEnd", { date: formatDate(term.endsOn) }),
-        })
-      }
-    })
-  const form = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      name: transport?.name ?? "",
-      departurePlace: transport?.departurePlace ?? "",
-      departureAt: transport?.departureAt ? toDateTimeValue(transport.departureAt) : "",
-      capacity: String(transport?.capacity ?? ""),
-      instructions: transport?.instructions ?? "",
-    },
-  })
-  const mutation = useMutation({
-    mutationFn: (values: Values) => {
-      const input = isRide
-        ? {
-            name: values.name,
-            departurePlace: values.departurePlace,
-            departureAt: fromDateTimeValue(values.departureAt) ?? "",
-            capacity: values.capacity === "" ? null : Number(values.capacity),
-            instructions: values.instructions,
-          }
-        : { instructions: values.instructions }
-      return saveTransport(
-        eventId,
-        input,
-        transport ? { id: transport.id } : { termId: term.termId, kind },
-      )
-    },
-    onSuccess: () => client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
-  })
-  const submit = form.handleSubmit(async (values) => {
-    try {
-      await mutation.mutateAsync(values)
-    } catch {
-      return
-    }
-    notify.success(t("detailsSaved"))
-    onClose()
-  })
-  const isPending = mutation.isPending || form.formState.isSubmitting
-  // Editing a ride has its own, narrower frame; adding and own transport keep theirs.
-  const isRideEdit = Boolean(transport) && isRide
+  const state = useTransportDialog({ eventId, term, initialKind, transport, copyable, onClose })
+  const { form, isRide, isRideEdit, isAdding, isTypeStep, isDepartureStep, isPending } = state
+  const stepTitle = isTypeStep
+    ? t("createSteps.type")
+    : isDepartureStep
+      ? t("createSteps.departure")
+      : t("createSteps.capacity")
   const title = transport ? t(isRide ? "editTitle" : "editOwnTitle") : t("add")
   return (
     <Dialog
@@ -168,229 +63,98 @@ export function TransportDialog({
     >
       <DialogContent
         aria-describedby={undefined}
+        closeButtonDisabled={isPending}
         className={cn(
           "max-h-[90dvh] overflow-y-auto bg-card",
-          isRideEdit ? "sm:max-w-120" : transport ? "sm:max-w-132" : "sm:max-w-170",
+          isRideEdit || isAdding ? "sm:max-w-120" : "sm:max-w-132",
+          isAdding && "max-sm:p-5 max-sm:[&_[data-slot=dialog-close]]:right-5",
         )}
       >
-        {isRideEdit ? null : (
+        {isAdding || isRideEdit ? null : (
           <p className="pr-dialog-close text-xs font-medium wrap-anywhere text-muted-foreground uppercase">
             {termTitle({ ...term, name: term.termName })}
           </p>
         )}
-        <DialogTitle className="pr-8">{title}</DialogTitle>
+        <DialogHeader>
+          <DialogTitle className={cn(isAdding && "text-xl")}>{title}</DialogTitle>
+        </DialogHeader>
+        {isAdding || isRideEdit ? (
+          <DialogStep
+            step={state.step}
+            total={state.total}
+            title={stepTitle}
+            navigation={
+              isRideEdit
+                ? {
+                    titles: [t("createSteps.departure"), t("createSteps.capacity")],
+                    disabled: isPending,
+                    onStepChange: state.setStep,
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         <Form {...form}>
           <form
             noValidate
             className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              void submit(event)
-            }}
+            onSubmit={state.submit}
           >
             <fieldset
               disabled={isPending}
               className="flex min-w-0 flex-col gap-4"
             >
-              {isRideEdit || (!transport && canAddOwn) ? (
-                <div className="flex flex-col gap-2">
-                  <Label>{t("typeLabel")}</Label>
-                  <RadioGroup
-                    className={cn(isRideEdit && "gap-2")}
-                    value={kind}
-                    // The kind of an existing transport can't change.
-                    disabled={isRideEdit}
-                    onValueChange={(value) => {
-                      setKind(value === "OWN" ? "OWN" : "SCHEDULED")
-                    }}
-                  >
-                    {(["SCHEDULED", "OWN"] as const).map((value) => (
-                      <div
-                        key={value}
-                        className={cn(
-                          "flex min-h-control items-start gap-2 p-2",
-                          isRideEdit && "min-h-0 p-0",
-                        )}
-                      >
-                        <RadioGroupItem
-                          value={value}
-                          id={`transport-kind-${value}`}
-                          className="size-5 shrink-0"
-                        />
-                        <div className="flex flex-col">
-                          <Label htmlFor={`transport-kind-${value}`}>
-                            {t(value === "OWN" ? "typeOwn" : "typeRide")}
-                          </Label>
-                          {isRideEdit ? null : (
-                            <p className="text-xs text-muted-foreground">
-                              {t(value === "OWN" ? "typeOwnHint" : "typeRideHint")}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                </div>
+              {isTypeStep ? (
+                <TransportTypeFields
+                  kind={state.kind}
+                  setKind={state.setKind}
+                  sourceId={state.sourceId}
+                  selectSource={state.selectSource}
+                  copyable={copyable}
+                  canAddOwn={canAddOwn}
+                />
               ) : null}
-              {isRide && !transport && copyable.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <FormLabel htmlFor="transport-copy">{t("copyLabel")}</FormLabel>
-                  <Select
-                    onValueChange={(id) => {
-                      const source = copyable.find((item) => item.id === id)
-                      if (!source) return
-                      form.setValue("name", source.name)
-                      form.setValue("departurePlace", source.departurePlace ?? "")
-                      form.setValue("instructions", source.instructions ?? "")
-                    }}
-                  >
-                    <SelectTrigger
-                      id="transport-copy"
-                      className="[&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]>span]:truncate"
-                    >
-                      <SelectValue placeholder={t("copyPlaceholder")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {copyable.map((item) => (
-                        <SelectItem
-                          key={item.id}
-                          value={item.id}
-                        >
-                          <span className="min-w-0 wrap-anywhere">
-                            {item.name} · {item.departurePlace}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">{t("copyHint")}</p>
-                </div>
+              {isDepartureStep ? (
+                <TransportDepartureFields
+                  term={term}
+                  isRideEdit={isRideEdit}
+                />
               ) : null}
-              {isRide ? (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("nameLabel")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            maxLength={100}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="departurePlace"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("placeLabel")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            maxLength={200}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="departureAt"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("whenLabel")}</FormLabel>
-                        <FormControl>
-                          <DateField
-                            hasTime
-                            isCompact
-                            openOn={term.startsOn}
-                            max={term.endsOn}
-                            {...field}
-                          />
-                        </FormControl>
-                        {isRideEdit ? null : (
-                          <FormDescription className="text-xs">{t("whenHint")}</FormDescription>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="capacity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("capacityLabel")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            inputMode="numeric"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
+              {state.hasOptions ? (
+                <TransportOptionFields
+                  isRide={isRide}
+                  isAdding={isAdding}
+                />
               ) : null}
-              <FormField
-                control={form.control}
-                name="instructions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("instructionsLabel")}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        className="resize-y"
-                        rows={4}
-                        placeholder={t("instructionsPlaceholder")}
-                        maxLength={2000}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </fieldset>
-            {isRideEdit ? (
+            {state.finalDeparture ? (
+              <div className="flex flex-col gap-1 rounded-lg bg-wash p-4 text-sm">
+                <p className="font-semibold">{t("createSteps.summary")}</p>
+                <p>
+                  {t("typeRide")} · {form.getValues("name").trim()}
+                </p>
+                <p className="text-muted-foreground">
+                  {form.getValues("departurePlace").trim()} · {formatDateTime(state.finalDeparture)}
+                </p>
+              </div>
+            ) : null}
+            {isDepartureStep ? (
               <p className="text-xs text-muted-foreground">{t("requiredNote")}</p>
             ) : null}
-            {mutation.isError ? (
+            {state.error ? (
               <ErrorState
                 title={t("saveFailed")}
-                error={mutation.error}
+                error={state.error}
               />
             ) : null}
-            <DialogFooter className={isRideEdit ? "sm:*:flex-none" : "gap-4"}>
-              <DialogClose asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className={cn(!isRideEdit && "sm:w-38")}
-                  disabled={isPending}
-                >
-                  {t("cancelChanges")}
-                </Button>
-              </DialogClose>
-              <PendingButton
-                type="submit"
-                size="lg"
-                className={cn(!isRideEdit && "sm:w-38")}
-                isPending={isPending}
-              >
-                {isPending
-                  ? t("state.saving", { ns: "common" })
-                  : t(transport ? "save" : "addSubmit")}
-              </PendingButton>
-            </DialogFooter>
+            <TransportDialogActions
+              isAdding={isAdding}
+              isRideEdit={isRideEdit}
+              isTypeStep={isTypeStep}
+              isPending={isPending}
+              canSubmit={state.canSubmit}
+              goBack={state.goBack}
+            />
           </form>
         </Form>
       </DialogContent>
