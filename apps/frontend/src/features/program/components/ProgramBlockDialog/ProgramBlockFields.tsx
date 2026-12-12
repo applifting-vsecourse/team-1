@@ -2,6 +2,7 @@ import type { RefObject } from "react"
 import { useFormContext } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
+import { TimeSelect } from "@/components/molecules/TimeSelect"
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import {
@@ -14,7 +15,6 @@ import {
 import { cn } from "@/lib/utils"
 
 import type { ProgramBlockInput } from "@/features/program/api/program"
-import { TimeSelect } from "@/features/program/components/TimeSelect"
 import { formatDay } from "@/features/program/lib/days"
 
 // Figma: Přidat blok programu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23264-91877

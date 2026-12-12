@@ -70,6 +70,12 @@
     "label": "Step {{step}} of {{total}} · {{title}}",
     "next": "Next"
   },
+  "discardChanges": {
+    "description": "Your unsaved changes will be lost.",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing",
+    "title": "Discard changes?"
+  },
   "eventTabs": {
     "applications": "Applications",
     "board": "Board",
@@ -87,6 +93,7 @@
   "language": {
     "cs": "Čeština",
     "en": "English",
+    "label": "Language",
     "toggle": "Change language"
   },
   "nav": {
@@ -133,6 +140,7 @@
   "price": {
     "free": "Free"
   },
+  "pricing": "Pricing",
   "publicFooter": {
     "catalog": "Event catalog",
     "login": "Sign in",
@@ -212,6 +220,7 @@
   },
   "theme": {
     "dark": "Dark",
+    "label": "Appearance",
     "light": "Light",
     "system": "System",
     "toggle": "Toggle theme"
