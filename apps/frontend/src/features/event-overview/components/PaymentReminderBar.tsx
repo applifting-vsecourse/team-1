@@ -22,7 +22,7 @@ export function PaymentReminderBar({
         <p
           role="status"
           aria-atomic="true"
-          className="tabular-nums"
+          className="font-medium tabular-nums"
         >
           {t("paymentReminder.selected", { count, debt: formatCzk(debtCzk) })}
         </p>

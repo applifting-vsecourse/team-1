@@ -779,9 +779,9 @@
     "remindedCount_one": "{{count}} přihláška v termínu stále dluží",
     "remindedCount_other": "{{count}} přihlášek v termínu stále dluží",
     "remindedDebt": "Po odeslané výzvě",
-    "reminderFilter": "Výzvy k zaplacení",
+    "reminderFilter": "Výzva k zaplacení",
     "reminders": {
-      "ALL": "Všechny",
+      "ALL": "Vše",
       "NOT_SENT": "Bez výzvy",
       "SENT": "Výzva odeslána, dluh trvá"
     },

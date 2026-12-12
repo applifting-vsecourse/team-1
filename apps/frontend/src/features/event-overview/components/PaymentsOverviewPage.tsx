@@ -574,7 +574,7 @@ function PaymentOverviewRow({
     <TableRow
       className={cn(
         "grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
-        isSelected && "bg-status-success-bg",
+        isSelected && "bg-accent",
       )}
     >
       <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
