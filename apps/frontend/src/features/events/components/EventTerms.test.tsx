@@ -137,9 +137,55 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
 const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
   fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe("EventTerms", () => {
+  it("keeps the full term details and active selection available in the mobile list", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const longName = "Letní týden s angličtinou pro mladší děti"
+    renderTerms([term({ name: longName }), terms[1], terms[2]])
+
+    const list = await screen.findByRole("list", { name: "Terms" })
+    const [active, second, cancelled] = within(list).getAllByRole("listitem")
+    if (!active || !second || !cancelled) throw new Error("Expected three term rows")
+    expect(within(active).getByText("12–18 Jul 2027")).toBeInTheDocument()
+    expect(within(active).getByText(longName)).toBeInTheDocument()
+    expect(within(active).getByText("Price:")).toBeInTheDocument()
+    expect(within(active).getByText("CZK 6,900")).toBeInTheDocument()
+    expect(within(active).getByRole("progressbar", { name: "Beds: 0 / 60" })).toBeInTheDocument()
+    expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
+    expect(within(cancelled).getByText("CZK 6,900")).toBeInTheDocument()
+    expect(within(cancelled).queryByRole("progressbar")).not.toBeInTheDocument()
+    expect(within(cancelled).getByRole("button", { name: "Actions for Zrušený" })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit terms" }))
+    const selectAll = screen.getByRole("checkbox", { name: "Select all on this page" })
+    const firstCheckbox = within(active).getByRole("checkbox")
+    const secondCheckbox = within(second).getByRole("checkbox")
+    expect(within(cancelled).getByRole("checkbox")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Change price" })).toBeDisabled()
+
+    await userEvent.click(firstCheckbox)
+    expect(selectAll).toBePartiallyChecked()
+    expect(firstCheckbox).toBeChecked()
+    expect(secondCheckbox).not.toBeChecked()
+    await userEvent.click(selectAll)
+    expect(selectAll).toBeChecked()
+    expect(secondCheckbox).toBeChecked()
+    expect(screen.getByRole("status")).toHaveTextContent("Selected: 2")
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Done" }))
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
   it("shows period, price, occupancy and a disabled selection for cancelled terms", async () => {
     renderTerms()
     const table = await screen.findByRole("table", { name: "Terms" })

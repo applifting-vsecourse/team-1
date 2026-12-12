@@ -19,10 +19,12 @@ export function ProgramDayMenu({
   day,
   canCopy,
   onCopy,
+  isCompact = false,
 }: {
   day: string
   canCopy: boolean
   onCopy: CopyDayAction
+  isCompact?: boolean
 }) {
   const { t } = useTranslation("program")
   const trigger = useRef<HTMLButtonElement>(null)
@@ -35,7 +37,7 @@ export function ProgramDayMenu({
           ref={trigger}
           type="button"
           variant="ghost"
-          size="icon-lg"
+          size={isCompact ? "icon-sm" : "icon-lg"}
           className="ml-auto shrink-0 text-muted-foreground"
           aria-label={t("copyDay.menuLabel", { date: formatDay(day) })}
         >
