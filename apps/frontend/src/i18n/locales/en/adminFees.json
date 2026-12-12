@@ -1,0 +1,42 @@
+{
+  "allModules": "All modules",
+  "empty": {
+    "message": "Events are placed in a period by the start of their first term.",
+    "title": "No event starts in the selected period."
+  },
+  "event": "Event",
+  "eventCount": "Events in the period: {{count}}",
+  "export": {
+    "event": "Event",
+    "organization": "Organization",
+    "yes": "Yes"
+  },
+  "fee": "Fee",
+  "firstTermStart": "First term starts",
+  "free": "Free",
+  "from": "From",
+  "invalidPeriod": "Enter a period where “From” is the same day as “To” or earlier.",
+  "loadFailed": "The fees could not be loaded",
+  "module": {
+    "base": "Base",
+    "documentsLogistics": "Documents and logistics",
+    "economics": "Economics",
+    "payments": "Payments"
+  },
+  "modules": "Modules",
+  "participants": "Participants",
+  "participantsOf": "Participants: {{count}}",
+  "pricePerParticipant": "Price per participant",
+  "summary": {
+    "events": "Events",
+    "eventsHint": "Free: {{count}}",
+    "fee": "Total fees",
+    "feeHint": "Excl. VAT",
+    "organizations": "Organizations",
+    "organizationsHint": "With an event in the period",
+    "participants": "Participants",
+    "participantsHint": "Confirmed in a term"
+  },
+  "title": "Fees",
+  "to": "To"
+}

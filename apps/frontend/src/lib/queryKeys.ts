@@ -34,6 +34,11 @@ export const eventKeys = {
   detail: (eventId: string) => [...eventKeys.all(), eventId] as const,
 }
 
+/** The platform admin's fee overview, per period. */
+export const feeKeys = {
+  admin: (from: string, to: string) => ["adminFees", from, to] as const,
+}
+
 /** What hangs on one application in both areas (its program, its transport). */
 export const applicationKeys = {
   all: () => ["applications"] as const,

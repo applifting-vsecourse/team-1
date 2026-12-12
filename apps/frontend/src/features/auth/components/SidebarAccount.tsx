@@ -42,8 +42,13 @@ export function SidebarAccount({
 
   if (!user) return null
 
+  // The admin has no account settings page.
   const accountRoute =
-    user.accountType === "PARTICIPANT" ? ROUTES.participant.account : ROUTES.organizer.account
+    user.accountType === "ADMIN"
+      ? null
+      : user.accountType === "PARTICIPANT"
+        ? ROUTES.participant.account
+        : ROUTES.organizer.account
   // With the role under the name (participant area, Figma 27681:33660) the menu has the 48 px items
   // of the mobile account menu.
   const item = subtitle
@@ -101,16 +106,18 @@ export function SidebarAccount({
               : "w-(--radix-dropdown-menu-trigger-width) min-w-56"
           }
         >
-          <DropdownMenuItem
-            asChild
-            className={item}
-          >
-            <Link to={accountRoute}>
-              <Settings />
-              {t("menu.accountSettings")}
-            </Link>
-          </DropdownMenuItem>
-          {subtitle ? null : <DropdownMenuSeparator />}
+          {accountRoute ? (
+            <DropdownMenuItem
+              asChild
+              className={item}
+            >
+              <Link to={accountRoute}>
+                <Settings />
+                {t("menu.accountSettings")}
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
+          {subtitle || !accountRoute ? null : <DropdownMenuSeparator />}
           <DropdownMenuItem
             onSelect={() => signOut.mutate()}
             disabled={signOut.isPending}

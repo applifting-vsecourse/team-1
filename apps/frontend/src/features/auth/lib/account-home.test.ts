@@ -28,7 +28,7 @@ describe("accountHome", () => {
     expect(accountHome(user({ mustSetPassword: true }))).toBe(ROUTES.participant.setPassword)
   })
 
-  it("keeps the admin on the landing page — no admin UI yet", () => {
-    expect(accountHome(user({ accountType: "ADMIN" }))).toBe(ROUTES.home)
+  it("sends the admin to the fee overview", () => {
+    expect(accountHome(user({ accountType: "ADMIN" }))).toBe(ROUTES.admin.fees)
   })
 })

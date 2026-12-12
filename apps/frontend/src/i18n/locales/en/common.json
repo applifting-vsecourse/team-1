@@ -1,10 +1,11 @@
 {
   "accountRole": {
-    "ADMIN": "Admin",
+    "ADMIN": "Platform administrator",
     "ORGANIZER": "Organizer",
     "PARTICIPANT": "Participant"
   },
   "area": {
+    "admin": "Platform administrator",
     "organizer": "Organizer",
     "participant": "My application"
   },
@@ -91,6 +92,7 @@
     "eventSections": "Event sections",
     "eventSectionsTitle": "Event sections",
     "events": "Events",
+    "fees": "Fees",
     "main": "Main navigation",
     "myApplications": "My applications",
     "overview": "Overview"
