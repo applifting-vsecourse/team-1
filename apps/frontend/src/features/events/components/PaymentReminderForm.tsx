@@ -78,7 +78,8 @@ export function PaymentReminderForm({ event }: { event: OrganizerEvent }) {
           />
           <Label
             htmlFor="automatic-payment-reminder"
-            className="min-w-0 text-base leading-6 font-normal"
+            // Stays as it is while saving: the switch is locked then, which would otherwise fade the text.
+            className="min-w-0 text-base leading-6 font-normal peer-disabled:opacity-100"
           >
             {t("paymentReminder.enable")}
           </Label>
