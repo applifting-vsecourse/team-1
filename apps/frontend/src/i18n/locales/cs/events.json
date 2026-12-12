@@ -120,6 +120,7 @@
     "room": "Pokoj",
     "roommates": "{{room}} · spolubydlící",
     "showInRooms": "Zobrazit v pokojích",
+    "showParticipantInRooms": "Zobrazit v pokojích: {{name}}",
     "title": "Individuální požadavky na ubytování",
     "waitlisted": "Náhradník"
   },

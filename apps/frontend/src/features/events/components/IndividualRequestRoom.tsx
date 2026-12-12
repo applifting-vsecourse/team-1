@@ -31,7 +31,7 @@ export function IndividualRequestRoom({
     "-mx-2 h-auto min-h-control max-w-full justify-start px-2 text-left wrap-anywhere whitespace-normal lg:min-h-8"
   return (
     <>
-      <div className="hidden lg:block">
+      <div className="hidden lg:pointer-fine:block">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -55,7 +55,7 @@ export function IndividualRequestRoom({
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div className="lg:hidden">
+      <div className="lg:pointer-fine:hidden">
         <Sheet>
           <SheetTrigger asChild>
             <Button

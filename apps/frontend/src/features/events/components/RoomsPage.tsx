@@ -131,11 +131,13 @@ export function RoomsPage({
   const scope = `${eventId}:${selected?.id}`
   const [selection, setSelection] = useState({ scope, view })
   const [highlightedParticipant, setHighlightedParticipant] = useState<string>()
+  const [inspectSavedRooms, setInspectSavedRooms] = useState(false)
   const [localOverviewPage, setLocalOverviewPage] = useState(0)
   if (selection.scope !== scope || selection.view !== view) {
     setSelection({ scope, view })
     if (selection.scope !== scope || view !== "overview") {
       setHighlightedParticipant(undefined)
+      setInspectSavedRooms(false)
       setLocalOverviewPage(0)
     }
   }
@@ -187,7 +189,7 @@ export function RoomsPage({
   const canToggleBeds =
     (view === "assignment" || view === "overview") &&
     expandableRoomIds.length > 0 &&
-    proposal?.termId !== selected?.id
+    (inspectSavedRooms || proposal?.termId !== selected?.id)
   const toggleAllBeds = () =>
     setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
   const toggleBeds = (roomId: string) =>
@@ -204,7 +206,7 @@ export function RoomsPage({
     )
     const roomId = rooms[roomIndex]?.id
     const targetPage = roomIndex < 0 ? 0 : Math.floor(roomIndex / PAGE_SIZE)
-    setProposal(null)
+    setInspectSavedRooms(true)
     setHighlightedParticipant(id)
     setLocalOverviewPage(targetPage)
     setBeds({
@@ -446,7 +448,7 @@ export function RoomsPage({
             {view === "overview" ? (
               <RoomsOverview
                 term={term}
-                draftView={draftView}
+                draftView={inspectSavedRooms ? null : draftView}
                 openRoomIds={beds.openIds}
                 onToggleRoom={toggleBeds}
                 paging={paging ?? { page: localOverviewPage, onPageChange: setLocalOverviewPage }}

@@ -57,7 +57,7 @@ export function IndividualRequestRow({
         </div>
         {item.status === "WAITLISTED" ? (
           <Badge variant="waitlist">{t("individualRequests.waitlisted")}</Badge>
-        ) : item.status === "TO_EVALUATE" ? (
+        ) : item.status === "TO_EVALUATE" && !room ? (
           <Badge variant="secondary">{t("roomAssignments.statusToEvaluate")}</Badge>
         ) : room ? (
           <IndividualRequestRoom
@@ -82,11 +82,12 @@ export function IndividualRequestRow({
               {t("individualRequests.openApplicationShort")}
             </Link>
           </Button>
-          {item.status === "CONFIRMED" ? (
+          {item.status === "CONFIRMED" || (item.status === "TO_EVALUATE" && room) ? (
             <Button
               size="sm"
               variant="outline"
               className="min-h-control lg:min-h-8"
+              aria-label={t("individualRequests.showParticipantInRooms", { name })}
               onClick={() => onShowParticipant(item.applicationTermId)}
             >
               {t("individualRequests.showInRooms")}

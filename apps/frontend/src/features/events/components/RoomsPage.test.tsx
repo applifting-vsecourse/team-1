@@ -453,13 +453,15 @@ describe("accommodation by term", () => {
       },
     })
     expect(await screen.findByText("Waitlisted")).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: "Show in rooms" })).toHaveLength(1)
+    expect(screen.getAllByRole("button", { name: "Show in rooms: Barbora Šimková" })).toHaveLength(
+      1,
+    )
     const roomTrigger = screen.getAllByRole("button", { name: `Test room ${PAGE_SIZE + 1}` })[0]
     if (!roomTrigger) throw new Error("Missing room tooltip trigger")
     await user.hover(roomTrigger)
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
-    await user.click(screen.getByRole("button", { name: "Show in rooms" }))
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
     const row = (await screen.findByText("Barbora Šimková", { selector: "li span" })).closest("li")
     expect(row).toHaveAttribute("data-participant-highlighted", "true")
@@ -490,7 +492,7 @@ describe("accommodation by term", () => {
       },
     })
     expect(await screen.findByText("No room")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Show in rooms" }))
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     const row = (await screen.findByText("Barbora Šimková")).closest("li")
     expect(row).toHaveAttribute("data-participant-highlighted", "true")
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
@@ -595,6 +597,25 @@ describe("accommodation by term", () => {
       expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
     },
   )
+
+  it("keeps the proposal when inspecting a participant's saved room", async () => {
+    const { user } = renderRooms("t1", "assignment", { withWish: true })
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    expect(screen.queryByRole("heading", { name: "Proposed distribution" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Assignment" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+  })
 
   it("shows a proposal failure after switching views in the same term and allows retry", async () => {
     const firstProposal = Promise.withResolvers<never>()

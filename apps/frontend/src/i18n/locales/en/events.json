@@ -120,6 +120,7 @@
     "room": "Room",
     "roommates": "{{room}} · roommates",
     "showInRooms": "Show in rooms",
+    "showParticipantInRooms": "Show in rooms: {{name}}",
     "title": "Individual accommodation requests",
     "waitlisted": "Waitlisted"
   },
