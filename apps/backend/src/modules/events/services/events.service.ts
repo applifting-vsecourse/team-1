@@ -1,3 +1,4 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
@@ -5,6 +6,11 @@ import {
   isValidCancellationStart,
 } from "@/modules/events/domain/cancellation-start"
 import { normalizeCancellationTerms } from "@/modules/events/domain/cancellation-terms"
+import {
+  EventModules,
+  isModuleChangeAllowed,
+  NO_OPTIONAL_MODULES,
+} from "@/modules/events/domain/event-modules"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
 import {
   cleanFileName,
@@ -26,6 +32,8 @@ export type CreateEventInput = {
   name: string
   description?: string
   location?: string
+  /** Left out means the base only: paid modules are never preselected. */
+  modules?: EventModules
 }
 
 const blankToNull = (value: string | undefined): string | null => {
@@ -38,6 +46,7 @@ export class EventsService {
   constructor(
     private readonly repository: EventsRepository,
     private readonly organizationAccess: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async create(user: Identity, input: CreateEventInput): Promise<OrganizerEvent> {
@@ -54,6 +63,7 @@ export class EventsService {
       description: blankToNull(input.description),
       location: blankToNull(input.location),
       publicToken: generateToken(),
+      modules: input.modules ?? NO_OPTIONAL_MODULES,
     })
     return toOrganizerEvent(event, todayInPrague(new Date()))
   }
@@ -80,6 +90,28 @@ export class EventsService {
   ): Promise<OrganizerEvent> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     await this.repository.setEvaluationMode(eventId, organizationId, mode)
+    return this.get(user, eventId)
+  }
+
+  /**
+   * Turning a module on works at any time; turning one off only while the event has no
+   * application (D-320). Decided under the event lock the submission takes too, so an application
+   * arriving meanwhile either comes first (409 here) or after the module is already off.
+   */
+  async setModules(
+    user: Identity,
+    eventId: string,
+    modules: EventModules,
+  ): Promise<OrganizerEvent> {
+    await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const state = await this.repository.findModulesState(tx, eventId)
+      if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+      if (!isModuleChangeAllowed(state.modules, modules, state)) {
+        throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
+      }
+      await this.repository.saveModules(tx, eventId, modules)
+    })
     return this.get(user, eventId)
   }
 

@@ -8,9 +8,12 @@ import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 export function TermStatusDetails({
   term,
   payment,
+  hasPayments = true,
 }: {
   term: TermStatusDetail
   payment: PaymentTerm | undefined
+  /** The event has the Platby module; without it there is no paid amount or debt to show. */
+  hasPayments?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const isCancelled = term.status === "CANCELLED"
@@ -31,15 +34,21 @@ export function TermStatusDetails({
       ) : null}
       <p className="text-sm text-muted-foreground">
         {t(
-          isCancelled
-            ? payment
-              ? "termStatus.summaryCancelled"
-              : "termStatus.summaryPriceOnly"
-            : isConfirmed
+          !hasPayments
+            ? isCancelled
+              ? "termStatus.summaryPriceOnly"
+              : isConfirmed
+                ? "termStatus.summaryNoPayments"
+                : "termStatus.summaryOccupancy"
+            : isCancelled
               ? payment
-                ? "termStatus.summaryWithPaid"
-                : "termStatus.summary"
-              : "termStatus.summaryWithoutPrice",
+                ? "termStatus.summaryCancelled"
+                : "termStatus.summaryPriceOnly"
+              : isConfirmed
+                ? payment
+                  ? "termStatus.summaryWithPaid"
+                  : "termStatus.summary"
+                : "termStatus.summaryWithoutPrice",
           amounts,
         )}
       </p>

@@ -52,6 +52,7 @@ import {
 // Figma (Design system v2): US-34 / Upravit údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20491-16159 (360 px: 20491-16398); Chyba uložení 20491-17377 (360 px: 20491-17622)
 // Figma (Design system v2): #38 individuální řešení ubytování · nezaškrtnuto node-id=25586-32206 (360 px: 25586-32330); zaškrtnuto s poznámkou 25586-32411 (360 px: 25586-32543); chyba 25586-32632 (360 px: 25586-32768)
 // Figma (Design system v2): #516 Úprava zájmen přihlašovatelem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-154622 (360 px: node-id=27282-154730)
+// Figma (Design system v2): Upravit přihlášku · Zrušit vedle Uložit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-67768 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-68115
 export function EditApplicationPage({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation("participant")
   const query = useQuery(applicationEditQueryOptions(applicationId))
@@ -427,12 +428,12 @@ function EditForm({
             </div>
           </Card>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-3 sm:flex-row-reverse">
           <PendingButton
             isPending={mutation.isPending}
             type="submit"
             size="lg"
-            className="w-full"
+            className="w-full sm:w-55"
             disabled={mutation.isPending || !isChanged}
           >
             {t(mutation.isError ? "edit.retry" : "edit.save")}
@@ -440,8 +441,9 @@ function EditForm({
           {!mutation.isError ? (
             <Button
               asChild
-              variant="ghost"
-              className="w-full"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-55"
             >
               <Link {...detail}>{t("edit.cancel")}</Link>
             </Button>

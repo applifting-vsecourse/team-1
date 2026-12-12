@@ -1,6 +1,7 @@
 import { Locale } from "@/core/email/locale"
 import {
   CostCategoryIdResponseDto,
+  CostCategoryOrderRequestDto,
   CostCategoryRequestDto,
 } from "@/modules/economics/controllers/dto/cost-category.request.dto"
 import { CostCategoryResponseDto } from "@/modules/economics/controllers/dto/cost-category.response.dto"
@@ -8,6 +9,7 @@ import { CostCategoriesService } from "@/modules/economics/services/cost-categor
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
@@ -25,6 +27,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("economics")
 @Controller("organizer/events/:eventId/cost-categories")
+@RequiresModule("economics")
 @Auth("ORGANIZER")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
 @ApiResponse({ status: 401, description: "Not signed in." })
@@ -55,6 +58,20 @@ export class OrganizerCostCategoriesController {
     @Body() body: CostCategoryRequestDto,
   ): Promise<CostCategoryIdResponseDto> {
     return this.categories.create(user, eventId, body.name)
+  }
+
+  @Put("order")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Reorder the cost categories of the event (US-957)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_ORDER_CHANGED" })
+  reorder(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: CostCategoryOrderRequestDto,
+  ): Promise<void> {
+    return this.categories.reorder(user, eventId, body)
   }
 
   @Put(":categoryId")

@@ -84,6 +84,7 @@
       "onSite": "On site",
       "participant": "Participant details",
       "payments": "Payments",
+      "price": "Price",
       "terms": "Terms"
     },
     "steps": {
@@ -227,6 +228,12 @@
     "vs": "VS {{vs}}",
     "wholeApplication": "Whole application"
   },
+  "priceSection": {
+    "outsideTogena": "The organization arranges payment outside Togena.",
+    "term": "Price: {{price}}",
+    "total": "Total price: {{price}}",
+    "wholeApplication": "Whole application"
+  },
   "request": {
     "cancelTitle": "Requested cancellation",
     "changeTitle": "Requested term change",
@@ -324,6 +331,8 @@
     "enter": "Enter",
     "enterWishes": "Enter wishes",
     "noWishes": "No wishes",
+    "notEntered": "Not entered",
+    "notSelected": "Not selected",
     "room": "Room",
     "roomWishes": "Roommate wishes",
     "stay": "Later arrival or earlier departure",

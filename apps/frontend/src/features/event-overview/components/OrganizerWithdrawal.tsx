@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useEventModules } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
 import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 import { termDates, termTitle } from "@/lib/term-label"
@@ -52,7 +53,7 @@ export function OrganizerWithdrawal({
   onClose,
 }: {
   applicationId: string
-  application: Pick<PaymentApplication, "firstName" | "lastName"> | undefined
+  application: Pick<PaymentApplication, "firstName" | "lastName" | "eventId"> | undefined
   /** Active terms only (neither cancelled nor archived). */
   terms: TermStatusDetail[]
   /** The term the dialog opens on; null withdraws from the whole application. */
@@ -61,6 +62,7 @@ export function OrganizerWithdrawal({
 }) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
+  const { payments: hasPayments } = useEventModules(application?.eventId ?? "")
   const isWhole = initialTermId === null
   const [scope, setScope] = useState(initialTermId ?? ALL)
   const termIds = isWhole ? terms.map((term) => term.termId) : [scope]
@@ -174,26 +176,28 @@ export function OrganizerWithdrawal({
                   >
                     <p className="font-medium">{termTitle(term)}</p>
                     {row.status !== "CONFIRMED" && <p>{t(`termStatus.state.${row.status}`)}</p>}
-                    <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-3">
-                      <ImpactFigure
-                        label={t("withdrawal.paid")}
-                        className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
-                      >
-                        <MoneyAmount amountCzk={row.paidCzk} />
-                      </ImpactFigure>
-                      <ImpactFigure
-                        label={t("withdrawal.debt")}
-                        className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
-                      >
-                        <MoneyAmount amountCzk={row.debtCzk} />
-                      </ImpactFigure>
-                      <ImpactFigure
-                        label={t("withdrawal.overpaymentLabel")}
-                        className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
-                      >
-                        <MoneyAmount amountCzk={row.overpaymentCzk} />
-                      </ImpactFigure>
-                    </dl>
+                    {hasPayments ? (
+                      <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-3">
+                        <ImpactFigure
+                          label={t("withdrawal.paid")}
+                          className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
+                        >
+                          <MoneyAmount amountCzk={row.paidCzk} />
+                        </ImpactFigure>
+                        <ImpactFigure
+                          label={t("withdrawal.debt")}
+                          className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
+                        >
+                          <MoneyAmount amountCzk={row.debtCzk} />
+                        </ImpactFigure>
+                        <ImpactFigure
+                          label={t("withdrawal.overpaymentLabel")}
+                          className="flex-row items-baseline justify-between gap-3 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1"
+                        >
+                          <MoneyAmount amountCzk={row.overpaymentCzk} />
+                        </ImpactFigure>
+                      </dl>
+                    ) : null}
                   </div>
                 )
               })}
@@ -206,22 +210,29 @@ export function OrganizerWithdrawal({
               <TriangleAlert aria-hidden />
               <AlertTitle className="line-clamp-none">{t("withdrawal.substituteTitle")}</AlertTitle>
               <AlertDescription>
-                {t("withdrawal.substituteDescription", {
-                  term: termDates(term),
-                  name: `${row.substitute?.firstName} ${row.substitute?.lastName}`,
-                })}
+                {t(
+                  hasPayments
+                    ? "withdrawal.substituteDescription"
+                    : "withdrawal.substituteDescriptionNoPayment",
+                  {
+                    term: termDates(term),
+                    name: `${row.substitute?.firstName} ${row.substitute?.lastName}`,
+                  },
+                )}
               </AlertDescription>
             </Alert>
           ))}
-          <Alert>
-            <TriangleAlert aria-hidden />
-            <AlertTitle className="line-clamp-none">
-              {t(hasNoBedImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
-            </AlertTitle>
-            <AlertDescription>
-              {t(hasNoBedImpact ? "withdrawal.waitlistNotice" : "withdrawal.noRefundDescription")}
-            </AlertDescription>
-          </Alert>
+          {hasNoBedImpact || hasPayments ? (
+            <Alert>
+              <TriangleAlert aria-hidden />
+              <AlertTitle className="line-clamp-none">
+                {t(hasNoBedImpact ? "withdrawal.waitlistImpact" : "withdrawal.noRefundTitle")}
+              </AlertTitle>
+              <AlertDescription>
+                {t(hasNoBedImpact ? "withdrawal.waitlistNotice" : "withdrawal.noRefundDescription")}
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {mutation.error ? (
             <p
               role="alert"
