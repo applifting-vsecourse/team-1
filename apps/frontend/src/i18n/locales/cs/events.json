@@ -149,6 +149,40 @@
     "termsSummary": "Termíny: {{count}} · {{months}}",
     "title": "Akce"
   },
+  "modules": {
+    "base": {
+      "always": "Vždy zapnuto",
+      "description": "Přihlášky, vyhodnocení, náhradníci, ubytování",
+      "name": "Základ",
+      "price": "30 Kč za účastníka"
+    },
+    "creationNote": "Vypnout modul půjde jen, dokud akce nebude mít žádnou přihlášku.",
+    "description": "Platíte za účastníka podle zapnutých modulů.",
+    "discard": "Zrušit změny",
+    "documentsLogistics": {
+      "description": "Dokumenty, doprava, stravování, program, nástěnka",
+      "name": "Dokumenty a logistika",
+      "price": "+15 Kč za účastníka"
+    },
+    "economics": {
+      "description": "Náklady, výsledek akce, bod zvratu",
+      "name": "Ekonomika",
+      "price": "+20 Kč za účastníka"
+    },
+    "intro": "Platíte za účastníka podle zapnutých modulů. Další modul můžete zapnout kdykoli v nastavení akce.",
+    "lockedNote": "Zapnutý modul už u této akce nepůjde vypnout.",
+    "lockedRow": "Vypnout jde jen, dokud akce nemá žádnou přihlášku.",
+    "payments": {
+      "description": "QR platby, evidence plateb, import výpisu, upomínky",
+      "name": "Platby",
+      "price": "+15 Kč za účastníka"
+    },
+    "save": "Uložit změny",
+    "saveFailed": "Moduly se nepodařilo uložit",
+    "saved": "Moduly akce jsou uložené.",
+    "title": "Moduly akce",
+    "vatNote": "Ceny jsou bez DPH."
+  },
   "new": {
     "back": "Zpět na seznam",
     "cancel": "Zrušit",

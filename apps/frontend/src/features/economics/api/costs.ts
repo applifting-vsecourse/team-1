@@ -82,6 +82,8 @@ const overviewSchema = z.object({
   incomes: z.array(incomeSchema),
   result: z.object({
     collected: z.number().int(),
+    expectedIncome: z.number().int(),
+    expectedBalance: z.number().int(),
     otherIncome: z.number().int(),
     costs: z.number().int(),
     paid: z.number().int(),

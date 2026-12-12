@@ -3,6 +3,7 @@ import {
   TermPaymentDetailDto,
 } from "@/modules/applications/controllers/dto/payment-details.dto"
 import { PaymentStatus } from "@/modules/applications/domain/pricing"
+import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import {
   MyApplication,
   MyApplicationTerm,
@@ -41,6 +42,16 @@ export class MyApplicationTermDto {
 
   @ApiProperty({ description: "The participant chose a transport or their own transport." })
   transportDecided!: boolean
+
+  @ApiPropertyOptional({
+    type: "object",
+    required: ["kind", "name"],
+    properties: {
+      kind: { type: "string", enum: ["OWN", "SCHEDULED"] },
+      name: { type: "string" },
+    },
+  })
+  transport?: { kind: "OWN" | "SCHEDULED"; name: string }
 
   @ApiProperty({
     description: "The term is not over: transport, wishes and stay can still be changed.",
@@ -181,6 +192,13 @@ export class MyApplicationResponseDto {
     description: "Summary variable symbol: application number × 1000.",
   })
   variableSymbol!: string
+
+  @ApiProperty({
+    type: EventModulesDto,
+    description:
+      "Paid modules of the event (D-320). With payments off there are no payment details, with documents and logistics off no transport or meals.",
+  })
+  modules!: EventModulesDto
 
   @ApiProperty({ type: [MyApplicationTermDto] })
   terms!: MyApplicationTermDto[]

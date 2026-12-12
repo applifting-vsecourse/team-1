@@ -22,6 +22,7 @@ export function ApplicationCards({
   rows,
   eventId,
   filters,
+  hasPayments = true,
   isSelectable,
   selectedIds,
   onSelectedChange,
@@ -29,6 +30,8 @@ export function ApplicationCards({
   rows: readonly ListedApplication[]
   eventId: string
   filters: ApplicationsSearch
+  /** The event has the Platby module; without it the cards show no payment status or debt. */
+  hasPayments?: boolean
   isSelectable: boolean
   selectedIds: ReadonlySet<string>
   onSelectedChange: (ids: ReadonlySet<string>) => void
@@ -94,10 +97,10 @@ export function ApplicationCards({
               />
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {/* The frame shows the payment only beside a confirmed term; for the others it would only read "unpaid". */}
-                {row.terms.some((term) => term.status === "CONFIRMED") && (
+                {hasPayments && row.terms.some((term) => term.status === "CONFIRMED") && (
                   <ApplicationPaymentStatus application={row} />
                 )}
-                {row.amountOwedCzk > 0 && (
+                {hasPayments && row.amountOwedCzk > 0 && (
                   <span className="font-medium">
                     {t("applications.owed")}: <MoneyAmount amountCzk={row.amountOwedCzk} />
                   </span>

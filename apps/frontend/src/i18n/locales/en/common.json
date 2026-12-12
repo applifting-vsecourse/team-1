@@ -34,12 +34,14 @@
   },
   "characterCounter": "{{count}} / {{max}}",
   "checklist": {
+    "connectionFailed": "Could not load participants because of a connection error.",
     "failed": "Could not prepare the checklist for printing",
     "name": "Name",
     "page": "Page",
     "pageOf": "of",
     "participants": "Participants: {{count}}",
-    "printed": "Printed on {{date}}"
+    "printed": "Printed on {{date}}",
+    "serverFailed": "The server returned an error while loading participants."
   },
   "clipboard": {
     "copied": "Copied to the clipboard",
