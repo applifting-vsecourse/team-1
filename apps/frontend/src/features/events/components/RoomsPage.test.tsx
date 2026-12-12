@@ -598,6 +598,21 @@ describe("accommodation by term", () => {
     },
   )
 
+  it("shows a new proposal created after inspecting a participant's room", async () => {
+    const { user } = renderRooms("t1", "requests", { withWish: true })
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+  })
+
   it("keeps the proposal when inspecting a participant's saved room", async () => {
     const { user } = renderRooms("t1", "assignment", { withWish: true })
     post.mockImplementationOnce(() => ({

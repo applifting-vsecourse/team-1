@@ -206,7 +206,7 @@ export function RoomsPage({
     )
     const roomId = rooms[roomIndex]?.id
     const targetPage = roomIndex < 0 ? 0 : Math.floor(roomIndex / PAGE_SIZE)
-    setIsInspectingSavedRooms(true)
+    setIsInspectingSavedRooms(proposal !== null && proposal.termId === selected?.id)
     setHighlightedParticipant(id)
     setLocalOverviewPage(targetPage)
     setBeds({
