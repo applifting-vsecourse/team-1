@@ -6,6 +6,7 @@ class PaymentOverviewEntryDto {
   @ApiProperty() variableSymbol!: string
   @ApiProperty() summaryVariableSymbol!: string
   @ApiProperty() payableCzk!: number
+  @ApiProperty() applicationTermId!: string
   @ApiProperty() applicationId!: string
   @ApiProperty() applicationNumber!: number
   @ApiProperty() firstName!: string

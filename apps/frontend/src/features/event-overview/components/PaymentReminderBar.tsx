@@ -1,0 +1,50 @@
+import { useTranslation } from "react-i18next"
+
+import { Button } from "@/components/ui/button"
+import { formatCzk } from "@/lib/money"
+
+// Figma (Design system v2): Platby, výběr k výzvě · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-151221 (360 px: 28331-188996)
+export function PaymentReminderBar({
+  count,
+  debtCzk,
+  onClear,
+  onSend,
+}: {
+  count: number
+  debtCzk: number
+  onClear: () => void
+  onSend: () => void
+}) {
+  const { t } = useTranslation("eventOverview")
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6">
+      <div className="text-sm">
+        <p
+          role="status"
+          aria-atomic="true"
+          className="tabular-nums"
+        >
+          {t("paymentReminder.selected", { count, debt: formatCzk(debtCzk) })}
+        </p>
+        <p className="text-muted-foreground">{t("paymentReminder.rule")}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-3">
+        <Button
+          variant="ghost"
+          size="lg"
+          onClick={onClear}
+        >
+          {t("paymentReminder.clear")}
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          className="h-auto min-h-control whitespace-normal"
+          onClick={onSend}
+        >
+          {t("paymentReminder.action")}
+        </Button>
+      </div>
+    </div>
+  )
+}

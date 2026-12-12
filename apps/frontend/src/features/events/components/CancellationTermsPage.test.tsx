@@ -28,6 +28,7 @@ const event = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null as string | null,
+  automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
   modulesLocked: false,

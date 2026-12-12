@@ -14,6 +14,7 @@ import {
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 
 export type PaymentOverviewTerm = {
+  applicationTermId: string
   applicationNumber: number
   termNumber: number
   applicationId: string
@@ -41,6 +42,7 @@ export type OutstandingOverpaymentTerm = Omit<
   | "paymentPeriodStartedAt"
   | "paymentReminderSentAt"
   | "reminderDisabled"
+  | "applicationTermId"
   | "email"
   | "phone"
 > & { status: ApplicationTermStatus }
@@ -64,6 +66,7 @@ export function outstandingOverpayments(terms: OutstandingOverpaymentTerm[]) {
 }
 
 export type PaymentOverviewEntry = {
+  applicationTermId: string
   applicationNumber: number
   variableSymbol: string
   summaryVariableSymbol: string
@@ -129,6 +132,7 @@ export function paymentOverview(
       paymentPeriodDays,
     })
     return {
+      applicationTermId: term.applicationTermId,
       applicationId: term.applicationId,
       applicationNumber: term.applicationNumber,
       variableSymbol: variableSymbol(term.applicationNumber, term.termNumber),

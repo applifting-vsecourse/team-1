@@ -127,6 +127,7 @@ export function PaymentDetail({
           <OrganizerTermPaymentCard
             key={term.termId}
             term={term}
+            application={data}
             onRecord={(type) => setEditor({ term, type })}
           />
         ))}

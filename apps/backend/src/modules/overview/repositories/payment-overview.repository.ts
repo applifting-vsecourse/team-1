@@ -57,6 +57,7 @@ export class PaymentOverviewRepository {
       this.prisma.applicationTerm.findMany({
         where: { organizationId, status: "CONFIRMED", application: { eventId } },
         select: {
+          id: true,
           application: {
             select: {
               id: true,
@@ -87,6 +88,7 @@ export class PaymentOverviewRepository {
     return {
       paymentPeriodDays: event.paymentPeriodDays,
       terms: rows.map((row) => ({
+        applicationTermId: row.id,
         applicationId: row.application.id,
         applicationNumber: row.application.number,
         termNumber: row.term.number,

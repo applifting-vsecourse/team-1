@@ -96,11 +96,16 @@ export class PaymentRemindersService {
     isEnabled: boolean,
   ): Promise<{ sent: number }> {
     const { organizationId } = await this.access.assertCanAccessEvent(user, eventId)
-    await this.repository.setAutomatic(eventId, organizationId, isEnabled)
-    if (!isEnabled) return { sent: 0 }
+    if (!isEnabled) {
+      await this.repository.setAutomatic(eventId, organizationId, false)
+      return { sent: 0 }
+    }
+    // Sent before the flag is saved: once it is on, the scheduler may claim the same terms and the
+    // count reported to the organizer would not be the one confirmed in the dialog.
     const now = new Date()
     const due = await this.dueTerms(eventId, organizationId, now)
     const sent = await this.queueGroups(due, organizationId, null, now)
+    await this.repository.setAutomatic(eventId, organizationId, true)
     return { sent: new Set(sent.map((term) => term.applicationId)).size }
   }
 

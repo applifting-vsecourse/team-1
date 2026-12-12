@@ -14,6 +14,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -35,6 +36,7 @@ import {
 import { usePagination } from "@/hooks/usePagination"
 import { formatDate } from "@/lib/date"
 import { termDates, termName, termTitle } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import {
   paymentOverviewQueryOptions,
@@ -42,6 +44,8 @@ import {
 } from "@/features/event-overview/api/paymentOverview"
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
+import { PaymentReminderBar } from "@/features/event-overview/components/PaymentReminderBar"
+import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
@@ -83,6 +87,8 @@ export function PaymentsOverviewPage({
 
   const [search, setSearch] = useState("")
   const [termId, setTermId] = useState("ALL")
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const [isReminderOpen, setIsReminderOpen] = useState(false)
 
   const allEntries = data?.entries ?? []
   const searchFilter = paymentSearch(search, allEntries)
@@ -93,6 +99,9 @@ export function PaymentsOverviewPage({
       searchFilter.matches(entry),
   )
   const spreadsheet = usePaymentsSpreadsheetExport(entries)
+  // Only a term that waits for a reminder can be picked, and a pick that a filter hides is dropped.
+  const pending = entries.filter((entry) => entry.reminderPending)
+  const selected = pending.filter((entry) => selectedIds.has(entry.applicationTermId))
 
   if (isPending || error) {
     return (
@@ -388,6 +397,25 @@ export function PaymentsOverviewPage({
         <div className="hidden flex-wrap gap-2 lg:flex">{filterFields(false)}</div>
         <PaymentFiltersSheet chips={chips}>{filterFields(true)}</PaymentFiltersSheet>
       </div>
+      {selected.length > 0 ? (
+        <PaymentReminderBar
+          count={selected.length}
+          debtCzk={selected.reduce((sum, entry) => sum + entry.amountOwedCzk, 0)}
+          onClear={() => setSelectedIds(new Set())}
+          onSend={() => setIsReminderOpen(true)}
+        />
+      ) : null}
+      {isReminderOpen ? (
+        <PaymentReminderDialog
+          eventId={eventId}
+          entries={selected}
+          onClose={() => setIsReminderOpen(false)}
+          onDone={() => {
+            setIsReminderOpen(false)
+            setSelectedIds(new Set())
+          }}
+        />
+      ) : null}
       <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:px-6 md:py-5">
           <div className="flex flex-wrap items-center gap-x-3">
@@ -427,6 +455,9 @@ export function PaymentsOverviewPage({
           <PaymentEntries
             entries={entries}
             eventId={eventId}
+            pending={pending}
+            selectedIds={selectedIds}
+            onSelect={setSelectedIds}
             resetKey={JSON.stringify([search, termId, status, reminder])}
           />
         )}
@@ -439,10 +470,16 @@ function PaymentEntries({
   entries,
   eventId,
   resetKey,
+  pending,
+  selectedIds,
+  onSelect,
 }: {
   entries: PaymentOverviewEntry[]
   eventId: string
   resetKey: string
+  pending: PaymentOverviewEntry[]
+  selectedIds: ReadonlySet<string>
+  onSelect: (ids: ReadonlySet<string>) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
@@ -452,7 +489,30 @@ function PaymentEntries({
         <caption className="sr-only">{t("paymentsOverview.list")}</caption>
         <TableHeader className="sr-only md:not-sr-only md:table-header-group">
           <TableRow>
-            <TableHead className="h-12 px-4 md:pl-6">{t("paymentsOverview.participant")}</TableHead>
+            <TableHead className="h-12 px-4 md:pl-6">
+              <div className="flex items-center gap-4">
+                {pending.length > 0 ? (
+                  <Checkbox
+                    aria-label={t("paymentReminder.selectAll")}
+                    checked={
+                      pending.every((entry) => selectedIds.has(entry.applicationTermId))
+                        ? true
+                        : pending.some((entry) => selectedIds.has(entry.applicationTermId))
+                          ? "indeterminate"
+                          : false
+                    }
+                    onCheckedChange={(checked) =>
+                      onSelect(
+                        checked === true
+                          ? new Set(pending.map((entry) => entry.applicationTermId))
+                          : new Set(),
+                      )
+                    }
+                  />
+                ) : null}
+                {t("paymentsOverview.participant")}
+              </div>
+            </TableHead>
             <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
             <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
             <TableHead className="px-3 text-right xl:px-4">{t("paymentsOverview.debt")}</TableHead>
@@ -470,6 +530,13 @@ function PaymentEntries({
               key={entry.termId + entry.applicationId}
               entry={entry}
               eventId={eventId}
+              isSelected={selectedIds.has(entry.applicationTermId)}
+              onToggle={(isSelected) => {
+                const next = new Set(selectedIds)
+                if (isSelected) next.add(entry.applicationTermId)
+                else next.delete(entry.applicationTermId)
+                onSelect(next)
+              }}
             />
           ))}
         </TableBody>
@@ -488,25 +555,53 @@ const STATUS_BADGE = {
   UNPAID: "critical",
 } as const
 
-function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
+function PaymentOverviewRow({
+  entry,
+  eventId,
+  isSelected,
+  onToggle,
+}: {
+  entry: PaymentOverviewEntry
+  eventId: string
+  isSelected: boolean
+  onToggle: (isSelected: boolean) => void
+}) {
   const { t } = useTranslation("eventOverview")
   const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (
-    <TableRow className="grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0">
+    <TableRow
+      className={cn(
+        "grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
+        isSelected && "bg-status-success-bg",
+      )}
+    >
       <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
-        <span className="text-2xl font-bold md:text-sm md:font-semibold">
-          {entry.firstName} {entry.lastName}
-        </span>
-        {entry.applicationNumber !== undefined && (
-          <span className="hidden text-sm font-normal text-muted-foreground md:block">
-            #{entry.applicationNumber}
-          </span>
-        )}
-        <span className="block text-sm font-normal text-muted-foreground md:hidden">
-          {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
-        </span>
+        <div className="flex items-start gap-4">
+          <Checkbox
+            className="relative mt-0.5 size-6 shrink-0 after:absolute after:-inset-2.5 md:after:hidden"
+            checked={isSelected}
+            disabled={!entry.reminderPending}
+            aria-label={t("paymentReminder.selectRow", {
+              name: `${entry.firstName} ${entry.lastName}`,
+            })}
+            onCheckedChange={(checked) => onToggle(checked === true)}
+          />
+          <div>
+            <span className="text-2xl font-bold md:text-sm md:font-semibold">
+              {entry.firstName} {entry.lastName}
+            </span>
+            {entry.applicationNumber !== undefined && (
+              <span className="hidden text-sm font-normal text-muted-foreground md:block">
+                #{entry.applicationNumber}
+              </span>
+            )}
+            <span className="block text-sm font-normal text-muted-foreground md:hidden">
+              {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
+            </span>
+          </div>
+        </div>
       </TableCell>
       <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 md:text-sm md:text-muted-foreground xl:px-4">
         {name ? (
@@ -554,11 +649,10 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
         </span>
         <span className="md:block md:text-muted-foreground">
           {entry.lastReminderAt
-            ? t("paymentsOverview.remindersLast", {
-                count: entry.reminderCount,
-                date: formatDate(entry.lastReminderAt),
-              })
-            : t("paymentsOverview.remindersLine", { count: entry.reminderCount })}
+            ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderAt) })
+            : entry.reminderDisabled
+              ? t("paymentReminder.disabled")
+              : "—"}
         </span>
         <span className="md:hidden">
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}

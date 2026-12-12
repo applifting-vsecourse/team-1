@@ -25,6 +25,9 @@ vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 const entries: PaymentOverviewEntry[] = [
   {
     applicationId: "a1",
+    applicationTermId: "at1",
+    reminderPending: false,
+    reminderDisabled: false,
     applicationNumber: 23,
     variableSymbol: "23001",
     summaryVariableSymbol: "23000",
@@ -48,6 +51,9 @@ const entries: PaymentOverviewEntry[] = [
   },
   {
     applicationId: "a2",
+    applicationTermId: "at2",
+    reminderPending: true,
+    reminderDisabled: false,
     variableSymbol: "41001",
     summaryVariableSymbol: "41000",
     payableCzk: 4900,
@@ -70,6 +76,9 @@ const entries: PaymentOverviewEntry[] = [
   },
   {
     applicationId: "a3",
+    applicationTermId: "at3",
+    reminderPending: false,
+    reminderDisabled: false,
     variableSymbol: "32001",
     summaryVariableSymbol: "32000",
     payableCzk: 0,
@@ -188,6 +197,56 @@ describe("PaymentsOverviewPage", () => {
     },
   )
 
+  it("selects only terms that wait for a reminder and sends it after confirming", async () => {
+    renderPage()
+    await screen.findByText("Debt across the event")
+    expect(
+      screen.getByRole("checkbox", { name: "Select Adam Dvořák for a payment reminder" }),
+    ).toBeDisabled()
+    expect(screen.queryByText(/Selected: \d/)).not.toBeInTheDocument()
+
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select Jana Nováková for a payment reminder" }),
+    )
+    expect(screen.getByText(/Selected: 1 · debt/)).toBeVisible()
+
+    const sent: { url: string; method: string; body: string }[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request
+      sent.push({ url: request.url, method: request.method, body: await request.clone().text() })
+      const row = {
+        applicationId: "a2",
+        applicationTermId: "at2",
+        firstName: "Jana",
+        lastName: "Nováková",
+        termNumber: 1,
+        termName: "Summer week",
+        startsOn: "2027-07-01",
+        endsOn: "2027-07-07",
+        owedCzk: 4900,
+      }
+      return new Response(JSON.stringify({ rows: [row] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    })
+    await userEvent.click(screen.getByRole("button", { name: "Send payment reminder" }))
+    const dialog = await screen.findByRole("dialog", { name: "Send payment reminder?" })
+    expect(within(dialog).getByText("Jana Nováková")).toBeVisible()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send reminder" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    const post = sent.find((request) => request.url.includes("payment-reminders"))
+    expect(post?.method).toBe("POST")
+    expect(JSON.parse(post!.body)).toEqual({ applicationTermIds: ["at2"] })
+  })
+
+  it("shows when the reminder went out, or that it is switched off", async () => {
+    renderPage([entries[0]!, { ...entries[1]!, reminderDisabled: true }])
+    expect(await screen.findByText("Sent 3 Nov 2026")).toBeVisible()
+    expect(screen.getByText("Switched off")).toBeVisible()
+  })
+
   it("shows the unfiltered debt total and opens the existing payment history", async () => {
     renderPage()
     expect((await screen.findByText("Debt across the event")).parentElement).toHaveTextContent(
@@ -215,8 +274,8 @@ describe("PaymentsOverviewPage", () => {
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
-    expect(row).toHaveTextContent("Reminders: 1 · last")
-    expect(screen.getByRole("columnheader", { name: "Participant" })).toBeVisible()
+    expect(row).toHaveTextContent("Sent 3 Nov 2026")
+    expect(screen.getByRole("columnheader", { name: /Participant/ })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
   })
 
@@ -345,6 +404,9 @@ describe("PaymentsOverviewPage", () => {
       {
         ...entries[2]!,
         applicationId: "a4",
+        applicationTermId: "at4",
+        reminderPending: false,
+        reminderDisabled: false,
         firstName: "Eva",
         lastName: "Malá",
         amountPaidCzk: 5400,

@@ -28,6 +28,7 @@ import {
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
+import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm"
 
 const MODES = ["AUTOMATIC", "MANUAL"] as const
@@ -80,6 +81,12 @@ export function EventSettings({ eventId }: { eventId: string }) {
           key={event.id}
           event={event}
         />
+        {event.modules.payments ? (
+          <PaymentReminderForm
+            key={event.id}
+            event={event}
+          />
+        ) : null}
         <div className={CARD_GRID_WIDE}>
           <PublicPageForm event={event} />
         </div>

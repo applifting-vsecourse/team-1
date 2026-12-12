@@ -38,6 +38,7 @@ const base = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },
   modulesLocked: false,
