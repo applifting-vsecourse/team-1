@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 import type { ProgramBlockInput } from "@/features/program/api/program"
 
+// Figma: Seznam velkých dialogů a rozhodnutí · Blok programu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-4838
 export function ProgramBlockOptions({
   isOptionsOpen,
   setOptionsOpen,
