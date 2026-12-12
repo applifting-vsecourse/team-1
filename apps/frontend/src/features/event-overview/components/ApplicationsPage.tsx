@@ -154,6 +154,7 @@ export function ApplicationsPage({
   const spreadsheet = useApplicationsSpreadsheetExport(
     orderedRows,
     query.isPlaceholderData || query.isError,
+    hasPayments,
   )
   const visibleRows =
     orderedRows?.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) ?? []

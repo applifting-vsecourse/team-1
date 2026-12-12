@@ -120,6 +120,7 @@ export function TermStatuses({
         <TermStatusChange
           applicationId={applicationId}
           term={change}
+          hasPayments={hasPayments}
           onClose={() => setChange(null)}
         />
       ) : null}

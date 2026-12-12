@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table"
 import { apiErrorCode } from "@/lib/api-client"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
+import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
@@ -408,6 +409,7 @@ function ConfirmSubstituteDialog({
   const client = useQueryClient()
   const kind = bedKind(list, substitute.gender)
   const free = kind === "Female" ? list.freeBeds.FEMALE : list.freeBeds.MALE
+  const { payments: hasPayments } = useEventModules(eventId)
   const name = `${substitute.firstName} ${substitute.lastName}`
   const range = formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })
   const confirm = useMutation({
@@ -441,11 +443,14 @@ function ConfirmSubstituteDialog({
       }
     >
       <p>
-        {t(free <= 1 ? "substitutes.dialogBodyLast" : "substitutes.dialogBodyMore", {
-          bed: t(`substitutes.bed${kind}`),
-          term: range,
-          price: formatCzk(substitute.priceCzk),
-        })}
+        {t(
+          `substitutes.dialogBody${free <= 1 ? "Last" : "More"}${hasPayments ? "" : "NoPayment"}`,
+          {
+            bed: t(`substitutes.bed${kind}`),
+            term: range,
+            price: formatCzk(substitute.priceCzk),
+          },
+        )}
       </p>
       {confirm.isError && apiErrorCode(confirm.error) !== "BED_ALREADY_TAKEN" && (
         <Alert variant="destructive">

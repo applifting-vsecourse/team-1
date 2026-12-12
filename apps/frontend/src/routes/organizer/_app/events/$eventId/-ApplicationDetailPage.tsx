@@ -75,6 +75,7 @@ export function ApplicationDetailPage({
       ) : null}
       {application ? (
         <AutoConfirmedNotice
+          eventId={eventId}
           applicationId={applicationId}
           firstName={application.firstName}
           gender={application.gender}
