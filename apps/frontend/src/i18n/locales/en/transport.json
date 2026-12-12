@@ -110,6 +110,25 @@
   "termParticipants_many": "{{count}} participants · {{term}}",
   "termParticipants_one": "{{count}} participant · {{term}}",
   "termParticipants_other": "{{count}} participants · {{term}}",
+  "termRoster": {
+    "assign": "Assign transport",
+    "assigned": "Transport assigned: {{count}}",
+    "confirmed": "Confirmed participants: {{count}}",
+    "full": "Full",
+    "noConfirmed": "This term has no confirmed participants yet.",
+    "notChosen": "Not chosen",
+    "notChosenCount": "Not chosen: {{count}}",
+    "openApplication": "Open application for {{name}}",
+    "overwriteCount": "Replaced choices: {{count}}",
+    "participant": "Participant",
+    "select": "Select {{name}}",
+    "selectAll_few": "Select all in filter ({{count}} participants)",
+    "selectAll_many": "Select all in filter ({{count}} participants)",
+    "selectAll_one": "Select all in filter ({{count}} participant)",
+    "selectAll_other": "Select all in filter ({{count}} participants)",
+    "selectedCount": "Selected: {{count}}",
+    "transportOf": "Transport for {{name}}"
+  },
   "title": "Transport",
   "tooLong": "This text is too long.",
   "typeLabel": "Type of transport",
@@ -120,6 +139,7 @@
   "views": {
     "connections": "Transport options",
     "label": "Transport view",
+    "participants": "Participants",
     "stay": "Arrivals and departures"
   },
   "whenHint": "Type the date and time or choose from the calendar. E.g. 12/07/2027 08:00.",

@@ -1,7 +1,10 @@
 import {
+  AssignTermTransportRequestDto,
   CreateTransportRequestDto,
   EventTransportResponseDto,
   StayChangeResponseDto,
+  TermTransportAssignmentPreviewDto,
+  TermTransportParticipantsResponseDto,
   TransportParticipantsResponseDto,
   UpdateTransportRequestDto,
 } from "@/modules/transport/controllers/dto/transport.dto"
@@ -55,6 +58,54 @@ export class OrganizerTransportController {
   ): Promise<StayChangeResponseDto[]> {
     const changes = await this.transport.stayChanges(user, eventId, termId)
     return changes.map(StayChangeResponseDto.fromDomain)
+  }
+
+  @Get("terms/:termId/participants")
+  @ApiOperation({ summary: "Confirmed participants and their transport for one term (#1116)" })
+  @ApiResponse({ status: 200, type: TermTransportParticipantsResponseDto })
+  async termParticipants(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+  ): Promise<TermTransportParticipantsResponseDto> {
+    return this.transport.termParticipants(user, eventId, termId)
+  }
+
+  @Put("terms/:termId/participants")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Assign the same transport to confirmed participants atomically (#1116)",
+  })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "The term is over or a selection changed meanwhile" })
+  async assignTermTransport(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() { applicationIds, transportId }: AssignTermTransportRequestDto,
+  ): Promise<void> {
+    await this.transport.assignTermTransport(user, eventId, termId, applicationIds, transportId)
+  }
+
+  @Post("terms/:termId/participants/assignment-preview")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Preview replacements and advisory capacity for a transport assignment",
+  })
+  @ApiResponse({ status: 200, type: TermTransportAssignmentPreviewDto })
+  async previewTermTransportAssignment(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() { applicationIds, transportId }: AssignTermTransportRequestDto,
+  ): Promise<TermTransportAssignmentPreviewDto> {
+    return this.transport.previewTermTransportAssignment(
+      user,
+      eventId,
+      termId,
+      applicationIds,
+      transportId,
+    )
   }
 
   @Post()

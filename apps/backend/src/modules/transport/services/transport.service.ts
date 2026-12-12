@@ -1,10 +1,17 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { ApplicationScope, editorOf } from "@/modules/applications/domain/application-scope"
+import { isEditWindowOpen } from "@/modules/applications/domain/edit-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   ApplicationTransport,
   EventTransport,
   isDepartureWithinTerm,
+  isTransportAssignmentOpen,
   isValidCapacity,
   normalizeInput,
+  previewTransportAssignment,
+  TermTransportAssignmentPreview,
+  TermTransportParticipants,
   TransportInput,
   TransportKind,
   TransportParticipants,
@@ -20,6 +27,7 @@ export class TransportService {
   constructor(
     private readonly repository: TransportRepository,
     private readonly access: OrganizationAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   private async scope(user: Identity, eventId: string) {
@@ -43,6 +51,100 @@ export class TransportService {
 
   async stayChanges(user: Identity, eventId: string, termId: string) {
     return this.repository.stayChanges(await this.scope(user, eventId), termId)
+  }
+
+  async termParticipants(
+    user: Identity,
+    eventId: string,
+    termId: string,
+  ): Promise<TermTransportParticipants> {
+    const term = await this.repository.termParticipants(await this.scope(user, eventId), termId)
+    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const isEditable = isEditWindowOpen(term.endsOn, todayInPrague(new Date()))
+    return {
+      isEditable,
+      participants: term.participants
+        .filter(({ status }) => !isEditable || status === "CONFIRMED")
+        .map(({ applicationId, name, status, transportId }) => ({
+          applicationId,
+          name,
+          transportId,
+          isEditable: isEditable && status === "CONFIRMED",
+        })),
+    }
+  }
+
+  async assignTermTransport(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+    transportId: string,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const { term, chosen, today } = await this.assignment(
+        scope,
+        termId,
+        applicationIds,
+        transportId,
+        tx,
+      )
+      const changes = term.participants.filter((row) => row.transportId !== transportId)
+      if (
+        !(await this.repository.assignTermTransport(
+          scope,
+          termId,
+          chosen,
+          term.participants,
+          changes,
+          today,
+          editorOf(user),
+          tx,
+        ))
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_UNAVAILABLE")
+      }
+    })
+  }
+
+  async previewTermTransportAssignment(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+    transportId: string,
+  ): Promise<TermTransportAssignmentPreview> {
+    const scope = await this.scope(user, eventId)
+    const { term, chosen } = await this.assignment(scope, termId, applicationIds, transportId)
+    const taken =
+      chosen.capacity === null
+        ? 0
+        : await this.repository.countTermTransportChoices(scope, termId, transportId)
+    return previewTransportAssignment(
+      term.participants.map(({ transportId }) => transportId),
+      chosen,
+      taken,
+    )
+  }
+
+  private async assignment(
+    scope: { eventId: string; organizationId: string },
+    termId: string,
+    applicationIds: string[],
+    transportId: string,
+    tx?: Transaction,
+  ) {
+    const term = await this.repository.termParticipants(scope, termId, tx, applicationIds)
+    const chosen = await this.repository.termTransport(scope, termId, transportId, tx)
+    if (!term || !chosen || term.participants.length !== applicationIds.length) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    const today = todayInPrague(new Date())
+    if (!isTransportAssignmentOpen(term.endsOn, today, term.participants)) {
+      throw new AppException(HttpStatus.CONFLICT, "TRANSPORT_EDIT_CLOSED")
+    }
+    return { term, chosen, today }
   }
 
   async create(
