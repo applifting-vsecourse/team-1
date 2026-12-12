@@ -25,6 +25,15 @@ test("organizer sets the cancellation start date in a usable 360 px settings scr
   // Another spec may have switched approval on already; a click would turn it off.
   const approval = page.getByRole("switch", { name: "Turn on approval" })
   if ((await approval.getAttribute("aria-checked")) !== "true") await approval.click()
+  await page.setViewportSize({ width: 360, height: 600 })
+  await page.getByRole("button", { name: "Choose a date in the calendar" }).click()
+  const calendar = page.getByRole("grid")
+  await expect(calendar).toBeVisible()
+  const popover = page.getByRole("dialog").filter({ has: calendar })
+  await expect(popover).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press("Escape")
+  await expect(calendar).toBeHidden()
+
   await page.getByRole("textbox", { name: "Approve requests from" }).fill("01/07/2035")
   await page.getByRole("button", { name: "Save settings" }).scrollIntoViewIfNeeded()
   await expect(page.getByRole("button", { name: "Save settings" })).toBeInViewport()
