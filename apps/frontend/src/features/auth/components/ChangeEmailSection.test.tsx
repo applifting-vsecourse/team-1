@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
+import { notify } from "@/lib/notify"
 
 import type { SessionUser } from "@/features/auth/api/authSessionQueryOptions"
 import { AccountPage } from "@/features/auth/components/AccountPage"
@@ -186,6 +187,24 @@ describe("ChangeEmailSection", () => {
     expect(screen.queryByLabelText("New e-mail *")).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Change e-mail" }))
     expect(screen.getByLabelText("New e-mail *")).toHaveValue("")
+  })
+
+  it("reports delivery after the organizer leaves a pending email change", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    requestEmailChange.mockReturnValue(promise)
+    const success = vi.spyOn(notify, "success")
+    renderSection()
+    await send("eva.nova@example.cz")
+    await userEvent.click(screen.getByRole("button", { name: "Edit full name" }))
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }))
+    resolve()
+    await vi.waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Confirm the new address.",
+        expect.stringContaining("eva.nova@example.cz"),
+      ),
+    )
+    success.mockRestore()
   })
 
   it("is written in Czech with the texts of the design", async () => {

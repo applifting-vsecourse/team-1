@@ -101,6 +101,7 @@ const jsonError = (statusCode: number, code: string) =>
 function renderForm(
   current: OrganizerEvent = event,
   respond: (sent: Sent) => Response = () => new Response(JSON.stringify(current)),
+  history = createMemoryHistory(),
 ) {
   const sent: Sent[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -130,7 +131,7 @@ function renderForm(
     sent.push(item)
     return respond(item)
   })
-  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
+  const router = createRouter({ routeTree: createRootRoute(), history })
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -205,6 +206,17 @@ describe("PublicPageForm", () => {
     expect(screen.getByRole("dialog", { name: "Discard changes?" })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Keep editing" }))
     expect(name).toHaveValue("Letní kemp Lipno 2027 2028")
+  })
+
+  it("continues to the terms page after confirming discard", async () => {
+    const history = createMemoryHistory()
+    renderForm(event, undefined, history)
+    const user = userEvent.setup()
+    await open(user)
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    await user.click(screen.getByRole("link", { name: "Edit terms and prices" }))
+    await user.click(screen.getByRole("button", { name: "Discard changes" }))
+    await vi.waitFor(() => expect(history.location.pathname).toBe("/organizer/events/e1/terms"))
   })
 
   it("shows the saved content with the catalog switched off by default", async () => {
