@@ -200,6 +200,8 @@ describe("PaymentsOverviewPage", () => {
   it("selects only terms that wait for a reminder and sends it after confirming", async () => {
     renderPage()
     await screen.findByText("Debt across the event")
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Select for reminder" }))
     expect(
       screen.getByRole("checkbox", { name: "Select Adam Dvořák for a payment reminder" }),
     ).toBeDisabled()
@@ -239,6 +241,24 @@ describe("PaymentsOverviewPage", () => {
     const post = sent.find((request) => request.url.includes("payment-reminders"))
     expect(post?.method).toBe("POST")
     expect(JSON.parse(post!.body)).toEqual({ applicationTermIds: ["at2"] })
+  })
+
+  it("explains a sent reminder on its checkbox and lets the organizer repeat it", async () => {
+    renderPage([{ ...entries[0]!, reminderPending: true }, entries[1]!])
+    await screen.findByText("Debt across the event")
+    await userEvent.click(screen.getByRole("button", { name: "Select for reminder" }))
+    const box = screen.getByRole("checkbox", { name: "Select Adam Dvořák for a payment reminder" })
+    expect(box).toBeEnabled()
+    await userEvent.hover(box)
+    expect(
+      (await screen.findAllByText("A reminder was already sent 3 Nov 2026. It can be sent again."))
+        .length,
+    ).toBeGreaterThan(0)
+    await userEvent.click(box)
+    await userEvent.click(screen.getByRole("button", { name: "Send payment reminder" }))
+    expect(
+      within(await screen.findByRole("dialog")).getByText(/already had a reminder/),
+    ).toBeVisible()
   })
 
   it("shows when the reminder went out, or that it is switched off", async () => {

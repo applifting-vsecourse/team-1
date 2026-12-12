@@ -4,6 +4,7 @@ import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/pa
 import {
   isAutomaticPaymentReminderDue,
   isAwaitingPaymentReminder,
+  isPaymentReminderSendable,
   PaymentReminderCandidate,
 } from "@/modules/applications/domain/payment-reminder"
 import { computePayableAmount, computeTermOwed } from "@/modules/applications/domain/pricing"
@@ -58,6 +59,9 @@ function candidate(term: ReminderTerm): PaymentReminderCandidate {
 
 export const isWaitingForReminder = (term: ReminderTerm, now: Date): boolean =>
   isAwaitingPaymentReminder(candidate(term), now)
+
+export const isSendableByHand = (term: ReminderTerm, now: Date): boolean =>
+  isPaymentReminderSendable(candidate(term), now)
 
 export const isDueForAutomaticReminder = (term: ReminderTerm, now: Date): boolean =>
   isAutomaticPaymentReminderDue(candidate(term), term, now)

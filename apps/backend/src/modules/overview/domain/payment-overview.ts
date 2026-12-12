@@ -1,6 +1,6 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
-import { isAwaitingPaymentReminder } from "@/modules/applications/domain/payment-reminder"
+import { isPaymentReminderSendable } from "@/modules/applications/domain/payment-reminder"
 import {
   computePayableAmount,
   computeRefundableAmount,
@@ -88,7 +88,7 @@ export type PaymentOverviewEntry = {
   overdue: boolean
   reminderCount: number
   lastReminderAt: Date | null
-  /** Past due, unsent and not switched off: the organizer can send it now. */
+  /** Past due and not switched off: the organizer can send it now, again if it already went out. */
   reminderPending: boolean
   reminderDisabled: boolean
 }
@@ -155,7 +155,7 @@ export function paymentOverview(
       reminderCount: term.paymentReminderSentAt === null ? 0 : 1,
       lastReminderAt: term.paymentReminderSentAt,
       // The overview is only served with the Payments module on.
-      reminderPending: isAwaitingPaymentReminder(
+      reminderPending: isPaymentReminderSendable(
         {
           status: "CONFIRMED",
           owedCzk: amountOwedCzk,

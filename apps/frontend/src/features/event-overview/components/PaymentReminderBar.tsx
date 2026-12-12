@@ -1,3 +1,4 @@
+import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -30,14 +31,14 @@ export function PaymentReminderBar({
       </div>
       <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-3">
         <Button
-          variant="ghost"
+          variant="outline"
           size="lg"
           onClick={onClear}
         >
+          <X aria-hidden />
           {t("paymentReminder.clear")}
         </Button>
         <Button
-          variant="outline"
           size="lg"
           className="h-auto min-h-control whitespace-normal"
           onClick={onSend}

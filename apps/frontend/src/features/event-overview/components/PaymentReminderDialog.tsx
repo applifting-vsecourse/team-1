@@ -89,7 +89,13 @@ export function PaymentReminderDialog({
           ))}
         </ul>
       </div>
-      <p className="text-sm text-muted-foreground">{t("paymentReminder.once")}</p>
+      {entries.some((entry) => entry.lastReminderAt) ? (
+        <p className="rounded-md bg-status-warning-bg px-4 py-3 text-sm">
+          {t("paymentReminder.repeatWarning", {
+            count: entries.filter((entry) => entry.lastReminderAt).length,
+          })}
+        </p>
+      ) : null}
       {send.isError ? (
         <p
           role="alert"

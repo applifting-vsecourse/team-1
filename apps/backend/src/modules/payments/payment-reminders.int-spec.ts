@@ -119,7 +119,7 @@ describe("payment reminders", () => {
     await prisma?.$disconnect()
   })
 
-  it("sends the reminder by hand once and does not send it again", async () => {
+  it("sends the reminder by hand and lets the organizer repeat it on purpose", async () => {
     const { email, applicationTermId } = await overdueApplication()
     const response = await call("POST", `/events/${eventId}/payment-reminders`, {
       applicationTermIds: [applicationTermId],
@@ -140,9 +140,13 @@ describe("payment reminders", () => {
     const again = await call("POST", `/events/${eventId}/payment-reminders`, {
       applicationTermIds: [applicationTermId],
     })
-    expect(again.status).toBe(409)
-    expect(await again.json()).toMatchObject({ code: "PAYMENT_REMINDER_NOT_ALLOWED" })
-    expect(overdueMails(email)).toHaveLength(1)
+    expect(again.status).toBe(200)
+    expect(
+      await eventually(
+        () => overdueMails(email).length,
+        (count) => count === 2,
+      ),
+    ).toBe(2)
   })
 
   it("lists only terms that wait for a reminder", async () => {

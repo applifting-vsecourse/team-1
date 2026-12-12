@@ -13,18 +13,25 @@ export type PaymentReminderCandidate = {
 }
 
 /**
- * The one definition of "waits for a reminder": the manual send, the scheduler, the count shown
- * before switching the automation on and the selectable rows in Payments all use it.
+ * Whether an organizer may send a reminder by hand: the term is in debt past its deadline. A
+ * reminder that already went out does not block it, the organizer may repeat it on purpose.
  */
-export function isAwaitingPaymentReminder(candidate: PaymentReminderCandidate, now: Date): boolean {
+export function isPaymentReminderSendable(candidate: PaymentReminderCandidate, now: Date): boolean {
   return (
     candidate.paymentsModuleEnabled &&
     candidate.status === "CONFIRMED" &&
     candidate.owedCzk > 0 &&
     candidate.paymentDeadline.getTime() <= now.getTime() &&
-    candidate.paymentReminderSentAt === null &&
     !candidate.reminderDisabled
   )
+}
+
+/**
+ * "Waits for a reminder": sendable and never sent. The scheduler and the count shown before
+ * switching the automation on use it, so automation still sends each term once.
+ */
+export function isAwaitingPaymentReminder(candidate: PaymentReminderCandidate, now: Date): boolean {
+  return isPaymentReminderSendable(candidate, now) && candidate.paymentReminderSentAt === null
 }
 
 /**

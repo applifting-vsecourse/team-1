@@ -26,7 +26,10 @@ class PaymentOverviewEntryDto {
   @ApiProperty() overdue!: boolean
   @ApiProperty() reminderCount!: number
   @ApiProperty({ nullable: true, type: String }) lastReminderAt!: string | null
-  @ApiProperty({ description: "Overdue and unsent: the organizer can send the reminder now" })
+  @ApiProperty({
+    description:
+      "Overdue and not switched off: the organizer can send the reminder now, even if one was sent",
+  })
   reminderPending!: boolean
   @ApiProperty({ description: "The reminder is switched off for the application" })
   reminderDisabled!: boolean

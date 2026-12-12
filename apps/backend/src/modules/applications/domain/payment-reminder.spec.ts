@@ -1,6 +1,7 @@
 import {
   isAutomaticPaymentReminderDue,
   isAwaitingPaymentReminder,
+  isPaymentReminderSendable,
   type PaymentReminderCandidate,
 } from "./payment-reminder"
 
@@ -48,5 +49,18 @@ describe("isAutomaticPaymentReminderDue", () => {
     expect(isAutomaticPaymentReminderDue(base, { startsOn: new Date("2026-12-11") }, now)).toBe(
       false,
     )
+  })
+})
+
+describe("isPaymentReminderSendable", () => {
+  it("lets the organizer repeat a reminder that already went out", () => {
+    const sent = { ...base, paymentReminderSentAt: new Date("2026-12-11T00:00:00Z") }
+    expect(isPaymentReminderSendable(sent, now)).toBe(true)
+    expect(isAwaitingPaymentReminder(sent, now)).toBe(false)
+  })
+
+  it("still refuses a switched-off application and a term without debt", () => {
+    expect(isPaymentReminderSendable({ ...base, reminderDisabled: true }, now)).toBe(false)
+    expect(isPaymentReminderSendable({ ...base, owedCzk: 0 }, now)).toBe(false)
   })
 })

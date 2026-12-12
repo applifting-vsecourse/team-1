@@ -5,7 +5,7 @@ import { Prisma } from "@/generated/prisma/client"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import {
   isDueForAutomaticReminder,
-  isWaitingForReminder,
+  isSendableByHand,
   paymentOverdueMessage,
   ReminderTerm,
 } from "@/modules/payments/domain/payment-reminder-message"
@@ -128,10 +128,17 @@ export class PaymentRemindersRepository {
    * because the loser reads `paymentReminderSentAt` set. Returns the terms that were claimed.
    */
   async queue(
-    input: { applicationId: string; organizationId: string; termIds: string[]; now: Date },
+    input: {
+      applicationId: string
+      organizationId: string
+      termIds: string[]
+      now: Date
+      /** Terms that must still be unsent under the lock; the rest may be repeated by hand. */
+      unsentIds?: string[]
+    },
     sender: ReminderSender,
   ): Promise<ReminderTerm[]> {
-    const { applicationId, organizationId, termIds, now } = input
+    const { applicationId, organizationId, termIds, now, unsentIds = [] } = input
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
       const current = await this.terms(tx, {
@@ -141,7 +148,10 @@ export class PaymentRemindersRepository {
       })
       // Judged again under the lock; the scheduler also leaves terms that already started.
       const eligible = current.filter((term) =>
-        sender === null ? isDueForAutomaticReminder(term, now) : isWaitingForReminder(term, now),
+        sender === null
+          ? isDueForAutomaticReminder(term, now)
+          : isSendableByHand(term, now) &&
+            (term.paymentReminderSentAt === null || !unsentIds.includes(term.applicationTermId)),
       )
       if (!eligible.length) return []
       await tx.applicationTerm.updateMany({
@@ -152,7 +162,7 @@ export class PaymentRemindersRepository {
       if (!context) return []
       const ids = eligible.map((term) => term.applicationTermId).sort()
       const hash = createHash("sha256")
-        .update(`${applicationId}:${ids.join(",")}`)
+        .update(`${applicationId}:${ids.join(",")}:${now.getTime()}`)
         .digest("hex")
       await this.emailJobs.enqueue(tx, [
         queuedEmailJob(

@@ -1,6 +1,7 @@
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import {
   isDueForAutomaticReminder,
+  isSendableByHand,
   isWaitingForReminder,
   owedCzk,
   ReminderTerm,
@@ -77,12 +78,20 @@ export class PaymentRemindersService {
     const requested = await this.repository.findRequested(eventId, organizationId, termIds)
     const unique = new Set(termIds)
     // A foreign or missing id is as unsendable as one that is not waiting any more.
-    if (
-      requested.length !== unique.size ||
-      requested.some((term) => !isWaitingForReminder(term, now))
-    )
+    if (requested.length !== unique.size || requested.some((term) => !isSendableByHand(term, now)))
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
-    const sent = await this.queueGroups(requested, organizationId, { userId: user.id }, now)
+    // A term that was unsent in this picture must still be unsent under the lock, so a double
+    // click or the scheduler cannot make it go out twice; a repeat of a sent one is deliberate.
+    const unsentIds = requested
+      .filter((term) => term.paymentReminderSentAt === null)
+      .map((term) => term.applicationTermId)
+    const sent = await this.queueGroups(
+      requested,
+      organizationId,
+      { userId: user.id },
+      now,
+      unsentIds,
+    )
     // A term another send claimed meanwhile is a conflict too: the caller's picture is stale.
     if (sent.length !== requested.length)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
@@ -157,6 +166,7 @@ export class PaymentRemindersService {
     organizationId: string | null,
     sender: ReminderSender,
     now: Date,
+    unsentIds: string[] = [],
   ): Promise<ReminderTerm[]> {
     const groups = byApplication(terms)
     const sent: ReminderTerm[] = []
@@ -167,6 +177,9 @@ export class PaymentRemindersService {
           organizationId: organizationId ?? group[0]!.organizationId,
           termIds: group.map((term) => term.applicationTermId),
           now,
+          unsentIds: group
+            .map((term) => term.applicationTermId)
+            .filter((id) => unsentIds.includes(id)),
         },
         sender,
       )
