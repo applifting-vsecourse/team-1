@@ -16,6 +16,7 @@ import type { TermTransport } from "@/features/transport/api/transport"
 
 import type { TransportValues } from "./useTransportDialog"
 
+// Figma: Přidat způsob dopravy · Odjezd · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-5221
 export function TransportDepartureFields({
   term,
   isRideEdit,

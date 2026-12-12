@@ -11,6 +11,7 @@ import { BatchTermPeriodField } from "./BatchTermPeriodField"
 import { TermSeriesCountField } from "./TermSeriesCountField"
 import type { BatchTermAction, BatchTermState } from "./useBatchTermDialog"
 
+// Figma: Série termínů · Nastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5039
 export function BatchTermFields({
   eventId,
   id,

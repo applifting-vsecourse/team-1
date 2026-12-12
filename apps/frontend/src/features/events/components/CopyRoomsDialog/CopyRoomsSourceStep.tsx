@@ -15,6 +15,7 @@ import { termDates, termDatesLine } from "@/lib/term-label"
 
 import type { CopyRoomsState } from "./useCopyRoomsDialog"
 
+// Figma: Zkopírovat pokoje do termínu · Výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28356-4838
 export function CopyRoomsSourceStep({ state }: { state: CopyRoomsState }) {
   const { t } = useTranslation("events")
   const {

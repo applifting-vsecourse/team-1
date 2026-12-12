@@ -17,6 +17,7 @@ import type { ProgramBlockInput } from "@/features/program/api/program"
 import { TimeSelect } from "@/features/program/components/TimeSelect"
 import { formatDay } from "@/features/program/lib/days"
 
+// Figma: Přidat blok programu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23264-91877
 export function ProgramBlockFields({
   nameInput,
   options,

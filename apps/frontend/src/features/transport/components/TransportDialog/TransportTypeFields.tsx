@@ -12,6 +12,7 @@ import {
 
 import type { TransportKind, TransportSummary } from "@/features/transport/api/transport"
 
+// Figma: Přidat způsob dopravy · Typ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-4859
 export function TransportTypeFields({
   kind,
   setKind,

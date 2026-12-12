@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { formatTermPrice } from "@/lib/money"
 import { termDates } from "@/lib/term-label"
 
+// Figma: Série termínů · Kontrola · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5493
 export function TermSeriesReview({
   name,
   priceCzk,

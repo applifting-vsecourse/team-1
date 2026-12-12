@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 
 import type { TransportValues } from "./useTransportDialog"
 
+// Figma: Přidat způsob dopravy · Kapacita a pokyny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28355-5576
 export function TransportOptionFields({
   isRide,
   isAdding,
