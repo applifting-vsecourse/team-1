@@ -122,18 +122,18 @@ describe("term rooms (integration)", () => {
       })
     expect((await request(path, "GET", undefined, "")).status).toBe(401)
     expect((await request(path, "GET", undefined, participantCookie)).status).toBe(403)
-    expect(await (await get()).json()).toEqual({ beds: 0, nights: [] })
+    expect(await (await get()).json()).toEqual({ beds: 0, nights: [], rooms: [] })
 
     const room = await prisma.room.create({
       data: { termId: otherTermId, organizationId, name: "Night test", capacity: 2, extraBeds: 1 },
     })
-    const createTermApplication = async () => {
+    const createTermApplication = async (firstName: string) => {
       const application = await prisma.application.create({
         data: {
           eventId,
           organizationId,
           accessToken: randomUUID(),
-          firstName: "Night",
+          firstName,
           lastName: "Test",
           birthDate: new Date("2010-01-01"),
           gender: "FEMALE",
@@ -151,8 +151,8 @@ describe("term rooms (integration)", () => {
         },
       })
     }
-    const assigned = await createTermApplication()
-    const unassigned = await createTermApplication()
+    const assigned = await createTermApplication("Night")
+    const unassigned = await createTermApplication("Unassigned")
     const assignment = await prisma.roomAssignment.create({
       data: { organizationId, roomId: room.id, applicationTermId: assigned.id },
     })
@@ -163,6 +163,19 @@ describe("term rooms (integration)", () => {
       expect(snapshot.beds).toBe(3)
       expect(snapshot.nights.map((night: { occupied: number }) => night.occupied)).toEqual([
         1, 1, 1, 1, 1, 1,
+      ])
+      expect(snapshot.rooms).toEqual([
+        {
+          id: room.id,
+          name: "Night test",
+          gender: null,
+          beds: 3,
+          nights: snapshot.nights.map(({ startsOn }: { startsOn: string }) => ({
+            startsOn,
+            occupied: 1,
+            changes: [],
+          })),
+        },
       ])
       await prisma.applicationTerm.update({
         where: { id: assigned.id },
@@ -177,6 +190,23 @@ describe("term rooms (integration)", () => {
       expect(updated.nights.map((night: { occupied: number }) => night.occupied)).toEqual([
         0, 1, 1, 1, 1, 0,
       ])
+      const assignedName = { id: assignment.id, firstName: "Night", lastName: "Test" }
+      expect(
+        updated.rooms[0].nights.map(
+          ({ changes, occupied }: { changes: unknown[]; occupied: number }) => ({
+            changes,
+            occupied,
+          }),
+        ),
+      ).toEqual([
+        { occupied: 0, changes: [] },
+        { occupied: 1, changes: [{ ...assignedName, kind: "arrival" }] },
+        { occupied: 1, changes: [] },
+        { occupied: 1, changes: [] },
+        { occupied: 1, changes: [] },
+        { occupied: 0, changes: [{ ...assignedName, kind: "departure" }] },
+      ])
+
       expect(await prisma.roomAssignment.findUnique({ where: { id: assignment.id } })).toEqual(
         assignment,
       )

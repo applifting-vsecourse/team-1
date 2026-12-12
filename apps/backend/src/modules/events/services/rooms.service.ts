@@ -1,9 +1,5 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
-import {
-  computeIndividualBeds,
-  computeRoomBeds,
-  computeRoomCapacity,
-} from "@/modules/applications/domain/capacity"
+import { computeIndividualBeds, computeRoomCapacity } from "@/modules/applications/domain/capacity"
 import { EventSetupService } from "@/modules/applications/services/event-setup.service"
 import { BulkRoomsPlan, BulkRoomsResult } from "@/modules/events/domain/bulk-rooms"
 import {
@@ -60,9 +56,7 @@ export class RoomsService {
     if (!isNightlyOccupancyAvailable(term.endsOn, new Date())) {
       throw new AppException(HttpStatus.CONFLICT, "NIGHTLY_OCCUPANCY_TERM_ENDED")
     }
-    const beds = term.rooms.reduce((sum, room) => sum + computeRoomBeds(room), 0)
-    const stays = term.rooms.flatMap((room) => room.stays)
-    return nightlyOccupancy(term.startsOn, term.endsOn, beds, stays)
+    return nightlyOccupancy(term)
   }
 
   async setMode(
