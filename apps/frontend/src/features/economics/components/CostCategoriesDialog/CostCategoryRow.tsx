@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -14,10 +15,12 @@ const takeFocus = (control: HTMLButtonElement | null) => {
 export function CostCategoryRow({
   category,
   focusAction,
+  handle,
   onEdit,
   onRemove,
 }: {
   category: CostCategory
+  handle?: ReactNode
   /** The control that gets the focus when the row comes back. */
   focusAction?: "edit" | "remove"
   onEdit: () => void
@@ -27,8 +30,16 @@ export function CostCategoryRow({
 
   return (
     <div className="flex min-h-9 items-center gap-2">
+      {handle ?? (
+        <span
+          aria-hidden
+          className="size-9 shrink-0"
+        />
+      )}
       <span className="min-w-0 flex-1 text-sm wrap-anywhere">{category.name}</span>
-      {category.defaultKey === "OTHER" ? null : (
+      {category.defaultKey === "OTHER" ? (
+        <span className="shrink-0 text-sm text-muted-foreground">{t("categories.alwaysLast")}</span>
+      ) : (
         <div className="flex">
           <Button
             ref={focusAction === "edit" ? takeFocus : undefined}

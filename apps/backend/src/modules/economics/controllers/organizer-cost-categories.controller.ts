@@ -1,6 +1,7 @@
 import { Locale } from "@/core/email/locale"
 import {
   CostCategoryIdResponseDto,
+  CostCategoryOrderRequestDto,
   CostCategoryRequestDto,
 } from "@/modules/economics/controllers/dto/cost-category.request.dto"
 import { CostCategoryResponseDto } from "@/modules/economics/controllers/dto/cost-category.response.dto"
@@ -57,6 +58,20 @@ export class OrganizerCostCategoriesController {
     @Body() body: CostCategoryRequestDto,
   ): Promise<CostCategoryIdResponseDto> {
     return this.categories.create(user, eventId, body.name)
+  }
+
+  @Put("order")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Reorder the cost categories of the event (US-957)" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "VALIDATION_FAILED" })
+  @ApiResponse({ status: 409, description: "COST_CATEGORY_ORDER_CHANGED" })
+  reorder(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: CostCategoryOrderRequestDto,
+  ): Promise<void> {
+    return this.categories.reorder(user, eventId, body)
   }
 
   @Put(":categoryId")

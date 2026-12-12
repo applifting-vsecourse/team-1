@@ -25,3 +25,11 @@ export const refreshCostCategories = (client: QueryClient, eventId: string) =>
       client.invalidateQueries({ queryKey }),
     ),
   )
+
+export const reorderCostCategories = async (
+  eventId: string,
+  previous: string[],
+  ordered: string[],
+) => {
+  await api.put(`${categoriesPath(eventId)}/order`, { json: { previous, ordered } })
+}
