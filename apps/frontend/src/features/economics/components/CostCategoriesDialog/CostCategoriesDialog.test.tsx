@@ -54,7 +54,18 @@ const overview = {
   categorySummaries: [{ id: "venue", name: "Venue", forecast: 1000, paid: 0 }],
   estimate: { averagePrice: null, priceSource: "TERMS", capacity: 0 },
   total: { plan: 1000, paid: 0, forecast: 1000 },
-  result: { collected: 0, costs: 1000, paid: 0, remaining: 1000, balance: -1000, overpayments: 0 },
+  incomes: [],
+  result: {
+    otherIncome: 0,
+    collected: 0,
+    expectedIncome: 0,
+    expectedBalance: 0,
+    costs: 1000,
+    paid: 0,
+    remaining: 1000,
+    balance: -1000,
+    overpayments: 0,
+  },
 }
 
 const json = (body: unknown, status = 200) =>
@@ -65,12 +76,10 @@ const done = () => Promise.resolve(new Response(null, { status: 204 }))
 
 /** The API of one event: `list` answers the categories, `change` every write. */
 function renderPage({
-  organizationName = "Alpine Collective",
   costs = overview,
-  list = () => Promise.resolve(json([venue, food, other, insurance])),
+  list = () => Promise.resolve(json([venue, food, insurance, other])),
   change = done,
 }: {
-  organizationName?: string
   costs?: unknown
   list?: () => Promise<Response>
   change?: (request: Request) => Promise<Response>
@@ -93,7 +102,6 @@ function renderPage({
     >
       <CostsPage
         eventId="e1"
-        organizationName={organizationName}
         onShowResult={vi.fn()}
         onShowScenarios={vi.fn()}
       />
@@ -111,7 +119,7 @@ const openCategories = async () => {
 }
 
 const names = (dialog: Awaited<ReturnType<typeof openCategories>>["dialog"]) =>
-  dialog.getAllByRole("listitem").map((row) => row.textContent)
+  dialog.getAllByRole("listitem").map((row) => row.textContent?.replace(/Always last$/, ""))
 
 const width = window.innerWidth
 
@@ -122,29 +130,19 @@ afterEach(async () => {
 })
 
 describe("cost categories dialog (US-823)", () => {
-  it("lists the organization's categories, „Other“ without actions", async () => {
+  it("lists the event's categories, „Other“ without actions", async () => {
     renderPage()
     const { dialog } = await openCategories()
 
-    expect(names(dialog)).toEqual(["Venue", "Food", "Other", "Insurance"])
+    expect(names(dialog)).toEqual(["Venue", "Food", "Insurance", "Other"])
     const rows = dialog.getAllByRole("listitem")
-    expect(within(rows[2]!).queryByRole("button")).not.toBeInTheDocument()
+    expect(within(rows[3]!).queryByRole("button")).not.toBeInTheDocument()
+    expect(within(rows[3]!).getByText("Always last")).toBeInTheDocument()
     expect(within(rows[1]!).getByRole("button", { name: "Edit category: Food" })).toBeEnabled()
     expect(within(rows[1]!).getByRole("button", { name: "Remove category: Food" })).toBeEnabled()
     expect(dialog.getByLabelText("New category")).toHaveAttribute("placeholder", "E.g. Insurance")
-    expect(
-      dialog.getByText("Applies to all events of the organization Alpine Collective."),
-    ).toBeInTheDocument()
+    expect(dialog.getByText("Applies to this event only.")).toBeInTheDocument()
     expect(footerButtonNames()).toEqual(["Close"])
-  })
-
-  it("ends the sentence with one full stop after a name that has its own", async () => {
-    renderPage({ organizationName: "Summer Camp z. s." })
-    const { dialog } = await openCategories()
-
-    expect(
-      dialog.getByText("Applies to all events of the organization Summer Camp z. s."),
-    ).toBeInTheDocument()
   })
 
   it("is offered also above an empty list, and returns the focus there", async () => {
@@ -355,7 +353,7 @@ describe("cost categories dialog (US-823)", () => {
   it("removes an unused category at once, without asking", async () => {
     let isRemoved = false
     const { writes } = renderPage({
-      list: () => Promise.resolve(json(isRemoved ? [venue, other] : [venue, other, insurance])),
+      list: () => Promise.resolve(json(isRemoved ? [venue, other] : [venue, insurance, other])),
       change: () => {
         isRemoved = true
         return done()
@@ -469,12 +467,78 @@ describe("cost categories dialog (US-823)", () => {
       "placeholder",
       "Např. Pojištění",
     )
-    expect(
-      dialog.getByText("Platí pro všechny akce organizace Alpine Collective."),
-    ).toBeInTheDocument()
+    expect(dialog.getByText("Platí jen pro tuto akci.")).toBeInTheDocument()
     await user.click(dialog.getByRole("button", { name: "Odebrat kategorii: Venue" }))
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Kategorii Venue nejde odebrat, používá ji položka Rent v akci Summer camp.",
     )
+  })
+})
+
+describe("reordering cost categories (US-957)", () => {
+  it("saves a move from the keyboard, announces it, and reloads the overview", async () => {
+    let isSaved = false
+    const { writes, reads } = renderPage({
+      list: () =>
+        Promise.resolve(
+          json(isSaved ? [food, venue, insurance, other] : [venue, food, insurance, other]),
+        ),
+      change: () => {
+        isSaved = true
+        return done()
+      },
+    })
+    const { user, dialog } = await openCategories()
+    const grip = dialog.getByRole("button", { name: "Reorder category: Venue" })
+    reads.length = 0
+
+    grip.focus()
+    await user.keyboard("{Enter}")
+    expect(await screen.findByRole("menuitem", { name: "Move up" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    await user.keyboard("{ArrowDown}{Enter}")
+
+    expect(await dialog.findByText("Venue moved to position 2.")).toHaveAttribute("role", "status")
+    expect(names(dialog)).toEqual(["Food", "Venue", "Insurance", "Other"])
+    expect(writes).toEqual([
+      {
+        method: "PUT",
+        path: "cost-categories/order",
+        body: JSON.stringify({
+          previous: ["venue", "food", "insurance"],
+          ordered: ["food", "venue", "insurance"],
+        }),
+      },
+    ])
+    expect(reads.sort()).toEqual(["cost-categories", "cost-items"])
+    await waitFor(() => expect(grip).toHaveFocus())
+  })
+
+  it("moves a row back and shows the refusal if the order could not be saved", async () => {
+    let answer: (response: Response) => void = () => undefined
+    renderPage({
+      change: () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    })
+    const { user, dialog } = await openCategories()
+
+    await user.click(dialog.getByRole("button", { name: "Reorder category: Insurance" }))
+    expect(await screen.findByRole("menuitem", { name: "Move down" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }))
+    expect(names(dialog)).toEqual(["Venue", "Insurance", "Food", "Other"])
+
+    answer(await refused("COST_CATEGORY_ORDER_CHANGED"))
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The order could not be saved. The categories have changed.",
+    )
+    expect(names(dialog)).toEqual(["Venue", "Food", "Insurance", "Other"])
+    expect(dialog.queryByText(/moved to position/)).not.toBeInTheDocument()
   })
 })

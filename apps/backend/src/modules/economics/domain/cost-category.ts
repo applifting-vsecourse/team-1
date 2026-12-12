@@ -15,7 +15,7 @@ export type CostCategoryUse = { item: string; event: string }
 
 export type ListedCostCategory = CostCategory & { usedBy: CostCategoryUse | null }
 
-// The order of the keys is the order an organization starts with (D-213).
+// The order of the keys is the order an event starts with (D-213).
 const DEFAULT_NAMES: Record<CostCategoryKey, Record<Locale, string>> = {
   VENUE: { cs: "Prostory", en: "Venue" },
   TRANSPORT: { cs: "Doprava", en: "Transport" },
@@ -25,12 +25,13 @@ const DEFAULT_NAMES: Record<CostCategoryKey, Record<Locale, string>> = {
   OTHER: { cs: "Ostatní", en: "Other" },
 }
 
-/** The categories every new organization gets. */
-export const defaultCostCategories = (): { defaultKey: CostCategoryKey; position: number }[] =>
-  (Object.keys(DEFAULT_NAMES) as CostCategoryKey[]).map((defaultKey, position) => ({
-    defaultKey,
-    position,
-  }))
+export const COST_CATEGORY_KEYS = Object.keys(DEFAULT_NAMES) as CostCategoryKey[]
+
+/** The categories every new event gets, as its own copy (D-278). */
+export const defaultCostCategories = (
+  organizationId: string,
+): { organizationId: string; defaultKey: CostCategoryKey; position: number }[] =>
+  COST_CATEGORY_KEYS.map((defaultKey, position) => ({ organizationId, defaultKey, position }))
 
 /** A name of its own is shown as written; a default category without one is translated. */
 export const costCategoryName = (
@@ -44,7 +45,6 @@ export const MAX_COST_CATEGORY_NAME = 200
 export const isFixedCostCategory = ({ defaultKey }: Pick<CostCategory, "defaultKey">): boolean =>
   defaultKey === "OTHER"
 
-/** A category used by a cost item of any event stays (D-250). */
 export const isCostCategoryRemovable = (use: CostCategoryUse | null): use is null => use === null
 
 /**
@@ -57,6 +57,35 @@ export const newCostCategoryPosition = (
   const position = Math.max(-1, ...categories.map((category) => category.position)) + 1
   const last = categories.find(isFixedCostCategory)
   return { position, last: last ? { id: last.id, position: position + 1 } : null }
+}
+
+export type CostCategoryOrder = { previous: string[]; ordered: string[] }
+
+const sameOrder = (left: string[], right: string[]): boolean =>
+  left.length === right.length && left.every((id, index) => id === right[index])
+
+/** Accept only a permutation of the current editable categories, or a retry already applied. */
+export const reorderedCostCategoryPositions = (
+  categories: CostCategory[],
+  { previous, ordered }: CostCategoryOrder,
+): { id: string; position: number }[] | null => {
+  const editable = categories.filter((category) => !isFixedCostCategory(category))
+  const current = editable.map(({ id }) => id)
+  const editableIds = new Set(current)
+  const matchesCategories = (ids: string[]): boolean =>
+    ids.length === current.length &&
+    new Set(ids).size === current.length &&
+    ids.every((id) => editableIds.has(id))
+
+  if (!matchesCategories(previous) || !matchesCategories(ordered)) return null
+  if (sameOrder(ordered, current)) return []
+  if (!sameOrder(previous, current)) return null
+
+  const destinations = new Map(ordered.map((id, position) => [id, position]))
+  return categories.flatMap((category) => {
+    const position = destinations.get(category.id) ?? ordered.length
+    return category.position === position ? [] : [{ id: category.id, position }]
+  })
 }
 
 const comparable = (name: string): string => name.trim().normalize("NFC").toLocaleLowerCase("cs")

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Check, Plus, TriangleAlert } from "lucide-react"
+import { Check, Plus, RotateCcw, TriangleAlert } from "lucide-react"
 import { useFieldArray, useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
@@ -33,6 +33,7 @@ import { ClearFormDialog } from "@/features/application-form/components/ClearFor
 import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields"
 import { PriceBar, PriceSummary } from "@/features/application-form/components/PriceSummary"
+import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import { useIsWideLayout } from "@/features/application-form/hooks/useIsWideLayout"
 import {
   canKeepApplicationDrafts,
@@ -437,17 +438,21 @@ export function ApplicationForm({
                     </FormItem>
                   )}
                 />
+                {/* Figma (Design system v2): consent policy link · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033) */}
+                <PrivacyPolicyLink />
               </Card>
 
+              {/* Figma (Design system v2): Přihláška · Začít znovu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28461 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28679 */}
               {hasEntries ? (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="lg"
                   className="w-full sm:w-auto sm:self-start"
                   disabled={isSubmitting}
                   onClick={() => setIsClearing(true)}
                 >
+                  <RotateCcw aria-hidden />
                   {t("form.clear")}
                 </Button>
               ) : null}

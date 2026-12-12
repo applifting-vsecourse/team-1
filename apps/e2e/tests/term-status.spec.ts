@@ -59,17 +59,11 @@ async function payAndReopenDetails(page: Page, activate: Activate, hasReducedMot
   await activate(dialog.getByRole("button", { name: "Record payment", exact: true }))
   await expect(dialog).not.toBeVisible()
 
-  const paidTerm = page.getByRole("button", { name: /\bPaid\b/ })
-  const details = page.getByRole("region", { name: /\bPaid\b/ })
-  await expect(paidTerm).toHaveAttribute("aria-expanded", "false")
-  await activate(paidTerm)
-  await expect(details).toHaveCSS("animation-name", hasReducedMotion ? "none" : "accordion-down")
-  await activate(paidTerm)
-  await expect(paidTerm).toHaveAttribute("aria-expanded", "false")
-  await activate(paidTerm)
-  await expect(paidTerm).toHaveAttribute("aria-expanded", "true")
-  await expect(details.getByRole("heading", { name: "Payment details" })).toBeVisible()
-  await activate(details.getByRole("button", { name: "Record payment for the term" }))
+  const paidBadge = page.getByText("Paid", { exact: true }).and(page.locator("[data-slot=badge]"))
+  await expect(paidBadge).toBeVisible()
+  await expect(page.getByRole("button", { name: "Copy variable symbol" })).toBeVisible()
+  await activate(record)
+  await expect(dialog).toBeVisible()
   await activate(dialog.getByRole("button", { name: "Cancel", exact: true }))
 }
 

@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { computeTotalBeds } from "@/modules/applications/domain/capacity"
 import {
@@ -6,6 +7,8 @@ import {
   isEvaluationModeLocked,
 } from "@/modules/applications/domain/evaluation-mode"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
+import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
+import { EventModules } from "@/modules/events/domain/event-modules"
 import { sortTerms } from "@/modules/events/domain/event-term"
 import { NewEvent, StoredEvent } from "@/modules/events/domain/organizer-event"
 import { PhotoContentType, PublicPageInput } from "@/modules/events/domain/public-page"
@@ -67,6 +70,12 @@ function toStored(row: EventRow): StoredEvent {
     applicationCount: row._count.applications,
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
+    setupCompleted: row.setupCompleted,
+    modules: {
+      payments: row.paymentsEnabled,
+      documentsLogistics: row.documentsLogisticsEnabled,
+      economics: row.economicsEnabled,
+    },
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
     startsOn: starts[0] ?? null,
@@ -104,7 +113,14 @@ export class EventsRepository {
   async create(event: NewEvent): Promise<StoredEvent> {
     const row = await this.prisma.event.create({
       data: {
-        ...event,
+        organizationId: event.organizationId,
+        name: event.name,
+        description: event.description,
+        location: event.location,
+        publicToken: event.publicToken,
+        paymentsEnabled: event.modules.payments,
+        documentsLogisticsEnabled: event.modules.documentsLogistics,
+        economicsEnabled: event.modules.economics,
         // The organizer chooses the evaluation mode before the link opens (US-560).
         evaluationModePending: true,
         // A new event offers the usual meal restrictions; the organizer can change the list (US-64).
@@ -115,10 +131,47 @@ export class EventsRepository {
             position,
           })),
         },
+        costCategories: { create: defaultCostCategories(event.organizationId) },
       },
       include,
     })
     return toStored(row)
+  }
+
+  /** Modules and application count of the event, read inside the event lock of `tx`. */
+  async findModulesState(
+    tx: Transaction,
+    eventId: string,
+  ): Promise<{ modules: EventModules; applicationCount: number } | null> {
+    const row = await prismaTransaction(tx).event.findUnique({
+      where: { id: eventId },
+      select: {
+        paymentsEnabled: true,
+        documentsLogisticsEnabled: true,
+        economicsEnabled: true,
+        _count: { select: { applications: true } },
+      },
+    })
+    if (!row) return null
+    return {
+      modules: {
+        payments: row.paymentsEnabled,
+        documentsLogistics: row.documentsLogisticsEnabled,
+        economics: row.economicsEnabled,
+      },
+      applicationCount: row._count.applications,
+    }
+  }
+
+  async saveModules(tx: Transaction, eventId: string, modules: EventModules): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id: eventId },
+      data: {
+        paymentsEnabled: modules.payments,
+        documentsLogisticsEnabled: modules.documentsLogistics,
+        economicsEnabled: modules.economics,
+      },
+    })
   }
 
   /** Saves the public page content of an event of the organization (US-122). */

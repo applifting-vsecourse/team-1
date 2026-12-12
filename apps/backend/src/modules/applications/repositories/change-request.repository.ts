@@ -1,5 +1,7 @@
+import { NewEmailJob } from "@/core/email/queue/email-job.repository"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   ChangeRequest,
@@ -135,6 +137,10 @@ export class ChangeRequestRepository {
       })
       return this.queueStatusEmail(tx, application.organizationId, this.toDomain(created))
     })
+  }
+
+  async saveEmailJob(tx: Transaction, job: NewEmailJob): Promise<void> {
+    await this.emailJobs.enqueue(prismaTransaction(tx), [job])
   }
 
   /** In the transaction of the decision, so a stored status never lacks its message. */

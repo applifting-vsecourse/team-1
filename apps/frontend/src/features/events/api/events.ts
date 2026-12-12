@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventModulesSchema, type EventModules } from "@/lib/event-modules"
 import { eventKeys } from "@/lib/queryKeys"
 
 import { photoUploadTransport } from "@/features/events/api/photo-upload"
@@ -46,6 +47,8 @@ export const organizerEventSchema = z.object({
   endsOn: z.string().nullable(),
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
+  /** The event meets or has previously met the initial setup requirements. */
+  setupCompleted: z.boolean().optional(),
   /** Every offered term has started: registration is closed (D-271). */
   allTermsStarted: z.boolean(),
   evaluationMode: evaluationModeSchema,
@@ -59,6 +62,9 @@ export const organizerEventSchema = z.object({
   evaluationModeLocked: z.boolean(),
   /** At least one application exists; the event can no longer be deleted. */
   hasApplications: z.boolean(),
+  modules: eventModulesSchema,
+  /** The event has an application, so a switched-on module can no longer be switched off. */
+  modulesLocked: z.boolean(),
   missing: z.array(z.enum(["TERM", "ROOM", "EVALUATION_MODE"])),
   /** Terms that are still offered, in chronological order. */
   terms: z.array(eventTermSummarySchema),
@@ -88,6 +94,7 @@ export type NewEventInput = {
   name: string
   description?: string
   location?: string
+  modules: EventModules
 }
 
 /** `POST /api/organizer/events`. */
@@ -110,6 +117,18 @@ export async function setEvaluationMode(
       .patch(`organizer/events/${encodeURIComponent(eventId)}/evaluation-mode`, {
         json: { evaluationMode },
       })
+      .json(),
+  )
+}
+
+/** `PUT /api/organizer/events/:eventId/modules` — 409 `EVENT_MODULE_LOCKED` when switching one off once applications exist. */
+export async function setEventModules(
+  eventId: string,
+  modules: EventModules,
+): Promise<OrganizerEvent> {
+  return organizerEventSchema.parse(
+    await api
+      .put(`organizer/events/${encodeURIComponent(eventId)}/modules`, { json: modules })
       .json(),
   )
 }

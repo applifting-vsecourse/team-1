@@ -11,6 +11,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
+import { i18n } from "@/i18n"
+
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
 
@@ -145,34 +147,46 @@ function renderPage(visibleEntries = entries) {
   )
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(async () => {
+  vi.restoreAllMocks()
+  writeXlsxFile.mockReset()
+  await i18n.changeLanguage("en")
+})
 
 describe("PaymentsOverviewPage", () => {
-  it("exports zero debt for an overpayment without reducing other debts", async () => {
-    const saveFile = vi.fn<(name: string) => Promise<void>>().mockResolvedValue(undefined)
-    writeXlsxFile.mockReturnValue({ toFile: saveFile })
-    renderPage([
-      entries[0]!,
-      {
-        ...entries[2]!,
-        paymentStatus: "OVERPAID",
-        amountPaidCzk: 5400,
-        amountOwedCzk: -500,
-      },
-    ])
-    await userEvent.click(await screen.findByRole("button", { name: "Export" }))
+  it.each([
+    { locale: "en", action: "Export", headers: ["Amount due", "Received", "Debt"] },
+    { locale: "cs", action: "Exportovat", headers: ["K úhradě", "Přijato", "Dluh"] },
+  ])(
+    "exports the original price, net receipts and current debt in $locale",
+    async ({ locale, action, headers }) => {
+      await i18n.changeLanguage(locale)
+      const saveFile = vi.fn<(name: string) => Promise<void>>().mockResolvedValue(undefined)
+      writeXlsxFile.mockReturnValue({ toFile: saveFile })
+      renderPage([
+        entries[0]!,
+        entries[1]!,
+        {
+          ...entries[2]!,
+          paymentStatus: "OVERPAID",
+          amountPaidCzk: 5400,
+          amountOwedCzk: -500,
+        },
+      ])
+      await userEvent.click(await screen.findByRole("button", { name: action }))
 
-    await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
-    const [header, ...rows] = writeXlsxFile.mock.calls[0]![0][0]!.data
-    expect(header?.[5]).toMatchObject({ value: "Debt" })
-    const exportedDebts = rows.map((row) => [row[0], row[5]])
-    expect(exportedDebts).toEqual(
-      expect.arrayContaining([
-        ["Adam Dvořák", 2900],
-        ["Petr Černý", 0],
-      ]),
-    )
-  })
+      await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
+      const [header, ...rows] = writeXlsxFile.mock.calls[0]![0][0]!.data
+      expect(header?.slice(5, 8)).toMatchObject(headers.map((value) => ({ value })))
+      expect(rows.map((row) => [row[0], ...row.slice(5, 8)])).toEqual(
+        expect.arrayContaining([
+          ["Adam Dvořák", 4900, 2000, 2900],
+          ["Jana Nováková", 4900, 0, 4900],
+          ["Petr Černý", 4900, 5400, 0],
+        ]),
+      )
+    },
+  )
 
   it("shows the unfiltered debt total and opens the existing payment history", async () => {
     renderPage()
@@ -339,7 +353,7 @@ describe("PaymentsOverviewPage", () => {
       },
     ])
     expect(await screen.findByText("Eva Malá")).toBeVisible()
-    expect(screen.getByText(/Overpayment/)).toHaveTextContent("Overpayment CZK 500")
+    expect(screen.getByText("Overpayment")).toHaveTextContent("Overpayment CZK 500")
   })
 
   it("uses the overdue and reminder tiles as shortcuts to the filters", async () => {

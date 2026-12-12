@@ -9,9 +9,10 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventSidebarNav } from "@/features/events/components/EventSidebarNav"
 
-const event = {
+const event: OrganizerEvent = {
   id: "e1",
   organizationId: "o1",
   organizationName: "Kemp Lipno",
@@ -35,14 +36,16 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: true,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: [],
   terms: [],
 }
 
-function renderSidebar(path: string) {
+function renderSidebar(path: string, detail: OrganizerEvent = event) {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(event), { headers: { "Content-Type": "application/json" } }),
+    new Response(JSON.stringify(detail), { headers: { "Content-Type": "application/json" } }),
   )
   const root = createRootRoute({ component: () => <EventSidebarNav eventId="e1" /> })
   const paths = [
@@ -83,6 +86,37 @@ describe("EventSidebarNav", () => {
     expect(screen.getByText("Applications open")).toBeInTheDocument()
   })
 
+  it("keeps only the overview link enabled during setup", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      applicationsOpen: false,
+      missing: ["TERM", "EVALUATION_MODE"],
+    })
+
+    await screen.findByText(event.name)
+    const nav = screen.getByRole("navigation", { name: "Event sections" })
+    expect(within(nav).getByRole("link", { name: "Overview" })).toHaveAttribute("href")
+    for (const link of within(nav).getAllByRole("link", { name: /^(?!Overview$)/ })) {
+      expect(link).toHaveAttribute("aria-disabled", "true")
+      expect(link).not.toHaveAttribute("href")
+    }
+  })
+
+  it("keeps the sections available when a completed setup needs a room", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      applicationsOpen: false,
+      setupCompleted: true,
+      missing: ["ROOM"],
+    })
+
+    await screen.findByText(event.name)
+    expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications",
+    )
+  })
+
   it("lists the sections in their groups and keeps the section marked on its sub-pages", async () => {
     renderSidebar("/organizer/events/e1/applications/a1")
 
@@ -93,5 +127,22 @@ describe("EventSidebarNav", () => {
     await vi.waitFor(() => expect(applications).toHaveAttribute("aria-current", "page"))
     expect(applications).toHaveClass("min-h-10", "text-sm")
     expect(within(nav).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
+  })
+
+  // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left
+  // without sections goes with its separator.
+  it("leaves out the sections of switched-off modules and the groups they empty", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      modules: { payments: false, documentsLogistics: false, economics: false },
+    })
+
+    const nav = await screen.findByRole("navigation", { name: "Event sections" })
+    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: "Payments" })).toBeNull())
+    expect(within(nav).getAllByRole("list")).toHaveLength(3)
+    for (const name of ["Economics", "Meals", "Transport", "Program", "Board"]) {
+      expect(within(nav).queryByRole("link", { name })).not.toBeInTheDocument()
+    }
+    expect(within(nav).getByRole("link", { name: "Applications" })).toBeInTheDocument()
   })
 })

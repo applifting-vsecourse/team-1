@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
-import { participantKeys } from "@/lib/queryKeys"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 
 import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import {
@@ -37,10 +37,13 @@ import {
 export function TermStatusChange({
   applicationId,
   term,
+  hasPayments = true,
   onClose,
 }: {
   applicationId: string
   term: TermStatusDetail
+  /** The event has the Platby module; without it a confirmation is just „Potvrzená“. */
+  hasPayments?: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -58,8 +61,13 @@ export function TermStatusChange({
     mutationFn: () =>
       changeTermStatus(applicationId, term.termId, to, isOverCapacity && isOverCapacityConfirmed),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: overviewKeys.all() })
-      await client.invalidateQueries({ queryKey: participantKeys.applications() })
+      await Promise.all([
+        client.invalidateQueries({ queryKey: overviewKeys.all() }),
+        client.invalidateQueries({ queryKey: participantKeys.applications() }),
+        client.invalidateQueries({
+          queryKey: applicationKeys.transport(applicationId, "organizer"),
+        }),
+      ])
       onClose()
     },
     onError: (error) => {
@@ -133,7 +141,7 @@ export function TermStatusChange({
                   value={status}
                 >
                   {t(
-                    status === "CONFIRMED"
+                    status === "CONFIRMED" && hasPayments
                       ? term.confirmationDueCzk > 0
                         ? "termStatus.confirmedWithDebt"
                         : "termStatus.confirmedPaid"

@@ -3,9 +3,11 @@ import {
   capacityExceededBy,
   departureDay,
   isDepartureWithinTerm,
+  isTransportAssignmentOpen,
   isValidCapacity,
   MAX_CAPACITY,
   normalizeInput,
+  previewTransportAssignment,
   stayChangesForTerm,
   type TermStay,
 } from "./transport"
@@ -241,5 +243,32 @@ describe("isValidCapacity range", () => {
   it("accepts up to the column's largest value", () => {
     expect(isValidCapacity(MAX_CAPACITY)).toBe(true)
     expect(isValidCapacity(MAX_CAPACITY + 1)).toBe(false)
+  })
+})
+
+describe("term transport assignment", () => {
+  const lastDay = new Date("2027-07-18")
+  const nextDay = new Date("2027-07-19")
+  const confirmed = { status: "CONFIRMED" }
+
+  it("allows assignments to confirmed participants through the last day", () => {
+    expect(isTransportAssignmentOpen(lastDay, lastDay, [confirmed])).toBe(true)
+    expect(isTransportAssignmentOpen(lastDay, nextDay, [confirmed])).toBe(false)
+  })
+
+  it("rejects a selection containing an archived participant", () => {
+    expect(isTransportAssignmentOpen(lastDay, lastDay, [confirmed, { status: "ARCHIVED" }])).toBe(
+      false,
+    )
+  })
+
+  it("counts replaced choices and capacity only for participants changing the destination", () => {
+    expect(
+      previewTransportAssignment(["other", null, "ride"], { id: "ride", capacity: 4 }, 3),
+    ).toEqual({ replacedCount: 1, exceededBy: 1 })
+    expect(previewTransportAssignment(["ride"], { id: "ride", capacity: 4 }, 5)).toEqual({
+      replacedCount: 0,
+      exceededBy: 0,
+    })
   })
 })

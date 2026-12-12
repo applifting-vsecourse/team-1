@@ -31,6 +31,7 @@ import {
   type TransportRole,
 } from "@/features/transport/api/transport"
 import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
+import { TransportInstructions } from "@/features/transport/components/TransportInstructions"
 import { useExceededByChoice } from "@/features/transport/hooks/useExceededByChoice"
 import { departureText } from "@/features/transport/lib/departure"
 
@@ -42,11 +43,13 @@ export function ApplicationTransport({
   applicationId,
   writer = "participant",
   eventId,
+  shouldReturnToPayments = false,
 }: {
   applicationId: string
   /** The organizer chooses for the participant with the same dialog (D-191); needs the event to go back. */
   writer?: TransportRole
   eventId?: string
+  shouldReturnToPayments?: boolean
 }) {
   const { t } = useTranslation(["transport", "common"])
   const query = useQuery(applicationTransportQueryOptions(applicationId, writer))
@@ -64,6 +67,7 @@ export function ApplicationTransport({
       await navigate({
         to: ROUTES.organizer.application,
         params: { eventId: eventId ?? "", applicationId },
+        search: shouldReturnToPayments ? { from: "payments" } : undefined,
         ...back,
       })
     } else {
@@ -195,7 +199,19 @@ export function ApplicationTransport({
                 <p className="text-sm text-muted-foreground">{t("closed")}</p>
               )}
               <ExceededWarning count={exceededBy} />
-              {selected && (selected.departureAt || selected.instructions) ? (
+              {writer === "participant" &&
+              selected &&
+              (selected.departureAt || selected.instructions) ? (
+                <TransportInstructions
+                  key={selected.id}
+                  departureAt={selected.departureAt}
+                  departurePlace={selected.departurePlace}
+                  instructions={selected.instructions}
+                />
+              ) : null}
+              {writer === "organizer" &&
+              selected &&
+              (selected.departureAt || selected.instructions) ? (
                 <Card className="gap-4 p-4">
                   {selected.departureAt ? (
                     <>

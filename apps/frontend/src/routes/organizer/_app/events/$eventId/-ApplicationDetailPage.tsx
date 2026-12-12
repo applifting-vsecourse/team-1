@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
@@ -16,6 +17,7 @@ import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoCo
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
 import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
+import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
 
 import { ApplicationLogistics } from "./-ApplicationLogistics"
 
@@ -28,25 +30,43 @@ import { ApplicationLogistics } from "./-ApplicationLogistics"
 export function ApplicationDetailPage({
   eventId,
   applicationId,
+  isFromPayments = false,
 }: {
   eventId: string
   applicationId: string
+  isFromPayments?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
+  const modules = useEventModules(eventId)
   const payment = useQuery(paymentQueryOptions(applicationId))
-  const meals = useQuery(organizerMealsQueryOptions(eventId, applicationId))
+  const transport = useQuery({
+    ...applicationTransportQueryOptions(applicationId, "organizer"),
+    enabled: modules.documentsLogistics,
+  })
+  const meals = useQuery({
+    ...organizerMealsQueryOptions(eventId, applicationId),
+    enabled: modules.documentsLogistics,
+  })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
   // Wait for the first result of each section. Later retries belong to the individual cards.
   if (
-    [payment, meals, termStatuses, history].some((query) => query.isPending && !query.isFetched)
+    [
+      payment,
+      ...(modules.documentsLogistics ? [meals, transport] : []),
+      termStatuses,
+      history,
+    ].some((query) => query.isPending && !query.isFetched)
   ) {
     return <LoadingState />
   }
   const application = payment.data
   return (
     <div className="flex flex-col gap-8">
-      <ApplicationHeader query={payment} />
+      <ApplicationHeader
+        query={payment}
+        isFromPayments={isFromPayments}
+      />
       {application && termStatuses.data ? (
         <ApplicationSummary
           terms={termStatuses.data}
@@ -55,6 +75,7 @@ export function ApplicationDetailPage({
       ) : null}
       {application ? (
         <AutoConfirmedNotice
+          eventId={eventId}
           applicationId={applicationId}
           firstName={application.firstName}
           gender={application.gender}
@@ -63,9 +84,12 @@ export function ApplicationDetailPage({
       ) : null}
       <AnchorNav
         title={t("detail.anchors")}
+        shouldStackOnMobile
         links={[
           { id: "terms", label: t("detail.sections.terms"), icon: CalendarDays },
-          { id: "payments", label: t("detail.sections.payments"), icon: Wallet },
+          ...(modules.payments
+            ? [{ id: "payments", label: t("detail.sections.payments"), icon: Wallet }]
+            : []),
           { id: "logistics", label: t("detail.sections.logistics"), icon: Route },
           { id: "participant", label: t("detail.sections.participant"), icon: User },
         ]}
@@ -75,11 +99,15 @@ export function ApplicationDetailPage({
         query={termStatuses}
         application={application}
       />
-      <PaymentDetail query={payment} />
+      {modules.payments ? <PaymentDetail query={payment} /> : null}
       <ApplicationLogistics
         eventId={eventId}
         applicationId={applicationId}
         meals={meals}
+        terms={termStatuses.data}
+        transport={transport}
+        isFromPayments={isFromPayments}
+        modules={modules}
       />
       {application ? (
         <ApplicationParticipant

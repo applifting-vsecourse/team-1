@@ -19,7 +19,7 @@ export class SubmissionStatusRepository {
         eventId: true,
         email: true,
         consentAt: true,
-        event: { select: { name: true } },
+        event: { select: { name: true, paymentsEnabled: true } },
         organization: { select: { bankAccount: true } },
         user: { select: { mustSetPassword: true } },
       },
@@ -41,7 +41,7 @@ export class SubmissionStatusRepository {
 
     return {
       eventName: first.event.name,
-      bankAccount: first.organization.bankAccount,
+      bankAccount: first.event.paymentsEnabled ? first.organization.bankAccount : null,
       email: first.email,
       mustSetPassword: first.user?.mustSetPassword ?? false,
       applications: rows.map((row) => ({

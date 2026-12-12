@@ -4,6 +4,7 @@ import { EmailService } from "@/core/email/interfaces/email-service.interface"
 import { EmailQueueWorker } from "@/core/email/queue/email-queue.worker"
 import { LEASE_MS, PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { approvedTermChangeEmail } from "@/modules/applications/domain/change-request"
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
 import { ChangeRequestRepository } from "@/modules/applications/repositories/change-request.repository"
@@ -253,16 +254,19 @@ describe("e-mail queue (integration)", () => {
       )
     const payments = () =>
       new PaymentsRepository(prisma, new NotificationsRepository(prisma), jobs())
-    const drain = async () => {
-      const sent: string[] = []
+    const worker = (sendEmail: EmailService["sendEmail"]) => {
       const outdated = new QueuedEmailRepository(prisma)
-      await new EmailQueueWorker(
+      return new EmailQueueWorker(
         jobs(),
-        { sendEmail: async (_to, subject) => void sent.push(subject) },
+        { sendEmail },
         async (job) => ({ subject: (job.payload as QueuedEmail).template, html: "" }),
         0,
         (job) => outdated.isOutdated(job.payload as QueuedEmail),
-      ).drain()
+      )
+    }
+    const drain = async (clock?: () => Date) => {
+      const sent: string[] = []
+      await worker(async (_to, subject) => void sent.push(subject)).drain(clock)
       return sent
     }
     let actorId: string
@@ -300,6 +304,46 @@ describe("e-mail queue (integration)", () => {
         },
       })
       termId = term.id
+    })
+
+    it("marks only the newly confirmed term for payment in the change e-mail", async () => {
+      const [application] = await addApplications(1)
+      const changedNumber = freshTerm
+      const other = await prisma.term.create({
+        data: {
+          organizationId,
+          eventId,
+          number: ++freshTerm,
+          startsOn: new Date("2027-09-01"),
+          endsOn: new Date("2027-09-08"),
+          priceCzk: 1500,
+        },
+      })
+      await prisma.applicationTerm.create({
+        data: {
+          organizationId,
+          applicationId: application.id,
+          termId: other.id,
+          status: "CONFIRMED",
+          priceCzk: other.priceCzk,
+        },
+      })
+
+      await change(application.id, "CONFIRMED")
+
+      const job = await prisma.emailJob.findFirstOrThrow({
+        where: { applicationId: application.id, template: "APPLICATION_CHANGE" },
+      })
+      expect(job.payload).toMatchObject({
+        data: {
+          application: {
+            terms: [
+              { termNumber: changedNumber, status: "CONFIRMED", includedInChange: true },
+              { termNumber: other.number, status: "CONFIRMED", includedInChange: false },
+            ],
+          },
+        },
+      })
     })
 
     it("uses the payment ledger at delivery for a confirmation already in the queue", async () => {
@@ -349,8 +393,79 @@ describe("e-mail queue (integration)", () => {
       }
       expect(buildChangeProps(legacyChange, "https://app", balances).payment).toMatchObject({
         amount: expect.stringContaining("500"),
-        variableSymbol: variableSymbol(data.application.number, termNumber),
+        variableSymbol: variableSymbol(data.application.number),
       })
+    })
+
+    it.each([
+      ["retries an approval whose term still stands", false, false, "SENT"],
+      ["drops an approval after its term was cancelled", true, false, "FAILED"],
+      [
+        "drops an older approval without an explicit basis after cancellation",
+        true,
+        true,
+        "FAILED",
+      ],
+    ] as const)("%s", async (_name, cancel, legacy, status) => {
+      const [{ id: applicationId, email }] = await addApplications(1)
+      const row = await prisma.applicationTerm.update({
+        where: { applicationId_termId: { applicationId, termId } },
+        data: { status: "CONFIRMED" },
+        include: { application: true, term: true },
+      })
+      const { accessToken, firstName, lastName, number } = row.application
+      const approval = approvedTermChangeEmail(
+        organizationId,
+        { id: applicationId, eventId, applicationId },
+        {
+          email,
+          locale: "cs",
+          eventName: "Queue",
+          organizationName: "Test",
+          bankAccount: "",
+          kind: "TERMS_CHANGED",
+          termName: "",
+          gender: "MALE",
+          isAmountChanged: true,
+          application: {
+            accessToken,
+            firstName,
+            lastName,
+            number,
+            terms: [
+              {
+                name: "Term",
+                termNumber: row.term.number,
+                status: row.status,
+                priceCzk: row.priceCzk,
+                includedInChange: true,
+              },
+            ],
+          },
+        },
+      )
+      if (legacy) {
+        const { data } = approval.data as Extract<QueuedEmail, { template: "APPLICATION_CHANGE" }>
+        approval.data = { data }
+      }
+      await prisma.$transaction((tx) => jobs().enqueue(tx, [approval]))
+
+      await worker(async () => {
+        throw new EmailDeliveryError("Provider is down", "NOT_SENT")
+      }).drain()
+      const where = { dedupeKey: approval.dedupeKey }
+      const pending = await prisma.emailJob.findUniqueOrThrow({ where })
+      expect(pending).toMatchObject({ status: "PENDING", attempts: 1 })
+
+      if (cancel) await change(applicationId, "CANCELLED")
+
+      expect(await drain(() => pending.nextAttemptAt)).toEqual(["APPLICATION_CHANGE"])
+      const result = await prisma.emailJob.findUniqueOrThrow({ where })
+      expect(result).toMatchObject({ status, attempts: 2 })
+      if (cancel) {
+        expect(result.lastError).toContain("Outdated")
+        expect(await prisma.emailJob.count({ where: { applicationId, status: "SENT" } })).toBe(1)
+      }
     })
 
     it("sends only the newest status of the application", async () => {

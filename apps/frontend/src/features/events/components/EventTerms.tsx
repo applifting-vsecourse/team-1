@@ -1,10 +1,8 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { Ban, MoreHorizontal, Pencil, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { CapacityProgress } from "@/components/atoms/CapacityProgress"
 import { DateTile } from "@/components/atoms/DateTile"
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -31,26 +29,18 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatTermPrice } from "@/lib/money"
-import { notify } from "@/lib/notify"
 import { termDates, termLine, termName, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { termsQueryOptions, type EventTerm } from "@/features/events/api/terms"
-import { BatchTermDialog, type BatchTermAction } from "@/features/events/components/BatchTermDialog"
-import { CancelTermDialog } from "@/features/events/components/CancelTermDialog"
-import { TermFormDialog } from "@/features/events/components/TermFormDialog"
-
-type Dialog =
-  | { kind: "add" }
-  | { kind: "edit"; term: EventTerm }
-  | { kind: "cancel"; term: EventTerm }
-  | BatchTermAction
-
-type Change = { kind: "added" | "edited"; term: EventTerm }
-
-/** What the cancellation of a term just did. */
-type CancelResult = { term: EventTerm; cancelledApplications: number }
+import {
+  EventTermDialogs,
+  type EventTermDialog,
+} from "@/features/events/components/EventTermDialogs"
+import { EventTermNotice } from "@/features/events/components/EventTermNotice"
+import { useTermActionResults } from "@/features/events/hooks/useTermActionResults"
+import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 // Figma v2: #735 Duplikace · menu ⋯ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-5539 (mobile 27828-5860).
 // Figma v2: #735 Hromadná cena · výběr · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27828-7211 (mobile 27828-7577).
@@ -59,11 +49,17 @@ export function EventTerms({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const event = useQuery(eventQueryOptions(eventId))
   const terms = useQuery(termsQueryOptions(eventId))
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialog, setDialog] = useState<EventTermDialog | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [changedIds, setChangedIds] = useState<string[]>([])
   const [isEditing, setIsEditing] = useState(false)
-  const [cancelResult, setCancelResult] = useState<CancelResult | null>(null)
+  const {
+    notice,
+    changedIds,
+    clearHighlight,
+    recordTermSaved,
+    recordBatchSaved,
+    recordCancellation,
+  } = useTermActionResults()
 
   const error = event.error ?? terms.error
   if (error) {
@@ -92,18 +88,6 @@ export function EventTerms({ eventId }: { eventId: string }) {
     setSelectedIds([])
     setIsEditing(false)
   }
-  const finish = ({ kind, term }: Change) => {
-    notify.success(t(`terms.notice.${kind}`, { name: termTitle(term) }))
-    setChangedIds([term.id])
-    setCancelResult(null)
-    close()
-  }
-  const finishCancel = (result: CancelResult) => {
-    setChangedIds([])
-    setCancelResult(result)
-    close()
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader
@@ -208,12 +192,11 @@ export function EventTerms({ eventId }: { eventId: string }) {
           />
         )}
       </div>
-      {cancelResult ? (
-        <CancelledResult
-          eventId={eventId}
-          result={cancelResult}
-        />
-      ) : null}
+      <EventTermNotice
+        eventId={eventId}
+        notice={notice}
+        isPaymentsAvailable={event.data.modules.payments && !isEventSetupIncomplete(event.data)}
+      />
       <Card className="block overflow-hidden p-0">
         {terms.data.length === 0 ? (
           <div className="p-6">
@@ -268,7 +251,7 @@ export function EventTerms({ eventId }: { eventId: string }) {
                           checked={isSelected}
                           disabled={Boolean(term.cancelledAt)}
                           onCheckedChange={(checked) => {
-                            setChangedIds([])
+                            clearHighlight()
                             setSelectedIds(
                               checked === true
                                 ? [...selected, term.id]
@@ -318,44 +301,16 @@ export function EventTerms({ eventId }: { eventId: string }) {
         )}
       </Card>
 
-      {dialog?.kind === "series" || dialog?.kind === "duplicate" || dialog?.kind === "price" ? (
-        <BatchTermDialog
-          action={dialog}
-          eventId={eventId}
-          onClose={close}
-          onSaved={(ids, count) => {
-            const message = {
-              series: t("terms.batch.seriesCreated", { count }),
-              duplicate: t("terms.batch.duplicateCreated"),
-              price: t("terms.batch.priceChanged", { count }),
-            }
-            notify.success(message[dialog.kind])
-            finishEditing()
-            setChangedIds(ids)
-            setCancelResult(null)
-            close()
-          }}
-        />
-      ) : null}
-      {dialog?.kind === "add" || dialog?.kind === "edit" ? (
-        <TermFormDialog
-          eventId={eventId}
-          term={dialog.kind === "edit" ? dialog.term : null}
-          onClose={close}
-          onSaved={(kind, saved) => finish({ kind, term: saved })}
-          onCancelTerm={(term) => setDialog({ kind: "cancel", term })}
-        />
-      ) : null}
-      {dialog?.kind === "cancel" ? (
-        <CancelTermDialog
-          eventId={eventId}
-          term={dialog.term}
-          onClose={close}
-          onCancelled={(term, cancelledApplications) =>
-            finishCancel({ term, cancelledApplications })
-          }
-        />
-      ) : null}
+      <EventTermDialogs
+        dialog={dialog}
+        eventId={eventId}
+        onClose={close}
+        onFinishEditing={finishEditing}
+        onCancelTerm={(term) => setDialog({ kind: "cancel", term })}
+        onTermSaved={recordTermSaved}
+        onBatchSaved={recordBatchSaved}
+        onCancelled={recordCancellation}
+      />
     </div>
   )
 }
@@ -429,36 +384,5 @@ function TermOccupancy({ term }: { term: EventTerm }) {
         />
       ) : null}
     </div>
-  )
-}
-
-/** What the cancellation did, and the way to the payments the organizer refunds by hand. */
-// Figma (Design system v2): US-131 Termín byl zrušen · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=22437-88251 (mobile 22437-88328)
-function CancelledResult({ eventId, result }: { eventId: string; result: CancelResult }) {
-  const { t } = useTranslation("events")
-  return (
-    <section
-      role="status"
-      className="flex flex-col items-start gap-3 rounded-lg border border-border-strong bg-card p-4 nested:border-border"
-    >
-      <h3 className="text-2xl font-bold tracking-tight">{t("terms.cancelledResult.title")}</h3>
-      <p className="text-lg font-semibold tracking-tight">{termLine(result.term)}</p>
-      <p>{t("terms.cancelledResult.applications", { count: result.cancelledApplications })}</p>
-      <p>{t("terms.cancelledResult.emails")}</p>
-      <p className="text-sm text-muted-foreground">{t("terms.cancelledResult.unchanged")}</p>
-      <p className="text-sm text-muted-foreground">{t("terms.cancelledResult.refunds")}</p>
-      <Button
-        asChild
-        variant="outline"
-        size="lg"
-      >
-        <Link
-          to={ROUTES.organizer.eventPayments}
-          params={{ eventId }}
-        >
-          {t("terms.cancelledResult.payments")}
-        </Link>
-      </Button>
-    </section>
   )
 }
