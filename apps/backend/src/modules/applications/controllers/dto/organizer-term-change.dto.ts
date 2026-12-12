@@ -66,6 +66,10 @@ class AddedTermImpactDto {
   paidCzk!: number
   @ApiProperty({ description: "Debt left in the term; an overpaid one counts as zero" })
   toPayCzk!: number
+  @ApiProperty({
+    description: "Overpayment on the added term when previous payments exceed its price",
+  })
+  overpaymentCzk!: number
   @ApiProperty({ description: "A bed of the applicant's gender is free" }) fits!: boolean
   @ApiProperty({ description: "Beds the applicant's gender can use in the term" })
   genderCapacity!: number
