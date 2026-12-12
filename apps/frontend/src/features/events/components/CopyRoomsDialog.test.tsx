@@ -239,9 +239,6 @@ describe("copying rooms into a term", () => {
       expect(screen.getByText("Rooms: 2 · Beds: 10")).toBeInTheDocument()
       expect(screen.queryByText("Will be copied")).not.toBeInTheDocument()
       expect(screen.queryByText(/Of which extra beds/)).not.toBeInTheDocument()
-      expect(
-        screen.queryByText("Room names and capacities will be copied."),
-      ).not.toBeInTheDocument()
 
       await user.click(checkbox)
       expect(screen.getByText(/Rooms: 2 · Beds: 12/)).toBeInTheDocument()

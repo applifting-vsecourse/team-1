@@ -9,7 +9,8 @@ export type SubmissionEvent = {
   organizationId: string
   organizationName: string
   name: string
-  bankAccount: string
+  /** `null` while the event has payments off (D-320): no payment details are given. */
+  bankAccount: string | null
   /** How a new application is evaluated; fixed once applications open (US-101). */
   evaluationMode: EvaluationMode
   /** Active terms that have no room; the link is closed while any does (US-99). */

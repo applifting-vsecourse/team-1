@@ -315,7 +315,7 @@ export function ParticipantTermChange({
             <p className="text-sm text-muted-foreground">{t("change.cancelScopeHint")}</p>
           </div>
         )}
-        {canSubmit ? (
+        {canSubmit && application.modules.payments ? (
           <section className="flex flex-col gap-3 border-t border-border pt-4">
             <h3 className="text-lg font-bold tracking-tight">
               {t(

@@ -1,6 +1,7 @@
 // US-65: the organizer sets up transport to a term, the participant chooses it for each of their
 // terms, the organizer sees who goes.
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Summary = {
@@ -181,6 +182,120 @@ describe("transport (integration)", () => {
     ).json()
     expect(body).toMatchObject({ name: "Autobus z Brna", termId })
     expect(body.participants.map((p) => p.applicationId)).toEqual([applicationId])
+  })
+
+  it("lists eligible term participants and assigns transport atomically through the last day (#1116)", async () => {
+    const people = await prisma.application.findMany({
+      where: { eventId },
+      orderBy: { id: "asc" },
+      take: 4,
+      select: { id: true, organizationId: true },
+    })
+    const [first, second, waiting, archived] = people.map(({ id }) => id)
+    const { organizationId } = people[0]
+    const today = todayInPrague(new Date())
+    const yesterday = new Date(today.getTime() - 86_400_000)
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 998,
+        priceCzk: 100,
+        startsOn: yesterday,
+        endsOn: today,
+        transports: {
+          create: [
+            { organizationId, name: "Bulk test bus", capacity: 1 },
+            { organizationId, name: "", kind: "OWN" },
+          ],
+        },
+      },
+      include: { transports: true },
+    })
+    const ride = term.transports.find(({ kind }) => kind === "SCHEDULED")!
+    const own = term.transports.find(({ kind }) => kind === "OWN")!
+    const endpoint = `${base()}/terms/${term.id}/participants`
+    const choices = async () =>
+      (
+        await prisma.applicationTerm.findMany({
+          where: { termId: term.id },
+          select: { applicationId: true, transportId: true },
+        })
+      ).filter(({ transportId }) => transportId !== null)
+    const history = () =>
+      prisma.applicationEdit.findMany({
+        where: {
+          applicationId: { in: [first, second] },
+          after: { path: ["termId"], equals: term.id },
+        },
+      })
+    const assign = (applicationIds: string[], selected = ride.id, cookie = organizer) =>
+      send(endpoint, cookie, "PUT", { applicationIds, transportId: selected })
+    try {
+      await prisma.applicationTerm.createMany({
+        data: people.map(({ id }, index) => ({
+          applicationId: id,
+          organizationId,
+          termId: term.id,
+          priceCzk: 100,
+          status: index < 2 ? "CONFIRMED" : index === 2 ? "WAITLISTED" : "ARCHIVED",
+        })),
+      })
+      expect((await send(endpoint, otherOrganizer)).status).toBe(403)
+      expect((await send(endpoint, participant)).status).toBe(403)
+      expect((await send(`${base()}/terms/missing/participants`, organizer)).status).toBe(403)
+      const roster = await (await send(endpoint, organizer)).json()
+      expect(roster).toEqual({
+        isEditable: true,
+        participants: expect.arrayContaining([
+          expect.objectContaining({ applicationId: first, transportId: null, isEditable: true }),
+          expect.objectContaining({ applicationId: second, transportId: null, isEditable: true }),
+        ]),
+      })
+      expect(roster.participants).toHaveLength(2)
+      expect((await assign([first, waiting])).status).toBe(403)
+      expect((await assign([first, archived])).status).toBe(409)
+      expect((await assign([first], transportId)).status).toBe(403)
+      expect((await assign([first], ride.id, otherOrganizer)).status).toBe(403)
+      expect(await choices()).toEqual([])
+      expect(await history()).toEqual([])
+
+      const beforeEmails = await prisma.emailJob.count()
+      expect((await assign([first], own.id)).status).toBe(204)
+      const preview = await send(endpoint + "/assignment-preview", organizer, "POST", {
+        applicationIds: [first, second],
+        transportId: ride.id,
+      })
+      expect(preview.status).toBe(200)
+      expect(await preview.json()).toEqual({ replacedCount: 1, exceededBy: 1 })
+
+      expect((await assign([first, second])).status).toBe(204)
+      expect((await assign([first, second])).status).toBe(204)
+      expect(await choices()).toEqual(
+        expect.arrayContaining([
+          { applicationId: first, transportId: ride.id },
+          { applicationId: second, transportId: ride.id },
+        ]),
+      )
+      expect(await choices()).toHaveLength(2)
+      expect(await history()).toHaveLength(3)
+      expect(await prisma.emailJob.count()).toBe(beforeEmails)
+
+      await prisma.term.update({ where: { id: term.id }, data: { endsOn: yesterday } })
+      const closed = await (await send(endpoint, organizer)).json()
+      expect(closed.isEditable).toBe(false)
+      expect(closed.participants).toHaveLength(3)
+      expect(closed.participants).toContainEqual(
+        expect.objectContaining({ applicationId: archived, isEditable: false }),
+      )
+      expect((await assign([first, second], own.id)).status).toBe(409)
+      expect(await history()).toHaveLength(3)
+    } finally {
+      await prisma.applicationEdit.deleteMany({
+        where: { after: { path: ["termId"], equals: term.id } },
+      })
+      await prisma.term.delete({ where: { id: term.id } })
+    }
   })
 
   it("prints confirmed passengers through the term and archived passengers afterwards", async () => {

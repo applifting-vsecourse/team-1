@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { currentLanguage, i18n } from "@/i18n"
+import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -18,14 +19,26 @@ const overview: CostOverview = {
   unassignedExpenses: { categoryId: null, paid: 0, expenses: [] },
   total: { plan: 459_600, paid: 215_000, forecast: 459_600 },
   estimate: { averagePrice: 5200, priceSource: "PARTICIPATIONS", capacity: 120 },
+  incomes: [],
   result: {
     collected: 410_000,
+    expectedIncome: 499_200,
+    expectedBalance: 39_600,
+    otherIncome: 0,
     costs: 459_600,
     paid: 215_000,
     remaining: 244_600,
     balance: -49_600,
     overpayments: 5_200,
   },
+}
+
+const grant = {
+  id: "i1",
+  name: "Municipal grant",
+  amount: 20_000,
+  date: "2026-11-15",
+  kind: "OTHER" as const,
 }
 
 function renderPage(data?: CostOverview) {
@@ -71,12 +84,43 @@ describe("EventResultPage", () => {
     ).toBeInTheDocument()
   })
 
+  it("switches between actual and expected amounts with the same costs and other income", async () => {
+    const user = userEvent.setup()
+    renderPage({
+      ...overview,
+      incomes: [grant],
+      result: {
+        ...overview.result,
+        otherIncome: 20_000,
+        balance: -29_600,
+        expectedBalance: 59_600,
+      },
+    })
+    const picker = screen.getByRole("combobox", { name: "Amounts" })
+    expect(picker).toHaveTextContent("Actually paid")
+    expect(screen.getByText(amount(-29_600))).toBeInTheDocument()
+
+    await user.click(picker)
+    await user.click(screen.getByRole("option", { name: "Expected" }))
+    expect(picker).toHaveTextContent("Expected")
+    expect(screen.getByText("Expected income")).toBeInTheDocument()
+    expect(screen.getByText(amount(499_200))).toBeInTheDocument()
+    expect(screen.getByText(`+${amount(59_600)}`)).toBeInTheDocument()
+    expect(screen.getByText(amount(459_600))).toBeInTheDocument()
+    expect(screen.getByText(`Other income ${amount(20_000)}`)).toBeInTheDocument()
+
+    await user.click(picker)
+    await user.click(screen.getByRole("option", { name: "Actually paid" }))
+    expect(screen.getByText(amount(-29_600))).toBeInTheDocument()
+  })
+
   it("opens the overpayments explanation from the keyboard", async () => {
     const user = userEvent.setup()
     renderPage(overview)
     const trigger = screen.getByRole("button", { name: "About overpayments" })
     expect(screen.queryByText(/excluded from the result/)).not.toBeInTheDocument()
 
+    await user.tab()
     await user.tab()
     await user.tab()
     expect(trigger).toHaveFocus()
@@ -263,5 +307,43 @@ describe("EventResultPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The result could not be loaded.")
     await userEvent.click(screen.getByRole("button", { name: "Try again" }))
     expect(await screen.findByText(amount(410_000))).toBeInTheDocument()
+  })
+
+  it("counts the other income into the break-even point and shows it apart from collected", () => {
+    renderPage({
+      ...overview,
+      incomes: [grant],
+      result: { ...overview.result, otherIncome: 20_000 },
+    })
+    expect(screen.getByText(amount(410_000))).toBeInTheDocument()
+    expect(screen.getByText(`Other income ${amount(20_000)}`)).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Break-even point (participants): 85" }),
+    ).toBeInTheDocument()
+  })
+
+  it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
+    renderPage({
+      ...overview,
+      incomes: [grant, { ...grant, id: "i2", name: "Fees", kind: "CANCELLATION_FEE" }],
+      result: { ...overview.result, otherIncome: 40_000 },
+    })
+    const rows = screen.getAllByRole("listitem")
+    expect(rows[0]).toHaveTextContent(formatDate(grant.date))
+    expect(rows[0]).toHaveTextContent(`Municipal grant${formatDate(grant.date)}${amount(20_000)}`)
+    expect(rows[1]).toHaveTextContent("Fees")
+    expect(screen.getByText("Total other income").parentElement).toHaveTextContent(amount(40_000))
+    expect(
+      screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
+  })
+
+  it("offers the first income also on an event without costs, without a total", () => {
+    renderPage({ ...overview, itemCount: 0 })
+    expect(screen.getByRole("heading", { name: "Other income" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add income item" })).toBeInTheDocument()
+    expect(screen.queryByText("Total other income")).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Other income \d/)).not.toBeInTheDocument()
   })
 })

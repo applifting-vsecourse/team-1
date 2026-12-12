@@ -4,9 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { CopyStrategy } from "@/components/molecules/CopyStrategy"
-import { DialogSummary, DialogSummaryItem } from "@/components/molecules/DialogSummary"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,15 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { termDates, termDatesLine } from "@/lib/term-label"
 
 import {
   copyProgram,
@@ -34,10 +23,13 @@ import {
 } from "@/features/program/api/program"
 import { previewCopy } from "@/features/program/lib/copy"
 
-const named = (term: TermProgram) => ({ ...term, name: term.termName })
+import { CopyProgramPreview } from "./CopyProgramPreview"
+import { CopyProgramTerms } from "./CopyProgramTerms"
 
-// Figma: #621 Zkopírovat program · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-16172
-// Add (28041-17269, mobile 28041-17737), replace (28041-18058, mobile 28041-18821), empty target mobile (28041-16926).
+// Figma: Zkopírovat program · přidat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-291990
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292295
+// Nahradit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292493
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292791
 export function CopyProgramDialog({
   eventId,
   target,
@@ -52,7 +44,7 @@ export function CopyProgramDialog({
   onClose: () => void
   onCopied: (result: ProgramCopyResult, strategy: ProgramCopyStrategy) => Promise<void>
 }) {
-  const { t, i18n } = useTranslation("program")
+  const { t } = useTranslation("program")
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [sourceId, setSourceId] = useState("")
   const [strategy, setStrategy] = useState<ProgramCopyStrategy>("ADD")
@@ -70,9 +62,6 @@ export function CopyProgramDialog({
     },
   })
   const count = plan?.copies.length ?? 0
-  const resultCount = count + (isReplacing ? 0 : target.blocks.length)
-  const hasDistinctResultCount = Boolean(source && source.blocks.length !== resultCount)
-  const list = new Intl.ListFormat(i18n.language, { type: "conjunction" })
   return (
     <Dialog
       open
@@ -81,7 +70,7 @@ export function CopyProgramDialog({
       }}
     >
       <DialogContent
-        className="sm:max-w-160"
+        className="gap-6 sm:max-w-140"
         closeButtonDisabled={mutation.isPending}
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
@@ -89,143 +78,55 @@ export function CopyProgramDialog({
           cancelRef.current?.focus()
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="min-h-control justify-center">
           <DialogTitle>{t("copy.title")}</DialogTitle>
         </DialogHeader>
-        <div className="flex min-w-0 flex-col gap-4">
-          {candidates.length === 0 ? (
-            <Alert>
-              <AlertTitle>{t("copy.noSourceTitle")}</AlertTitle>
-              <AlertDescription className="text-foreground">
-                {t("copy.noSourceBody")}
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor="copy-program-source">{t("copy.source")}</Label>
-              <Select
-                value={sourceId}
-                disabled={mutation.isPending}
-                onValueChange={(id) => {
-                  setSourceId(id)
-                  mutation.reset()
-                }}
-              >
-                <SelectTrigger
-                  id="copy-program-source"
-                  className="w-full min-w-0 bg-card"
-                >
-                  <SelectValue placeholder={t("copy.sourcePlaceholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {candidates.map((item) => (
-                    <SelectItem
-                      key={item.termId}
-                      value={item.termId}
-                    >
-                      {termDatesLine(named(item))}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {plan && source ? (
-            <>
-              <DialogSummary>
-                <DialogSummaryItem
-                  label={t("copy.sourceHeading")}
-                  note={hasTargetBlocks && !isReplacing ? t("copy.dayRule") : undefined}
-                >
-                  {t("copy.blocks", { count: source.blocks.length })}
-                </DialogSummaryItem>
-                <DialogSummaryItem label={t("copy.targetHeading")}>
-                  {termDates(target)} ·{" "}
-                  {hasTargetBlocks
-                    ? t("copy.blocks", { count: target.blocks.length })
-                    : t("copy.targetEmpty")}
-                </DialogSummaryItem>
-              </DialogSummary>
-              {hasTargetBlocks ? (
-                <CopyStrategy
-                  label={t("copy.strategy")}
-                  add={t("copy.strategyAdd")}
-                  replace={t("copy.strategyReplace")}
-                  value={strategy}
-                  onChange={(option) => {
-                    setStrategy(option)
-                    mutation.reset()
-                  }}
-                  disabled={mutation.isPending}
-                />
-              ) : null}
-              {hasTargetBlocks || hasDistinctResultCount || plan.overlaps.length > 0 ? (
-                <Alert
-                  role="status"
-                  variant={isReplacing ? "destructive" : "default"}
-                >
-                  <AlertTitle
-                    className={
-                      isReplacing
-                        ? "font-semibold text-field-error"
-                        : hasTargetBlocks
-                          ? "font-semibold"
-                          : "text-muted-foreground"
-                    }
-                  >
-                    {t(
-                      isReplacing
-                        ? "copy.replaceHeading"
-                        : hasTargetBlocks
-                          ? "copy.addHeading"
-                          : "copy.afterCopy",
-                    )}
-                  </AlertTitle>
-                  <AlertDescription className="text-base text-foreground">
-                    {isReplacing ? <div>{t("copy.replaceWarning")}</div> : null}
-                    {hasDistinctResultCount ? (
-                      <div>
-                        {hasTargetBlocks ? `${t("copy.afterCopy")} · ` : ""}
-                        {t("copy.blocks", { count: resultCount })}
-                      </div>
-                    ) : null}
-                    {plan.skipped > 0 ? (
-                      <div>
-                        {t("copy.skippedBlocks", { count: plan.skipped })}
-                        {plan.skippedDays.length > 0
-                          ? ` (${t("copy.skippedDetail", {
-                              count: plan.skippedDays.length,
-                              days: list.format(
-                                plan.skippedDays.map((day) => t("copy.dayNumber", { day })),
-                              ),
-                            })})`
-                          : null}
-                      </div>
-                    ) : null}
-                    {plan.overlaps.length > 0 ? (
-                      <div>
-                        {t("copy.timeOverlaps", { count: plan.overlaps.length })}
-                        {" ("}
-                        {plan.overlaps
-                          .map(({ first, second }) => t("copy.overlapPair", { first, second }))
-                          .join(", ")}
-                        {")"}
-                      </div>
-                    ) : null}
-                    {count === 0 ? <div>{t("copy.nothingToCopy")}</div> : null}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-            </>
-          ) : null}
-        </div>
+        <CopyProgramTerms
+          candidates={candidates}
+          source={source}
+          target={target}
+          isDisabled={mutation.isPending}
+          onSourceChange={(id) => {
+            setSourceId(id)
+            mutation.reset()
+          }}
+        />
+        {plan && hasTargetBlocks ? (
+          <section aria-labelledby="copy-program-strategy">
+            <h3
+              id="copy-program-strategy"
+              className="text-base font-semibold"
+            >
+              {t("copy.strategy")}
+            </h3>
+            <CopyStrategy
+              label={t("copy.strategy")}
+              add={t("copy.strategyAdd")}
+              replace={t("copy.strategyReplace")}
+              value={strategy}
+              onChange={(option) => {
+                setStrategy(option)
+                mutation.reset()
+              }}
+              disabled={mutation.isPending}
+            />
+          </section>
+        ) : null}
+        {plan && source ? (
+          <CopyProgramPreview
+            plan={plan}
+            sourceCount={source.blocks.length}
+            targetCount={target.blocks.length}
+            isReplacing={isReplacing}
+          />
+        ) : null}
         {mutation.isError ? (
           <ErrorState
             title={t("copy.failed")}
             error={mutation.error}
           />
         ) : null}
-        <DialogFooter>
+        <DialogFooter className="[&>button[data-size=lg]]:min-h-12">
           <DialogClose asChild>
             <Button
               variant="outline"
