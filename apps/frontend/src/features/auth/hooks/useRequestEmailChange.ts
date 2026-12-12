@@ -20,11 +20,12 @@ export function useRequestEmailChange() {
   return useMutation({
     mutationFn: (newEmail: string) => requestEmailChange(newEmail),
     onSuccess: (_, email) => {
-      if (!editorOpen.current)
+      if (!editorOpen.current) {
         notify.success(
           t("changeEmail.pending.title"),
           t("changeEmail.pending.description", { email }),
         )
+      }
     },
     onError: (error) => {
       if (editorOpen.current) return
