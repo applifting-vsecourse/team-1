@@ -1,0 +1,266 @@
+// Fee for the participants of an event (D-321, D-322, D-323): the organizer sees the fee of their
+// own events, the admin sees every organization's for a period.
+import { randomUUID } from "node:crypto"
+import { PrismaService } from "@/core/prisma/prisma.service"
+import {
+  api,
+  connectTestPrisma,
+  nextTermNumber,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
+
+type Status = "CONFIRMED" | "WAITLISTED" | "TO_EVALUATE" | "CANCELLED"
+type Fee = {
+  participants: number
+  pricePerParticipantCzk: number
+  feeCzk: number
+  isFree: boolean
+  modules: { module: string; priceCzk: number }[]
+}
+type AdminFees = {
+  organizationCount: number
+  eventCount: number
+  freeEventCount: number
+  participants: number
+  feeCzk: number
+  organizations: {
+    name: string
+    participants: number
+    feeCzk: number
+    events: (Fee & { name: string; firstTermStartsOn: string })[]
+  }[]
+}
+
+describe("event fee (integration)", () => {
+  let prisma: PrismaService
+  let organizer: string
+  let otherOrganizer: string
+  let admin: string
+  let organizationId: string
+  let sequence = 0
+
+  const get = (path: string, cookie?: string): Promise<Response> =>
+    fetch(api(path), { headers: cookie ? { Cookie: cookie } : {} })
+  const organizerFee = async (eventId: string): Promise<Fee> =>
+    (await (await get(`/organizer/events/${eventId}/fee`, organizer)).json()) as Fee
+  const adminFees = async (from: string, to: string): Promise<AdminFees> =>
+    (await (await get(`/admin/fees?from=${from}&to=${to}`, admin)).json()) as AdminFees
+
+  const newEvent = (
+    orgId: string,
+    createdAt: Date,
+    modules: Partial<Record<string, boolean>> = {},
+  ) =>
+    prisma.event.create({
+      data: {
+        organizationId: orgId,
+        name: `Fee ${++sequence}`,
+        publicToken: `fee-${randomUUID()}`,
+        createdAt,
+        ...modules,
+      },
+    })
+  const newTerm = async (orgId: string, eventId: string, startsOn: string) =>
+    prisma.term.create({
+      data: {
+        organizationId: orgId,
+        eventId,
+        number: await nextTermNumber(prisma, eventId),
+        startsOn: new Date(startsOn),
+        endsOn: new Date(startsOn),
+        priceCzk: 1000,
+      },
+    })
+  /** One participant with a status in each given term and the history that led there. */
+  const apply = async (
+    orgId: string,
+    eventId: string,
+    terms: { termId: string; status: Status; history?: [Status, Date][] }[],
+  ) => {
+    const application = await prisma.application.create({
+      data: {
+        organizationId: orgId,
+        eventId,
+        accessToken: `fee-${randomUUID()}`,
+        firstName: "Dítě",
+        lastName: `Poplatek ${++sequence}`,
+        birthDate: new Date("2012-01-01"),
+        gender: "FEMALE",
+        email: `fee-${randomUUID()}@example.com`,
+        consentAt: new Date(),
+      },
+    })
+    for (const { termId, status, history = [] } of terms) {
+      const applicationTerm = await prisma.applicationTerm.create({
+        data: {
+          organizationId: orgId,
+          applicationId: application.id,
+          termId,
+          status,
+          priceCzk: 1000,
+        },
+      })
+      let from: Status = "TO_EVALUATE"
+      for (const [toStatus, createdAt] of history) {
+        await prisma.applicationTermStatusChange.create({
+          data: {
+            organizationId: orgId,
+            applicationTermId: applicationTerm.id,
+            fromStatus: from,
+            toStatus,
+            createdAt,
+          },
+        })
+        from = toStatus
+      }
+    }
+  }
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    organizer = await signIn("organizator@example.com", "password1")
+    otherOrganizer = await signIn("organizator2@example.com", "password2")
+    admin = await signIn(
+      process.env.SUPERADMIN_EMAIL ?? "admin@example.com",
+      process.env.SUPERADMIN_PASSWORD ?? "adminpassword",
+    )
+    const member = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+      include: { memberships: true },
+    })
+    organizationId = member.memberships[0].organizationId
+  })
+
+  afterAll(async () => {
+    await prisma.$disconnect()
+  })
+
+  it("counts confirmed participants once and charges the price of the enabled modules", async () => {
+    // An older event of the organization makes this one a paid event, not the free first one.
+    await newEvent(organizationId, new Date("1999-01-01"))
+    const event = await newEvent(organizationId, new Date("1999-06-01"), {
+      paymentsEnabled: true,
+      documentsLogisticsEnabled: false,
+      economicsEnabled: false,
+    })
+    const first = await newTerm(organizationId, event.id, "2099-07-10")
+    const second = await newTerm(organizationId, event.id, "2099-08-10")
+    const day = (iso: string) => new Date(`${iso}T10:00:00Z`)
+
+    await apply(organizationId, event.id, [
+      { termId: first.id, status: "CONFIRMED" },
+      { termId: second.id, status: "CONFIRMED" },
+    ])
+    await apply(organizationId, event.id, [{ termId: first.id, status: "CONFIRMED" }])
+    await apply(organizationId, event.id, [{ termId: first.id, status: "WAITLISTED" }])
+    await apply(organizationId, event.id, [{ termId: first.id, status: "TO_EVALUATE" }])
+    await apply(organizationId, event.id, [
+      { termId: first.id, status: "CANCELLED", history: [["CANCELLED", day("2099-05-01")]] },
+    ])
+    // Confirmed, then cancelled before the term started: not charged.
+    await apply(organizationId, event.id, [
+      {
+        termId: first.id,
+        status: "CANCELLED",
+        history: [
+          ["CONFIRMED", day("2099-04-01")],
+          ["CANCELLED", day("2099-07-09")],
+        ],
+      },
+    ])
+    // Cancelled after the term started: still charged.
+    await apply(organizationId, event.id, [
+      {
+        termId: first.id,
+        status: "CANCELLED",
+        history: [
+          ["CONFIRMED", day("2099-04-01")],
+          ["CANCELLED", day("2099-07-11")],
+        ],
+      },
+    ])
+
+    const fee = await organizerFee(event.id)
+    expect(fee).toMatchObject({
+      participants: 3,
+      pricePerParticipantCzk: 45,
+      feeCzk: 135,
+      isFree: false,
+    })
+    expect(fee.modules.map((line) => line.module)).toEqual(["base", "payments"])
+  })
+
+  it("makes the first event of the organization free but keeps the price", async () => {
+    const event = await newEvent(organizationId, new Date("1990-01-01"))
+    const term = await newTerm(organizationId, event.id, "2099-07-10")
+    await apply(organizationId, event.id, [{ termId: term.id, status: "CONFIRMED" }])
+
+    expect(await organizerFee(event.id)).toMatchObject({
+      participants: 1,
+      pricePerParticipantCzk: 80,
+      feeCzk: 0,
+      isFree: true,
+    })
+  })
+
+  it("does not show the fee of another organization's event", async () => {
+    const event = await newEvent(organizationId, new Date())
+    const response = await get(`/organizer/events/${event.id}/fee`, otherOrganizer)
+    expect(response.status).toBe(403)
+  })
+
+  it("lists fees by organization for events whose first term starts in the period", async () => {
+    const organization = await prisma.organization.create({
+      data: { name: "Aaa poplatky", bankAccount: "2900123456/2010" },
+    })
+    const free = await newEvent(organization.id, new Date("2020-01-01"))
+    const paid = await newEvent(organization.id, new Date("2021-01-01"), {
+      documentsLogisticsEnabled: false,
+      economicsEnabled: false,
+    })
+    const outside = await newEvent(organization.id, new Date("2022-01-01"))
+    for (const [event, startsOn, count] of [
+      [free, "2088-02-02", 2],
+      [paid, "2088-07-12", 3],
+      [outside, "2089-03-01", 4],
+    ] as const) {
+      const term = await newTerm(organization.id, event.id, startsOn)
+      for (let i = 0; i < count; i++) {
+        await apply(organization.id, event.id, [{ termId: term.id, status: "CONFIRMED" }])
+      }
+    }
+
+    const fees = await adminFees("2088-01-01", "2088-12-31")
+    const group = fees.organizations.find((item) => item.name === "Aaa poplatky")
+    expect(group).toMatchObject({ participants: 5, feeCzk: 3 * 45 })
+    expect(group?.events.map((event) => event.firstTermStartsOn)).toEqual([
+      "2088-02-02",
+      "2088-07-12",
+    ])
+    expect(group?.events[0]).toMatchObject({ isFree: true, feeCzk: 0, pricePerParticipantCzk: 80 })
+    expect(fees.freeEventCount).toBeGreaterThanOrEqual(1)
+    expect(fees.participants).toBe(
+      fees.organizations.reduce((sum, item) => sum + item.participants, 0),
+    )
+
+    const empty = await adminFees("2087-01-01", "2087-12-31")
+    expect(empty).toMatchObject({ organizationCount: 0, eventCount: 0, feeCzk: 0 })
+  })
+
+  it("rejects a malformed or reversed period", async () => {
+    expect((await get("/admin/fees?from=2088-12-31&to=2088-01-01", admin)).status).toBe(400)
+    expect((await get("/admin/fees?from=x&to=2088-01-01", admin)).status).toBe(400)
+    expect((await get("/admin/fees", admin)).status).toBe(400)
+  })
+
+  it("is closed to organizers and to anyone without a session", async () => {
+    const path = "/admin/fees?from=2088-01-01&to=2088-12-31"
+    expect((await get(path, organizer)).status).toBe(403)
+    expect((await get(path)).status).toBe(401)
+    const event = await newEvent(organizationId, new Date())
+    expect((await get(`/organizer/events/${event.id}/fee`)).status).toBe(401)
+    expect((await get(`/organizer/events/${event.id}/fee`, admin)).status).toBe(403)
+  })
+})

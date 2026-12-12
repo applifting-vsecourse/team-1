@@ -14,6 +14,7 @@ import { Route as EmailChangeRouteImport } from './routes/email-change'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AdminAppRouteImport } from './routes/admin/_app'
 import { Route as ApplyTokenRouteImport } from './routes/apply/$token'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as EventsPublicTokenRouteImport } from './routes/events/$publicToken'
@@ -27,6 +28,7 @@ import { Route as ParticipantAppRouteImport } from './routes/participant/_app'
 import { Route as ParticipantLoginRouteImport } from './routes/participant/login'
 import { Route as ParticipantMagicLinkRouteImport } from './routes/participant/magic-link'
 import { Route as ParticipantSetPasswordRouteImport } from './routes/participant/set-password'
+import { Route as AdminAppFeesRouteImport } from './routes/admin/_app/fees'
 import { Route as ApplyConfirmationAccessTokenRouteImport } from './routes/apply/confirmation/$accessToken'
 import { Route as OrganizerAppIndexRouteImport } from './routes/organizer/_app/index'
 import { Route as OrganizerAppAccountRouteImport } from './routes/organizer/_app/account'
@@ -94,6 +96,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAppRoute = AdminAppRouteImport.update({
+  id: '/admin/_app',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApplyTokenRoute = ApplyTokenRouteImport.update({
   id: '/apply/$token',
   path: '/apply/$token',
@@ -158,6 +165,11 @@ const ParticipantSetPasswordRoute = ParticipantSetPasswordRouteImport.update({
   id: '/participant/set-password',
   path: '/participant/set-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAppFeesRoute = AdminAppFeesRouteImport.update({
+  id: '/fees',
+  path: '/fees',
+  getParentRoute: () => AdminAppRoute,
 } as any)
 const ApplyConfirmationAccessTokenRoute =
   ApplyConfirmationAccessTokenRouteImport.update({
@@ -409,6 +421,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AdminAppRouteWithChildren
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer': typeof OrganizerAppRouteWithChildren
@@ -422,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/participant/magic-link': typeof ParticipantMagicLinkRoute
   '/participant/set-password': typeof ParticipantSetPasswordRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
   '/participant/account': typeof ParticipantAppAccountRoute
@@ -470,6 +484,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AdminAppRouteWithChildren
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
@@ -481,6 +496,7 @@ export interface FileRoutesByTo {
   '/participant/magic-link': typeof ParticipantMagicLinkRoute
   '/participant/set-password': typeof ParticipantSetPasswordRoute
   '/catalog': typeof CatalogIndexRoute
+  '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
   '/participant/account': typeof ParticipantAppAccountRoute
@@ -529,6 +545,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin/_app': typeof AdminAppRouteWithChildren
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/_app': typeof OrganizerAppRouteWithChildren
@@ -542,6 +559,7 @@ export interface FileRoutesById {
   '/participant/magic-link': typeof ParticipantMagicLinkRoute
   '/participant/set-password': typeof ParticipantSetPasswordRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/admin/_app/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/_app/account': typeof OrganizerAppAccountRoute
   '/participant/_app/account': typeof ParticipantAppAccountRoute
@@ -592,6 +610,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy-policy'
     | '/reset-password'
+    | '/admin'
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer'
@@ -605,6 +624,7 @@ export interface FileRouteTypes {
     | '/participant/magic-link'
     | '/participant/set-password'
     | '/catalog/'
+    | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
     | '/participant/account'
@@ -653,6 +673,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy-policy'
     | '/reset-password'
+    | '/admin'
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer/forgot-password'
@@ -664,6 +685,7 @@ export interface FileRouteTypes {
     | '/participant/magic-link'
     | '/participant/set-password'
     | '/catalog'
+    | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
     | '/participant/account'
@@ -711,6 +733,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy-policy'
     | '/reset-password'
+    | '/admin/_app'
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer/_app'
@@ -724,6 +747,7 @@ export interface FileRouteTypes {
     | '/participant/magic-link'
     | '/participant/set-password'
     | '/catalog/'
+    | '/admin/_app/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/_app/account'
     | '/participant/_app/account'
@@ -773,6 +797,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  AdminAppRoute: typeof AdminAppRouteWithChildren
   ApplyTokenRoute: typeof ApplyTokenRoute
   EventsPublicTokenRoute: typeof EventsPublicTokenRoute
   OrganizerAppRoute: typeof OrganizerAppRouteWithChildren
@@ -824,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/_app': {
+      id: '/admin/_app'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/apply/$token': {
@@ -916,6 +948,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/participant/set-password'
       preLoaderRoute: typeof ParticipantSetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/_app/fees': {
+      id: '/admin/_app/fees'
+      path: '/fees'
+      fullPath: '/admin/fees'
+      preLoaderRoute: typeof AdminAppFeesRouteImport
+      parentRoute: typeof AdminAppRoute
     }
     '/apply/confirmation/$accessToken': {
       id: '/apply/confirmation/$accessToken'
@@ -1207,6 +1246,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminAppRouteChildren {
+  AdminAppFeesRoute: typeof AdminAppFeesRoute
+}
+
+const AdminAppRouteChildren: AdminAppRouteChildren = {
+  AdminAppFeesRoute: AdminAppFeesRoute,
+}
+
+const AdminAppRouteWithChildren = AdminAppRoute._addFileChildren(
+  AdminAppRouteChildren,
+)
+
 interface OrganizerAppEventsEventIdRouteRouteChildren {
   OrganizerAppEventsEventIdApplicationsRoute: typeof OrganizerAppEventsEventIdApplicationsRoute
   OrganizerAppEventsEventIdBoardRoute: typeof OrganizerAppEventsEventIdBoardRoute
@@ -1352,6 +1403,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  AdminAppRoute: AdminAppRouteWithChildren,
   ApplyTokenRoute: ApplyTokenRoute,
   EventsPublicTokenRoute: EventsPublicTokenRoute,
   OrganizerAppRoute: OrganizerAppRouteWithChildren,

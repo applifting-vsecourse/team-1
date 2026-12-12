@@ -1,0 +1,78 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { EventFeeCard } from "@/features/events/components/EventFeeCard"
+
+const modules = (...keys: string[]) =>
+  keys.map((module) => ({
+    module,
+    priceCzk: { base: 30, payments: 15, documentsLogistics: 15, economics: 20 }[module],
+  }))
+
+function renderCard(fee: object) {
+  vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(
+      new Response(JSON.stringify(fee), { headers: { "Content-Type": "application/json" } }),
+    ),
+  )
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <EventFeeCard eventId="e1" />
+    </QueryClientProvider>,
+  )
+}
+
+describe("EventFeeCard", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it("shows participants, price per participant, the fee and the enabled modules", async () => {
+    renderCard({
+      participants: 42,
+      pricePerParticipantCzk: 60,
+      feeCzk: 2520,
+      isFree: false,
+      modules: modules("base", "payments", "documentsLogistics"),
+    })
+
+    expect(await screen.findByText("Confirmed in a term")).toBeInTheDocument()
+    expect(screen.getByText("42")).toBeInTheDocument()
+    expect(screen.getByText(/42 × CZK 60 · excl. VAT/)).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "Payments" })).toBeInTheDocument()
+    expect(screen.queryByRole("cell", { name: "Economics" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
+  })
+
+  it("marks the free first event and keeps the price", async () => {
+    renderCard({
+      participants: 24,
+      pricePerParticipantCzk: 80,
+      feeCzk: 0,
+      isFree: true,
+      modules: modules("base", "payments", "documentsLogistics", "economics"),
+    })
+
+    expect(await screen.findByText("Free")).toBeInTheDocument()
+    expect(screen.getByText("The first event of an organization is free")).toBeInTheDocument()
+    expect(screen.getByText(/CZK 80/, { selector: "dd" })).toBeInTheDocument()
+  })
+
+  it("opens the rules of who is counted", async () => {
+    renderCard({
+      participants: 0,
+      pricePerParticipantCzk: 30,
+      feeCzk: 0,
+      isFree: false,
+      modules: modules("base"),
+    })
+
+    const trigger = await screen.findByRole("button", { name: "Who is counted" })
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText(/Substitutes and applications/)).toBeInTheDocument()
+  })
+})
