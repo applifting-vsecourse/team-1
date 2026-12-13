@@ -7,6 +7,7 @@ import type { AdminFees } from "@/features/admin-fees/api/adminFees"
 import { SummaryCell } from "@/features/admin-fees/components/SummaryCell"
 
 /** Organizations, events, participants and the fee of the whole period. */
+// Figma (Design system v2): Správce platformy · Poplatky za období · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-29357 (360 px: node-id=28319-33908)
 export function FeesSummary({ fees }: { fees: AdminFees }) {
   const { t } = useTranslation("adminFees")
   return (

@@ -21,6 +21,8 @@ type SignInWithRedirectProps = {
   onRequestLink?: (email: string) => void
 }
 
+const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/admin/")
+
 export function SignInWithRedirect({
   from,
   accountType,
@@ -39,8 +41,11 @@ export function SignInWithRedirect({
     try {
       const user = await signIn.mutateAsync(values)
       // The platform administrator signs in on the organizer page too, but has a home of their own.
-      const home = user.accountType === "ADMIN" ? accountHome(user) : fallback
-      await navigate({ to: from ? decodeRedirectUri(from) : home })
+      const isAdmin = user.accountType === "ADMIN"
+      const home = isAdmin ? accountHome(user) : fallback
+      const target = from ? decodeRedirectUri(from) : home
+      // An administrator sent here from an organizer page would only meet a 403 after signing in.
+      await navigate({ to: isAdmin && !isAdminPath(target) ? home : target })
     } catch (error) {
       // One generic message for any failure — never reveal whether the e-mail exists.
       // Only the rate limit says to wait instead: retrying would fail again.
