@@ -38,5 +38,6 @@
     "participantsHint": "Potvrzení v termínu"
   },
   "title": "Poplatky",
-  "to": "Do"
+  "to": "Do",
+  "total": "Celkem"
 }

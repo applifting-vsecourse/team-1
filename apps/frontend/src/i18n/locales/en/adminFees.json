@@ -38,5 +38,6 @@
     "participantsHint": "Confirmed in a term"
   },
   "title": "Fees",
-  "to": "To"
+  "to": "To",
+  "total": "Total"
 }
