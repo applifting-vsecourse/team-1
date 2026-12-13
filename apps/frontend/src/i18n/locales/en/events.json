@@ -104,6 +104,29 @@
     "title": "{{room}} is full",
     "titleTerms": "{{room}}: add an extra bed"
   },
+  "fee": {
+    "card": {
+      "fee": "Fee",
+      "feeHint": "{{participants}} × {{price}} · excl. VAT",
+      "freeHint": "The first event of an organization is free",
+      "loadFailed": "The fee could not be loaded",
+      "moduleColumn": "Enabled module",
+      "modulesCaption": "Enabled modules and their price per participant",
+      "participants": "Participants",
+      "participantsHint": "Confirmed in a term",
+      "price": "Price per participant",
+      "priceColumn": "Price per participant",
+      "priceHint": "Based on the enabled modules",
+      "title": "Event fee"
+    },
+    "free": "Free",
+    "rules": {
+      "cancelled": "A participant who cancels before their first term starts is not counted. Cancelling after the start does not change the fee.",
+      "confirmed": "A participant confirmed in at least one term is counted, once per event even with several terms.",
+      "excluded": "Substitutes and applications that are not evaluated or are rejected are not counted.",
+      "title": "Who is counted"
+    }
+  },
   "header": {
     "allEvents": "All events",
     "applicationsOpen": "Applications open",

@@ -34,7 +34,12 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children }: ComponentProps<"a"> & { to: string }) => <a href={to}>{children}</a>,
 }))
 
-const renderForm = (props: { from?: string; accountType?: "ORGANIZER" | "PARTICIPANT" } = {}) =>
+const renderForm = (
+  props: {
+    from?: string
+    accountType?: "ORGANIZER" | "PARTICIPANT" | ("ORGANIZER" | "ADMIN")[]
+  } = {},
+) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SignInWithRedirect
@@ -95,6 +100,33 @@ describe("SignInWithRedirect", () => {
     await submit("organizator@example.com", "password1")
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/organizer/events" }))
+  })
+
+  it("opens the administrator's own home, not the organizer's", async () => {
+    signInEmail.mockResolvedValue({ error: null })
+    getSession.mockResolvedValue(sessionOf("ADMIN"))
+    renderForm({ accountType: ["ORGANIZER", "ADMIN"] })
+
+    await submit("admin@example.com", "adminpassword")
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/admin/fees" }))
+  })
+
+  it("sends an administrator back only to pages of the admin area", async () => {
+    signInEmail.mockResolvedValue({ error: null })
+    getSession.mockResolvedValue(sessionOf("ADMIN"))
+    const { unmount } = renderForm({
+      accountType: ["ORGANIZER", "ADMIN"],
+      from: encodeURIComponent("/organizer/events"),
+    })
+    await submit("admin@example.com", "adminpassword")
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/admin/fees" }))
+    unmount()
+
+    navigate.mockReset()
+    renderForm({ accountType: ["ORGANIZER", "ADMIN"], from: encodeURIComponent("/admin/fees") })
+    await submit("admin@example.com", "adminpassword")
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/admin/fees" }))
   })
 
   it("shows the same generic message for any failure, never which part was wrong", async () => {
