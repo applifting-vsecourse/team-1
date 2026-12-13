@@ -40,13 +40,17 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     this.worker = new EmailQueueWorker(
       jobs,
       email,
-      (job) => mailer.renderQueued(read(job)),
+      async (job) => mailer.renderQueued(await outdated.withCurrentDebt(read(job))),
       undefined,
       (job) => outdated.isOutdated(read(job)),
       (job) => {
         const queued = read(job)
-        return queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data)
+        return (
+          queued.template === "PAYMENT_OVERDUE" ||
+          (queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data))
+        )
       },
+      (job) => outdated.releaseReminder(read(job)),
     )
   }
 

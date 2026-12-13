@@ -731,6 +731,7 @@
     "disabledBy": "Switched off by {{name}} on {{date}}. This application will get no reminder, by hand or automatically.",
     "disabledHint": "Reminders are switched off for this application",
     "failed": "The reminder could not be sent. Some of the applications may no longer be waiting for it; the list has been refreshed.",
+    "limit": "At most {{count}} reminders can be sent at once. Send the rest in a next step.",
     "recipients": "Who gets the reminder",
     "repeatWarning_few": "{{count}} applications have already had a reminder. They will get it again.",
     "repeatWarning_many": "{{count}} applications have already had a reminder. They will get it again.",

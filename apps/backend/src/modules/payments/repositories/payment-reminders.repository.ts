@@ -6,6 +6,7 @@ import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import {
   isDueForAutomaticReminder,
   isSendableByHand,
+  owedCzk,
   paymentOverdueMessage,
   ReminderTerm,
 } from "@/modules/payments/domain/payment-reminder-message"
@@ -153,25 +154,36 @@ export class PaymentRemindersRepository {
           : isSendableByHand(term, now) &&
             (term.paymentReminderSentAt === null || !unsentIds.includes(term.applicationTermId)),
       )
-      if (!eligible.length) return []
+      const [firstEligible, ...otherEligible] = eligible
+      if (!firstEligible) return []
       await tx.applicationTerm.updateMany({
         where: { id: { in: eligible.map((term) => term.applicationTermId) } },
         data: { paymentReminderSentAt: now, paymentReminderSentById: sender?.userId ?? null },
       })
       const context = await this.payments.findEmailContext(applicationId, organizationId, tx)
       if (!context) return []
-      const ids = eligible.map((term) => term.applicationTermId).sort()
+      const ids = eligible.map((term) => term.applicationTermId)
       const hash = createHash("sha256")
-        .update(`${applicationId}:${ids.join(",")}:${now.getTime()}`)
+        .update(`${applicationId}:${[...ids].sort().join(",")}:${now.getTime()}`)
         .digest("hex")
+      const allTerms = await this.terms(tx, { applicationId, organizationId, status: "CONFIRMED" })
+      const isWholeDebt = allTerms
+        .filter((term) => owedCzk(term) > 0)
+        .every((term) => ids.includes(term.applicationTermId))
       await this.emailJobs.enqueue(tx, [
         queuedEmailJob(
           { organizationId, eventId: eligible[0]!.eventId, applicationId },
           `payment-overdue:${hash}`,
           {
             template: "PAYMENT_OVERDUE",
-            data: paymentOverdueMessage(context, eligible),
-            basis: { termIds: ids },
+            data: paymentOverdueMessage(context, [firstEligible, ...otherEligible], isWholeDebt),
+            basis: {
+              termIds: ids,
+              applicationId,
+              organizationId,
+              claimedAt: now.toISOString(),
+              isAutomatic: sender === null,
+            },
           },
         ),
       ])

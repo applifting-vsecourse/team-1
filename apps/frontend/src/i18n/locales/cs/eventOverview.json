@@ -731,6 +731,7 @@
     "disabledBy": "Vypnula {{name}} {{date}}. Této přihlášce výzva neodejde ručně ani automaticky.",
     "disabledHint": "Výzva je u této přihlášky vypnutá",
     "failed": "Výzvu se nepodařilo odeslat. Některé přihlášky už na výzvu nemusí čekat, seznam jsme obnovili.",
+    "limit": "Najednou jde poslat nejvýše {{count}} výzev. Zbytek pošlete v dalším kroku.",
     "recipients": "Komu výzva odejde",
     "repeatWarning_few": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",
     "repeatWarning_many": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",

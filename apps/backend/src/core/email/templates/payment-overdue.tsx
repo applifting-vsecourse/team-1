@@ -46,7 +46,8 @@ export interface PaymentOverdueProps {
   /** The payments domain supplies the outstanding balance and both levels of reference. */
   amountDueCzk: number
   bankAccount: string
-  applicationSymbol: string
+  /** Only given when the message covers the application's whole debt: it settles every term. */
+  applicationSymbol?: string
   terms: [Debt, ...Debt[]]
 }
 
@@ -85,9 +86,11 @@ export function PaymentOverdue(props: PaymentOverdueProps) {
           { label: pay.amountDue, value: formatCzk(amountDueCzk, locale) },
           { label: pay.account, value: bankAccount },
           // One term is paid with its own symbol; several terms share the application-wide one.
-          terms.length > 1
-            ? { label: pay.applicationSymbol, value: applicationSymbol }
-            : { label: pay.variableSymbol, value: terms[0].variableSymbol },
+          ...(terms.length > 1
+            ? applicationSymbol
+              ? [{ label: pay.applicationSymbol, value: applicationSymbol }]
+              : []
+            : [{ label: pay.variableSymbol, value: terms[0].variableSymbol }]),
           ...(terms.length > 1
             ? terms.flatMap(({ termLabel, amountCzk, variableSymbol }) => [
                 { label: `${termLabel} · ${pay.amountDue}`, value: formatCzk(amountCzk, locale) },

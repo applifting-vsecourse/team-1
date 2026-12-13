@@ -13,7 +13,7 @@ import {
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
-import { HttpStatus, Injectable } from "@nestjs/common"
+import { ForbiddenException, HttpStatus, Injectable } from "@nestjs/common"
 
 export type ReminderRow = {
   applicationId: string
@@ -77,8 +77,9 @@ export class PaymentRemindersService {
     const now = new Date()
     const requested = await this.repository.findRequested(eventId, organizationId, termIds)
     const unique = new Set(termIds)
-    // A foreign or missing id is as unsendable as one that is not waiting any more.
-    if (requested.length !== unique.size || requested.some((term) => !isSendableByHand(term, now)))
+    // A foreign and a missing id look the same from outside: 403, as everywhere in access checks.
+    if (requested.length !== unique.size) throw new ForbiddenException()
+    if (requested.some((term) => !isSendableByHand(term, now)))
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
     // A term that was unsent in this picture must still be unsent under the lock, so a double
     // click or the scheduler cannot make it go out twice; a repeat of a sent one is deliberate.

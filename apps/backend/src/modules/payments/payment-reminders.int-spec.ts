@@ -179,6 +179,13 @@ describe("payment reminders", () => {
     expect(await sentAt(waiting.applicationTermId)).toBeNull()
   })
 
+  it("answers 403, not 409, for an id that is not a term of the event", async () => {
+    const response = await call("POST", `/events/${eventId}/payment-reminders`, {
+      applicationTermIds: ["no-such-term"],
+    })
+    expect(response.status).toBe(403)
+  })
+
   it("sends nothing for an application with the reminder switched off, and sends it after switching on", async () => {
     const { email, applicationId, applicationTermId } = await overdueApplication()
     expect(

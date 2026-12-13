@@ -54,8 +54,18 @@ export type QueuedEmail =
   | {
       template: "PAYMENT_OVERDUE"
       data: PaymentOverdueMessage
-      /** `termIds` are application terms: the reminder is moot once none of them owes anything. */
-      basis: { termIds: string[] }
+      /**
+       * `termIds` are application terms in the order of `data.terms`. The reminder is moot once none
+       * of them owes anything, or when the organizer switched reminders off. `claimedAt` marks the
+       * reservation (`paymentReminderSentAt`) this job holds.
+       */
+      basis: {
+        termIds: string[]
+        applicationId: string
+        organizationId: string
+        claimedAt: string
+        isAutomatic: boolean
+      }
     }
 
 export function queuedEmailJob(

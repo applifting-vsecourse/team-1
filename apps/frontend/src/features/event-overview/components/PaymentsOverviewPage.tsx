@@ -48,7 +48,10 @@ import { PaymentReminderBar } from "@/features/event-overview/components/Payment
 import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
 import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
-import { usePaymentReminderSelection } from "@/features/event-overview/hooks/usePaymentReminderSelection"
+import {
+  MAX_REMINDER_SELECTION,
+  usePaymentReminderSelection,
+} from "@/features/event-overview/hooks/usePaymentReminderSelection"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
@@ -399,6 +402,7 @@ export function PaymentsOverviewPage({
           count={selection.selected.length}
           debtCzk={selection.selected.reduce((sum, entry) => sum + entry.amountOwedCzk, 0)}
           onClear={selection.clear}
+          isLimited={selection.selected.length >= MAX_REMINDER_SELECTION}
           onSend={selection.openDialog}
         />
       ) : null}
@@ -509,7 +513,11 @@ function PaymentEntries({
                     onCheckedChange={(checked) =>
                       onSelect(
                         checked === true
-                          ? new Set(pending.map((entry) => entry.applicationTermId))
+                          ? new Set(
+                              pending
+                                .slice(0, MAX_REMINDER_SELECTION)
+                                .map((entry) => entry.applicationTermId),
+                            )
                           : new Set(),
                       )
                     }

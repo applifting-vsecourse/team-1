@@ -27,6 +27,8 @@ export class EmailQueueWorker {
     private readonly isOutdated: (job: ClaimedEmailJob) => Promise<boolean> = async () => false,
     /** Payment instructions can become stale between attempts. */
     private readonly hasLiveContent: (job: ClaimedEmailJob) => boolean = () => false,
+    /** Called when a job is dropped before any attempt could have sent it. */
+    private readonly onNotSent: (job: ClaimedEmailJob) => Promise<void> = async () => {},
   ) {}
 
   /** Works until nothing is due. */
@@ -53,6 +55,8 @@ export class EmailQueueWorker {
     try {
       if (await this.isOutdated(job)) {
         await this.jobs.giveUp(job.id, mayHaveBeenSent ? "UNCERTAIN" : "FAILED", EMAIL_JOB_OUTDATED)
+        // Only a message that provably never left may give back what it had reserved.
+        if (!mayHaveBeenSent) await this.onNotSent(job)
         this.logger.warn(`Not sending an outdated e-mail to ${job.recipient}`)
         return
       }

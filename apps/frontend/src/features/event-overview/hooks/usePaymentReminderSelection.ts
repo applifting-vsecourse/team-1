@@ -7,6 +7,9 @@ import type { PaymentOverviewEntry } from "@/features/event-overview/api/payment
  * and the dialog. Only a term that may be reminded can be picked, and a pick that a filter hides
  * is dropped.
  */
+/** What the API accepts in one send; picking all rows stops there. */
+export const MAX_REMINDER_SELECTION = 1000
+
 export function usePaymentReminderSelection(entries: PaymentOverviewEntry[]) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
   const [isDialogOpen, setIsDialogOpen] = useState(false)

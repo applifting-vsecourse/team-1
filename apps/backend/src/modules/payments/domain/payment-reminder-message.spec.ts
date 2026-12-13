@@ -41,7 +41,11 @@ function term(overrides: Partial<ReminderTerm>): ReminderTerm {
 
 describe("paymentOverdueMessage", () => {
   it("names one term with its debt and variable symbol", () => {
-    const message = paymentOverdueMessage(context, [term({ payments: [{ amountCzk: 1500 }] })])
+    const message = paymentOverdueMessage(
+      context,
+      [term({ payments: [{ amountCzk: 1500 }] })],
+      true,
+    )
     expect(message.terms).toHaveLength(1)
     expect(message.terms[0]).toMatchObject({ amountCzk: 3000 })
     expect(message.amountDueCzk).toBe(3000)
@@ -50,17 +54,26 @@ describe("paymentOverdueMessage", () => {
   })
 
   it("lists every term with its own amount and symbol and sums the total", () => {
-    const message = paymentOverdueMessage(context, [
-      term({ termNumber: 1, priceCzk: 4500, payments: [{ amountCzk: 500 }] }),
-      term({ applicationTermId: "at2", termNumber: 2, priceCzk: 4900, payments: [] }),
-    ])
+    const message = paymentOverdueMessage(
+      context,
+      [
+        term({ termNumber: 1, priceCzk: 4500, payments: [{ amountCzk: 500 }] }),
+        term({ applicationTermId: "at2", termNumber: 2, priceCzk: 4900, payments: [] }),
+      ],
+      true,
+    )
     expect(message.terms.map((item) => item.amountCzk)).toEqual([4000, 4900])
     expect(message.amountDueCzk).toBe(8900)
     const [first, second] = message.terms
     expect(first!.variableSymbol).not.toBe(second!.variableSymbol)
   })
 
-  it("refuses a reminder without a term", () => {
-    expect(() => paymentOverdueMessage(context, [])).toThrow()
+  it("offers the shared symbol only when the message covers the whole debt", () => {
+    const terms: [ReminderTerm, ReminderTerm] = [
+      term({ termNumber: 1 }),
+      term({ applicationTermId: "at2", termNumber: 2 }),
+    ]
+    expect(paymentOverdueMessage(context, terms, true).applicationSymbol).toBeDefined()
+    expect(paymentOverdueMessage(context, terms, false).applicationSymbol).toBeUndefined()
   })
 })
