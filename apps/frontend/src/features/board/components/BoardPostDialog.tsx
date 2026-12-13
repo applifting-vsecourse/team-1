@@ -47,6 +47,7 @@ const BODY_MAX = 5000
  * New post, or the edit of one (`postId`): title, text and the terms it is shown for, all of them
  * ticked at first. The edit is loaded first, so the form starts with what is saved.
  */
+// Figma (Design system v2): #791 / Upravit příspěvek / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66319 (360 px: node-id=27824-66514)
 export function BoardPostDialog({
   eventId,
   postId,
@@ -71,7 +72,7 @@ export function BoardPostDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="gap-4 p-4 sm:max-w-148 sm:p-6">
+      <DialogContent className="gap-4 p-4 sm:max-w-130 sm:p-6">
         <DialogTitle className="pr-8 text-2xl">
           {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
         </DialogTitle>

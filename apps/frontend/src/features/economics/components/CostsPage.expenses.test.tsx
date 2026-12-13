@@ -367,6 +367,11 @@ describe("CostsPage · expenses of an item", () => {
     expect(fireEvent.drop(heading, { dataTransfer })).toBe(false)
     expect(dialog.queryByText("receipt.png")).not.toBeInTheDocument()
 
+    // The dimmed backdrop is outside the dialog's content.
+    const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
+    expect(fireEvent.dragOver(backdrop, { dataTransfer })).toBe(false)
+    expect(fireEvent.drop(backdrop, { dataTransfer })).toBe(false)
+
     await user.type(dialog.getByLabelText("Amount (CZK) *"), "120")
     await user.click(dialog.getByRole("button", { name: "Record expense" }))
     await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled())

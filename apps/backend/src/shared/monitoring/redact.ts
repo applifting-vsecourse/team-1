@@ -2,9 +2,10 @@
 // the logger can both use it before Nest loads.
 
 // Path segments that are credentials: whoever has the public link of an event, the access link of
-// an application or a password reset link can use it. Route templates (`:accessToken`) are kept.
+// an application or a password reset link can use it, and whoever has a heartbeat URL (Better
+// Stack, healthchecks.io) can ping the monitor. Route templates (`:accessToken`) are kept.
 const SECRET_PATH =
-  /(\/api\/public\/(?:events|applications)\/|\/api\/auth\/reset-password\/)[^/?#\s"':[][^/?#\s"']*/g
+  /(\/api\/public\/(?:events|applications)\/|\/api\/auth\/reset-password\/|\/api\/v1\/heartbeat\/|\/\/hc-ping\.com\/)[^/?#\s"':[][^/?#\s"']*/g
 
 // Values of query parameters in any URL of a string (magic-link `?token=`, `?email=`); the names
 // stay, so the reader still sees which parameters there were.

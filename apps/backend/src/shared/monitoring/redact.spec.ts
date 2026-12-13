@@ -11,6 +11,11 @@ describe("redactUrl", () => {
       "https://togena.example/api/public/applications/abc123#top",
       `https://togena.example/api/public/applications/${REDACTED}`,
     ],
+    [
+      "https://uptime.betterstack.com/api/v1/heartbeat/abc123/fail",
+      `https://uptime.betterstack.com/api/v1/heartbeat/${REDACTED}/fail`,
+    ],
+    ["https://hc-ping.com/abc123", `https://hc-ping.com/${REDACTED}`],
   ])("hides the token in %s", (url, expected) => {
     expect(redactUrl(url)).toBe(expected)
   })
