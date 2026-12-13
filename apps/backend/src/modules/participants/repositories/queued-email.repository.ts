@@ -31,13 +31,16 @@ export class QueuedEmailRepository {
     }
   }
 
-  /** Every term the reminder is about was paid or left confirmed meanwhile. */
+  /**
+   * A term the reminder names was paid or left confirmed meanwhile. One message states every
+   * term's amount and the total, so a stale one is dropped, not sent with a wrong sum.
+   */
   private async isReminderOutdated(termIds: string[]): Promise<boolean> {
     const terms = await this.prisma.applicationTerm.findMany({
       where: { id: { in: termIds } },
       include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
     })
-    return !terms.some((term) => termHasDebt(term, term.payments))
+    return terms.length < termIds.length || !terms.every((term) => termHasDebt(term, term.payments))
   }
 
   /** The application left the announced status in the term, or got there again by a newer change. */

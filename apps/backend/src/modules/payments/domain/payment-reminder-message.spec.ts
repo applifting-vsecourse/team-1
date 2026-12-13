@@ -1,0 +1,66 @@
+import { paymentOverdueMessage, ReminderTerm } from "./payment-reminder-message"
+
+const context = {
+  email: "jana@example.com",
+  accessToken: "token",
+  locale: "cs" as const,
+  eventName: "Letní kemp",
+  organizationName: "Letní kemp z. s.",
+  bankAccount: "123456789/0100",
+  number: 7,
+  firstName: "Jana",
+  lastName: "Nováková",
+}
+
+function term(overrides: Partial<ReminderTerm>): ReminderTerm {
+  return {
+    applicationTermId: "at1",
+    applicationId: "a1",
+    organizationId: "o1",
+    eventId: "e1",
+    applicationNumber: 7,
+    termNumber: 1,
+    firstName: "Jana",
+    lastName: "Nováková",
+    termName: "První týden",
+    startsOn: new Date("2027-07-12"),
+    endsOn: new Date("2027-07-18"),
+    status: "CONFIRMED",
+    priceCzk: 4500,
+    evaluatedAt: new Date("2026-11-01"),
+    confirmedAt: null,
+    paymentPeriodStartedAt: null,
+    paymentReminderSentAt: null,
+    reminderDisabled: false,
+    paymentsModuleEnabled: true,
+    paymentPeriodDays: 10,
+    payments: [],
+    ...overrides,
+  }
+}
+
+describe("paymentOverdueMessage", () => {
+  it("names one term with its debt and variable symbol", () => {
+    const message = paymentOverdueMessage(context, [term({ payments: [{ amountCzk: 1500 }] })])
+    expect(message.terms).toHaveLength(1)
+    expect(message.terms[0]).toMatchObject({ amountCzk: 3000 })
+    expect(message.amountDueCzk).toBe(3000)
+    expect(message.participant).toBe("Jana Nováková")
+    expect(message.bankAccount).toBe("123456789/0100")
+  })
+
+  it("lists every term with its own amount and symbol and sums the total", () => {
+    const message = paymentOverdueMessage(context, [
+      term({ termNumber: 1, priceCzk: 4500, payments: [{ amountCzk: 500 }] }),
+      term({ applicationTermId: "at2", termNumber: 2, priceCzk: 4900, payments: [] }),
+    ])
+    expect(message.terms.map((item) => item.amountCzk)).toEqual([4000, 4900])
+    expect(message.amountDueCzk).toBe(8900)
+    const [first, second] = message.terms
+    expect(first!.variableSymbol).not.toBe(second!.variableSymbol)
+  })
+
+  it("refuses a reminder without a term", () => {
+    expect(() => paymentOverdueMessage(context, [])).toThrow()
+  })
+})

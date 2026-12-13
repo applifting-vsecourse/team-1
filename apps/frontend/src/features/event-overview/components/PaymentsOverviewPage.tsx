@@ -33,7 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePagination } from "@/hooks/usePagination"
 import { formatDate } from "@/lib/date"
 import { termDates, termName, termTitle } from "@/lib/term-label"
@@ -46,8 +45,10 @@ import {
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
 import { PaymentReminderBar } from "@/features/event-overview/components/PaymentReminderBar"
+import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
 import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
+import { usePaymentReminderSelection } from "@/features/event-overview/hooks/usePaymentReminderSelection"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
@@ -88,11 +89,6 @@ export function PaymentsOverviewPage({
 
   const [search, setSearch] = useState("")
   const [termId, setTermId] = useState("ALL")
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
-  const [isReminderOpen, setIsReminderOpen] = useState(false)
-  // The checkboxes only appear when the organizer asks for them, so the list reads as a list first.
-  const [isSelecting, setIsSelecting] = useState(false)
-
   const allEntries = data?.entries ?? []
   const searchFilter = paymentSearch(search, allEntries)
   const entries = allEntries.filter(
@@ -102,9 +98,7 @@ export function PaymentsOverviewPage({
       searchFilter.matches(entry),
   )
   const spreadsheet = usePaymentsSpreadsheetExport(entries)
-  // Only a term that may be reminded can be picked, and a pick that a filter hides is dropped.
-  const pending = entries.filter((entry) => entry.reminderPending)
-  const selected = pending.filter((entry) => selectedIds.has(entry.applicationTermId))
+  const selection = usePaymentReminderSelection(entries)
 
   if (isPending || error) {
     return (
@@ -400,23 +394,20 @@ export function PaymentsOverviewPage({
         <div className="hidden flex-wrap gap-2 lg:flex">{filterFields(false)}</div>
         <PaymentFiltersSheet chips={chips}>{filterFields(true)}</PaymentFiltersSheet>
       </div>
-      {selected.length > 0 ? (
+      {selection.selected.length > 0 ? (
         <PaymentReminderBar
-          count={selected.length}
-          debtCzk={selected.reduce((sum, entry) => sum + entry.amountOwedCzk, 0)}
-          onClear={() => setSelectedIds(new Set())}
-          onSend={() => setIsReminderOpen(true)}
+          count={selection.selected.length}
+          debtCzk={selection.selected.reduce((sum, entry) => sum + entry.amountOwedCzk, 0)}
+          onClear={selection.clear}
+          onSend={selection.openDialog}
         />
       ) : null}
-      {isReminderOpen ? (
+      {selection.isDialogOpen ? (
         <PaymentReminderDialog
           eventId={eventId}
-          entries={selected}
-          onClose={() => setIsReminderOpen(false)}
-          onDone={() => {
-            setIsReminderOpen(false)
-            setSelectedIds(new Set())
-          }}
+          entries={selection.selected}
+          onClose={selection.closeDialog}
+          onDone={selection.finish}
         />
       ) : null}
       <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
@@ -442,15 +433,14 @@ export function PaymentsOverviewPage({
             {allEntries.some((entry) => entry.reminderPending) ? (
               <Button
                 variant="outline"
-                aria-pressed={isSelecting}
-                onClick={() => {
-                  setIsSelecting(!isSelecting)
-                  setSelectedIds(new Set())
-                }}
+                aria-pressed={selection.isSelecting}
+                onClick={selection.toggleSelecting}
               >
                 <ListChecks aria-hidden />
                 {t(
-                  isSelecting ? "paymentReminder.stopSelecting" : "paymentReminder.startSelecting",
+                  selection.isSelecting
+                    ? "paymentReminder.stopSelecting"
+                    : "paymentReminder.startSelecting",
                 )}
               </Button>
             ) : null}
@@ -475,10 +465,7 @@ export function PaymentsOverviewPage({
           <PaymentEntries
             entries={entries}
             eventId={eventId}
-            pending={pending}
-            isSelecting={isSelecting}
-            selectedIds={selectedIds}
-            onSelect={setSelectedIds}
+            selection={selection}
             resetKey={JSON.stringify([search, termId, status, reminder])}
           />
         )}
@@ -491,19 +478,14 @@ function PaymentEntries({
   entries,
   eventId,
   resetKey,
-  pending,
-  isSelecting,
-  selectedIds,
-  onSelect,
+  selection,
 }: {
   entries: PaymentOverviewEntry[]
   eventId: string
   resetKey: string
-  pending: PaymentOverviewEntry[]
-  isSelecting: boolean
-  selectedIds: ReadonlySet<string>
-  onSelect: (ids: ReadonlySet<string>) => void
+  selection: ReturnType<typeof usePaymentReminderSelection>
 }) {
+  const { pending, isSelecting, selectedIds, select: onSelect } = selection
   const { t } = useTranslation("eventOverview")
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
   return (
@@ -573,47 +555,6 @@ function PaymentEntries({
   )
 }
 
-/** A checkbox of the selection mode; a reminder that already went out is explained, not hidden. */
-function ReminderCheckbox({
-  entry,
-  isSelected,
-  onToggle,
-}: {
-  entry: PaymentOverviewEntry
-  isSelected: boolean
-  onToggle: (isSelected: boolean) => void
-}) {
-  const { t } = useTranslation("eventOverview")
-  const hint = entry.lastReminderAt
-    ? t("paymentReminder.alreadySent", { date: formatDate(entry.lastReminderAt) })
-    : entry.reminderDisabled
-      ? t("paymentReminder.disabledHint")
-      : null
-  const checkbox = (
-    <Checkbox
-      className="relative mt-0.5 size-6 shrink-0 after:absolute after:-inset-2.5 md:after:hidden"
-      checked={isSelected}
-      disabled={!entry.reminderPending}
-      aria-label={t("paymentReminder.selectRow", {
-        name: `${entry.firstName} ${entry.lastName}`,
-      })}
-      onCheckedChange={(checked) => onToggle(checked === true)}
-    />
-  )
-  if (!hint) return checkbox
-  // The span takes the hover of a disabled checkbox, which would not fire it itself.
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="inline-flex">{checkbox}</span>
-        </TooltipTrigger>
-        <TooltipContent sideOffset={4}>{hint}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
 const STATUS_BADGE = {
   PAID: "success",
   PARTIALLY_PAID: "attention",
@@ -647,7 +588,7 @@ function PaymentOverviewRow({
       <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
         <div className="flex items-start gap-4">
           {isSelecting ? (
-            <ReminderCheckbox
+            <PaymentReminderCheckbox
               entry={entry}
               isSelected={isSelected}
               onToggle={onToggle}
