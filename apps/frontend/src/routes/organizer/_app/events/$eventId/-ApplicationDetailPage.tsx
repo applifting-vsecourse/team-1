@@ -69,7 +69,8 @@ export function ApplicationDetailPage({
   }
   const application = payment.data
   return (
-    <div className="flex flex-col gap-8">
+    // Below lg the anchored sections must clear the sticky header and section switcher.
+    <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
       <ApplicationHeader
         query={payment}
         from={from}
