@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
+  Bus,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
@@ -80,7 +81,7 @@ export function EventOverview({
 // Figma: Přehled s kartou Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-18612
 function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryResult<Attention> }) {
   const { t } = useTranslation("eventOverview")
-  const { payments: hasPayments } = useEventModules(eventId)
+  const { payments: hasPayments, documentsLogistics: hasTransport } = useEventModules(eventId)
   const { data, error, refetch } = query
 
   if (error) {
@@ -96,7 +97,8 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
   const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
-  const isClear = issueCount === 0 && cards.every((card) => card.count === 0)
+  const overCapacity = hasTransport ? data.transportOverCapacity.count : 0
+  const isClear = issueCount === 0 && overCapacity === 0 && cards.every((card) => card.count === 0)
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-2xl font-semibold">{t("attention.heading")}</h2>
@@ -125,6 +127,17 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
             {card.body}
           </AttentionCard>
         ))}
+        {overCapacity > 0 && (
+          <AttentionCard
+            eventId={eventId}
+            icon={Bus}
+            to={ROUTES.organizer.eventTransport}
+            search={{ term: data.transportOverCapacity.termId ?? undefined }}
+            title={t("attention.overCapacity.title", { count: overCapacity })}
+          >
+            {t("attention.overCapacity.body")}
+          </AttentionCard>
+        )}
         <AttentionCard
           eventId={eventId}
           to={ROUTES.organizer.eventEmailDeliveryIssues}
@@ -186,7 +199,7 @@ function attentionCards(data: Attention, t: Translate) {
   }[]
 }
 
-/** The whole card links to the list matching its count. */
+/** The whole card links to the page matching its count. */
 function AttentionCard({
   icon: Icon,
   eventId,
@@ -198,7 +211,10 @@ function AttentionCard({
   eventId: string
   icon?: LucideIcon
   title: string
-  to?: typeof ROUTES.organizer.eventApplications | typeof ROUTES.organizer.eventEmailDeliveryIssues
+  to?:
+    | typeof ROUTES.organizer.eventApplications
+    | typeof ROUTES.organizer.eventEmailDeliveryIssues
+    | typeof ROUTES.organizer.eventTransport
   search?: ApplicationsSearch
   children: ReactNode
 }) {

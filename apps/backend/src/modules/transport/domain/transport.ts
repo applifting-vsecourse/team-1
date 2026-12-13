@@ -306,6 +306,20 @@ export function capacityExceededBy(capacity: number | null, taken: number): numb
 }
 
 /**
+ * The rides over capacity exactly as Doprava shows them, for the card of the event overview.
+ * `termId` is the first term with such a ride: Doprava shows one term at a time.
+ */
+export function ridesOverCapacity({ terms }: EventTransport): {
+  count: number
+  termId: string | null
+} {
+  const exceeded = terms.flatMap(({ termId, transports }) =>
+    transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
+  )
+  return { count: exceeded.length, termId: exceeded[0] ?? null }
+}
+
+/**
  * What is stored for a transport of this kind: a ride needs a name, a place and a time (`null`
  * when one is missing), own transport keeps only the instructions.
  */

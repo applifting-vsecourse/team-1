@@ -36,13 +36,20 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Figma (Design system v2): Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
-export function TransportList({ eventId }: { eventId: string }) {
+export function TransportList({
+  eventId,
+  initialTermId,
+}: {
+  eventId: string
+  /** The term to open on, from the link of the overview card. */
+  initialTermId?: string
+}) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
   const [view, setView] = useState("connections")
-  const [termId, setTermId] = useState<string | null>(null)
+  const [termId, setTermId] = useState<string | null>(initialTermId ?? null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
 

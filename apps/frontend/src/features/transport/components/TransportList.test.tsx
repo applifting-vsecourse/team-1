@@ -110,7 +110,12 @@ const rosterParticipants = [
   { applicationId: "a3", name: "Nela Test", transportId: bus.id, isEditable: true },
 ]
 
-function renderList(data: object = listing, preview = ownParticipants, isRosterEditable = true) {
+function renderList(
+  data: object = listing,
+  preview = ownParticipants,
+  isRosterEditable = true,
+  initialTermId?: string,
+) {
   let participants = rosterParticipants.map((participant) => ({
     ...participant,
     isEditable: isRosterEditable,
@@ -155,7 +160,12 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <TransportList eventId="e1" />,
+    component: () => (
+      <TransportList
+        eventId="e1"
+        initialTermId={initialTermId}
+      />
+    ),
   })
   const router = createRouter({
     routeTree: root.addChildren([page]),
@@ -184,6 +194,14 @@ describe("TransportList", () => {
     expect(fetchTransport).toHaveBeenCalledTimes(1)
     expect(screen.getAllByRole("button", { name: "Add transport" })).toHaveLength(1)
     expect(screen.queryByRole("button", { name: "Add own transport" })).not.toBeInTheDocument()
+  })
+
+  it("opens on the term of the link from the overview", async () => {
+    renderList(listing, ownParticipants, true, "term2")
+
+    // Only the first term has own transport.
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("heading", { name: "Own transport" })).not.toBeInTheDocument()
   })
 
   it("keeps the transport details stable while its summary text is selected", async () => {

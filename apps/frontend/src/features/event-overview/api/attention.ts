@@ -15,6 +15,7 @@ const attentionSchema = z.object({
   }),
   changeRequestCount: z.number().int(),
   emailDeliveryIssues: z.object({ failed: z.number().int(), uncertain: z.number().int() }),
+  transportOverCapacity: z.object({ count: z.number().int(), termId: z.string().nullable() }),
 })
 export type Attention = z.infer<typeof attentionSchema>
 
