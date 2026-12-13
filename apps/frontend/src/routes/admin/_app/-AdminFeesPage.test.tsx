@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { AdminFeesPage } from "@/features/admin-fees/components/AdminFeesPage"
+import { AdminFeesPage } from "./-AdminFeesPage"
 
 const line = (module: string, priceCzk: number) => ({ module, priceCzk })
 const all = [

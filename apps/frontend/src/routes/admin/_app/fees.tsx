@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Seo } from "@/components/atoms/Seo"
 
-import { AdminFeesPage } from "@/features/admin-fees/components/AdminFeesPage"
+import { AdminFeesPage } from "./-AdminFeesPage"
 
 export const Route = createFileRoute("/admin/_app/fees")({
   component: AdminFees,
