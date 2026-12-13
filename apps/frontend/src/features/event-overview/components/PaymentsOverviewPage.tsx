@@ -103,7 +103,6 @@ export function PaymentsOverviewPage({
     `${eventId}:payments`,
     { status: "ALL", reminder: "ALL", search: "", termId: "ALL", page: 0 },
   )
-  // A changed filter starts on the first page.
   const setStatus = (status: StatusFilter) => setView({ status, page: 0 })
   const setReminder = (reminder: ReminderFilter) => setView({ reminder, page: 0 })
   const setSearch = (search: string) => setView({ search, page: 0 })
@@ -633,7 +632,6 @@ function PaymentOverviewRow({
   const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
   const detail = applicationPaymentsLink(eventId, entry.applicationId, "payments")
-  // The next step the row offers: record what is owed, or return what is over.
   const action =
     entry.amountOwedCzk > 0
       ? t("payment.record")

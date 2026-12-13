@@ -98,7 +98,6 @@ describe("BankStatementImportPage", () => {
     // Cents (1,443.50) and EUR: no button, and no extra "cannot assign" text next to the reason.
     expect(screen.queryByRole("button", { name: /^Assign/ })).toBeNull()
     expect(screen.queryByText(/Cannot assign/i)).toBeNull()
-    // The transaction that points to an application leads to it by the applicant's name.
     expect(screen.getByRole("link", { name: "Jana Nováková" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1?from=import#payments",

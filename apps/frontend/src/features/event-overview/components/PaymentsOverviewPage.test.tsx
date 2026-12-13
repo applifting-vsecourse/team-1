@@ -349,7 +349,6 @@ describe("PaymentsOverviewPage", () => {
       /7,800/,
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
-    // Only a row with a debt or an overpayment has an action.
     expect(rowActions()).toHaveLength(2)
     // The row action keeps the kit's 32 px on one line (DESIGN.md); a wrapped label spilled out of it.
     for (const action of rowActions()) {
