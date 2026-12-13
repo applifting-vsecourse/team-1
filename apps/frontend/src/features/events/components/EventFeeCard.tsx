@@ -93,7 +93,7 @@ function FeeBody({ fee }: { fee: EventFee }) {
           ))}
         </tbody>
       </table>
-      <WhoWeCount />
+      <WhoWeCount isOpenAtStart={!fee.isFree} />
     </>
   )
 }
@@ -119,9 +119,9 @@ function Metric({
 }
 
 // A short rule list does not fit a tooltip, and a tooltip does not work on touch screens.
-function WhoWeCount() {
+function WhoWeCount({ isOpenAtStart }: { isOpenAtStart: boolean }) {
   const { t } = useTranslation("events")
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(isOpenAtStart)
   const Chevron = isOpen ? ChevronDown : ChevronRight
   return (
     <Collapsible

@@ -72,7 +72,9 @@ export function AdminFeesPage() {
             min={isIsoDate(from) ? from : undefined}
           />
         </div>
-        <div className="md:ml-auto">{spreadsheet.button}</div>
+        <div className="md:ml-auto [&>button]:w-full md:[&>button]:w-auto">
+          {spreadsheet.button}
+        </div>
       </div>
       {!isPeriodValid ? (
         <p
@@ -164,7 +166,7 @@ function Overview({ fees }: { fees: AdminFees }) {
 
 function Summary({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-b border-border p-5 even:border-l md:border-b-0 md:not-first:border-l">
+    <div className="flex min-w-0 flex-col gap-1 border-b border-border p-5 even:border-l nth-last-[-n+2]:border-b-0 md:border-b-0 md:not-first:border-l">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tracking-tight">{value}</p>
       <p className="text-sm text-muted-foreground">{hint}</p>
@@ -266,8 +268,13 @@ function MobileList({ fees }: { fees: AdminFees }) {
           key={organization.organizationId}
           aria-label={organization.name}
         >
-          <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 font-semibold">
-            <h3 className="min-w-0 flex-1 wrap-anywhere">{organization.name}</h3>
+          <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 py-2 font-semibold">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h3 className="wrap-anywhere">{organization.name}</h3>
+              <p className="text-sm font-normal text-muted-foreground">
+                {t("participantsOf", { count: organization.participants })}
+              </p>
+            </div>
             <span className="tabular-nums">{formatCzk(organization.feeCzk)}</span>
           </div>
           <ul className="divide-y divide-border border-b border-border">
@@ -281,17 +288,10 @@ function MobileList({ fees }: { fees: AdminFees }) {
                   <p className="text-sm text-muted-foreground">
                     {formatDate(event.firstTermStartsOn)} · {modulesLabel(t, event.modules)}
                   </p>
-                  <p className="text-muted-foreground">
+                  <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
                     {event.participants} × {formatCzk(event.pricePerParticipantCzk)}
+                    {event.isFree ? <Badge variant="neutral">{t("free")}</Badge> : null}
                   </p>
-                  {event.isFree ? (
-                    <Badge
-                      variant="neutral"
-                      className="mt-1 self-start"
-                    >
-                      {t("free")}
-                    </Badge>
-                  ) : null}
                 </div>
                 <p className="font-medium whitespace-nowrap tabular-nums">
                   {formatCzk(event.feeCzk)}

@@ -60,7 +60,7 @@ describe("EventFeeCard", () => {
     expect(screen.getByText(/CZK 80/, { selector: "dd" })).toBeInTheDocument()
   })
 
-  it("opens the rules of who is counted", async () => {
+  it("shows the rules of who is counted open, and closes them", async () => {
     renderCard({
       participants: 0,
       pricePerParticipantCzk: 30,
@@ -70,9 +70,22 @@ describe("EventFeeCard", () => {
     })
 
     const trigger = await screen.findByRole("button", { name: "Who is counted" })
-    expect(trigger).toHaveAttribute("aria-expanded", "false")
-    await userEvent.click(trigger)
     expect(trigger).toHaveAttribute("aria-expanded", "true")
     expect(screen.getByText(/Substitutes and applications/)).toBeInTheDocument()
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("keeps the rules closed on the free first event", async () => {
+    renderCard({
+      participants: 24,
+      pricePerParticipantCzk: 80,
+      feeCzk: 0,
+      isFree: true,
+      modules: modules("base"),
+    })
+
+    const trigger = await screen.findByRole("button", { name: "Who is counted" })
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
   })
 })
