@@ -36,6 +36,8 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: true,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: [],
   terms: [
@@ -76,6 +78,8 @@ const draft = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: ["TERM", "ROOM"],
   terms: [],

@@ -36,6 +36,8 @@ const event: OrganizerEvent = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: true,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: [],
   terms: [],
@@ -125,5 +127,22 @@ describe("EventSidebarNav", () => {
     await vi.waitFor(() => expect(applications).toHaveAttribute("aria-current", "page"))
     expect(applications).toHaveClass("min-h-10", "text-sm")
     expect(within(nav).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
+  })
+
+  // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left
+  // without sections goes with its separator.
+  it("leaves out the sections of switched-off modules and the groups they empty", async () => {
+    renderSidebar("/organizer/events/e1", {
+      ...event,
+      modules: { payments: false, documentsLogistics: false, economics: false },
+    })
+
+    const nav = await screen.findByRole("navigation", { name: "Event sections" })
+    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: "Payments" })).toBeNull())
+    expect(within(nav).getAllByRole("list")).toHaveLength(3)
+    for (const name of ["Economics", "Meals", "Transport", "Program", "Board"]) {
+      expect(within(nav).queryByRole("link", { name })).not.toBeInTheDocument()
+    }
+    expect(within(nav).getByRole("link", { name: "Applications" })).toBeInTheDocument()
   })
 })

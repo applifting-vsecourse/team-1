@@ -37,6 +37,8 @@ const base = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   evaluationModeLocked: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: false,
   hasApplications: false,
   missing: ["TERM", "EVALUATION_MODE"],
   evaluationModePending: true,

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventModulesSchema } from "@/lib/event-modules"
 import { participantKeys } from "@/lib/queryKeys"
 
 import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
@@ -127,6 +128,8 @@ export const myApplicationSchema = z.object({
     z.object({ termId: z.string(), amountCzk: z.number().int(), createdAt: z.string() }),
   ),
   organizationContact: organizationContactSchema,
+  /** Modules of the event: a switched-off one shows nothing of itself here (D-320). */
+  modules: eventModulesSchema,
 })
 export type MyApplication = z.infer<typeof myApplicationSchema>
 export type PaymentStatus = MyApplication["paymentStatus"]

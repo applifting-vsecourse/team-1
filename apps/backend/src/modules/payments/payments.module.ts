@@ -3,6 +3,7 @@ import { PrismaModule } from "@/core/prisma/prisma.module"
 import { NotificationsModule } from "@/modules/notifications/notifications.module"
 import { ParticipantsModule } from "@/modules/participants/participants.module"
 import { AuthModule } from "@/shared/auth/auth.module"
+import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
 import { BankStatementsController } from "./controllers/bank-statements.controller"
@@ -15,6 +16,7 @@ import { PaymentsService } from "./services/payments.service"
 
 @Module({
   imports: [
+    EventModulesModule,
     PrismaModule,
     EmailQueueModule,
     NotificationsModule,

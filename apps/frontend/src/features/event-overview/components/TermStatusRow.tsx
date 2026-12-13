@@ -22,6 +22,7 @@ export function TermStatusRow({
   term,
   applicationId,
   application,
+  hasPayments = true,
   onChangeStatus,
   onWithdraw,
   onRecordPayment,
@@ -29,6 +30,8 @@ export function TermStatusRow({
   term: TermStatusDetail
   applicationId: string
   application: PaymentApplication | undefined
+  /** The event has the Platby module; without it there is no payment to record. */
+  hasPayments?: boolean
   onChangeStatus: () => void
   onWithdraw: () => void
   onRecordPayment: () => void
@@ -44,10 +47,10 @@ export function TermStatusRow({
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <h3 className="font-semibold wrap-anywhere">{termLine(term)}</h3>
           <Badge variant={statusTone[term.status]}>
-            <span aria-hidden={isConfirmed || undefined}>
+            <span aria-hidden={(isConfirmed && hasPayments) || undefined}>
               {t(`termStatus.state.${term.status}`)}
             </span>
-            {isConfirmed ? (
+            {isConfirmed && hasPayments ? (
               <span className="sr-only">
                 {t(term.owedCzk > 0 ? "termStatus.confirmedWithDebt" : "termStatus.confirmedPaid")}
               </span>
@@ -82,7 +85,7 @@ export function TermStatusRow({
               <LogOut aria-hidden />
             </TermActionButton>
           ) : null}
-          {isConfirmed && payment?.status === "CONFIRMED" ? (
+          {hasPayments && isConfirmed && payment?.status === "CONFIRMED" ? (
             <TermActionButton
               label={t("payment.record")}
               onClick={onRecordPayment}
@@ -95,6 +98,7 @@ export function TermStatusRow({
       <TermStatusDetails
         term={term}
         payment={payment}
+        hasPayments={hasPayments}
       />
     </li>
   )

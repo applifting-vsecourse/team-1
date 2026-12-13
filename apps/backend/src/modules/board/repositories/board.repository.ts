@@ -189,7 +189,8 @@ export class BoardRepository {
   /** The account's applications in terms, whatever their status: the domain decides what is seen. */
   private async viewerTerms(userId: string): Promise<ViewerTerm[]> {
     const rows = await this.prisma.applicationTerm.findMany({
-      where: { application: { userId } },
+      // A switched-off Dokumenty a logistika module hides the board of that event.
+      where: { application: { userId, event: { documentsLogisticsEnabled: true } } },
       select: { termId: true, status: true, term: { select: { cancelledAt: true } } },
     })
     return rows.map((row) => ({
@@ -243,7 +244,8 @@ export class BoardRepository {
   /** The new posts of each application of the account (the badge in the list of applications). */
   async unreadByApplication(userId: string): Promise<BoardSummary["unreadByApplication"]> {
     const rows = await this.prisma.applicationTerm.findMany({
-      where: { application: { userId } },
+      // A switched-off Dokumenty a logistika module hides the board of that event.
+      where: { application: { userId, event: { documentsLogisticsEnabled: true } } },
       select: {
         applicationId: true,
         termId: true,

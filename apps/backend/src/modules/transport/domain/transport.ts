@@ -192,6 +192,63 @@ export function stayChangesForTerm(
     )
 }
 
+type TransportLabel = Pick<TransportOption, "kind" | "name">
+
+export type TermTransportCandidate = {
+  applicationId: string
+  name: string
+  status: ApplicationTermStatus
+  transportId: string | null
+  transport: TransportLabel | null
+}
+
+export type TermTransportCandidates = {
+  endsOn: Date
+  participants: TermTransportCandidate[]
+}
+
+export type TransportAssignmentOption = TransportLabel & {
+  id: string
+  capacity: number | null
+}
+
+export type TermTransportAssignmentPreview = { replacedCount: number; exceededBy: number }
+
+export function isTransportAssignmentOpen(
+  endsOn: Date,
+  today: Date,
+  participants: readonly { status: string }[],
+): boolean {
+  return (
+    isEditWindowOpen(endsOn, today) && participants.every(({ status }) => status === "CONFIRMED")
+  )
+}
+
+export function previewTransportAssignment(
+  previousChoices: readonly (string | null)[],
+  target: { id: string; capacity: number | null },
+  taken: number,
+): TermTransportAssignmentPreview {
+  const changes = previousChoices.filter((choice) => choice !== target.id)
+  return {
+    replacedCount: changes.filter((choice) => choice !== null).length,
+    exceededBy:
+      changes.length > 0 ? capacityExceededBy(target.capacity, taken + changes.length) : 0,
+  }
+}
+
+export type TermTransportParticipant = {
+  applicationId: string
+  name: string
+  transportId: string | null
+  isEditable: boolean
+}
+
+export type TermTransportParticipants = {
+  isEditable: boolean
+  participants: TermTransportParticipant[]
+}
+
 export type TransportParticipant = {
   applicationId: string
   name: string

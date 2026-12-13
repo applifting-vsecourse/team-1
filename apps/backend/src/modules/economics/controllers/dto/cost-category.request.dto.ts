@@ -1,6 +1,6 @@
 import { MAX_COST_CATEGORY_NAME } from "@/modules/economics/domain/cost-category"
 import { ApiProperty } from "@nestjs/swagger"
-import { IsOptional, IsString, MaxLength } from "class-validator"
+import { ArrayUnique, IsArray, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator"
 
 export class CostCategoryRequestDto {
   @ApiProperty({
@@ -17,4 +17,20 @@ export class CostCategoryRequestDto {
 export class CostCategoryIdResponseDto {
   @ApiProperty()
   id!: string
+}
+
+export class CostCategoryOrderRequestDto {
+  @ApiProperty({ type: [String], description: "Current order, excluding Other" })
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  previous!: string[]
+
+  @ApiProperty({ type: [String], description: "Requested order, excluding Other" })
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  ordered!: string[]
 }

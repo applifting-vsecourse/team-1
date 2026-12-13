@@ -28,7 +28,8 @@ export type SubmittedApplicationRecord = {
 export type SubmissionRecord = {
   eventName: string
   /** Account number of the organization that runs the event. */
-  bankAccount: string
+  /** `null` while the event has payments off (D-320). */
+  bankAccount: string | null
   /** The applicant's e-mail. */
   email: string
   /** The account has no password yet — this submission created it. */
@@ -96,7 +97,10 @@ export function buildSubmissionStatus(record: SubmissionRecord): SubmissionStatu
     email: record.email,
     isNewAccount: record.mustSetPassword,
     applications: record.applications.map((application) => {
-      const details = buildPaymentDetails(application.number, record.bankAccount, application.terms)
+      const details =
+        record.bankAccount === null
+          ? null
+          : buildPaymentDetails(application.number, record.bankAccount, application.terms)
 
       return {
         id: application.id,

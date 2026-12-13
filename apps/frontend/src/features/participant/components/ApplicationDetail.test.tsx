@@ -60,6 +60,7 @@ const application = (overrides: Partial<MyApplication> = {}): MyApplication => (
   variableSymbol: "48000",
   canSimulatePayment: false,
   simulatedPayments: [],
+  modules: { payments: true, documentsLogistics: true, economics: true },
   terms: [confirmed],
   mealsDecided: false,
   mealsEditable: true,
@@ -275,6 +276,18 @@ describe("ApplicationDetail", () => {
     expect(screen.queryByRole("link", { name: "Meals" })).not.toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Health restriction" })).not.toBeInTheDocument()
     expect(screen.queryByText(/CZK|Kč/)).not.toBeInTheDocument()
+  })
+
+  it("hides Logistika and its health task without Dokumenty a logistika", async () => {
+    renderDetail(
+      application({
+        modules: { payments: true, documentsLogistics: false, economics: false },
+        healthDecided: false,
+      }),
+    )
+    await screen.findByRole("heading", { name: "Terms" })
+    expect(screen.queryByRole("heading", { name: "Logistics" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Health restriction")).not.toBeInTheDocument()
   })
 
   it("keeps the edit button next to an archived term, which says it is over (#700)", async () => {
@@ -1074,6 +1087,44 @@ describe("ApplicationDetail", () => {
       const terms = within(await screen.findByRole("region", { name: "Terms" }))
       expect(terms.getAllByRole("button", { name: /týden/ })).toHaveLength(4)
       expect(terms.getAllByText("Confirmed")).toHaveLength(4)
+    })
+  })
+
+  describe("modules of the event (D-320)", () => {
+    const withoutPayments = () =>
+      application({
+        paymentDetails: null,
+        amountDueCzk: 4500,
+        modules: { payments: false, documentsLogistics: true, economics: false },
+      })
+
+    it("shows the price and who arranges the payment instead of Platby", async () => {
+      renderDetail(withoutPayments())
+
+      expect(await screen.findByRole("heading", { name: "Price" })).toBeInTheDocument()
+      expect(
+        screen.getByText("The organization arranges payment outside Togena."),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "Payments" })).not.toBeInTheDocument()
+      expect(screen.queryByText(/variable symbol/i)).not.toBeInTheDocument()
+    })
+
+    it("keeps Platby, and no Price section, when the module is on", async () => {
+      renderDetail(
+        withTerms([termPayment(1, 4500, 0, "UNPAID"), termPayment(2, 4900, 0, "UNPAID")]),
+      )
+
+      expect(await screen.findByRole("heading", { name: "Payments" })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "Price" })).not.toBeInTheDocument()
+    })
+
+    it("drops On site when Dokumenty a logistika is off", async () => {
+      renderDetail(
+        application({ modules: { payments: true, documentsLogistics: false, economics: false } }),
+      )
+
+      expect(await screen.findByRole("heading", { name: "Terms" })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "On site" })).not.toBeInTheDocument()
     })
   })
 })

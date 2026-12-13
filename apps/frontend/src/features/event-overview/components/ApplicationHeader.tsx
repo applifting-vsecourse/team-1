@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { ROUTES } from "@/app/routes"
 import { BackLink } from "@/components/atoms/BackLink"
 import { Button } from "@/components/ui/button"
+import { useEventModules } from "@/lib/event-modules"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import { PaymentEditor } from "@/features/event-overview/components/PaymentEditor"
@@ -21,8 +22,10 @@ export function ApplicationHeader({
   const { t } = useTranslation("eventOverview")
   const [isRecording, setIsRecording] = useState(false)
   const application = query.data
+  const { payments: hasPayments } = useEventModules(application?.eventId ?? "")
   if (!application) return null
-  const hasConfirmedTerm = application.terms.some((term) => term.status === "CONFIRMED")
+  const hasConfirmedTerm =
+    hasPayments && application.terms.some((term) => term.status === "CONFIRMED")
   return (
     <div className="flex flex-col gap-3">
       <BackLink

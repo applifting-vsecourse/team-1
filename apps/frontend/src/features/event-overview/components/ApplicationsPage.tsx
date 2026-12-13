@@ -29,6 +29,7 @@ import {
 import { useConnectionFeedback } from "@/hooks/useConnectionFeedback"
 import { PAGE_SIZE } from "@/hooks/usePagination"
 import { formatDateRange } from "@/lib/date"
+import { useEventModules } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
 
 import {
@@ -102,6 +103,7 @@ export function ApplicationsPage({
   }, [filters.q])
   const isQueue = filters.status === "TO_EVALUATE"
   const query = useQuery(applicationsQueryOptions(eventId, filters))
+  const { payments: hasPayments } = useEventModules(eventId)
   const client = useQueryClient()
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const print = useApplicationPrint({ eventId, eventName, occupancy, filteredTermId: filters.term })
@@ -152,6 +154,7 @@ export function ApplicationsPage({
   const spreadsheet = useApplicationsSpreadsheetExport(
     orderedRows,
     query.isPlaceholderData || query.isError,
+    hasPayments,
   )
   const visibleRows =
     orderedRows?.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE) ?? []
@@ -434,6 +437,7 @@ export function ApplicationsPage({
             />
           </form>
           <ApplicationFilters
+            hasPayments={hasPayments}
             onClear={clearFilters}
             filters={filters}
             terms={(occupancy.data?.terms ?? []).map((term) => ({
@@ -561,11 +565,11 @@ export function ApplicationsPage({
                             <span className="sr-only">{t("bulk.selected")}</span>
                           </TableHead>
                         )}
-                        {(["participant", "terms", "payment", "dueAndOwed", "detail"] as const).map(
-                          (key) => (
+                        {(["participant", "terms", "payment", "dueAndOwed", "detail"] as const)
+                          .filter((key) => hasPayments || key !== "payment")
+                          .map((key) => (
                             <TableHead key={key}>{t(`applications.${key}`)}</TableHead>
-                          ),
-                        )}
+                          ))}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -600,16 +604,21 @@ export function ApplicationsPage({
                               filters={filters}
                             />
                           </TableCell>
-                          <TableCell>
-                            <ApplicationPaymentStatus application={row} />
-                          </TableCell>
+                          {hasPayments && (
+                            <TableCell>
+                              <ApplicationPaymentStatus application={row} />
+                            </TableCell>
+                          )}
                           <TableCell>
                             <p className="tabular-nums">
                               <MoneyAmount amountCzk={row.amountDueCzk} />
                             </p>
-                            <p className="text-sm text-muted-foreground tabular-nums">
-                              {t("applications.owed")} <MoneyAmount amountCzk={row.amountOwedCzk} />
-                            </p>
+                            {hasPayments && (
+                              <p className="text-sm text-muted-foreground tabular-nums">
+                                {t("applications.owed")}{" "}
+                                <MoneyAmount amountCzk={row.amountOwedCzk} />
+                              </p>
+                            )}
                           </TableCell>
                           <TableCell>
                             <Button
@@ -622,7 +631,7 @@ export function ApplicationsPage({
                                 params={{ eventId, applicationId: row.id }}
                               >
                                 {t(
-                                  row.amountOwedCzk > 0
+                                  hasPayments && row.amountOwedCzk > 0
                                     ? "payment.record"
                                     : "applications.applicationDetail",
                                 )}
@@ -638,6 +647,7 @@ export function ApplicationsPage({
                   rows={visibleRows}
                   eventId={eventId}
                   filters={filters}
+                  hasPayments={hasPayments}
                   isSelectable={Boolean(bulkTerm)}
                   selectedIds={selectedIds}
                   onSelectedChange={setSelectedIds}

@@ -6,6 +6,7 @@ import { TransportService } from "@/modules/transport/services/transport.service
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import {
   Body,
   Controller,
@@ -20,6 +21,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 /** An organizer chooses the transport for the participant (D-191, #786), as the participant would. */
 @ApiTags("transport")
+@RequiresModule("documentsLogistics")
 @Auth("ORGANIZER")
 @Controller("organizer/applications/:applicationId/transport")
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))

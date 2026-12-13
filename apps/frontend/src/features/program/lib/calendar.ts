@@ -123,3 +123,30 @@ export function trackedOverlaps<T extends Timed & { id: string; date: string; na
   })
   return found
 }
+
+const VISIBLE_LANES = 2
+
+export function calendarLanes<T extends Timed>(blocks: T[]) {
+  const placed = placeBlocks(blocks)
+  const visible = placed.filter(({ column }) => column < VISIBLE_LANES)
+  const overflow: { startTime: string; endTime: string; hidden: T[] }[] = []
+  for (const { block, column } of placed) {
+    if (column < VISIBLE_LANES) continue
+    const last = overflow.at(-1)
+    if (last && block.startTime < last.endTime) {
+      last.hidden.push(block)
+      if (block.endTime > last.endTime) last.endTime = block.endTime
+    } else {
+      overflow.push({ startTime: block.startTime, endTime: block.endTime, hidden: [block] })
+    }
+  }
+  return {
+    visible,
+    overflow: overflow.map((group) => ({
+      ...group,
+      blocks: placed
+        .filter(({ block }) => block.startTime < group.endTime && group.startTime < block.endTime)
+        .map(({ block }) => block),
+    })),
+  }
+}

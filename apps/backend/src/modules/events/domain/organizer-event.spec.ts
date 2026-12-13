@@ -20,6 +20,7 @@ const stored: StoredEvent = {
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,
+  modules: { payments: true, documentsLogistics: true, economics: true },
   cancellationStartsOn: null,
   cancellationTerms: null,
   startsOn: null,

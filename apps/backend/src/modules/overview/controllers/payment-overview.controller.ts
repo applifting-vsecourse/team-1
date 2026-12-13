@@ -6,10 +6,12 @@ import { PaymentOverviewService } from "@/modules/overview/services/payment-over
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequiresModule } from "@/shared/event-modules/requires-module.decorator"
 import { Controller, Get, Param } from "@nestjs/common"
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("overview")
+@RequiresModule("payments")
 @Auth("ORGANIZER")
 @Controller("organizer/events/:eventId/payments")
 export class PaymentOverviewController {

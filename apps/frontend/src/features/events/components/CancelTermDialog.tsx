@@ -20,6 +20,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { HTTPError } from "@/lib/api-client"
+import { useEventModules } from "@/lib/event-modules"
 import { termLine } from "@/lib/term-label"
 
 import { termCancellationStatusQueryOptions, type EventTerm } from "@/features/events/api/terms"
@@ -52,6 +53,7 @@ export function CancelTermDialog({
   const [agreedCount, setAgreedCount] = useState<number | null>(null)
   const [isVerifying, setIsVerifying] = useState(false)
   const cancel = useCancelTerm(eventId, listedTerm.id)
+  const { payments: hasPayments } = useEventModules(eventId)
 
   // The counts are read again on open: they are what the irreversible action will cancel.
   const terms = useQuery(termCancellationStatusQueryOptions(eventId))
@@ -151,7 +153,9 @@ export function CancelTermDialog({
               </p>
               <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.unchanged")}</p>
               <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.emails")}</p>
-              <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.refunds")}</p>
+              {hasPayments ? (
+                <p className="text-sm text-muted-foreground">{t("terms.cancelDialog.refunds")}</p>
+              ) : null}
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="cancel-reason">{t("terms.cancelDialog.reason")}</Label>

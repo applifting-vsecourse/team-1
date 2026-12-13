@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
 
@@ -79,6 +80,7 @@ export function EventOverview({
 // Figma: Přehled s kartou Nedoručené e-maily · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-18612
 function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryResult<Attention> }) {
   const { t } = useTranslation("eventOverview")
+  const { payments: hasPayments } = useEventModules(eventId)
   const { data, error, refetch } = query
 
   if (error) {
@@ -91,7 +93,7 @@ function AttentionCards({ eventId, query }: { eventId: string; query: UseQueryRe
     )
   }
   if (!data) return null
-  const cards = attentionCards(data, t)
+  const cards = attentionCards(data, t).filter((card) => card.key !== "debt" || hasPayments)
   const { failed, uncertain } = data.emailDeliveryIssues
   const issueCount = failed + uncertain
   const isClear = issueCount === 0 && cards.every((card) => card.count === 0)

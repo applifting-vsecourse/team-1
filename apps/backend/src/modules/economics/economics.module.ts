@@ -1,5 +1,6 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
 import { AuthModule } from "@/shared/auth/auth.module"
+import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
 import { OrganizerCostCategoriesController } from "./controllers/organizer-cost-categories.controller"
@@ -17,7 +18,7 @@ import { ExpensesService } from "./services/expenses.service"
 import { IncomeItemsService } from "./services/income-items.service"
 
 @Module({
-  imports: [PrismaModule, AuthModule, OrganizationAccessModule],
+  imports: [EventModulesModule, PrismaModule, AuthModule, OrganizationAccessModule],
   controllers: [
     OrganizerCostCategoriesController,
     OrganizerCostItemsController,

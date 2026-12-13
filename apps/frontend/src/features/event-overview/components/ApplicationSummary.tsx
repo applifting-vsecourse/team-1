@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { Card } from "@/components/ui/card"
+import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -18,6 +19,7 @@ export function ApplicationSummary({
   application: PaymentApplication
 }) {
   const { t } = useTranslation("eventOverview")
+  const { payments: hasPayments } = useEventModules(application.eventId)
   const counts = ORDER.map((status) => ({
     status,
     count: terms.filter((term) => term.status === status).length,
@@ -34,7 +36,7 @@ export function ApplicationSummary({
         <span className="font-semibold">{t("detail.summary.terms", { count: terms.length })}</span>
         <span className="text-muted-foreground">{counts.join(" · ")}</span>
       </div>
-      {application.payableCzk > 0 ? (
+      {hasPayments && application.payableCzk > 0 ? (
         <span className="font-semibold tabular-nums">
           {t("detail.summary.debt", { amount: formatCzk(application.payableCzk) })}
         </span>

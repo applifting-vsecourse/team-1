@@ -79,7 +79,7 @@ export class ApplicationsRepository {
       organizationId: event.organizationId,
       organizationName: event.organization.name,
       name: event.name,
-      bankAccount: event.organization.bankAccount,
+      bankAccount: event.paymentsEnabled ? event.organization.bankAccount : null,
       evaluationMode: event.evaluationMode,
       termsWithoutRooms: event.terms.filter((term) => term._count.rooms === 0).length,
       evaluationModePending: event.evaluationModePending,
@@ -92,6 +92,15 @@ export class ApplicationsRepository {
         priceCzk,
       })),
     }
+  }
+
+  /** The account of the e-mail, read after the event lock so a module switched off meanwhile counts. */
+  private async bankAccountUnderLock(tx: Prisma.TransactionClient, eventId: string) {
+    const event = await tx.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: { paymentsEnabled: true, organization: { select: { bankAccount: true } } },
+    })
+    return event.paymentsEnabled ? event.organization.bankAccount : null
   }
 
   /**
@@ -114,7 +123,8 @@ export class ApplicationsRepository {
     event: Pick<SubmissionEvent, "id" | "organizationId">,
     applications: ApplicationToSave[],
     evaluate: Evaluate,
-    confirmation: (saved: SavedApplication[]) => QueuedEmail,
+    /** `bankAccount` is read under the event lock: null while the event has no Platby module. */
+    confirmation: (saved: SavedApplication[], bankAccount: string | null) => QueuedEmail,
     organizerId?: string,
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
@@ -225,7 +235,7 @@ export class ApplicationsRepository {
         queuedEmailJob(
           { organizationId: event.organizationId, eventId: event.id, applicationId: saved[0].id },
           `submission-confirmation:${saved[0].id}`,
-          confirmation(saved),
+          confirmation(saved, await this.bankAccountUnderLock(tx, event.id)),
         ),
       ])
       return saved

@@ -31,7 +31,13 @@
   "contactColumn": "Kontakt přihlašovatele",
   "copyHint": "Zkopíruje název a místo odjezdu; datum a čas vyplňte.",
   "copyLabel": "Zkopírovat z existující dopravy",
-  "copyPlaceholder": "Nekopírovat",
+  "createSteps": {
+    "capacity": "Kapacita a pokyny",
+    "departure": "Odjezd",
+    "noCopy": "Nekopírovat",
+    "summary": "Souhrn",
+    "type": "Typ"
+  },
   "delete": "Smazat dopravu",
   "deleteAck": "Rozumím, že účastníci o vybranou dopravu přijdou.",
   "deleteAction": "Smazat",
@@ -110,6 +116,25 @@
   "termParticipants_many": "{{count}} účastníků · {{term}}",
   "termParticipants_one": "{{count}} účastník · {{term}}",
   "termParticipants_other": "{{count}} účastníků · {{term}}",
+  "termRoster": {
+    "assign": "Přiřadit dopravu",
+    "assigned": "Doprava přiřazena: {{count}}",
+    "confirmed": "Potvrzení účastníci: {{count}}",
+    "full": "Plno",
+    "noConfirmed": "V tomto termínu zatím nejsou žádní potvrzení účastníci.",
+    "notChosen": "Nezvoleno",
+    "notChosenCount": "Nezvoleno: {{count}}",
+    "openApplication": "Otevřít přihlášku účastníka {{name}}",
+    "overwriteCount": "Přepsané volby: {{count}}",
+    "participant": "Účastník",
+    "select": "Vybrat účastníka {{name}}",
+    "selectAll_few": "Vybrat vše ve filtru ({{count}} účastníci)",
+    "selectAll_many": "Vybrat vše ve filtru ({{count}} účastníků)",
+    "selectAll_one": "Vybrat vše ve filtru ({{count}} účastník)",
+    "selectAll_other": "Vybrat vše ve filtru ({{count}} účastníků)",
+    "selectedCount": "Vybráno: {{count}}",
+    "transportOf": "Doprava účastníka {{name}}"
+  },
   "title": "Doprava",
   "tooLong": "Text je příliš dlouhý.",
   "typeLabel": "Typ dopravy",
@@ -120,6 +145,7 @@
   "views": {
     "connections": "Spoje",
     "label": "Pohled dopravy",
+    "participants": "Účastníci",
     "stay": "Příjezdy a odjezdy"
   },
   "whenHint": "Datum a čas napište nebo vyberte z kalendáře. Např. 12. 7. 2027 8:00.",

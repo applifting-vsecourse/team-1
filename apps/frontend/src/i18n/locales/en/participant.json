@@ -84,6 +84,7 @@
       "onSite": "On site",
       "participant": "Participant details",
       "payments": "Payments",
+      "price": "Price",
       "terms": "Terms"
     },
     "steps": {
@@ -225,6 +226,12 @@
     "paid": "Paid: {{amount}}",
     "remaining": "Left to pay: {{amount}}",
     "vs": "VS {{vs}}",
+    "wholeApplication": "Whole application"
+  },
+  "priceSection": {
+    "outsideTogena": "The organization arranges payment outside Togena.",
+    "term": "Price: {{price}}",
+    "total": "Total price: {{price}}",
     "wholeApplication": "Whole application"
   },
   "request": {
