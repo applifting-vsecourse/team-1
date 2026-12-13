@@ -28,5 +28,12 @@ export const publicEventQueryOptions = (token: string) =>
   queryOptions({
     queryKey: applicationFormKeys.publicEvent(token),
     queryFn: async (): Promise<PublicEvent> =>
-      publicEventSchema.parse(await api.get(`public/events/${encodeURIComponent(token)}`).json()),
+      publicEventSchema.parse(
+        await api
+          // The link is all an applicant has: a backend restart must not end on the error page.
+          .get(`public/events/${encodeURIComponent(token)}`, {
+            retry: { limit: 2, statusCodes: [500, 502, 503, 504], retryOnTimeout: true },
+          })
+          .json(),
+      ),
   })
