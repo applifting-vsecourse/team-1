@@ -1,0 +1,97 @@
+# Zálohy a obnova databáze
+
+Přijatelná ztráta dat je nejvýše den, v týdnu otevření přihlášek nejvýše hodina ([D-329](rozhodnuti/README.md#d-329), [US-76](https://github.com/applifting-vsecourse/team-1/issues/76)).
+
+> **Stav:** workflow je v repu, ale **nezálohuje, dokud někdo nedoplní úložiště a GitHub Secrets** (viz [Zapnutí](#zapnutí)). Do té doby každý běh skončí varováním „Zálohy nejsou nastavené“.
+
+## Jak to funguje
+
+`.github/workflows/db-backup.yml` každých 30 minut:
+
+1. vytvoří dump celé databáze (`pg_dump` z image `postgres:17-alpine`),
+2. zašifruje ho heslem (GPG, AES-256) — záloha obsahuje osobní a zdravotní údaje účastníků,
+3. nahraje ho do S3 kompatibilního úložiště mimo server aplikace jako `togena-<čas UTC>.dump.gpg`.
+
+Interval je celoročně stejný, takže se kvůli týdnu otevření přihlášek nic nepřepíná. 30 minut místo hodiny je rezerva: GitHub plánované běhy zpožďuje a občas některý vynechá.
+
+Zálohu starou 30 dní maže pravidlo životního cyklu v úložišti, ne workflow. Údaje smazané v aplikaci proto v zálohách zůstávají ještě nejvýš 30 dní.
+
+## Zapnutí
+
+Kroky pro člověka, repo je udělat neumí:
+
+1. **Přístup k databázi zvenku.** Staging databázi spravuje kurz a my máme jen Adminer. Od správců kurzu je potřeba adresa `postgresql://…`, na kterou se připojí GitHub Actions. Pokud ji nedají, tento workflow použít nejde a zálohy musí běžet na jejich straně (například plánované zálohy databáze v Coolify do S3).
+2. **Úložiště.** S3 kompatibilní bucket mimo hlavní server, soukromý, bez verzování. Pravidlo na smazání po 30 dnech:
+
+   ```sh
+   aws s3api put-bucket-lifecycle-configuration --bucket <bucket> --endpoint-url <endpoint> \
+     --lifecycle-configuration '{"Rules":[{"ID":"30-days","Status":"Enabled","Filter":{"Prefix":""},"Expiration":{"Days":30}}]}'
+   ```
+
+3. **GitHub Secrets** (Settings → Secrets and variables → Actions):
+
+   | Secret                        | Hodnota                                                |
+   | ----------------------------- | ------------------------------------------------------ |
+   | `BACKUP_DATABASE_URL`         | adresa databáze z kroku 1                              |
+   | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)       |
+   | `BACKUP_S3_URI`               | `s3://<bucket>/<složka>`                               |
+   | `BACKUP_S3_ENDPOINT`          | adresa úložiště; u AWS S3 nevyplňovat                  |
+   | `BACKUP_S3_ACCESS_KEY_ID`     | klíč s právem zapisovat do bucketu                     |
+   | `BACKUP_S3_SECRET_ACCESS_KEY` | dtto                                                   |
+   | `BACKUP_S3_REGION`            | region; bez něj `eu-central-1`                         |
+   | `BACKUP_HEARTBEAT_URL`        | volitelný heartbeat v Better Stacku (perioda 30 minut) |
+
+   Heslo `BACKUP_PASSPHRASE` uložte i mimo GitHub (správce hesel tech leada). Secret zpětně přečíst nejde a **bez hesla jsou zálohy nečitelné**.
+
+4. **Ověření.** Actions → Database backup → Run workflow. V bucketu musí přibýt soubor; ten rovnou obnovte lokálně podle [Zkoušky obnovy](#zkouška-obnovy).
+5. **Hlídání.** V Better Stacku založte heartbeat „Zálohy databáze“ (perioda 30 minut, tolerance 30 minut) a jeho URL uložte do `BACKUP_HEARTBEAT_URL`. Bez něj se o vynechaných bězích nikdo nedozví. GitHub navíc plánované workflow ve veřejném repu po 60 dnech bez aktivity vypne.
+
+## Obnova
+
+Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bucketu i k cílové databázi. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Uživatel databáze musí schéma `public` vlastnit.
+
+1. **Zastavte backend** (na stagingu to umí správci kurzu), aby během obnovy nevznikaly nové zápisy a neodcházely e-maily.
+2. Vyberte a stáhněte zálohu (čas v názvu je UTC):
+
+   ```sh
+   aws s3 ls s3://<bucket>/<složka>/ --endpoint-url <endpoint>
+   aws s3 cp s3://<bucket>/<složka>/togena-<čas>.dump.gpg . --endpoint-url <endpoint>
+   ```
+
+3. Aktuální stav si před přepsáním uložte, ať se k němu dá vrátit:
+
+   ```sh
+   read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE
+   BACKUP_DATABASE_URL='<cílová databáze>' scripts/db-backup.sh pred-obnovou.dump.gpg
+   ```
+
+4. Obnovte:
+
+   ```sh
+   RESTORE_DATABASE_URL='<cílová databáze>' scripts/db-restore.sh togena-<čas>.dump.gpg
+   ```
+
+   Běží to v jedné transakci: při chybě zůstane databáze beze změny. Databáze na vašem počítači se z kontejneru jmenuje `host.docker.internal`, ne `localhost`.
+
+5. **Než spustíte backend**, projděte:
+   - **E-maily ve frontě:** `SELECT id, template, recipient, "createdAt" FROM email_job WHERE status = 'PENDING';`. Backend je po startu odešle, i když mohly po vytvoření zálohy už odejít. Porovnejte s logem Resendu a odeslané smažte.
+   - **Variabilní symboly:** čísla přihlášek pokračují od stavu v záloze, takže nová přihláška může dostat číslo, které už někdo dostal e-mailem. Podle logu Resendu zjistěte nejvyšší odeslané a posuňte řadu nad něj: `SELECT setval(pg_get_serial_sequence('application', 'number'), <nejvyšší odeslané číslo>);`
+   - **Přihlášky a platby po záloze:** organizace je musí zapsat znovu. Dejte jim vědět, od kterého času data chybí.
+6. Spusťte backend (sám doplní chybějící migrace) a zkontrolujte `/api/health/ready`, přihlášení organizátora, seznam přihlášek a platby.
+
+## Zkouška obnovy
+
+Do prázdného jednorázového Postgresu, nikdy do sdílené databáze:
+
+```sh
+docker run -d --name togena-restore-test -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine
+RESTORE_DATABASE_URL=postgresql://postgres:test@host.docker.internal:55432/postgres scripts/db-restore.sh <záloha>
+docker exec togena-restore-test psql -U postgres -c 'SELECT count(*) FROM application'
+docker rm -f togena-restore-test
+```
+
+Zkoušku opakujte po zapnutí záloh a pak před každým otevřením přihlášek.
+
+| Datum        | Kde     | Výsledek                                                                                                                                                                                                     |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 14. 12. 2026 | lokálně | Data ze seedu (749 řádků ve všech tabulkách): po obnově shodný obsah i sekvence, `prisma migrate status` bez chybějících migrací. Chyba uprostřed obnovy i špatné heslo nechaly cílovou databázi beze změny. |
