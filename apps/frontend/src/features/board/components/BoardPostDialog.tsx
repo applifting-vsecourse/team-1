@@ -72,10 +72,8 @@ export function BoardPostDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="gap-4 p-4 sm:max-w-130 sm:p-6">
-        <DialogTitle className="pr-8 text-2xl">
-          {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
-        </DialogTitle>
+      <DialogContent className="sm:max-w-130">
+        <DialogTitle>{t(postId ? "dialog.editTitle" : "dialog.newTitle")}</DialogTitle>
         <DialogDescription className="sr-only">
           {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
         </DialogDescription>
