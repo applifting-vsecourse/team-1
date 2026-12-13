@@ -160,7 +160,7 @@ function ProgramTimeline({
               <div
                 key={day}
                 data-highlighted={copyHighlight?.date === day}
-                className="flex min-h-12 min-w-0 items-center gap-1 border-l bg-wash px-1.5 text-xs data-[highlighted=true]:bg-wash"
+                className="flex min-h-12 min-w-0 items-center gap-1 border-l bg-wash px-1.5 text-xs data-[highlighted=true]:bg-accent"
               >
                 <DateTile
                   date={day}

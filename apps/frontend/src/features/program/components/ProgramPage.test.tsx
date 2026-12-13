@@ -438,9 +438,34 @@ describe("ProgramPage", () => {
     )
   })
 
+  it("moves the focus to the +N tile when a keyboard move hides the block behind it", async () => {
+    const moved = term.blocks[0]!
+    const earlier = ["a", "b"].map((id) => ({
+      ...moved,
+      id,
+      name: id,
+      date: "2027-07-14",
+      startTime: "09:00",
+    }))
+    const data = program([{ ...term, blocks: [moved, ...earlier] }])
+    renderPage(data)
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    // What the server returns once the move is saved.
+    data.terms = [{ ...term, blocks: [{ ...moved, date: "2027-07-14" }, ...earlier] }]
+    await userEvent.keyboard("[Space]")
+
+    const overflow = await screen.findByRole("button", { name: /^More blocks: 1 / })
+    await waitFor(() => expect(overflow).toHaveFocus())
+    expect(overflow).toHaveAttribute("data-highlighted", "true")
+  })
+
   it("opens all about a block on a click, with edit and delete for the organizer", async () => {
     renderPage(program([term]))
-    await userEvent.click(await screen.findByRole("button", { name: "Show details of Dílny" }))
+    const tile = await screen.findByRole("button", { name: "Show details of Dílny" })
+    expect(tile).toHaveAccessibleDescription("10:00–12:00 · Chata A–C")
+    await userEvent.click(tile)
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Výroba suvenýrů")).toBeInTheDocument()
     expect(within(dialog).getByText("Chata A–C")).toBeInTheDocument()

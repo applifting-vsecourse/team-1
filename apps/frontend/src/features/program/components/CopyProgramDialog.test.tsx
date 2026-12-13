@@ -83,6 +83,12 @@ describe("CopyProgramDialog", () => {
       "Blocks to skipThe target term has no day 3.1",
     )
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
+    // Nothing overlaps: the skipped day alone opens the overview.
+    expect(screen.getByRole("button", { name: "Hide overview by day" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+    expect(screen.getByText("Will be skipped")).toBeVisible()
     await userEvent.click(screen.getByRole("button", { name: "Copy program" }))
     expect(post).toHaveBeenCalledWith("organizer/events/e1/program/terms/t1/copy", {
       json: { sourceTermId: "t2", strategy: "ADD" },

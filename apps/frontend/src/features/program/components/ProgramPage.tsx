@@ -34,6 +34,7 @@ import { DeleteProgramBlockDialog } from "@/features/program/components/DeletePr
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
@@ -79,6 +80,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
+  const focusMovedBlock = useMovedBlockFocus(setCopyHighlight)
 
   const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
     if (!trigger) return
@@ -323,15 +325,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         }}
         onMove={(block) => {
           const handle = document.activeElement
-          const shouldRestoreFocus =
+          const isKeyboardMove =
             handle instanceof HTMLElement && handle.dataset.programMove === block.id
           move.mutate(block, {
             onSuccess: () => {
-              if (shouldRestoreFocus && document.activeElement === document.body) {
-                document
-                  .querySelector<HTMLButtonElement>(`[data-program-move="${CSS.escape(block.id)}"]`)
-                  ?.focus()
-              }
+              if (isKeyboardMove) focusMovedBlock(block)
             },
           })
         }}
