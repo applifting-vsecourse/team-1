@@ -26,6 +26,7 @@ export function AssignTransportDialog({
   isPending,
   error,
   onAssign,
+  onReload,
   onClose,
 }: {
   eventId: string
@@ -35,6 +36,7 @@ export function AssignTransportDialog({
   isPending: boolean
   error: Error | null
   onAssign: (transportId: string) => void
+  onReload: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation("transport")
@@ -75,7 +77,8 @@ export function AssignTransportDialog({
           <Label htmlFor="bulk-transport">{t("choiceLabel")}</Label>
           <TransportChoice
             id="bulk-transport"
-            value={transportId}
+            // A ride deleted meanwhile leaves the placeholder.
+            value={option?.id ?? ""}
             options={options}
             isDisabled={isPending}
             placeholder={t("choicePlaceholder")}
@@ -94,13 +97,14 @@ export function AssignTransportDialog({
           <ErrorState
             title={t("loadFailed")}
             error={preview.error}
-            onRetry={() => void preview.refetch()}
+            onRetry={onReload}
           />
         ) : null}
         {error ? (
           <ErrorState
             title={t("saveFailed")}
             error={error}
+            onRetry={onReload}
           />
         ) : null}
         <DialogFooter>

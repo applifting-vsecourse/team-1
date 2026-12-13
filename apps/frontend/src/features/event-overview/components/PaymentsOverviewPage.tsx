@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/table"
 import { usePagination } from "@/hooks/usePagination"
 import { formatDate } from "@/lib/date"
+import { paymentStatusBadge } from "@/lib/payment-status-badge"
 import { termDates, termName, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -568,12 +569,6 @@ function PaymentEntries({
   )
 }
 
-const STATUS_BADGE = {
-  PAID: "success",
-  PARTIALLY_PAID: "attention",
-  UNPAID: "critical",
-} as const
-
 function PaymentOverviewRow({
   entry,
   eventId,
@@ -639,7 +634,9 @@ function PaymentOverviewRow({
       </TableCell>
       <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 xl:px-4">
         <div className="flex flex-wrap gap-2">
-          <Badge variant={STATUS_BADGE[status]}>{t(`paymentsOverview.statuses.${status}`)}</Badge>
+          <Badge variant={paymentStatusBadge[status]}>
+            {t(`paymentsOverview.statuses.${status}`)}
+          </Badge>
           {entry.overdue ? (
             <Badge variant="critical">
               <Clock aria-hidden />

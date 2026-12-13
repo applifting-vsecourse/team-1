@@ -162,7 +162,9 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -555,5 +557,58 @@ describe("TransportList term participants", () => {
     )
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
     expect(screen.getAllByRole("combobox")).toHaveLength(1)
+  })
+
+  it("reads the list and the rides again when the selection changed under the dialog", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    // Petr cancels and the bus is deleted after the dialog has opened.
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({
+          participants: rosterParticipants.filter(({ applicationId }) => applicationId !== "a2"),
+          isEditable: true,
+        })
+      }
+      if (isStale && url.endsWith("/events/e1/transport")) {
+        const [first, second] = listing.terms
+        return Response.json({ ...listing, terms: [{ ...first!, transports: [own] }, second] })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("You don't have access to this.")).toBeVisible()
+
+    await user.click(dialog.getByRole("button", { name: "Try again" }))
+
+    expect(await dialog.findByText("Selected: 2")).toBeVisible()
+    expect(dialog.queryByText("You don't have access to this.")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    expect(screen.queryByRole("option", { name: /Autobus z Prahy/ })).not.toBeInTheDocument()
+  })
+
+  it("keeps the focus on the term select and drops the choice after a term change", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.type(await screen.findByRole("searchbox"), "jana")
+    const termSelect = screen.getByRole("combobox", { name: /Term/ })
+    await user.click(termSelect)
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(termSelect).toHaveFocus())
+    expect(screen.getByRole("searchbox")).toHaveValue("")
   })
 })

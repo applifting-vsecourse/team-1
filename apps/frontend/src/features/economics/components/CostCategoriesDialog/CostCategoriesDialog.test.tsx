@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -500,7 +500,10 @@ describe("reordering cost categories (US-957)", () => {
     )
     await user.keyboard("{ArrowDown}{Enter}")
 
-    expect(await dialog.findByText("Venue moved to position 2.")).toHaveAttribute("role", "status")
+    expect(await dialog.findByText("Position of category Venue: 2")).toHaveAttribute(
+      "role",
+      "status",
+    )
     expect(names(dialog)).toEqual(["Food", "Venue", "Insurance", "Other"])
     expect(writes).toEqual([
       {
@@ -539,6 +542,67 @@ describe("reordering cost categories (US-957)", () => {
       "The order could not be saved. The categories have changed.",
     )
     expect(names(dialog)).toEqual(["Venue", "Food", "Insurance", "Other"])
-    expect(dialog.queryByText(/moved to position/)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/Position of category/)).not.toBeInTheDocument()
+  })
+
+  it("closes the menu on the second click of the handle", async () => {
+    renderPage()
+    const { user, dialog } = await openCategories()
+    const grip = dialog.getByRole("button", { name: "Reorder category: Food" })
+
+    await user.click(grip)
+    expect(await screen.findByRole("menu")).toBeInTheDocument()
+    await user.click(grip)
+
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument())
+  })
+
+  // jsdom lays nothing out: stack the rows so the pointer can be over one of them.
+  const stackRows = (dialog: Awaited<ReturnType<typeof openCategories>>["dialog"]) =>
+    dialog.getAllByRole("listitem").forEach((row, index) => {
+      vi.spyOn(row, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: index * 40, width: 200, height: 40 }),
+      )
+    })
+  const pointerAt = (y: number) => ({ isPrimary: true, button: 0, clientX: 20, clientY: y })
+  const startDrag = async (dialog: Awaited<ReturnType<typeof openCategories>>["dialog"]) => {
+    stackRows(dialog)
+    const grip = dialog.getByRole("button", { name: "Reorder category: Venue" })
+    fireEvent.pointerDown(grip, pointerAt(20))
+    fireEvent.pointerMove(document, pointerAt(60))
+    // dnd-kit measures the drop targets after the drag starts.
+    await waitFor(() => expect(grip.closest(".relative")).toBeInTheDocument())
+  }
+
+  it("saves a category dragged over another one", async () => {
+    const { writes } = renderPage()
+    const { dialog } = await openCategories()
+
+    await startDrag(dialog)
+    fireEvent.pointerMove(document, pointerAt(100))
+    fireEvent.pointerUp(document, pointerAt(100))
+
+    await waitFor(() => expect(writes).toHaveLength(1))
+    // dnd-kit swallows clicks for 50 ms after a drag, also those of the next test.
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(JSON.parse(writes[0]!.body)).toEqual({
+      previous: ["venue", "food", "insurance"],
+      ordered: ["food", "insurance", "venue"],
+    })
+  })
+
+  it("cancels a drag with Escape and keeps the dialog open", async () => {
+    const { writes } = renderPage()
+    const { user, dialog } = await openCategories()
+
+    await startDrag(dialog)
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" })
+    fireEvent.pointerUp(document, pointerAt(100))
+
+    expect(screen.getByRole("dialog", { name: "Cost categories" })).toBeInTheDocument()
+    expect(writes).toEqual([])
+    // Without a drag Escape closes again.
+    await user.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })

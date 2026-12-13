@@ -101,6 +101,7 @@ export function TermTransportRoster({
             </div>
           ) : null}
           <TermTransportRosterTable
+            key={term.termId}
             eventId={eventId}
             options={term.transports}
             participants={participants}
@@ -113,7 +114,7 @@ export function TermTransportRoster({
             onSelect={roster.updateSelection}
             onChange={roster.assignOne}
           />
-          {isAssigning && isSelectable && selected.length > 0 ? (
+          {isAssigning ? (
             <AssignTransportDialog
               eventId={eventId}
               termId={term.termId}
@@ -122,9 +123,11 @@ export function TermTransportRoster({
               isPending={isPending}
               error={roster.error}
               onAssign={roster.assignSelected}
+              onReload={() => void roster.reload()}
               onClose={() => {
                 roster.closeAssignment()
-                requestAnimationFrame(() => bulkTrigger.current?.focus())
+                // The button is gone once nobody stays selected.
+                requestAnimationFrame(() => (bulkTrigger.current ?? searchInput.current)?.focus())
               }}
             />
           ) : null}

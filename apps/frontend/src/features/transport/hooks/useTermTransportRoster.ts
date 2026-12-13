@@ -1,22 +1,31 @@
 import { useRef, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
   termTransportParticipantsQueryOptions,
+  transportKeys,
   type TermTransport,
 } from "@/features/transport/api/transport"
 import { useAssignTermTransport } from "@/features/transport/hooks/useAssignTermTransport"
-
-const normalize = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
+import { normalizeSearch } from "@/features/transport/lib/normalizeSearch"
 
 export function useTermTransportRoster(eventId: string, term: TermTransport) {
+  const client = useQueryClient()
   const query = useQuery(termTransportParticipantsQueryOptions(eventId, term.termId))
   const [search, setSearch] = useState("")
   const [selection, setSelection] = useState<string[]>([])
   const [highlighted, setHighlighted] = useState<string[]>([])
   const [isAssigning, setIsAssigning] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
+  // Reset in place: remounting on a new term would take the focus off the term select.
+  const [shownTermId, setShownTermId] = useState(term.termId)
+  if (shownTermId !== term.termId) {
+    setShownTermId(term.termId)
+    setSearch("")
+    setSelection([])
+    setHighlighted([])
+    setIsAssigning(false)
+  }
   const mutation = useAssignTermTransport(eventId, term.termId, ({ applicationIds, isBulk }) => {
     setHighlighted(applicationIds)
     if (isBulk) {
@@ -28,9 +37,9 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
 
   const participants = query.data?.participants ?? []
   const isSelectable = query.data?.isEditable === true && term.transports.length > 0
-  const words = normalize(search).split(/\s+/).filter(Boolean)
+  const words = normalizeSearch(search).split(/\s+/).filter(Boolean)
   const filtered = participants.filter(({ name }) =>
-    words.every((word) => normalize(name).includes(word)),
+    words.every((word) => normalizeSearch(name).includes(word)),
   )
   const selected = isSelectable
     ? participants.filter(
@@ -62,6 +71,11 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
       setIsAssigning(true)
     },
     closeAssignment: () => setIsAssigning(false),
+    /** The selection or the rides changed under the dialog: read them again. */
+    reload: () => {
+      mutation.reset()
+      return client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+    },
     assignOne: (applicationId: string, transportId: string) => {
       const option = term.transports.find(({ id }) => id === transportId)
       mutation.mutate({

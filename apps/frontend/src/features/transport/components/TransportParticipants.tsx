@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { termLine, termTitle } from "@/lib/term-label"
 
 import { transportParticipantsQueryOptions } from "@/features/transport/api/transport"
+import { normalizeSearch } from "@/features/transport/lib/normalizeSearch"
 
 import { TransportParticipantTable } from "./TransportParticipantTable"
 
@@ -47,9 +48,9 @@ export function TransportParticipants({
   const name = query.data.kind === "OWN" ? t("own") : query.data.name
   const title = t("participantsTitle", { name })
   const termValue = { ...term, name: term.termName }
-  const words = normalize(search).split(/\s+/).filter(Boolean)
+  const words = normalizeSearch(search).split(/\s+/).filter(Boolean)
   const shown = participants.filter((participant) =>
-    words.every((word) => normalize(participant.name).includes(word)),
+    words.every((word) => normalizeSearch(participant.name).includes(word)),
   )
 
   return (
@@ -97,8 +98,4 @@ export function TransportParticipants({
       )}
     </div>
   )
-}
-
-function normalize(text: string) {
-  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
 }

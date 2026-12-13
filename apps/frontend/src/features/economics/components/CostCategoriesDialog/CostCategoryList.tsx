@@ -16,6 +16,7 @@ export function CostCategoryList({
   rename,
   remove,
   move,
+  onDragChange,
 }: {
   categories: CostCategory[]
   editingId?: string
@@ -25,6 +26,7 @@ export function CostCategoryList({
   rename: (category: CostCategory, name: string) => Promise<void>
   remove: (category: CostCategory) => Promise<void>
   move: (id: string, targetId: string) => Promise<void>
+  onDragChange: (isDragging: boolean) => void
 }) {
   const pointer = useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   const movable = categories.filter((category) => category.defaultKey !== "OTHER")
@@ -48,7 +50,10 @@ export function CostCategoryList({
           onDragCancel: silence,
         },
       }}
+      onDragStart={() => onDragChange(true)}
+      onDragCancel={() => onDragChange(false)}
       onDragEnd={({ active, over }) => {
+        onDragChange(false)
         if (over) void move(String(active.id), String(over.id))
       }}
     >

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { HTTPError } from "ky"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { applicationKeys } from "@/lib/queryKeys"
@@ -154,6 +155,39 @@ describe("OrganizerTermChange", () => {
         json: { termIds: ["t2"], confirmOverCapacity: true },
       }),
     )
+  })
+
+  it("asks again when the server refuses because the term filled up meanwhile", async () => {
+    mockApi(true)
+    put.mockImplementation(() => {
+      mockApi(false)
+      return {
+        json: () =>
+          Promise.reject(
+            Object.assign(
+              new HTTPError(new Response(null, { status: 409 }), {} as never, {} as never),
+              {
+                code: "CAPACITY_EXCEEDED",
+              },
+            ),
+          ),
+      }
+    })
+    setup()
+    const user = userEvent.setup()
+
+    const dialog = await pickNewTerm(user)
+    await within(dialog).findByText("Free beds for men: 2 / 50")
+    // A change is information: a screen reader must not hear it as a warning.
+    expect(within(dialog).getByRole("note")).toHaveTextContent("Payments are not transferred")
+    const confirm = within(dialog).getByRole("button", { name: "Confirm the term change" })
+    await user.click(confirm)
+
+    expect(await within(dialog).findByText("Occupancy (men): 50 / 50 → 51 / 50")).toBeVisible()
+    expect(within(dialog).getByRole("checkbox")).not.toBeChecked()
+    await user.click(confirm)
+    expect(within(dialog).getByRole("checkbox")).toHaveAttribute("aria-invalid", "true")
+    expect(put).toHaveBeenCalledTimes(1)
   })
 
   it("shows the original price even without payment details and displays the returned overpayment", async () => {

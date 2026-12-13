@@ -163,7 +163,6 @@ export function TransportList({ eventId }: { eventId: string }) {
       </div>
       {view === "participants" ? (
         <TermTransportRoster
-          key={term.termId}
           eventId={eventId}
           term={term}
           termSelect={termSelect}
