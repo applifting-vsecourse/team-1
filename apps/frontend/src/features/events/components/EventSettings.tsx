@@ -28,6 +28,7 @@ import {
 import { CancellationStartForm } from "@/features/events/components/CancellationStartForm"
 import { DeleteEventSection } from "@/features/events/components/DeleteEventSection"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
+import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm"
 
 const MODES = ["AUTOMATIC", "MANUAL"] as const
@@ -76,10 +77,18 @@ export function EventSettings({ eventId }: { eventId: string }) {
             saved={event.evaluationModePending ? null : event.evaluationMode}
           />
         )}
-        <CancellationStartForm
-          key={event.id}
-          event={event}
-        />
+        <div className="flex flex-col gap-6">
+          <CancellationStartForm
+            key={event.id}
+            event={event}
+          />
+          {event.modules.payments ? (
+            <PaymentReminderForm
+              key={event.id}
+              event={event}
+            />
+          ) : null}
+        </div>
         <div className={CARD_GRID_WIDE}>
           <PublicPageForm event={event} />
         </div>

@@ -69,6 +69,7 @@
   "PASSWORD_REQUIRED": "Nejprve si nastavte heslo, poté budete moci pokračovat.",
   "PAYMENT_ALREADY_RECORDED": "Platba už byla zapsaná s jinou částkou. Obnovte detail.",
   "PAYMENT_RECEIPT_ALREADY_CANCELLED": "Původní zápis již někdo opravil nebo zrušil. Obnovte historii.",
+  "PAYMENT_REMINDER_NOT_ALLOWED": "Výzvu k zaplacení už nelze této přihlášce poslat: už odešla, je vypnutá, nebo není dluh po splatnosti.",
   "PAYMENT_TERM_NOT_IN_APPLICATION": "Vybraný termín k této přihlášce nepatří.",
   "PHOTO_INVALID_TYPE": "Fotografie musí být ve formátu JPG, JPEG nebo PNG.",
   "PHOTO_TOO_LARGE": "Fotografie je příliš velká. Vyberte fotografii do 2 MB.",

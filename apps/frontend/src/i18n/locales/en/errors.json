@@ -69,6 +69,7 @@
   "PASSWORD_REQUIRED": "Set your password first, then you can continue.",
   "PAYMENT_ALREADY_RECORDED": "This payment was already recorded with a different amount. Refresh the detail.",
   "PAYMENT_RECEIPT_ALREADY_CANCELLED": "The original entry has already been corrected or cancelled. Refresh the history.",
+  "PAYMENT_REMINDER_NOT_ALLOWED": "The payment reminder can no longer be sent to this application: it was already sent, is switched off, or nothing is overdue.",
   "PAYMENT_TERM_NOT_IN_APPLICATION": "The selected term does not belong to this application.",
   "PHOTO_INVALID_TYPE": "The photo has to be a JPG, JPEG or PNG image.",
   "PHOTO_TOO_LARGE": "The photo is too large. Choose a photo up to 2 MB.",

@@ -41,7 +41,7 @@ export function usePaymentsSpreadsheetExport(entries: PaymentOverviewEntry[]) {
           entry.payableCzk,
           formatDate(entry.paymentDueAt),
           entry.reminderCount,
-          entry.lastReminderAt ? formatDate(entry.lastReminderAt) : null,
+          entry.lastReminderDeliveredAt ? formatDate(entry.lastReminderDeliveredAt) : null,
           entry.email,
           entry.phone,
         ]
