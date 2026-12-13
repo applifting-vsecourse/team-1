@@ -128,7 +128,9 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await originalRoom.getByRole("button", { name: /^Participants · / }).tap()
       const moreActions = page.getByRole("button", { name: "More actions" })
       await expect(page.getByRole("button", { name: "Collapse all" })).toBeHidden()
+      await expect(page.getByRole("link", { name: "Show term capacities" })).toBeHidden()
       await moreActions.tap()
+      await expect(page.getByRole("menuitem", { name: "Show term capacities" })).toBeVisible()
       await page.getByRole("menuitem", { name: "Collapse all" }).tap()
       await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toHaveAttribute(
         "aria-expanded",

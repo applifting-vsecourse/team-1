@@ -53,6 +53,7 @@ export type AccommodationTerm = {
 // Figma v2: US-14 Ubytování · Pokoje podle pohlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15577-2448 (mobile 15577-2548); společné pokoje 15434-1143 (mobile 15434-1235)
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
+// Figma: Rozřazování · karta Rozdělení do pokojů, štítek Individuální · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-4837 (360 px: 28352-5214)
 // Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
 // Figma (Design system v2): By night · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-31529
@@ -118,7 +119,7 @@ export function RoomsPage({
   }
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view !== "nightly",
+    enabled: selected !== undefined && view !== "nightly" && view !== "wishes",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
@@ -182,9 +183,8 @@ export function RoomsPage({
           },
           wishCount,
           isPrintDisabled:
-            selected && view !== "requests"
-              ? (view !== "nightly" && roomIds.length === 0) ||
-                (view === "wishes" && !assignments.data)
+            selected && view !== "requests" && view !== "wishes"
+              ? view !== "nightly" && roomIds.length === 0
               : undefined,
         }
       : undefined
@@ -243,8 +243,6 @@ export function RoomsPage({
           termId={selected.id}
           isStandalone
         />
-        {loadError ? <ErrorState {...loadError} /> : null}
-        {assignments.data && roomIds.length > 0 ? printView : null}
       </RoomsPageLayout>
     )
   }
@@ -318,19 +316,20 @@ export function RoomsPage({
             <RoomWishesOverview
               eventId={term.eventId}
               termId={term.termId}
-              hasProposalAction={Boolean(action)}
             >
               {(wishesAction) => (
-                <Card className="gap-3 p-4 print:hidden">
-                  <h2 className="text-2xl font-semibold">{t("roomsPublication.title")}</h2>
-                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
-                    {action}
-                    {wishesAction}
+                <Card className="@container gap-3 p-4 print:hidden">
+                  <h2 className="text-xl font-semibold">{t("roomsPublication.title")}</h2>
+                  <div className="flex flex-col gap-3 [reading-flow:flex-visual] @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                    <RoomsPublicationCard
+                      term={term}
+                      onChanged={refresh}
+                    />
+                    <div className="flex flex-col gap-3 @2xl:order-first @2xl:flex-row">
+                      {action}
+                      {wishesAction}
+                    </div>
                   </div>
-                  <RoomsPublicationCard
-                    term={term}
-                    onChanged={refresh}
-                  />
                   {notices}
                 </Card>
               )}

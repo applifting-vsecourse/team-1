@@ -10,9 +10,13 @@ import { cn } from "@/lib/utils"
 // with ink text, the icon in the tone's colour. Only the subtle tones (#f5f9fa, the same as the surfaces) keep a
 // grey hairline so the pill stays visible. The 1 px transparent edge keeps every badge the same size. Never lifts.
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground transition-[color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent font-medium whitespace-nowrap text-foreground transition-[color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
+      size: {
+        default: "px-2 py-1 text-sm",
+        sm: "min-h-5 px-1.5 py-0 text-xs",
+      },
       variant: {
         default: "bg-accent [a&]:hover:bg-accent/80",
         secondary: "border-border bg-secondary [a&]:hover:bg-secondary/90",
@@ -35,6 +39,7 @@ const badgeVariants = cva(
       },
     },
     defaultVariants: {
+      size: "default",
       variant: "default",
     },
   },
@@ -43,6 +48,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  size = "default",
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
@@ -52,7 +58,8 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      data-size={size}
+      className={cn(badgeVariants({ variant, size }), className)}
       {...props}
     />
   )
