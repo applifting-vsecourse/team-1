@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { format } from "date-fns"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
@@ -62,8 +63,9 @@ const term = (overrides: object) => ({
   cancelReason: null,
   ...overrides,
 })
+const firstTerm = term({})
 const terms = [
-  term({}),
+  firstTerm,
   term({
     id: "t2",
     name: "Srpnový turnus",
@@ -75,9 +77,26 @@ const terms = [
   term({ id: "t3", name: "Zrušený", cancelledAt: "2027-02-01T10:00:00.000Z", cancelReason: "x" }),
 ]
 
+const sourceRooms = {
+  eventId: event.id,
+  eventName: event.name,
+  organizationName: event.organizationName,
+  termId: firstTerm.id,
+  termName: firstTerm.name,
+  startsOn: firstTerm.startsOn,
+  endsOn: firstTerm.endsOn,
+  roomMode: "GENDERED",
+  roomsPublished: false,
+  rooms: [
+    { id: "r1", name: "A", capacity: 4, extraBeds: 2, beds: 6, gender: "FEMALE" },
+    { id: "r2", name: "B", capacity: 6, extraBeds: 1, beds: 7, gender: "MALE" },
+  ],
+  capacity: { FEMALE: 6, MALE: 7, total: 13 },
+}
+
 const sentBodies: unknown[] = []
 
-function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
+function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -86,8 +105,14 @@ function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
       return new Response(null, { status: 204 })
     }
     const isTerms = request.url.endsWith("/terms")
-    const body =
-      request.method === "POST" || request.method === "PATCH" ? created : isTerms ? list : event
+    const isTermWrite = request.method === "POST" || request.method === "PATCH"
+    const body = isTermWrite
+      ? created
+      : request.url.endsWith("/terms/t1/rooms")
+        ? sourceRooms
+        : isTerms
+          ? list
+          : event
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -113,9 +138,55 @@ function renderTerms(list: unknown[] = terms, created: unknown = terms[0]) {
 const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
   fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe("EventTerms", () => {
+  it("keeps the full term details and active selection available in the mobile list", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const longName = "Letní týden s angličtinou pro mladší děti"
+    renderTerms([term({ name: longName }), terms[1], terms[2]])
+
+    const list = await screen.findByRole("list", { name: "Terms" })
+    const [active, second, cancelled] = within(list).getAllByRole("listitem")
+    if (!active || !second || !cancelled) throw new Error("Expected three term rows")
+    expect(within(active).getByText("12–18 Jul 2027")).toBeInTheDocument()
+    expect(within(active).getByText(longName)).toBeInTheDocument()
+    expect(within(active).getByText("Price:")).toBeInTheDocument()
+    expect(within(active).getByText("CZK 6,900")).toBeInTheDocument()
+    expect(within(active).getByRole("progressbar", { name: "Beds: 0 / 60" })).toBeInTheDocument()
+    expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
+    expect(within(cancelled).getByText("CZK 6,900")).toBeInTheDocument()
+    expect(within(cancelled).queryByRole("progressbar")).not.toBeInTheDocument()
+    expect(within(cancelled).getByRole("button", { name: "Actions for Zrušený" })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit terms" }))
+    const selectAll = screen.getByRole("checkbox", { name: "Select all on this page" })
+    const firstCheckbox = within(active).getByRole("checkbox")
+    const secondCheckbox = within(second).getByRole("checkbox")
+    expect(within(cancelled).getByRole("checkbox")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Change price" })).toBeDisabled()
+
+    await userEvent.click(firstCheckbox)
+    expect(selectAll).toBePartiallyChecked()
+    expect(firstCheckbox).toBeChecked()
+    expect(secondCheckbox).not.toBeChecked()
+    await userEvent.click(selectAll)
+    expect(selectAll).toBeChecked()
+    expect(secondCheckbox).toBeChecked()
+    expect(screen.getByRole("status")).toHaveTextContent("Selected: 2")
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Done" }))
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
   it("shows period, price, occupancy and a disabled selection for cancelled terms", async () => {
     renderTerms()
     const table = await screen.findByRole("table", { name: "Terms" })
@@ -152,6 +223,56 @@ describe("EventTerms", () => {
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
   })
 
+  it("reviews the weekly dates before creating a series and keeps values when going back", async () => {
+    const fetchMock = renderTerms()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add series" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
+    expect(posts(fetchMock)).toHaveLength(0)
+
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
+    await user.type(dialog.getByLabelText("Term name"), "Summer")
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+
+    expect(dialog.getByText("Step 2 of 2 · Review")).toBeInTheDocument()
+    expect(dialog.getByText("Terms: 2 (weekly)")).toBeInTheDocument()
+    expect(dialog.getAllByRole("listitem")).toHaveLength(2)
+    expect(posts(fetchMock)).toHaveLength(0)
+
+    await user.click(dialog.getByRole("button", { name: "Back" }))
+    expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
+    expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    await user.click(dialog.getByRole("button", { name: "Create series" }))
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    const month = format(new Date(), "yyyy-MM")
+    expect(sentBodies).toEqual([
+      {
+        terms: [
+          {
+            name: "Summer",
+            priceCzk: 5600,
+            startsOn: `${month}-10`,
+            endsOn: `${month}-14`,
+          },
+          {
+            name: "Summer",
+            priceCzk: 5600,
+            startsOn: `${month}-17`,
+            endsOn: `${month}-21`,
+          },
+        ],
+      },
+    ])
+  })
+
   it("shows a price alert without highlighting the term after an individual edit", async () => {
     renderTerms(terms, { ...terms[0], priceCzk: 5500 })
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
@@ -166,29 +287,46 @@ describe("EventTerms", () => {
     expect(screen.getByRole("row", { name: /Letní turnus 1/ })).not.toHaveAttribute("data-state")
   })
 
-  it("prefills a duplicate one week later and only includes extra beds when selected", async () => {
-    renderTerms()
-    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
-    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
-    const dialog = screen.getByRole("dialog", { name: "Duplicate term" })
-    expect(within(dialog).getByRole("button", { name: /19–25 Jul 2027/ })).toBeInTheDocument()
-    expect(within(dialog).getByLabelText("Term name")).toHaveValue("Letní turnus 1")
-    const extraBeds = within(dialog).getByRole("checkbox", { name: "Copy extra beds as well" })
-    expect(extraBeds).not.toBeChecked()
-    await userEvent.click(extraBeds)
-    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
+  it.each([false, true])(
+    "shows the capacity and duplicates with includeExtraBeds=%s",
+    async (shouldIncludeExtraBeds) => {
+      renderTerms()
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Actions for Letní turnus 1" }),
+      )
+      await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+      const dialog = screen.getByRole("dialog", { name: "Duplicate term" })
+      expect(within(dialog).getByRole("button", { name: /19–25 Jul 2027/ })).toBeInTheDocument()
+      expect(within(dialog).getByLabelText("Term name")).toHaveValue("Letní turnus 1")
+      const extraBeds = within(dialog).getByRole("checkbox", { name: "Duplicate extra beds too" })
+      const summary = within(dialog).getByRole("status")
+      expect(extraBeds).not.toBeChecked()
+      expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
+      expect(
+        within(dialog).getByText("Not duplicated: applications, program and transport"),
+      ).toBeInTheDocument()
+      await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
+      if (shouldIncludeExtraBeds) {
+        await userEvent.click(extraBeds)
+        expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 13 including extra beds")
+        await userEvent.click(extraBeds)
+        expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10")
+        await userEvent.click(extraBeds)
+      }
+      await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }))
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    expect(sentBodies).toEqual([
-      {
-        name: "Letní turnus 1",
-        startsOn: "2027-07-19",
-        endsOn: "2027-07-25",
-        priceCzk: 6900,
-        includeExtraBeds: true,
-      },
-    ])
-  })
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+      expect(sentBodies).toEqual([
+        {
+          name: "Letní turnus 1",
+          startsOn: "2027-07-19",
+          endsOn: "2027-07-25",
+          priceCzk: 6900,
+          includeExtraBeds: shouldIncludeExtraBeds,
+        },
+      ])
+    },
+  )
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])

@@ -28,12 +28,19 @@ async function closeSavedToast(page: Page, title: string) {
   await expect(toast).toBeHidden()
 }
 
-async function addBlock(page: Page, description = "") {
+async function addBlock(page: Page, description = "", time?: { start: string; end: string }) {
   const name = `E2E block ${Date.now()}`
   await page.getByRole("button", { name: "Add block", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Add block" })
   await dialog.getByLabel("Block name").fill(name)
-  await dialog.getByLabel("Description").fill(description)
+  if (description) {
+    await dialog.getByRole("button", { name: "More options" }).click()
+    await dialog.getByLabel("Description").fill(description)
+  }
+  if (time) {
+    await dialog.getByLabel(/^From/).fill(time.start)
+    await dialog.getByLabel(/^To/).fill(time.end)
+  }
   await dialog.getByRole("button", { name: "Add block" }).click()
   await expect(dialog).toBeHidden()
   await closeSavedToast(page, "Block saved")
@@ -189,7 +196,7 @@ for (const [index, width] of [360, 1280].entries()) {
     page,
   }) => {
     await openEventSection(page, "Program", width, 800)
-    const name = await addBlock(page)
+    const name = await addBlock(page, "", { start: "04:00", end: "05:00" })
     await page.getByRole("button", { name: `Show details of ${name}` }).click()
     const detail = page.getByRole("dialog", { name })
     const deleteBlock = detail.getByRole("button", { name: "Delete block" })
@@ -243,9 +250,46 @@ for (const [index, width] of [360, 1280].entries()) {
     await expect(page.getByText(/^Copied \d+ blocks?$/)).toBeVisible()
   })
 
+  test(`program day and block copy open as dialogs at ${width} px`, async ({ page }) => {
+    await openEventSection(page, "Program", width, 800)
+    const name = await addBlock(page, "", { start: "05:00", end: "06:00" })
+    const dayMenu = page.getByRole("button", {
+      name: "Actions for Sunday, 04/07/2027",
+      exact: true,
+    })
+    await dayMenu.click()
+    await page.getByRole("menuitem", { name: "Copy day", exact: true }).click()
+    const day = page.getByRole("dialog", { name: "Copy day program" })
+    await expectCenteredDialog(day, width, 800)
+    await expectActionOrder(
+      day.getByRole("button", { name: "Cancel" }),
+      day.getByRole("button", { name: "Copy", exact: true }),
+      direction,
+    )
+    await page.keyboard.press("Escape")
+    await expect(day).toBeHidden()
+    await expect(dayMenu).toBeFocused()
+
+    const menu = page.getByRole("button", { name: `Actions for ${name}`, exact: true })
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Copy block", exact: true }).click()
+    const block = page.getByRole("dialog", { name: "Copy block", exact: true })
+    await expectCenteredDialog(block, width, 800)
+    await expectActionOrder(
+      block.getByRole("button", { name: "Cancel" }),
+      block.getByRole("button", { name: "Copy", exact: true }),
+      direction,
+    )
+    await block.getByRole("combobox", { name: "Target day" }).click()
+    await page.getByRole("option", { name: "Mon, 05/07/2027" }).click()
+    await block.getByRole("button", { name: "Copy", exact: true }).click()
+    await expect(block).toBeHidden()
+    await expect(page.getByText("Block copied", { exact: true })).toBeVisible()
+  })
+
   test(`program edit can validate, scroll and save at ${width} px`, async ({ page }) => {
     await openEventSection(page, "Program", width, 800)
-    const name = await addBlock(page)
+    const name = await addBlock(page, "", { start: "03:00", end: "04:00" })
     await openBlock(page, name, "Edit")
     const dialog = page.getByRole("dialog", { name: "Edit block" })
     const nameField = dialog.getByLabel("Block name")
@@ -259,6 +303,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await message.scrollIntoViewIfNeeded()
     await expect(message).toBeInViewport()
     await nameField.fill(`${name} edited`)
+    await dialog.getByRole("button", { name: "More options" }).click()
     await dialog.getByLabel("Place").fill("Meeting point")
     await dialog.getByLabel("Description").fill("Bring a notebook.")
     await expectActionOrder(
@@ -305,31 +350,34 @@ for (const [index, width] of [360, 1280].entries()) {
     }
     await launch()
     const dialog = page.getByRole("dialog", { name: "Copy rooms to the term" })
+    const cancel = dialog.getByRole("button", { name: "Cancel", exact: true })
     const back = dialog.getByRole("button", { name: "Back", exact: true })
+    const next = dialog.getByRole("button", { name: "Next", exact: true })
     await expectDialogToFit(dialog, width, 480)
-    await expectActionOrder(
-      back,
-      dialog.getByRole("button", { name: "Copy rooms", exact: true }),
-      direction,
-    )
-    await back.click()
+    await expectActionOrder(cancel, next, direction)
+    await cancel.click()
     await expect(dialog).toBeHidden()
     await launch()
     await dialog.getByRole("combobox", { name: "Source term" }).click()
     await page.getByRole("option", { name: /Třetí týden/ }).click()
     await expect(dialog.getByText("Copied source")).toBeVisible()
+    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
+    await expect(extraBeds).not.toBeChecked()
+    await next.click()
     await expectDialogToFit(dialog, width, 480)
     if (width === 360) await expectScrollable(dialog)
     await expectActionOrder(back, dialog.getByRole("button", { name: "Add 2 rooms" }), direction)
-    const extraBeds = dialog.getByRole("checkbox", { name: "Copy extra beds as well" })
-    await expect(extraBeds).not.toBeChecked()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 16")
+    await back.click()
     await extraBeds.check()
+    await next.click()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 4 · Beds: 18 (extra beds: 2)")
     await dialog.getByRole("radio", { name: "Replace the existing rooms" }).click()
     await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 10 (extra beds: 2)")
     if (width === 360) {
+      await back.click()
       await extraBeds.uncheck()
+      await next.click()
       await expect(dialog.getByRole("status")).toContainText("Rooms: 2 · Beds: 8.")
     }
     await dialog.getByRole("button", { name: "Replace rooms" }).click()
@@ -407,7 +455,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await views.getByRole("radio", { name: "Individual requests" }).click()
     await expect(views.getByRole("radio", { name: "Individual requests" })).toBeChecked()
     await assignment.click()
-    await expect(page.getByRole("combobox", { name: "Room mode" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Add room", exact: true })).toBeHidden()
     await expect(publication).toBeVisible()
     await rooms.click()
     const edit = page.getByRole("button", { name: /^Edit assignment:/ }).first()
@@ -491,6 +539,7 @@ for (const [index, width] of [360, 1280].entries()) {
       await add.click()
       const editor = page.getByRole("dialog", { name: "Add transport" })
       await editor.getByRole("radio", { name: "Own transport" }).click()
+      await editor.getByRole("button", { name: "Next" }).click()
       await editor.getByRole("button", { name: "Add transport" }).click()
       await expect(editor).toBeHidden()
       await closeSavedToast(page, "Transport details saved.")

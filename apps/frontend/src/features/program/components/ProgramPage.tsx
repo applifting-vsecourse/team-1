@@ -57,7 +57,10 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   const query = useQuery(eventProgramQueryOptions(eventId))
   const [termId, setTermId] = useState<string | null>(null)
   const [agendaDay, setAgendaDay] = useState<string | null>(null)
-  const [viewing, setViewing] = useState<ProgramBlock | null>(null)
+  const [viewing, setViewing] = useState<{
+    block: ProgramBlock
+    trigger?: HTMLButtonElement
+  } | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
   const [copyHighlight, setCopyHighlight] = useState<{ date: string; id: string } | null>(null)
@@ -334,9 +337,9 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         }}
         isSaving={move.isPending}
         term={term}
-        onSelect={(block) => {
+        onSelect={(block, trigger) => {
           dismissCopied()
-          setViewing(block)
+          setViewing({ block, trigger })
         }}
       />
       {sourceDay && (
@@ -406,13 +409,14 @@ export function ProgramPage({ eventId }: { eventId: string }) {
       ) : null}
       {viewing ? (
         <ProgramBlockDetailDialog
-          block={viewing}
+          block={viewing.block}
+          returnFocus={viewing.trigger}
           onEdit={() => {
-            setEditor({ block: viewing, date: viewing.date })
+            setEditor({ block: viewing.block, date: viewing.block.date, trigger: viewing.trigger })
             setViewing(null)
           }}
           onDelete={() => {
-            setDeleting({ block: viewing })
+            setDeleting({ block: viewing.block, trigger: viewing.trigger })
             setViewing(null)
           }}
           onClose={() => {

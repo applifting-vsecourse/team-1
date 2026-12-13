@@ -2,19 +2,22 @@ import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { formatWeekdayDate } from "@/lib/date"
 
-import type { previewCopy } from "@/features/program/lib/copy"
+import type { copyDayOverview, previewCopy } from "@/features/program/lib/copy"
+
+import { CopyProgramDayOverview } from "./CopyProgramDayOverview"
 
 // Figma: Po zkopírování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292264
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292461
 export function CopyProgramPreview({
   plan,
+  days,
   sourceCount,
   targetCount,
   isReplacing,
 }: {
   plan: ReturnType<typeof previewCopy>
+  days: ReturnType<typeof copyDayOverview>
   sourceCount: number
   targetCount: number
   isReplacing: boolean
@@ -28,7 +31,6 @@ export function CopyProgramPreview({
   const hasCopyCount = count !== sourceCount
   const hasSummary = hasCopyCount || plan.skipped > 0 || targetCount > 0
   const hasWarning = isReplacing || count === 0 || plan.overlaps.length > 0
-  if (!hasSummary && !hasWarning) return null
 
   return (
     <section
@@ -80,6 +82,10 @@ export function CopyProgramPreview({
           </dl>
         </div>
       ) : null}
+      <CopyProgramDayOverview
+        days={days}
+        shouldOpenByDefault={plan.skipped > 0 || plan.overlaps.length > 0}
+      />
       {hasWarning ? (
         <Alert
           variant={isReplacing ? "destructive" : "warning"}
@@ -99,14 +105,7 @@ export function CopyProgramPreview({
           {plan.overlaps.length > 0 ? (
             <>
               <AlertTitle>{t("copy.timeOverlaps", { count: plan.overlaps.length })}</AlertTitle>
-              <AlertDescription>
-                {plan.overlaps
-                  .map(({ date, first, second }) =>
-                    t("copy.overlapDetail", { first, second, date: formatWeekdayDate(date) }),
-                  )
-                  .join(" ")}{" "}
-                {t("copy.overlapCanCopy")}
-              </AlertDescription>
+              <AlertDescription>{t("copy.overlapCanCopy")}</AlertDescription>
             </>
           ) : null}
         </Alert>

@@ -91,12 +91,13 @@ async function runAgainstLocalApi(fixture) {
     env: {
       PATH: process.env.PATH,
       NODE_ENV: "test",
+      LOG_LEVEL: "error",
       DATABASE_URL: databaseUrl.href,
       BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
       RATE_LIMIT_ENABLED: "false",
     },
     execArgv: [],
-    stdio: ["ignore", "ignore", "inherit", "ipc"],
+    stdio: ["ignore", "inherit", "inherit", "ipc"],
   })
   const exited = once(server, "exit")
   try {

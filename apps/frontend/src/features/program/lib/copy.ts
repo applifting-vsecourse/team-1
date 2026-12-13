@@ -53,3 +53,29 @@ export function previewCopy<T extends Dated>(
     overlaps,
   }
 }
+
+/** One preview row per source day, including blocks left outside the term after a date change. */
+export function copyDayOverview(
+  source: Term & { blocks: Dated[] },
+  target: Term,
+  plan: ReturnType<typeof previewCopy>,
+) {
+  const sourceDays = daysOfTerm(source)
+  const targetDays = daysOfTerm(target)
+  const blockCounts = new Map<string, number>()
+  for (const { date } of source.blocks) blockCounts.set(date, (blockCounts.get(date) ?? 0) + 1)
+
+  return [...new Set([...sourceDays, ...blockCounts.keys()])].sort().map((sourceDate) => {
+    const index = sourceDays.indexOf(sourceDate)
+    const targetDate = targetDays[index]
+    const count = blockCounts.get(sourceDate) ?? 0
+    return {
+      sourceDate,
+      targetDate,
+      day: index >= 0 ? index + 1 : undefined,
+      count,
+      isSkipped: !targetDate && count > 0,
+      overlaps: plan.overlaps.filter(({ date }) => date === targetDate),
+    }
+  })
+}

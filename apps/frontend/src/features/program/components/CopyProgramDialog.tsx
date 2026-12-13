@@ -21,11 +21,13 @@ import {
   type ProgramCopyStrategy,
   type TermProgram,
 } from "@/features/program/api/program"
-import { previewCopy } from "@/features/program/lib/copy"
+import { copyDayOverview, previewCopy } from "@/features/program/lib/copy"
 
 import { CopyProgramPreview } from "./CopyProgramPreview"
 import { CopyProgramTerms } from "./CopyProgramTerms"
 
+// Figma: Přehled po dnech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-59983
+// Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-60350
 // Figma: Zkopírovat program · přidat · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-291990
 // Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292295
 // Nahradit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-292493
@@ -114,7 +116,9 @@ export function CopyProgramDialog({
         ) : null}
         {plan && source ? (
           <CopyProgramPreview
+            key={source.termId}
             plan={plan}
+            days={copyDayOverview(source, target, plan)}
             sourceCount={source.blocks.length}
             targetCount={target.blocks.length}
             isReplacing={isReplacing}

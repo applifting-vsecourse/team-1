@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  calendarLanes,
   hourRange,
   overlapping,
   placeBlocks,
@@ -57,6 +58,27 @@ describe("program calendar", () => {
       ["b", 1, 2],
       ["c", 1, 2],
       ["d", 0, 1],
+    ])
+  })
+
+  it("keeps two lanes and returns distinct overflow groups with all concurrent blocks", () => {
+    const lanes = calendarLanes([
+      block("a", "09:00", "12:00"),
+      block("b", "09:00", "11:30"),
+      block("c", "09:30", "10:00"),
+      block("d", "09:40", "10:30"),
+      block("e", "10:30", "11:00"),
+      block("f", "12:00", "13:00"),
+    ])
+    expect(lanes.visible.map(({ block }) => block.id)).toEqual(["b", "a", "f"])
+    expect(
+      lanes.overflow.map(({ hidden, blocks }) => ({
+        hidden: hidden.map(({ id }) => id),
+        all: blocks.map(({ id }) => id),
+      })),
+    ).toEqual([
+      { hidden: ["c", "d"], all: ["b", "a", "c", "d"] },
+      { hidden: ["e"], all: ["b", "a", "e"] },
     ])
   })
 
