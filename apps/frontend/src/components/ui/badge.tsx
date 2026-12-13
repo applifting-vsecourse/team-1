@@ -15,10 +15,11 @@ const badgeVariants = cva(
     variants: {
       size: {
         default: "px-2 py-1 text-sm",
-        sm: "min-h-5 px-1.5 py-0 text-xs",
+        sm: "min-h-5 px-1.5 py-0.5 text-xs",
       },
       variant: {
         default: "bg-accent [a&]:hover:bg-accent/80",
+        accent: "border-0 bg-badge-accent",
         secondary: "border-border bg-secondary [a&]:hover:bg-secondary/90",
         neutral: "border-border bg-muted [&>svg]:text-muted-foreground",
         positive: "bg-status-success-bg [&>svg]:text-status-success",

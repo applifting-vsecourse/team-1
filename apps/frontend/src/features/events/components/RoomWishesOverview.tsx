@@ -286,7 +286,7 @@ export function RoomWishesOverview({
           {hasWishesData ? (
             <Badge
               size="sm"
-              className="min-w-5 bg-brand-warm text-brand-warm-foreground tabular-nums"
+              className="min-w-5 border-0 bg-brand-warm text-brand-warm-foreground tabular-nums"
               aria-hidden
             >
               {attentionCount}

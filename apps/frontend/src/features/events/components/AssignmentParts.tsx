@@ -126,11 +126,7 @@ export function ParticipantChip({
       />
       <span className="min-w-0 break-words">{name}</span>
       {participant.individualAccommodation ? (
-        <IndividualBadge
-          note={participant.accommodationRequest}
-          size="sm"
-          className="border-0 bg-foreground/5"
-        >
+        <IndividualBadge note={participant.accommodationRequest}>
           {t("roomAssignments.individualShort")}
         </IndividualBadge>
       ) : null}
@@ -286,12 +282,10 @@ export function UnassignedRow({
 /** Badge of an individual accommodation request; a tooltip shows the applicant's note on hover. */
 function IndividualBadge({
   note,
-  size,
   className,
   children,
 }: {
   note: string | null
-  size?: ComponentProps<typeof Badge>["size"]
   className?: string
   children: ReactNode
 }) {
@@ -299,8 +293,8 @@ function IndividualBadge({
   if (!text) {
     return (
       <Badge
-        variant="secondary"
-        size={size}
+        variant="accent"
+        size="sm"
         className={className}
       >
         {children}
@@ -312,8 +306,8 @@ function IndividualBadge({
       <Tooltip>
         <TooltipTrigger asChild>
           <Badge
-            variant="secondary"
-            size={size}
+            variant="accent"
+            size="sm"
             className={className}
             tabIndex={0}
           >

@@ -23,6 +23,7 @@ import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccup
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
+import { RoomDistributionCard } from "@/features/events/components/RoomDistributionCard"
 import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog"
 import { RoomListHeader } from "@/features/events/components/RoomListHeader"
 import { RoomModeDialog } from "@/features/events/components/RoomModeDialog"
@@ -318,20 +319,21 @@ export function RoomsPage({
               termId={term.termId}
             >
               {(wishesAction) => (
-                <Card className="@container gap-3 p-4 print:hidden">
-                  <h2 className="text-xl font-semibold">{t("roomsPublication.title")}</h2>
-                  <div className="flex flex-col gap-3 [reading-flow:flex-visual] @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                <RoomDistributionCard
+                  actions={
+                    <>
+                      {action}
+                      {wishesAction}
+                    </>
+                  }
+                  publication={
                     <RoomsPublicationCard
                       term={term}
                       onChanged={refresh}
                     />
-                    <div className="flex flex-col gap-3 @2xl:order-first @2xl:flex-row">
-                      {action}
-                      {wishesAction}
-                    </div>
-                  </div>
-                  {notices}
-                </Card>
+                  }
+                  notices={notices}
+                />
               )}
             </RoomWishesOverview>
             {view === "assignment" && term.rooms.length === 0 && terms.length > 1 ? (
