@@ -3,6 +3,7 @@ import { AuthModule } from "@/shared/auth/auth.module"
 import { EventModulesModule } from "@/shared/event-modules/event-modules.module"
 import { OrganizationAccessModule } from "@/shared/organization-access/organization-access.module"
 import { Module } from "@nestjs/common"
+import { IncomeAccessGuard } from "./controllers/income-access.guard"
 import { OrganizerCostCategoriesController } from "./controllers/organizer-cost-categories.controller"
 import { OrganizerCostItemsController } from "./controllers/organizer-cost-items.controller"
 import { OrganizerExpenseReceiptsController } from "./controllers/organizer-expense-receipts.controller"
@@ -27,6 +28,7 @@ import { IncomeItemsService } from "./services/income-items.service"
     OrganizerIncomesController,
   ],
   providers: [
+    IncomeAccessGuard,
     CostCategoriesRepository,
     CostCategoriesService,
     CostItemsRepository,
