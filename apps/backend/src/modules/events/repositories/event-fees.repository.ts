@@ -13,11 +13,8 @@ export type FeeEventHead = {
   modules: EventModules
   /** Start of the first term the event still offers; `null` without any. */
   firstTermStartsOn: Date | null
-  /**
-   * Start of the first term the event ever had, cancelled ones included. A cancelled term keeps
-   * the fee of those who were confirmed on it, so an event that has only such terms stays listed.
-   */
-  firstCancelledTermStartsOn: Date | null
+  /** Whether the organizer cancelled any term; only then is the fee of those terms still to weigh. */
+  hasCancelledTerm: boolean
 }
 
 @Injectable()
@@ -52,7 +49,7 @@ export class EventFeesRepository {
         economics: row.economicsEnabled,
       },
       firstTermStartsOn: row.terms.find((term) => !term.cancelledAt)?.startsOn ?? null,
-      firstCancelledTermStartsOn: row.terms.find((term) => term.cancelledAt)?.startsOn ?? null,
+      hasCancelledTerm: row.terms.some((term) => term.cancelledAt),
     }))
   }
 
@@ -68,7 +65,7 @@ export class EventFeesRepository {
         terms: {
           select: {
             status: true,
-            term: { select: { startsOn: true } },
+            term: { select: { startsOn: true, cancelledAt: true } },
             statusChanges: { select: { fromStatus: true, toStatus: true, createdAt: true } },
           },
         },
@@ -84,6 +81,7 @@ export class EventFeesRepository {
         terms: application.terms.map((applicationTerm) => ({
           status: applicationTerm.status,
           startsOn: applicationTerm.term.startsOn,
+          isTermCancelled: applicationTerm.term.cancelledAt !== null,
           history: applicationTerm.statusChanges,
         })),
       })

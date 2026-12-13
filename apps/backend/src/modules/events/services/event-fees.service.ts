@@ -3,6 +3,7 @@ import {
   computeEventFee,
   countFeeParticipants,
   EventFee,
+  firstBilledCancelledTermStart,
   firstEventId,
   groupAdminFees,
 } from "@/modules/applications/domain/event-fee"
@@ -55,33 +56,41 @@ export class EventFeesService {
     if (from > to) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     const heads = await this.repository.findHeads()
     const firstIds = firstEventIds(heads)
-    const startOf = (head: FeeEventHead) =>
-      head.firstTermStartsOn ?? head.firstCancelledTermStartsOn
+    // A cancelled term that still carries a fee keeps its event in the period it started in, even
+    // when a later term is still on offer. Only events with a cancelled term need weighing.
+    const applications = await this.repository.findApplicationTerms(
+      heads.filter((head) => head.hasCancelledTerm).map((head) => head.id),
+    )
+    const startOf = (head: FeeEventHead): Date | null => {
+      const billed = firstBilledCancelledTermStart(applications.get(head.id) ?? [])
+      if (!head.firstTermStartsOn) return billed
+      return billed && billed < head.firstTermStartsOn ? billed : head.firstTermStartsOn
+    }
     const inPeriod = heads.filter((head) => {
       const start = startOf(head)
       return start !== null && isoDate(start) >= from && isoDate(start) <= to
     })
-    const applications = await this.repository.findApplicationTerms(inPeriod.map((head) => head.id))
+    const missing = inPeriod.filter((head) => !applications.has(head.id)).map((head) => head.id)
+    for (const [eventId, list] of await this.repository.findApplicationTerms(missing)) {
+      applications.set(eventId, list)
+    }
     const events = inPeriod.map((head) => ({
       head,
       participants: countFeeParticipants(applications.get(head.id) ?? []),
     }))
     return groupAdminFees(
-      events
-        // An event with only cancelled terms is listed for the fee that is still due on them.
-        .filter(({ head, participants }) => head.firstTermStartsOn !== null || participants > 0)
-        .map(({ head, participants }) => ({
-          organizationId: head.organizationId,
-          organizationName: head.organizationName,
-          eventId: head.id,
-          name: head.name,
-          firstTermStartsOn: isoDate(startOf(head) as Date),
-          ...computeEventFee({
-            modules: head.modules,
-            participants,
-            isFirstEventOfOrganization: firstIds.has(head.id),
-          }),
-        })),
+      events.map(({ head, participants }) => ({
+        organizationId: head.organizationId,
+        organizationName: head.organizationName,
+        eventId: head.id,
+        name: head.name,
+        firstTermStartsOn: isoDate(startOf(head) as Date),
+        ...computeEventFee({
+          modules: head.modules,
+          participants,
+          isFirstEventOfOrganization: firstIds.has(head.id),
+        }),
+      })),
     )
   }
 }

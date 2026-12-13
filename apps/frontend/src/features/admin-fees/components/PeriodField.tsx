@@ -21,7 +21,7 @@ export function PeriodField({
       <DateField
         {...props}
         id={id}
-        className="h-12 py-0 pr-12"
+        className="h-control py-0 pr-12"
       />
     </div>
   )

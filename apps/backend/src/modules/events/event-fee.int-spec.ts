@@ -325,6 +325,31 @@ describe("event fee (integration)", () => {
     expect(group?.events[0]).toMatchObject({ participants: 1, feeCzk: 80 })
   })
 
+  it("keeps the period of a cancelled term whose fee is still due when a later term remains", async () => {
+    const organization = await prisma.organization.create({
+      data: { name: "Ccc dva termíny", bankAccount: "2900123456/2010" },
+    })
+    await newEvent(organization.id, new Date("2018-01-01"))
+    const event = await newEvent(organization.id, new Date("2018-06-01"))
+    const december = await newTerm(organization.id, event.id, "2085-12-10")
+    const january = await newTerm(organization.id, event.id, "2086-01-10")
+    await prisma.term.update({ where: { id: december.id }, data: { cancelledAt: new Date() } })
+    await apply(organization.id, event.id, [{ termId: december.id, status: "ARCHIVED" }])
+    await apply(organization.id, event.id, [{ termId: january.id, status: "CONFIRMED" }])
+
+    const inDecember = (await adminFees("2085-12-01", "2085-12-31")).organizations.find(
+      (item) => item.name === "Ccc dva termíny",
+    )
+    expect(inDecember?.events[0]).toMatchObject({
+      participants: 2,
+      firstTermStartsOn: "2085-12-10",
+    })
+    const inJanuary = (await adminFees("2086-01-01", "2086-01-31")).organizations.find(
+      (item) => item.name === "Ccc dva termíny",
+    )
+    expect(inJanuary).toBeUndefined()
+  })
+
   it("rejects a malformed or reversed period", async () => {
     expect((await get("/admin/fees?from=2088-02-31&to=2088-12-31", admin)).status).toBe(400)
     expect((await get("/admin/fees?from=2088-12-31&to=2088-01-01", admin)).status).toBe(400)

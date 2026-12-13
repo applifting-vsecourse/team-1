@@ -3,6 +3,7 @@ import {
   countFeeParticipants,
   enabledFeeModules,
   FeeTerm,
+  firstBilledCancelledTermStart,
   firstEventId,
   groupAdminFees,
   isFeeParticipant,
@@ -18,8 +19,10 @@ const term = (
   status: FeeTerm["status"],
   startsOn = "2027-07-10",
   history: Change[] = [],
+  isTermCancelled = false,
 ): FeeTerm => ({
   status,
+  isTermCancelled,
   startsOn: new Date(`${startsOn}T00:00:00.000Z`),
   history: history.map(([fromStatus, toStatus, at]) => ({
     fromStatus,
@@ -117,6 +120,50 @@ describe("isFeeParticipant", () => {
       ["WAITLISTED", "CANCELLED", "2027-07-10T08:00:00Z"],
     ]
     expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(false)
+  })
+})
+
+describe("isFeeParticipant in both evaluation modes", () => {
+  it("gives the same answer whether the confirmation was manual or on arrival", () => {
+    // Confirmed for July and August; July moved to the substitutes before it started, August
+    // cancelled in the middle of July.
+    const july = (confirmedBy: Change[]) =>
+      term("WAITLISTED", "2027-07-01", [
+        ...confirmedBy,
+        ["CONFIRMED", "WAITLISTED", "2027-06-20T10:00:00Z"],
+      ])
+    const august = (confirmedBy: Change[]) =>
+      term("CANCELLED", "2027-08-01", [
+        ...confirmedBy,
+        ["CONFIRMED", "CANCELLED", "2027-07-15T10:00:00Z"],
+      ])
+    const manual: Change[] = [["TO_EVALUATE", "CONFIRMED", "2027-04-01T10:00:00Z"]]
+
+    expect(isFeeParticipant([july(manual), august(manual)])).toBe(true)
+    expect(isFeeParticipant([july([]), august([])])).toBe(true)
+  })
+})
+
+describe("firstBilledCancelledTermStart", () => {
+  const cancelledAt = (day: string): Change[] => [["CONFIRMED", "CANCELLED", `${day}T10:00:00Z`]]
+
+  it("is the start of a cancelled term whose participant was cancelled from it after the start", () => {
+    const december = term("CANCELLED", "2027-12-10", cancelledAt("2027-12-12"), true)
+    expect(firstBilledCancelledTermStart([person([december])])).toEqual(
+      new Date("2027-12-10T00:00:00.000Z"),
+    )
+  })
+
+  it("keeps the term of a participant who stayed confirmed or archived on it", () => {
+    expect(
+      firstBilledCancelledTermStart([person([term("ARCHIVED", "2027-12-10", [], true)])]),
+    ).toEqual(new Date("2027-12-10T00:00:00.000Z"))
+  })
+
+  it("ignores a cancelled term nobody owes a fee on, and terms that were not cancelled", () => {
+    const before = term("CANCELLED", "2027-12-10", cancelledAt("2027-12-01"), true)
+    const open = term("CONFIRMED", "2027-11-01")
+    expect(firstBilledCancelledTermStart([person([before, open])])).toBeNull()
   })
 })
 

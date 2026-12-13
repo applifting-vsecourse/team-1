@@ -36,6 +36,8 @@ export type FeeTerm = {
   status: FeeStatus
   /** Start of the term, stored as a date at UTC midnight. */
   startsOn: Date
+  /** The organizer cancelled the term itself; those who were on it keep their fee (D-323). */
+  isTermCancelled: boolean
   history: { fromStatus: FeeStatus; toStatus: FeeStatus; createdAt: Date }[]
 }
 
@@ -50,6 +52,19 @@ export type FeeApplication = {
 
 const isPaidStatus = (status: FeeStatus) => status === "CONFIRMED" || status === "ARCHIVED"
 
+const cancellationsFromPaid = (term: FeeTerm) =>
+  term.history.filter(
+    (change) => change.toStatus === "CANCELLED" && isPaidStatus(change.fromStatus),
+  )
+
+/**
+ * Whether the term was ever confirmed for the participant. Automatic evaluation confirms on
+ * arrival, so no change leads into CONFIRMED; leaving a confirmed state proves it as well.
+ */
+const wasConfirmed = (term: FeeTerm) =>
+  isPaidStatus(term.status) ||
+  term.history.some((change) => change.toStatus === "CONFIRMED" || isPaidStatus(change.fromStatus))
+
 /**
  * Whether the participant is paid for (D-323). Someone confirmed in any term counts, once however
  * many terms they have. Someone confirmed and later cancelled counts only when the last
@@ -57,28 +72,42 @@ const isPaidStatus = (status: FeeStatus) => status === "CONFIRMED" || status ===
  * cancelling before the start frees the fee, cancelling after it changes nothing.
  *
  * Only a cancellation out of a confirmed (or archived) term counts: a substitute who is cancelled
- * at the start was not on the event, even when they were confirmed once. An application that was
- * confirmed on arrival has no change into CONFIRMED, so its first cancellation proves it was.
+ * at the start was not on the event, even when they were confirmed once. Both evaluation modes
+ * give the same answer for the same course: see `wasConfirmed`.
  */
 export function isFeeParticipant(terms: FeeTerm[]): boolean {
   if (terms.some((term) => isPaidStatus(term.status))) return true
 
-  const cancellations = (term: FeeTerm) =>
-    term.history.filter(
-      (change) => change.toStatus === "CANCELLED" && isPaidStatus(change.fromStatus),
-    )
-  const confirmed = terms.filter(
-    (term) =>
-      term.history.some((change) => change.toStatus === "CONFIRMED") ||
-      cancellations(term).length > 0,
-  )
+  const confirmed = terms.filter(wasConfirmed)
   const cancelled = confirmed.flatMap((term) =>
-    cancellations(term).map((change) => todayInPrague(change.createdAt).getTime()),
+    cancellationsFromPaid(term).map((change) => todayInPrague(change.createdAt).getTime()),
   )
   if (cancelled.length === 0) return false
 
   const firstStart = Math.min(...confirmed.map((term) => term.startsOn.getTime()))
   return Math.max(...cancelled) >= firstStart
+}
+
+/**
+ * Whether anyone's fee on this term is still due: confirmed or archived people stay, those
+ * cancelled out of it count from the term's first day on (the per-term form of D-323).
+ */
+function termBillsFee(term: FeeTerm): boolean {
+  return (
+    isPaidStatus(term.status) ||
+    cancellationsFromPaid(term).some(
+      (change) => todayInPrague(change.createdAt).getTime() >= term.startsOn.getTime(),
+    )
+  )
+}
+
+/** Start of the first term the organizer cancelled but that still carries a fee; null without. */
+export function firstBilledCancelledTermStart(applications: FeeApplication[]): Date | null {
+  const starts = applications
+    .flatMap((application) => application.terms)
+    .filter((term) => term.isTermCancelled && termBillsFee(term))
+    .map((term) => term.startsOn.getTime())
+  return starts.length ? new Date(Math.min(...starts)) : null
 }
 
 /**
