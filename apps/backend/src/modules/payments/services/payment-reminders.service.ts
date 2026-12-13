@@ -112,12 +112,13 @@ export class PaymentRemindersService {
       await this.repository.setAutomatic(eventId, organizationId, false)
       return { sent: 0 }
     }
-    // Sent before the flag is saved: once it is on, the scheduler may claim the same terms and the
-    // count reported to the organizer would not be the one confirmed in the dialog.
+    // The flag is saved first: a failed save sends nothing. The batch does not depend on the flag
+    // (the organizer confirmed it), and a scheduler run that wins a term meanwhile only lowers the
+    // count, because each term is claimed under the application lock.
+    await this.repository.setAutomatic(eventId, organizationId, true)
     const now = new Date()
     const due = await this.dueTerms(eventId, organizationId, now)
     const sent = await this.queueGroups(due, organizationId, null, now, [], false)
-    await this.repository.setAutomatic(eventId, organizationId, true)
     return { sent: new Set(sent.map((term) => term.applicationId)).size }
   }
 

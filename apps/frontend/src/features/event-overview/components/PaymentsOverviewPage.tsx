@@ -490,6 +490,9 @@ function PaymentEntries({
   selection: ReturnType<typeof usePaymentReminderSelection>
 }) {
   const { pending, isSelecting, selectedIds, select: onSelect } = selection
+  // "Select all" picks only terms never reminded, so the next batch is the rest, not a repeat;
+  // a repeat is chosen row by row.
+  const unsent = pending.filter((entry) => !entry.lastReminderAt)
   const { t } = useTranslation("eventOverview")
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
   return (
@@ -500,13 +503,13 @@ function PaymentEntries({
           <TableRow>
             <TableHead className="h-12 px-4 md:pl-6">
               <div className="flex items-center gap-4">
-                {isSelecting && pending.length > 0 ? (
+                {isSelecting && unsent.length > 0 ? (
                   <Checkbox
                     aria-label={t("paymentReminder.selectAll")}
                     checked={
-                      pending.every((entry) => selectedIds.has(entry.applicationTermId))
+                      unsent.every((entry) => selectedIds.has(entry.applicationTermId))
                         ? true
-                        : pending.some((entry) => selectedIds.has(entry.applicationTermId))
+                        : unsent.some((entry) => selectedIds.has(entry.applicationTermId))
                           ? "indeterminate"
                           : false
                     }
@@ -514,13 +517,7 @@ function PaymentEntries({
                       onSelect(
                         checked === true
                           ? new Set(
-                              // Not yet reminded first, so the next batch is the rest, not a repeat.
-                              [...pending]
-                                .sort(
-                                  (a, b) =>
-                                    Number(Boolean(a.lastReminderAt)) -
-                                    Number(Boolean(b.lastReminderAt)),
-                                )
+                              unsent
                                 .slice(0, MAX_REMINDER_SELECTION)
                                 .map((entry) => entry.applicationTermId),
                             )

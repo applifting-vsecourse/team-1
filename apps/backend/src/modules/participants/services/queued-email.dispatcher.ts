@@ -25,6 +25,7 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
   private readonly logger = new Logger(QueuedEmailDispatcher.name)
   private readonly worker: EmailQueueWorker
   private timer?: NodeJS.Timeout
+  private readonly named = new Map<string, string[]>()
   private isRunning = false
   private isRequestedAgain = false
 
@@ -40,7 +41,12 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     this.worker = new EmailQueueWorker(
       jobs,
       email,
-      async (job) => mailer.renderQueued(await outdated.withCurrentDebt(read(job))),
+      async (job) => {
+        const current = await outdated.withCurrentDebt(read(job))
+        // The terms the message names now, which a debt paid meanwhile may have narrowed.
+        if (current.template === "PAYMENT_OVERDUE") this.named.set(job.id, current.basis.termIds)
+        return mailer.renderQueued(current)
+      },
       undefined,
       (job) => outdated.isOutdated(read(job)),
       (job) => {
@@ -51,7 +57,13 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
         )
       },
       (job, tx) => outdated.releaseReminder(read(job), tx),
-      (job, sentAt, tx) => outdated.markReminderDelivered(read(job), sentAt, tx),
+      async (job, sentAt, tx) => {
+        const queued = read(job)
+        const named = this.named.get(job.id)
+        this.named.delete(job.id)
+        // Rendering always precedes a send of a reminder; without it nothing is marked delivered.
+        await outdated.markReminderDelivered(queued, sentAt, named ?? [], tx)
+      },
     )
   }
 

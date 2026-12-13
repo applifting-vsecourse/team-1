@@ -135,22 +135,35 @@ export class QueuedEmailRepository {
     }
   }
 
-  /** Records when the reminder really went out, for the reservation this job made. */
+  /**
+   * Records when the reminder really went out. `delivered` are the terms the sent message names;
+   * the others this job reserved were left out (paid meanwhile) and get their reservation back.
+   */
   async markReminderDelivered(
     email: QueuedEmail,
     sentAt: Date,
+    delivered: string[],
     tx: Prisma.TransactionClient,
   ): Promise<void> {
     if (email.template !== "PAYMENT_OVERDUE") return
     const { basis } = email
+    const reservation = {
+      applicationId: basis.applicationId,
+      organizationId: basis.organizationId,
+      // Only the reservation this very job made.
+      paymentReminderSentAt: new Date(basis.claimedAt),
+    }
     await tx.applicationTerm.updateMany({
-      where: {
-        id: { in: basis.termIds },
-        applicationId: basis.applicationId,
-        organizationId: basis.organizationId,
-        paymentReminderSentAt: new Date(basis.claimedAt),
-      },
+      where: { ...reservation, id: { in: delivered } },
       data: { paymentReminderDeliveredAt: sentAt },
+    })
+    await tx.applicationTerm.updateMany({
+      where: { ...reservation, id: { in: basis.termIds.filter((id) => !delivered.includes(id)) } },
+      data: {
+        paymentReminderSentAt: null,
+        paymentReminderSentById: null,
+        paymentReminderDeliveredAt: null,
+      },
     })
   }
 
