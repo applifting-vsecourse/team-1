@@ -234,7 +234,7 @@ describe("EventOverview", () => {
 
   it("links the rides over capacity to the transport of the first such term", async () => {
     renderOverview(overCapacity)
-    const card = await screen.findByRole("link", { name: /Transport over capacity · 2/ })
+    const card = await screen.findByRole("link", { name: /Transport over capacity: 2/ })
     expect(card).toHaveAttribute("href", "/organizer/events/e1/transport?term=t2")
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
