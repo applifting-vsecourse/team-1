@@ -5,7 +5,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -84,21 +83,6 @@ export function FeesTable({ fees }: { fees: AdminFees }) {
             ))}
           </TableBody>
         ))}
-        <TableFooter className="border-border-strong bg-wash">
-          <TableRow className="h-13 hover:bg-wash">
-            <TableCell
-              colSpan={3}
-              className="pr-2 pl-4 text-base font-semibold"
-            >
-              {t("total")}
-            </TableCell>
-            <TableCell className={amountCell}>{fees.participants}</TableCell>
-            <TableCell />
-            <TableCell className={cn(amountCell, "pr-4 whitespace-nowrap")}>
-              {formatCzk(fees.feeCzk)}
-            </TableCell>
-          </TableRow>
-        </TableFooter>
       </Table>
       )
     </div>

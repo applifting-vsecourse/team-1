@@ -3,7 +3,7 @@ import {
   AdminFeeOrganization,
   AdminFees,
   EventFee,
-} from "@/modules/events/domain/event-fee"
+} from "@/modules/applications/domain/event-fee"
 import { ApiProperty } from "@nestjs/swagger"
 
 const MODULES = ["base", "payments", "documentsLogistics", "economics"] as const

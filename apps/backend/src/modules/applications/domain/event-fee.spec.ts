@@ -7,20 +7,31 @@ import {
   groupAdminFees,
   isFeeParticipant,
   pricePerParticipantCzk,
-} from "@/modules/events/domain/event-fee"
+} from "@/modules/applications/domain/event-fee"
 import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 
 const ALL = { payments: true, documentsLogistics: true, economics: true }
 
+type Change = [from: FeeTerm["status"], to: FeeTerm["status"], at: string]
+
 const term = (
   status: FeeTerm["status"],
   startsOn = "2027-07-10",
-  history: [FeeTerm["status"], string][] = [],
+  history: Change[] = [],
 ): FeeTerm => ({
   status,
   startsOn: new Date(`${startsOn}T00:00:00.000Z`),
-  history: history.map(([toStatus, at]) => ({ toStatus, createdAt: new Date(at) })),
+  history: history.map(([fromStatus, toStatus, at]) => ({
+    fromStatus,
+    toStatus,
+    createdAt: new Date(at),
+  })),
 })
+
+const person = (terms: FeeTerm[], name = "Jan Novák", birthDate = "2015-05-05") => {
+  const [firstName = "", lastName = ""] = name.split(/\s+/)
+  return { firstName, lastName, birthDate, terms }
+}
 
 describe("pricePerParticipantCzk", () => {
   it.each([
@@ -42,14 +53,15 @@ describe("pricePerParticipantCzk", () => {
 })
 
 describe("isFeeParticipant", () => {
+  const confirmedThenCancelled = (cancelledAt: string) => [
+    term("CANCELLED", "2027-07-10", [
+      ["TO_EVALUATE", "CONFIRMED", "2027-04-01T10:00:00Z"],
+      ["CONFIRMED", "CANCELLED", cancelledAt],
+    ]),
+  ]
+
   it("counts someone confirmed in a term", () => {
     expect(isFeeParticipant([term("CONFIRMED")])).toBe(true)
-  })
-
-  it("counts someone confirmed once, however many terms they have", () => {
-    expect(
-      countFeeParticipants([{ terms: [term("CONFIRMED"), term("CONFIRMED", "2027-08-01")] }]),
-    ).toBe(1)
   })
 
   it("counts an archived (confirmed and paid) term", () => {
@@ -62,46 +74,84 @@ describe("isFeeParticipant", () => {
 
   it("does not count someone rejected without ever being confirmed", () => {
     expect(
-      isFeeParticipant([term("CANCELLED", "2027-07-10", [["CANCELLED", "2027-05-01T10:00:00Z"]])]),
+      isFeeParticipant([
+        term("CANCELLED", "2027-07-10", [["TO_EVALUATE", "CANCELLED", "2027-05-01T10:00:00Z"]]),
+      ]),
     ).toBe(false)
   })
 
   it("does not count someone cancelled before their term started", () => {
-    const history: [FeeTerm["status"], string][] = [
-      ["CONFIRMED", "2027-04-01T10:00:00Z"],
-      ["CANCELLED", "2027-07-09T10:00:00Z"],
-    ]
-    expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(false)
+    expect(isFeeParticipant(confirmedThenCancelled("2027-07-09T10:00:00Z"))).toBe(false)
   })
 
   it("counts someone cancelled on the first day of their term or later", () => {
-    const history = (cancelledAt: string): [FeeTerm["status"], string][] => [
-      ["CONFIRMED", "2027-04-01T10:00:00Z"],
-      ["CANCELLED", cancelledAt],
-    ]
-    expect(
-      isFeeParticipant([term("CANCELLED", "2027-07-10", history("2027-07-10T08:00:00Z"))]),
-    ).toBe(true)
-    expect(
-      isFeeParticipant([term("CANCELLED", "2027-07-10", history("2027-07-12T08:00:00Z"))]),
-    ).toBe(true)
+    expect(isFeeParticipant(confirmedThenCancelled("2027-07-10T08:00:00Z"))).toBe(true)
+    expect(isFeeParticipant(confirmedThenCancelled("2027-07-12T08:00:00Z"))).toBe(true)
   })
 
   it("reads the cancellation day in Prague time", () => {
-    const history: [FeeTerm["status"], string][] = [
-      ["CONFIRMED", "2027-04-01T10:00:00Z"],
-      // 23:30 UTC on 9 July is 01:30 on 10 July in Prague, the day the term starts.
-      ["CANCELLED", "2027-07-09T23:30:00Z"],
-    ]
-    expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(true)
+    // 23:30 UTC on 9 July is 01:30 on 10 July in Prague, the day the term starts.
+    expect(isFeeParticipant(confirmedThenCancelled("2027-07-09T23:30:00Z"))).toBe(true)
   })
 
   it("counts someone who still has a confirmed term after cancelling another before its start", () => {
-    const cancelled = term("CANCELLED", "2027-07-10", [
-      ["CONFIRMED", "2027-04-01T10:00:00Z"],
-      ["CANCELLED", "2027-05-01T10:00:00Z"],
-    ])
+    const cancelled = confirmedThenCancelled("2027-05-01T10:00:00Z")[0] as FeeTerm
     expect(isFeeParticipant([cancelled, term("CONFIRMED", "2027-08-01")])).toBe(true)
+  })
+
+  it("counts an application confirmed on arrival that is cancelled after the start", () => {
+    // Automatic evaluation writes no change into CONFIRMED: the history starts at the cancellation.
+    const history: Change[] = [["CONFIRMED", "CANCELLED", "2027-07-12T08:00:00Z"]]
+    expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(true)
+  })
+
+  it("does not count an application confirmed on arrival that is cancelled before the start", () => {
+    const history: Change[] = [["CONFIRMED", "CANCELLED", "2027-07-01T08:00:00Z"]]
+    expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(false)
+  })
+
+  it("does not count a substitute cancelled at the start after being moved off the term", () => {
+    const history: Change[] = [
+      ["TO_EVALUATE", "CONFIRMED", "2027-04-01T10:00:00Z"],
+      ["CONFIRMED", "WAITLISTED", "2027-05-01T10:00:00Z"],
+      ["WAITLISTED", "CANCELLED", "2027-07-10T08:00:00Z"],
+    ]
+    expect(isFeeParticipant([term("CANCELLED", "2027-07-10", history)])).toBe(false)
+  })
+})
+
+describe("countFeeParticipants", () => {
+  it("counts a person confirmed in two terms once", () => {
+    expect(
+      countFeeParticipants([person([term("CONFIRMED"), term("CONFIRMED", "2027-08-01")])]),
+    ).toBe(1)
+  })
+
+  it("counts a person who applied to two terms separately once (D-045)", () => {
+    expect(
+      countFeeParticipants([
+        person([term("CONFIRMED")], "Jan Novák"),
+        person([term("CONFIRMED", "2027-08-01")], "jan  NOVAK"),
+      ]),
+    ).toBe(1)
+  })
+
+  it("counts people with the same name and a different birth date apart", () => {
+    expect(
+      countFeeParticipants([
+        person([term("CONFIRMED")], "Jan Novák", "2015-05-05"),
+        person([term("CONFIRMED")], "Jan Novák", "2016-06-06"),
+      ]),
+    ).toBe(2)
+  })
+
+  it("counts a person once any of their applications counts", () => {
+    expect(
+      countFeeParticipants([
+        person([term("WAITLISTED")]),
+        person([term("CONFIRMED", "2027-08-01")]),
+      ]),
+    ).toBe(1)
   })
 })
 

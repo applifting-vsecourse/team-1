@@ -1,3 +1,4 @@
+import { identityKey } from "@/modules/applications/domain/duplicate-application"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { EVENT_MODULES, EventModule, EventModules } from "@/modules/events/domain/event-modules"
 
@@ -28,41 +29,69 @@ export function pricePerParticipantCzk(modules: EventModules): number {
   return enabledFeeModules(modules).reduce((sum, line) => sum + line.priceCzk, 0)
 }
 
+type FeeStatus = "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ARCHIVED"
+
 /** One term of an application, with the history of its status (what the fee needs of it). */
 export type FeeTerm = {
-  status: "TO_EVALUATE" | "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ARCHIVED"
+  status: FeeStatus
   /** Start of the term, stored as a date at UTC midnight. */
   startsOn: Date
-  history: { toStatus: FeeTerm["status"]; createdAt: Date }[]
+  history: { fromStatus: FeeStatus; toStatus: FeeStatus; createdAt: Date }[]
 }
+
+/** An application as the fee reads it: who it is for and its terms. */
+export type FeeApplication = {
+  firstName: string
+  lastName: string
+  /** `YYYY-MM-DD` */
+  birthDate: string
+  terms: FeeTerm[]
+}
+
+const isPaidStatus = (status: FeeStatus) => status === "CONFIRMED" || status === "ARCHIVED"
 
 /**
  * Whether the participant is paid for (D-323). Someone confirmed in any term counts, once however
  * many terms they have. Someone confirmed and later cancelled counts only when the last
- * cancellation fell on or after the first day of their first confirmed term: cancelling before the
- * start frees the fee, cancelling after it changes nothing.
+ * cancellation of a confirmed term fell on or after the first day of their first confirmed term:
+ * cancelling before the start frees the fee, cancelling after it changes nothing.
+ *
+ * Only a cancellation out of a confirmed (or archived) term counts: a substitute who is cancelled
+ * at the start was not on the event, even when they were confirmed once. An application that was
+ * confirmed on arrival has no change into CONFIRMED, so its first cancellation proves it was.
  */
 export function isFeeParticipant(terms: FeeTerm[]): boolean {
-  if (terms.some((term) => term.status === "CONFIRMED" || term.status === "ARCHIVED")) return true
+  if (terms.some((term) => isPaidStatus(term.status))) return true
 
-  const confirmed = terms.filter((term) =>
-    term.history.some((change) => change.toStatus === "CONFIRMED"),
+  const cancellations = (term: FeeTerm) =>
+    term.history.filter(
+      (change) => change.toStatus === "CANCELLED" && isPaidStatus(change.fromStatus),
+    )
+  const confirmed = terms.filter(
+    (term) =>
+      term.history.some((change) => change.toStatus === "CONFIRMED") ||
+      cancellations(term).length > 0,
   )
-  if (confirmed.length === 0) return false
+  const cancelled = confirmed.flatMap((term) =>
+    cancellations(term).map((change) => todayInPrague(change.createdAt).getTime()),
+  )
+  if (cancelled.length === 0) return false
 
   const firstStart = Math.min(...confirmed.map((term) => term.startsOn.getTime()))
-  const lastCancellation = Math.max(
-    ...confirmed.flatMap((term) =>
-      term.history
-        .filter((change) => change.toStatus === "CANCELLED")
-        .map((change) => todayInPrague(change.createdAt).getTime()),
-    ),
-  )
-  return lastCancellation >= firstStart
+  return Math.max(...cancelled) >= firstStart
 }
 
-export function countFeeParticipants(applications: { terms: FeeTerm[] }[]): number {
-  return applications.filter((application) => isFeeParticipant(application.terms)).length
+/**
+ * Participants to pay for. One person who applied several times to the event (D-045 lets them
+ * apply to different terms separately) counts once, if any of their applications counts.
+ */
+export function countFeeParticipants(applications: FeeApplication[]): number {
+  const people = new Map<string, FeeTerm[]>()
+  for (const application of applications) {
+    const key = identityKey(application)
+    people.set(key, [...(people.get(key) ?? []), ...application.terms])
+  }
+  return [...people.values()].filter((terms) => isFeeParticipant(terms)).length
 }
 
 export type EventFee = {

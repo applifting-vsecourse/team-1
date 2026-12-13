@@ -5,7 +5,7 @@ import {
   EventFee,
   firstEventId,
   groupAdminFees,
-} from "@/modules/events/domain/event-fee"
+} from "@/modules/applications/domain/event-fee"
 import {
   EventFeesRepository,
   FeeEventHead,
@@ -55,26 +55,33 @@ export class EventFeesService {
     if (from > to) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     const heads = await this.repository.findHeads()
     const firstIds = firstEventIds(heads)
-    const inPeriod = heads.filter(
-      (head): head is FeeEventHead & { firstTermStartsOn: Date } =>
-        head.firstTermStartsOn !== null &&
-        isoDate(head.firstTermStartsOn) >= from &&
-        isoDate(head.firstTermStartsOn) <= to,
-    )
+    const startOf = (head: FeeEventHead) =>
+      head.firstTermStartsOn ?? head.firstCancelledTermStartsOn
+    const inPeriod = heads.filter((head) => {
+      const start = startOf(head)
+      return start !== null && isoDate(start) >= from && isoDate(start) <= to
+    })
     const applications = await this.repository.findApplicationTerms(inPeriod.map((head) => head.id))
+    const events = inPeriod.map((head) => ({
+      head,
+      participants: countFeeParticipants(applications.get(head.id) ?? []),
+    }))
     return groupAdminFees(
-      inPeriod.map((head) => ({
-        organizationId: head.organizationId,
-        organizationName: head.organizationName,
-        eventId: head.id,
-        name: head.name,
-        firstTermStartsOn: isoDate(head.firstTermStartsOn),
-        ...computeEventFee({
-          modules: head.modules,
-          participants: countFeeParticipants(applications.get(head.id) ?? []),
-          isFirstEventOfOrganization: firstIds.has(head.id),
-        }),
-      })),
+      events
+        // An event with only cancelled terms is listed for the fee that is still due on them.
+        .filter(({ head, participants }) => head.firstTermStartsOn !== null || participants > 0)
+        .map(({ head, participants }) => ({
+          organizationId: head.organizationId,
+          organizationName: head.organizationName,
+          eventId: head.id,
+          name: head.name,
+          firstTermStartsOn: isoDate(startOf(head) as Date),
+          ...computeEventFee({
+            modules: head.modules,
+            participants,
+            isFirstEventOfOrganization: firstIds.has(head.id),
+          }),
+        })),
     )
   }
 }

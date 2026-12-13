@@ -10,7 +10,7 @@ import {
   signIn,
 } from "@/test/integration/test-api"
 
-type Status = "CONFIRMED" | "WAITLISTED" | "TO_EVALUATE" | "CANCELLED"
+type Status = "CONFIRMED" | "WAITLISTED" | "TO_EVALUATE" | "CANCELLED" | "ARCHIVED"
 type Fee = {
   participants: number
   pricePerParticipantCzk: number
@@ -76,22 +76,31 @@ describe("event fee (integration)", () => {
   const apply = async (
     orgId: string,
     eventId: string,
-    terms: { termId: string; status: Status; history?: [Status, Date][] }[],
+    terms: {
+      termId: string
+      status: Status
+      history?: [Status, Date][]
+      /** Where the history starts: automatic evaluation confirms an application on arrival. */
+      startedAs?: Status
+    }[],
+    person: { firstName: string; lastName: string } = {
+      firstName: "Dítě",
+      lastName: `Poplatek ${++sequence}`,
+    },
   ) => {
     const application = await prisma.application.create({
       data: {
         organizationId: orgId,
         eventId,
         accessToken: `fee-${randomUUID()}`,
-        firstName: "Dítě",
-        lastName: `Poplatek ${++sequence}`,
+        ...person,
         birthDate: new Date("2012-01-01"),
         gender: "FEMALE",
         email: `fee-${randomUUID()}@example.com`,
         consentAt: new Date(),
       },
     })
-    for (const { termId, status, history = [] } of terms) {
+    for (const { termId, status, history = [], startedAs = "TO_EVALUATE" } of terms) {
       const applicationTerm = await prisma.applicationTerm.create({
         data: {
           organizationId: orgId,
@@ -101,7 +110,7 @@ describe("event fee (integration)", () => {
           priceCzk: 1000,
         },
       })
-      let from: Status = "TO_EVALUATE"
+      let from: Status = startedAs
       for (const [toStatus, createdAt] of history) {
         await prisma.applicationTermStatusChange.create({
           data: {
@@ -205,6 +214,52 @@ describe("event fee (integration)", () => {
     })
   })
 
+  it("follows who was on the event when an application is cancelled", async () => {
+    await newEvent(organizationId, new Date("1998-01-01"))
+    const event = await newEvent(organizationId, new Date("1998-06-01"))
+    const term = await newTerm(organizationId, event.id, "2099-07-10")
+    const day = (iso: string) => new Date(`${iso}T10:00:00Z`)
+
+    // Confirmed on arrival (no change into CONFIRMED), cancelled after the start: charged.
+    await apply(organizationId, event.id, [
+      {
+        termId: term.id,
+        status: "CANCELLED",
+        startedAs: "CONFIRMED",
+        history: [["CANCELLED", day("2099-07-11")]],
+      },
+    ])
+    // Confirmed, moved to the substitutes, cancelled at the start: never on the event.
+    await apply(organizationId, event.id, [
+      {
+        termId: term.id,
+        status: "CANCELLED",
+        history: [
+          ["CONFIRMED", day("2099-04-01")],
+          ["WAITLISTED", day("2099-05-01")],
+          ["CANCELLED", day("2099-07-10")],
+        ],
+      },
+    ])
+
+    expect((await organizerFee(event.id)).participants).toBe(1)
+  })
+
+  it("counts a person who applied to two terms separately once", async () => {
+    await newEvent(organizationId, new Date("1997-01-01"))
+    const event = await newEvent(organizationId, new Date("1997-06-01"))
+    const first = await newTerm(organizationId, event.id, "2099-07-10")
+    const second = await newTerm(organizationId, event.id, "2099-08-10")
+    const person = { firstName: "Eva", lastName: "Dvojitá" }
+    await apply(organizationId, event.id, [{ termId: first.id, status: "CONFIRMED" }], person)
+    await apply(organizationId, event.id, [{ termId: second.id, status: "CONFIRMED" }], {
+      firstName: "EVA",
+      lastName: "dvojita",
+    })
+
+    expect((await organizerFee(event.id)).participants).toBe(1)
+  })
+
   it("does not show the fee of another organization's event", async () => {
     const event = await newEvent(organizationId, new Date())
     const response = await get(`/organizer/events/${event.id}/fee`, otherOrganizer)
@@ -249,7 +304,29 @@ describe("event fee (integration)", () => {
     expect(empty).toMatchObject({ organizationCount: 0, eventCount: 0, feeCzk: 0 })
   })
 
+  it("keeps an event whose only term was cancelled while its fee is still due", async () => {
+    const organization = await prisma.organization.create({
+      data: { name: "Bbb zrušený termín", bankAccount: "2900123456/2010" },
+    })
+    await newEvent(organization.id, new Date("2019-01-01"))
+    const event = await newEvent(organization.id, new Date("2019-06-01"))
+    const term = await newTerm(organization.id, event.id, "2086-07-10")
+    await prisma.term.update({ where: { id: term.id }, data: { cancelledAt: new Date() } })
+    await apply(organization.id, event.id, [{ termId: term.id, status: "ARCHIVED" }])
+    // Cancelled before it started: no fee, so the event with only this term stays out.
+    const empty = await newEvent(organization.id, new Date("2019-07-01"))
+    const emptyTerm = await newTerm(organization.id, empty.id, "2086-07-11")
+    await prisma.term.update({ where: { id: emptyTerm.id }, data: { cancelledAt: new Date() } })
+
+    const group = (await adminFees("2086-01-01", "2086-12-31")).organizations.find(
+      (item) => item.name === "Bbb zrušený termín",
+    )
+    expect(group?.events).toHaveLength(1)
+    expect(group?.events[0]).toMatchObject({ participants: 1, feeCzk: 80 })
+  })
+
   it("rejects a malformed or reversed period", async () => {
+    expect((await get("/admin/fees?from=2088-02-31&to=2088-12-31", admin)).status).toBe(400)
     expect((await get("/admin/fees?from=2088-12-31&to=2088-01-01", admin)).status).toBe(400)
     expect((await get("/admin/fees?from=x&to=2088-01-01", admin)).status).toBe(400)
     expect((await get("/admin/fees", admin)).status).toBe(400)

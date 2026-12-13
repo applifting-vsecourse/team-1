@@ -19,6 +19,7 @@ export function FeesCards({ fees }: { fees: AdminFees }) {
         <section
           key={organization.organizationId}
           aria-label={organization.name}
+          className="[&:last-child>ul]:border-b-0"
         >
           <div className="flex min-h-10 items-center gap-2 border-b border-border bg-wash px-4 py-2 font-semibold">
             <div className="flex min-w-0 flex-1 flex-col">
@@ -53,13 +54,6 @@ export function FeesCards({ fees }: { fees: AdminFees }) {
           </ul>
         </section>
       ))}
-      <div className="flex flex-col gap-1 border-t border-border-strong bg-wash px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="flex-1 text-base font-semibold">{t("total")}</span>
-          <span className="font-medium tabular-nums">{formatCzk(fees.feeCzk)}</span>
-        </div>
-        <p className="text-muted-foreground">{t("participantsOf", { count: fees.participants })}</p>
-      </div>
     </div>
   )
 }
