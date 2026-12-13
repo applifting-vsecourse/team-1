@@ -103,9 +103,9 @@ function termBillsFee(term: FeeTerm): boolean {
 
 /**
  * Start of the first term the organizer cancelled but that still carries a fee; null without.
- * Judged per person like `isFeeParticipant`, so the period always agrees with the participant
- * count: someone who counts only through the cancellation rule bills every cancelled term they
- * were confirmed on, even one cancelled before its own start.
+ * A term that holds a fee itself decides (`termBillsFee`). Only when none does, a participant who
+ * counts solely through the cancellation rule of `isFeeParticipant` bills the cancelled terms they
+ * were confirmed on, so the period never disagrees with the participant count.
  */
 export function firstBilledCancelledTermStart(applications: FeeApplication[]): Date | null {
   const people = new Map<string, FeeTerm[]>()
@@ -113,15 +113,23 @@ export function firstBilledCancelledTermStart(applications: FeeApplication[]): D
     const key = identityKey(application)
     people.set(key, [...(people.get(key) ?? []), ...application.terms])
   }
-  const starts = [...people.values()].flatMap((terms) => {
-    const countsByCancellation =
+  const cancelled = [...people.values()].map((terms) => ({
+    terms,
+    cancelledTerms: terms.filter((term) => term.isTermCancelled),
+  }))
+  const earliest = (terms: FeeTerm[]) =>
+    terms.length ? new Date(Math.min(...terms.map((term) => term.startsOn.getTime()))) : null
+
+  const holding = earliest(cancelled.flatMap((p) => p.cancelledTerms.filter(termBillsFee)))
+  if (holding) return holding
+
+  return earliest(
+    cancelled.flatMap(({ terms, cancelledTerms }) =>
       !terms.some((term) => isPaidStatus(term.status)) && isFeeParticipant(terms)
-    return terms
-      .filter((term) => term.isTermCancelled)
-      .filter((term) => termBillsFee(term) || (countsByCancellation && wasConfirmed(term)))
-      .map((term) => term.startsOn.getTime())
-  })
-  return starts.length ? new Date(Math.min(...starts)) : null
+        ? cancelledTerms.filter(wasConfirmed)
+        : [],
+    ),
+  )
 }
 
 /**
