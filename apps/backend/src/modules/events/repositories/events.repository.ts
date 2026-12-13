@@ -78,6 +78,7 @@ function toStored(row: EventRow): StoredEvent {
     },
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
+    automaticPaymentReminder: row.automaticPaymentReminder,
     startsOn: starts[0] ?? null,
     endsOn: ends[ends.length - 1] ?? null,
     terms: sortTerms(terms),

@@ -91,6 +91,9 @@ const term = (input: TermInput): PaymentApplication["terms"][number] => {
     refundableCzk: Math.max(0, -owedCzk),
     paymentStatus,
     paymentDueAt: null,
+    paymentReminderSentAt: null,
+    paymentReminderDeliveredAt: null,
+    paymentReminderSentByName: null,
   }
 }
 
@@ -127,6 +130,8 @@ const application = (
     phone: "+420777123456",
     pronouns: null,
     isEditable: true,
+    paymentReminderDisabledAt: null,
+    paymentReminderDisabledByName: null,
     bankAccount: "123456789/0000",
     amountDueCzk,
     amountPaidCzk,

@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { termDates, termName } from "@/lib/term-label"
 
-import type { PaymentTerm } from "@/features/event-overview/api/payments"
+import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
+import { PaymentReminderRow } from "@/features/event-overview/components/PaymentReminderRow"
 import { SummaryItem } from "@/features/event-overview/components/PaymentSummaryItem"
 
 const paymentBadge = {
@@ -23,9 +24,11 @@ const paymentBadge = {
 // Figma (Design system v2): Karta platby · Letní týden · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28358-40869
 export function OrganizerTermPaymentCard({
   term,
+  application,
   onRecord,
 }: {
   term: PaymentTerm
+  application: PaymentApplication
   onRecord: (type: RecordType) => void
 }) {
   const { t } = useTranslation(["eventOverview", "common"])
@@ -64,6 +67,10 @@ export function OrganizerTermPaymentCard({
           />
         </dd>
       </dl>
+      <PaymentReminderRow
+        term={term}
+        application={application}
+      />
       {isUnpaidWaitlist ? (
         <p className="mt-auto flex min-h-control items-center text-sm text-muted-foreground">
           {t("payment.waitlistedRecordHint")}
