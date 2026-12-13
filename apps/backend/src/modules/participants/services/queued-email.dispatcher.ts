@@ -56,7 +56,10 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
           (queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data))
         )
       },
-      (job, tx) => outdated.releaseReminder(read(job), tx),
+      (job, tx) => {
+        this.named.delete(job.id)
+        return outdated.releaseReminder(read(job), tx)
+      },
       async (job, sentAt, tx) => {
         const queued = read(job)
         const named = this.named.get(job.id)
@@ -91,7 +94,12 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     try {
       while (this.isRequestedAgain) {
         this.isRequestedAgain = false
-        await this.worker.drain()
+        try {
+          await this.worker.drain()
+        } finally {
+          // Jobs are delivered one at a time, so what is left belongs to attempts that did not send.
+          this.named.clear()
+        }
       }
     } catch (error) {
       this.logger.error(`E-mail queue failed: ${error instanceof Error ? error.message : error}`)
