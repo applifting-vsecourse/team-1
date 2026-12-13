@@ -9,6 +9,7 @@ import {
   withoutAttributes,
 } from "@/config/sentry"
 import { HTTPError } from "@/lib/api-client"
+import { initChunkReload } from "@/lib/chunk-reload"
 import { ForbiddenError } from "@/lib/errors"
 
 const config = { apiUrl: "https://togena.example/api", production: true }
@@ -147,6 +148,18 @@ describe("isReportable", () => {
   it("doesn't report a missing permission or a 4xx of the API", () => {
     expect(isReportable(new ForbiddenError())).toBe(false)
     expect(isReportable(httpError(404))).toBe(false)
+  })
+
+  it("reports a missing chunk only when reloading the page didn't help", () => {
+    const error = new TypeError("Importing a module script failed.")
+    sessionStorage.clear()
+    initChunkReload("build-a")
+    sessionStorage.setItem(`tanstack_router_reload:${error.message}`, "1")
+    expect(isReportable(error)).toBe(false)
+
+    initChunkReload("build-a")
+    expect(isReportable(error)).toBe(true)
+    sessionStorage.clear()
   })
 
   it("reports a 5xx and anything unexpected", () => {
