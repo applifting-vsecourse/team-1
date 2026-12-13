@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -7,20 +7,16 @@ import { Seo } from "@/components/atoms/Seo"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { useRememberedView } from "@/hooks/useRememberedView"
 
 import {
   overpaymentsQueryOptions,
   type Overpayment,
 } from "@/features/event-overview/api/overpayments"
-import {
-  paymentQueryOptions,
-  type PaymentApplication,
-} from "@/features/event-overview/api/payments"
 import { OverpaymentsFilters } from "@/features/event-overview/components/OverpaymentsFilters"
 import { OverpaymentsTable } from "@/features/event-overview/components/OverpaymentsTable"
-import { PaymentEditor, type RecordType } from "@/features/event-overview/components/PaymentEditor"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
+import { RowPaymentEditor } from "@/features/event-overview/components/RowPaymentEditor"
 import {
   ALL_OVERPAYMENT_TERMS,
   overpaymentRowKey,
@@ -33,8 +29,11 @@ import {
 export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: TermOption[] }) {
   const { t } = useTranslation("eventOverview")
   const query = useQuery(overpaymentsQueryOptions(eventId))
-  const [search, setSearch] = useState("")
-  const [termId, setTermId] = useState(ALL_OVERPAYMENT_TERMS)
+  const [{ search, termId, page }, setView] = useRememberedView(`${eventId}:overpayments`, {
+    search: "",
+    termId: ALL_OVERPAYMENT_TERMS,
+    page: 0,
+  })
   const [editor, setEditor] = useState<Overpayment | null>(null)
   const [refundedKey, setRefundedKey] = useState<string | null>(null)
   const { options, matches, total, applicationCount, isFiltered } = selectOverpayments(
@@ -88,31 +87,33 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
             terms={options}
             onSearchChange={(value) => {
               setRefundedKey(null)
-              setSearch(value)
+              setView({ search: value, page: 0 })
             }}
             onTermChange={(value) => {
               setRefundedKey(null)
-              setTermId(value)
+              setView({ termId: value, page: 0 })
             }}
             onClear={() => {
               setRefundedKey(null)
-              setSearch("")
-              setTermId(ALL_OVERPAYMENT_TERMS)
+              setView({ search: "", termId: ALL_OVERPAYMENT_TERMS, page: 0 })
             }}
           />
           <OverpaymentsTable
             eventId={eventId}
             entries={matches}
             isFiltered={isFiltered}
-            resetKey={JSON.stringify([search, termId])}
+            page={page}
+            onPageChange={(next) => setView({ page: next })}
             refundedKey={refundedKey}
             onRefund={openRefund}
           />
         </>
       )}
       {editor ? (
-        <RefundEditor
-          entry={editor}
+        <RowPaymentEditor
+          applicationId={editor.applicationId}
+          termId={editor.termId}
+          type="refund"
           onClose={() => setEditor(null)}
           onStale={query.refetch}
           onRecorded={(type, termId) => {
@@ -123,67 +124,5 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
         />
       ) : null}
     </section>
-  )
-}
-
-function RefundEditor({
-  entry,
-  onClose,
-  onStale,
-  onRecorded,
-}: {
-  entry: Overpayment
-  onClose: () => void
-  onStale: () => void
-  onRecorded: (type: RecordType, termId?: string) => void
-}) {
-  const { t } = useTranslation("eventOverview")
-  const query = useQuery({ ...paymentQueryOptions(entry.applicationId), refetchOnMount: "always" })
-  // Seed the form only from a fresh response. Keep its mutation state mounted while
-  // later refetches update the limit, including when the refund removes the overpayment.
-  const [initialData, setInitialData] = useState<PaymentApplication | null>(null)
-  const term = query.data?.terms.find((item) => item.termId === entry.termId)
-  const hasRefundableAmount = (term?.refundableCzk ?? 0) > 0
-  const isFresh = query.isFetchedAfterMount && !query.isFetching && query.isSuccess
-  const isStale = !initialData && isFresh && !hasRefundableAmount
-  useEffect(() => {
-    if (isStale) onStale()
-  }, [isStale, onStale])
-  if (!initialData && isFresh && hasRefundableAmount) {
-    setInitialData(query.data)
-  }
-  if (initialData) {
-    return (
-      <PaymentEditor
-        application={query.data ?? initialData}
-        term={initialData.terms.find((item) => item.termId === entry.termId)}
-        initialType="refund"
-        onClose={onClose}
-        onRecorded={onRecorded}
-      />
-    )
-  }
-  return (
-    <Dialog
-      open
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
-      }}
-    >
-      <DialogContent aria-describedby={undefined}>
-        <DialogTitle>{t("payment.refundTitle")}</DialogTitle>
-        {!query.isFetchedAfterMount || query.isFetching ? (
-          <LoadingState />
-        ) : query.isError ? (
-          <ErrorState
-            title={t("overpayments.error")}
-            error={query.error}
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <p>{t("overpayments.refundNoLongerAvailable")}</p>
-        )}
-      </DialogContent>
-    </Dialog>
   )
 }

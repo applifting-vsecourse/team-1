@@ -105,12 +105,67 @@ const entries: PaymentOverviewEntry[] = [
 ]
 
 // F7: the debt of the selection sits in the header of the table card, the row action names its person.
+const overpaid: PaymentOverviewEntry = {
+  ...entries[2]!,
+  applicationId: "a4",
+  applicationTermId: "at4",
+  firstName: "Eva",
+  lastName: "Malá",
+  paymentStatus: "OVERPAID",
+  amountPaidCzk: 5400,
+  amountOwedCzk: -500,
+}
+const paymentApplication = (applicationId: string, owedCzk: number) => ({
+  id: applicationId,
+  eventId: "e1",
+  eventName: "Summer camp",
+  firstName: "Adam",
+  lastName: "Dvořák",
+  individualAccommodation: false,
+  accommodationRequest: null,
+  code: "C-0023",
+  birthDate: "1990-05-04",
+  gender: "MALE",
+  pronouns: null,
+  email: "participant@example.com",
+  phone: null,
+  isEditable: false,
+  paymentReminderDisabledAt: null,
+  paymentReminderDisabledByName: null,
+  bankAccount: "123456789/0000",
+  amountDueCzk: 4900,
+  amountPaidCzk: 4900 - owedCzk,
+  amountOwedCzk: owedCzk,
+  payableCzk: Math.max(0, owedCzk),
+  refundableTermId: owedCzk < 0 ? "t1" : null,
+  terms: [
+    {
+      termId: "t1",
+      termNumber: 1,
+      name: "Summer week",
+      variableSymbol: "23001",
+      status: "CONFIRMED",
+      priceCzk: 4900,
+      startsOn: "2027-07-01",
+      endsOn: "2027-07-07",
+      dueCzk: 4900,
+      paidCzk: 4900 - owedCzk,
+      owedCzk,
+      refundableCzk: Math.max(0, -owedCzk),
+      paymentStatus: owedCzk < 0 ? "OVERPAID" : "PARTIALLY_PAID",
+      paymentDueAt: null,
+      paymentReminderSentAt: null,
+      paymentReminderDeliveredAt: null,
+      paymentReminderSentByName: null,
+    },
+  ],
+  payments: [],
+})
 const debt = () => screen.getByText("Debt in the selection").parentElement!
-const rowActions = () =>
-  screen.getAllByRole("link", { name: /^(Record payment|Application detail) / })
+const rowActions = () => screen.getAllByRole("button", { name: /^Record (payment|refund) / })
 
 function renderPage(visibleEntries = entries) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+  const overview = () =>
     new Response(
       JSON.stringify({
         totalDebtCzk: 7800,
@@ -130,8 +185,18 @@ function renderPage(visibleEntries = entries) {
         status: 200,
         headers: { "Content-Type": "application/json" },
       },
-    ),
-  )
+    )
+  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+    const url = new Request(input, init).url
+    const applicationId = /applications\/(\w+)\/payments$/.exec(url)?.[1]
+    if (!applicationId) return Promise.resolve(overview())
+    const owed = applicationId === "a4" ? -500 : 2900
+    return Promise.resolve(
+      new Response(JSON.stringify(paymentApplication(applicationId, owed)), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    )
+  })
   const root = createRootRoute()
   const page = createRoute({
     getParentRoute: () => root,
@@ -150,18 +215,20 @@ function renderPage(visibleEntries = entries) {
     routeTree: root.addChildren([page]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
-  render(
+  const view = render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return { ...view, router }
 }
 
 afterEach(async () => {
   vi.restoreAllMocks()
   writeXlsxFile.mockReset()
+  sessionStorage.clear()
   await i18n.changeLanguage("en")
 })
 
@@ -282,15 +349,74 @@ describe("PaymentsOverviewPage", () => {
       /7,800/,
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
-    expect(rowActions()).toHaveLength(3)
+    // Only a row with a debt or an overpayment has an action.
+    expect(rowActions()).toHaveLength(2)
     // The row action keeps the kit's 32 px on one line (DESIGN.md); a wrapped label spilled out of it.
     for (const action of rowActions()) {
       expect(action).toHaveAttribute("data-size", "sm")
       expect(action).not.toHaveClass("whitespace-normal")
     }
-    expect(screen.getByRole("link", { name: /Adam Dvořák$/ }).getAttribute("href")).toContain(
-      "/organizer/events/e1/applications/a1",
+    expect(screen.getByRole("link", { name: "Adam Dvořák" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1?from=payments#payments",
     )
+  })
+
+  it("opens the detail from anywhere in the row, but not from its action", async () => {
+    const { router } = renderPage()
+    const row = (await screen.findByText("Adam Dvořák")).closest("tr")!
+    await userEvent.click(within(row).getByRole("button", { name: "Record payment Adam Dvořák" }))
+    expect(router.state.location.pathname).toBe("/")
+    await userEvent.keyboard("{Escape}")
+
+    await userEvent.click(within(row).getByText("#23"))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/organizer/events/e1/applications/a1"),
+    )
+    expect(router.state.location.hash).toBe("payments")
+  })
+
+  it("records a payment on the whole application from a row with a debt", async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "Record payment Adam Dvořák" }))
+    const dialog = await screen.findByRole("dialog", { name: "Record payment" })
+    expect(await within(dialog).findByRole("combobox", { name: "Term" })).toHaveTextContent(
+      "Whole application",
+    )
+  })
+
+  it("records a refund of the row's term from an overpaid row", async () => {
+    renderPage([overpaid])
+    await userEvent.click(await screen.findByRole("button", { name: "Record refund Eva Malá" }))
+    const dialog = await screen.findByRole("dialog", { name: "Record refund" })
+    expect(await within(dialog).findByRole("textbox", { name: "Amount *" })).toHaveValue("500")
+    expect(within(dialog).getByRole("combobox")).toHaveTextContent("Summer week")
+  })
+
+  it("keeps the filters and search when the list is opened again", async () => {
+    const first = renderPage()
+    await userEvent.type(await screen.findByRole("searchbox"), "Adam")
+    first.unmount()
+
+    renderPage()
+    expect(await screen.findByRole("searchbox")).toHaveValue("Adam")
+    expect(screen.queryByText("Jana Nováková")).not.toBeInTheDocument()
+  })
+
+  it("keeps the page when the list is opened again", async () => {
+    const many = Array.from({ length: 25 }, (_, index) => ({
+      ...entries[0]!,
+      applicationId: `a${index}`,
+      applicationTermId: `at${index}`,
+      lastName: `Number ${index}`,
+    }))
+    const first = renderPage(many)
+    await userEvent.click(await screen.findByRole("button", { name: "Next page" }))
+    expect(screen.getByRole("link", { name: "Adam Number 20" })).toBeVisible()
+    first.unmount()
+
+    renderPage(many)
+    expect(await screen.findByRole("link", { name: "Adam Number 20" })).toBeVisible()
   })
 
   it("lists the payments in a table with the due date and reminders of each row", async () => {
@@ -406,7 +532,7 @@ describe("PaymentsOverviewPage", () => {
     expect(debt()).toHaveTextContent(/CZK 0/)
     await user.click(screen.getByRole("button", { name: /Clear filters/ }))
     expect(search).toHaveValue("")
-    expect(rowActions()).toHaveLength(4)
+    expect(rowActions()).toHaveLength(3)
   })
 
   it("prefers a complete symbol over another application with the same suffix", async () => {

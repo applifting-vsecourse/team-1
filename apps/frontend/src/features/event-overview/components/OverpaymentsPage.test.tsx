@@ -125,6 +125,7 @@ const paymentApplication = (refundableCzk: number): PaymentApplication => ({
 afterEach(() => {
   focusManager.setFocused(undefined)
   vi.restoreAllMocks()
+  sessionStorage.clear()
 })
 
 describe("OverpaymentsPage", () => {
@@ -149,9 +150,10 @@ describe("OverpaymentsPage", () => {
     await userEvent.clear(search)
     const row = within(table).getByRole("row", { name: /\b23001\b/ })
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
-    expect(
-      within(row).getByRole("link", { name: "Application details: Adam Dvořák" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=payments")
+    expect(within(row).getByRole("link", { name: "Adam Dvořák" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1?from=overpayments#payments",
+    )
     await userEvent.type(search, "23001")
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.clear(search)
