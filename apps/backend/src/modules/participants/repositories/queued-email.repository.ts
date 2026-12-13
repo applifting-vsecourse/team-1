@@ -40,7 +40,19 @@ export class QueuedEmailRepository {
       where: { id: { in: termIds } },
       include: { payments: { where: { cancelledAt: null }, select: { amountCzk: true } } },
     })
-    return terms.length < termIds.length || !terms.every((term) => termHasDebt(term, term.payments))
+    const isOutdated =
+      terms.length < termIds.length || !terms.every((term) => termHasDebt(term, term.payments))
+    if (isOutdated) {
+      // The terms that still owe lose their claim with the dropped message, so the next run of the
+      // automation (or a send by hand) reminds them instead of leaving the debt without a reminder.
+      const owing = terms.filter((term) => termHasDebt(term, term.payments))
+      if (owing.length)
+        await this.prisma.applicationTerm.updateMany({
+          where: { id: { in: owing.map((term) => term.id) } },
+          data: { paymentReminderSentAt: null, paymentReminderSentById: null },
+        })
+    }
+    return isOutdated
   }
 
   /** The application left the announced status in the term, or got there again by a newer change. */

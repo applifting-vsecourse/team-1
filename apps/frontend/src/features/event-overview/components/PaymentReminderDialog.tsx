@@ -40,6 +40,7 @@ export function PaymentReminderDialog({
           names: rows.map((row) => `${row.firstName} ${row.lastName}`).join(", "),
         }),
       )
+      void queryClient.invalidateQueries({ queryKey: overviewKeys.payments() })
       onDone()
     },
     // The list is stale when a term stopped waiting meanwhile; show the truth, not the old picture.

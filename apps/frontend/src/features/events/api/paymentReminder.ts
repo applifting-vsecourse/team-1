@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { eventKeys } from "@/lib/queryKeys"
 
 const previewSchema = z.object({
   applications: z.number().int(),
@@ -23,7 +24,7 @@ export type AutomaticReminderPreview = z.infer<typeof previewSchema>
 /** What switching the automatic reminder on would send at once; never cached, it changes by the minute. */
 export const automaticReminderPreviewQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: ["events", eventId, "automaticReminderPreview"],
+    queryKey: [...eventKeys.detail(eventId), "automaticReminderPreview"],
     gcTime: 0,
     staleTime: 0,
     queryFn: async ({ signal }) =>

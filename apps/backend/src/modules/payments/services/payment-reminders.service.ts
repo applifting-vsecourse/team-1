@@ -92,8 +92,10 @@ export class PaymentRemindersService {
       now,
       unsentIds,
     )
-    // A term another send claimed meanwhile is a conflict too: the caller's picture is stale.
-    if (sent.length !== requested.length)
+    // Groups are claimed one by one, so a later one may lose a race after earlier ones went out.
+    // Only when nothing went out is the caller's picture plainly stale; otherwise the answer lists
+    // what was sent, so a retry cannot send it twice.
+    if (sent.length === 0)
       throw new AppException(HttpStatus.CONFLICT, "PAYMENT_REMINDER_NOT_ALLOWED")
     return sent.map(toRow)
   }
