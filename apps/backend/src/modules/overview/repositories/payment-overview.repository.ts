@@ -74,6 +74,7 @@ export class PaymentOverviewRepository {
           evaluatedAt: true,
           paymentPeriodStartedAt: true,
           paymentReminderSentAt: true,
+          paymentReminderDeliveredAt: true,
           payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
           statusChanges: {
             where: { toStatus: "CONFIRMED" },
@@ -105,6 +106,7 @@ export class PaymentOverviewRepository {
         confirmedAt: row.statusChanges[0]?.createdAt ?? null,
         paymentPeriodStartedAt: row.paymentPeriodStartedAt,
         paymentReminderSentAt: row.paymentReminderSentAt,
+        paymentReminderDeliveredAt: row.paymentReminderDeliveredAt,
         reminderDisabled: row.application.paymentReminderDisabledAt !== null,
         payments: row.payments,
       })),

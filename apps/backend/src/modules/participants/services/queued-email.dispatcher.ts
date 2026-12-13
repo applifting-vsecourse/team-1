@@ -50,7 +50,8 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
           (queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data))
         )
       },
-      (job) => outdated.releaseReminder(read(job)),
+      (job, tx) => outdated.releaseReminder(read(job), tx),
+      (job, sentAt, tx) => outdated.markReminderDelivered(read(job), sentAt, tx),
     )
   }
 

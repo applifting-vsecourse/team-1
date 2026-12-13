@@ -92,6 +92,7 @@ const term = (input: TermInput): PaymentApplication["terms"][number] => {
     paymentStatus,
     paymentDueAt: null,
     paymentReminderSentAt: null,
+    paymentReminderDeliveredAt: null,
     paymentReminderSentByName: null,
   }
 }

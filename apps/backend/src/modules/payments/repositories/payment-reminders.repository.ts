@@ -136,10 +136,13 @@ export class PaymentRemindersRepository {
       now: Date
       /** Terms that must still be unsent under the lock; the rest may be repeated by hand. */
       unsentIds?: string[]
+      /** False for the batch sent on switching the automation on: the organizer confirmed it. */
+      dependsOnAutomation?: boolean
     },
     sender: ReminderSender,
   ): Promise<ReminderTerm[]> {
     const { applicationId, organizationId, termIds, now, unsentIds = [] } = input
+    const dependsOnAutomation = input.dependsOnAutomation ?? sender === null
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} AND "organizationId" = ${organizationId} FOR UPDATE`
       const current = await this.terms(tx, {
@@ -158,7 +161,11 @@ export class PaymentRemindersRepository {
       if (!firstEligible) return []
       await tx.applicationTerm.updateMany({
         where: { id: { in: eligible.map((term) => term.applicationTermId) } },
-        data: { paymentReminderSentAt: now, paymentReminderSentById: sender?.userId ?? null },
+        data: {
+          paymentReminderSentAt: now,
+          paymentReminderSentById: sender?.userId ?? null,
+          paymentReminderDeliveredAt: null,
+        },
       })
       const context = await this.payments.findEmailContext(applicationId, organizationId, tx)
       if (!context) return []
@@ -182,7 +189,7 @@ export class PaymentRemindersRepository {
               applicationId,
               organizationId,
               claimedAt: now.toISOString(),
-              isAutomatic: sender === null,
+              isAutomatic: dependsOnAutomation,
             },
           },
         ),

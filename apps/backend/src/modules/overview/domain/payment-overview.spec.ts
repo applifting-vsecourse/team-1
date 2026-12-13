@@ -18,6 +18,7 @@ const term: PaymentOverviewTerm = {
   confirmedAt: null,
   paymentPeriodStartedAt: null,
   paymentReminderSentAt: null,
+  paymentReminderDeliveredAt: null,
   reminderDisabled: false,
   applicationTermId: "at1",
   payments: [{ amountCzk: 2000 }],

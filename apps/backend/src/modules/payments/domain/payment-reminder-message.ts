@@ -83,15 +83,15 @@ export function paymentOverdueMessage(
   /** Whether the message names every term of the application that owes something. */
   isWholeDebt: boolean,
 ): PaymentOverdueMessage {
-  const [first, ...rest] = terms.map((term) => ({
+  const toDebt = (term: ReminderTerm) => ({
     termLabel: termLabel(
       { name: term.termName, startsOn: term.startsOn, endsOn: term.endsOn },
       context.locale,
     ),
     amountCzk: owedCzk(term),
     variableSymbol: variableSymbol(context.number, term.termNumber),
-  }))
-  if (!first) throw new Error("unreachable: the terms are a non-empty tuple")
+  })
+  const [head, ...tail] = terms
   return {
     email: context.email,
     accessToken: context.accessToken,
@@ -104,6 +104,6 @@ export function paymentOverdueMessage(
     // A payment under the shared symbol settles the oldest debt first (D-087), so it may pay a term
     // the message does not name; it is offered only when the message names all of them.
     applicationSymbol: isWholeDebt ? variableSymbol(context.number) : undefined,
-    terms: [first, ...rest],
+    terms: [toDebt(head), ...tail.map(toDebt)],
   }
 }

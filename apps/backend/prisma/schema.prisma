@@ -779,9 +779,12 @@ model ApplicationTerm {
   evaluatedAt            DateTime              @default(now())
   // Restart of the payment period after a correction/removal; null = original confirmation period.
   paymentPeriodStartedAt DateTime?
-  // The one payment reminder of this term (D-102), set in the transaction that queues the e-mail:
-  // the queue retries the delivery, and the claim keeps a manual and an automatic send apart.
+  // The reservation of the payment reminder of this term (D-102), set in the transaction that
+  // queues the e-mail: the queue retries the delivery, and the claim keeps a manual and an
+  // automatic send apart. A reminder dropped for good without being sent gives it back.
   paymentReminderSentAt  DateTime?
+  // When the queue really delivered the reminder; null while it waits, or if the result is unknown.
+  paymentReminderDeliveredAt DateTime?
   // Organizer who sent it by hand; null with `paymentReminderSentAt` set = sent automatically.
   paymentReminderSentBy   User?        @relation("PaymentReminderSentBy", fields: [paymentReminderSentById], references: [id], onDelete: SetNull)
   paymentReminderSentById String?

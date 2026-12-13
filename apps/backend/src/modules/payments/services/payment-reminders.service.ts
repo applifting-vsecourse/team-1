@@ -116,7 +116,7 @@ export class PaymentRemindersService {
     // count reported to the organizer would not be the one confirmed in the dialog.
     const now = new Date()
     const due = await this.dueTerms(eventId, organizationId, now)
-    const sent = await this.queueGroups(due, organizationId, null, now)
+    const sent = await this.queueGroups(due, organizationId, null, now, [], false)
     await this.repository.setAutomatic(eventId, organizationId, true)
     return { sent: new Set(sent.map((term) => term.applicationId)).size }
   }
@@ -170,6 +170,7 @@ export class PaymentRemindersService {
     sender: ReminderSender,
     now: Date,
     unsentIds: string[] = [],
+    dependsOnAutomation = sender === null,
   ): Promise<ReminderTerm[]> {
     const groups = byApplication(terms)
     const sent: ReminderTerm[] = []
@@ -180,6 +181,7 @@ export class PaymentRemindersService {
           organizationId: organizationId ?? group[0]!.organizationId,
           termIds: group.map((term) => term.applicationTermId),
           now,
+          dependsOnAutomation,
           unsentIds: group
             .map((term) => term.applicationTermId)
             .filter((id) => unsentIds.includes(id)),

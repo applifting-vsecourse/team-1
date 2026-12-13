@@ -60,6 +60,12 @@ class PaymentTermResponseDto {
   @ApiProperty({
     nullable: true,
     type: String,
+    description: "When the queue delivered the payment reminder; null while it waits.",
+  })
+  paymentReminderDeliveredAt!: string | null
+  @ApiProperty({
+    nullable: true,
+    type: String,
     description: "Organizer who sent the reminder; null with a sent time means automatically.",
   })
   paymentReminderSentByName!: string | null
@@ -160,6 +166,7 @@ export class PaymentApplicationResponseDto {
         refundableCzk: term.refundableCzk,
         paymentDueAt: term.paymentDueAt?.toISOString() ?? null,
         paymentReminderSentAt: term.paymentReminderSentAt?.toISOString() ?? null,
+        paymentReminderDeliveredAt: term.paymentReminderDeliveredAt?.toISOString() ?? null,
         paymentReminderSentByName: term.paymentReminderSentByName,
       })),
       payments: application.receipts.map((receipt) => ({

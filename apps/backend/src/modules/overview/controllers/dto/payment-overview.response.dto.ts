@@ -26,6 +26,7 @@ class PaymentOverviewEntryDto {
   @ApiProperty() overdue!: boolean
   @ApiProperty() reminderCount!: number
   @ApiProperty({ nullable: true, type: String }) lastReminderAt!: string | null
+  @ApiProperty({ nullable: true, type: String }) lastReminderDeliveredAt!: string | null
   @ApiProperty({
     description:
       "Overdue and not switched off: the organizer can send the reminder now, even if one was sent",
@@ -68,6 +69,7 @@ export class PaymentOverviewResponseDto {
         endsOn: entry.endsOn.toISOString().slice(0, 10),
         paymentDueAt: entry.paymentDueAt.toISOString(),
         lastReminderAt: entry.lastReminderAt?.toISOString() ?? null,
+        lastReminderDeliveredAt: entry.lastReminderDeliveredAt?.toISOString() ?? null,
       })),
     }
   }

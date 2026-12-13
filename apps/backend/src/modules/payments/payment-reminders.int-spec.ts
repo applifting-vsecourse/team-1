@@ -137,6 +137,16 @@ describe("payment reminders", () => {
       ),
     ).toBe(1)
 
+    // The time shown as "sent" is the delivery, which the worker records after the mail went out.
+    expect(
+      await eventually(
+        async () =>
+          (await prisma.applicationTerm.findUniqueOrThrow({ where: { id: applicationTermId } }))
+            .paymentReminderDeliveredAt,
+        (value) => value !== null,
+      ),
+    ).not.toBeNull()
+
     const again = await call("POST", `/events/${eventId}/payment-reminders`, {
       applicationTermIds: [applicationTermId],
     })

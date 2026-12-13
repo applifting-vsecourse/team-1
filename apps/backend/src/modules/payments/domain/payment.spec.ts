@@ -11,6 +11,7 @@ const term = (id: string, number: number, priceCzk: number, paidCzk: number): Pa
   endsOn: new Date(Date.UTC(2027, 6, 16 + number * 7)),
   paymentPeriodStartedAt: null,
   paymentReminderSentAt: null,
+  paymentReminderDeliveredAt: null,
   paymentReminderSentByName: null,
   payments: paidCzk
     ? [

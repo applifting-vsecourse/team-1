@@ -31,6 +31,7 @@ export type PaymentOverviewTerm = {
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
   paymentReminderSentAt: Date | null
+  paymentReminderDeliveredAt: Date | null
   reminderDisabled: boolean
   payments: { amountCzk: number }[]
 }
@@ -41,6 +42,7 @@ export type OutstandingOverpaymentTerm = Omit<
   | "confirmedAt"
   | "paymentPeriodStartedAt"
   | "paymentReminderSentAt"
+  | "paymentReminderDeliveredAt"
   | "reminderDisabled"
   | "applicationTermId"
   | "email"
@@ -88,6 +90,8 @@ export type PaymentOverviewEntry = {
   overdue: boolean
   reminderCount: number
   lastReminderAt: Date | null
+  /** When the queue delivered it; null while the message waits or its result is unknown. */
+  lastReminderDeliveredAt: Date | null
   /** Past due and not switched off: the organizer can send it now, again if it already went out. */
   reminderPending: boolean
   reminderDisabled: boolean
@@ -154,6 +158,7 @@ export function paymentOverview(
       overdue: amountOwedCzk > 0 && paymentDueAt.getTime() <= now.getTime(),
       reminderCount: term.paymentReminderSentAt === null ? 0 : 1,
       lastReminderAt: term.paymentReminderSentAt,
+      lastReminderDeliveredAt: term.paymentReminderDeliveredAt,
       // The overview is only served with the Payments module on.
       reminderPending: isPaymentReminderSendable(
         {

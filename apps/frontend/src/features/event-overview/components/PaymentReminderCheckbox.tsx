@@ -10,23 +10,27 @@ import type { PaymentOverviewEntry } from "@/features/event-overview/api/payment
 export function PaymentReminderCheckbox({
   entry,
   isSelected,
+  isLimitReached,
   onToggle,
 }: {
   entry: PaymentOverviewEntry
   isSelected: boolean
+  isLimitReached: boolean
   onToggle: (isSelected: boolean) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const hint = entry.lastReminderAt
-    ? t("paymentReminder.alreadySent", { date: formatDate(entry.lastReminderAt) })
-    : entry.reminderDisabled
-      ? t("paymentReminder.disabledHint")
-      : null
+  const hint = entry.lastReminderDeliveredAt
+    ? t("paymentReminder.alreadySent", { date: formatDate(entry.lastReminderDeliveredAt) })
+    : entry.lastReminderAt
+      ? t("paymentReminder.queuedHint")
+      : entry.reminderDisabled
+        ? t("paymentReminder.disabledHint")
+        : null
   const checkbox = (
     <Checkbox
       className="relative mt-0.5 size-6 shrink-0 after:absolute after:-inset-2.5 md:after:hidden"
       checked={isSelected}
-      disabled={!entry.reminderPending}
+      disabled={!entry.reminderPending || (isLimitReached && !isSelected)}
       aria-label={t("paymentReminder.selectRow", {
         name: `${entry.firstName} ${entry.lastName}`,
       })}

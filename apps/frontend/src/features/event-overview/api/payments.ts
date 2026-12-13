@@ -58,6 +58,7 @@ export const paymentApplicationSchema = z.object({
       paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
       paymentDueAt: z.string().datetime().nullable(),
       paymentReminderSentAt: z.string().nullable(),
+      paymentReminderDeliveredAt: z.string().nullable(),
       /** Null with a sent time means the scheduler sent it. */
       paymentReminderSentByName: z.string().nullable(),
     }),

@@ -74,6 +74,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
     paymentReminderSentAt: applicationTerm.paymentReminderSentAt,
+    paymentReminderDeliveredAt: applicationTerm.paymentReminderDeliveredAt,
     paymentReminderSentByName: applicationTerm.paymentReminderSentBy?.name ?? null,
     payments: applicationTerm.payments.map(
       ({

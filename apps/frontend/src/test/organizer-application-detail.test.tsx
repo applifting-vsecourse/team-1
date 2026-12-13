@@ -87,6 +87,7 @@ const application: PaymentApplication = {
       paymentStatus: "UNPAID",
       paymentDueAt: null,
       paymentReminderSentAt: null,
+      paymentReminderDeliveredAt: null,
       paymentReminderSentByName: null,
     },
   ],

@@ -27,7 +27,9 @@ export function PaymentReminderRow({
     return (
       <p className="border-t pt-2 text-sm">
         <span className="text-muted-foreground">{t("paymentReminder.rowLabel")}: </span>
-        {t("paymentReminder.sentOn", { date: formatDateTime(term.paymentReminderSentAt) })}
+        {term.paymentReminderDeliveredAt
+          ? t("paymentReminder.sentOn", { date: formatDateTime(term.paymentReminderDeliveredAt) })
+          : t("paymentReminder.queuedOn", { date: formatDateTime(term.paymentReminderSentAt) })}
         {" · "}
         {term.paymentReminderSentByName
           ? t("paymentReminder.byHand", { name: term.paymentReminderSentByName })

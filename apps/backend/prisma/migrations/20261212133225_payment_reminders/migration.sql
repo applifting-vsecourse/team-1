@@ -6,7 +6,8 @@ ALTER TABLE "application" ADD COLUMN     "paymentReminderDisabledAt" TIMESTAMP(3
 ADD COLUMN     "paymentReminderDisabledById" TEXT;
 
 -- AlterTable
-ALTER TABLE "application_term" ADD COLUMN     "paymentReminderSentById" TEXT;
+ALTER TABLE "application_term" ADD COLUMN     "paymentReminderDeliveredAt" TIMESTAMP(3),
+ADD COLUMN     "paymentReminderSentById" TEXT;
 
 -- AlterTable
 ALTER TABLE "event" ADD COLUMN     "automaticPaymentReminder" BOOLEAN NOT NULL DEFAULT false;

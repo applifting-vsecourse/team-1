@@ -14,6 +14,7 @@ const term = {
   status: "CONFIRMED",
   owedCzk: 4900,
   paymentReminderSentAt: null,
+  paymentReminderDeliveredAt: null,
   paymentReminderSentByName: null,
 } as PaymentTerm
 const application = {
@@ -39,6 +40,7 @@ describe("PaymentReminderRow", () => {
   it("says when and by whom a reminder was sent by hand, or that it went out automatically", () => {
     renderRow({
       paymentReminderSentAt: "2026-11-03T09:14:00Z",
+      paymentReminderDeliveredAt: "2026-11-03T09:14:00Z",
       paymentReminderSentByName: "Eva Malá",
     })
     expect(screen.getByText(/by hand, Eva Malá/)).toBeVisible()

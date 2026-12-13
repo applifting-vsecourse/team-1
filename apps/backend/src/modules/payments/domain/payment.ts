@@ -42,6 +42,7 @@ export type PaymentTerm = {
   endsOn: Date
   paymentPeriodStartedAt: Date | null
   paymentReminderSentAt: Date | null
+  paymentReminderDeliveredAt: Date | null
   /** Who sent the reminder by hand; null with a sent time means the scheduler did. */
   paymentReminderSentByName: string | null
   /** Stored rows, including cancelled entries for the audit history. */

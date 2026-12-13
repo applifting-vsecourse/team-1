@@ -49,6 +49,7 @@ const paymentOf = (count: number) => {
     paymentStatus: item.status === "CONFIRMED" ? "UNPAID" : "NOTHING_DUE",
     paymentDueAt: null,
     paymentReminderSentAt: null,
+    paymentReminderDeliveredAt: null,
     paymentReminderSentByName: null,
   }))
   return {

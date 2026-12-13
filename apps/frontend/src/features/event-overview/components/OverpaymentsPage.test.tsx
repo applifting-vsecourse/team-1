@@ -115,6 +115,7 @@ const paymentApplication = (refundableCzk: number): PaymentApplication => ({
       paymentStatus: refundableCzk > 0 ? "OVERPAID" : "NOTHING_DUE",
       paymentDueAt: null,
       paymentReminderSentAt: null,
+      paymentReminderDeliveredAt: null,
       paymentReminderSentByName: null,
     },
   ],

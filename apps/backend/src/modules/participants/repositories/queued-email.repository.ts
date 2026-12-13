@@ -1,5 +1,8 @@
+import { EmailOutdatedError } from "@/core/email/queue/email-outdated.error"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import { matchesApprovedTermChange } from "@/modules/applications/domain/change-request"
+import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
 import {
   computePayableAmount,
   computeTermOwed,
@@ -51,10 +54,23 @@ export class QueuedEmailRepository {
       },
       include: {
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+        term: { select: { startsOn: true } },
+        statusChanges: {
+          where: { toStatus: "CONFIRMED" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { createdAt: true },
+        },
         application: {
           select: {
             paymentReminderDisabledAt: true,
-            event: { select: { paymentsEnabled: true, automaticPaymentReminder: true } },
+            event: {
+              select: {
+                paymentsEnabled: true,
+                automaticPaymentReminder: true,
+                paymentPeriodDays: true,
+              },
+            },
           },
         },
       },
@@ -68,7 +84,18 @@ export class QueuedEmailRepository {
       (basis.isAutomatic && !event.automaticPaymentReminder)
     )
       return true
-    return !terms.some((term) => termHasDebt(term, term.payments))
+    const now = Date.now()
+    // Still due: confirmed, in debt and past its deadline, which a restarted period may move.
+    return !terms.some(
+      (term) =>
+        termHasDebt(term, term.payments) &&
+        computeOverviewPaymentDeadline({
+          confirmedAt: term.statusChanges[0]?.createdAt ?? term.evaluatedAt,
+          paymentPeriodStartedAt: term.paymentPeriodStartedAt,
+          startsOn: term.term.startsOn,
+          paymentPeriodDays: event.paymentPeriodDays,
+        }).getTime() <= now,
+    )
   }
 
   /**
@@ -91,7 +118,8 @@ export class QueuedEmailRepository {
       .map((id, index) => ({ id, debt: data.terms[index], owed: owed.get(id) ?? 0 }))
       .filter((item) => item.debt && item.owed > 0)
     const [first, ...rest] = kept
-    if (!first) return email
+    // Read together with the amounts: the last debt paid meanwhile stops the message here.
+    if (!first) throw new EmailOutdatedError()
     const named = new Set(kept.map((item) => item.id))
     const isWholeDebt = [...owed].every(([id, amount]) => amount <= 0 || named.has(id))
     const terms = [first, ...rest].map((item) => ({ ...item.debt!, amountCzk: item.owed }))
@@ -107,11 +135,30 @@ export class QueuedEmailRepository {
     }
   }
 
-  /** Gives back the reservation of a reminder that was dropped without being sent. */
-  async releaseReminder(email: QueuedEmail): Promise<void> {
+  /** Records when the reminder really went out, for the reservation this job made. */
+  async markReminderDelivered(
+    email: QueuedEmail,
+    sentAt: Date,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
     if (email.template !== "PAYMENT_OVERDUE") return
     const { basis } = email
-    await this.prisma.applicationTerm.updateMany({
+    await tx.applicationTerm.updateMany({
+      where: {
+        id: { in: basis.termIds },
+        applicationId: basis.applicationId,
+        organizationId: basis.organizationId,
+        paymentReminderSentAt: new Date(basis.claimedAt),
+      },
+      data: { paymentReminderDeliveredAt: sentAt },
+    })
+  }
+
+  /** Gives back the reservation of a reminder that was dropped without being sent. */
+  async releaseReminder(email: QueuedEmail, tx: Prisma.TransactionClient): Promise<void> {
+    if (email.template !== "PAYMENT_OVERDUE") return
+    const { basis } = email
+    await tx.applicationTerm.updateMany({
       where: {
         id: { in: basis.termIds },
         applicationId: basis.applicationId,
@@ -119,7 +166,11 @@ export class QueuedEmailRepository {
         // Only the reservation this very job made.
         paymentReminderSentAt: new Date(basis.claimedAt),
       },
-      data: { paymentReminderSentAt: null, paymentReminderSentById: null },
+      data: {
+        paymentReminderSentAt: null,
+        paymentReminderSentById: null,
+        paymentReminderDeliveredAt: null,
+      },
     })
   }
 

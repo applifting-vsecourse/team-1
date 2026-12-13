@@ -514,7 +514,13 @@ function PaymentEntries({
                       onSelect(
                         checked === true
                           ? new Set(
-                              pending
+                              // Not yet reminded first, so the next batch is the rest, not a repeat.
+                              [...pending]
+                                .sort(
+                                  (a, b) =>
+                                    Number(Boolean(a.lastReminderAt)) -
+                                    Number(Boolean(b.lastReminderAt)),
+                                )
                                 .slice(0, MAX_REMINDER_SELECTION)
                                 .map((entry) => entry.applicationTermId),
                             )
@@ -545,8 +551,10 @@ function PaymentEntries({
               eventId={eventId}
               isSelecting={isSelecting}
               isSelected={selectedIds.has(entry.applicationTermId)}
+              isLimitReached={selectedIds.size >= MAX_REMINDER_SELECTION}
               onToggle={(isSelected) => {
                 const next = new Set(selectedIds)
+                if (isSelected && next.size >= MAX_REMINDER_SELECTION) return
                 if (isSelected) next.add(entry.applicationTermId)
                 else next.delete(entry.applicationTermId)
                 onSelect(next)
@@ -574,12 +582,15 @@ function PaymentOverviewRow({
   eventId,
   isSelecting,
   isSelected,
+  isLimitReached,
   onToggle,
 }: {
   entry: PaymentOverviewEntry
   eventId: string
   isSelecting: boolean
   isSelected: boolean
+  /** The pick holds what one send takes; only unticking is left. */
+  isLimitReached: boolean
   onToggle: (isSelected: boolean) => void
 }) {
   const { t } = useTranslation("eventOverview")
@@ -599,6 +610,7 @@ function PaymentOverviewRow({
             <PaymentReminderCheckbox
               entry={entry}
               isSelected={isSelected}
+              isLimitReached={isLimitReached}
               onToggle={onToggle}
             />
           ) : null}
@@ -662,11 +674,13 @@ function PaymentOverviewRow({
           {formatDate(entry.paymentDueAt)}
         </span>
         <span className="md:block md:text-muted-foreground">
-          {entry.lastReminderAt
-            ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderAt) })
-            : entry.reminderDisabled
-              ? t("paymentReminder.disabled")
-              : "—"}
+          {entry.lastReminderDeliveredAt
+            ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+            : entry.lastReminderAt
+              ? t("paymentReminder.queued")
+              : entry.reminderDisabled
+                ? t("paymentReminder.disabled")
+                : "—"}
         </span>
         <span className="md:hidden">
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}

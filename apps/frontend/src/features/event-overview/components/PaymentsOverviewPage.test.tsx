@@ -48,6 +48,7 @@ const entries: PaymentOverviewEntry[] = [
     overdue: true,
     reminderCount: 1,
     lastReminderAt: "2026-11-03T12:00:00Z",
+    lastReminderDeliveredAt: "2026-11-03T12:00:00Z",
   },
   {
     applicationId: "a2",
@@ -73,6 +74,7 @@ const entries: PaymentOverviewEntry[] = [
     overdue: false,
     reminderCount: 0,
     lastReminderAt: null,
+    lastReminderDeliveredAt: null,
   },
   {
     applicationId: "a3",
@@ -98,6 +100,7 @@ const entries: PaymentOverviewEntry[] = [
     overdue: false,
     reminderCount: 1,
     lastReminderAt: "2026-11-03T12:00:00Z",
+    lastReminderDeliveredAt: "2026-11-03T12:00:00Z",
   },
 ]
 
@@ -259,6 +262,12 @@ describe("PaymentsOverviewPage", () => {
     expect(
       within(await screen.findByRole("dialog")).getByText(/already had a reminder/),
     ).toBeVisible()
+  })
+
+  it("shows a queued reminder as waiting, not as sent", async () => {
+    renderPage([{ ...entries[0]!, lastReminderDeliveredAt: null }])
+    expect(await screen.findByText("Waiting to be sent")).toBeVisible()
+    expect(screen.queryByText(/^Sent /)).not.toBeInTheDocument()
   })
 
   it("shows when the reminder went out, or that it is switched off", async () => {
