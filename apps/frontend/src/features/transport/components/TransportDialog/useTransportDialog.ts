@@ -37,6 +37,7 @@ type TransportDialogInput = {
   term: TermTransport
   initialKind: TransportKind
   transport?: TransportSummary
+  canAddOwn: boolean
   copyable: TransportSummary[]
   onClose: () => void
 }
@@ -46,6 +47,7 @@ export function useTransportDialog({
   term,
   initialKind,
   transport,
+  canAddOwn,
   copyable,
   onClose,
 }: TransportDialogInput) {
@@ -57,9 +59,12 @@ export function useTransportDialog({
   const [step, setStep] = useState(1)
   const isAdding = !transport
   const isRideEdit = Boolean(transport) && isRide
-  const total = isAdding && isRide ? 3 : 2
-  const isTypeStep = isAdding && step === 1
-  const isDepartureStep = isRide && step === (isAdding ? 2 : 1)
+  // Without a second type or a ride to copy there is nothing to choose. Fixed on open: saving
+  // own transport changes `canAddOwn` while the dialog is still there.
+  const [hasTypeStep] = useState(() => isAdding && (canAddOwn || copyable.length > 0))
+  const total = hasTypeStep && isRide ? 3 : 2
+  const isTypeStep = hasTypeStep && step === 1
+  const isDepartureStep = isRide && step === (hasTypeStep ? 2 : 1)
   const isAddConfirmation = isAdding && step === total
   const canSubmit = !isAdding || isAddConfirmation
   const hasOptions = isAddConfirmation || (isRideEdit && !isDepartureStep) || (!isAdding && !isRide)

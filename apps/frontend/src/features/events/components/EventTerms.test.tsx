@@ -246,7 +246,7 @@ describe("EventTerms", () => {
     expect(dialog.getAllByRole("listitem")).toHaveLength(2)
     expect(posts(fetchMock)).toHaveLength(0)
 
-    await user.click(dialog.getByRole("button", { name: "Back" }))
+    await user.dblClick(dialog.getByRole("button", { name: "Back" }))
     expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
     expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
     await user.click(dialog.getByRole("button", { name: "Next" }))

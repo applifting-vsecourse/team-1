@@ -46,7 +46,15 @@ export function TransportDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation(["transport", "common"])
-  const state = useTransportDialog({ eventId, term, initialKind, transport, copyable, onClose })
+  const state = useTransportDialog({
+    eventId,
+    term,
+    initialKind,
+    transport,
+    canAddOwn,
+    copyable,
+    onClose,
+  })
   const { form, isRide, isRideEdit, isAdding, isTypeStep, isDepartureStep, isPending } = state
   const stepTitle = isTypeStep
     ? t("createSteps.type")
@@ -150,7 +158,7 @@ export function TransportDialog({
             <TransportDialogActions
               isAdding={isAdding}
               isRideEdit={isRideEdit}
-              isTypeStep={isTypeStep}
+              canGoBack={isAdding && state.step > 1}
               isPending={isPending}
               canSubmit={state.canSubmit}
               goBack={state.goBack}

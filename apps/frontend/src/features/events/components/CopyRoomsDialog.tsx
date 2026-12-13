@@ -106,7 +106,10 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
             size="lg"
             ref={cancelRef}
             disabled={isPending}
-            onClick={goBack}
+            onClick={(event) => {
+              // The second click of a double click must not close the first step.
+              if (event.detail <= 1) goBack()
+            }}
           >
             {t(isReviewing ? "common:dialogStep.back" : "common:dialogStep.cancel")}
           </Button>

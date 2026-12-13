@@ -62,7 +62,7 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
 export function RoomsOverview({
   term,
-  onShowAssignment,
+  onAddRoom,
   roomActions,
   isPrintOnly = false,
   isInRoomList = false,
@@ -71,8 +71,8 @@ export function RoomsOverview({
   paging,
 }: {
   term: TermRooms
-  /** To the room assignment (Rozřazování): from a term without rooms. */
-  onShowAssignment: () => void
+  /** From a term without rooms; the print-only sheet has no controls. */
+  onAddRoom?: (trigger: HTMLButtonElement) => void
   /** Room settings actions, owned by the rooms page. */
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
@@ -287,9 +287,9 @@ export function RoomsOverview({
             action={
               <Button
                 size="lg"
-                onClick={onShowAssignment}
+                onClick={(event) => onAddRoom?.(event.currentTarget)}
               >
-                {t("roomOverview.emptyAction")}
+                {t("rooms.add")}
               </Button>
             }
           />
