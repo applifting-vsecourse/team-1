@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import type { AccountType } from "@/features/auth/api/authSessionQueryOptions"
 import { SignInForm } from "@/features/auth/components/SignInForm"
 import { useSignIn } from "@/features/auth/hooks/useSignIn"
+import { accountHome } from "@/features/auth/lib/account-home"
 import { isRateLimited } from "@/features/auth/lib/auth-request-error"
 import { decodeRedirectUri } from "@/features/auth/lib/redirect"
 
@@ -12,7 +13,7 @@ type SignInWithRedirectProps = {
   /** Encoded `from` search param set by `requireSession`. */
   from?: string
   /** Who may sign in here; the other account type is refused like a wrong password. */
-  accountType: AccountType
+  accountType: AccountType | AccountType[]
   /** Area home used when there is no `from`. */
   fallback: string
   defaultEmail?: string
@@ -36,8 +37,10 @@ export function SignInWithRedirect({
   const handleSubmit = async (values: { email: string; password: string }) => {
     setErrorMessage(null)
     try {
-      await signIn.mutateAsync(values)
-      await navigate({ to: from ? decodeRedirectUri(from) : fallback })
+      const user = await signIn.mutateAsync(values)
+      // The platform administrator signs in on the organizer page too, but has a home of their own.
+      const home = user.accountType === "ADMIN" ? accountHome(user) : fallback
+      await navigate({ to: from ? decodeRedirectUri(from) : home })
     } catch (error) {
       // One generic message for any failure — never reveal whether the e-mail exists.
       // Only the rate limit says to wait instead: retrying would fail again.
@@ -51,7 +54,7 @@ export function SignInWithRedirect({
     <SignInForm
       defaultEmail={defaultEmail}
       onRequestLink={onRequestLink}
-      hasPasswordRecovery={accountType === "ORGANIZER"}
+      hasPasswordRecovery={[accountType].flat().includes("ORGANIZER")}
       isLoading={signIn.isPending}
       errorMessage={errorMessage}
       onSubmit={handleSubmit}
