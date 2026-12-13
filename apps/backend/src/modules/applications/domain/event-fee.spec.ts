@@ -167,6 +167,28 @@ describe("firstBilledCancelledTermStart", () => {
   })
 })
 
+describe("firstBilledCancelledTermStart with several cancelled terms", () => {
+  it("follows the participant count when the last cancellation lies in another term's span", () => {
+    const december = term(
+      "CANCELLED",
+      "2027-12-10",
+      [["CONFIRMED", "CANCELLED", "2027-12-01T10:00:00Z"]],
+      true,
+    )
+    const january = term(
+      "CANCELLED",
+      "2028-01-10",
+      [["CONFIRMED", "CANCELLED", "2027-12-20T10:00:00Z"]],
+      true,
+    )
+    const applications = [person([december, january])]
+    expect(countFeeParticipants(applications)).toBe(1)
+    expect(firstBilledCancelledTermStart(applications)).toEqual(
+      new Date("2027-12-10T00:00:00.000Z"),
+    )
+  })
+})
+
 describe("countFeeParticipants", () => {
   it("counts a person confirmed in two terms once", () => {
     expect(

@@ -101,12 +101,26 @@ function termBillsFee(term: FeeTerm): boolean {
   )
 }
 
-/** Start of the first term the organizer cancelled but that still carries a fee; null without. */
+/**
+ * Start of the first term the organizer cancelled but that still carries a fee; null without.
+ * Judged per person like `isFeeParticipant`, so the period always agrees with the participant
+ * count: someone who counts only through the cancellation rule bills every cancelled term they
+ * were confirmed on, even one cancelled before its own start.
+ */
 export function firstBilledCancelledTermStart(applications: FeeApplication[]): Date | null {
-  const starts = applications
-    .flatMap((application) => application.terms)
-    .filter((term) => term.isTermCancelled && termBillsFee(term))
-    .map((term) => term.startsOn.getTime())
+  const people = new Map<string, FeeTerm[]>()
+  for (const application of applications) {
+    const key = identityKey(application)
+    people.set(key, [...(people.get(key) ?? []), ...application.terms])
+  }
+  const starts = [...people.values()].flatMap((terms) => {
+    const countsByCancellation =
+      !terms.some((term) => isPaidStatus(term.status)) && isFeeParticipant(terms)
+    return terms
+      .filter((term) => term.isTermCancelled)
+      .filter((term) => termBillsFee(term) || (countsByCancellation && wasConfirmed(term)))
+      .map((term) => term.startsOn.getTime())
+  })
   return starts.length ? new Date(Math.min(...starts)) : null
 }
 
