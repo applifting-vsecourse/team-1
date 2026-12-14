@@ -236,6 +236,8 @@ describe("room proposal (US-147)", () => {
         ),
       )
       const trigger = await screen.findByRole("button", { name: "Individual · Marie Kolářová" })
+      expect(trigger).toHaveAttribute("data-size", "sm")
+      expect(trigger).toHaveAttribute("data-variant", "accent")
       expect(screen.queryByText("A room to myself, please.")).not.toBeInTheDocument()
       expect(
         screen.queryByRole("button", { name: /Martin Beneš|Lucie Veselá/ }),

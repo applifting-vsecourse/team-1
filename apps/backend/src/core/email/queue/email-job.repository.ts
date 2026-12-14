@@ -1,5 +1,5 @@
 import { Locale } from "@/core/email/locale"
-import { EmailJobTemplate } from "@/generated/prisma/client"
+import { EmailJobTemplate, Prisma } from "@/generated/prisma/client"
 
 export type EmailContent = { subject: string; html: string }
 
@@ -42,10 +42,20 @@ export abstract class EmailJobRepository {
   abstract claimNext(now: Date): Promise<ClaimedEmailJob | null>
   abstract saveContent(id: string, content: EmailContent): Promise<void>
   /** Also drops the payload and the content: they hold personal data and an access link. */
-  abstract markSent(id: string, sentAt: Date): Promise<void>
+  abstract markSent(
+    id: string,
+    sentAt: Date,
+    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void>
   abstract scheduleRetry(
     id: string,
     retry: { nextAttemptAt: Date; mayHaveBeenSent: boolean; error: string },
   ): Promise<void>
-  abstract giveUp(id: string, status: "FAILED" | "UNCERTAIN", error: string): Promise<void>
+  /** `alsoInTransaction` runs in the same transaction, so the end state and its side effect go together. */
+  abstract giveUp(
+    id: string,
+    status: "FAILED" | "UNCERTAIN",
+    error: string,
+    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void>
 }

@@ -1,10 +1,11 @@
 {
   "accountRole": {
-    "ADMIN": "Správce",
+    "ADMIN": "Správce platformy",
     "ORGANIZER": "Organizátor",
     "PARTICIPANT": "Účastník"
   },
   "area": {
+    "admin": "Správce platformy",
     "organizer": "Organizátor",
     "participant": "Moje přihláška"
   },
@@ -64,6 +65,18 @@
     "timePlaceholder": "H:mm",
     "year": "Rok"
   },
+  "dialogStep": {
+    "back": "Zpět",
+    "cancel": "Zrušit",
+    "label": "Krok {{step}} ze {{total}} · {{title}}",
+    "next": "Další"
+  },
+  "discardChanges": {
+    "description": "Rozpracované změny se ztratí.",
+    "discard": "Zahodit změny",
+    "keepEditing": "Pokračovat v úpravách",
+    "title": "Zahodit změny?"
+  },
   "eventTabs": {
     "applications": "Přihlášky",
     "board": "Nástěnka",
@@ -81,6 +94,7 @@
   "language": {
     "cs": "Čeština",
     "en": "English",
+    "label": "Jazyk",
     "toggle": "Změnit jazyk"
   },
   "nav": {
@@ -91,6 +105,7 @@
     "eventSections": "Části akce",
     "eventSectionsTitle": "Sekce akce",
     "events": "Akce",
+    "fees": "Poplatky",
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
     "overview": "Přehled"
@@ -127,6 +142,7 @@
   "price": {
     "free": "Zdarma"
   },
+  "pricing": "Ceník",
   "publicFooter": {
     "catalog": "Katalog akcí",
     "login": "Přihlásit se",
@@ -206,6 +222,7 @@
   },
   "theme": {
     "dark": "Tmavý",
+    "label": "Vzhled",
     "light": "Světlý",
     "system": "Podle systému",
     "toggle": "Přepnout vzhled"

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Logo } from "@/components/atoms/Logo"
+import { PublicFooterPreferences } from "@/components/molecules/PublicFooterPreferences"
 import { cn } from "@/lib/utils"
 
 const LINK = "text-muted-foreground hover:text-foreground"
@@ -13,9 +14,11 @@ const LINK = "text-muted-foreground hover:text-foreground"
 // Figma (Design system v2): Patička (veřejná) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27427-16472 (minimal: US-02 / Přihlášení přihlašovatele / Mobil 15315-52)
 export function PublicFooter({
   isMinimal = false,
+  hasMobilePreferences = false,
   contentClassName = "max-w-300",
 }: {
   isMinimal?: boolean
+  hasMobilePreferences?: boolean
   /** Width of the content column, the same as the header's, so both line up (landing 1200, catalog 1100). */
   contentClassName?: string
 }) {
@@ -39,6 +42,7 @@ export function PublicFooter({
           contentClassName,
         )}
       >
+        {hasMobilePreferences && <PublicFooterPreferences />}
         <div className="flex flex-col gap-2">
           <Logo isSmall />
           <p className="text-sm text-muted-foreground">{t("publicFooter.tagline")}</p>
@@ -49,6 +53,7 @@ export function PublicFooter({
             links={[
               { to: ROUTES.organizer.register, label: t("publicFooter.register") },
               { to: ROUTES.organizer.login, label: t("publicFooter.login") },
+              { to: ROUTES.pricing, label: t("pricing") },
             ]}
           />
           <FooterGroup

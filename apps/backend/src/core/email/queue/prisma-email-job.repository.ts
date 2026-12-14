@@ -72,18 +72,25 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
     await this.prisma.emailJob.updateMany({ where: { id }, data: content })
   }
 
-  async markSent(id: string, sentAt: Date): Promise<void> {
-    await this.prisma.emailJob.updateMany({
-      where: { id },
-      data: {
-        status: "SENT",
-        sentAt,
-        lockedAt: null,
-        lastError: null,
-        payload: Prisma.DbNull,
-        subject: null,
-        html: null,
-      },
+  async markSent(
+    id: string,
+    sentAt: Date,
+    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailJob.updateMany({
+        where: { id },
+        data: {
+          status: "SENT",
+          sentAt,
+          lockedAt: null,
+          lastError: null,
+          payload: Prisma.DbNull,
+          subject: null,
+          html: null,
+        },
+      })
+      await alsoInTransaction?.(tx)
     })
   }
 
@@ -98,10 +105,18 @@ export class PrismaEmailJobRepository extends EmailJobRepository {
     })
   }
 
-  async giveUp(id: string, status: "FAILED" | "UNCERTAIN", error: string): Promise<void> {
-    await this.prisma.emailJob.updateMany({
-      where: { id },
-      data: { status, lockedAt: null, lastError: error },
+  async giveUp(
+    id: string,
+    status: "FAILED" | "UNCERTAIN",
+    error: string,
+    alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailJob.updateMany({
+        where: { id },
+        data: { status, lockedAt: null, lastError: error },
+      })
+      await alsoInTransaction?.(tx)
     })
   }
 }

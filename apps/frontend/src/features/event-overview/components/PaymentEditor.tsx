@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -25,22 +24,17 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatCzk } from "@/lib/money"
-import { notify } from "@/lib/notify"
-import { participantKeys } from "@/lib/queryKeys"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import {
-  recordPayment,
-  recordRefund,
-  type PaymentApplication,
-  type PaymentTerm,
-} from "@/features/event-overview/api/payments"
-import { overviewKeys } from "@/features/event-overview/api/queryKeys"
+import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import { PaymentBankMatches } from "@/features/event-overview/components/PaymentBankMatches"
 import {
   hasUncertainOutcome,
   RefreshAfterWrite,
 } from "@/features/event-overview/components/RefreshAfterWrite"
+import { usePaymentBankCandidates } from "@/features/event-overview/hooks/usePaymentBankCandidates"
+import { useRecordPayment } from "@/features/event-overview/hooks/useRecordPayment"
 
 type Props = {
   application: PaymentApplication
@@ -70,8 +64,6 @@ export function PaymentEditor({
   initialType = "payment",
 }: Props) {
   const { t } = useTranslation("eventOverview")
-  const client = useQueryClient()
-  const [requestId] = useState(() => crypto.randomUUID())
   // Opened on a refund: the preselected term, else the one the backend names, is chosen.
   const initialRefundTerm =
     initialType === "refund"
@@ -140,24 +132,17 @@ export function PaymentEditor({
     : projectedBalance !== undefined
       ? formatCzk(Math.abs(projectedBalance))
       : "—"
-  const mutation = useMutation({
-    // The amount is a variable so that the toast names what was sent, even after a refetch.
-    mutationFn: (amountCzk: number) =>
-      isRefund
-        ? recordRefund(application.id, requestId, amountCzk, term!.termId)
-        : term
-          ? recordPayment(application.id, requestId, amountCzk, term.termId)
-          : recordPayment(application.id, requestId, amountCzk),
-    onSuccess: async (_, amountCzk) => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: overviewKeys.all() }),
-        client.invalidateQueries({ queryKey: participantKeys.applications() }),
-      ])
-      notify.success(
-        t(isRefund ? "payment.refundRecordedToast" : "payment.recordedToast", {
-          amount: formatCzk(amountCzk),
-        }),
-      )
+  const bankMatches = usePaymentBankCandidates(
+    application.id,
+    isValid && !isRefund ? receipt : undefined,
+    term?.termId,
+  )
+  const mutation = useRecordPayment({
+    applicationId: application.id,
+    termId: term?.termId,
+    isRefund,
+    onBankConflict: () => void bankMatches.refresh(),
+    onSaved: () => {
       onRecorded?.(type, term?.termId)
       onClose()
     },
@@ -193,12 +178,19 @@ export function PaymentEditor({
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
-            if (isRefundUnavailable || isUncertain || mutation.isPending) return
+            if (
+              isRefundUnavailable ||
+              isUncertain ||
+              mutation.isPending ||
+              bankMatches.isChecking
+            ) {
+              return
+            }
             if (!isValid) {
               setIsInvalid(true)
               return
             }
-            mutation.mutate(receipt)
+            mutation.mutate({ amountCzk: receipt, bankMatch: bankMatches.selected })
           }}
         >
           <RadioGroup
@@ -429,6 +421,19 @@ export function PaymentEditor({
               </div>
             ) : null}
           </div>
+          {bankMatches.candidates.length > 0 && (
+            <PaymentBankMatches
+              candidates={bankMatches.candidates}
+              selectedId={bankMatches.selected?.id}
+              onSelect={bankMatches.select}
+              isDisabled={mutation.isPending || bankMatches.isChecking}
+            />
+          )}
+          {bankMatches.isError && (
+            <Alert variant="warning">
+              <AlertDescription>{t("payment.bankMatch.lookupFailed")}</AlertDescription>
+            </Alert>
+          )}
           {mutation.error ? (
             <Alert variant="destructive">
               {isRefund && !isUncertain ? (
@@ -461,7 +466,7 @@ export function PaymentEditor({
                 size="lg"
                 className="sm:flex-1"
                 isPending={mutation.isPending}
-                disabled={isRefundUnavailable || mutation.isPending}
+                disabled={isRefundUnavailable || mutation.isPending || bankMatches.isChecking}
               >
                 {mutation.isPending
                   ? t("payment.saving")

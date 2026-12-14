@@ -14,3 +14,9 @@ export function formatNumbers(names: string[], limit = 10): string {
   }
   return groups.length > limit ? `${groups.slice(0, limit).join(", ")}, …` : groups.join(", ")
 }
+
+/** The next free number after the numeric room names the term already has. */
+export function nextRoomNumber(rooms: { name: string }[]): number {
+  const numbers = rooms.filter((room) => /^\d+$/.test(room.name)).map((room) => Number(room.name))
+  return Math.min(Math.max(0, ...numbers) + 1, BULK_MAX_NUMBER)
+}

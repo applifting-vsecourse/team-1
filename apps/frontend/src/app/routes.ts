@@ -5,6 +5,7 @@ export const ROUTES = {
   home: "/",
 
   catalog: "/catalog",
+  pricing: "/pricing",
   privacyPolicy: "/privacy-policy",
   // The permanent page of an event at its public token; the catalog links to it.
   event: "/events/$publicToken",
@@ -52,6 +53,10 @@ export const ROUTES = {
     applicationTransport: "/organizer/events/$eventId/applications/$applicationId/transport",
     applicationArrangements: "/organizer/events/$eventId/applications/$applicationId/arrangements",
     account: "/organizer/account",
+  },
+
+  admin: {
+    fees: "/admin/fees",
   },
 
   participant: {

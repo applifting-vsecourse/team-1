@@ -4,6 +4,7 @@ import { z } from "zod"
 import { authKeys } from "@/lib/auth-keys"
 
 import { authClient } from "@/features/auth/lib/auth-client"
+import { isPassingSessionError, SessionLoadError } from "@/features/auth/lib/session-error"
 
 // `accountType`, `mustSetPassword` and `locale` are BetterAuth additional fields set by
 // the server (apps/backend/src/shared/auth/config/better-auth.config.ts).
@@ -29,14 +30,19 @@ export type Session = {
   user: SessionUser
 } | null
 
+// Every signed-in page waits for the session in `beforeLoad`, so one failed request during a
+// backend restart would show the error page. The default delay grows between attempts (1, 2, 4 s).
+const SESSION_RETRIES = 3
+
 export const authSessionQueryOptions = () =>
   queryOptions({
     queryKey: authKeys.session(),
     queryFn: async (): Promise<Session> => {
       const { data, error } = await authClient.getSession()
-      if (error) throw new Error(error.message ?? "Failed to load the session")
+      if (error) throw new SessionLoadError(error.status, error.message)
       if (!data?.user) return null
       return { user: sessionUserSchema.parse(data.user) }
     },
     staleTime: 30_000,
+    retry: (failures, error) => failures < SESSION_RETRIES && isPassingSessionError(error),
   })

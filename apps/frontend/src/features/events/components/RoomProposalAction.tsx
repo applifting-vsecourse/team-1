@@ -16,7 +16,8 @@ export function RoomProposalAction({
     <PendingButton
       type="button"
       size="lg"
-      className="w-55 max-w-full"
+      variant="outline"
+      className="px-4 @2xl:min-w-42.5"
       isPending={isProposing}
       disabled={hasPendingProposal}
       onClick={onRequestProposal}

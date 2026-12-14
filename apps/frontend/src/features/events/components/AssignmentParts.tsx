@@ -131,10 +131,7 @@ export function ParticipantChip({
         <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
       ) : null}
       {participant.individualAccommodation ? (
-        <IndividualBadge
-          note={participant.accommodationRequest}
-          className="ml-1 bg-card"
-        >
+        <IndividualBadge note={participant.accommodationRequest}>
           {t("roomAssignments.individualShort")}
         </IndividualBadge>
       ) : null}
@@ -313,7 +310,8 @@ function IndividualBadge({
   if (!text) {
     return (
       <Badge
-        variant="secondary"
+        variant="accent"
+        size="sm"
         className={className}
       >
         {children}
@@ -325,7 +323,8 @@ function IndividualBadge({
       <Tooltip>
         <TooltipTrigger asChild>
           <Badge
-            variant="secondary"
+            variant="accent"
+            size="sm"
             className={className}
             tabIndex={0}
           >

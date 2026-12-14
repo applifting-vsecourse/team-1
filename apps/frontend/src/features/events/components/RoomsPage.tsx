@@ -1,40 +1,21 @@
 import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Card, CardContent } from "@/components/ui/card"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-capacity-increase"
 import { termDatesLine } from "@/lib/term-label"
-import { cn } from "@/lib/utils"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
-import {
-  roomModeSchema,
-  roomsQueryOptions,
-  type Room,
-  type RoomMode,
-} from "@/features/events/api/rooms"
-import { BulkRoomsDialog } from "@/features/events/components/BulkRoomsDialog"
+import { roomsQueryOptions, type Room, type RoomMode } from "@/features/events/api/rooms"
 import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
@@ -42,7 +23,9 @@ import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccup
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
+import { RoomDistributionCard } from "@/features/events/components/RoomDistributionCard"
 import { RoomExtraBedsDialog } from "@/features/events/components/RoomExtraBedsDialog"
+import { RoomListHeader } from "@/features/events/components/RoomListHeader"
 import { RoomModeDialog } from "@/features/events/components/RoomModeDialog"
 import { RoomProposal } from "@/features/events/components/RoomProposal"
 import { RoomRowMenu } from "@/features/events/components/RoomRowMenu"
@@ -71,6 +54,7 @@ export type AccommodationTerm = {
 // Figma v2: US-14 Ubytování · Pokoje podle pohlaví · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15577-2448 (mobile 15577-2548); společné pokoje 15434-1143 (mobile 15434-1235)
 // Figma (Design system v2): #651 · Pokoje https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27282-155111 (mobile 27282-155650); Rozřazování 27282-156114 (mobile 27282-156378)
 // Figma (Design system v2): #860 · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28030-38482
+// Figma: Rozřazování · karta Rozdělení do pokojů, štítek Individuální · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-4837 (360 px: 28352-5214)
 // Approved paging pattern: https://github.com/applifting-vsecourse/team-1/issues/728#issuecomment-7219623249
 // Figma (Design system v2): #542 / Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118788 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27272-118920)
 // Figma (Design system v2): By night · desktop https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28064-31529
@@ -136,26 +120,25 @@ export function RoomsPage({
   }
   const query = useQuery({
     ...roomsQueryOptions(eventId, selected?.id ?? ""),
-    enabled: selected !== undefined && view !== "nightly",
+    enabled: selected !== undefined && view !== "nightly" && view !== "wishes",
   })
   const [editor, setEditor] = useState<Room | "new" | null>(null)
   const [deleting, setDeleting] = useState<Room | null>(null)
   const [extraBedsRoom, setExtraBedsRoom] = useState<Room | null>(null)
   const [pendingMode, setPendingMode] = useState<RoomMode | null>(null)
   const [isCopying, setIsCopying] = useState(false)
-  const [isBulk, setIsBulk] = useState(false)
   const [proposal, setProposal] = useState<{ termId: string; draft: RoomDraft } | null>(null)
   const assignments = useQuery({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
     enabled: selected !== undefined,
   })
-  // Shared by the toolbar and room lists across pages; another term or view starts collapsed.
+  // Shared by the card header and room lists across pages; another term or view starts collapsed.
   const bedsKey = `${view}:${selected?.id}`
   const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
   if (beds.key !== bedsKey) setBeds({ key: bedsKey, openIds: new Set() })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
-  const openNewRoom = () => {
-    roomMenuTrigger.current = null
+  const openNewRoom = (trigger?: HTMLButtonElement) => {
+    roomMenuTrigger.current = trigger ?? null
     setEditor("new")
   }
   const expandableRoomIds =
@@ -182,7 +165,6 @@ export function RoomsPage({
     // The list, the event and everything loaded for it (rooms, capacity, occupancy).
     await client.invalidateQueries({ queryKey: eventKeys.all() })
   }
-  const canEditRooms = view === "assignment" && proposal?.termId !== selected?.id
   const wishCount = [
     ...(assignments.data?.rooms.flatMap((room) => room.participants) ?? []),
     ...(assignments.data?.unassigned ?? []),
@@ -201,19 +183,9 @@ export function RoomsPage({
             onSelectTerm(next)
           },
           wishCount,
-          actions:
-            selected && view !== "requests"
-              ? {
-                  isPrintDisabled:
-                    (view !== "nightly" && roomIds.length === 0) ||
-                    (view === "wishes" && !assignments.data),
-                  isAnyBedListOpen,
-                  onToggleBeds: canToggleBeds ? toggleAllBeds : undefined,
-                  onAddRoom: canEditRooms ? openNewRoom : undefined,
-                  onCopyRooms:
-                    canEditRooms && terms.length > 1 ? () => setIsCopying(true) : undefined,
-                  onBulkRooms: () => setIsBulk(true),
-                }
+          isPrintDisabled:
+            selected && view !== "requests" && view !== "wishes"
+              ? view !== "nightly" && roomIds.length === 0
               : undefined,
         }
       : undefined
@@ -272,8 +244,6 @@ export function RoomsPage({
           termId={selected.id}
           isStandalone
         />
-        {loadError ? <ErrorState {...loadError} /> : null}
-        {assignments.data && roomIds.length > 0 ? printView : null}
       </RoomsPageLayout>
     )
   }
@@ -303,7 +273,6 @@ export function RoomsPage({
   }
   const previousIds = new Set(term.rooms.map((room) => room.id))
   const refreshedTerm = () => client.getQueryData(roomsQueryOptions(eventId, term.termId).queryKey)
-  const isGendered = term.roomMode === "GENDERED"
   const roomActions = (roomId: string) => {
     const room = term.rooms.find((item) => item.id === roomId)
     if (!room) return null
@@ -325,53 +294,13 @@ export function RoomsPage({
     event.preventDefault()
     if (!document.activeElement?.closest('[role="dialog"][data-state="open"]')) trigger.focus()
   }
-  const metrics: { label: string; value: string | number; helper: string | null; free?: number }[] =
-    isGendered
-      ? [
-          {
-            label: t("rooms.femaleRooms"),
-            value: t("rooms.beds", { count: term.capacity.FEMALE }),
-            helper: t("rooms.roomCount", {
-              count: term.rooms.filter((room) => room.gender === "FEMALE").length,
-            }),
-            free: term.capacity.FEMALE > 0 ? selected.byGender?.FEMALE.free : undefined,
-          },
-          {
-            label: t("rooms.maleRooms"),
-            value: t("rooms.beds", { count: term.capacity.MALE }),
-            helper: t("rooms.roomCount", {
-              count: term.rooms.filter((room) => room.gender === "MALE").length,
-            }),
-            free: term.capacity.MALE > 0 ? selected.byGender?.MALE.free : undefined,
-          },
-          {
-            label: t("rooms.totalRooms"),
-            value: term.rooms.length,
-            helper:
-              (term.capacity.individualBeds ?? 0) > 0
-                ? t("rooms.individualBeds", { count: term.capacity.individualBeds })
-                : null,
-          },
-        ]
-      : [
-          {
-            label: t("rooms.totalCapacity"),
-            value: t("rooms.beds", { count: term.capacity.total }),
-            helper: t("rooms.roomCount", { count: term.rooms.length }),
-          },
-          {
-            label: t("rooms.numberRooms"),
-            value: term.rooms.length,
-            helper: t("rooms.sharedRooms"),
-          },
-        ]
   return (
     <RoomsPageLayout
       view={view}
       toolbar={toolbar}
     >
       {loadError ? <ErrorState {...loadError} /> : null}
-      {view === "assignment" ? printView : null}
+      {view === "assignment" || proposal?.termId === term.termId ? printView : null}
       <RoomProposal
         key={term.termId}
         term={term}
@@ -388,132 +317,73 @@ export function RoomsPage({
             <RoomWishesOverview
               eventId={term.eventId}
               termId={term.termId}
-              hasProposalAction={Boolean(action)}
             >
               {(wishesAction) => (
-                <Card className="gap-3 p-4 print:hidden">
-                  <h2 className="text-2xl font-semibold">{t("roomsPublication.title")}</h2>
-                  <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
-                    {action}
-                    {wishesAction}
-                  </div>
-                  <RoomsPublicationCard
-                    term={term}
-                    onChanged={refresh}
-                  />
-                  {notices}
-                </Card>
+                <RoomDistributionCard
+                  actions={
+                    <>
+                      {action}
+                      {wishesAction}
+                    </>
+                  }
+                  publication={
+                    <RoomsPublicationCard
+                      term={term}
+                      onChanged={refresh}
+                    />
+                  }
+                  notices={notices}
+                />
               )}
             </RoomWishesOverview>
-            {view === "overview" ? (
-              <RoomsOverview
-                term={term}
-                draftView={draftView}
-                openRoomIds={beds.openIds}
-                onToggleRoom={toggleBeds}
-                paging={paging}
-                onShowAssignment={() => onSelectView("assignment")}
-                roomActions={roomActions}
-              />
-            ) : (
-              <>
-                <div className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-6 sm:max-w-md">
-                    <div className="flex flex-col gap-2">
-                      <Label htmlFor="room-mode">{t("rooms.mode")}</Label>
-                      <Select
-                        value={term.roomMode}
-                        onValueChange={(value) => {
-                          const targetMode = roomModeSchema.parse(value)
-                          if (targetMode !== term.roomMode) setPendingMode(targetMode)
-                        }}
-                      >
-                        <SelectTrigger
-                          id="room-mode"
-                          className="w-full bg-card"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="GENDERED">{t("rooms.genderedMode")}</SelectItem>
-                          <SelectItem value="SHARED">{t("rooms.sharedMode")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">{t("rooms.modeHint")}</p>
-                    </div>
-                    {term.rooms.length === 0 && terms.length > 1 ? (
-                      <Alert>
-                        <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
-                        <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
-                      </Alert>
-                    ) : null}
-                  </div>
-                </div>
-                {/* Metrics as in Platby (F7): one card with grey hairline cells. Below md each metric is a
-                    row with the badge on the right, so „Capacity exhausted“ never overflows a narrow tile. */}
-                <div
-                  className={cn(
-                    "grid divide-y divide-border rounded-lg border border-border-strong bg-card md:grid-cols-2 md:divide-x md:divide-y-0 nested:border-border",
-                    isGendered && "md:grid-cols-3",
-                  )}
-                >
-                  {metrics.map((metric) => (
-                    <div
-                      key={metric.label}
-                      className="flex items-center justify-between gap-3 px-4 py-3 md:flex-col md:items-start md:justify-start md:gap-1 md:p-5"
-                    >
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <h3 className="text-sm text-muted-foreground">{metric.label}</h3>
-                        <p className="text-2xl font-semibold tracking-tight">{metric.value}</p>
-                        {metric.helper ? (
-                          <p className="text-sm text-muted-foreground">{metric.helper}</p>
-                        ) : null}
-                      </div>
-                      {metric.free !== undefined ? (
-                        <Badge variant={metric.free <= 0 ? "secondary" : "success"}>
-                          {t(metric.free <= 0 ? "rooms.exhausted" : "rooms.available")}
-                        </Badge>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-            {view === "assignment" ? draftView : null}
-            {view === "assignment" && !draftView ? (
-              <Card>
-                <CardHeader className="flex flex-col gap-3 max-sm:items-stretch sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                  <CardTitle>
-                    <h3>{t("roomAssignments.cardTitle")}</h3>
-                  </CardTitle>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                    <Button
-                      asChild
-                      variant="ghost"
-                      size="lg"
-                      className="text-link max-sm:w-full"
-                    >
-                      <Link
-                        to={ROUTES.organizer.eventTerms}
-                        params={{ eventId }}
-                      >
-                        {t("rooms.showTerms")}
-                      </Link>
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="px-4 md:px-6">
-                  <RoomAssignmentsCard
+            {view === "assignment" && term.rooms.length === 0 && terms.length > 1 ? (
+              <Alert>
+                <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
+                <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
+              </Alert>
+            ) : null}
+            {draftView ?? (
+              <Card className="gap-0 pt-0 print:contents">
+                <RoomListHeader
+                  eventId={eventId}
+                  roomMode={term.roomMode}
+                  isAnyBedListOpen={isAnyBedListOpen}
+                  canCopy={terms.length > 1}
+                  onToggleBeds={canToggleBeds ? toggleAllBeds : undefined}
+                  onAddRoom={openNewRoom}
+                  onCopyRooms={(trigger) => {
+                    roomMenuTrigger.current = trigger
+                    setIsCopying(true)
+                  }}
+                  onChangeMode={(trigger) => {
+                    roomMenuTrigger.current = trigger
+                    setPendingMode(term.roomMode === "GENDERED" ? "SHARED" : "GENDERED")
+                  }}
+                />
+                {view === "overview" ? (
+                  <RoomsOverview
                     term={term}
                     openRoomIds={beds.openIds}
                     onToggleRoom={toggleBeds}
                     paging={paging}
-                    onAddRoom={openNewRoom}
+                    onShowAssignment={() => onSelectView("assignment")}
                     roomActions={roomActions}
+                    isInRoomList
                   />
-                </CardContent>
+                ) : (
+                  <CardContent className="border-t border-border pt-4 print:hidden">
+                    <RoomAssignmentsCard
+                      term={term}
+                      openRoomIds={beds.openIds}
+                      onToggleRoom={toggleBeds}
+                      paging={paging}
+                      onAddRoom={openNewRoom}
+                      roomActions={roomActions}
+                    />
+                  </CardContent>
+                )}
               </Card>
-            ) : null}
+            )}
           </>
         )}
       </RoomProposal>
@@ -522,6 +392,7 @@ export function RoomsPage({
           term={term}
           targetMode={pendingMode}
           onClose={() => setPendingMode(null)}
+          onCloseAutoFocus={restoreRoomMenuFocus}
           onSaved={refresh}
         />
       ) : null}
@@ -530,6 +401,7 @@ export function RoomsPage({
           target={term}
           sourceTerms={terms.filter((item) => item.id !== selected.id)}
           onClose={() => setIsCopying(false)}
+          onCloseAutoFocus={restoreRoomMenuFocus}
           onCopied={async (sourceNames) => {
             await refresh()
             const added = refreshedTerm()?.rooms.filter((room) => !previousIds.has(room.id)) ?? []
@@ -542,13 +414,6 @@ export function RoomsPage({
                 : t("rooms.copy.done"),
             )
           }}
-        />
-      ) : null}
-      {isBulk ? (
-        <BulkRoomsDialog
-          term={term}
-          onClose={() => setIsBulk(false)}
-          onSaved={refresh}
         />
       ) : null}
       {editor ? (

@@ -15,7 +15,8 @@ export function normalizeName(name: string): string {
   return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ")
 }
 
-const identityKey = ({
+/** The same participant, whatever the case, diacritics and spacing of the name (D-045). */
+export const identityKey = ({
   firstName,
   lastName,
   birthDate,
