@@ -812,7 +812,7 @@
       "DEBT": "S dluhem",
       "OVERDUE": "Po lhůtě",
       "PAID": "Zaplaceno",
-      "PARTIALLY_PAID": "Částečně",
+      "PARTIALLY_PAID": "Částečně zaplaceno",
       "UNPAID": "Nezaplaceno"
     },
     "symbol": "VS {{value}}",
