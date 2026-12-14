@@ -10,6 +10,7 @@ export type BatchTermAction =
   { kind: "series" } | { kind: "duplicate"; term: EventTerm } | { kind: "price"; termIds: string[] }
 
 export const MAX_SERIES_COUNT = 100
+export const MAX_TERM_PRICE_CZK = 1_000_000
 const DAYS_PER_WEEK = 7
 
 function shiftPeriod(period: { startsOn: string; endsOn: string }, days: number) {
@@ -47,7 +48,9 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
 
   const hasPeriod = Boolean(period.startsOn && period.endsOn)
   const priceCzk = Number(price)
-  const isValidPrice = /^\d+$/.test(price) && priceCzk <= 1_000_000
+  const isWholeNumber = /^\d+$/.test(price)
+  const isValidPrice = isWholeNumber && priceCzk <= MAX_TERM_PRICE_CZK
+  const isPriceTooHigh = isWholeNumber && priceCzk > MAX_TERM_PRICE_CZK
   const count = Number(countText)
   const isValidCount = /^\d+$/.test(countText) && count >= 1 && count <= MAX_SERIES_COUNT
   const seriesPeriods =
@@ -131,6 +134,7 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
     isValidCount,
     hasCountError,
     hasPriceError,
+    isPriceTooHigh,
     hasPeriodError,
     submit,
     goBack,

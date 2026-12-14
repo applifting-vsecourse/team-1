@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next"
 import { DialogDescription } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatCzk } from "@/lib/money"
 
 import { TermDuplicationSummary } from "@/features/events/components/TermDuplicationSummary"
 
 import { BatchTermFieldError } from "./BatchTermFieldError"
 import { BatchTermPeriodField } from "./BatchTermPeriodField"
 import { TermSeriesCountField } from "./TermSeriesCountField"
-import type { BatchTermAction, BatchTermState } from "./useBatchTermDialog"
+import { MAX_TERM_PRICE_CZK, type BatchTermAction, type BatchTermState } from "./useBatchTermDialog"
 
 // Figma: Série termínů · Nastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5039
 export function BatchTermFields({
@@ -33,6 +34,7 @@ export function BatchTermFields({
     price,
     setPrice,
     hasPriceError,
+    isPriceTooHigh,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
   } = state
@@ -93,7 +95,9 @@ export function BatchTermFields({
         </div>
         {hasPriceError ? (
           <BatchTermFieldError id={`${id}-price-error`}>
-            {t("terms.form.priceRequired")}
+            {isPriceTooHigh
+              ? t("terms.batch.priceTooHigh", { price: formatCzk(MAX_TERM_PRICE_CZK) })
+              : t("terms.form.priceRequired")}
           </BatchTermFieldError>
         ) : null}
       </div>
