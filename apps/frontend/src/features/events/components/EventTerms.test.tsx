@@ -544,6 +544,20 @@ describe("EventTerms", () => {
     expect(posts(fetchMock)).toHaveLength(0)
   })
 
+  it("refuses a price over the limit and sends nothing", async () => {
+    const fetchMock = renderTerms()
+    await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = await screen.findByRole("dialog")
+
+    await userEvent.type(within(dialog).getByLabelText("Start date *"), "09/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("End date *"), "15/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "1000001")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add term" }))
+
+    expect(await within(dialog).findByText(/^The price can be at most /)).toBeInTheDocument()
+    expect(posts(fetchMock)).toHaveLength(0)
+  })
+
   it("adds a term and confirms it", async () => {
     const success = vi.spyOn(notify, "success")
     const fetchMock = renderTerms()

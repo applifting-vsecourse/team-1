@@ -5,12 +5,12 @@ import { isoToLocalDate, localDateToIso } from "@/lib/date-input"
 
 import type { EventTerm } from "@/features/events/api/terms"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
+import { termPriceError } from "@/features/events/lib/term-price"
 
 export type BatchTermAction =
   { kind: "series" } | { kind: "duplicate"; term: EventTerm } | { kind: "price"; termIds: string[] }
 
 export const MAX_SERIES_COUNT = 100
-export const MAX_TERM_PRICE_CZK = 1_000_000
 const DAYS_PER_WEEK = 7
 
 function shiftPeriod(period: { startsOn: string; endsOn: string }, days: number) {
@@ -48,9 +48,7 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
 
   const hasPeriod = Boolean(period.startsOn && period.endsOn)
   const priceCzk = Number(price)
-  const isWholeNumber = /^\d+$/.test(price)
-  const isValidPrice = isWholeNumber && priceCzk <= MAX_TERM_PRICE_CZK
-  const isPriceTooHigh = isWholeNumber && priceCzk > MAX_TERM_PRICE_CZK
+  const invalidPrice = termPriceError(price)
   const count = Number(countText)
   const isValidCount = /^\d+$/.test(countText) && count >= 1 && count <= MAX_SERIES_COUNT
   const seriesPeriods =
@@ -58,12 +56,12 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
       ? Array.from({ length: count }, (_, index) => shiftPeriod(period, index * DAYS_PER_WEEK))
       : []
   const hasCountError = hasSubmitted && !isValidCount
-  const hasPriceError = hasSubmitted && !isValidPrice
+  const priceError = hasSubmitted ? invalidPrice : null
   const hasPeriodError = hasSubmitted && !hasPeriod
 
   const submit = () => {
     setSubmitted(true)
-    if (isPending || !isValidPrice || (!isPriceChange && !hasPeriod)) return
+    if (isPending || invalidPrice || (!isPriceChange && !hasPeriod)) return
     const input = { ...period, name, priceCzk }
     switch (action.kind) {
       case "price":
@@ -133,8 +131,7 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
     isPending,
     isValidCount,
     hasCountError,
-    hasPriceError,
-    isPriceTooHigh,
+    priceError,
     hasPeriodError,
     submit,
     goBack,

@@ -6,11 +6,12 @@ import { Label } from "@/components/ui/label"
 import { formatCzk } from "@/lib/money"
 
 import { TermDuplicationSummary } from "@/features/events/components/TermDuplicationSummary"
+import { MAX_TERM_PRICE_CZK } from "@/features/events/lib/term-price"
 
 import { BatchTermFieldError } from "./BatchTermFieldError"
 import { BatchTermPeriodField } from "./BatchTermPeriodField"
 import { TermSeriesCountField } from "./TermSeriesCountField"
-import { MAX_TERM_PRICE_CZK, type BatchTermAction, type BatchTermState } from "./useBatchTermDialog"
+import { type BatchTermAction, type BatchTermState } from "./useBatchTermDialog"
 
 // Figma: Série termínů · Nastavení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-5039
 export function BatchTermFields({
@@ -33,8 +34,7 @@ export function BatchTermFields({
     setName,
     price,
     setPrice,
-    hasPriceError,
-    isPriceTooHigh,
+    priceError,
     shouldIncludeExtraBeds,
     setIncludeExtraBeds,
   } = state
@@ -82,8 +82,8 @@ export function BatchTermFields({
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             disabled={isPending}
-            aria-invalid={hasPriceError}
-            aria-describedby={hasPriceError ? `${id}-price-error` : undefined}
+            aria-invalid={priceError !== null}
+            aria-describedby={priceError ? `${id}-price-error` : undefined}
             className="pr-16"
           />
           <span
@@ -93,11 +93,9 @@ export function BatchTermFields({
             {t("terms.batch.priceCurrency")}
           </span>
         </div>
-        {hasPriceError ? (
+        {priceError ? (
           <BatchTermFieldError id={`${id}-price-error`}>
-            {isPriceTooHigh
-              ? t("terms.batch.priceTooHigh", { price: formatCzk(MAX_TERM_PRICE_CZK) })
-              : t("terms.form.priceRequired")}
+            {t(priceError, { price: formatCzk(MAX_TERM_PRICE_CZK) })}
           </BatchTermFieldError>
         ) : null}
       </div>
