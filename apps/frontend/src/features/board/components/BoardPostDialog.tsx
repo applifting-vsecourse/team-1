@@ -245,7 +245,7 @@ function PostForm({
             error={mutation.error}
           />
         ) : null}
-        <DialogFooter className="grid grid-cols-2 gap-3">
+        <DialogFooter>
           <DialogClose asChild>
             <Button
               type="button"
