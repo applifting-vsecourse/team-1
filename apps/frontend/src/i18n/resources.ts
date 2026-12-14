@@ -1,3 +1,4 @@
+import csAdminFees from "@/i18n/locales/cs/adminFees.json"
 import csApplicationForm from "@/i18n/locales/cs/applicationForm.json"
 import csAuth from "@/i18n/locales/cs/auth.json"
 import csBoard from "@/i18n/locales/cs/board.json"
@@ -16,6 +17,7 @@ import csPricing from "@/i18n/locales/cs/pricing.json"
 import csPrivacyPolicy from "@/i18n/locales/cs/privacyPolicy.json"
 import csProgram from "@/i18n/locales/cs/program.json"
 import csTransport from "@/i18n/locales/cs/transport.json"
+import enAdminFees from "@/i18n/locales/en/adminFees.json"
 import enApplicationForm from "@/i18n/locales/en/applicationForm.json"
 import enAuth from "@/i18n/locales/en/auth.json"
 import enBoard from "@/i18n/locales/en/board.json"
@@ -57,6 +59,7 @@ export const resources = {
     program: enProgram,
     transport: enTransport,
     economics: enEconomics,
+    adminFees: enAdminFees,
   },
   cs: {
     common: csCommon,
@@ -77,6 +80,7 @@ export const resources = {
     program: csProgram,
     transport: csTransport,
     economics: csEconomics,
+    adminFees: csAdminFees,
   },
 } as const
 

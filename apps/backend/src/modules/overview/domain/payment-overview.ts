@@ -1,5 +1,6 @@
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import { isPaymentReminderSendable } from "@/modules/applications/domain/payment-reminder"
 import {
   computePayableAmount,
   computeRefundableAmount,
@@ -13,6 +14,7 @@ import {
 import { variableSymbol } from "@/modules/applications/domain/variable-symbol"
 
 export type PaymentOverviewTerm = {
+  applicationTermId: string
   applicationNumber: number
   termNumber: number
   applicationId: string
@@ -29,6 +31,8 @@ export type PaymentOverviewTerm = {
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
   paymentReminderSentAt: Date | null
+  paymentReminderDeliveredAt: Date | null
+  reminderDisabled: boolean
   payments: { amountCzk: number }[]
 }
 
@@ -38,6 +42,9 @@ export type OutstandingOverpaymentTerm = Omit<
   | "confirmedAt"
   | "paymentPeriodStartedAt"
   | "paymentReminderSentAt"
+  | "paymentReminderDeliveredAt"
+  | "reminderDisabled"
+  | "applicationTermId"
   | "email"
   | "phone"
 > & { status: ApplicationTermStatus }
@@ -61,6 +68,7 @@ export function outstandingOverpayments(terms: OutstandingOverpaymentTerm[]) {
 }
 
 export type PaymentOverviewEntry = {
+  applicationTermId: string
   applicationNumber: number
   variableSymbol: string
   summaryVariableSymbol: string
@@ -82,6 +90,11 @@ export type PaymentOverviewEntry = {
   overdue: boolean
   reminderCount: number
   lastReminderAt: Date | null
+  /** When the queue delivered it; null while the message waits or its result is unknown. */
+  lastReminderDeliveredAt: Date | null
+  /** Past due and not switched off: the organizer can send it now, again if it already went out. */
+  reminderPending: boolean
+  reminderDisabled: boolean
 }
 
 type DebtByReminder = { ALL: number; SENT: number; NOT_SENT: number }
@@ -123,6 +136,7 @@ export function paymentOverview(
       paymentPeriodDays,
     })
     return {
+      applicationTermId: term.applicationTermId,
       applicationId: term.applicationId,
       applicationNumber: term.applicationNumber,
       variableSymbol: variableSymbol(term.applicationNumber, term.termNumber),
@@ -144,6 +158,20 @@ export function paymentOverview(
       overdue: amountOwedCzk > 0 && paymentDueAt.getTime() <= now.getTime(),
       reminderCount: term.paymentReminderSentAt === null ? 0 : 1,
       lastReminderAt: term.paymentReminderSentAt,
+      lastReminderDeliveredAt: term.paymentReminderDeliveredAt,
+      // The overview is only served with the Payments module on.
+      reminderPending: isPaymentReminderSendable(
+        {
+          status: "CONFIRMED",
+          owedCzk: amountOwedCzk,
+          paymentDeadline: paymentDueAt,
+          paymentReminderSentAt: term.paymentReminderSentAt,
+          reminderDisabled: term.reminderDisabled,
+          paymentsModuleEnabled: true,
+        },
+        now,
+      ),
+      reminderDisabled: term.reminderDisabled,
     }
   })
   entries.sort(

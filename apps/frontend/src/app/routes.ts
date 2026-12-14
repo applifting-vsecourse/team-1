@@ -55,6 +55,10 @@ export const ROUTES = {
     account: "/organizer/account",
   },
 
+  admin: {
+    fees: "/admin/fees",
+  },
+
   participant: {
     login: "/participant/login",
     magicLink: "/participant/magic-link",
