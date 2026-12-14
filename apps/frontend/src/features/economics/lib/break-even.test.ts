@@ -96,4 +96,12 @@ describe("break-even", () => {
     expect(breakEvenCount(prepaid, 100)).toBe(10)
     expect(breakEvenCount(prepaid, 99)).toBeNull()
   })
+
+  it("finds the point while what is paid still holds the costs flat, below the unit price", () => {
+    // 10 people: income 900 + 100 = costs 1000 (the paid amount); above that every one loses 10.
+    const prepaid = costs(["PER_PARTICIPANT", 100, 0, 1000])
+    expect(breakEvenCount(prepaid, 90, 100)).toBe(10)
+    expect(breakEvenCount(prepaid, 90, 99)).toBeNull()
+    expect(breakEvenCount(prepaid, 90)).toBeNull()
+  })
 })

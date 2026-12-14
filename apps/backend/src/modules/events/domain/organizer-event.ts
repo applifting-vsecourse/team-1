@@ -60,6 +60,8 @@ export type StoredEvent = {
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */
   cancellationTerms: string | null
+  /** Sends the payment reminder by itself after the deadline; off by default. */
+  automaticPaymentReminder: boolean
   /** ISO dates, `2027-07-04`: first term start and last term end; null without terms. */
   startsOn: string | null
   endsOn: string | null

@@ -7,6 +7,8 @@ import {
   EmailContent,
   EmailJobRepository,
 } from "@/core/email/queue/email-job.repository"
+import { EmailOutdatedError } from "@/core/email/queue/email-outdated.error"
+import { Prisma } from "@/generated/prisma/client"
 import { Logger } from "@nestjs/common"
 
 /** About 5 e-mails a second; Resend allows 10 requests a second for the whole team. */
@@ -27,6 +29,17 @@ export class EmailQueueWorker {
     private readonly isOutdated: (job: ClaimedEmailJob) => Promise<boolean> = async () => false,
     /** Payment instructions can become stale between attempts. */
     private readonly hasLiveContent: (job: ClaimedEmailJob) => boolean = () => false,
+    /** Runs in the transaction that drops a job no attempt could have sent. */
+    private readonly onNotSent: (
+      job: ClaimedEmailJob,
+      tx: Prisma.TransactionClient,
+    ) => Promise<void> = async () => {},
+    /** Runs in the transaction that records the delivery. */
+    private readonly onSent: (
+      job: ClaimedEmailJob,
+      sentAt: Date,
+      tx: Prisma.TransactionClient,
+    ) => Promise<void> = async () => {},
   ) {}
 
   /** Works until nothing is due. */
@@ -52,8 +65,7 @@ export class EmailQueueWorker {
     let content = job.content
     try {
       if (await this.isOutdated(job)) {
-        await this.jobs.giveUp(job.id, mayHaveBeenSent ? "UNCERTAIN" : "FAILED", EMAIL_JOB_OUTDATED)
-        this.logger.warn(`Not sending an outdated e-mail to ${job.recipient}`)
+        await this.dropOutdated(job, mayHaveBeenSent)
         return
       }
       if (!content || this.hasLiveContent(job)) {
@@ -69,6 +81,10 @@ export class EmailQueueWorker {
         }
       }
     } catch (error) {
+      if (error instanceof EmailOutdatedError) {
+        await this.dropOutdated(job, mayHaveBeenSent)
+        return
+      }
       await this.recordFailure(job, error, "NOT_SENT", mayHaveBeenSent, now)
       return
     }
@@ -83,7 +99,19 @@ export class EmailQueueWorker {
       return
     }
     // Outside the try: when this write fails, the job stays claimed and counts as abandoned.
-    await this.jobs.markSent(job.id, now)
+    await this.jobs.markSent(job.id, now, (tx) => this.onSent(job, now, tx))
+  }
+
+  private async dropOutdated(job: ClaimedEmailJob, mayHaveBeenSent: boolean): Promise<void> {
+    // Only a message that provably never left gives back what it had reserved, in the same
+    // transaction that ends the job: a restart between the two would strand the reservation.
+    await this.jobs.giveUp(
+      job.id,
+      mayHaveBeenSent ? "UNCERTAIN" : "FAILED",
+      EMAIL_JOB_OUTDATED,
+      mayHaveBeenSent ? undefined : (tx) => this.onNotSent(job, tx),
+    )
+    this.logger.warn(`Not sending an outdated e-mail to ${job.recipient}`)
   }
 
   private async recordFailure(
@@ -112,7 +140,13 @@ export class EmailQueueWorker {
         error: reason,
       })
     } else {
-      await this.jobs.giveUp(job.id, verdict.status, reason)
+      // FAILED is certainly not delivered, so what the message had reserved is given back.
+      await this.jobs.giveUp(
+        job.id,
+        verdict.status,
+        reason,
+        verdict.status === "FAILED" ? (tx) => this.onNotSent(job, tx) : undefined,
+      )
     }
   }
 }

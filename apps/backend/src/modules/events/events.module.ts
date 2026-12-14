@@ -1,14 +1,18 @@
 import { PrismaModule } from "@/core/prisma/prisma.module"
 import { ApplicationsModule } from "@/modules/applications/applications.module"
+import { AdminFeesController } from "@/modules/events/controllers/admin-fees.controller"
+import { EventFeeController } from "@/modules/events/controllers/event-fee.controller"
 import { IndividualRequestsController } from "@/modules/events/controllers/individual-requests.controller"
 import { LastOpenedEventController } from "@/modules/events/controllers/last-opened-event.controller"
 import { RoomAssignmentsController } from "@/modules/events/controllers/room-assignments.controller"
 import { RoomWarningsController } from "@/modules/events/controllers/room-warnings.controller"
 import { RoomsController } from "@/modules/events/controllers/rooms.controller"
+import { EventFeesRepository } from "@/modules/events/repositories/event-fees.repository"
 import { IndividualRequestsRepository } from "@/modules/events/repositories/individual-requests.repository"
 import { LastOpenedEventRepository } from "@/modules/events/repositories/last-opened-event.repository"
 import { RoomAssignmentsRepository } from "@/modules/events/repositories/room-assignments.repository"
 import { RoomsRepository } from "@/modules/events/repositories/rooms.repository"
+import { EventFeesService } from "@/modules/events/services/event-fees.service"
 import { IndividualRequestsService } from "@/modules/events/services/individual-requests.service"
 import { LastOpenedEventService } from "@/modules/events/services/last-opened-event.service"
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
@@ -42,6 +46,8 @@ import { TermsService } from "./services/terms.service"
     OrganizerEventsController,
     OrganizerTermsController,
     LastOpenedEventController,
+    EventFeeController,
+    AdminFeesController,
   ],
   providers: [
     RoomsRepository,
@@ -56,6 +62,8 @@ import { TermsService } from "./services/terms.service"
     TermsRepository,
     LastOpenedEventService,
     LastOpenedEventRepository,
+    EventFeesService,
+    EventFeesRepository,
   ],
 })
 export class EventsModule {}
