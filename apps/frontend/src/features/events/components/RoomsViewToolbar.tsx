@@ -30,6 +30,7 @@ export type RoomsViewToolbarProps = {
 }
 
 // Figma: Rozřazování · přepínač pohledů a tisk · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
+// Figma: Přání bez tisku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-32472 (360 px: 28352-32649)
 export function RoomsViewToolbar({
   view,
   onSelectView,

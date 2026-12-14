@@ -27,12 +27,22 @@ export function RoomProposalIndividualBadge({
   const titleRef = useRef<HTMLHeadingElement>(null)
   const label = t("roomAssignments.individualShort")
   const request = note?.trim()
-  if (!request) return <Badge variant="secondary">{label}</Badge>
+  if (!request) {
+    return (
+      <Badge
+        variant="accent"
+        size="sm"
+      >
+        {label}
+      </Badge>
+    )
+  }
 
   const trigger = (
     <Badge
       asChild
-      variant="secondary"
+      variant="accent"
+      size="sm"
       className="cursor-pointer hover:bg-accent"
     >
       <button
