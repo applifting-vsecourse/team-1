@@ -50,6 +50,8 @@ type Props = {
   term?: PaymentTerm
   /** Opens the dialog on the refund of the overpayment instead of on a payment. */
   initialType?: RecordType
+  /** Opened from a Payments row: the row decides the type and the title names the person. */
+  isFromPayments?: boolean
 }
 
 export type RecordType = "payment" | "refund"
@@ -68,6 +70,7 @@ export function PaymentEditor({
   onRecorded,
   term: initialTerm,
   initialType = "payment",
+  isFromPayments = false,
 }: Props) {
   const { t } = useTranslation("eventOverview")
   const client = useQueryClient()
@@ -163,6 +166,29 @@ export function PaymentEditor({
     },
   })
 
+  const name = `${application.firstName} ${application.lastName}`
+  const title = isFromPayments
+    ? t(isRefund ? "payment.refundFor" : "payment.recordFor", { name })
+    : t(isRefund ? "payment.refundTitle" : "payment.record")
+  const summaryRows: [string, string][] = [
+    [t("payment.editorDue"), formatCzk(scope.due)],
+    [t("payment.paidSoFar"), formatCzk(scope.paid)],
+    [
+      t(
+        scope.owed < 0
+          ? "payment.overpaid"
+          : isFromPayments
+            ? "paymentsOverview.debt"
+            : "payment.remainingToPay",
+      ),
+      formatCzk(Math.abs(scope.owed)),
+    ],
+  ]
+  const optionClass = cn(
+    "flex min-h-control items-center py-2",
+    isFromPayments ? "gap-3" : "gap-2 px-2",
+  )
+  const radioClass = isFromPayments ? "size-6" : "size-5"
   const isUncertain = hasUncertainOutcome(mutation.error)
   const shouldShowRefundUnavailable =
     isRefundUnavailable && !mutation.isPending && !mutation.isSuccess && !isUncertain
@@ -177,16 +203,21 @@ export function PaymentEditor({
         className={cn(
           "max-h-[calc(100dvh-2rem)] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-160",
           shouldShowRefundUnavailable && "sm:gap-6",
+          isFromPayments && "gap-5",
         )}
+        {...(isFromPayments && { "aria-describedby": undefined })}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">
-            {t(isRefund ? "payment.refundTitle" : "payment.record")}
+          <DialogTitle
+            className={cn("tracking-tight", isFromPayments ? "text-2xl font-bold" : "text-lg")}
+          >
+            {title}
           </DialogTitle>
-          <DialogDescription>
-            {application.firstName} {application.lastName} ·{" "}
-            {t("payment.applicationCode", { code: application.code })}
-          </DialogDescription>
+          {isFromPayments ? null : (
+            <DialogDescription>
+              {name} · {t("payment.applicationCode", { code: application.code })}
+            </DialogDescription>
+          )}
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -201,45 +232,47 @@ export function PaymentEditor({
             mutation.mutate(receipt)
           }}
         >
-          <RadioGroup
-            value={type}
-            disabled={mutation.isPending}
-            aria-label={t("payment.typeChoice")}
-            className="grid grid-cols-2 gap-4"
-            onValueChange={(value) => {
-              const next = value as RecordType
-              setType(next)
-              setIsInvalid(false)
-              if (next === "refund") {
-                const first = application.terms.find(
-                  (candidate) => candidate.termId === application.refundableTermId,
-                )
-                setTermChoice(first?.termId ?? WHOLE_APPLICATION)
-                setAmount(String(first?.refundableCzk ?? ""))
-              } else {
-                setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
-                setAmount("")
-                setAmountMode(scope.payable > 0 ? "remaining" : "custom")
-              }
-            }}
-          >
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="payment"
-                id="payment-type-payment"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
-            </div>
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="refund"
-                id="payment-type-refund"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
-            </div>
-          </RadioGroup>
+          {isFromPayments ? null : (
+            <RadioGroup
+              value={type}
+              disabled={mutation.isPending}
+              aria-label={t("payment.typeChoice")}
+              className="grid grid-cols-2 gap-4"
+              onValueChange={(value) => {
+                const next = value as RecordType
+                setType(next)
+                setIsInvalid(false)
+                if (next === "refund") {
+                  const first = application.terms.find(
+                    (candidate) => candidate.termId === application.refundableTermId,
+                  )
+                  setTermChoice(first?.termId ?? WHOLE_APPLICATION)
+                  setAmount(String(first?.refundableCzk ?? ""))
+                } else {
+                  setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
+                  setAmount("")
+                  setAmountMode(scope.payable > 0 ? "remaining" : "custom")
+                }
+              }}
+            >
+              <div className="flex min-h-control items-center gap-2 p-2">
+                <RadioGroupItem
+                  value="payment"
+                  id="payment-type-payment"
+                  className="size-5"
+                />
+                <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
+              </div>
+              <div className="flex min-h-control items-center gap-2 p-2">
+                <RadioGroupItem
+                  value="refund"
+                  id="payment-type-refund"
+                  className="size-5"
+                />
+                <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
+              </div>
+            </RadioGroup>
+          )}
           {shouldShowRefundUnavailable && (
             <p
               role="status"
@@ -303,17 +336,16 @@ export function PaymentEditor({
                 {t("payment.refundTermLimit", { amount: formatCzk(overpayment) })}
               </p>
             ) : null
+          ) : isFromPayments ? (
+            <div className="flex flex-col gap-1 text-sm">
+              {summaryRows.map(([label, value]) => (
+                <p key={label}>
+                  {label}: {value}
+                </p>
+              ))}
+            </div>
           ) : (
-            <SummaryBox
-              rows={[
-                [t("payment.editorDue"), formatCzk(scope.due)],
-                [t("payment.paidSoFar"), formatCzk(scope.paid)],
-                [
-                  t(scope.owed < 0 ? "payment.overpaid" : "payment.remainingToPay"),
-                  formatCzk(Math.abs(scope.owed)),
-                ],
-              ]}
-            />
+            <SummaryBox rows={summaryRows} />
           )}
           {!isRefund ? (
             <RadioGroup
@@ -327,22 +359,22 @@ export function PaymentEditor({
               }}
             >
               {remaining > 0 ? (
-                <div className="flex min-h-control items-center gap-2 p-2">
+                <div className={optionClass}>
                   <RadioGroupItem
                     value="remaining"
                     id="payment-remaining"
-                    className="size-5"
+                    className={radioClass}
                   />
                   <Label htmlFor="payment-remaining">
                     {t("payment.payRemaining", { amount: formatCzk(remaining) })}
                   </Label>
                 </div>
               ) : null}
-              <div className="flex min-h-control items-center gap-2 p-2">
+              <div className={optionClass}>
                 <RadioGroupItem
                   value="custom"
                   id="payment-custom"
-                  className="size-5"
+                  className={radioClass}
                 />
                 <Label htmlFor="payment-custom">{t("payment.customAmount")}</Label>
               </div>
@@ -412,6 +444,10 @@ export function PaymentEditor({
                   overpayment: preview,
                 })}
               </DetailItem>
+            ) : isValid && isFromPayments ? (
+              <p className="text-sm">
+                {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")} {preview}
+              </p>
             ) : isValid && term && receipt !== undefined && !hasOverpayment ? (
               <DetailItem label={t("payment.afterCorrection")}>
                 {t("payment.paymentResult", {

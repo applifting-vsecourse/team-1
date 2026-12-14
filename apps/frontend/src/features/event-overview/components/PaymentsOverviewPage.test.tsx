@@ -350,11 +350,8 @@ describe("PaymentsOverviewPage", () => {
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
     expect(rowActions()).toHaveLength(2)
-    // The row action keeps the kit's 32 px on one line (DESIGN.md); a wrapped label spilled out of it.
-    for (const action of rowActions()) {
-      expect(action).toHaveAttribute("data-size", "sm")
-      expect(action).not.toHaveClass("whitespace-normal")
-    }
+    // The frame's row action is 44 px.
+    for (const action of rowActions()) expect(action).toHaveAttribute("data-size", "lg")
     expect(screen.getByRole("link", { name: "Adam Dvořák" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1?from=payments#payments",
@@ -363,12 +360,12 @@ describe("PaymentsOverviewPage", () => {
 
   it("opens the detail from anywhere in the row, but not from its action", async () => {
     const { router } = renderPage()
-    const row = (await screen.findByText("Adam Dvořák")).closest("tr")!
+    const row = (await screen.findByText("Adam Dvořák")).closest("li")!
     await userEvent.click(within(row).getByRole("button", { name: "Record payment Adam Dvořák" }))
     expect(router.state.location.pathname).toBe("/")
     await userEvent.keyboard("{Escape}")
 
-    await userEvent.click(within(row).getByText("#23"))
+    await userEvent.click(within(row).getByText("Summer week · VS 23001"))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/organizer/events/e1/applications/a1"),
     )
@@ -378,16 +375,20 @@ describe("PaymentsOverviewPage", () => {
   it("records a payment on the whole application from a row with a debt", async () => {
     renderPage()
     await userEvent.click(await screen.findByRole("button", { name: "Record payment Adam Dvořák" }))
-    const dialog = await screen.findByRole("dialog", { name: "Record payment" })
+    // Loading keeps the plain title; the loaded dialog names the person and has no type switch.
+    const dialog = await screen.findByRole("dialog", { name: "Record payment: Adam Dvořák" })
     expect(await within(dialog).findByRole("combobox", { name: "Term" })).toHaveTextContent(
       "Whole application",
     )
+    expect(within(dialog).queryByRole("radio", { name: "Refund" })).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/^Debt: CZK\s2,900$/)).toBeVisible()
+    expect(within(dialog).getByText(/^After saving, debt CZK\s0$/)).toBeVisible()
   })
 
   it("records a refund of the row's term from an overpaid row", async () => {
     renderPage([overpaid])
     await userEvent.click(await screen.findByRole("button", { name: "Record refund Eva Malá" }))
-    const dialog = await screen.findByRole("dialog", { name: "Record refund" })
+    const dialog = await screen.findByRole("dialog", { name: "Record refund: Adam Dvořák" })
     expect(await within(dialog).findByRole("textbox", { name: "Amount *" })).toHaveValue("500")
     expect(within(dialog).getByRole("combobox")).toHaveTextContent("Summer week")
   })
@@ -418,18 +419,22 @@ describe("PaymentsOverviewPage", () => {
     expect(await screen.findByRole("link", { name: "Adam Number 20" })).toBeVisible()
   })
 
-  it("lists the payments in a table with the due date and reminders of each row", async () => {
+  it("lists the payments with the due date and reminders of each row", async () => {
     renderPage()
-    const row = (await screen.findByText("Adam Dvořák")).closest("tr")!
-    expect(row).toHaveTextContent("#23")
-    expect(row).toHaveTextContent("VS 23001")
+    const row = (await screen.findByText("Adam Dvořák")).closest("li")!
+    expect(row).toHaveTextContent("Summer week · VS 23001")
+    expect(row).toHaveTextContent(/Due 1 Nov 2026/)
     expect(row).toHaveTextContent("Partly paid")
     expect(row).toHaveTextContent(/2,900/)
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
     expect(row).toHaveTextContent("Sent 3 Nov 2026")
-    expect(screen.getByRole("columnheader", { name: /Participant/ })).toBeVisible()
+    // A settled row keeps its due date but has no amount and no action.
+    const settled = screen.getByText("Petr Černý").closest("li")!
+    expect(settled).toHaveTextContent(/Due 1 Nov 2026/)
+    expect(settled).not.toHaveTextContent(/Debt|Overpayment/)
+    expect(within(settled).queryByRole("button")).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
   })
 
@@ -569,7 +574,7 @@ describe("PaymentsOverviewPage", () => {
       },
     ])
     expect(await screen.findByText("Eva Malá")).toBeVisible()
-    expect(screen.getByText("Overpayment")).toHaveTextContent("Overpayment CZK 500")
+    expect(screen.getByText(/^Overpayment: CZK\s500$/)).toBeVisible()
   })
 
   it("uses the overdue and reminder tiles as shortcuts to the filters", async () => {
@@ -594,6 +599,6 @@ describe("PaymentsOverviewPage", () => {
   it("identifies an unnamed term by its dates", async () => {
     renderPage([{ ...entries[0]!, termName: null }])
     expect(await screen.findByText("Adam Dvořák")).toBeVisible()
-    expect(screen.getByText("1–7 Jul 2027")).toBeVisible()
+    expect(screen.getByText("1–7 Jul 2027 · VS 23001")).toBeVisible()
   })
 })

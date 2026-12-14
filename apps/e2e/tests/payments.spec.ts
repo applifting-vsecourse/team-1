@@ -60,7 +60,11 @@ test.describe("Payments", () => {
       .getByRole("link", { name: "Payments" })
       .click()
     // The row leads to the application; its name is the keyboard path.
-    await page.getByRole("table").getByRole("link").first().press("Enter")
+    await page
+      .getByRole("list", { name: "Payments by application and term" })
+      .getByRole("link")
+      .first()
+      .press("Enter")
     await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeInViewport()
     await page.getByRole("link", { name: "Roommate wishes and stay" }).click()
     await page.getByRole("link", { name: "Back to the application" }).click()

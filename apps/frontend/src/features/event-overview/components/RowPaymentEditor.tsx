@@ -21,6 +21,7 @@ export function RowPaymentEditor({
   applicationId,
   termId,
   type,
+  isFromPayments,
   onClose,
   onStale,
   onRecorded,
@@ -28,6 +29,8 @@ export function RowPaymentEditor({
   applicationId: string
   termId: string
   type: RecordType
+  /** The dialog as the Payments list draws it; see `PaymentEditor`. */
+  isFromPayments?: boolean
   onClose: () => void
   /** A refund row whose overpayment is gone; the list reloads. */
   onStale: () => void
@@ -55,6 +58,7 @@ export function RowPaymentEditor({
         application={query.data ?? initialData}
         term={isRefund ? initialData.terms.find((item) => item.termId === termId) : undefined}
         initialType={type}
+        isFromPayments={isFromPayments}
         onClose={onClose}
         onRecorded={onRecorded}
       />
