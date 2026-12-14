@@ -83,6 +83,11 @@ export function PaymentOverviewRow({
             >
               {name}
             </Link>
+            {entry.applicationNumber !== undefined && (
+              <span className="hidden text-muted-foreground md:block">
+                #{entry.applicationNumber}
+              </span>
+            )}
             <span className="text-muted-foreground">
               {termTitle({ name: entry.termName, startsOn: entry.startsOn, endsOn: entry.endsOn })}
               {" · "}
@@ -120,7 +125,7 @@ export function PaymentOverviewRow({
           {action ? (
             <Button
               variant="outline"
-              size="lg"
+              size="sm"
               aria-label={`${action} ${name}`}
               onClick={onRecord}
             >

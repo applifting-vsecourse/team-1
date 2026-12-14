@@ -350,8 +350,8 @@ describe("PaymentsOverviewPage", () => {
     )
     expect(screen.getByText("2 participants with debt · all terms")).toBeVisible()
     expect(rowActions()).toHaveLength(2)
-    // The frame's row action is 44 px.
-    for (const action of rowActions()) expect(action).toHaveAttribute("data-size", "lg")
+    for (const action of rowActions()) expect(action).toHaveAttribute("data-size", "sm")
+    expect(screen.getByText("#23")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Adam Dvořák" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1?from=payments#payments",
