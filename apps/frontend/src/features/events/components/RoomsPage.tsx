@@ -8,7 +8,6 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
-import { PAGE_SIZE } from "@/hooks/usePagination"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
@@ -33,6 +32,7 @@ import { RoomRowMenu } from "@/features/events/components/RoomRowMenu"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import { useRoomOverviewNavigation } from "@/features/events/hooks/useRoomOverviewNavigation"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 import type { RoomsView } from "@/features/events/lib/rooms-search"
 
@@ -112,25 +112,6 @@ export function RoomsPage({
     view === "nightly"
       ? (selectableTerms.find((item) => item.id === termId) ?? selectableTerms[0])
       : selectedTerm
-  const scope = `${eventId}:${selected?.id}`
-  const [selection, setSelection] = useState({ scope, view })
-  const [highlightedParticipant, setHighlightedParticipant] = useState<string>()
-  const [isInspectingSavedRooms, setIsInspectingSavedRooms] = useState(false)
-  const [localOverviewPage, setLocalOverviewPage] = useState(0)
-  if (selection.scope !== scope || selection.view !== view) {
-    setSelection({ scope, view })
-    if (selection.scope !== scope || view !== "overview") {
-      setHighlightedParticipant(undefined)
-      setIsInspectingSavedRooms(false)
-      setLocalOverviewPage(0)
-    }
-  }
-  useEffect(() => {
-    if (!highlightedParticipant || view !== "overview") return
-    const clearHighlight = () => setHighlightedParticipant(undefined)
-    document.addEventListener("click", clearHighlight, true)
-    return () => document.removeEventListener("click", clearHighlight, true)
-  }, [highlightedParticipant, view])
   const selectView = (next: RoomsView) => {
     if (view === "nightly" && selected && selected.id !== selectedTerm?.id) {
       onSelectView(next, selected.id)
@@ -152,12 +133,22 @@ export function RoomsPage({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
     enabled: selected !== undefined,
   })
-  // Shared by the card header and room lists across pages; another term or view starts collapsed.
-  const bedsKey = `${view}:${selected?.id}`
-  const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
-  if (beds.key !== bedsKey && !(view === "requests" && highlightedParticipant)) {
-    setBeds({ key: bedsKey, openIds: new Set() })
-  }
+  const {
+    highlightedParticipant,
+    isInspectingSavedRooms,
+    overviewPaging,
+    openRoomIds,
+    setOpenRoomIds,
+    toggleBeds,
+    showParticipant,
+  } = useRoomOverviewNavigation({
+    eventId,
+    termId: selected?.id,
+    view,
+    rooms: assignments.data?.rooms,
+    hasDraft: proposal !== null && proposal.termId === selected?.id,
+    onSelectView,
+  })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
   const openNewRoom = (trigger?: HTMLButtonElement) => {
     roomMenuTrigger.current = trigger ?? null
@@ -168,40 +159,17 @@ export function RoomsPage({
       ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ??
         [])
       : roomIds
-  const isAnyBedListOpen = expandableRoomIds.some((id) => beds.openIds.has(id))
+  const isAnyBedListOpen = expandableRoomIds.some((id) => openRoomIds.has(id))
   const canToggleBeds =
     (view === "assignment" || view === "overview") &&
     expandableRoomIds.length > 0 &&
     (isInspectingSavedRooms || proposal?.termId !== selected?.id)
-  const toggleAllBeds = () =>
-    setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
-  const toggleBeds = (roomId: string) =>
-    setBeds(({ key, openIds }) => {
-      const next = new Set(openIds)
-      if (!next.delete(roomId)) next.add(roomId)
-      return { key, openIds: next }
-    })
+  const toggleAllBeds = () => setOpenRoomIds(isAnyBedListOpen ? [] : expandableRoomIds)
   const paging = onPageChange
     ? { page: page ?? 0, onPageChange }
     : view === "overview"
-      ? { page: localOverviewPage, onPageChange: setLocalOverviewPage }
+      ? overviewPaging
       : undefined
-  const showParticipant = (id: string) => {
-    const rooms = assignments.data?.rooms ?? []
-    const roomIndex = rooms.findIndex((room) =>
-      room.participants.some((participant) => participant.applicationTermId === id),
-    )
-    const roomId = rooms[roomIndex]?.id
-    const targetPage = roomIndex < 0 ? 0 : Math.floor(roomIndex / PAGE_SIZE)
-    setIsInspectingSavedRooms(proposal !== null && proposal.termId === selected?.id)
-    setHighlightedParticipant(id)
-    setLocalOverviewPage(targetPage)
-    setBeds({
-      key: `overview:${selected?.id}`,
-      openIds: new Set(roomId ? [roomId] : []),
-    })
-    onSelectView("overview", selected?.id, targetPage)
-  }
   const refresh = async () => {
     if (selected) client.removeQueries({ queryKey: roomCapacityIncreaseKey(eventId, selected.id) })
     // The list, the event and everything loaded for it (rooms, capacity, occupancy).
@@ -417,7 +385,7 @@ export function RoomsPage({
                 {view === "overview" ? (
                   <RoomsOverview
                     term={term}
-                    openRoomIds={beds.openIds}
+                    openRoomIds={openRoomIds}
                     onToggleRoom={toggleBeds}
                     paging={paging}
                     onShowAssignment={() => onSelectView("assignment")}
@@ -430,7 +398,7 @@ export function RoomsPage({
                   <CardContent className="border-t border-border pt-4 print:hidden">
                     <RoomAssignmentsCard
                       term={term}
-                      openRoomIds={beds.openIds}
+                      openRoomIds={openRoomIds}
                       onToggleRoom={toggleBeds}
                       paging={paging}
                       onAddRoom={openNewRoom}
