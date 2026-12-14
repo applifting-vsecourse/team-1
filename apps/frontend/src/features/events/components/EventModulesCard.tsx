@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Blocks, ExternalLink } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -10,11 +9,10 @@ import { SettingsCard } from "@/components/molecules/SettingsCard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ALL_MODULES_ON, modulesEqual } from "@/lib/event-modules"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
 
-import { setEventModules, type OrganizerEvent } from "@/features/events/api/events"
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventModuleList } from "@/features/events/components/EventModuleList"
+import { useSetEventModules } from "@/features/events/hooks/useSetEventModules"
 
 /**
  * The first card of the event settings: which paid modules the event has. Any module can be
@@ -26,22 +24,11 @@ import { EventModuleList } from "@/features/events/components/EventModuleList"
 // Figma (Design system v2): #1144 / Nastavení akce · Moduly akce · další akce (placená) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-273349 (360 px: node-id=28351-273421)
 export function EventModulesCard({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
-  const queryClient = useQueryClient()
   const [draft, setDraft] = useState(event.modules)
   // Everything is on and locked: nothing left to change, so no buttons.
   const isFrozen = event.modulesLocked && modulesEqual(event.modules, ALL_MODULES_ON)
   const isChanged = !modulesEqual(draft, event.modules)
-  const mutation = useMutation({
-    mutationFn: () => setEventModules(event.id, draft),
-    onSuccess: async (updated) => {
-      setDraft(updated.modules)
-      notify.success(t("modules.saved"))
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: eventKeys.detail(event.id) }),
-        queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
-      ])
-    },
-  })
+  const mutation = useSetEventModules(event.id, (updated) => setDraft(updated.modules))
 
   return (
     <SettingsCard
@@ -79,7 +66,7 @@ export function EventModulesCard({ event }: { event: OrganizerEvent }) {
         className="flex flex-1 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
-          if (isChanged) mutation.mutate()
+          if (isChanged) mutation.mutate(draft)
         }}
       >
         <EventModuleList
