@@ -15,10 +15,12 @@ trap 'rm -f "$sql"' EXIT
 gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$file" 3<<<"$BACKUP_PASSPHRASE" |
   docker run --rm -i postgres:17-alpine pg_restore --no-owner --no-privileges -f - >"$sql"
 
+# Fed through stdin, not a volume: where Docker cannot see the temp file (Colima, a remote daemon)
+# it mounts an empty directory instead, and psql commits the DROP without restoring anything.
 # shellcheck disable=SC2016 # the URL expands inside the container, not on the command line
-docker run --rm -e RESTORE_DATABASE_URL -v "$sql:/restore.sql:ro" postgres:17-alpine \
+docker run --rm -i -e RESTORE_DATABASE_URL postgres:17-alpine \
   sh -c 'psql -X -q -o /dev/null -v ON_ERROR_STOP=1 --single-transaction \
     -c "SET client_min_messages = warning" \
     -c "DROP SCHEMA IF EXISTS public CASCADE" -c "CREATE SCHEMA public" \
-    -f /restore.sql -d "$RESTORE_DATABASE_URL"'
+    -f - -d "$RESTORE_DATABASE_URL"' <"$sql"
 echo "Restored $file"

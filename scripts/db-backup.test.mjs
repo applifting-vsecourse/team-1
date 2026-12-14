@@ -15,9 +15,7 @@ case "$*" in
   *pg_dump*) [ -z "$FAKE_DUMP_FAILS" ] || { printf 'half a du'; exit 1; }
              printf 'CREATE TABLE application ();' ;;
   *pg_restore*) cat ;;
-  *psql*) for arg; do
-            case "$arg" in *:/restore.sql:ro) cp "\${arg%:/restore.sql:ro}" "$FAKE_DIR/applied.sql" ;; esac
-          done ;;
+  *psql*) cat >"$FAKE_DIR/applied.sql" ;;
 esac
 `
 

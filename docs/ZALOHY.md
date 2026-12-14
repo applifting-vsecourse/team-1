@@ -32,7 +32,7 @@ Kroky pro člověka, repo je udělat neumí:
 
    | Secret                        | Hodnota                                                |
    | ----------------------------- | ------------------------------------------------------ |
-   | `BACKUP_DATABASE_URL`         | adresa databáze z kroku 1                              |
+   | `BACKUP_DATABASE_URL`         | adresa z kroku 1, bez `?schema=…`; server nejvýš pg17  |
    | `BACKUP_PASSPHRASE`           | dlouhé náhodné heslo (`openssl rand -base64 32`)       |
    | `BACKUP_S3_URI`               | `s3://<bucket>/<složka>`                               |
    | `BACKUP_S3_ENDPOINT`          | adresa úložiště; u AWS S3 nevyplňovat                  |
@@ -48,7 +48,7 @@ Kroky pro člověka, repo je udělat neumí:
 
 ## Obnova
 
-Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bucketu i k cílové databázi. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Uživatel databáze musí schéma `public` vlastnit.
+Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bucketu i k cílové databázi. Obnova **nahradí celé schéma `public`**: vše zapsané po vytvoření zálohy se ztratí. Obnovujte stejným uživatelem, pod kterým běží aplikace (a který schéma `public` vlastní): záloha nenese vlastníky ani práva, po obnově jiným uživatelem by aplikace k datům nesměla.
 
 1. **Zastavte backend** (na stagingu to umí správci kurzu), aby během obnovy nevznikaly nové zápisy a neodcházely e-maily.
 2. Vyberte a stáhněte zálohu (čas v názvu je UTC):
@@ -62,7 +62,7 @@ Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bu
 
    ```sh
    read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE
-   BACKUP_DATABASE_URL='<cílová databáze>' scripts/db-backup.sh pred-obnovou.dump.gpg
+   BACKUP_DATABASE_URL='<cílová databáze>' scripts/db-backup.sh "pred-obnovou-$(date -u +%Y-%m-%dT%H%M%SZ).dump.gpg"
    ```
 
 4. Obnovte:
@@ -77,7 +77,8 @@ Potřebujete Docker, `gpg`, AWS CLI, heslo `BACKUP_PASSPHRASE` a přístup do bu
    - **E-maily ve frontě:** `SELECT id, template, recipient, "createdAt" FROM email_job WHERE status = 'PENDING';`. Backend je po startu odešle, i když mohly po vytvoření zálohy už odejít. Porovnejte s logem Resendu a odeslané smažte.
    - **Variabilní symboly:** čísla přihlášek pokračují od stavu v záloze, takže nová přihláška může dostat číslo, které už někdo dostal e-mailem. Podle logu Resendu zjistěte nejvyšší odeslané a posuňte řadu nad něj: `SELECT setval(pg_get_serial_sequence('application', 'number'), <nejvyšší odeslané číslo>);`
    - **Přihlášky a platby po záloze:** organizace je musí zapsat znovu. Dejte jim vědět, od kterého času data chybí.
-6. Spusťte backend (sám doplní chybějící migrace) a zkontrolujte `/api/health/ready`, přihlášení organizátora, seznam přihlášek a platby.
+6. Spusťte backend s `PAYMENT_REMINDER_INTERVAL_MS=0` a `WAITLIST_EXPIRY_INTERVAL_MS=0` (na stagingu přes správce kurzu). Jinak pár sekund po startu pošle upomínky i tomu, kdo zaplatil po záloze, a zruší náhradníky, kteří místo mezitím potvrdili. Backend sám doplní chybějící migrace. Zkontrolujte `/api/health/ready`, přihlášení organizátora, seznam přihlášek a platby.
+7. Až organizace doplní platby a potvrzení z doby po záloze, obě proměnné odeberte a backend restartujte.
 
 ## Zkouška obnovy
 
