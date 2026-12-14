@@ -306,16 +306,23 @@ export function capacityExceededBy(capacity: number | null, taken: number): numb
 }
 
 /**
- * The rides over capacity exactly as Doprava shows them, for the card of the event overview.
+ * The rides over capacity as Doprava shows them, for the card of the event overview. A term that
+ * is over is left out: there is nothing to solve there, while Doprava keeps its warning.
  * `termId` is the first term with such a ride: Doprava shows one term at a time.
  */
-export function ridesOverCapacity({ terms }: EventTransport): {
+export function ridesOverCapacity(
+  { terms }: EventTransport,
+  /** The calendar day in Prague at UTC midnight, see `todayInPrague`. */
+  today: Date,
+): {
   count: number
   termId: string | null
 } {
-  const exceeded = terms.flatMap(({ termId, transports }) =>
-    transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
-  )
+  const exceeded = terms
+    .filter(({ endsOn }) => isEditWindowOpen(new Date(endsOn), today))
+    .flatMap(({ termId, transports }) =>
+      transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
+    )
   return { count: exceeded.length, termId: exceeded[0] ?? null }
 }
 
