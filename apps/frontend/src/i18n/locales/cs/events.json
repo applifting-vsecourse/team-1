@@ -192,6 +192,8 @@
       "name": "Ekonomika",
       "price": "+20 Kč za účastníka"
     },
+    "freeFee": "Poplatek za tuto akci je {{fee}}.",
+    "freeIntro": "První akce organizace je zdarma se všemi moduly, bez omezení počtu účastníků, termínů i doby používání.",
     "intro": "Platíte za účastníka podle zapnutých modulů. Další modul můžete zapnout kdykoli v nastavení akce.",
     "lockedNote": "Zapnutý modul už u této akce nepůjde vypnout.",
     "lockedRow": "Vypnout jde jen, dokud akce nemá žádnou přihlášku.",

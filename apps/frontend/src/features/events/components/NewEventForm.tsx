@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
 import { CircleAlert } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
@@ -13,6 +13,7 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -38,9 +39,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { NO_OPTIONAL_MODULES } from "@/lib/event-modules"
+import { ALL_MODULES_ON, NO_OPTIONAL_MODULES } from "@/lib/event-modules"
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
+import { eventsQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
 import {
   myOrganizationsQueryOptions,
   type OrganizationSummary,
@@ -68,7 +71,11 @@ export function NewEventPage() {
   const { t } = useTranslation("events")
   const navigate = useNavigate()
   const create = useCreateEvent()
-  const { data, error, isPending, refetch } = useQuery(myOrganizationsQueryOptions())
+  const organizations = useQuery(myOrganizationsQueryOptions())
+  // Which organization has no event yet, so this one would be its free one (D-322).
+  const events = useQuery({ ...eventsQueryOptions(), refetchOnMount: "always" })
+  const freshEvents = events.isFetchedAfterMount ? events.data : undefined
+  const error = organizations.error ?? events.error
 
   return (
     <Dialog
@@ -87,17 +94,21 @@ export function NewEventPage() {
         <DialogHeader>
           <DialogTitle>{t("new.title")}</DialogTitle>
         </DialogHeader>
-        {isPending ? <LoadingState /> : null}
+        {!error && !(organizations.data && freshEvents) ? <LoadingState /> : null}
         {error ? (
           <ErrorState
             title={t("list.errorTitle")}
             error={error}
-            onRetry={() => void refetch()}
+            onRetry={() => {
+              void organizations.refetch()
+              void events.refetch()
+            }}
           />
         ) : null}
-        {data ? (
+        {organizations.data && freshEvents ? (
           <NewEventCard
-            organizations={data}
+            organizations={organizations.data}
+            events={freshEvents}
             create={create}
           />
         ) : null}
@@ -108,9 +119,11 @@ export function NewEventPage() {
 
 function NewEventCard({
   organizations,
+  events,
   create,
 }: {
   organizations: OrganizationSummary[]
+  events: OrganizerEvent[]
   create: ReturnType<typeof useCreateEvent>
 }) {
   const { t } = useTranslation(["events", "common"])
@@ -127,6 +140,12 @@ function NewEventCard({
   })
 
   const [modules, setModules] = useState(NO_OPTIONAL_MODULES)
+  // Taken once: creating refetches the events, which must not turn the open dialog into a paid one.
+  const [organizationsWithEvent] = useState(
+    () => new Set(events.map((event) => event.organizationId)),
+  )
+  const organizationId = useWatch({ control: form.control, name: "organizationId" })
+  const isFree = !organizationsWithEvent.has(organizationId)
 
   const onSubmit = (values: FormValues) =>
     create.mutate(
@@ -135,7 +154,8 @@ function NewEventCard({
         name: values.name,
         location: values.location,
         description: values.description,
-        modules,
+        // A stale „free“ dialog must not order paid modules: the server decides what is free.
+        modules: isFree ? undefined : modules,
       },
       {
         onSuccess: (event) => {
@@ -229,19 +249,26 @@ function NewEventCard({
             </FormItem>
           )}
         />
+        {/* Figma (Design system v2): #1144 / Vytvořit akci · první akce organizace zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-272999 (360 px: node-id=28351-273107) */}
         <fieldset className="flex flex-col gap-2 border-t border-border pt-4">
-          <legend className="float-left mb-2 w-full text-lg font-semibold">
+          <legend className="float-left mb-2 flex w-full items-center gap-2 text-lg font-semibold">
             {t("modules.title")}
+            {isFree ? <Badge variant="neutral">{t("fee.free")}</Badge> : null}
           </legend>
-          <p className="text-sm text-muted-foreground">{t("modules.intro")}</p>
+          <p className="text-sm text-muted-foreground">
+            {isFree ? t("modules.freeIntro") : t("modules.intro")}
+          </p>
           <EventModuleList
             idPrefix="new-event-modules"
-            value={modules}
+            value={isFree ? ALL_MODULES_ON : modules}
             onChange={setModules}
+            lockedOn={isFree ? ALL_MODULES_ON : undefined}
+            isFree={isFree}
             isDisabled={create.isPending}
           />
           <p className="text-sm text-muted-foreground">
-            {t("modules.vatNote")} {t("modules.creationNote")}
+            {t("modules.vatNote")}{" "}
+            {isFree ? t("modules.freeFee", { fee: formatCzk(0) }) : t("modules.creationNote")}
           </p>
         </fieldset>
         <p className="text-sm text-muted-foreground">{t("new.form.required")}</p>

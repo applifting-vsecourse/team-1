@@ -9,7 +9,7 @@ import { normalizeCancellationTerms } from "@/modules/events/domain/cancellation
 import {
   EventModules,
   isModuleChangeAllowed,
-  NO_OPTIONAL_MODULES,
+  newEventModules,
 } from "@/modules/events/domain/event-modules"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
 import {
@@ -32,7 +32,7 @@ export type CreateEventInput = {
   name: string
   description?: string
   location?: string
-  /** Left out means the base only: paid modules are never preselected. */
+  /** Left out means the base only; the organization's first event gets all of them anyway. */
   modules?: EventModules
 }
 
@@ -57,13 +57,16 @@ export class EventsService {
     if (!(await this.repository.hasBankAccount(organizationId))) {
       throw new AppException(HttpStatus.FORBIDDEN, "ORGANIZATION_PROFILE_INCOMPLETE")
     }
+    // shortcut: two first events created at the same moment would both start with all modules;
+    // only the older one is free. Lock the organization if that ever happens.
+    const isFirstEvent = !(await this.repository.hasEvent(organizationId))
     const event = await this.repository.create({
       organizationId,
       name,
       description: blankToNull(input.description),
       location: blankToNull(input.location),
       publicToken: generateToken(),
-      modules: input.modules ?? NO_OPTIONAL_MODULES,
+      modules: newEventModules(isFirstEvent, input.modules),
     })
     return toOrganizerEvent(event, todayInPrague(new Date()))
   }
@@ -95,8 +98,9 @@ export class EventsService {
 
   /**
    * Turning a module on works at any time; turning one off only while the event has no
-   * application (D-320). Decided under the event lock the submission takes too, so an application
-   * arriving meanwhile either comes first (409 here) or after the module is already off.
+   * application (D-320) and is not the free one (D-322). Decided under the event lock the
+   * submission takes too, so an application arriving meanwhile either comes first (409 here) or
+   * after the module is already off.
    */
   async setModules(
     user: Identity,

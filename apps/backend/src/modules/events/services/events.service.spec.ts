@@ -22,6 +22,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
+  isFree: false,
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
@@ -49,9 +50,23 @@ describe("EventsService", () => {
     access = mock<OrganizationAccessService>()
     repository.create.mockResolvedValue(stored)
     repository.hasBankAccount.mockResolvedValue(true)
+    repository.hasEvent.mockResolvedValue(true)
     unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
     service = new EventsService(repository, access, unitOfWork)
+  })
+
+  it("gives the organization's first event every module (D-322)", async () => {
+    access.getOrganizationIds.mockResolvedValue(["org-a"])
+    repository.hasEvent.mockResolvedValue(false)
+
+    await service.create(organizer, { name: "První" })
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modules: { payments: true, documentsLogistics: true, economics: true },
+      }),
+    )
   })
 
   it("creates an event in the only organization of the organizer with a fresh token", async () => {
@@ -268,7 +283,11 @@ describe("EventsService", () => {
     const allOn = { payments: true, documentsLogistics: true, economics: true }
 
     it("saves a module that goes off while nobody has applied", async () => {
-      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 0 })
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 0,
+        isFree: false,
+      })
       repository.findById.mockResolvedValue(stored)
 
       await service.setModules(organizer, "e1", { ...allOn, economics: false })
@@ -277,7 +296,11 @@ describe("EventsService", () => {
     })
 
     it("refuses to switch a module off once an application exists", async () => {
-      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 1 })
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 1,
+        isFree: false,
+      })
 
       await expect(
         service.setModules(organizer, "e1", { ...allOn, payments: false }),
@@ -289,6 +312,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 4,
+        isFree: false,
       })
       repository.findById.mockResolvedValue(stored)
 

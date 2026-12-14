@@ -86,6 +86,37 @@ describe("event modules (integration)", () => {
     expect(((await paid.json()) as EventBody).modules).toEqual({ ...none, payments: true })
   })
 
+  // D-322: the organization's first event is free and has every module.
+  it("creates the first event of an organization with every module, locked on", async () => {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    const fresh = await prisma.organization.create({
+      data: {
+        name: `Nová ${randomUUID()}`,
+        bankAccount: "2400000000/2010",
+        members: { create: { userId: user.id } },
+      },
+    })
+    const create = async (name: string) => {
+      const response = await send("/organizer/events", organizer, "POST", {
+        organizationId: fresh.id,
+        name,
+      })
+      expect(response.status).toBe(201)
+      return (await response.json()) as EventBody & { isFree: boolean }
+    }
+
+    const first = await create("První")
+    expect(first).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
+    expect((await setModules(first.id, none)).status).toBe(409)
+    expect(await create("Druhá")).toMatchObject({
+      isFree: false,
+      modules: none,
+      modulesLocked: false,
+    })
+  })
+
   it("rejects a field that is not a module, such as the base", async () => {
     const eventId = await newEvent()
     const response = await setModules(eventId, { ...all, base: false } as Modules)

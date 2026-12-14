@@ -14,6 +14,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
+  isFree: false,
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,

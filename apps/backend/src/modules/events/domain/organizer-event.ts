@@ -42,6 +42,8 @@ export type StoredEvent = {
   photoFileName: string | null
   publicToken: string
   createdAt: Date
+  /** The organization's first event: free of charge, with every module (D-322). */
+  isFree: boolean
   termCount: number
   /** Terms still offered that have no room; the application link stays closed while any does. */
   termsWithoutRooms: number
@@ -78,7 +80,7 @@ export type OrganizerEvent = StoredEvent & {
   missing: MissingForApplications[]
   /** The evaluation mode can no longer be changed (applications are open, US-101). */
   evaluationModeLocked: boolean
-  /** A module can no longer be switched off: the event has an application (D-320). */
+  /** A module can no longer be switched off: an application (D-320) or the free event (D-322). */
   modulesLocked: boolean
 }
 
@@ -114,6 +116,6 @@ export function toOrganizerEvent(event: StoredEvent, today: Date): OrganizerEven
     applicationsOpen: !allTermsStarted && isOpenForApplications(setup),
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
-    modulesLocked: areModulesLocked({ applicationCount: event.applicationCount }),
+    modulesLocked: areModulesLocked(event),
   }
 }

@@ -6,6 +6,7 @@ import {
   EvaluationMode,
   isEvaluationModeLocked,
 } from "@/modules/applications/domain/evaluation-mode"
+import { firstEventId } from "@/modules/applications/domain/event-fee"
 import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-capacity.select"
 import { defaultCostCategories } from "@/modules/economics/domain/cost-category"
 import { EventModules } from "@/modules/events/domain/event-modules"
@@ -16,8 +17,11 @@ import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
+/** What `firstEventId` needs to tell which event of the organization is the free one. */
+const organizationEvents = { select: { id: true, createdAt: true } } as const
+
 const include = {
-  organization: { select: { name: true, contactEmail: true } },
+  organization: { select: { name: true, contactEmail: true, events: organizationEvents } },
   terms: {
     where: { cancelledAt: null },
     select: {
@@ -65,6 +69,7 @@ function toStored(row: EventRow): StoredEvent {
     photoFileName: row.photo?.fileName ?? null,
     publicToken: row.publicToken,
     createdAt: row.createdAt,
+    isFree: firstEventId(row.organization.events) === row.id,
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
@@ -95,6 +100,10 @@ export class EventsRepository {
       select: { bankAccount: true },
     })
     return Boolean(organization?.bankAccount)
+  }
+
+  async hasEvent(organizationId: string): Promise<boolean> {
+    return (await this.prisma.event.count({ where: { organizationId } })) > 0
   }
 
   async findById(id: string): Promise<StoredEvent | null> {
@@ -139,17 +148,18 @@ export class EventsRepository {
     return toStored(row)
   }
 
-  /** Modules and application count of the event, read inside the event lock of `tx`. */
+  /** What decides a module change of the event, read inside the event lock of `tx`. */
   async findModulesState(
     tx: Transaction,
     eventId: string,
-  ): Promise<{ modules: EventModules; applicationCount: number } | null> {
+  ): Promise<{ modules: EventModules; applicationCount: number; isFree: boolean } | null> {
     const row = await prismaTransaction(tx).event.findUnique({
       where: { id: eventId },
       select: {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
+        organization: { select: { events: organizationEvents } },
         _count: { select: { applications: true } },
       },
     })
@@ -161,6 +171,7 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
+      isFree: firstEventId(row.organization.events) === eventId,
     }
   }
 

@@ -192,6 +192,8 @@
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "freeFee": "The fee for this event is {{fee}}.",
+    "freeIntro": "The first event of an organization is free with all modules, with no limit on participants, terms or how long you use it.",
     "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
     "lockedNote": "A module that is on can no longer be switched off for this event.",
     "lockedRow": "It can be switched off only while the event has no application.",

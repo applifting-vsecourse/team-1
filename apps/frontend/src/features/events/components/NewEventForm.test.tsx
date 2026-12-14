@@ -10,21 +10,59 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type { OrganizerEvent } from "@/features/events/api/events"
 import { NewEventPage } from "@/features/events/components/NewEventForm"
 
-function renderPage() {
-  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-    Promise.resolve(
-      new Response(JSON.stringify({ organizations: [{ id: "o1", name: "Kemp Lipno" }] }), {
-        headers: { "Content-Type": "application/json" },
-      }),
-    ),
-  )
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
+
+/** An event as the list returns it; only its organization matters to the dialog. */
+const earlierEvent = {
+  id: "e1",
+  organizationId: "o1",
+  organizationName: "Kemp Lipno",
+  organizationContactEmail: null,
+  name: "Loni",
+  description: null,
+  location: null,
+  contactEmail: null,
+  contactPhone: null,
+  publishedInCatalog: false,
+  photoFileName: null,
+  publicToken: "tok",
+  createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: true,
+  termCount: 0,
+  startsOn: null,
+  endsOn: null,
+  applicationsOpen: false,
+  allTermsStarted: false,
+  evaluationMode: "AUTOMATIC",
+  evaluationModePending: false,
+  cancellationStartsOn: null,
+  cancellationTerms: null,
+  automaticPaymentReminder: false,
+  evaluationModeLocked: false,
+  hasApplications: false,
+  missing: [],
+  terms: [],
+  modules: { payments: true, documentsLogistics: true, economics: true },
+  modulesLocked: true,
+} satisfies OrganizerEvent
+
+function renderPage(events: OrganizerEvent[] = [earlierEvent]) {
+  const bodies: unknown[] = []
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request
+    if (request.method === "POST") bodies.push(await request.clone().json())
+    if (request.url.endsWith("/organizer/events") && request.method === "GET") return json(events)
+    return json({ organizations: [{ id: "o1", name: "Kemp Lipno" }] })
+  })
   const root = createRootRoute()
   const page = createRoute({ getParentRoute: () => root, path: "/", component: NewEventPage })
-  const events = createRoute({ getParentRoute: () => root, path: "/organizer/events" })
+  const list = createRoute({ getParentRoute: () => root, path: "/organizer/events" })
   const router = createRouter({
-    routeTree: root.addChildren([page, events]),
+    routeTree: root.addChildren([page, list]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
@@ -32,14 +70,14 @@ function renderPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return fetchMock
+  return { fetchMock, bodies }
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("NewEventPage", () => {
   it("asks for the name and sends nothing until it is filled in", async () => {
-    const fetchMock = renderPage()
+    const { fetchMock } = renderPage()
 
     await userEvent.click(await screen.findByRole("button", { name: "Create event" }))
 
@@ -72,15 +110,7 @@ describe("NewEventPage", () => {
   })
 
   it("sends the modules the organizer ticked", async () => {
-    const fetchMock = renderPage()
-    const bodies: unknown[] = []
-    fetchMock.mockImplementation(async (input) => {
-      const request = input as Request
-      if (request.method === "POST") bodies.push(await request.clone().json())
-      return new Response(JSON.stringify({ organizations: [{ id: "o1", name: "Kemp Lipno" }] }), {
-        headers: { "Content-Type": "application/json" },
-      })
-    })
+    const { bodies } = renderPage()
 
     await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
     await userEvent.click(screen.getByRole("checkbox", { name: "Economics" }))
@@ -91,5 +121,23 @@ describe("NewEventPage", () => {
       name: "Kemp",
       modules: { payments: false, documentsLogistics: false, economics: true },
     })
+  })
+
+  // D-322: the first event of an organization is free and has every module.
+  it("offers the first event of an organization free, with every module on", async () => {
+    const { bodies } = renderPage([])
+
+    expect(await screen.findByText(/The first event of an organization is free/)).toBeVisible()
+    for (const checkbox of screen.getAllByRole("checkbox")) {
+      expect(checkbox).toBeChecked()
+      expect(checkbox).toBeDisabled()
+    }
+    expect(screen.getByText(/The fee for this event is/)).toHaveTextContent("CZK 0")
+    await userEvent.type(screen.getByLabelText("Event name *"), "Kemp")
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    // The server decides the modules of a free event, so a stale dialog can't order paid ones.
+    expect(bodies[0]).not.toHaveProperty("modules")
   })
 })

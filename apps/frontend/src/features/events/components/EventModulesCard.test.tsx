@@ -28,6 +28,7 @@ const base = {
   photoFileName: null,
   publicToken: "tok",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
@@ -134,5 +135,28 @@ describe("EventModulesCard", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Payments" }))
     expect(screen.getByRole("checkbox", { name: "Payments" })).toBeEnabled()
+  })
+
+  it("shows the free first event as free, with its modules on for good and no reason why", () => {
+    renderCard({
+      ...base,
+      isFree: true,
+      modulesLocked: true,
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
+
+    expect(screen.getByText("Free")).toBeInTheDocument()
+    expect(screen.getByText(/The first event of an organization is free/)).toBeInTheDocument()
+    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeDisabled()
+    expect(screen.queryByText(/only while the event has no application/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/can no longer be switched off/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument()
+  })
+
+  it("says a later event is paid for by its modules", () => {
+    renderCard(base)
+
+    expect(screen.getByText(/You pay per participant/)).toBeInTheDocument()
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
   })
 })

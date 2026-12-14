@@ -81,6 +81,7 @@ export function SettingsCard({
   description,
   descriptionId,
   tone = "default",
+  aside,
   actions,
   children,
 }: {
@@ -89,6 +90,8 @@ export function SettingsCard({
   description?: string
   descriptionId?: string
   tone?: Tone
+  /** Next to the title, such as a badge. */
+  aside?: ReactNode
   /** A compact strip: from `lg` the header sits left and the actions right; below they stack. */
   actions?: ReactNode
   children?: ReactNode
@@ -108,6 +111,7 @@ export function SettingsCard({
         description={description}
         descriptionId={descriptionId}
         tone={tone}
+        aside={aside}
       />
       {actions ? <div className="shrink-0">{actions}</div> : null}
       {children}

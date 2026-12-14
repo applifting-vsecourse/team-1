@@ -19,6 +19,7 @@ export function EventModuleList({
   value,
   onChange,
   lockedOn,
+  isFree = false,
   isDisabled = false,
 }: {
   idPrefix: string
@@ -26,6 +27,8 @@ export function EventModuleList({
   onChange: (next: EventModules) => void
   /** Modules that were saved as on while the event has an application; they can't be switched off. */
   lockedOn?: EventModules
+  /** The free first event: its modules are on for good, so no „has an application“ reason. */
+  isFree?: boolean
   isDisabled?: boolean
 }) {
   const { t } = useTranslation("events")
@@ -77,7 +80,7 @@ export function EventModuleList({
                   {t(`modules.${module}.description`)}
                 </p>
                 <p className="text-sm font-medium sm:hidden">{t(`modules.${module}.price`)}</p>
-                {isLockedOn ? (
+                {isLockedOn && !isFree ? (
                   <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Lock
                       aria-hidden
