@@ -75,6 +75,7 @@ export function RoomsOverview({
   onToggleRoom,
   paging,
   highlightedParticipant,
+  isReadOnly = false,
 }: {
   term: TermRooms
   /** To the room assignment (Rozřazování): from a term without rooms. */
@@ -90,12 +91,14 @@ export function RoomsOverview({
   /** The page on screen; the paper always has every room. */
   paging?: RoomPaging
   highlightedParticipant?: string
+  isReadOnly?: boolean
 }) {
   const { t } = useTranslation("events")
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const actions = useRoomAssignmentActions(term)
   const data = query.data
   const dnd = useRoomDnd(actions, data)
+  const canEdit = !isPrintOnly && !isReadOnly
   const listRef = useRef<HTMLUListElement>(null)
   const pages = useRoomPaging({
     rooms: data?.rooms ?? [],
@@ -143,6 +146,12 @@ export function RoomsOverview({
 
   const roomsOnScreen = new Set(pages.pageItems.map((room) => room.id))
   const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const emptyRoomClass = cn(
+    "px-6 print:hidden",
+    isInRoomList
+      ? "border-t border-border"
+      : "rounded-lg border border-border-strong nested:border-border",
+  )
   const body = (
     <section
       className={cn("flex flex-col gap-6 print:text-black", isPrintOnly && "hidden print:flex")}
@@ -231,13 +240,14 @@ export function RoomsOverview({
                       ? undefined
                       : {
                           highlightedParticipant,
+                          canEdit,
                           isEligible: dnd.isEligible(room),
                           isDragActive: dnd.dragged !== null,
                           isBedListOpen: openRoomIds?.has(room.id) ?? false,
                           onToggleBedList: () => onToggleRoom?.(room.id),
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
-                          actions: roomActions?.(room.id),
+                          actions: canEdit ? roomActions?.(room.id) : null,
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: (participant) =>
                             actions.removeFromRoom(
@@ -267,15 +277,13 @@ export function RoomsOverview({
             </div>
           )}
         </>
+      ) : isReadOnly ? (
+        <EmptyState
+          className={emptyRoomClass}
+          message={t("rooms.empty")}
+        />
       ) : (
-        <div
-          className={cn(
-            "px-6 print:hidden",
-            isInRoomList
-              ? "border-t border-border"
-              : "rounded-lg border border-border-strong nested:border-border",
-          )}
-        >
+        <div className={emptyRoomClass}>
           <EmptyState
             message={t("rooms.empty")}
             action={
@@ -299,15 +307,15 @@ export function RoomsOverview({
           isNobodyAssigned={isNobodyAssigned}
           hasRooms={hasRooms}
           isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
-          onAssign={(person) => actions.openAssign(person, null)}
+          onAssign={canEdit ? (person) => actions.openAssign(person, null) : undefined}
         />
       )}
       {/* The paper lists the confirmed people without a room as before. */}
       {hasRooms && withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
-      {isPrintOnly ? null : actions.dialogs(data.rooms)}
+      {canEdit ? actions.dialogs(data.rooms) : null}
     </section>
   )
-  return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
+  return canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
 }
 
 /**
@@ -329,6 +337,7 @@ function chunkBeds(beds: OverviewBed[]): OverviewBed[][] {
 
 /** A room like in the room assignment: name and gender, occupancy with a bar, extra beds, people. */
 type RoomControls = {
+  canEdit: boolean
   /** Something is being dragged and this room can take them. */
   isEligible: boolean
   isDragActive: boolean
@@ -522,7 +531,7 @@ function RoomOverviewCard({
                   <RoomWarningStrip
                     room={room}
                     warning={warning}
-                    onAcknowledge={controls.onAcknowledge}
+                    onAcknowledge={controls.canEdit ? controls.onAcknowledge : undefined}
                   />
                 </div>
               ))
@@ -609,7 +618,7 @@ function BedRow({
       <NameCell
         participant={participant}
         roomId={roomId}
-        isDraggable={controls !== undefined}
+        isDraggable={controls?.canEdit ?? false}
       >
         <span className="break-words">{participantName(participant)}</span>
         {participant.status === "TO_EVALUATE" ? (
@@ -623,7 +632,7 @@ function BedRow({
       </NameCell>
       <BirthYear year={participant.birthYear} />
       {extra}
-      {controls ? (
+      {controls?.canEdit ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -724,7 +733,7 @@ function RoomShell({
   className: string
   children: ReactNode
 }) {
-  return controls ? (
+  return controls?.canEdit ? (
     <DropShell
       roomId={roomId}
       controls={controls}

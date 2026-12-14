@@ -475,6 +475,7 @@
     "individual": "Individual accommodation, handled manually.",
     "individualRequestFor": "{{name}} · individual accommodation",
     "individualRequestTrigger": "Individual · {{name}}",
+    "inspectSavedDescription": "To edit saved room assignments, save or discard the proposal in Assignment.",
     "maleRooms": "Men's rooms",
     "newAssignments_few": "{{count}} new assignment",
     "newAssignments_many": "{{count}} new assignments",

@@ -181,7 +181,11 @@ export function RoomsPage({
       if (!next.delete(roomId)) next.add(roomId)
       return { key, openIds: next }
     })
-  const paging = onPageChange && { page: page ?? 0, onPageChange }
+  const paging = onPageChange
+    ? { page: page ?? 0, onPageChange }
+    : view === "overview"
+      ? { page: localOverviewPage, onPageChange: setLocalOverviewPage }
+      : undefined
   const showParticipant = (id: string) => {
     const rooms = assignments.data?.rooms ?? []
     const roomIndex = rooms.findIndex((room) =>
@@ -356,28 +360,35 @@ export function RoomsPage({
       >
         {({ action, notices, draftView }) => (
           <>
-            <RoomWishesOverview
-              eventId={term.eventId}
-              termId={term.termId}
-            >
-              {(wishesAction) => (
-                <RoomDistributionCard
-                  actions={
-                    <>
-                      {action}
-                      {wishesAction}
-                    </>
-                  }
-                  publication={
-                    <RoomsPublicationCard
-                      term={term}
-                      onChanged={refresh}
-                    />
-                  }
-                  notices={notices}
-                />
-              )}
-            </RoomWishesOverview>
+            {isInspectingSavedRooms ? (
+              <Alert className="print:hidden">
+                <AlertTitle>{t("roomProposal.unsavedTitle")}</AlertTitle>
+                <AlertDescription>{t("roomProposal.inspectSavedDescription")}</AlertDescription>
+              </Alert>
+            ) : (
+              <RoomWishesOverview
+                eventId={term.eventId}
+                termId={term.termId}
+              >
+                {(wishesAction) => (
+                  <RoomDistributionCard
+                    actions={
+                      <>
+                        {action}
+                        {wishesAction}
+                      </>
+                    }
+                    publication={
+                      <RoomsPublicationCard
+                        term={term}
+                        onChanged={refresh}
+                      />
+                    }
+                    notices={notices}
+                  />
+                )}
+              </RoomWishesOverview>
+            )}
             {view === "assignment" && term.rooms.length === 0 && terms.length > 1 ? (
               <Alert>
                 <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
@@ -389,6 +400,7 @@ export function RoomsPage({
                 <RoomListHeader
                   eventId={eventId}
                   roomMode={term.roomMode}
+                  isReadOnly={isInspectingSavedRooms}
                   isAnyBedListOpen={isAnyBedListOpen}
                   canCopy={terms.length > 1}
                   onToggleBeds={canToggleBeds ? toggleAllBeds : undefined}
@@ -407,13 +419,12 @@ export function RoomsPage({
                     term={term}
                     openRoomIds={beds.openIds}
                     onToggleRoom={toggleBeds}
-                    paging={
-                      paging ?? { page: localOverviewPage, onPageChange: setLocalOverviewPage }
-                    }
-                    highlightedParticipant={highlightedParticipant}
+                    paging={paging}
                     onShowAssignment={() => onSelectView("assignment")}
                     roomActions={roomActions}
                     isInRoomList
+                    isReadOnly={isInspectingSavedRooms}
+                    highlightedParticipant={highlightedParticipant}
                   />
                 ) : (
                   <CardContent className="border-t border-border pt-4 print:hidden">

@@ -475,6 +475,7 @@
     "individual": "Individuální ubytování, řeší se ručně.",
     "individualRequestFor": "{{name}} · individuální ubytování",
     "individualRequestTrigger": "Individuální · {{name}}",
+    "inspectSavedDescription": "Pokud chcete upravit uložené rozdělení, uložte nebo zahoďte návrh v Rozřazování.",
     "maleRooms": "Pánské pokoje",
     "newAssignments_few": "{{count}} nová přiřazení",
     "newAssignments_many": "{{count}} nových přiřazení",

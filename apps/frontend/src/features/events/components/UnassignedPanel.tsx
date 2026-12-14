@@ -54,7 +54,7 @@ export function UnassignedPanel({
   isFullWidth?: boolean
   highlightedParticipant?: string
   panelRef?: (element: HTMLDivElement | null) => void
-  onAssign: (participant: UnassignedParticipant) => void
+  onAssign?: (participant: UnassignedParticipant) => void
   className?: string
 }) {
   const { t } = useTranslation("events")
@@ -130,7 +130,7 @@ export function UnassignedPanel({
                 isHighlighted={participant.applicationTermId === highlightedParticipant}
                 isFirst={isFullWidth || index === 0}
                 isDisabled={!hasRooms}
-                onAssign={() => onAssign(participant)}
+                onAssign={onAssign ? () => onAssign(participant) : undefined}
               />
             ))}
           </ul>
