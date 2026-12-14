@@ -86,8 +86,8 @@ describe("event modules (integration)", () => {
     expect(((await paid.json()) as EventBody).modules).toEqual({ ...none, payments: true })
   })
 
-  // D-322: the organization's first event is free and has every module.
-  it("creates the first event of an organization with every module, locked on", async () => {
+  // An organization of the first organizer that has no event yet.
+  const freshOrganization = async () => {
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: "organizator@example.com" },
     })
@@ -98,7 +98,7 @@ describe("event modules (integration)", () => {
         members: { create: { userId: user.id } },
       },
     })
-    const create = async (name: string) => {
+    return async (name: string) => {
       const response = await send("/organizer/events", organizer, "POST", {
         organizationId: fresh.id,
         name,
@@ -106,6 +106,11 @@ describe("event modules (integration)", () => {
       expect(response.status).toBe(201)
       return (await response.json()) as EventBody & { isFree: boolean }
     }
+  }
+
+  // D-322: the organization's first event is free and has every module.
+  it("creates the first event of an organization with every module, locked on", async () => {
+    const create = await freshOrganization()
 
     const first = await create("První")
     expect(first).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
@@ -115,6 +120,22 @@ describe("event modules (integration)", () => {
       modules: none,
       modulesLocked: false,
     })
+  })
+
+  it("gives every module to only one of the events created at the same moment", async () => {
+    const create = await freshOrganization()
+
+    const events = await Promise.all(["A", "B", "C", "D"].map(create))
+
+    expect(events.filter((event) => event.modules.payments)).toHaveLength(1)
+    const stored = await Promise.all(
+      events.map(async (event) =>
+        (await send(`/organizer/events/${event.id}`, organizer, "GET")).json(),
+      ),
+    )
+    expect((stored as { isFree: boolean; modules: Modules }[]).filter((e) => e.isFree)).toEqual([
+      expect.objectContaining({ modules: all }),
+    ])
   })
 
   it("rejects a field that is not a module, such as the base", async () => {

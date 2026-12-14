@@ -22,7 +22,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
-  isFree: false,
+  organizationEvents: [],
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
@@ -53,6 +53,9 @@ describe("EventsService", () => {
     repository.hasEvent.mockResolvedValue(true)
     unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
+    unitOfWork.forOrganization.mockImplementation((_organizationId, work) =>
+      work({} as Transaction),
+    )
     service = new EventsService(repository, access, unitOfWork)
   })
 
@@ -63,6 +66,7 @@ describe("EventsService", () => {
     await service.create(organizer, { name: "První" })
 
     expect(repository.create).toHaveBeenCalledWith(
+      {},
       expect.objectContaining({
         modules: { payments: true, documentsLogistics: true, economics: true },
       }),
@@ -79,6 +83,7 @@ describe("EventsService", () => {
     })
 
     expect(repository.create).toHaveBeenCalledWith(
+      {},
       expect.objectContaining({
         organizationId: "org-a",
         name: "Letní kemp 2027",
@@ -286,7 +291,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 0,
-        isFree: false,
+        organizationEvents: [],
       })
       repository.findById.mockResolvedValue(stored)
 
@@ -299,7 +304,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 1,
-        isFree: false,
+        organizationEvents: [],
       })
 
       await expect(
@@ -308,11 +313,24 @@ describe("EventsService", () => {
       expect(repository.saveModules).not.toHaveBeenCalled()
     })
 
+    it("refuses switching a module off in the organization's free event (D-322)", async () => {
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 0,
+        organizationEvents: [{ id: "e1", createdAt: new Date("2027-01-01T10:00:00Z") }],
+      })
+
+      await expect(
+        service.setModules(organizer, "e1", { ...allOn, economics: false }),
+      ).rejects.toMatchObject({ status: 409 })
+      expect(repository.saveModules).not.toHaveBeenCalled()
+    })
+
     it("switches a module on even with applications", async () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 4,
-        isFree: false,
+        organizationEvents: [],
       })
       repository.findById.mockResolvedValue(stored)
 

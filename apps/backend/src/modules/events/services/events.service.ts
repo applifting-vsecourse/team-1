@@ -1,5 +1,6 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
+import { firstEventId } from "@/modules/applications/domain/event-fee"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import {
   isCancellationStartAllowed,
@@ -57,16 +58,17 @@ export class EventsService {
     if (!(await this.repository.hasBankAccount(organizationId))) {
       throw new AppException(HttpStatus.FORBIDDEN, "ORGANIZATION_PROFILE_INCOMPLETE")
     }
-    // shortcut: two first events created at the same moment would both start with all modules;
-    // only the older one is free. Lock the organization if that ever happens.
-    const isFirstEvent = !(await this.repository.hasEvent(organizationId))
-    const event = await this.repository.create({
-      organizationId,
-      name,
-      description: blankToNull(input.description),
-      location: blankToNull(input.location),
-      publicToken: generateToken(),
-      modules: newEventModules(isFirstEvent, input.modules),
+    // Under the organization lock: two first events created at once must not both get every module.
+    const event = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      const isFirstEvent = !(await this.repository.hasEvent(tx, organizationId))
+      return this.repository.create(tx, {
+        organizationId,
+        name,
+        description: blankToNull(input.description),
+        location: blankToNull(input.location),
+        publicToken: generateToken(),
+        modules: newEventModules(isFirstEvent, input.modules),
+      })
     })
     return toOrganizerEvent(event, todayInPrague(new Date()))
   }
@@ -111,7 +113,9 @@ export class EventsService {
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const state = await this.repository.findModulesState(tx, eventId)
       if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-      if (!isModuleChangeAllowed(state.modules, modules, state)) {
+      const isFree = firstEventId(state.organizationEvents) === eventId
+      const { applicationCount } = state
+      if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
         throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
       }
       await this.repository.saveModules(tx, eventId, modules)
