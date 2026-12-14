@@ -1,14 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
+  createBrowserHistory,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Link,
+  Outlet,
   RouterContextProvider,
+  RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { ROUTES } from "@/app/routes"
 import { notify } from "@/lib/notify"
 
 import { type OrganizerEvent } from "@/features/events/api/events"
@@ -553,5 +559,84 @@ describe("PublicPageForm", () => {
     expect(sent[0]!.method).toBe("DELETE")
     expect(sent[0]!.url).toContain("/organizer/events/e1/photo")
     await vi.waitFor(() => expect(notify.success).toHaveBeenCalledWith("Photo removed"))
+  })
+})
+
+// A router with real pages: the side menu and the browser's back button leave the settings.
+describe("PublicPageForm leaving the page", () => {
+  async function renderPage() {
+    const root = createRootRoute({
+      component: () => (
+        <>
+          <Link to={ROUTES.organizer.events}>Events</Link>
+          <Outlet />
+        </>
+      ),
+    })
+    const page = (path: string, component: () => React.ReactNode) =>
+      createRoute({ getParentRoute: () => root, path, component })
+    // The memory history lets "back" through, so this is the browser one.
+    window.history.replaceState(null, "", "/before")
+    const history = createBrowserHistory()
+    const router = createRouter({
+      routeTree: root.addChildren([
+        page("/settings", () => <PublicPageForm event={event} />),
+        page(ROUTES.organizer.events, () => <p>Events page</p>),
+        page("/before", () => <p>Previous page</p>),
+      ]),
+      history,
+    })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await screen.findByText("Previous page")
+    act(() => history.push("/settings"))
+    await user.click(await screen.findByRole("button", { name: "Public details" }))
+    return { user, history }
+  }
+
+  const leaveBy = {
+    "a side menu link": (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("link", { name: "Events" })),
+    "the browser's back button": (_: unknown, history: { back: () => void }) =>
+      act(() => history.back()),
+  }
+
+  it.each([
+    ["a side menu link", "Events page"],
+    ["the browser's back button", "Previous page"],
+  ] as const)("asks before leaving by %s", async (way, destination) => {
+    const { user, history } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+
+    await leaveBy[way](user, history)
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }))
+    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
+
+    await leaveBy[way](user, history)
+    await user.click(await screen.findByRole("button", { name: "Discard changes" }))
+    expect(await screen.findByText(destination)).toBeInTheDocument()
+  })
+
+  it("still asks after the section with the edits was closed", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    await user.click(screen.getByRole("link", { name: "Events" }))
+
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
+  })
+
+  it("leaves without asking when nothing was changed", async () => {
+    const { user } = await renderPage()
+
+    await user.click(screen.getByRole("link", { name: "Events" }))
+
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 })

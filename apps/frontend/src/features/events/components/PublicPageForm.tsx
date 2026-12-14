@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link, useBlocker } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -74,13 +74,11 @@ const isAcceptedType = (file: File): boolean =>
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const [isDiscardOpen, setDiscardOpen] = useState(false)
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
   // The catalog lists a published event only while its registration works.
@@ -156,10 +154,15 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const termsLocation = { to: ROUTES.organizer.eventTerms, params: { eventId: event.id } } as const
   const isDirty = Object.entries(valuesOf(event)).some(
     ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
   )
+  // A search or hash change keeps the form mounted, so only leaving the page asks.
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    disabled: !isDirty,
+    withResolver: true,
+  })
 
   return (
     <Accordion
@@ -321,20 +324,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 className="w-fit px-0 text-link underline sm:col-start-2 sm:row-start-1"
               >
                 <Link
-                  {...termsLocation}
-                  onClick={(event) => {
-                    if (
-                      isDirty &&
-                      event.button === 0 &&
-                      !event.metaKey &&
-                      !event.altKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault()
-                      setDiscardOpen(true)
-                    }
-                  }}
+                  to={ROUTES.organizer.eventTerms}
+                  params={{ eventId: event.id }}
                 >
                   {t("publicPage.editTerms")}
                   <ArrowRight
@@ -414,17 +405,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               </Button>
             </div>
           </form>
-          {isDiscardOpen ? (
-            <DiscardChangesDialog
-              onKeepEditing={() => setDiscardOpen(false)}
-              onDiscard={() => {
-                setDiscardOpen(false)
-                void navigate(termsLocation)
-              }}
-            />
-          ) : null}
         </AccordionContent>
       </AccordionItem>
+      {blocker.status === "blocked" ? (
+        <DiscardChangesDialog
+          onKeepEditing={blocker.reset}
+          onDiscard={blocker.proceed}
+        />
+      ) : null}
     </Accordion>
   )
 }
