@@ -20,7 +20,8 @@ type SignInInput = {
  * belongs to: valid credentials of the other kind are treated like wrong ones
  * (the session is ended again), so nobody lands on a 403 right after signing in.
  */
-export function useSignIn(accountType: AccountType) {
+export function useSignIn(accountType: AccountType | AccountType[]) {
+  const allowed = Array.isArray(accountType) ? accountType : [accountType]
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -33,11 +34,12 @@ export function useSignIn(accountType: AccountType) {
       // Load the new session now. Invalidating is not enough: the cache still
       // holds "signed out" and the guards of the next page would trust it.
       const session = await queryClient.fetchQuery({ ...authSessionQueryOptions(), staleTime: 0 })
-      if (session?.user.accountType !== accountType) {
+      if (!session || !allowed.includes(session.user.accountType)) {
         await authClient.signOut()
         queryClient.setQueryData(authKeys.session(), null)
         throw new Error("Wrong account type for this sign-in page")
       }
+      return session.user
     },
   })
 }

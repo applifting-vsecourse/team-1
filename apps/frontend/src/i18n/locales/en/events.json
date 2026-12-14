@@ -104,6 +104,29 @@
     "title": "{{room}} is full",
     "titleTerms": "{{room}}: add an extra bed"
   },
+  "fee": {
+    "card": {
+      "fee": "Fee",
+      "feeHint": "{{participants}} × {{price}} · excl. VAT",
+      "freeHint": "The first event of an organization is free",
+      "loadFailed": "The fee could not be loaded",
+      "moduleColumn": "Enabled module",
+      "modulesCaption": "Enabled modules and their price per participant",
+      "participants": "Participants",
+      "participantsHint": "Confirmed in a term",
+      "price": "Price per participant",
+      "priceColumn": "Price per participant",
+      "priceHint": "Based on the enabled modules",
+      "title": "Event fee"
+    },
+    "free": "Free",
+    "rules": {
+      "cancelled": "A participant who cancels before their first term starts is not counted. Cancelling after the start does not change the fee.",
+      "confirmed": "A participant confirmed in at least one term is counted, once per event even with several terms.",
+      "excluded": "Substitutes and applications that are not evaluated or are rejected are not counted.",
+      "title": "Who is counted"
+    }
+  },
   "header": {
     "allEvents": "All events",
     "applicationsOpen": "Applications open",
@@ -246,6 +269,35 @@
       "termStep": "Term and price",
       "title": "Application setup"
     }
+  },
+  "paymentReminder": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Turn on and send",
+    "description": "Whether the reminder goes out by itself after the due date.",
+    "dialogBody_few": "The reminder will go out right away to {{count}} applications in a term that are already past due.",
+    "dialogBody_many": "The reminder will go out right away to {{count}} applications in a term that are already past due.",
+    "dialogBody_one": "The reminder will go out right away to {{count}} application in a term that is already past due.",
+    "dialogBody_other": "The reminder will go out right away to {{count}} applications in a term that are already past due.",
+    "dialogNote": "Anyone who already got the reminder or has it switched off will not get it. The others get it once, right after the due date.",
+    "dialogSummary_few": "Sent right away: {{count}} applications in a term · total debt {{debt}}",
+    "dialogSummary_many": "Sent right away: {{count}} applications in a term · total debt {{debt}}",
+    "dialogSummary_one": "Sent right away: {{count}} application in a term · total debt {{debt}}",
+    "dialogSummary_other": "Sent right away: {{count}} applications in a term · total debt {{debt}}",
+    "dialogTitle": "Turn on the automatic reminder?",
+    "enable": "Send the payment reminder automatically after the due date",
+    "hint": "The reminder is e-mailed once, right after the due date, to each application in a term with debt. When it is off, you send the reminder by hand in Payments.",
+    "offTitle": "Automatic reminder is off",
+    "onSent_few": "{{count}} applications got the reminder right away.",
+    "onSent_many": "{{count}} applications got the reminder right away.",
+    "onSent_one": "{{count}} application got the reminder right away.",
+    "onSent_other": "{{count}} applications got the reminder right away.",
+    "onTitle": "Automatic reminder is on",
+    "recipients": "Who gets the reminder right away",
+    "revert": "Discard changes",
+    "save": "Save changes",
+    "saveFailed": "Could not save the payment reminder setting",
+    "title": "Payment reminder"
   },
   "publicPage": {
     "allTermsStarted": "The event is not in the catalog because all its terms have already started.",
@@ -395,10 +447,10 @@
     "rooms": "Rooms",
     "unassignedTitle": "Confirmed without a room",
     "viewAssignment": "Assignment",
-    "viewNightly": "By night",
+    "viewNightly": "Nightly occupancy",
     "viewOverview": "Rooms",
     "viewRequests": "Individual requests",
-    "viewWishes": "Wishes",
+    "viewWishes": "Roommate wishes",
     "views": "Accommodation view"
   },
   "roomProposal": {

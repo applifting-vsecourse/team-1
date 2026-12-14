@@ -104,6 +104,29 @@
     "title": "{{room}} je plný",
     "titleTerms": "{{room}}: přidat přistýlku"
   },
+  "fee": {
+    "card": {
+      "fee": "Poplatek",
+      "feeHint": "{{participants}} × {{price}} · bez DPH",
+      "freeHint": "První akce organizace je zdarma",
+      "loadFailed": "Poplatek se nepodařilo načíst",
+      "moduleColumn": "Zapnutý modul",
+      "modulesCaption": "Zapnuté moduly a jejich cena za účastníka",
+      "participants": "Účastníci",
+      "participantsHint": "Potvrzení v termínu",
+      "price": "Cena za účastníka",
+      "priceColumn": "Cena za účastníka",
+      "priceHint": "Podle zapnutých modulů",
+      "title": "Poplatek za akci"
+    },
+    "free": "Zdarma",
+    "rules": {
+      "cancelled": "Účastník zrušený před začátkem svého prvního termínu se nepočítá. Zrušení po začátku poplatek nemění.",
+      "confirmed": "Počítá se účastník potvrzený aspoň v jednom termínu, v akci jednou i při více termínech.",
+      "excluded": "Nepočítají se náhradníci ani nevyhodnocené a zamítnuté přihlášky.",
+      "title": "Koho počítáme"
+    }
+  },
   "header": {
     "allEvents": "Všechny akce",
     "applicationsOpen": "Přihláška otevřená",
@@ -246,6 +269,35 @@
       "termStep": "Termín a cena",
       "title": "Příprava přihlášky"
     }
+  },
+  "paymentReminder": {
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "confirm": "Zapnout a poslat",
+    "description": "Zda výzva odejde sama po splatnosti.",
+    "dialogBody_few": "Výzva hned odejde {{count}} přihláškám v termínu, které už jsou po splatnosti.",
+    "dialogBody_many": "Výzva hned odejde {{count}} přihláškám v termínu, které už jsou po splatnosti.",
+    "dialogBody_one": "Výzva hned odejde {{count}} přihlášce v termínu, která už je po splatnosti.",
+    "dialogBody_other": "Výzva hned odejde {{count}} přihláškám v termínu, které už jsou po splatnosti.",
+    "dialogNote": "Kdo už výzvu dostal nebo ji má vypnutou, ji nedostane. Ostatním odejde jednou, hned po uplynutí splatnosti.",
+    "dialogSummary_few": "Hned odejdou: {{count}} přihlášky v termínu · dluh celkem {{debt}}",
+    "dialogSummary_many": "Hned odejdou: {{count}} přihlášky v termínu · dluh celkem {{debt}}",
+    "dialogSummary_one": "Hned odejde: {{count}} přihláška v termínu · dluh celkem {{debt}}",
+    "dialogSummary_other": "Hned odejde: {{count}} přihlášek v termínu · dluh celkem {{debt}}",
+    "dialogTitle": "Zapnout automatickou výzvu?",
+    "enable": "Automaticky poslat výzvu k zaplacení po splatnosti",
+    "hint": "Výzva odejde e-mailem jednou, hned po uplynutí splatnosti, každé přihlášce v termínu s dluhem. Když je vypnuto, posíláte výzvu ručně v Platbách.",
+    "offTitle": "Automatická výzva je vypnutá",
+    "onSent_few": "Výzvu hned dostaly {{count}} přihlášky.",
+    "onSent_many": "Výzvu hned dostaly {{count}} přihlášky.",
+    "onSent_one": "Výzvu hned dostala {{count}} přihláška.",
+    "onSent_other": "Výzvu hned dostalo {{count}} přihlášek.",
+    "onTitle": "Automatická výzva je zapnutá",
+    "recipients": "Komu výzva hned odejde",
+    "revert": "Zrušit změny",
+    "save": "Uložit změny",
+    "saveFailed": "Nastavení výzvy k zaplacení se nepodařilo uložit",
+    "title": "Výzva k zaplacení"
   },
   "publicPage": {
     "allTermsStarted": "Akce není v katalogu, protože všechny její termíny už začaly.",
@@ -395,10 +447,10 @@
     "rooms": "Pokoje",
     "unassignedTitle": "Potvrzení bez pokoje",
     "viewAssignment": "Rozřazování",
-    "viewNightly": "Po nocích",
+    "viewNightly": "Obsazenost po nocích",
     "viewOverview": "Pokoje",
     "viewRequests": "Individuální požadavky",
-    "viewWishes": "Přání",
+    "viewWishes": "Přání spolubydlení",
     "views": "Pohled na ubytování"
   },
   "roomProposal": {

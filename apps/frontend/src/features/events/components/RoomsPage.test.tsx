@@ -285,7 +285,7 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("overview")
   })
 
-  it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
+  it("keeps the accommodation views in order and opens the selected view (#937)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = () => screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -293,22 +293,28 @@ describe("accommodation by term", () => {
       within(views())
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
-    await user.click(within(views()).getByRole("radio", { name: /^Wishes/ }))
+    ).toEqual([
+      "Assignment",
+      "Rooms",
+      "Roommate wishes",
+      "Individual requests",
+      "Nightly occupancy",
+    ])
+    await user.click(within(views()).getByRole("radio", { name: /^Roommate wishes/ }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
     await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
-    await user.click(within(views()).getByRole("radio", { name: "By night" }))
+    await user.click(within(views()).getByRole("radio", { name: "Nightly occupancy" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
-  it("keeps the existing page when switching back from By night with the default term", async () => {
+  it("keeps the existing page when switching back from Nightly occupancy with the default term", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-07-12T10:00:00Z"))
     try {
       const { user, onSelectView } = renderRooms(undefined)
       await screen.findByRole("table")
-      await user.click(screen.getByRole("radio", { name: "By night" }))
+      await user.click(screen.getByRole("radio", { name: "Nightly occupancy" }))
       expect(await screen.findByText("2 / 5")).toBeInTheDocument()
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Week 1")
 
@@ -354,7 +360,7 @@ describe("accommodation by term", () => {
       expect(
         await screen.findByRole("heading", { name: "No ongoing or upcoming term" }),
       ).toBeVisible()
-      expect(screen.getByRole("radio", { name: "By night" })).toBeChecked()
+      expect(screen.getByRole("radio", { name: "Nightly occupancy" })).toBeChecked()
       expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
@@ -540,7 +546,7 @@ describe("accommodation by term", () => {
         expect(launch()).toHaveAttribute("aria-busy", "false")
       } else {
         if (destination === "standalone wishes") {
-          await user.click(screen.getByRole("radio", { name: /^Wishes/ }))
+          await user.click(screen.getByRole("radio", { name: /^Roommate wishes/ }))
           expect(screen.queryByRole("button", { name: "Propose distribution" })).toBeNull()
         }
         await user.click(screen.getByRole("radio", { name: "Rooms" }))
@@ -636,7 +642,9 @@ describe("accommodation by term", () => {
 
   it("keeps the wish count and the focused view switcher when changing views", async () => {
     const { user } = renderRooms("t2", "assignment", { withWish: true })
-    const wishes = await screen.findByRole("radio", { name: /Wishes.*Unfulfilled wishes/ })
+    const wishes = await screen.findByRole("radio", {
+      name: /^Roommate wishes.*Unfulfilled wishes/,
+    })
     expect(wishes).toHaveTextContent("1")
     await user.click(wishes)
     expect(await screen.findByRole("radio", { name: "All: 1" })).toBeVisible()
@@ -655,11 +663,13 @@ describe("accommodation by term", () => {
     })
   })
 
-  it("keeps wishes, filters and application links available when the rooms for printing fail", async () => {
+  it("shows wishes, filters and application links without loading rooms for printing", async () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Print overview" })).toBeDisabled()
-    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t2/rooms")
+    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: "All: 1" })).toBeChecked()
@@ -692,7 +702,7 @@ describe("accommodation by term", () => {
     expect(
       await screen.findByRole("heading", { name: "Participants have no roommate wishes yet." }),
     ).toBeVisible()
-    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.queryByRole("radiogroup", { name: "Status" })).not.toBeInTheDocument()
   })
 
@@ -709,7 +719,7 @@ describe("accommodation by term", () => {
     },
   )
 
-  it.each(["assignment", "overview", "wishes"] as const)(
+  it.each(["assignment", "overview"] as const)(
     "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
@@ -741,6 +751,27 @@ describe("accommodation by term", () => {
     expect(await screen.findByRole("button", { name: "More actions" })).toBeVisible()
     expect(screen.getByRole("radiogroup")).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
   })
+
+  it.each(["assignment", "overview"] as const)(
+    "offers the term capacities link only in the %s room list menu",
+    async (view) => {
+      const { user } = renderRooms("t1", view)
+      const trigger = await screen.findByRole("button", { name: "More actions" })
+      expect(trigger).toHaveAttribute("aria-haspopup", "menu")
+      expect(trigger).toHaveAttribute("aria-expanded", "false")
+      expect(screen.queryByRole("link", { name: "Show term capacities" })).not.toBeInTheDocument()
+
+      trigger.focus()
+      await user.keyboard("{Enter}")
+      const menu = await screen.findByRole("menu")
+      const item = within(menu).getByRole("menuitem", { name: "Show term capacities" })
+      expect(item).toHaveAttribute("href", "/organizer/events/e1/terms")
+
+      await user.keyboard("{Escape}")
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+    },
+  )
 
   it("shows the base capacity and extra-bed counts separately from occupancy", async () => {
     renderRooms("t1")

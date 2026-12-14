@@ -9,6 +9,7 @@ import { useSignIn } from "@/features/auth/hooks/useSignIn"
 const authClient = vi.hoisted(() => ({
   signIn: { email: vi.fn() },
   getSession: vi.fn(),
+  signOut: vi.fn(),
 }))
 vi.mock("@/features/auth/lib/auth-client", () => ({ authClient }))
 
@@ -22,6 +23,7 @@ const sessionUser = {
 
 describe("useSignIn", () => {
   beforeEach(() => {
+    authClient.signOut.mockClear()
     authClient.signIn.email.mockResolvedValue({ error: null })
     authClient.getSession.mockResolvedValue({ data: { user: sessionUser }, error: null })
   })
@@ -60,5 +62,20 @@ describe("useSignIn", () => {
     expect(authClient.signIn.email).toHaveBeenCalledWith(
       expect.objectContaining({ rememberMe: true }),
     )
+  })
+  it("lets the platform administrator in where several account types are allowed", async () => {
+    authClient.getSession.mockResolvedValue({
+      data: { user: { ...sessionUser, accountType: "ADMIN" } },
+      error: null,
+    })
+    const queryClient = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useSignIn(["ORGANIZER", "ADMIN"]), { wrapper })
+
+    await result.current.mutateAsync({ email: sessionUser.email, password: "password1" })
+
+    expect(authClient.signOut).not.toHaveBeenCalled()
   })
 })

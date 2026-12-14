@@ -24,6 +24,9 @@ export const paymentApplicationSchema = z.object({
   phone: z.string().nullable(),
   /** The details can still be edited (D-141): the application has a live term that has not ended. */
   isEditable: z.boolean(),
+  /** The payment reminder is switched off for the whole application since this time. */
+  paymentReminderDisabledAt: z.string().nullable(),
+  paymentReminderDisabledByName: z.string().nullable(),
   /** Account the organization receives payments to. */
   bankAccount: z.string(),
   amountDueCzk: z.number().int(),
@@ -54,6 +57,10 @@ export const paymentApplicationSchema = z.object({
       refundableCzk: z.number().int(),
       paymentStatus: z.enum(["NOTHING_DUE", "UNPAID", "PARTIALLY_PAID", "PAID", "OVERPAID"]),
       paymentDueAt: z.string().datetime().nullable(),
+      paymentReminderSentAt: z.string().nullable(),
+      paymentReminderDeliveredAt: z.string().nullable(),
+      /** Null with a sent time means the scheduler sent it. */
+      paymentReminderSentByName: z.string().nullable(),
     }),
   ),
   /** Receipts, oldest first: money that arrived at once, split into rows per term. */
@@ -116,18 +123,59 @@ export const paymentQueryOptions = (id: string) =>
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
   })
 
+const paymentBankCandidatesSchema = z.object({
+  transactions: z.array(
+    z.object({
+      id: z.string(),
+      bookedOn: z.iso.date(),
+      amountCents: z.number().int(),
+      variableSymbol: z.string(),
+      counterpartyName: z.string().nullable(),
+      message: z.string().nullable(),
+      differenceCents: z.number().int(),
+      isSummary: z.boolean(),
+    }),
+  ),
+})
+
+export type PaymentBankCandidate = z.infer<
+  typeof paymentBankCandidatesSchema
+>["transactions"][number]
+
+export const paymentBankCandidatesQueryOptions = (
+  applicationId: string,
+  amountCzk: number | undefined,
+  termId?: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.paymentBankCandidates(applicationId, amountCzk, termId),
+    enabled: amountCzk !== undefined,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      paymentBankCandidatesSchema.parse(
+        await api
+          .get(`${path(applicationId)}/bank-candidates`, {
+            signal,
+            searchParams: { amountCzk: amountCzk ?? 0, ...(termId ? { termId } : {}) },
+          })
+          .json(),
+      ),
+  })
+
 /** With `termId` the payment is for that term only; without it, a summary payment split over the terms. */
 export async function recordPayment(
   id: string,
   requestId: string,
   amountCzk: number | undefined,
   termId?: string,
+  bankTransactionId?: string,
 ) {
   await api.post(path(id), {
     json: {
       requestId,
       ...(amountCzk === undefined ? {} : { amountCzk }),
       ...(termId === undefined ? {} : { termId }),
+      ...(bankTransactionId === undefined ? {} : { bankTransactionId }),
     },
   })
 }
