@@ -159,7 +159,12 @@ function NewEventCard({
       },
       {
         onSuccess: (event) => {
-          notify.success(t("list.created", { name: event.name }))
+          // A co-organizer can create the organization's free event while this dialog is open.
+          if (isFree && !event.isFree) {
+            notify.warning(t("list.createdPaid", { name: event.name }))
+          } else {
+            notify.success(t("list.created", { name: event.name }))
+          }
           void navigate({ to: ROUTES.organizer.events, search: { created: event.id } })
         },
       },

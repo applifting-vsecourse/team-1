@@ -145,6 +145,7 @@
     "closeFilters": "Zavřít filtry",
     "create": "Vytvořit akci",
     "created": "Akce {{name}} byla založena.",
+    "createdPaid": "Akce {{name}} byla založena jako placená, jen se Základem. Bezplatnou akci už organizace má.",
     "empty": "Zatím tu nejsou žádné akce.",
     "errorTitle": "Akce se nepodařilo načíst",
     "eventColumn": "Akce",

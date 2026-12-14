@@ -10,6 +10,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { notify } from "@/lib/notify"
+
 import type { OrganizerEvent } from "@/features/events/api/events"
 import { NewEventPage } from "@/features/events/components/NewEventForm"
 
@@ -50,11 +52,14 @@ const earlierEvent = {
   modulesLocked: true,
 } satisfies OrganizerEvent
 
-function renderPage(events: OrganizerEvent[] = [earlierEvent]) {
+function renderPage(events: OrganizerEvent[] = [earlierEvent], created?: OrganizerEvent) {
   const bodies: unknown[] = []
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
-    if (request.method === "POST") bodies.push(await request.clone().json())
+    if (request.method === "POST") {
+      bodies.push(await request.clone().json())
+      if (created) return json(created)
+    }
     if (request.url.endsWith("/organizer/events") && request.method === "GET") return json(events)
     return json({ organizations: [{ id: "o1", name: "Kemp Lipno" }] })
   })
@@ -139,5 +144,15 @@ describe("NewEventPage", () => {
     await waitFor(() => expect(bodies).toHaveLength(1))
     // The server decides the modules of a free event, so a stale dialog can't order paid ones.
     expect(bodies[0]).not.toHaveProperty("modules")
+  })
+
+  it("warns when the event offered as free was created as a paid one", async () => {
+    const warning = vi.spyOn(notify, "warning")
+    renderPage([], { ...earlierEvent, isFree: false })
+
+    await userEvent.type(await screen.findByLabelText("Event name *"), "Kemp")
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+
+    await waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringMatching(/paid one/)))
   })
 })

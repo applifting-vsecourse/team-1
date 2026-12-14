@@ -145,6 +145,7 @@
     "closeFilters": "Close filters",
     "create": "Create event",
     "created": "The event {{name}} was created.",
+    "createdPaid": "The event {{name}} was created as a paid one, with the Base only. The organization already has its free event.",
     "empty": "There are no events yet.",
     "errorTitle": "Couldn't load the events",
     "eventColumn": "Event",
