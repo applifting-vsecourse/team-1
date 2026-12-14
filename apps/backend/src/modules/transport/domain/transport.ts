@@ -38,7 +38,7 @@ export type AbsentParticipant = {
 
 type TransportReport = {
   capacity: number | null
-  /** How many people the ride takes over its capacity; 0 while they fit or there is no capacity. */
+  /** People over capacity; 0 while they fit, without a capacity or once the term is over. */
   exceededBy: number
   /** Participants of the term who will not be on this ride. */
   absent: AbsentParticipant[]
@@ -306,23 +306,30 @@ export function capacityExceededBy(capacity: number | null, taken: number): numb
 }
 
 /**
- * The rides over capacity as Doprava shows them, for the card of the event overview. A term that
- * is over is left out: there is nothing to solve there, while Doprava keeps its warning.
- * `termId` is the first term with such a ride: Doprava shows one term at a time.
+ * `capacityExceededBy` as the organizer is warned about it: a term that is over has nothing left to
+ * solve, so Doprava and the card of the event overview stay quiet about it.
  */
-export function ridesOverCapacity(
-  { terms }: EventTransport,
+export function exceededInTerm(
+  capacity: number | null,
+  taken: number,
+  termEndsOn: Date,
   /** The calendar day in Prague at UTC midnight, see `todayInPrague`. */
   today: Date,
-): {
+): number {
+  return isEditWindowOpen(termEndsOn, today) ? capacityExceededBy(capacity, taken) : 0
+}
+
+/**
+ * The rides over capacity as Doprava shows them, for the card of the event overview.
+ * `termId` is the first term with such a ride: Doprava shows one term at a time.
+ */
+export function ridesOverCapacity({ terms }: EventTransport): {
   count: number
   termId: string | null
 } {
-  const exceeded = terms
-    .filter(({ endsOn }) => isEditWindowOpen(new Date(endsOn), today))
-    .flatMap(({ termId, transports }) =>
-      transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
-    )
+  const exceeded = terms.flatMap(({ termId, transports }) =>
+    transports.filter(({ exceededBy }) => exceededBy > 0).map(() => termId),
+  )
   return { count: exceeded.length, termId: exceeded[0] ?? null }
 }
 

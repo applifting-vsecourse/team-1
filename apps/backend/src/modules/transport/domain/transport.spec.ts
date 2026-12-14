@@ -2,6 +2,7 @@ import {
   absentFromRide,
   capacityExceededBy,
   departureDay,
+  exceededInTerm,
   isDepartureWithinTerm,
   isTransportAssignmentOpen,
   isValidCapacity,
@@ -241,18 +242,23 @@ describe("capacityExceededBy", () => {
   })
 })
 
+describe("exceededInTerm", () => {
+  const inTerm = (endsOn: string) => exceededInTerm(1, 3, new Date(endsOn), new Date("2027-07-10"))
+
+  it("warns through the last day of the term, not after it", () => {
+    expect(inTerm("2027-07-10")).toBe(2)
+    expect(inTerm("2027-07-09")).toBe(0)
+  })
+})
+
 describe("ridesOverCapacity", () => {
-  const overview = (...terms: [string, number[], string?][]) =>
-    ridesOverCapacity(
-      {
-        terms: terms.map(([termId, excesses, endsOn = "2027-07-18"]) => ({
-          termId,
-          endsOn,
-          transports: excesses.map((exceededBy) => ({ exceededBy })),
-        })),
-      } as EventTransport,
-      new Date("2027-07-10"),
-    )
+  const overview = (...terms: [string, number[]][]) =>
+    ridesOverCapacity({
+      terms: terms.map(([termId, excesses]) => ({
+        termId,
+        transports: excesses.map((exceededBy) => ({ exceededBy })),
+      })),
+    } as EventTransport)
 
   it("counts the rides over capacity of all terms and points at the first such term", () => {
     expect(overview(["t1", [0]], ["t2", [2, 0, 1]], ["t3", [5]])).toEqual({
@@ -263,13 +269,6 @@ describe("ridesOverCapacity", () => {
 
   it("is empty when no ride is over", () => {
     expect(overview(["t1", [0, 0]], ["t2", []])).toEqual({ count: 0, termId: null })
-  })
-
-  it("leaves out a term that is over, its last day still counts", () => {
-    expect(overview(["over", [1], "2027-07-09"], ["lastDay", [1], "2027-07-10"])).toEqual({
-      count: 1,
-      termId: "lastDay",
-    })
   })
 })
 

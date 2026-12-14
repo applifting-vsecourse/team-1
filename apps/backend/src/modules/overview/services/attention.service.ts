@@ -1,4 +1,3 @@
-import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { ChangeRequestService } from "@/modules/applications/services/change-request.service"
 import { Attention, computeAttention } from "@/modules/overview/domain/attention"
 import { paymentOverview } from "@/modules/overview/domain/payment-overview"
@@ -50,7 +49,7 @@ export class AttentionService {
         pending.length,
       ),
       emailDeliveryIssues,
-      transportOverCapacity: ridesOverCapacity(transport, todayInPrague(new Date())),
+      transportOverCapacity: ridesOverCapacity(transport),
     }
   }
 
