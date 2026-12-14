@@ -528,10 +528,12 @@ describe("accommodation by term", () => {
     })
   })
 
-  it("keeps wishes, filters and application links available when the rooms for printing fail", async () => {
+  it("shows wishes, filters and application links without loading rooms for printing", async () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Print overview" })).toBeDisabled()
+    expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t2/rooms")
+    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
@@ -582,7 +584,7 @@ describe("accommodation by term", () => {
     },
   )
 
-  it.each(["assignment", "overview", "wishes"] as const)(
+  it.each(["assignment", "overview"] as const)(
     "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
@@ -614,6 +616,27 @@ describe("accommodation by term", () => {
     expect(await screen.findByRole("button", { name: "More actions" })).toBeVisible()
     expect(screen.getByRole("radiogroup")).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
   })
+
+  it.each(["assignment", "overview"] as const)(
+    "offers the term capacities link only in the %s room list menu",
+    async (view) => {
+      const { user } = renderRooms("t1", view)
+      const trigger = await screen.findByRole("button", { name: "More actions" })
+      expect(trigger).toHaveAttribute("aria-haspopup", "menu")
+      expect(trigger).toHaveAttribute("aria-expanded", "false")
+      expect(screen.queryByRole("link", { name: "Show term capacities" })).not.toBeInTheDocument()
+
+      trigger.focus()
+      await user.keyboard("{Enter}")
+      const menu = await screen.findByRole("menu")
+      const item = within(menu).getByRole("menuitem", { name: "Show term capacities" })
+      expect(item).toHaveAttribute("href", "/organizer/events/e1/terms")
+
+      await user.keyboard("{Escape}")
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+    },
+  )
 
   it("shows the base capacity and extra-bed counts separately from occupancy", async () => {
     renderRooms("t1")

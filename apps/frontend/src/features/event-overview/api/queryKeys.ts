@@ -36,6 +36,8 @@ export const overviewKeys = {
     amountCzk: number,
     termId: string | undefined,
   ) => [...all(), "correctionPreview", applicationId, receiptId, amountCzk, termId] as const,
+  paymentBankCandidates: (applicationId: string, amountCzk?: number, termId?: string) =>
+    [...overviewKeys.paymentsOf(applicationId), "bankCandidates", amountCzk, termId] as const,
   unmatchedTransactions: (eventId: string) => [...all(), "unmatchedTransactions", eventId] as const,
   applicationCandidates: (
     eventId: string,
