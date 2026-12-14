@@ -94,6 +94,7 @@ function respond(path: string, isNightlyEmpty: boolean): object {
     return {
       beds: roomCount * 2,
       nights: isNightlyEmpty ? [] : [{ startsOn: "2027-07-12", endsOn: "2027-07-13", occupied: 1 }],
+      rooms: [],
     }
   }
   if (path.endsWith("room-assignments")) {
