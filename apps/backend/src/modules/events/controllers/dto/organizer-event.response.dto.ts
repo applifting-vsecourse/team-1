@@ -112,6 +112,9 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: String, nullable: true, description: "Cancellation terms (US-47)." })
   cancellationTerms!: string | null
 
+  @ApiProperty({ description: "The payment reminder goes out by itself after the deadline." })
+  automaticPaymentReminder!: boolean
+
   @ApiProperty({
     description:
       "The event has at least one received application (cancelled ones too), so the evaluation mode can no longer change (D-083).",
@@ -186,6 +189,7 @@ export class OrganizerEventResponseDto {
       evaluationModePending: event.evaluationModePending,
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
+      automaticPaymentReminder: event.automaticPaymentReminder,
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },
       modulesLocked: event.modulesLocked,

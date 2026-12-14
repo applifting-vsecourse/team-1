@@ -1,0 +1,42 @@
+{
+  "allModules": "Všechny moduly",
+  "empty": {
+    "message": "Akce se do období řadí podle začátku prvního termínu.",
+    "title": "Ve zvoleném období nezačíná žádná akce."
+  },
+  "event": "Akce",
+  "eventCount": "Akce v období: {{count}}",
+  "export": {
+    "event": "Akce",
+    "organization": "Organizace",
+    "yes": "Ano"
+  },
+  "fee": "Poplatek",
+  "firstTermStart": "Začátek prvního termínu",
+  "free": "Zdarma",
+  "from": "Od",
+  "invalidPeriod": "Zadejte období, ve kterém je datum „Od“ před datem „Do“ nebo stejné.",
+  "loadFailed": "Poplatky se nepodařilo načíst",
+  "module": {
+    "base": "Základ",
+    "documentsLogistics": "Dokumenty a logistika",
+    "economics": "Ekonomika",
+    "payments": "Platby"
+  },
+  "modules": "Moduly",
+  "participants": "Účastníci",
+  "participantsOf": "Účastníci: {{count}}",
+  "pricePerParticipant": "Cena za účastníka",
+  "summary": {
+    "events": "Akce",
+    "eventsHint": "Zdarma: {{count}}",
+    "fee": "Poplatky celkem",
+    "feeHint": "Bez DPH",
+    "organizations": "Organizace",
+    "organizationsHint": "S akcí v období",
+    "participants": "Účastníci",
+    "participantsHint": "Potvrzení v termínu"
+  },
+  "title": "Poplatky",
+  "to": "Do"
+}

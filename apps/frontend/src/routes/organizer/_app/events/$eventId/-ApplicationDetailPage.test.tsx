@@ -48,6 +48,9 @@ const paymentOf = (count: number) => {
     refundableCzk: 0,
     paymentStatus: item.status === "CONFIRMED" ? "UNPAID" : "NOTHING_DUE",
     paymentDueAt: null,
+    paymentReminderSentAt: null,
+    paymentReminderDeliveredAt: null,
+    paymentReminderSentByName: null,
   }))
   return {
     id: "a1",
@@ -64,6 +67,8 @@ const paymentOf = (count: number) => {
     email: "eva.mala@example.cz",
     phone: null,
     isEditable: true,
+    paymentReminderDisabledAt: null,
+    paymentReminderDisabledByName: null,
     bankAccount: "123456789/0100",
     amountDueCzk: rows.reduce((sum, row) => sum + row.dueCzk, 0),
     amountPaidCzk: 0,
@@ -114,6 +119,8 @@ const transportOf = (count: number) => ({
     ...term,
     termName: name,
     isEditable: true,
+    paymentReminderDisabledAt: null,
+    paymentReminderDisabledByName: null,
     selectedTransportId: ["bus", "own", null, "bus"][index] ?? null,
     options:
       index === 4

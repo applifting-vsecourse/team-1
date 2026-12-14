@@ -27,6 +27,38 @@ describe("scenario", () => {
     })
   })
 
+  it("gives no reserve where the costs are not covered at that count (D-335)", () => {
+    const subsidised: CostOverview = {
+      ...summerCamp,
+      categories: [
+        {
+          ...summerCamp.categories[0]!,
+          items: [
+            {
+              ...summerCamp.categories[0]!.items[0]!,
+              calculation: "PER_PARTICIPANT",
+              amount: 100,
+              paid: 0,
+              closed: false,
+              forecast: 0,
+            },
+          ],
+        },
+      ],
+      total: { ...summerCamp.total, forecast: 0 },
+      result: { ...summerCamp.result, otherIncome: 1000 },
+    }
+    expect(evaluateScenario(subsidised, { count: 20, price: 0 })).toMatchObject({
+      result: -1000,
+      breakEven: 0,
+      isCovered: false,
+    })
+    expect(evaluateScenario(subsidised, { count: 10, price: 0 })).toMatchObject({
+      result: 0,
+      isCovered: true,
+    })
+  })
+
   it("starts from the capacity without a confirmed participation (D-233)", () => {
     const before: CostOverview = { ...summerCamp, participantCount: 0 }
     expect(defaultScenario(before)).toEqual({ count: 120, price: 5200 })

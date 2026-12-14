@@ -6,6 +6,7 @@ class PaymentOverviewEntryDto {
   @ApiProperty() variableSymbol!: string
   @ApiProperty() summaryVariableSymbol!: string
   @ApiProperty() payableCzk!: number
+  @ApiProperty() applicationTermId!: string
   @ApiProperty() applicationId!: string
   @ApiProperty() applicationNumber!: number
   @ApiProperty() firstName!: string
@@ -25,6 +26,14 @@ class PaymentOverviewEntryDto {
   @ApiProperty() overdue!: boolean
   @ApiProperty() reminderCount!: number
   @ApiProperty({ nullable: true, type: String }) lastReminderAt!: string | null
+  @ApiProperty({ nullable: true, type: String }) lastReminderDeliveredAt!: string | null
+  @ApiProperty({
+    description:
+      "Overdue and not switched off: the organizer can send the reminder now, even if one was sent",
+  })
+  reminderPending!: boolean
+  @ApiProperty({ description: "The reminder is switched off for the application" })
+  reminderDisabled!: boolean
 }
 
 class DebtByReminderDto {
@@ -60,6 +69,7 @@ export class PaymentOverviewResponseDto {
         endsOn: entry.endsOn.toISOString().slice(0, 10),
         paymentDueAt: entry.paymentDueAt.toISOString(),
         lastReminderAt: entry.lastReminderAt?.toISOString() ?? null,
+        lastReminderDeliveredAt: entry.lastReminderDeliveredAt?.toISOString() ?? null,
       })),
     }
   }

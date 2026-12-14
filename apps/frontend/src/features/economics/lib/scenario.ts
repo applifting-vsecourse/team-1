@@ -36,6 +36,8 @@ export function evaluateScenario(overview: CostOverview, scenario: Scenario) {
         : null,
     /** Reserve when 0 or more, otherwise how many are missing; null when it never pays. */
     margin: breakEven === null ? null : scenario.count - breakEven,
+    /** A reserve is only a reserve while the costs are covered at this very count. */
+    isCovered: result >= 0,
     expected,
     difference: result - scenarioResult(overview, expected),
   }

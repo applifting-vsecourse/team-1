@@ -25,6 +25,7 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
   private readonly logger = new Logger(QueuedEmailDispatcher.name)
   private readonly worker: EmailQueueWorker
   private timer?: NodeJS.Timeout
+  private readonly named = new Map<string, string[]>()
   private isRunning = false
   private isRequestedAgain = false
 
@@ -40,12 +41,31 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     this.worker = new EmailQueueWorker(
       jobs,
       email,
-      (job) => mailer.renderQueued(read(job)),
+      async (job) => {
+        const current = await outdated.withCurrentDebt(read(job))
+        // The terms the message names now, which a debt paid meanwhile may have narrowed.
+        if (current.template === "PAYMENT_OVERDUE") this.named.set(job.id, current.basis.termIds)
+        return mailer.renderQueued(current)
+      },
       undefined,
       (job) => outdated.isOutdated(read(job)),
       (job) => {
         const queued = read(job)
-        return queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data)
+        return (
+          queued.template === "PAYMENT_OVERDUE" ||
+          (queued.template === "APPLICATION_CHANGE" && canRequestChangePayment(queued.data))
+        )
+      },
+      (job, tx) => {
+        this.named.delete(job.id)
+        return outdated.releaseReminder(read(job), tx)
+      },
+      async (job, sentAt, tx) => {
+        const queued = read(job)
+        const named = this.named.get(job.id)
+        this.named.delete(job.id)
+        // Rendering always precedes a send of a reminder; without it nothing is marked delivered.
+        await outdated.markReminderDelivered(queued, sentAt, named ?? [], tx)
       },
     )
   }
@@ -74,7 +94,12 @@ export class QueuedEmailDispatcher implements OnApplicationBootstrap, OnApplicat
     try {
       while (this.isRequestedAgain) {
         this.isRequestedAgain = false
-        await this.worker.drain()
+        try {
+          await this.worker.drain()
+        } finally {
+          // Jobs are delivered one at a time, so what is left belongs to attempts that did not send.
+          this.named.clear()
+        }
       }
     } catch (error) {
       this.logger.error(`E-mail queue failed: ${error instanceof Error ? error.message : error}`)

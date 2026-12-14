@@ -68,6 +68,8 @@ const application: PaymentApplication = {
   phone: "+420777123456",
   pronouns: null,
   isEditable: true,
+  paymentReminderDisabledAt: null,
+  paymentReminderDisabledByName: null,
   terms: [
     {
       termId: "t1",
@@ -80,6 +82,9 @@ const application: PaymentApplication = {
       refundableCzk: 0,
       paymentStatus: "UNPAID",
       paymentDueAt: null,
+      paymentReminderSentAt: null,
+      paymentReminderDeliveredAt: null,
+      paymentReminderSentByName: null,
       status: "CONFIRMED",
       priceCzk: 6900,
       startsOn: "2027-07-12",
@@ -104,6 +109,9 @@ const secondTerm: PaymentApplication["terms"][number] = {
   refundableCzk: 0,
   paymentStatus: "PARTIALLY_PAID",
   paymentDueAt: null,
+  paymentReminderSentAt: null,
+  paymentReminderDeliveredAt: null,
+  paymentReminderSentByName: null,
   status: "CONFIRMED",
   priceCzk: 5600,
   startsOn: "2027-07-19",
