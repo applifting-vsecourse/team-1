@@ -30,6 +30,7 @@ beforeAll(async () => {
       RESEND_API_KEY: "",
       SMTP_HOST: "",
       WAITLIST_EXPIRY_INTERVAL_MS: "0",
+      PAYMENT_REMINDER_INTERVAL_MS: "0",
     },
     stdio: "ignore",
   })

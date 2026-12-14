@@ -4,6 +4,7 @@ import type { Breadcrumb, BrowserOptions, Event } from "@sentry/react"
 import { env } from "@/config/env"
 import { redactDeep, redactUrl } from "@/config/redact"
 import { HTTPError } from "@/lib/api-client"
+import { isReloadingAfter } from "@/lib/chunk-reload"
 import { ForbiddenError } from "@/lib/errors"
 
 type Integrations = Extract<NonNullable<BrowserOptions["integrations"]>, unknown[]>
@@ -62,10 +63,11 @@ export function sampleRate(value: string | undefined, fallback: number): number 
 
 /**
  * Whether an error goes to Sentry: not the answers the app expects, a 4xx of the API or a missing
- * permission (`ForbiddenError`), which the app shows to the user.
+ * permission (`ForbiddenError`), which the app shows to the user; nor a chunk gone after a deploy
+ * while the router is reloading the page to get the new one.
  */
 export function isReportable(error: unknown): boolean {
-  if (error instanceof ForbiddenError) return false
+  if (error instanceof ForbiddenError || isReloadingAfter(error)) return false
   if (error instanceof HTTPError) return error.response.status >= 500
   return true
 }

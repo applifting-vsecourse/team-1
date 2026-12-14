@@ -61,7 +61,7 @@ export function RoomAssignmentsCard({
   onToggleRoom: (roomId: string) => void
   /** Edit / delete / extra-bed actions of one room, owned by the rooms page. */
   roomActions: (roomId: string) => ReactNode
-  onAddRoom: () => void
+  onAddRoom: (trigger: HTMLButtonElement) => void
   /** The page of the rooms. */
   paging?: RoomPaging
 }) {
@@ -143,7 +143,7 @@ export function RoomAssignmentsCard({
       <EmptyState message={t("rooms.empty")} />
       <Button
         size="lg"
-        onClick={onAddRoom}
+        onClick={(event) => onAddRoom(event.currentTarget)}
       >
         {t("rooms.add")}
       </Button>

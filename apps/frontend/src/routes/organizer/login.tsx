@@ -41,7 +41,7 @@ function OrganizerLoginPage() {
         <p className="text-center">{t("organizerLogin.description")}</p>
         <SignInWithRedirect
           from={from}
-          accountType="ORGANIZER"
+          accountType={["ORGANIZER", "ADMIN"]}
           fallback={ROUTES.organizer.home}
         />
         <div className="flex flex-col gap-4 border-t border-border pt-4">

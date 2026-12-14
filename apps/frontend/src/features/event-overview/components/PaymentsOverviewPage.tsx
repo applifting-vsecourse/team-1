@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Clock, Plus, Search } from "lucide-react"
+import { ArrowRight, Clock, ListChecks, Plus, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -14,6 +14,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -35,6 +36,7 @@ import {
 import { usePagination } from "@/hooks/usePagination"
 import { formatDate } from "@/lib/date"
 import { termDates, termName, termTitle } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import {
   paymentOverviewQueryOptions,
@@ -42,7 +44,14 @@ import {
 } from "@/features/event-overview/api/paymentOverview"
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
 import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
+import { PaymentReminderBar } from "@/features/event-overview/components/PaymentReminderBar"
+import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
+import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
+import {
+  MAX_REMINDER_SELECTION,
+  usePaymentReminderSelection,
+} from "@/features/event-overview/hooks/usePaymentReminderSelection"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
 import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
@@ -83,7 +92,6 @@ export function PaymentsOverviewPage({
 
   const [search, setSearch] = useState("")
   const [termId, setTermId] = useState("ALL")
-
   const allEntries = data?.entries ?? []
   const searchFilter = paymentSearch(search, allEntries)
   const entries = allEntries.filter(
@@ -93,6 +101,7 @@ export function PaymentsOverviewPage({
       searchFilter.matches(entry),
   )
   const spreadsheet = usePaymentsSpreadsheetExport(entries)
+  const selection = usePaymentReminderSelection(entries)
 
   if (isPending || error) {
     return (
@@ -388,6 +397,23 @@ export function PaymentsOverviewPage({
         <div className="hidden flex-wrap gap-2 lg:flex">{filterFields(false)}</div>
         <PaymentFiltersSheet chips={chips}>{filterFields(true)}</PaymentFiltersSheet>
       </div>
+      {selection.selected.length > 0 ? (
+        <PaymentReminderBar
+          count={selection.selected.length}
+          debtCzk={selection.selected.reduce((sum, entry) => sum + entry.amountOwedCzk, 0)}
+          onClear={selection.clear}
+          isLimited={selection.selected.length >= MAX_REMINDER_SELECTION}
+          onSend={selection.openDialog}
+        />
+      ) : null}
+      {selection.isDialogOpen ? (
+        <PaymentReminderDialog
+          eventId={eventId}
+          entries={selection.selected}
+          onClose={selection.closeDialog}
+          onDone={selection.finish}
+        />
+      ) : null}
       <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:px-6 md:py-5">
           <div className="flex flex-wrap items-center gap-x-3">
@@ -407,13 +433,29 @@ export function PaymentsOverviewPage({
               </Button>
             ) : null}
           </div>
-          <p className="flex items-baseline gap-2 text-sm text-muted-foreground">
-            {t("paymentsOverview.selectionDebtLabel")}
-            <MoneyAmount
-              amountCzk={selectionDebt}
-              className="text-base font-semibold text-foreground"
-            />
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {allEntries.some((entry) => entry.reminderPending) ? (
+              <Button
+                variant="outline"
+                aria-pressed={selection.isSelecting}
+                onClick={selection.toggleSelecting}
+              >
+                <ListChecks aria-hidden />
+                {t(
+                  selection.isSelecting
+                    ? "paymentReminder.stopSelecting"
+                    : "paymentReminder.startSelecting",
+                )}
+              </Button>
+            ) : null}
+            <p className="flex items-baseline gap-2 text-sm text-muted-foreground">
+              {t("paymentsOverview.selectionDebtLabel")}
+              <MoneyAmount
+                amountCzk={selectionDebt}
+                className="text-base font-semibold text-foreground"
+              />
+            </p>
+          </div>
         </div>
         {entries.length === 0 ? (
           <p className="py-8 text-center text-muted-foreground md:border-t md:px-6">
@@ -427,6 +469,7 @@ export function PaymentsOverviewPage({
           <PaymentEntries
             entries={entries}
             eventId={eventId}
+            selection={selection}
             resetKey={JSON.stringify([search, termId, status, reminder])}
           />
         )}
@@ -439,11 +482,17 @@ function PaymentEntries({
   entries,
   eventId,
   resetKey,
+  selection,
 }: {
   entries: PaymentOverviewEntry[]
   eventId: string
   resetKey: string
+  selection: ReturnType<typeof usePaymentReminderSelection>
 }) {
+  const { pending, isSelecting, selectedIds, select: onSelect } = selection
+  // "Select all" picks only terms never reminded, so the next batch is the rest, not a repeat;
+  // a repeat is chosen row by row.
+  const unsent = pending.filter((entry) => !entry.lastReminderAt)
   const { t } = useTranslation("eventOverview")
   const { pageItems, ...pagination } = usePagination(entries, resetKey)
   return (
@@ -452,7 +501,34 @@ function PaymentEntries({
         <caption className="sr-only">{t("paymentsOverview.list")}</caption>
         <TableHeader className="sr-only md:not-sr-only md:table-header-group">
           <TableRow>
-            <TableHead className="h-12 px-4 md:pl-6">{t("paymentsOverview.participant")}</TableHead>
+            <TableHead className="h-12 px-4 md:pl-6">
+              <div className="flex items-center gap-4">
+                {isSelecting && unsent.length > 0 ? (
+                  <Checkbox
+                    aria-label={t("paymentReminder.selectAll")}
+                    checked={
+                      unsent.every((entry) => selectedIds.has(entry.applicationTermId))
+                        ? true
+                        : unsent.some((entry) => selectedIds.has(entry.applicationTermId))
+                          ? "indeterminate"
+                          : false
+                    }
+                    onCheckedChange={(checked) =>
+                      onSelect(
+                        checked === true
+                          ? new Set(
+                              unsent
+                                .slice(0, MAX_REMINDER_SELECTION)
+                                .map((entry) => entry.applicationTermId),
+                            )
+                          : new Set(),
+                      )
+                    }
+                  />
+                ) : null}
+                {t("paymentsOverview.participant")}
+              </div>
+            </TableHead>
             <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
             <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
             <TableHead className="px-3 text-right xl:px-4">{t("paymentsOverview.debt")}</TableHead>
@@ -470,6 +546,16 @@ function PaymentEntries({
               key={entry.termId + entry.applicationId}
               entry={entry}
               eventId={eventId}
+              isSelecting={isSelecting}
+              isSelected={selectedIds.has(entry.applicationTermId)}
+              isLimitReached={selectedIds.size >= MAX_REMINDER_SELECTION}
+              onToggle={(isSelected) => {
+                const next = new Set(selectedIds)
+                if (isSelected && next.size >= MAX_REMINDER_SELECTION) return
+                if (isSelected) next.add(entry.applicationTermId)
+                else next.delete(entry.applicationTermId)
+                onSelect(next)
+              }}
             />
           ))}
         </TableBody>
@@ -488,25 +574,57 @@ const STATUS_BADGE = {
   UNPAID: "critical",
 } as const
 
-function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; eventId: string }) {
+function PaymentOverviewRow({
+  entry,
+  eventId,
+  isSelecting,
+  isSelected,
+  isLimitReached,
+  onToggle,
+}: {
+  entry: PaymentOverviewEntry
+  eventId: string
+  isSelecting: boolean
+  isSelected: boolean
+  /** The pick holds what one send takes; only unticking is left. */
+  isLimitReached: boolean
+  onToggle: (isSelected: boolean) => void
+}) {
   const { t } = useTranslation("eventOverview")
   const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (
-    <TableRow className="grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0">
+    <TableRow
+      className={cn(
+        "grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
+        isSelected && "bg-accent",
+      )}
+    >
       <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
-        <span className="text-2xl font-bold md:text-sm md:font-semibold">
-          {entry.firstName} {entry.lastName}
-        </span>
-        {entry.applicationNumber !== undefined && (
-          <span className="hidden text-sm font-normal text-muted-foreground md:block">
-            #{entry.applicationNumber}
-          </span>
-        )}
-        <span className="block text-sm font-normal text-muted-foreground md:hidden">
-          {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
-        </span>
+        <div className="flex items-start gap-4">
+          {isSelecting ? (
+            <PaymentReminderCheckbox
+              entry={entry}
+              isSelected={isSelected}
+              isLimitReached={isLimitReached}
+              onToggle={onToggle}
+            />
+          ) : null}
+          <div>
+            <span className="text-2xl font-bold md:text-sm md:font-semibold">
+              {entry.firstName} {entry.lastName}
+            </span>
+            {entry.applicationNumber !== undefined && (
+              <span className="hidden text-sm font-normal text-muted-foreground md:block">
+                #{entry.applicationNumber}
+              </span>
+            )}
+            <span className="block text-sm font-normal text-muted-foreground md:hidden">
+              {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
+            </span>
+          </div>
+        </div>
       </TableCell>
       <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 md:text-sm md:text-muted-foreground xl:px-4">
         {name ? (
@@ -553,12 +671,13 @@ function PaymentOverviewRow({ entry, eventId }: { entry: PaymentOverviewEntry; e
           {formatDate(entry.paymentDueAt)}
         </span>
         <span className="md:block md:text-muted-foreground">
-          {entry.lastReminderAt
-            ? t("paymentsOverview.remindersLast", {
-                count: entry.reminderCount,
-                date: formatDate(entry.lastReminderAt),
-              })
-            : t("paymentsOverview.remindersLine", { count: entry.reminderCount })}
+          {entry.lastReminderDeliveredAt
+            ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+            : entry.lastReminderAt
+              ? t("paymentReminder.queued")
+              : entry.reminderDisabled
+                ? t("paymentReminder.disabled")
+                : "—"}
         </span>
         <span className="md:hidden">
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}

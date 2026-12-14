@@ -128,7 +128,9 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await originalRoom.getByRole("button", { name: /^Participants · / }).tap()
       const moreActions = page.getByRole("button", { name: "More actions" })
       await expect(page.getByRole("button", { name: "Collapse all" })).toBeHidden()
+      await expect(page.getByRole("link", { name: "Show term capacities" })).toBeHidden()
       await moreActions.tap()
+      await expect(page.getByRole("menuitem", { name: "Show term capacities" })).toBeVisible()
       await page.getByRole("menuitem", { name: "Collapse all" }).tap()
       await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toHaveAttribute(
         "aria-expanded",
@@ -179,15 +181,13 @@ assignmentTest(
       await views.evaluate((group) => group.scrollWidth - group.parentElement!.clientWidth),
     ).toBeLessThanOrEqual(0)
     const viewsBox = await views.boundingBox()
-    const moreActionsBox = await moreActions.boundingBox()
-    expect(Math.abs(viewsBox!.y - moreActionsBox!.y)).toBeLessThan(3)
+    const printBox = await page.getByRole("button", { name: "Print overview" }).boundingBox()
+    expect(Math.abs(viewsBox!.y - printBox!.y)).toBeLessThan(3)
     await moreActions.press("Enter")
     const menu = page.getByRole("menu")
-    await expect(menu.getByRole("menuitem")).toHaveText([
-      "Print overview",
-      "Copy rooms from term…",
-      "Add multiple rooms",
-    ])
+    await expect(menu.getByRole("menuitem", { name: "Copy rooms from term…" })).toBeVisible()
+    await expect(menu.getByRole("menuitem", { name: /Room mode/ })).toBeVisible()
+    await expect(menu.getByRole("menuitem", { name: "Show term capacities" })).toBeVisible()
     await page.keyboard.press("Escape")
     await dragToRoom(page, unassignedDragHandle(page, person), LAST_FREE_ROOM)
     const originalRoom = page.getByRole("row").filter({
