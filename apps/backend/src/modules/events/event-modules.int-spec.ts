@@ -122,6 +122,22 @@ describe("event modules (integration)", () => {
     })
   })
 
+  it("makes the next oldest event free with every module when the first one is deleted", async () => {
+    const create = await freshOrganization()
+    const first = await create("První")
+    const second = await create("Druhá")
+    expect(second.modules).toEqual(none)
+    expect((await send(`/organizer/events/${second.id}/payments`, organizer)).status).toBe(403)
+
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+
+    const event = (await (
+      await send(`/organizer/events/${second.id}`, organizer)
+    ).json()) as EventBody & { isFree: boolean }
+    expect(event).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
+    expect((await send(`/organizer/events/${second.id}/payments`, organizer)).status).toBe(200)
+  })
+
   it("gives every module to only one of the events created at the same moment", async () => {
     const create = await freshOrganization()
 

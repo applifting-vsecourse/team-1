@@ -1,5 +1,5 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
-import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
+import { ALL_MODULES_ON, NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -281,6 +281,32 @@ describe("EventsService", () => {
 
       expect(repository.setCancellationStart).toHaveBeenCalledWith("e1", "org-a", day(0))
       expect(repository.setCancellationStart).toHaveBeenCalledWith("e1", "org-a", day(30))
+    })
+  })
+
+  describe("delete", () => {
+    beforeEach(() => {
+      access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
+    })
+
+    it("turns every module on in the next oldest event when the first one is deleted (D-322)", async () => {
+      repository.deleteWithoutApplications.mockResolvedValue(true)
+      repository.findOrganizationEvents.mockResolvedValue([
+        { id: "e3", createdAt: new Date("2026-03-01") },
+        { id: "e2", createdAt: new Date("2026-02-01") },
+      ])
+
+      await service.delete(organizer, "e1")
+
+      expect(repository.saveModules).toHaveBeenCalledWith({}, "e2", ALL_MODULES_ON)
+    })
+
+    it("changes no modules when the event has applications", async () => {
+      repository.deleteWithoutApplications.mockResolvedValue(false)
+      repository.findById.mockResolvedValue(stored)
+
+      await expect(service.delete(organizer, "e1")).rejects.toMatchObject({ status: 409 })
+      expect(repository.saveModules).not.toHaveBeenCalled()
     })
   })
 

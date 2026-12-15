@@ -8,6 +8,7 @@ import {
 } from "@/modules/events/domain/cancellation-start"
 import { normalizeCancellationTerms } from "@/modules/events/domain/cancellation-terms"
 import {
+  ALL_MODULES_ON,
   EventModules,
   isModuleChangeAllowed,
   newEventModules,
@@ -221,10 +222,21 @@ export class EventsService {
     return photo
   }
 
-  /** Only an event nobody has applied to can be deleted (issue #153); otherwise 409. */
+  /**
+   * Only an event nobody has applied to can be deleted (issue #153); otherwise 409. The next
+   * oldest event becomes the free one (D-322), so it gets every module in the same transaction.
+   */
   async delete(user: Identity, eventId: string): Promise<void> {
-    await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    if (await this.repository.deleteWithoutApplications(eventId)) return
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const deleted = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      if (!(await this.repository.deleteWithoutApplications(tx, eventId))) return false
+      const nextFreeId = firstEventId(
+        await this.repository.findOrganizationEvents(tx, organizationId),
+      )
+      if (nextFreeId) await this.repository.saveModules(tx, nextFreeId, ALL_MODULES_ON)
+      return true
+    })
+    if (deleted) return
     if (!(await this.repository.findById(eventId)))
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     throw new AppException(HttpStatus.CONFLICT, "EVENT_HAS_APPLICATIONS")
