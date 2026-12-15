@@ -3,9 +3,8 @@
   "baseHeading": "Povinný základ",
   "hero": {
     "description": "Cena je za účastníka akce a skládá se z modulů, které u akce zapnete. Základ je vždy zapnutý, další moduly přikoupíte podle potřeby.",
-    "firstEvent": "První akce organizace je zdarma se všemi moduly.",
-    "firstEventDetails": "Bez omezení počtu účastníků, termínů i doby používání.",
-    "firstEventTag": "1. akce {{amount}}",
+    "firstEvent": "První akce zdarma",
+    "firstEventDetails": "Se všemi moduly, bez omezení počtu účastníků, termínů i doby používání.",
     "label": "Ceník",
     "register": "Založit účet",
     "title": "Platíte jen za moduly,",
@@ -13,7 +12,7 @@
   },
   "modules": {
     "base": {
-      "benefit": "Přihlášky z veřejného odkazu bez účtu, potvrzení podle volných lůžek a náhradníci, když se termín zaplní.",
+      "benefit": "Přihlášky z veřejného odkazu, potvrzení podle volných lůžek a náhradníci, když se termín zaplní.",
       "features": ["Přihlášky", "Vyhodnocení", "Náhradníci", "Ubytování"],
       "name": "Základ"
     },
@@ -37,9 +36,18 @@
   "perParticipant": "za účastníka",
   "required": "Povinný",
   "summary": {
-    "allModules": "Se všemi moduly",
+    "allModules": "Všechny moduly",
+    "benefit": "Přihlášky, platby, logistika i náklady na jednom místě.",
+    "confirmed": "Za účastníka potvrzeného aspoň v jednom termínu. Když jede na více termínů, platíte za něj jen jednou.",
+    "excluded": "Za náhradníky, nevyhodnocené a zamítnuté přihlášky a za účastníky zrušené před začátkem jejich prvního termínu. Pozdější zrušení už poplatek nemění.",
+    "excludedTitle": "Za koho neplatíte",
+    "heading": "Jak se počítá poplatek za akci",
+    "includedTitle": "Za koho platíte",
     "moduleRule": "Moduly zapínáte u každé akce zvlášť. Další modul můžete zapnout kdykoli.",
-    "participantRule": "Platíte za účastníka potvrzeného aspoň v jednom termínu akce, jednou za akci, i když jede na více termínů. Při zrušení před začátkem prvního termínu účastníka poplatek neplatíte. Pozdější zrušení jeho výši nemění.",
-    "vat": "Ceny jsou bez DPH."
+    "modulesTitle": "Které moduly platíte",
+    "reason": "Akce jsou nárazové, často jen pár měsíců v roce. Platíte proto za akci, kterou pořádáte, ne za měsíce, kdy Togenu nepoužíváte.",
+    "subscription": "Proč nenabízíme předplatné",
+    "total": "Součet cen všech čtyř modulů, bez DPH.",
+    "vat": "Počet účastníků × cena za účastníka podle zapnutých modulů. Ceny jsou bez DPH."
   }
 }
