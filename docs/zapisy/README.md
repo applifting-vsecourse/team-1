@@ -1,6 +1,6 @@
 # Zápisy ze schůzek
 
-Zápisy ze statusů týmu a statusů s Product Ownerem od 14. 10. 2026. Jsou převzaté beze změny struktury; nejsou v nich přepisy, hrubé poznámky ani podklady.
+Zápisy ze statusů týmu, schůzek s Product Ownerem a code review od 14. 10. 2026. Repozitář obsahuje zápisy a shrnutí.
 
 | Datum        | Schůzka                           | Zápis                                                                                            |
 | ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -19,3 +19,4 @@ Zápisy ze statusů týmu a statusů s Product Ownerem od 14. 10. 2026. Jsou př
 | 25. 11. 2026 | Status s PO – plánování sprintu 5 | [2026-11-25-sprint-5-planning.md](2026-11-25-sprint-5-planning.md)                               |
 | 8. 12. 2026  | Status                            | [2026-12-08-status.md](2026-12-08-status.md)                                                     |
 | 9. 12. 2026  | Status s PO – plánování sprintu 6 | [2026-12-09-sprint-6-planning.md](2026-12-09-sprint-6-planning.md)                               |
+| 15. 12. 2026 | Code review 2                     | [2026-12-15-code-review-2.md](2026-12-15-code-review-2.md)                                     |
