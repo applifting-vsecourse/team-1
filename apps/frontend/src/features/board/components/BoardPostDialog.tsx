@@ -72,8 +72,10 @@ export function BoardPostDialog({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent className="sm:max-w-130">
-        <DialogTitle>{t(postId ? "dialog.editTitle" : "dialog.newTitle")}</DialogTitle>
+      <DialogContent className={postId ? "sm:max-w-130" : "gap-4 p-4 sm:max-w-148 sm:p-6"}>
+        <DialogTitle className={postId ? undefined : "pr-8 text-2xl"}>
+          {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
+        </DialogTitle>
         <DialogDescription className="sr-only">
           {t(postId ? "dialog.editTitle" : "dialog.newTitle")}
         </DialogDescription>
@@ -245,7 +247,7 @@ function PostForm({
             error={mutation.error}
           />
         ) : null}
-        <DialogFooter>
+        <DialogFooter className={post ? undefined : "grid grid-cols-2 gap-3"}>
           <DialogClose asChild>
             <Button
               type="button"
