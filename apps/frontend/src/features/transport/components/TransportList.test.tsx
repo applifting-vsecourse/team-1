@@ -10,6 +10,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
+import { notify } from "@/lib/notify"
+
 import { TransportList } from "@/features/transport/components/TransportList"
 
 const bus = {
@@ -528,6 +530,7 @@ describe("TransportList add dialog", () => {
 describe("TransportList term participants", () => {
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
+    const info = vi.spyOn(notify, "info")
     const user = userEvent.setup()
     await user.click(await screen.findByRole("radio", { name: "Participants" }))
     expect(await screen.findByRole("heading", { name: "Confirmed participants: 3" })).toBeVisible()
@@ -545,6 +548,7 @@ describe("TransportList term participants", () => {
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )
+    expect(info).not.toHaveBeenCalled()
   })
 
   it("shows ended terms without selection or editors", async () => {
@@ -644,5 +648,35 @@ describe("TransportList term participants", () => {
     await waitFor(() => expect(isSaved).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(choice.closest("tr")).not.toHaveAttribute("data-state")
+  })
+
+  it("closes the dialog with a notice when a refresh leaves nobody selected", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const info = vi.spyOn(notify, "info")
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: [], isEditable: true })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(await dialog.findByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(info).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus())
   })
 })

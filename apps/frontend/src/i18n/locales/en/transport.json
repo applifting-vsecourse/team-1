@@ -133,6 +133,7 @@
     "selectAll_one": "Select all in filter ({{count}} participant)",
     "selectAll_other": "Select all in filter ({{count}} participants)",
     "selectedCount": "Selected: {{count}}",
+    "selectionLost": "The list changed, so the selection was cleared. Please select the participants again.",
     "transportOf": "Transport for {{name}}"
   },
   "title": "Transport",

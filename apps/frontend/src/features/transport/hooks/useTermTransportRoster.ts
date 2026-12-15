@@ -1,5 +1,8 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
+
+import { notify } from "@/lib/notify"
 
 import {
   termTransportParticipantsQueryOptions,
@@ -10,12 +13,14 @@ import { useAssignTermTransport } from "@/features/transport/hooks/useAssignTerm
 import { normalizeSearch } from "@/features/transport/lib/normalizeSearch"
 
 export function useTermTransportRoster(eventId: string, term: TermTransport) {
+  const { t } = useTranslation("transport")
   const client = useQueryClient()
   const query = useQuery(termTransportParticipantsQueryOptions(eventId, term.termId))
   const [search, setSearch] = useState("")
   const [selection, setSelection] = useState<string[]>([])
   const [highlighted, setHighlighted] = useState<string[]>([])
   const [isAssigning, setIsAssigning] = useState(false)
+  const [lostCount, setLostCount] = useState(0)
   const searchInput = useRef<HTMLInputElement>(null)
   // Reset in place: remounting on a new term would take the focus off the term select.
   const [shownTermId, setShownTermId] = useState(term.termId)
@@ -50,6 +55,17 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
         ({ applicationId, isEditable }) => isEditable && selection.includes(applicationId),
       )
     : []
+  // A refresh dropped everyone from under the open dialog. Not on a term switch (reset above)
+  // and not after an assignment (it closes the dialog itself).
+  if (shownTermId === term.termId && isAssigning && selected.length === 0) {
+    setIsAssigning(false)
+    setLostCount((count) => count + 1)
+  }
+  useEffect(() => {
+    if (lostCount === 0) return
+    notify.info(t("termRoster.selectionLost"))
+    requestAnimationFrame(() => searchInput.current?.focus())
+  }, [lostCount, t])
   const updateSelection = (ids: string[], isChecked: boolean) => {
     setSelection((current) =>
       isChecked ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id)),
