@@ -490,6 +490,41 @@ describe("ProgramPage", () => {
     await waitFor(() => expect(highlighted()).toHaveLength(0))
   })
 
+  it("keeps the copy highlight when another block is moved", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const copied = { ...original, id: "created-block", date: "2027-07-13" }
+    const other = {
+      ...original,
+      id: "other",
+      name: "Večerka",
+      startTime: "18:00",
+      endTime: "19:00",
+    }
+    const target = { ...term, termId: "t2", termName: "Autumn", blocks: [other] as unknown[] }
+    const data = program([term, target])
+    renderPage(data, { onPost: () => (target.blocks = [other, copied]) })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    const highlighted = () => calendar.querySelectorAll('[data-highlighted="true"]').length
+    await waitFor(() => expect(highlighted()).toBeGreaterThan(0))
+    const before = highlighted()
+
+    const handle = await screen.findByRole("button", { name: "Move block Večerka" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    data.terms = [term, { ...target, blocks: [{ ...other, date: "2027-07-13" }, copied] }]
+    await userEvent.keyboard("[Space]")
+    await screen.findByRole("button", { name: "Move block Večerka" })
+    expect(highlighted()).toBe(before)
+  })
+
   it("opens all about a block on a click, with edit and delete for the organizer", async () => {
     renderPage(program([term]))
     const tile = await screen.findByRole("button", { name: "Show details of Dílny" })
