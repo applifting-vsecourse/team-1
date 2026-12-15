@@ -106,6 +106,7 @@
   },
   "fee": {
     "card": {
+      "description": "How much you’ll pay for the event based on the number of participants and the enabled modules.",
       "fee": "Fee",
       "feeHint": "{{participants}} × {{price}} · excl. VAT",
       "freeHint": "The first event of an organization is free",
