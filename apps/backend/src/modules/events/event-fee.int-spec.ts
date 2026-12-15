@@ -197,6 +197,7 @@ describe("event fee (integration)", () => {
       pricePerParticipantCzk: 45,
       feeCzk: 135,
       isFree: false,
+      modulePricesCzk: { base: 30, payments: 15, documentsLogistics: 15, economics: 20 },
     })
     expect(fee.modules.map((line) => line.module)).toEqual(["base", "payments"])
   })

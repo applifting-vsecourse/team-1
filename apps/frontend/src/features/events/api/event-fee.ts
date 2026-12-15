@@ -13,6 +13,7 @@ export const eventFeeSchema = z.object({
   feeCzk: z.number().int(),
   /** The first event of the organization is free; price and modules stay. */
   isFree: z.boolean(),
+  modulePricesCzk: z.record(feeModuleSchema, z.number().int()),
   modules: z.array(z.object({ module: feeModuleSchema, priceCzk: z.number().int() })),
 })
 export type EventFee = z.infer<typeof eventFeeSchema>
