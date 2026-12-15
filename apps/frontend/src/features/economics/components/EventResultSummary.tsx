@@ -1,6 +1,7 @@
 import { Receipt, TrendingUp, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 
@@ -49,13 +50,14 @@ export function EventResultSummary({
             {formatCzk(hasExpectedIncome ? expectedIncome : collected)}
           </span>
           {otherIncome > 0 && onShowIncome ? (
-            <button
+            <Button
+              variant="link"
               type="button"
-              className="w-fit rounded-sm text-left text-sm text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+              className="h-auto w-fit p-0 text-left whitespace-normal text-link underline underline-offset-2"
               onClick={onShowIncome}
             >
               {t("income.summary", { amount: formatCzk(otherIncome) })}
-            </button>
+            </Button>
           ) : otherIncome > 0 ? (
             <span className="text-sm text-muted-foreground">
               {t("income.summary", { amount: formatCzk(otherIncome) })}

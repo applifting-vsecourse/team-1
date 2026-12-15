@@ -152,7 +152,7 @@ describe("IncomeCard", () => {
 
   it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
     renderCard([grant, { ...grant, id: "i2", name: "Fees", kind: "CANCELLATION_FEE" }])
-    const rows = screen.getAllByRole("listitem")
+    const rows = screen.getAllByRole("row").slice(1)
     expect(rows[0]).toHaveTextContent(formatDate(grant.date))
     expect(rows[0]).toHaveTextContent(
       `Municipal grant${formatDate(grant.date)}${formatCzk(20_000).replaceAll("\u00a0", " ")}`,
