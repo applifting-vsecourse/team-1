@@ -100,8 +100,8 @@
       "title": "Everything is up to date"
     },
     "debt": {
-      "body": "{{overdue}} overdue · Total debt {{total}}",
-      "title": "Participants with a debt · {{count}}"
+      "body": "Overdue: {{overdue}} · Total debt: {{total}}",
+      "title": "Participants with a debt: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
@@ -115,15 +115,15 @@
     },
     "requests": {
       "body": "Requested changes and withdrawals",
-      "title": "Requests awaiting approval · {{count}}"
+      "title": "Requests awaiting approval: {{count}}"
     },
     "substitutes": {
       "body": "Freed beds in the matching group",
-      "title": "Substitutes to resolve · {{count}}"
+      "title": "Substitutes to resolve: {{count}}"
     },
     "toEvaluate": {
       "body": "Applications awaiting a decision",
-      "title": "Awaiting evaluation · {{count}}"
+      "title": "Awaiting evaluation: {{count}}"
     }
   },
   "autoConfirmed": {
@@ -608,6 +608,19 @@
     "arrangementsLink": "Roommate wishes and stay",
     "back": "Back to applications",
     "backToPayments": "Back to payments",
+    "bankMatch": {
+      "close": "Mark as resolved",
+      "details": "Variable symbol: {{variableSymbol}} · Difference: {{difference}}",
+      "lookupFailed": "Matching bank statement payments could not be loaded. You can still save the manual payment.",
+      "multipleHint": "Choose the payment covered by this record. It will be marked as resolved so it is not assigned again.",
+      "multipleTitle": "Matching bank statement payments",
+      "none": "Do not resolve any payment",
+      "recorded": "Payment recorded",
+      "recordedDescription": "The bank statement payment of {{amount}} was marked as resolved.",
+      "singleHint": "If this is the same payment, mark it as resolved so it is not assigned again.",
+      "singleTitle": "Matching bank statement payment",
+      "summarySymbol": "{{variableSymbol}} (application total)"
+    },
     "cancelAllAllocations": "If the receipt is split across several terms, all its rows are cancelled.",
     "cancelCorrection": "Cancel",
     "cancelKeepsHistory": "The original record remains visible in the history.",

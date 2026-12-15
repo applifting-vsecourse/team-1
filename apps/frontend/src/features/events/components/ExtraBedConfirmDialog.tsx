@@ -34,6 +34,7 @@ export type ExtraBedRequest = {
   applicationTermId: string
   name: string
   isMove: boolean
+  isLockConfirmed?: boolean
   room: AssignmentRoom
   /** Other terms of the participant; empty for a move and for a participant in one term. */
   alsoInTerms: AssignmentOtherTerm[]
@@ -74,7 +75,9 @@ export function ExtraBedConfirmDialog({
   const isFullHere = freeBedCount(room) === 0
   const mutation = useMutation({
     mutationFn: () =>
-      assignRoom(eventId, term.termId, request.applicationTermId, room.id, alsoIds, true),
+      request.isLockConfirmed
+        ? assignRoom(eventId, term.termId, request.applicationTermId, room.id, alsoIds, true, true)
+        : assignRoom(eventId, term.termId, request.applicationTermId, room.id, alsoIds, true),
   })
   const isPending = mutation.isPending
   const confirm = async () => {

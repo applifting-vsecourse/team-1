@@ -49,8 +49,7 @@ function roomGroups(rooms: readonly Room[], gender: Gender) {
  * one term. A whole row or card is the link; the numbers are plain text.
  * `rooms` only feeds the room summary of the detail, so the route passes it in.
  */
-// Figma v2: US-26 Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345). The all-terms list and
-// the term detail behind `?termId=` stay as approved in N3 / N4 (docs/FIGMA-REMAKE.md, 25. 10.).
+// Figma v2: Kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=18770-24198 (mobile 18770-24345).
 export function CapacityPage({
   eventId,
   termId,
@@ -104,7 +103,15 @@ export function CapacityPage({
   )
 }
 
-function ManageRoomsButton({ eventId, termId }: { eventId: string; termId?: string }) {
+function ManageRoomsButton({
+  eventId,
+  termId,
+  className,
+}: {
+  eventId: string
+  termId?: string
+  className?: string
+}) {
   const { t } = useTranslation("eventOverview")
 
   return (
@@ -112,6 +119,7 @@ function ManageRoomsButton({ eventId, termId }: { eventId: string; termId?: stri
       asChild
       variant="outline"
       size="lg"
+      className={className}
     >
       <Link
         to={ROUTES.organizer.eventRooms}
@@ -297,6 +305,8 @@ function Cell({
   )
 }
 
+// Figma (Design system v2): Kapacita · detail termínu / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290322
+// Kapacita · detail termínu / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-290616
 function TermDetail({
   eventId,
   term,
@@ -318,14 +328,13 @@ function TermDetail({
       ? storedIncrease
       : undefined
   const changedFigures = increase && byGender?.[increase.gender]
-  const isGendered = byGender !== null
   const overCapacity = byGender ? GENDERS.filter((gender) => byGender[gender].free < 0) : []
   const isWomenOnly = byGender !== null && byGender.FEMALE.free > 0 && byGender.MALE.free <= 0
   const isMenOnly = byGender !== null && byGender.MALE.free > 0 && byGender.FEMALE.free <= 0
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-2">
         <BackLink
           to={ROUTES.organizer.eventCapacity}
           params={{ eventId }}
@@ -333,20 +342,21 @@ function TermDetail({
         >
           {t("capacity.backToTerms")}
         </BackLink>
-        <div className="ml-auto">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h3 className="text-xl font-semibold wrap-anywhere">{termTitle(term)}</h3>
+            {termName(term) ? (
+              <p className="text-sm">
+                {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
+              </p>
+            ) : null}
+          </div>
           <ManageRoomsButton
             eventId={eventId}
             termId={term.id}
+            className="sm:min-w-37.5"
           />
         </div>
-      </div>
-      <div className="flex flex-col gap-1">
-        <h3 className="text-xl font-semibold tracking-tight">{termTitle(term)}</h3>
-        {termName(term) ? (
-          <p className="text-sm">
-            {formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}
-          </p>
-        ) : null}
       </div>
       <div className="grid gap-4 md:grid-cols-3 md:gap-6">
         <MetricCard
@@ -428,7 +438,7 @@ function TermDetail({
           </AlertDescription>
         </Alert>
       ) : null}
-      {isGendered && (isWomenOnly || isMenOnly) ? (
+      {byGender && (isWomenOnly || isMenOnly) ? (
         <Alert
           role="status"
           className="border-status-info bg-status-info-bg text-status-info"

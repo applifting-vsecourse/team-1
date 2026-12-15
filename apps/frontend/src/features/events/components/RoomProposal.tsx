@@ -1,30 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
+import { type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { notify } from "@/lib/notify"
-import { eventKeys } from "@/lib/queryKeys"
-
-import {
-  proposeRooms,
-  roomAssignmentsQueryOptions,
-  saveRoomProposal,
-} from "@/features/events/api/room-assignments"
-import { participantName } from "@/features/events/components/room-assignment-labels"
-import {
-  movableBeds,
-  toDraft,
-  unfulfilledWishes,
-  type RoomDraft,
-} from "@/features/events/components/room-proposal"
-import {
-  ConfirmProposalDialog,
-  EditProposalDialog,
-} from "@/features/events/components/RoomProposalDialogs"
-import { RoomProposalDraftView } from "@/features/events/components/RoomProposalDraftView"
+import { type RoomDraft } from "@/features/events/components/room-proposal"
+import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { RoomProposalAction } from "@/features/events/components/RoomProposalAction"
+import { RoomProposalDraft } from "@/features/events/components/RoomProposalDraft"
+import { RoomProposalNotices } from "@/features/events/components/RoomProposalNotices"
+import { useRoomProposal } from "@/features/events/hooks/useRoomProposal"
 
 type Term = { eventId: string; termId: string }
 
@@ -32,6 +14,7 @@ type Term = { eventId: string; termId: string }
 // an unsaved draft in the browser, can be edited and discarded, and is saved in one request only
 // after the organizer confirms it. While a draft exists it takes the place of the room assignment.
 // Figma (Design system v2): Organizátor · US-147 · Automatický návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-6397
+// Figma: Navrhnout rozdělení? · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28063-22422 (mobile 28063-22866)
 // Figma (Design system v2): Spustit návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-6398 (mobile 24910-6806)
 // Figma (Design system v2): Vytváření návrhu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-7137 (mobile 24910-7561)
 // Figma (Design system v2): Rozdělení uloženo · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-11325 (mobile 24910-11747)
@@ -51,179 +34,75 @@ export function RoomProposal({
   children: (parts: { action: ReactNode; notices: ReactNode; draftView: ReactNode }) => ReactNode
 }) {
   const { t } = useTranslation("events")
-  const client = useQueryClient()
-  const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
-  const [editing, setEditing] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<"save" | "discard" | null>(null)
-  const mutationKey = ["events", term.eventId, "propose-rooms"]
-  const proposalMutation = { mutationKey, exact: true }
-  const hasPendingProposal = useIsMutating(proposalMutation) > 0
-  const isProposing =
-    useIsMutating({
-      ...proposalMutation,
-      predicate: (mutation) => mutation.state.variables === term.termId,
-    }) > 0
-  const { mutate: propose, isError: hasProposalError } = useMutation({
-    mutationKey,
-    mutationFn: (termId: string) => proposeRooms(term.eventId, termId),
-  })
-  // Keep the failure visible across room views, but only accept a draft in its original visit.
-  const viewVisit = useRef(0)
-  const shouldFocusDraft = useRef(false)
-  useLayoutEffect(() => {
-    viewVisit.current += 1
-    shouldFocusDraft.current = false
-  }, [view])
-  const attachDraftHeading = useCallback((heading: HTMLHeadingElement | null) => {
-    if (!heading || !shouldFocusDraft.current) return
-    shouldFocusDraft.current = false
-    heading.focus({ preventScroll: true })
-    heading.scrollIntoView?.({ block: "start" })
-  }, [])
-  const save = useMutation({
-    mutationFn: (placements: { applicationTermId: string; roomId: string }[]) =>
-      saveRoomProposal(term.eventId, term.termId, placements),
-  })
-  const data = query.data
+  const {
+    data,
+    attachDraftHeading,
+    canPropose,
+    hasPendingProposal,
+    isProposing,
+    hasProposalError,
+    hasOnlyIndividual,
+    isRepeatOpen,
+    lockedCount,
+    requestProposal,
+    startProposal,
+    closeRepeat,
+  } = useRoomProposal(term, view, onDraftChange)
   if (!data) return <>{children({ action: null, notices: null, draftView: null })}</>
 
-  const confirmedWaiting = data.unassigned.filter((person) => person.status === "CONFIRMED")
-  // The proposal never fills an individual room, so only the other rooms count.
-  const hasProposableRooms = data.rooms.some((room) => !room.individual)
-  const canPropose =
-    hasProposableRooms && confirmedWaiting.some((person) => !person.individualAccommodation)
-  const hasOnlyIndividual = confirmedWaiting.length > 0 && !canPropose && hasProposableRooms
-
   if (draft) {
-    const unfulfilled = unfulfilledWishes(data.rooms, draft).length
-    const editedPerson = data.unassigned.find((person) => person.applicationTermId === editing)
-    const confirmSave = async () => {
-      const placements = Object.entries(draft.placements).map(([applicationTermId, roomId]) => ({
-        applicationTermId,
-        roomId,
-      }))
-      try {
-        await save.mutateAsync(placements)
-      } catch {
-        return
-      }
-      await client.invalidateQueries({ queryKey: eventKeys.detail(term.eventId) })
-      notify.success(
-        t("roomProposal.savedTitle"),
-        [
-          t("roomProposal.savedAssigned", { count: placements.length }),
-          draft.unplaced.length > 0
-            ? t("roomProposal.savedNoBed", { count: draft.unplaced.length })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" "),
-      )
-      setDialog(null)
-      onDraftChange(null)
-    }
-    const draftView = (
-      <div className="flex flex-col gap-6 print:hidden">
-        <RoomProposalDraftView
-          data={data}
-          draft={draft}
-          headingRef={attachDraftHeading}
-          onEdit={setEditing}
-          onSave={() => {
-            save.reset()
-            setDialog("save")
-          }}
-          onDiscard={() => setDialog("discard")}
-        />
-        {editedPerson ? (
-          <EditProposalDialog
-            key={editedPerson.applicationTermId}
-            name={participantName(editedPerson)}
-            beds={movableBeds(data.rooms, draft, editedPerson)}
-            onClose={() => setEditing(null)}
-            onApply={(roomId) => {
-              onDraftChange({
-                ...draft,
-                placements: { ...draft.placements, [editedPerson.applicationTermId]: roomId },
-              })
-              setEditing(null)
-            }}
-          />
-        ) : null}
-        {dialog === "save" ? (
-          <ConfirmProposalDialog
-            summary={{
-              assigned: Object.keys(draft.placements).length,
-              unplaced: draft.unplaced.length,
-              wishes: unfulfilled,
-            }}
-            isPending={save.isPending}
-            error={save.error}
-            onClose={() => setDialog(null)}
-            onConfirm={() => void confirmSave()}
-          />
-        ) : null}
-        {dialog === "discard" ? (
-          <ConfirmProposalDialog
-            onClose={() => setDialog(null)}
-            onConfirm={() => {
-              setDialog(null)
-              onDraftChange(null)
-            }}
-          />
-        ) : null}
-      </div>
+    return (
+      <>
+        {children({
+          action: null,
+          notices: null,
+          draftView: (
+            <RoomProposalDraft
+              data={data}
+              draft={draft}
+              onDraftChange={onDraftChange}
+              attachDraftHeading={attachDraftHeading}
+            />
+          ),
+        })}
+      </>
     )
-    return <>{children({ action: null, notices: null, draftView })}</>
   }
 
-  const action = canPropose ? (
-    <PendingButton
-      type="button"
-      size="lg"
-      className="w-55 max-w-full"
-      isPending={isProposing}
-      disabled={hasPendingProposal}
-      onClick={() => {
-        if (client.isMutating(proposalMutation) > 0) return
-        const startedIn = viewVisit.current
-        propose(term.termId, {
-          onSuccess: (proposal) => {
-            if (startedIn !== viewVisit.current) return
-            shouldFocusDraft.current = true
-            onDraftChange(toDraft(proposal))
-          },
-        })
-      }}
-    >
-      {t("roomProposal.start")}
-    </PendingButton>
-  ) : null
-  const notices =
-    isProposing || hasProposalError || hasOnlyIndividual ? (
-      <div className="flex flex-col gap-4">
-        {isProposing ? (
-          <Alert>
-            <TriangleAlert aria-hidden />
-            <AlertTitle>{t("roomProposal.creatingTitle")}</AlertTitle>
-            <AlertDescription>{t("roomProposal.creatingDescription")}</AlertDescription>
-          </Alert>
-        ) : null}
-        {hasProposalError ? (
-          <Alert variant="destructive">
-            <TriangleAlert aria-hidden />
-            <AlertTitle>{t("roomProposal.failedTitle")}</AlertTitle>
-            <AlertDescription>{t("roomProposal.failedDescription")}</AlertDescription>
-          </Alert>
-        ) : null}
-        {hasOnlyIndividual ? (
-          <Alert>
-            <TriangleAlert aria-hidden />
-            <AlertTitle>{t("roomProposal.nobodyTitle")}</AlertTitle>
-            <AlertDescription>{t("roomProposal.nobodyDescription")}</AlertDescription>
-          </Alert>
-        ) : null}
-      </div>
-    ) : null
-  return <>{children({ action, notices, draftView: null })}</>
+  return (
+    <>
+      {children({
+        action: canPropose ? (
+          <RoomProposalAction
+            isProposing={isProposing}
+            hasPendingProposal={hasPendingProposal}
+            onRequestProposal={requestProposal}
+          />
+        ) : null,
+        notices: (
+          <RoomProposalNotices
+            isProposing={isProposing}
+            hasProposalError={hasProposalError}
+            hasOnlyIndividual={hasOnlyIndividual}
+          />
+        ),
+        draftView: null,
+      })}
+      {isRepeatOpen ? (
+        <RoomAssignmentConfirmation
+          title={t("roomProposal.repeatTitle")}
+          description={
+            <>
+              {t("roomProposal.repeatDescription")}
+              <br />
+              {t("roomProposal.lockedCount", { count: lockedCount })}
+            </>
+          }
+          action={t("roomProposal.start")}
+          onConfirm={startProposal}
+          onClose={closeRepeat}
+        />
+      ) : null}
+    </>
+  )
 }

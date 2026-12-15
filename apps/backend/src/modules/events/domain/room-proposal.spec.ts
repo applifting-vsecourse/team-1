@@ -1,6 +1,7 @@
 import {
   ProposalParticipant,
   ProposalRoom,
+  proposeRepeatRoomAssignments,
   proposeRoomAssignments,
 } from "@/modules/events/domain/room-proposal"
 
@@ -335,5 +336,229 @@ describe("proposeRoomAssignments", () => {
         fulfilled: false,
       },
     ])
+  })
+})
+
+describe("proposeRepeatRoomAssignments", () => {
+  it("moves only a confirmed unlocked occupant to satisfy wishes", () => {
+    const jana = person("Jana", "Malá", "FEMALE")
+    const eva = person("Eva", "Svobodová", "FEMALE", ["Petra Nováková"])
+    const petra = person("Petra", "Nováková", "FEMALE", ["Eva Svobodová"])
+    const lucie = person("Lucie", "Veselá", "FEMALE", ["Jana Malá"])
+    const pending = person("Aneta", "Dvořáková", "FEMALE")
+    const occupant = (participant: ProposalParticipant, isLocked = false, isConfirmed = true) => ({
+      ...participant,
+      isConfirmed,
+      isLocked,
+    })
+    const rooms = [
+      {
+        id: "A",
+        gender: "FEMALE" as const,
+        freeBeds: 0,
+        occupants: [occupant(jana, true), occupant(eva)],
+      },
+      { id: "B", gender: "FEMALE" as const, freeBeds: 1, occupants: [occupant(petra)] },
+      {
+        id: "C",
+        gender: "FEMALE" as const,
+        freeBeds: 1,
+        occupants: [occupant(pending, false, false)],
+      },
+    ]
+
+    const proposal = proposeRepeatRoomAssignments(rooms, [lucie])
+
+    expect(proposal.placements).toHaveLength(2)
+    expect(proposal.placements).toEqual(
+      expect.arrayContaining([
+        { applicationTermId: eva.applicationTermId, roomId: "B", previousRoomId: "A" },
+        { applicationTermId: lucie.applicationTermId, roomId: "A" },
+      ]),
+    )
+    expect(proposal.wishes.every((wish) => wish.fulfilled)).toBe(true)
+  })
+
+  it("moves an unlocked roommate to fulfil a wish from a locked participant", () => {
+    const jana = person("Jana", "Malá", "FEMALE", ["Eva Svobodová"])
+    const eva = person("Eva", "Svobodová", "FEMALE")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        {
+          id: "A",
+          gender: "FEMALE",
+          freeBeds: 1,
+          occupants: [{ ...jana, isLocked: true, isConfirmed: true }],
+        },
+        {
+          id: "B",
+          gender: "FEMALE",
+          freeBeds: 1,
+          occupants: [{ ...eva, isLocked: false, isConfirmed: true }],
+        },
+      ],
+      [],
+    )
+
+    expect(proposal.placements).toEqual([
+      { applicationTermId: eva.applicationTermId, previousRoomId: "B", roomId: "A" },
+    ])
+    expect(proposal.wishes).toEqual([
+      {
+        applicationTermId: jana.applicationTermId,
+        name: "Eva Svobodová",
+        matches: [eva.applicationTermId],
+        fulfilled: true,
+      },
+    ])
+  })
+
+  it.each(["A", "B"])("avoids a swap that leaves room %s over capacity", (overfull) => {
+    const occupant = (name: string, isLocked: boolean, wishes: string[] = []) => ({
+      ...person(name, "Test", "FEMALE", wishes),
+      isLocked,
+      isConfirmed: true,
+    })
+    const rooms = [
+      { id: "A", occupants: [occupant("Anna", true, ["Eva Test"]), occupant("Dana", false)] },
+      { id: "B", occupants: [occupant("Eva", false), occupant("Hana", true)] },
+    ].map((room) => ({ ...room, gender: null, freeBeds: room.id === overfull ? -1 : 0 }))
+    const proposal = proposeRepeatRoomAssignments(rooms, [])
+    expect(proposal.placements).toEqual([])
+    expect(proposal.wishes).toMatchObject([{ fulfilled: false }])
+  })
+
+  it("prefers moving one roommate into a free bed over swapping two occupants", () => {
+    const occupant = (name: string, wishes: string[] = []) => ({
+      ...person(name, "Test", "FEMALE", wishes),
+      isLocked: false,
+      isConfirmed: true,
+    })
+    const eva = occupant("Eva")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        { id: "A", gender: null, freeBeds: 1, occupants: [occupant("Anna", ["Eva Test"])] },
+        { id: "B", gender: null, freeBeds: 0, occupants: [occupant("Dana"), eva] },
+      ],
+      [],
+    )
+    expect(proposal.placements).toEqual([
+      { applicationTermId: eva.applicationTermId, previousRoomId: "B", roomId: "A" },
+    ])
+  })
+
+  it("tries single moves for other wishes before swapping occupants", () => {
+    const occupant = (
+      name: string,
+      gender: ProposalParticipant["gender"],
+      wishes: string[] = [],
+    ) => ({
+      ...person(name, "Test", gender, wishes),
+      isConfirmed: true,
+      isLocked: false,
+    })
+    const petra = occupant("Petra", "FEMALE")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        {
+          id: "A",
+          gender: "MALE",
+          freeBeds: 0,
+          occupants: [occupant("Adam", "MALE", ["Petra Test"]), occupant("Bořek", "MALE")],
+        },
+        {
+          id: "B",
+          gender: null,
+          freeBeds: 1,
+          occupants: [
+            occupant("Cyril", "MALE", ["Petra Test"]),
+            occupant("David", "MALE", ["Petra Test"]),
+          ],
+        },
+        {
+          id: "C",
+          gender: null,
+          freeBeds: 0,
+          occupants: [petra, occupant("Emil", "MALE")],
+        },
+      ],
+      [],
+    )
+
+    expect(proposal.placements).toEqual([
+      { applicationTermId: petra.applicationTermId, previousRoomId: "C", roomId: "B" },
+    ])
+    expect(proposal.wishes.filter((wish) => wish.fulfilled)).toHaveLength(2)
+  })
+
+  it("returns an occupant displaced by a swap once both wishes can stay fulfilled", () => {
+    const occupant = (name: string, wishes: string[] = []) => ({
+      ...person(name, "Test", "FEMALE", wishes),
+      isConfirmed: true,
+      isLocked: false,
+    })
+    const anna = occupant("Anna")
+    const dana = occupant("Dana")
+    const flora = occupant("Flora", ["Cecilie Test"])
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        { id: "A", gender: null, freeBeds: 0, occupants: [anna] },
+        {
+          id: "B",
+          gender: null,
+          freeBeds: 0,
+          occupants: [occupant("Bára"), occupant("Eva", ["Anna Test"]), flora],
+        },
+        { id: "C", gender: null, freeBeds: 0, occupants: [occupant("Cecilie"), dana] },
+      ],
+      [],
+    )
+
+    expect(proposal.placements).toEqual([
+      { applicationTermId: anna.applicationTermId, previousRoomId: "A", roomId: "B" },
+      { applicationTermId: dana.applicationTermId, previousRoomId: "C", roomId: "A" },
+      { applicationTermId: flora.applicationTermId, previousRoomId: "B", roomId: "C" },
+    ])
+    expect(proposal.wishes).toMatchObject([{ fulfilled: true }, { fulfilled: true }])
+  })
+
+  it("satisfies a single wish in four full rooms with just one swap", () => {
+    const names = [
+      ["Anna", "Dana"],
+      ["Beata", "Hana"],
+      ["Cecilie", "Eva"],
+      ["Flora", "Gita"],
+    ]
+    const rooms = names.map((pair, index) => ({
+      id: String(index),
+      gender: null,
+      freeBeds: 0,
+      occupants: pair.map((name) => ({
+        ...person(name, "Test", "FEMALE", name === "Anna" ? ["Gita Test"] : []),
+        isConfirmed: true,
+        isLocked: false,
+      })),
+    }))
+    const result = proposeRepeatRoomAssignments(rooms, [])
+    expect(result.placements).toHaveLength(2)
+    expect(result.wishes).toMatchObject([{ fulfilled: true }])
+  })
+
+  it("retains the current room when redistributing brings no improvement", () => {
+    const resident = person("Eva", "Černá", "FEMALE")
+    const proposal = proposeRepeatRoomAssignments(
+      [
+        { id: "empty", gender: "FEMALE", freeBeds: 4, occupants: [] },
+        {
+          id: "current",
+          gender: "FEMALE",
+          freeBeds: 0,
+          occupants: [{ ...resident, isLocked: false, isConfirmed: true }],
+        },
+      ],
+      [],
+    )
+
+    expect(proposal.placements).toEqual([])
   })
 })

@@ -141,17 +141,17 @@ describe("EventOverview", () => {
       emailDeliveryIssues: { failed: 3, uncertain: 1 },
       transportOverCapacity: { count: 0, termId: null },
     })
-    const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation · 12/ })
+    const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation: 12/ })
     expect(toEvaluate.getAttribute("href")).toContain("status=TO_EVALUATE")
-    const substitutes = screen.getByRole("link", { name: /Substitutes to resolve · 3/ })
+    const substitutes = screen.getByRole("link", { name: /Substitutes to resolve: 3/ })
     expect(substitutes).toHaveTextContent("Freed beds in the matching group")
     expect(substitutes.getAttribute("href")).toContain("status=WAITLISTED")
     expect(substitutes.getAttribute("href")).toContain("waitlist=FREE_BED")
-    const debt = screen.getByRole("link", { name: /Participants with a debt · 6/ })
-    expect(debt).toHaveTextContent("3 overdue · Total debt")
+    const debt = screen.getByRole("link", { name: /Participants with a debt: 6/ })
+    expect(debt).toHaveTextContent("Overdue: 3 · Total debt:")
     expect(debt).toHaveTextContent("18,400")
     expect(debt.getAttribute("href")).toContain("payment=DEBT")
-    const requests = screen.getByRole("link", { name: /Requests awaiting approval · 2/ })
+    const requests = screen.getByRole("link", { name: /Requests awaiting approval: 2/ })
     expect(requests.getAttribute("href")).toContain("view=CHANGE_REQUESTS")
     const emails = screen.getByRole("link", { name: /Undelivered emails: 4/ })
     expect(emails).toHaveTextContent("Not sent: 3 · Unconfirmed: 1")
@@ -216,8 +216,8 @@ describe("EventOverview", () => {
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
       transportOverCapacity: { count: 0, termId: null },
     })
-    expect(await screen.findByRole("link", { name: /Awaiting evaluation · 0/ })).toBeVisible()
-    expect(screen.getByRole("link", { name: /Substitutes to resolve · 0/ })).toBeVisible()
+    expect(await screen.findByRole("link", { name: /Awaiting evaluation: 0/ })).toBeVisible()
+    expect(screen.getByRole("link", { name: /Substitutes to resolve: 0/ })).toBeVisible()
     expect(screen.getByRole("status")).toHaveTextContent("Everything is up to date")
     expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()

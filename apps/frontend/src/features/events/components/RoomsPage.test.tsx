@@ -11,8 +11,11 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { PAGE_SIZE } from "@/hooks/usePagination"
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 
+import type { IndividualRequest } from "@/features/events/api/individual-requests"
+import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
 import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
@@ -113,7 +116,7 @@ const byTerm: Record<string, TermRooms> = {
   ),
 }
 
-const requestsByTerm: Record<string, unknown[]> = {
+const requestsByTerm: Record<string, IndividualRequest[]> = {
   t1: [
     {
       applicationTermId: "at1",
@@ -135,6 +138,28 @@ const requestsByTerm: Record<string, unknown[]> = {
   t2: [],
 }
 
+const barbora: AssignmentParticipant = {
+  applicationTermId: "at1",
+  applicationId: "a1",
+  firstName: "Barbora",
+  lastName: "Šimková",
+  birthYear: 2011,
+  gender: "FEMALE",
+  individualAccommodation: true,
+  accommodationRequest: null,
+  status: "CONFIRMED",
+  wishes: [],
+}
+
+const gardenRoom = {
+  id: "r1",
+  name: "Garden room",
+  gender: "FEMALE" as const,
+  capacity: 4,
+  extraBeds: 0,
+  beds: 4,
+}
+
 function renderRooms(
   termId: string | undefined,
   view: RoomsView = "assignment",
@@ -143,6 +168,8 @@ function renderRooms(
     failRequests?: boolean
     withWish?: boolean
     termRooms?: TermRooms
+    assignments?: Partial<Pick<RoomAssignments, "rooms" | "unassigned">>
+    requests?: IndividualRequest[]
   } = {},
 ) {
   const onSelectTerm = vi.fn()
@@ -153,13 +180,31 @@ function renderRooms(
         return Promise.resolve({
           beds: 5,
           nights: [{ startsOn: "2027-07-26", endsOn: "2027-07-27", occupied: 2 }],
+          rooms: [
+            {
+              id: "night-room",
+              name: "Night room",
+              gender: null,
+              beds: 5,
+              nights: [
+                {
+                  startsOn: "2027-07-26",
+                  occupied: 2,
+                  changes: [
+                    { id: "a1", firstName: "Eva", lastName: "Horáková", kind: "arrival" },
+                    { id: "a2", firstName: "Petr", lastName: "Malý", kind: "departure" },
+                  ],
+                },
+              ],
+            },
+          ],
         })
       }
       const requestsTerm = /terms\/([^/]+)\/individual-requests/.exec(path)?.[1]
       if (requestsTerm) {
         return options.failRequests
           ? Promise.reject(new Error("requests down"))
-          : Promise.resolve({ requests: requestsByTerm[requestsTerm] ?? [] })
+          : Promise.resolve({ requests: options.requests ?? requestsByTerm[requestsTerm] ?? [] })
       }
       if (options.failRooms && path.includes("/rooms")) {
         return Promise.reject(new Error("rooms down"))
@@ -167,7 +212,11 @@ function renderRooms(
       const roomTermId = /terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""
       const roomTerm =
         options.termRooms?.termId === roomTermId ? options.termRooms : byTerm[roomTermId]
-      const assignmentTerm = byTerm[/terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""]
+      const assignmentTermId = /terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""
+      const assignmentTerm =
+        options.termRooms?.termId === assignmentTermId
+          ? options.termRooms
+          : byTerm[assignmentTermId]
       return Promise.resolve(
         assignmentTerm
           ? {
@@ -191,6 +240,7 @@ function renderRooms(
                     },
                   ]
                 : [],
+              ...options.assignments,
               warnings: [],
               summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 0 },
             }
@@ -277,7 +327,7 @@ describe("accommodation by term", () => {
     expect(onSelectView).toHaveBeenCalledWith("overview")
   })
 
-  it("offers Individual requests and By night alongside Assignment and Rooms (#514, #658)", async () => {
+  it("keeps the accommodation views in order and opens the selected view (#937)", async () => {
     const { user, onSelectView } = renderRooms("t1")
     await screen.findByRole("table")
     const views = () => screen.getByRole("radiogroup", { name: "Accommodation view" })
@@ -285,23 +335,30 @@ describe("accommodation by term", () => {
       within(views())
         .getAllByRole("radio")
         .map((radio) => radio.textContent),
-    ).toEqual(["Assignment", "Rooms", "Wishes", "Individual requests", "By night"])
-    await user.click(within(views()).getByRole("radio", { name: /^Wishes/ }))
+    ).toEqual([
+      "Assignment",
+      "Rooms",
+      "Roommate wishes",
+      "Individual requests",
+      "Nightly occupancy",
+    ])
+    await user.click(within(views()).getByRole("radio", { name: /^Roommate wishes/ }))
     expect(onSelectView).toHaveBeenCalledWith("wishes")
     await user.click(within(views()).getByRole("radio", { name: "Individual requests" }))
     expect(onSelectView).toHaveBeenCalledWith("requests")
-    await user.click(within(views()).getByRole("radio", { name: "By night" }))
+    await user.click(within(views()).getByRole("radio", { name: "Nightly occupancy" }))
     expect(onSelectView).toHaveBeenCalledWith("nightly")
   })
 
-  it("keeps the existing page when switching back from By night with the default term", async () => {
+  it("keeps the existing page when switching back from Nightly occupancy with the default term", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-07-12T10:00:00Z"))
     try {
       const { user, onSelectView } = renderRooms(undefined)
       await screen.findByRole("table")
-      await user.click(screen.getByRole("radio", { name: "By night" }))
-      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      await user.click(screen.getByRole("radio", { name: "Nightly occupancy" }))
+      const table = await screen.findByRole("table", { name: "Nightly occupancy" })
+      expect(within(table).getByRole("row", { name: /Occupied beds/ })).toHaveTextContent("2 / 5")
       expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent("Week 1")
 
       await user.click(screen.getByRole("radio", { name: "Assignment" }))
@@ -316,7 +373,7 @@ describe("accommodation by term", () => {
     vi.setSystemTime(new Date("2027-07-24T22:00:00Z"))
     try {
       const { user, onSelectView } = renderRooms("t1", "nightly")
-      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
       expect(get).toHaveBeenCalledWith("organizer/events/e1/terms/t3/rooms/nightly-occupancy")
       expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/nightly-occupancy")
       const term = screen.getByRole("combobox", { name: "Term" })
@@ -332,12 +389,26 @@ describe("accommodation by term", () => {
     }
   })
 
+  it("shows abbreviated stay changes in the room and night with accessible full names (#974)", async () => {
+    renderRooms("t3", "nightly")
+    const table = await screen.findByRole("table", { name: "Nightly occupancy" })
+    const room = within(table).getByRole("row", { name: /Night room/ })
+    expect(within(room).getByText("Eva H.")).toBeVisible()
+    expect(within(room).getByText("Late arrival: Eva Horáková")).toBeInTheDocument()
+    expect(within(room).getByText("Petr M.")).toBeVisible()
+    expect(within(room).getByText("Early departure: Petr Malý")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Night room" })).toBeVisible()
+    const printReport = screen.getByText("Mon 26 Jul → Tue 27 Jul").closest("ul")!
+    expect(within(printReport).getByText("2 / 5")).toBeInTheDocument()
+    expect(within(printReport).queryByText("Eva H.")).not.toBeInTheDocument()
+  })
+
   it("clears the printable report when Prague midnight ends the last term", async () => {
     vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(new Date("2027-08-01T21:59:59Z"))
     try {
       renderRooms("t3", "nightly")
-      expect(await screen.findByText("2 / 5")).toBeInTheDocument()
+      expect(await screen.findByRole("table", { name: "Nightly occupancy" })).toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).toBeInTheDocument()
       vi.setSystemTime(new Date("2027-08-01T22:00:00Z"))
       act(() => {
@@ -346,7 +417,7 @@ describe("accommodation by term", () => {
       expect(
         await screen.findByRole("heading", { name: "No ongoing or upcoming term" }),
       ).toBeVisible()
-      expect(screen.getByRole("radio", { name: "By night" })).toBeChecked()
+      expect(screen.getByRole("radio", { name: "Nightly occupancy" })).toBeChecked()
       expect(screen.queryByRole("combobox", { name: "Term" })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
       expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
@@ -380,6 +451,91 @@ describe("accommodation by term", () => {
     // The room views are not shown, and the print button belongs to them only.
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+  })
+
+  it("shows roommates and highlights the participant on their room page until the next click", async () => {
+    const rooms = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => ({
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
+      id: `test-room-${index + 1}`,
+      name: `Test room ${index + 1}`,
+      gender: "FEMALE" as const,
+    }))
+    const participant = {
+      applicationTermId: "at1",
+      applicationId: "a1",
+      firstName: "Barbora",
+      lastName: "Šimková",
+      birthYear: 2011,
+      gender: "FEMALE" as const,
+      individualAccommodation: true,
+      accommodationRequest: null,
+      status: "CONFIRMED" as const,
+      alsoInTerms: [],
+      wishes: [],
+    }
+    const { user, onSelectView } = renderRooms("t1", "requests", {
+      termRooms: termRooms("t1", rooms, "GENDERED"),
+      assignments: {
+        rooms: rooms.map((room, index) => ({
+          ...room,
+          participants:
+            index === PAGE_SIZE
+              ? [participant, { ...participant, applicationTermId: "at3", firstName: "Jana" }]
+              : [],
+        })),
+        unassigned: [],
+      },
+    })
+    expect(await screen.findByText("Waitlisted")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Show in rooms: Barbora Šimková" })).toHaveLength(
+      1,
+    )
+    const roomTrigger = screen.getAllByRole("button", { name: `Test room ${PAGE_SIZE + 1}` })[0]
+    if (!roomTrigger) throw new Error("Missing room tooltip trigger")
+    await user.hover(roomTrigger)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
+    const row = (await screen.findByText("Barbora Šimková", { selector: "li span" })).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    expect(row).toHaveFocus()
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect(row).not.toHaveAttribute("data-participant-highlighted")
+  })
+
+  it("highlights a confirmed participant without a room and clears the highlight when leaving Rooms", async () => {
+    const { user } = renderRooms("t1", "requests", {
+      assignments: {
+        rooms: [],
+        unassigned: [
+          {
+            applicationTermId: "at1",
+            applicationId: "a1",
+            firstName: "Barbora",
+            lastName: "Šimková",
+            birthYear: 2011,
+            gender: "FEMALE",
+            individualAccommodation: true,
+            accommodationRequest: null,
+            status: "CONFIRMED",
+            alsoInTerms: [],
+            wishes: [],
+          },
+        ],
+      },
+    })
+    expect(await screen.findByText("No room")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    const row = (await screen.findByText("Barbora Šimková")).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect((await screen.findByText("Barbora Šimková")).closest("li")).not.toHaveAttribute(
+      "data-participant-highlighted",
+    )
   })
 
   it("shows the requests and the term switcher even when the rooms of the term fail to load (#514)", async () => {
@@ -447,7 +603,7 @@ describe("accommodation by term", () => {
         expect(launch()).toHaveAttribute("aria-busy", "false")
       } else {
         if (destination === "standalone wishes") {
-          await user.click(screen.getByRole("radio", { name: /^Wishes/ }))
+          await user.click(screen.getByRole("radio", { name: /^Roommate wishes/ }))
           expect(screen.queryByRole("button", { name: "Propose distribution" })).toBeNull()
         }
         await user.click(screen.getByRole("radio", { name: "Rooms" }))
@@ -477,6 +633,81 @@ describe("accommodation by term", () => {
       expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
     },
   )
+
+  it("shows a new proposal created after inspecting a participant's room", async () => {
+    const { user } = renderRooms("t1", "requests", { withWish: true })
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+  })
+
+  it("shows the assigned room and highlights a participant who is awaiting evaluation", async () => {
+    const { user } = renderRooms("t1", "requests", {
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: {
+        rooms: [{ ...gardenRoom, participants: [{ ...barbora, status: "TO_EVALUATE" }] }],
+      },
+      requests: [{ ...requestsByTerm.t1![0]!, status: "TO_EVALUATE" }],
+    })
+    expect(
+      await screen.findByText(gardenRoom.name, { selector: "button[aria-haspopup]" }),
+    ).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    const name = await screen.findByText("Barbora Šimková", {
+      selector: "[data-participant-highlighted] span",
+    })
+    expect(name.closest("li")).toHaveTextContent("Awaiting evaluation")
+  })
+
+  it("makes the saved rooms read-only until the organizer returns to the proposal", async () => {
+    const { user } = renderRooms("t1", "assignment", {
+      withWish: true,
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: { rooms: [{ ...gardenRoom, participants: [barbora] }] },
+    })
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeatDialog = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    await user.click(within(repeatDialog).getByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    expect(screen.queryByRole("heading", { name: "Proposed distribution" })).not.toBeInTheDocument()
+    const savedParticipant = await screen.findByText("Barbora Šimková", {
+      selector: "[data-participant-highlighted] span",
+    })
+    await user.click(savedParticipant)
+    expect(savedParticipant.closest("li")).not.toHaveAttribute("data-participant-highlighted")
+    expect(screen.getByRole("alert")).toHaveTextContent("Unsaved proposal")
+    expect(screen.getByText("Jana Nováková", { selector: "li div span" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /Jana Nováková/ })).not.toBeInTheDocument()
+    expect(within(savedParticipant.closest("li")!).queryByRole("button")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("switch", { name: "Publish the room assignment" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Room actions|Add room|More actions/ }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Assignment" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Edit assignment: Jana Nováková" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Save distribution" })).toBeEnabled()
+  })
 
   it("shows a proposal failure after switching views in the same term and allows retry", async () => {
     const firstProposal = Promise.withResolvers<never>()
@@ -509,7 +740,9 @@ describe("accommodation by term", () => {
 
   it("keeps the wish count and the focused view switcher when changing views", async () => {
     const { user } = renderRooms("t2", "assignment", { withWish: true })
-    const wishes = await screen.findByRole("radio", { name: /Wishes.*Unfulfilled wishes/ })
+    const wishes = await screen.findByRole("radio", {
+      name: /^Roommate wishes.*Unfulfilled wishes/,
+    })
     expect(wishes).toHaveTextContent("1")
     await user.click(wishes)
     expect(await screen.findByRole("radio", { name: "All: 1" })).toBeVisible()
@@ -528,11 +761,13 @@ describe("accommodation by term", () => {
     })
   })
 
-  it("keeps wishes, filters and application links available when the rooms for printing fail", async () => {
+  it("shows wishes, filters and application links without loading rooms for printing", async () => {
     const { user } = renderRooms("t2", "wishes", { failRooms: true, withWish: true })
     expect(await screen.findByText("Tereza Malá")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Print overview" })).toBeDisabled()
-    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(get).not.toHaveBeenCalledWith("organizer/events/e1/terms/t2/rooms")
+    expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
+    expect(document.querySelector("[data-print-area]")).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.getByRole("combobox", { name: "Term" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Add room" })).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: "All: 1" })).toBeChecked()
@@ -565,7 +800,7 @@ describe("accommodation by term", () => {
     expect(
       await screen.findByRole("heading", { name: "Participants have no roommate wishes yet." }),
     ).toBeVisible()
-    expect(screen.getByRole("radio", { name: /^Wishes/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Roommate wishes/ })).toBeChecked()
     expect(screen.queryByRole("radiogroup", { name: "Status" })).not.toBeInTheDocument()
   })
 
@@ -582,7 +817,7 @@ describe("accommodation by term", () => {
     },
   )
 
-  it.each(["assignment", "overview", "wishes"] as const)(
+  it.each(["assignment", "overview"] as const)(
     "prints the same overview from the %s toolbar",
     async (view) => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
@@ -614,6 +849,27 @@ describe("accommodation by term", () => {
     expect(await screen.findByRole("button", { name: "More actions" })).toBeVisible()
     expect(screen.getByRole("radiogroup")).toHaveClass("max-lg:grid", "max-lg:grid-cols-2")
   })
+
+  it.each(["assignment", "overview"] as const)(
+    "offers the term capacities link only in the %s room list menu",
+    async (view) => {
+      const { user } = renderRooms("t1", view)
+      const trigger = await screen.findByRole("button", { name: "More actions" })
+      expect(trigger).toHaveAttribute("aria-haspopup", "menu")
+      expect(trigger).toHaveAttribute("aria-expanded", "false")
+      expect(screen.queryByRole("link", { name: "Show term capacities" })).not.toBeInTheDocument()
+
+      trigger.focus()
+      await user.keyboard("{Enter}")
+      const menu = await screen.findByRole("menu")
+      const item = within(menu).getByRole("menuitem", { name: "Show term capacities" })
+      expect(item).toHaveAttribute("href", "/organizer/events/e1/terms")
+
+      await user.keyboard("{Escape}")
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+    },
+  )
 
   it("shows the base capacity and extra-bed counts separately from occupancy", async () => {
     renderRooms("t1")
