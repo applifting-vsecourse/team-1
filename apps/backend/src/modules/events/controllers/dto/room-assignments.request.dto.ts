@@ -12,7 +12,26 @@ import {
   ValidateNested,
 } from "class-validator"
 
-export class RoomAssignmentRequestDto {
+export class RoomAssignmentLockDto {
+  @ApiProperty()
+  @IsBoolean()
+  isLocked!: boolean
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  roomId!: string
+}
+
+export class ConfirmLockedAssignmentDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  confirmLocked?: boolean
+}
+
+export class RoomAssignmentRequestDto extends ConfirmLockedAssignmentDto {
   @ApiProperty({ description: "Room of this term the participant goes to" })
   @IsString()
   @MinLength(1)
@@ -42,6 +61,13 @@ export class RoomAssignmentRequestDto {
 }
 
 class RoomAssignmentItemDto {
+  @ApiProperty({ required: false, description: "Source room for a proposed move" })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  previousRoomId?: string
+
   @ApiProperty({ description: "Application in the term" })
   @IsString()
   @MinLength(1)

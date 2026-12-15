@@ -13,6 +13,7 @@ const roomWishSchema = z.object({
 })
 
 const participantSchema = z.object({
+  isLocked: z.boolean().optional(),
   /** Application in the term — the id the assignment endpoints take. */
   applicationTermId: z.string(),
   applicationId: z.string(),
@@ -120,9 +121,15 @@ export async function assignRoom(
   roomId: string,
   alsoTermIds: string[] = [],
   isExtraBedConfirmed = false,
+  isLockedChangeConfirmed = false,
 ): Promise<void> {
   await api.put(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`, {
-    json: { roomId, alsoTermIds, ...(isExtraBedConfirmed ? { confirmExtraBed: true } : {}) },
+    json: {
+      roomId,
+      alsoTermIds,
+      ...(isExtraBedConfirmed ? { confirmExtraBed: true } : {}),
+      ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
+    },
   })
 }
 
@@ -151,13 +158,37 @@ export async function unassignRoom(
   eventId: string,
   termId: string,
   applicationTermId: string,
+  isLockedChangeConfirmed = false,
 ): Promise<void> {
-  await api.delete(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`)
+  const endpoint = `${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`
+  if (isLockedChangeConfirmed) {
+    await api.delete(endpoint, { json: { confirmLocked: true } })
+  } else {
+    await api.delete(endpoint)
+  }
+}
+
+export async function setRoomAssignmentLock(
+  eventId: string,
+  termId: string,
+  applicationTermId: string,
+  roomId: string,
+  isLocked: boolean,
+): Promise<void> {
+  await api.put(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}/lock`, {
+    json: { roomId, isLocked },
+  })
 }
 
 const proposalSchema = z.object({
   /** Proposed rooms for confirmed participants without one; nothing is saved by the API. */
-  placements: z.array(z.object({ applicationTermId: z.string(), roomId: z.string() })),
+  placements: z.array(
+    z.object({
+      applicationTermId: z.string(),
+      roomId: z.string(),
+      previousRoomId: z.string().optional(),
+    }),
+  ),
   /** Confirmed participants without a room who got none. */
   unplaced: z.array(
     z.object({
@@ -188,7 +219,7 @@ export async function proposeRooms(eventId: string, termId: string): Promise<Roo
 export async function saveRoomProposal(
   eventId: string,
   termId: string,
-  placements: { applicationTermId: string; roomId: string }[],
+  placements: RoomProposal["placements"],
 ): Promise<void> {
   await api.post(`${base(eventId, termId)}/bulk`, { json: { assignments: placements } })
 }
