@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import type { Gender } from "@/generated/prisma/client"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
@@ -54,17 +53,18 @@ export async function seedDemoVideoData(
   }
 
   console.log("Creating demo video data")
-  // Staging has no superadmin: this one gets a random password, written to the log once.
+  // Staging has no superadmin; like the other demo accounts, this one has a fixed password
+  // (logging a generated one is flagged as clear-text logging of a secret).
   const adminEmail = config.superadminEmail ?? "demo-admin@example.com"
   if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
-    const password = config.superadminPassword ?? randomBytes(12).toString("base64url")
+    const password = config.superadminPassword ?? "password-demo-admin"
     await createUser(betterAuth, {
       email: adminEmail,
       password,
       name: "Správce platformy",
       accountType: "ADMIN",
     })
-    console.log(`Demo admin: ${adminEmail} / ${password}`)
+    console.log(`Demo admin created: ${adminEmail}`)
   }
   const organizer = await createUser(betterAuth, {
     email: "demo@example.com",
