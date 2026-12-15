@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useRef, useSyncExternalStore, type ComponentProps } from "react"
 import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -7,69 +7,135 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
-type RoomAction = "edit" | "extraBeds" | "delete"
+const compactMenu = () => window.matchMedia?.("(width < 48rem)")
 
-// Figma (Design system v2): #632 · menu řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-149050
+function subscribe(onChange: () => void) {
+  const media = compactMenu()
+  media?.addEventListener("change", onChange)
+  return () => media?.removeEventListener("change", onChange)
+}
+
+const isCompactMenu = () => compactMenu()?.matches ?? false
+
+type RoomAction = "toggleLock" | "edit" | "extraBeds" | "delete"
+
+// Figma (Design system v2): #962 · Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
 export function RoomRowMenu({
   name,
+  roomType,
+  isLocked,
+  isLockPending,
   onAction,
 }: {
   name: string
+  roomType: string
+  isLocked?: boolean
+  isLockPending: boolean
   onAction: (action: RoomAction, trigger: HTMLButtonElement) => void
 }) {
   const { t } = useTranslation("events")
+  const isCompact = useSyncExternalStore(subscribe, isCompactMenu)
   const trigger = useRef<HTMLButtonElement>(null)
   const isOpeningDialog = useRef(false)
+  const items = [
+    { action: "toggleLock", label: t(isLocked ? "roomLock.unlock" : "roomLock.lock") },
+    { action: "edit", label: t("rooms.edit") },
+    { action: "extraBeds", label: t("rooms.extraBedsEdit") },
+    { action: "delete", label: t("rooms.delete") },
+  ] as const
   const select = (action: RoomAction) => {
     if (!trigger.current) return
-    isOpeningDialog.current = true
+    isOpeningDialog.current = action !== "toggleLock"
     onAction(action, trigger.current)
   }
-
+  const onClose = (event: Event) => {
+    if (isOpeningDialog.current) event.preventDefault()
+    isOpeningDialog.current = false
+  }
+  const triggerProps: ComponentProps<typeof Button> = {
+    type: "button",
+    variant: "ghost",
+    size: "icon-lg",
+    "aria-label": t("rooms.rowMenu", { name }),
+    children: <Ellipsis aria-hidden />,
+    className: "text-muted-foreground data-[state=open]:bg-secondary print:hidden",
+  }
+  if (isCompact) {
+    return (
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button
+            {...triggerProps}
+            ref={trigger}
+          />
+        </SheetTrigger>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          onCloseAutoFocus={onClose}
+        >
+          <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
+          <SheetDescription className="mt-1 mb-2">{roomType}</SheetDescription>
+          <div className="divide-y divide-border border-t border-border">
+            {items.map(({ action, label }) => (
+              <SheetClose
+                asChild
+                key={action}
+              >
+                <Button
+                  variant="ghost"
+                  className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
+                  disabled={action === "toggleLock" && isLockPending}
+                  onClick={() => select(action)}
+                >
+                  {label}
+                </Button>
+              </SheetClose>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+    )
+  }
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
+          {...triggerProps}
           ref={trigger}
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          className="text-muted-foreground data-[state=open]:bg-secondary print:hidden"
-          aria-label={t("rooms.rowMenu", { name })}
-        >
-          <Ellipsis aria-hidden />
-        </Button>
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-50"
-        onCloseAutoFocus={(event) => {
-          if (isOpeningDialog.current) event.preventDefault()
-          isOpeningDialog.current = false
-        }}
+        className="w-max min-w-38"
+        onCloseAutoFocus={onClose}
       >
-        <DropdownMenuItem
-          className="min-h-control px-3"
-          onSelect={() => select("edit")}
-        >
-          {t("rooms.edit")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="min-h-control px-3"
-          onSelect={() => select("extraBeds")}
-        >
-          {t("rooms.extraBedsEdit")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="min-h-control px-3"
-          variant="destructive"
-          onSelect={() => select("delete")}
-        >
-          {t("rooms.delete")}
-        </DropdownMenuItem>
+        <DropdownMenuLabel className="px-3 text-xs font-normal text-muted-foreground">
+          {name}
+        </DropdownMenuLabel>
+        {items.map(({ action, label }) => (
+          <DropdownMenuItem
+            key={action}
+            className="min-h-9 px-3"
+            disabled={action === "toggleLock" && isLockPending}
+            onSelect={() => select(action)}
+          >
+            {label}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -52,6 +52,19 @@ export class RoomRequestDto {
   individual?: boolean
 }
 
+export class RoomLockRequestDto {
+  @ApiProperty()
+  @IsBoolean()
+  isLocked!: boolean
+}
+
+export class ConfirmRoomDeletionDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  confirmLocked?: boolean
+}
+
 export class RoomExtraBedsRequestDto {
   // Any number of extra beds, each one more bed; no upper limit besides the Int column.
   @ApiProperty({ minimum: 0, maximum: 2147483647 })

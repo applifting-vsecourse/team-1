@@ -17,6 +17,7 @@ const roomSchema = z.object({
   gender: z.enum(["FEMALE", "MALE"]).nullable(),
   /** Individual (mixed, family) room: no gender, counted into the capacity by occupancy. */
   individual: z.boolean().optional(),
+  isLocked: z.boolean().optional(),
   /** Confirmed people in an individual room by gender: what it adds to the capacity. */
   occupiedBy: z.object({ FEMALE: z.number().int(), MALE: z.number().int() }).optional(),
 })
@@ -120,8 +121,25 @@ export async function setExtraBeds(
     json: { extraBeds },
   })
 }
-export async function deleteRoom(eventId: string, termId: string, id: string): Promise<void> {
-  await api.delete(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`)
+export async function setRoomLock(
+  eventId: string,
+  termId: string,
+  id: string,
+  isLocked: boolean,
+): Promise<void> {
+  await api.put(`${base(eventId, termId)}/rooms/${encodeURIComponent(id)}/lock`, {
+    json: { isLocked },
+  })
+}
+export async function deleteRoom(
+  eventId: string,
+  termId: string,
+  id: string,
+  confirmLocked = false,
+): Promise<void> {
+  const path = `${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`
+  if (confirmLocked) await api.delete(path, { json: { confirmLocked } })
+  else await api.delete(path)
 }
 /** Publishes the room assignment of the term to the confirmed participants, or takes it back. */
 export async function setRoomsPublished(

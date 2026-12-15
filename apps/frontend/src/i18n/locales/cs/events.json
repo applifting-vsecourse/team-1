@@ -448,6 +448,22 @@
     "unassignedStatus": "Nepřiřazení účastníci: {{count}}",
     "unassignedTitle": "Nepřiřazení účastníci"
   },
+  "roomLock": {
+    "assignConfirm": "Přiřadit",
+    "assignDescription": "{{name}} se přiřadí do pokoje {{destination}}.",
+    "deleteDescription": "{{room}} se smaže i se zámkem.",
+    "lock": "Zamknout pokoj",
+    "moveConfirm": "Přesunout",
+    "moveDescription": "{{name}} se přesune do pokoje {{destination}}.",
+    "multipleRetained": "Pokoje {{room}} zůstanou zamčené.",
+    "multipleTitle": "Pokoje {{room}} jsou zamčené",
+    "proposalNote": "Zamčený pokoj návrh nemění ani nedoplní.",
+    "removeConfirm": "Odebrat z pokoje",
+    "removeDescription": "{{name}} bude bez pokoje.",
+    "retained": "{{room}} zůstane zamčený.",
+    "title": "{{room}} je zamčený",
+    "unlock": "Odemknout pokoj"
+  },
   "roomOverview": {
     "beds": "Lůžka",
     "born": "nar. {{year}}",

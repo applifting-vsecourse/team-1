@@ -7,6 +7,7 @@ export type Room = RoomCapacity & {
   id: string
   name: string
   beds: number
+  isLocked: boolean
   individual: boolean
   /** Confirmed people sleeping in an individual room, by gender: what the room adds to the capacity (US-145). */
   occupiedBy: GenderCounts
@@ -14,7 +15,7 @@ export type Room = RoomCapacity & {
 /** What the organizer edits in a room; extra beds have their own action. */
 export type RoomInput = Omit<
   Room,
-  "id" | "extraBeds" | "beds" | "individual" | "assignments" | "occupiedBy"
+  "id" | "extraBeds" | "beds" | "individual" | "isLocked" | "assignments" | "occupiedBy"
 > & {
   /** Individual (mixed, family) room (US-145); false when left out. */
   individual?: boolean
