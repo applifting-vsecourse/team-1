@@ -3,7 +3,6 @@ import {
   AdminFeeOrganization,
   AdminFees,
   EventFee,
-  MODULE_PRICES_CZK,
 } from "@/modules/applications/domain/event-fee"
 import { ApiProperty } from "@nestjs/swagger"
 
@@ -24,18 +23,18 @@ export class EventFeeResponseDto {
   @ApiProperty({ description: "The first event of the organization is free (D-322)." })
   isFree!: boolean
   @ApiProperty({ type: [FeeModuleLineDto] }) modules!: FeeModuleLineDto[]
+
+  static fromDomain(fee: EventFee): EventFeeResponseDto {
+    return { ...fee }
+  }
 }
 
-export class OrganizerEventFeeResponseDto extends EventFeeResponseDto {
-  @ApiProperty({
-    description: "Current tariff per participant, including modules the event has not enabled.",
-    example: MODULE_PRICES_CZK,
-  })
-  modulePricesCzk!: typeof MODULE_PRICES_CZK
+export class EventFeePreviewResponseDto {
+  @ApiProperty({ type: EventFeeResponseDto })
+  current!: EventFeeResponseDto
 
-  static fromDomain(fee: EventFee): OrganizerEventFeeResponseDto {
-    return { ...fee, modulePricesCzk: MODULE_PRICES_CZK }
-  }
+  @ApiProperty({ type: EventFeeResponseDto })
+  proposed!: EventFeeResponseDto
 }
 
 export class AdminFeeEventDto extends EventFeeResponseDto {

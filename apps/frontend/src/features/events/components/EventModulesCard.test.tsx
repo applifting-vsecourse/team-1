@@ -8,8 +8,8 @@ import { notify } from "@/lib/notify"
 import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 
-const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, put } }))
+const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
+vi.mock("@/lib/api-client", () => ({ api: { get, post, put } }))
 vi.mock("@/lib/notify", () => ({
   notify: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }))
@@ -52,7 +52,6 @@ const fee = {
   feeCzk: 2520,
   isFree: false,
   modules: [],
-  modulePricesCzk: { base: 30, payments: 15, documentsLogistics: 15, economics: 20 },
 }
 
 const renderCard = (event: OrganizerEvent, currentFee = fee) => {
@@ -168,6 +167,27 @@ describe("EventModulesCard", () => {
     }
     const allOn = { payments: true, documentsLogistics: true, economics: true }
     put.mockReturnValue({ json: () => Promise.resolve({ ...event, modules: allOn }) })
+    const economics = { module: "economics", priceCzk: 20 }
+    post
+      .mockReturnValueOnce({
+        json: () =>
+          Promise.resolve({
+            current: fee,
+            proposed: { ...fee, pricePerParticipantCzk: 65, feeCzk: 3640, modules: [economics] },
+          }),
+      })
+      .mockReturnValueOnce({
+        json: () =>
+          Promise.resolve({
+            current: fee,
+            proposed: {
+              ...fee,
+              pricePerParticipantCzk: 80,
+              feeCzk: 4480,
+              modules: [{ module: "documentsLogistics", priceCzk: 15 }, economics],
+            },
+          }),
+      })
     renderCard(event)
 
     await user.click(screen.getByRole("checkbox", { name: "Economics" }))
@@ -185,8 +205,12 @@ describe("EventModulesCard", () => {
     await user.click(save)
     dialog = screen.getByRole("dialog", { name: "Enable 2 modules?" })
     expect(within(dialog).getByText("The enabled modules cannot be switched off.")).toBeVisible()
-    expect(within(dialog).getByText(/45 → CZK 80/)).toBeVisible()
+    expect(await within(dialog).findByText(/45 → CZK 80/)).toBeVisible()
     expect(within(dialog).getByText(/2,520 → CZK 4,480/)).toBeVisible()
+    expect(post).toHaveBeenLastCalledWith(
+      "organizer/events/e1/fee/preview",
+      expect.objectContaining({ json: allOn }),
+    )
     expect(put).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole("button", { name: "Enable modules" }))
 

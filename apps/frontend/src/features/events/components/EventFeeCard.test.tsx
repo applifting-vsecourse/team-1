@@ -12,12 +12,9 @@ const modules = (...keys: string[]) =>
   }))
 
 function renderCard(fee: object) {
-  const modulePricesCzk = { base: 30, payments: 15, documentsLogistics: 15, economics: 20 }
   vi.spyOn(globalThis, "fetch").mockImplementation(() =>
     Promise.resolve(
-      new Response(JSON.stringify({ ...fee, modulePricesCzk }), {
-        headers: { "Content-Type": "application/json" },
-      }),
+      new Response(JSON.stringify(fee), { headers: { "Content-Type": "application/json" } }),
     ),
   )
   render(

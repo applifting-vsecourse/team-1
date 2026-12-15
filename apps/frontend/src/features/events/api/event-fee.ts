@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import type { EventModules } from "@/lib/event-modules"
 import { eventKeys } from "@/lib/queryKeys"
 
 export const feeModuleSchema = z.enum(["base", "payments", "documentsLogistics", "economics"])
@@ -13,7 +14,6 @@ export const eventFeeSchema = z.object({
   feeCzk: z.number().int(),
   /** The first event of the organization is free; price and modules stay. */
   isFree: z.boolean(),
-  modulePricesCzk: z.record(feeModuleSchema, z.number().int()),
   modules: z.array(z.object({ module: feeModuleSchema, priceCzk: z.number().int() })),
 })
 export type EventFee = z.infer<typeof eventFeeSchema>
@@ -25,5 +25,23 @@ export const eventFeeQueryOptions = (eventId: string) =>
     queryFn: async (): Promise<EventFee> =>
       eventFeeSchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}/fee`).json(),
+      ),
+  })
+
+const eventFeePreviewSchema = z.object({ current: eventFeeSchema, proposed: eventFeeSchema })
+export type EventFeePreview = z.infer<typeof eventFeePreviewSchema>
+
+/** Reads both fees from the same participant count without changing the saved modules. */
+export const eventFeePreviewQueryOptions = (eventId: string, modules: EventModules) =>
+  queryOptions({
+    queryKey: [...eventKeys.detail(eventId), "fee-preview", modules] as const,
+    queryFn: async ({ signal }): Promise<EventFeePreview> =>
+      eventFeePreviewSchema.parse(
+        await api
+          .post(`organizer/events/${encodeURIComponent(eventId)}/fee/preview`, {
+            json: modules,
+            signal,
+          })
+          .json(),
       ),
   })

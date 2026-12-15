@@ -17,27 +17,27 @@ import {
 } from "@/components/ui/dialog"
 import type { EventModule } from "@/lib/event-modules"
 
-import type { EventFee } from "@/features/events/api/event-fee"
+import type { EventFeePreview } from "@/features/events/api/event-fee"
 import { EventModulesFeeChange } from "@/features/events/components/EventModulesFeeChange"
 
 // Figma (Design system v2): Zapnutí modulů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-106994 (360 px: 28384-107380; více modulů: 28384-107725 / 28384-108116)
 export function EventModulesConfirmation({
   modules,
-  fee,
-  feeError,
+  preview,
+  previewError,
   saveError,
   isPending,
-  onRetryFee,
+  onRetryPreview,
   onConfirm,
   onClose,
   onRestoreFocus,
 }: {
   modules: EventModule[]
-  fee?: EventFee
-  feeError: Error | null
+  preview?: EventFeePreview
+  previewError: Error | null
   saveError: Error | null
   isPending: boolean
-  onRetryFee: () => void
+  onRetryPreview: () => void
   onConfirm: () => void
   onClose: () => void
   onRestoreFocus: () => void
@@ -80,16 +80,16 @@ export function EventModulesConfirmation({
             {t("modules.confirm.reason")}
           </DialogDescription>
         </Alert>
-        {feeError ? (
+        {previewError ? (
           <ErrorState
             title={t("fee.card.loadFailed")}
-            error={feeError}
-            onRetry={onRetryFee}
+            error={previewError}
+            onRetry={onRetryPreview}
           />
-        ) : fee ? (
+        ) : preview ? (
           <EventModulesFeeChange
             modules={modules}
-            fee={fee}
+            preview={preview}
           />
         ) : (
           <LoadingState />
@@ -113,7 +113,7 @@ export function EventModulesConfirmation({
           <PendingButton
             size="lg"
             isPending={isPending}
-            disabled={!fee || Boolean(feeError)}
+            disabled={!preview || Boolean(previewError)}
             onClick={onConfirm}
           >
             {t(isMultiple ? "modules.confirm.enableMultiple" : "modules.confirm.enableSingle")}

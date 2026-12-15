@@ -44,6 +44,12 @@ describe("event fee (integration)", () => {
     fetch(api(path), { headers: cookie ? { Cookie: cookie } : {} })
   const organizerFee = async (eventId: string): Promise<Fee> =>
     (await (await get(`/organizer/events/${eventId}/fee`, organizer)).json()) as Fee
+  const previewFee = (eventId: string, cookie: string = organizer) =>
+    fetch(api(`/organizer/events/${eventId}/fee/preview`), {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ payments: true, documentsLogistics: true, economics: true }),
+    })
   const adminFees = async (from: string, to: string): Promise<AdminFees> =>
     (await (await get(`/admin/fees?from=${from}&to=${to}`, admin)).json()) as AdminFees
 
@@ -197,21 +203,46 @@ describe("event fee (integration)", () => {
       pricePerParticipantCzk: 45,
       feeCzk: 135,
       isFree: false,
-      modulePricesCzk: { base: 30, payments: 15, documentsLogistics: 15, economics: 20 },
     })
     expect(fee.modules.map((line) => line.module)).toEqual(["base", "payments"])
+
+    const preview = await previewFee(event.id)
+    expect(preview.status).toBe(200)
+    expect(await preview.json()).toMatchObject({
+      current: fee,
+      proposed: {
+        participants: 3,
+        pricePerParticipantCzk: 80,
+        feeCzk: 240,
+        modules: [
+          { module: "base", priceCzk: 30 },
+          { module: "payments", priceCzk: 15 },
+          { module: "documentsLogistics", priceCzk: 15 },
+          { module: "economics", priceCzk: 20 },
+        ],
+      },
+    })
+    expect(await organizerFee(event.id)).toEqual(fee)
+    expect((await previewFee(event.id, otherOrganizer)).status).toBe(403)
   })
 
   it("makes the first event of the organization free but keeps the price", async () => {
-    const event = await newEvent(organizationId, new Date("1990-01-01"))
+    const event = await newEvent(organizationId, new Date("1990-01-01"), {
+      economicsEnabled: false,
+    })
     const term = await newTerm(organizationId, event.id, "2099-07-10")
     await apply(organizationId, event.id, [{ termId: term.id, status: "CONFIRMED" }])
 
     expect(await organizerFee(event.id)).toMatchObject({
       participants: 1,
-      pricePerParticipantCzk: 80,
+      pricePerParticipantCzk: 60,
       feeCzk: 0,
       isFree: true,
+    })
+    const preview = await previewFee(event.id)
+    expect(preview.status).toBe(200)
+    expect(await preview.json()).toMatchObject({
+      proposed: { participants: 1, pricePerParticipantCzk: 80, feeCzk: 0, isFree: true },
     })
   })
 
