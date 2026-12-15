@@ -26,7 +26,9 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setHighlighted([])
     setIsAssigning(false)
   }
-  const mutation = useAssignTermTransport(eventId, term.termId, ({ applicationIds, isBulk }) => {
+  const mutation = useAssignTermTransport(eventId, ({ termId, applicationIds, isBulk }) => {
+    // The term may have been switched before the answer came: the new table is not this write's.
+    if (termId !== term.termId) return
     setHighlighted(applicationIds)
     if (isBulk) {
       setSelection([])
@@ -35,6 +37,8 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     }
   })
 
+  // One mutation observer serves every term, so its state is only ours while it is ours.
+  const isOwnWrite = mutation.variables?.termId === term.termId
   const participants = query.data?.participants ?? []
   const isSelectable = query.data?.isEditable === true && term.transports.length > 0
   const words = normalizeSearch(search).split(/\s+/).filter(Boolean)
@@ -63,8 +67,8 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setSearch,
     isSelectable,
     isAssigning,
-    isPending: mutation.isPending,
-    error: mutation.error,
+    isPending: mutation.isPending && isOwnWrite,
+    error: isOwnWrite ? mutation.error : null,
     updateSelection,
     openAssignment: () => {
       mutation.reset()
@@ -79,6 +83,7 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     assignOne: (applicationId: string, transportId: string) => {
       const option = term.transports.find(({ id }) => id === transportId)
       mutation.mutate({
+        termId: term.termId,
         applicationIds: [applicationId],
         transportId,
         exceededBy: option?.exceededByNextChoice,
@@ -86,6 +91,7 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     },
     assignSelected: (transportId: string) =>
       mutation.mutate({
+        termId: term.termId,
         applicationIds: selected.map(({ applicationId }) => applicationId),
         transportId,
         isBulk: true,

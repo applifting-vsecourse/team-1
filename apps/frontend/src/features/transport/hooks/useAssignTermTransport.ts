@@ -7,21 +7,18 @@ import { applicationKeys, organizerKeys, participantKeys } from "@/lib/queryKeys
 import { assignTermTransport } from "@/features/transport/api/transport"
 
 type Assignment = {
+  termId: string
   applicationIds: string[]
   transportId: string
   isBulk?: boolean
   exceededBy?: number
 }
 
-export function useAssignTermTransport(
-  eventId: string,
-  termId: string,
-  onSaved: (assignment: Assignment) => void,
-) {
+export function useAssignTermTransport(eventId: string, onSaved: (assignment: Assignment) => void) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ applicationIds, transportId }: Assignment) =>
+    mutationFn: ({ termId, applicationIds, transportId }: Assignment) =>
       assignTermTransport(eventId, termId, applicationIds, transportId),
     onSuccess: (_, assignment) => {
       onSaved(assignment)

@@ -611,4 +611,38 @@ describe("TransportList term participants", () => {
     await waitFor(() => expect(termSelect).toHaveFocus())
     expect(screen.getByRole("searchbox")).toHaveValue("")
   })
+
+  it("leaves the other term free and unhighlighted when a save finishes after the term changed", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isSaved = false
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants")) {
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") {
+        await saving
+        isSaved = true
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    const choice = await screen.findByRole("combobox", { name: "Transport for Jana Nováková" })
+    expect(choice).toBeEnabled()
+    finishSave()
+    await waitFor(() => expect(isSaved).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(choice.closest("tr")).not.toHaveAttribute("data-state")
+  })
 })
