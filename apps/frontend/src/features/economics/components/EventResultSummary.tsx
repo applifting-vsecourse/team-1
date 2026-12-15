@@ -12,9 +12,11 @@ import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
 // Figma (Design system v2): Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-141278
 // Figma (Design system v2): #835 / Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144708 (360 px: 27777-145004)
 export function EventResultSummary({
+  onShowIncome,
   result,
   hasExpectedIncome = false,
 }: {
+  onShowIncome?: () => void
   result: CostOverview["result"]
   hasExpectedIncome?: boolean
 }) {
@@ -46,7 +48,15 @@ export function EventResultSummary({
           <span className={amountClass}>
             {formatCzk(hasExpectedIncome ? expectedIncome : collected)}
           </span>
-          {otherIncome > 0 ? (
+          {otherIncome > 0 && onShowIncome ? (
+            <button
+              type="button"
+              className="w-fit rounded-sm text-left text-sm text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={onShowIncome}
+            >
+              {t("income.summary", { amount: formatCzk(otherIncome) })}
+            </button>
+          ) : otherIncome > 0 ? (
             <span className="text-sm text-muted-foreground">
               {t("income.summary", { amount: formatCzk(otherIncome) })}
             </span>
