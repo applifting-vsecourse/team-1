@@ -2,13 +2,13 @@
 
 ## Shrnutí
 
-Pro závěrečné hodnocení se počítá stav zaslaný e-mailem do konce neděle 3. 1. 2027. Hodnocení je plánované na 4. 1. a závěrečná prezentace na 5. 1. Cílem týmu je do odevzdání zapracovat připomínky z obou kol code review.
+Pro závěrečné hodnocení se počítá stav větve `main` ke konci neděle 3. 1. 2027. Do stejného termínu tým pošle výsledek e-mailem. Hodnocení proběhne 4. 1. a závěrečná prezentace 5. 1.
 
 ## Výsledky code review
 
 - Backend dopadl podle očekávání týmu. Hlavním otevřeným bodem je struktura frontendu.
-- Stránky zatím vracejí komponenty přímo. Navržený refaktor má rozdělit strukturu na root a feature root. Tým úpravu odložil při redesignu a plánuje ji stihnout do odevzdání.
-- Matyas Mihalka potvrdil, že odložení refaktoru do odevzdání je v pořádku. Frontend plánuje posoudit stejným postupem jako v předchozím review.
+- Stránky zatím vracejí komponenty přímo. Navržený refaktor má rozdělit strukturu na root a feature root. Tým úpravu odložil kvůli redesignu a tempu okolo 20 PR za sprint. Do odevzdání plánuje dokončit monetizaci a refaktor.
+- Matyas Mihalka potvrdil, že odložení refaktoru do odevzdání je v pořádku. Frontend plánuje posoudit stejným postupem jako v předchozím review a případně se podívat i na celkový vzhled.
 
 ## Proces pull requestů
 
@@ -16,18 +16,13 @@ Pro závěrečné hodnocení se počítá stav zaslaný e-mailem do konce neděl
 - Tým posílá PR ke kontrole všem členům. Review si vezme ten, kdo má kapacitu.
 - Automatizace doplňuje do PR screenshoty, popis funkce a checklist. Samostatný agent následně provádí automatické review.
 
-## Práce s AI agenty
-
-- Opakované úpravy návrhu přes konektor Figmy patřily k největším zdrojům spotřeby tokenů. Tým diskutoval o delegování dílčích úloh na úspornější modely.
-- Vyučující chtějí pro příští ročník prověřit, která pravidla code review mají při vývoji s agenty největší přínos. Příklady z diskuse zahrnovaly používání `any` a míchání byznysové logiky v rozsáhlých souborech.
-
 ## Interní sync týmu
 
-- Automatické zálohování je rozpracované v PR a potřebuje cílové úložiště. Supabase zazněl jako možnost. Monitoring a zálohování mohou být součástí závěrečné prezentace.
-- Monetizační model je navržený a část funkcí už je nasazená. Ukázka je v prvních přibližně dvou minutách videa pro Tomáše v týmovém kanálu. Případná sleva při aktivaci všech modulů zůstává otevřená.
+- Automatické zálohování je rozpracované v PR a potřebuje cílové úložiště. Jan Kudrlička chce zálohování dokončit. Supabase zazněl jako možnost. Monitoring a zálohování mohou být součástí závěrečné prezentace.
+- Monetizační model je navržený a část funkcí už je nasazená. Ukázka je v prvních přibližně dvou minutách videa pro Tomáše v týmovém kanálu. Tým se drží dohodnutého modelu, pokud Tomáš nenavrhne změnu.
 
 ## Další kroky
 
-- Jan Kudrlička a tým dokončí refaktor frontendu do odevzdání. Jan prověří rozpracovaný PR k zálohování a možnosti úložiště.
-- Tým projde připomínky z obou kol code review a pošle výsledný stav e-mailem do konce 3. 1. 2027.
-- Matyas Mihalka plánuje vyhodnotit frontend dosavadním postupem. V interním syncu zaznělo také prověření slevy při aktivaci všech modulů.
+- Jan Kudrlička zrefaktoruje strukturu frontendu do odevzdání.
+- Jan zkontroluje rozpracovaný PR k zálohování a prověří možnosti cílového úložiště.
+- Tým do termínu odevzdání ideálně zapracuje všechny připomínky z obou kol code review a pošle výsledek e-mailem.
