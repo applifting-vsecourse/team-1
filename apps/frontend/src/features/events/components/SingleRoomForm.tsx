@@ -125,7 +125,7 @@ export function SingleRoomForm({
                         icon={<Info aria-hidden />}
                         label={t("rooms.individualHelpLabel")}
                         text={t("rooms.individualHint")}
-                        className="-my-2 size-11 sm:-my-1 sm:size-8"
+                        className="-my-2 size-control sm:-my-1 sm:size-8"
                       />
                     )}
                   </div>
