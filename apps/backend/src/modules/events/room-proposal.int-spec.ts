@@ -3,7 +3,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Proposal = {
-  placements: { applicationTermId: string; roomId: string }[]
+  placements: { applicationTermId: string; roomId: string; previousRoomId?: string }[]
   unplaced: { applicationTermId: string; reason: string }[]
   wishes: { applicationTermId: string; name: string; fulfilled: boolean }[]
 }
@@ -260,4 +260,120 @@ describe("room proposal (integration)", () => {
       expect((await call(`${path}/${candidate}`, "PUT", { roomId: room.id })).status).toBe(204)
     },
   )
+  it("previews a move around a locked occupant and only applies it on confirmation", async () => {
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 30,
+        startsOn: new Date("2029-07-14"),
+        endsOn: new Date("2029-07-21"),
+        priceCzk: 4200,
+      },
+    })
+    const createRoom = (name: string) =>
+      prisma.room.create({
+        data: { organizationId, termId: term.id, name, capacity: 2, gender: "FEMALE" },
+      })
+    const [a, b, c] = await Promise.all(["A", "B", "C"].map(createRoom))
+    const make = (
+      name: string,
+      last: string,
+      roomWishes: string[] = [],
+      status: "CONFIRMED" | "TO_EVALUATE" = "CONFIRMED",
+    ) => makePerson(name, last, "FEMALE", { targetTermId: term.id, roomWishes, status })
+    const jana = await make("Jana", "Malá")
+    const eva = await make("Eva", "Svobodová", ["Petra Nováková"])
+    const petra = await make("Petra", "Nováková", ["Eva Svobodová"])
+    const lucie = await make("Lucie", "Veselá", ["Jana Malá"])
+    const pending = await make("Aneta", "Dvořáková", ["Petra Nováková"], "TO_EVALUATE")
+    await prisma.roomAssignment.createMany({
+      data: [
+        { organizationId, applicationTermId: jana, roomId: a.id, isLocked: true },
+        { organizationId, applicationTermId: eva, roomId: a.id },
+        { organizationId, applicationTermId: petra, roomId: b.id },
+        { organizationId, applicationTermId: pending, roomId: c.id },
+      ],
+    })
+    const assignment = (applicationTermId: string) =>
+      prisma.roomAssignment.findUnique({ where: { applicationTermId } })
+    const proposal = await propose(term.id)
+    expect(proposal.placements).toHaveLength(2)
+    expect(proposal.placements).toEqual(
+      expect.arrayContaining([
+        { applicationTermId: eva, roomId: b.id, previousRoomId: a.id },
+        { applicationTermId: lucie, roomId: a.id },
+      ]),
+    )
+    expect(await assignment(eva)).toMatchObject({ roomId: a.id })
+    expect(await assignment(lucie)).toBeNull()
+
+    expect(
+      (await call(`${base(term.id)}/${eva}/lock`, "PUT", { roomId: a.id, isLocked: true })).status,
+    ).toBe(204)
+    const outdated = await call(`${base(term.id)}/bulk`, "POST", {
+      assignments: proposal.placements,
+    })
+    expect(outdated.status).toBe(409)
+    expect(await outdated.json()).toMatchObject({ code: "ROOM_PROPOSAL_OUTDATED" })
+    expect(await assignment(lucie)).toBeNull()
+    expect(
+      (await call(`${base(term.id)}/${eva}/lock`, "PUT", { roomId: a.id, isLocked: false })).status,
+    ).toBe(204)
+    expect(
+      (await call(`${base(term.id)}/bulk`, "POST", { assignments: proposal.placements })).status,
+    ).toBe(204)
+    expect(await assignment(eva)).toMatchObject({ roomId: b.id, isLocked: false })
+    expect(await assignment(lucie)).toMatchObject({ roomId: a.id, isLocked: false })
+    expect(await assignment(jana)).toMatchObject({ roomId: a.id, isLocked: true })
+    expect(await assignment(pending)).toMatchObject({ roomId: c.id })
+  })
+  it("can swap the occupants of two full rooms without adding a bed", async () => {
+    const term = await prisma.term.create({
+      data: {
+        organizationId,
+        eventId,
+        number: 31,
+        startsOn: new Date("2029-08-01"),
+        endsOn: new Date("2029-08-07"),
+        priceCzk: 4200,
+      },
+    })
+    const room = (name: string) =>
+      prisma.room.create({
+        data: { organizationId, termId: term.id, name, capacity: 1, gender: "FEMALE" },
+      })
+    const [a, b] = await Promise.all(["Swap A", "Swap B"].map(room))
+    const [first, second] = await Promise.all([
+      makePerson("Eva", "A", "FEMALE", { targetTermId: term.id }),
+      makePerson("Jana", "B", "FEMALE", { targetTermId: term.id }),
+    ])
+    await prisma.roomAssignment.createMany({
+      data: [
+        { organizationId, applicationTermId: first, roomId: a.id },
+        { organizationId, applicationTermId: second, roomId: b.id },
+      ],
+    })
+
+    const saved = await call(`${base(term.id)}/bulk`, "POST", {
+      assignments: [
+        { applicationTermId: first, roomId: b.id, previousRoomId: a.id },
+        { applicationTermId: second, roomId: a.id, previousRoomId: b.id },
+      ],
+    })
+
+    expect(saved.status).toBe(204)
+    expect(
+      await prisma.roomAssignment.findMany({
+        where: { room: { termId: term.id } },
+        select: { applicationTermId: true, roomId: true },
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        { applicationTermId: first, roomId: b.id },
+        { applicationTermId: second, roomId: a.id },
+      ]),
+    )
+    expect(await prisma.room.count({ where: { termId: term.id, extraBeds: { gt: 0 } } })).toBe(0)
+  })
 })

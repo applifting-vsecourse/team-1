@@ -5,12 +5,14 @@ import { useTranslation } from "react-i18next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 import type { RoomAssignments } from "@/features/events/api/room-assignments"
 import { participantName } from "@/features/events/components/room-assignment-labels"
 import {
+  changedPlacements,
   proposedIn,
+  stayingIn,
   unfulfilledWishes,
   type RoomDraft,
 } from "@/features/events/components/room-proposal"
@@ -27,6 +29,7 @@ function subscribeToProposalViewport(onChange: () => void) {
 
 const isCompactProposal = () => compactProposal()?.matches ?? false
 
+// Figma: Návrh rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28116-23504 (mobile 28116-24142)
 // Figma (Design system v2): Neuložený návrh rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-7903 (mobile 24910-8356)
 /** The unsaved proposal: rooms with the proposed people, who stays without a bed and which wishes fail. */
 export function RoomProposalDraftView({
@@ -46,8 +49,16 @@ export function RoomProposalDraftView({
 }) {
   const { t } = useTranslation("events")
   const isCompact = useSyncExternalStore(subscribeToProposalViewport, isCompactProposal)
-  const people = new Map(data.unassigned.map((person) => [person.applicationTermId, person]))
-  const count = Object.keys(draft.placements).length
+  const people = new Map(
+    [...data.unassigned, ...data.rooms.flatMap((room) => room.participants)].map((person) => [
+      person.applicationTermId,
+      person,
+    ]),
+  )
+  const changes = changedPlacements(draft)
+  const moves = changes.filter((change) => change.previousRoomId)
+  const count = changes.length - moves.length
+  const roomName = (id: string) => data.rooms.find((room) => room.id === id)?.name ?? id
   const failedWishes = unfulfilledWishes(data.rooms, draft)
   // An individual room has no gender either, but it never makes the rooms shared.
   const hasSharedRooms = data.rooms.some((room) => room.gender === null && !room.individual)
@@ -66,6 +77,9 @@ export function RoomProposalDraftView({
           {t("roomProposal.title")}
         </h3>
         <Badge variant="secondary">{t("roomProposal.newAssignments", { count })}</Badge>
+        {moves.length > 0 ? (
+          <Badge variant="warning">{t("roomProposal.movesCount", { count: moves.length })}</Badge>
+        ) : null}
         {failedWishes.length > 0 ? (
           <Badge variant="warning">
             {t("roomProposal.unfulfilledWishes", { count: failedWishes.length })}
@@ -88,6 +102,13 @@ export function RoomProposalDraftView({
             <RoomProposalRoomCard
               room={room}
               proposed={proposedIn(draft, room.id)}
+              staying={stayingIn(room, draft)}
+              labelOf={(id) => {
+                const previous = draft.previousRooms?.[id]
+                return previous && previous !== room.id
+                  ? t("roomProposal.moveFrom", { name: nameOf(id), room: roomName(previous) })
+                  : nameOf(id)
+              }}
               nameOf={nameOf}
               isCompact={isCompact}
               onEdit={onEdit}
@@ -159,6 +180,26 @@ export function RoomProposalDraftView({
           ) : null}
         </Card>
       ) : null}
+      {moves.length > 0 ? (
+        <Card className="gap-2 py-4">
+          <CardHeader>
+            <CardTitle>{t("roomProposal.movesCount", { count: moves.length })}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="text-sm text-muted-foreground">
+              {moves.map(({ applicationTermId, roomId, previousRoomId }) => (
+                <li key={applicationTermId}>
+                  {t("roomProposal.moveLine", {
+                    name: nameOf(applicationTermId),
+                    from: previousRoomId ? roomName(previousRoomId) : "",
+                    to: roomName(roomId),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-4">
         <Button
           type="button"
@@ -173,7 +214,7 @@ export function RoomProposalDraftView({
           type="button"
           size="lg"
           className="max-sm:w-full"
-          disabled={count === 0}
+          disabled={changes.length === 0}
           onClick={onSave}
         >
           {t("roomProposal.save")}
