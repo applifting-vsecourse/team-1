@@ -1,28 +1,31 @@
-import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { TaskCard } from "@/components/molecules/TaskCard"
 
 import type { MyApplication } from "@/features/participant/api/applications"
 import { PaymentTodoRow } from "@/features/participant/components/PaymentTodoRow"
-import { RestrictionTodoRow } from "@/features/participant/components/RestrictionTodoRow"
+import {
+  RestrictionTodoRow,
+  type RestrictionTask,
+} from "@/features/participant/components/RestrictionTodoRow"
 import { TransportTodoRow } from "@/features/participant/components/TransportTodoRow"
 import { WishesTodoRow } from "@/features/participant/components/WishesTodoRow"
 import { todoTasks, type TodoTask } from "@/features/participant/lib/todo-tasks"
 
 /**
- * „Co zbývá zařídit“ at the top of the page: everything that is still missing in the order of D-270 (the debt, transport, meals, health, roommate wishes).
+ * „Co zbývá zařídit“ at the top of the page: everything that is still missing in the order of D-319 (the debt, transport, meals, health, roommate wishes).
  * The first row's button is the page's main action (teal), the others are outline. Nothing is
  * drawn when nothing is left.
  */
-// Figma (Design system v2): #633 Moje přihláška (přihlašovatel) · Co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-14684 (360 px: 28045-15271, bez dluhu: 28130-14148 / 28130-14662)
+// Figma (Design system v2): #1263 Moje přihláška · Co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-88629 (mobil: 28384-89036)
 export function ApplicationTodoCard({
   application,
-  noRestrictionActions,
+  restrictionTasks,
+  onShowPayment,
 }: {
   application: MyApplication
-  /** The „I have no restriction“ answers; the meals and health features own their saves. */
-  noRestrictionActions: { meals: ReactNode; health: ReactNode }
+  restrictionTasks: Record<"meals" | "health", RestrictionTask>
+  onShowPayment: () => void
 }) {
   const { t } = useTranslation("participant")
   const tasks = todoTasks(application)
@@ -37,6 +40,7 @@ export function ApplicationTodoCard({
           <PaymentTodoRow
             key="payment"
             task={task.payment}
+            onShowPayment={onShowPayment}
             variant={variant}
           />
         )
@@ -62,9 +66,9 @@ export function ApplicationTodoCard({
         return (
           <RestrictionTodoRow
             key={task.kind}
-            applicationId={applicationId}
             kind={task.kind}
-            noneAction={noRestrictionActions[task.kind]}
+            participant={`${application.firstName} ${application.lastName} · ${application.eventName}`}
+            task={restrictionTasks[task.kind]}
             variant={variant}
           />
         )
