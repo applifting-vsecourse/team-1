@@ -58,6 +58,13 @@ export const roomsQueryOptions = (eventId: string, termId: string) =>
       termRoomsSchema.parse(await api.get(`${base(eventId, termId)}/rooms`).json()),
   })
 
+const stayChangeSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  kind: z.enum(["arrival", "departure"]),
+})
+
 const nightlyOccupancySchema = z.object({
   beds: z.number().int().nonnegative(),
   nights: z.array(
@@ -67,7 +74,21 @@ const nightlyOccupancySchema = z.object({
       occupied: z.number().int().nonnegative(),
     }),
   ),
+  rooms: z.array(
+    roomSchema.pick({ id: true, name: true, gender: true, beds: true }).extend({
+      nights: z.array(
+        z.object({
+          startsOn: z.iso.date(),
+          occupied: z.number().int().nonnegative(),
+          changes: z.array(stayChangeSchema),
+        }),
+      ),
+    }),
+  ),
 })
+
+export type NightlyOccupancy = z.infer<typeof nightlyOccupancySchema>
+export type NightlyStayChange = z.infer<typeof stayChangeSchema>
 
 export const nightlyOccupancyQueryOptions = (eventId: string, termId: string) =>
   queryOptions({

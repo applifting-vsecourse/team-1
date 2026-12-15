@@ -6854,3 +6854,232 @@ rozhodnuti:
   stav: platne
   z_otazek: []
   dokumentace: []
+- id: D-347
+  nazev: Opakovaný návrh rozdělení přesouvá co nejméně lidí
+  text: Opakovaný návrh rozdělení zachovává stávající rozložení a mění jen to, co zlepší splnění přání (přesuny a výměny), s co nejmenším počtem přesunutých lidí.
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-12'
+  zdroj:
+  - popis: 'rozhodnutí PM 12. 12. 2026, PR #1210'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1210
+  us:
+  - label: '#1210'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1210
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-348
+  nazev: Individuální požadavky ukazují pokoj i před vyhodnocením
+  text: Má-li účastník ve stavu „Čeká na vyhodnocení“ přidělený pokoj, Individuální požadavky ho ukážou včetně zvýraznění, ne jen štítek.
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-12'
+  zdroj:
+  - popis: 'rozhodnutí PM 12. 12. 2026, PR #1187'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1187
+  us:
+  - label: '#1187'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1187
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-349
+  nazev: 'První akce zdarma: moduly a přechod na další akci'
+  text: 'V bezplatné akci jsou moduly zapnuté a zamčené. Po smazání první akce přejde „zdarma“ na další nejstarší. Akce bez organizace se neřeší. Zatím platí i zpětně pro stávající organizace; cílový stav (jen nové organizace) řeší #1246.'
+  typ: byznys
+  oblast: nastavení akce
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, PR #1238'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1238
+  us:
+  - label: '#1238'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1238
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-350
+  nazev: Zálohy až v produkci
+  text: Zálohy databáze se zapnou až v produkci, staging se nezálohuje. Zásady zpracování osobních údajů se nemění.
+  typ: technicke
+  oblast: platforma
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  us:
+  - label: '#76'
+    url: https://github.com/applifting-vsecourse/team-1/issues/76
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-351
+  nazev: Karta platby organizátora bez kopírování částky
+  text: Karta platby organizátora zůstává podle Figmy, bez kopírování dlužné částky.
+  typ: produkt
+  oblast: platby
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, PR #1233'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1233
+  us:
+  - label: '#1233'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1233
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-352
+  nazev: Překročená kapacita dopravy po skončení termínu
+  text: Upozornění na překročenou kapacitu u spojů skončených termínů se neukazuje v přehledu akce ani v Dopravě.
+  typ: produkt
+  oblast: doprava
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, PR #1232'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1232
+  us:
+  - label: '#1232'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1232
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-353
+  nazev: Řádek Plateb a dialog zápisu platby
+  text: Řádek Plateb ukazuje číslo přihlášky (#N), tlačítko v řádku má 32 px podle DESIGN.md (ne 44 px z Figmy) a nový dialog zápisu platby i vratky se otevírá jen z řádku Plateb.
+  typ: design
+  oblast: platby
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, PR #1234'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1234
+  us:
+  - label: '#1234'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1234
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-354
+  nazev: Rozsah kopie akce
+  text: Pokoje se kopírují z termínu, který organizátor vybere. Kopírují se i nastavení a veřejné údaje, stravování a doprava (spoje bez účastníků). Program, nástěnka, rozpočet, dokumenty a zatím ani vlastní otázky formuláře ne. Kopírovat může každý organizátor organizace jakoukoli akci.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #81'
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  us:
+  - label: '#81'
+    url: https://github.com/applifting-vsecourse/team-1/issues/81
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-355
+  nazev: Odkaz na zásady v textu souhlasu a v patičce
+  text: Odkazem na zásady je „zpracováním osobních údajů“ uvnitř stávající věty u souhlasu. Odkaz v plné patičce se ukazuje i v katalogu a na stránce akce.
+  typ: design
+  oblast: přihlašování na akce
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1209'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1209
+  us:
+  - label: '#1209'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1209
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-356
+  nazev: Karta spoje v Dopravě
+  text: 'U spoje nad kapacitou je jen ikona s tooltipem „Nad kapacitu: N“. Detail se rozbaluje tlačítkem jako v Ubytování, v menu je „Smazat“ a počet „Nepojedou“ na sbalené kartě není.'
+  typ: design
+  oblast: doprava
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1205'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1205
+  us:
+  - label: '#1205'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1205
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-357
+  nazev: 'Karta Bod zvratu: hlavní je stav'
+  text: Hlavní informací karty je, zda akce vychází (varianta A). Nad kapacitou platí nový text z návrhu A. Výpočet (Příjmy / Náklady při tomto počtu) je v tooltipu.
+  typ: design
+  oblast: ekonomika
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1208'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1208
+  us:
+  - label: '#1208'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1208
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: Mění hlášku o překročení kapacity z D-310.
+- id: D-358
+  nazev: Jednotné zobrazení překročení hodnoty
+  text: 'Kapacity, plány a štítky „Přeplněný“ a „Přeplatek“ se ukazují jako v Ekonomice: běžná barva čísla, trojúhelník s tooltipem, červený proužek. Tlačítko „Potvrdit“ u pokoje, chyby formulářů a varování před akcí zůstávají. Bod zvratu a Scénáře ponechávají celou větu, detail termínu v Kapacitě nemá červený box, seznam akcí se nemění.'
+  typ: design
+  oblast: přehledy
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1206'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1206
+  us:
+  - label: '#1206'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1206
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: DESIGN.md
+    popis: vzor zobrazení překročení
+    stav: ceka
+- id: D-359
+  nazev: Ikony a text na tlačítkách
+  text: Akce v řádcích jsou ikony s tooltipem, lišty a dialogy text, „Přidat“ vždy s +. Akce u termínů v detailu přihlášky jsou v menu ⋯, „Zaznamenat platbu“ zůstává textem. Účastnická část zůstává textová.
+  typ: design
+  oblast: technický základ
+  datum: '2026-12-14'
+  zdroj:
+  - popis: 'rozhodnutí PM 14. 12. 2026, #1207'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1207
+  us:
+  - label: '#1207'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1207
+  rozhodl:
+  - pm
+  stav: navrh
+  z_otazek: []
+  dokumentace:
+  - soubor: DESIGN.md
+    popis: pravidlo pro ikony a text na tlačítkách
+    stav: ceka
+  navrhl: pm
