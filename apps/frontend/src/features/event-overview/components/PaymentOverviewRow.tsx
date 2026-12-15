@@ -77,12 +77,16 @@ export function PaymentOverviewRow({
             />
           ) : null}
           <div className="flex min-w-0 flex-col gap-0.5">
-            <Link
-              {...detail}
-              className="font-semibold hover:underline"
-            >
-              {name}
-            </Link>
+            {isSelecting ? (
+              <span className="font-semibold">{name}</span>
+            ) : (
+              <Link
+                {...detail}
+                className="font-semibold hover:underline"
+              >
+                {name}
+              </Link>
+            )}
             {entry.applicationNumber !== undefined && (
               <span className="hidden text-muted-foreground md:block">
                 #{entry.applicationNumber}
@@ -132,10 +136,12 @@ export function PaymentOverviewRow({
               {action}
             </Button>
           ) : null}
-          <ChevronRight
-            aria-hidden
-            className="size-5 shrink-0 max-md:absolute max-md:top-4 max-md:right-4"
-          />
+          {isSelecting ? null : (
+            <ChevronRight
+              aria-hidden
+              className="size-5 shrink-0 max-md:absolute max-md:top-4 max-md:right-4"
+            />
+          )}
         </div>
       </div>
     </li>

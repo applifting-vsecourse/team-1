@@ -516,6 +516,28 @@ describe("PaymentEditor", () => {
   })
 })
 
+describe("PaymentEditor debt across terms", () => {
+  it("shows the payable debt, not the net balance, when another term is overpaid", () => {
+    const overpaid = { ...secondTerm, owedCzk: -500, paidCzk: 6100, refundableCzk: 500 }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [{ ...application.terms[0]!, owedCzk: 2900 }, overpaid],
+            amountOwedCzk: 2400,
+            payableCzk: 2900,
+          }}
+          isFromPayments
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText(/Debt: .*2,900/)).toBeInTheDocument()
+    expect(screen.queryByText("Payment exceeds the remaining balance")).not.toBeInTheDocument()
+  })
+})
+
 describe("PaymentEditor confirmation toast", () => {
   afterEach(async () => {
     vi.restoreAllMocks()

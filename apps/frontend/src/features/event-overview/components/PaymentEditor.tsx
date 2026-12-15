@@ -95,7 +95,8 @@ export function PaymentEditor({
     : {
         due: application.amountDueCzk,
         paid: application.amountPaidCzk,
-        owed: application.amountOwedCzk,
+        // The net balance would let an overpayment of one term reduce the debt of another.
+        owed: application.payableCzk > 0 ? application.payableCzk : application.amountOwedCzk,
         payable: application.payableCzk,
       }
   const [amount, setAmount] = useState(String(initialRefundTerm?.refundableCzk ?? ""))

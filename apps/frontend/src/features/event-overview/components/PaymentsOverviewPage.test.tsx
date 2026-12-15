@@ -276,6 +276,8 @@ describe("PaymentsOverviewPage", () => {
       screen.getByRole("checkbox", { name: "Select Adam Dvořák for a payment reminder" }),
     ).toBeDisabled()
     expect(screen.queryByText(/Selected: \d/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Adam Dvořák" })).not.toBeInTheDocument()
+    expect(screen.getByText("Adam Dvořák")).toBeVisible()
 
     await userEvent.click(
       screen.getByRole("checkbox", { name: "Select Jana Nováková for a payment reminder" }),
