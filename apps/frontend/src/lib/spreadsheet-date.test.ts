@@ -10,6 +10,10 @@ describe("spreadsheet date cells", () => {
       value: new Date("2027-07-12T00:00:00Z"),
       format: "d mmm yyyy",
     })
+    // Two times on one day are the same day number.
+    expect(spreadsheetDate("2026-11-01T13:00:00").value).toEqual(
+      spreadsheetDate("2026-11-01T15:00:00").value,
+    )
     await i18n.changeLanguage("cs")
     // Without a zone the value is a local time, whatever zone the test runs in.
     expect(spreadsheetDateTime("2027-12-31T23:30")).toEqual({
