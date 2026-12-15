@@ -98,6 +98,8 @@ function useDialogViewport() {
   return viewportState
 }
 
+const DOUBLE_CLICK_MS = 500
+
 // Figma (Design system v2): Togena / Dialogs / Dialog · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15199-795
 // Close sits in the header row (24 px inset, 44 px target). Brand look A (specimen, Dialog ·
 // https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27538-3801): an ink edge,
@@ -108,6 +110,8 @@ function DialogContent({
   showCloseButton = true,
   closeButtonDisabled = false,
   style,
+  onPointerDownCapture,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -115,6 +119,7 @@ function DialogContent({
 }) {
   const { t } = useTranslation("common")
   const viewport = useDialogViewport()
+  const lastInsidePress = React.useRef(0)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -130,6 +135,16 @@ function DialogContent({
           // Keep the cap when a caller sets height limits based on the layout viewport.
           "data-[visual-viewport-constrained=true]:max-h-[calc(var(--dialog-viewport-height)-2rem)] data-[visual-viewport-constrained=true]:min-h-0",
         )}
+        onPointerDownCapture={(event) => {
+          lastInsidePress.current = Date.now()
+          onPointerDownCapture?.(event)
+        }}
+        onPointerDownOutside={(event) => {
+          // A "Back" button can shrink the dialog under the cursor, so the second click of a double
+          // click lands on the overlay and would close the dialog.
+          if (Date.now() - lastInsidePress.current < DOUBLE_CLICK_MS) event.preventDefault()
+          onPointerDownOutside?.(event)
+        }}
         {...props}
       >
         {children}
