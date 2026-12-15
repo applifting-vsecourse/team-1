@@ -1,6 +1,6 @@
 # Zápisy ze schůzek
 
-Zápisy ze statusů týmu a statusů s Product Ownerem od 14. 10. 2026. Jsou převzaté beze změny struktury; nejsou v nich přepisy, hrubé poznámky ani podklady.
+Zápisy ze statusů týmu, schůzek s Product Ownerem a code review od 14. 10. 2026. Repozitář obsahuje zápisy a shrnutí.
 
 | Datum        | Schůzka                           | Zápis                                                                                            |
 | ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------ |
