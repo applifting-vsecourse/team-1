@@ -266,6 +266,16 @@ describe("room proposal (US-147)", () => {
 
         act(() => trigger.focus())
         expect(await screen.findByRole("tooltip")).toHaveTextContent("A room to myself, please.")
+        const scrollableNote = screen.getByText("A room to myself, please.", { selector: "p" })
+        Object.defineProperties(scrollableNote, {
+          scrollHeight: { value: 500 },
+          clientHeight: { value: 200 },
+        })
+        await user.keyboard("{PageDown}")
+        expect(scrollableNote.scrollTop).toBe(200)
+        expect(trigger).toHaveFocus()
+        await user.keyboard("{PageUp}")
+        expect(scrollableNote.scrollTop).toBe(0)
         await user.keyboard("{Escape}")
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
         expect(trigger).toHaveFocus()
