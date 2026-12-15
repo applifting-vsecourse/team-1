@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useRouter } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -18,14 +18,33 @@ export function useSignOut({
 }: { to?: string; search?: Record<string, string> } = {}) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const router = useRouter()
   const { t } = useTranslation("auth")
 
   return useMutation({
     mutationFn: async () => {
+      // The session ends before the navigation, which then skips the blockers, so the pages with
+      // unsaved changes are asked first: once the session is gone there is nothing to go back to.
+      const { location } = router.history
+      const nextLocation = {
+        ...location,
+        pathname: to,
+        search: search ? `?${new URLSearchParams(search).toString()}` : "",
+      }
+      for (const blocker of router.history._getBlockers()) {
+        const isBlocked = (await blocker.blockerFn({
+          currentLocation: location,
+          nextLocation,
+          action: "PUSH",
+        })) as boolean
+        if (isBlocked) return false
+      }
       const { error } = await authClient.signOut()
       if (error) throw new Error(error.message ?? "Sign out failed")
+      return true
     },
-    onSuccess: async () => {
+    onSuccess: async (isSignedOut) => {
+      if (!isSignedOut) return
       // Nothing of the previous account may linger in the cache.
       queryClient.clear()
       queryClient.setQueryData(authKeys.session(), null)

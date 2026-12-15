@@ -76,6 +76,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const queryClient = useQueryClient()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
+  // What the form is compared with: set from the response to the save, because the refetched event
+  // arrives later and the form would stay dirty (and ask on leaving) until then.
+  const [savedValues, setSavedValues] = useState<PublicPageInput | null>(null)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -113,6 +116,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         notify.success(t("publicPage.saved"))
       }
       setValues(valuesOf(saved))
+      setSavedValues(valuesOf(saved))
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -154,7 +158,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const isDirty = Object.entries(valuesOf(event)).some(
+  const isDirty = Object.entries(savedValues ?? valuesOf(event)).some(
     ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
   )
   // A search or hash change keeps the form mounted, so only leaving the page asks.
