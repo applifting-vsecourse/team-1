@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -244,17 +244,32 @@ describe("room proposal (US-147)", () => {
       ).not.toBeInTheDocument()
       expect(screen.getAllByText("Individual")).toHaveLength(3)
 
-      await user.click(trigger)
-      const dialog = await screen.findByRole("dialog", {
-        name: isMobile ? "Marie Kolářová · individual accommodation" : "Individual accommodation",
-      })
-      expect(dialog).toHaveAttribute("data-slot", isMobile ? "sheet-content" : "popover-content")
-      expect(within(dialog).getByText("A room to myself, please.")).toBeInTheDocument()
-      expect(within(dialog).queryByText(/handled manually/)).not.toBeInTheDocument()
+      if (isMobile) {
+        await user.click(trigger)
+        const dialog = await screen.findByRole("dialog", {
+          name: "Marie Kolářová · individual accommodation",
+        })
+        expect(within(dialog).getByText("A room to myself, please.")).toBeInTheDocument()
+        expect(within(dialog).queryByText(/handled manually/)).not.toBeInTheDocument()
+        const close = within(dialog).getByRole("button", { name: "Close" })
+        expect(close).toBeVisible()
+        await user.click(close)
+        await waitFor(() => expect(dialog).not.toBeInTheDocument())
+        expect(trigger).toHaveFocus()
+      } else {
+        await user.hover(trigger)
+        const tooltip = await screen.findByRole("tooltip")
+        expect(tooltip).toHaveTextContent("A room to myself, please.")
+        expect(tooltip).not.toHaveTextContent(/handled manually/)
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
 
-      await user.keyboard("{Escape}")
-      await waitFor(() => expect(dialog).not.toBeInTheDocument())
-      expect(trigger).toHaveFocus()
+        act(() => trigger.focus())
+        expect(await screen.findByRole("tooltip")).toHaveTextContent("A room to myself, please.")
+        await user.keyboard("{Escape}")
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+      }
       expect(post).toHaveBeenCalledTimes(1)
     },
   )
@@ -265,10 +280,8 @@ describe("room proposal (US-147)", () => {
     participant.accommodationRequest = "Please arrange a family room."
     const user = renderProposal()
     await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
-    await user.click(await screen.findByRole("button", { name: "Individual · Lucie Veselá" }))
-    expect(
-      within(await screen.findByRole("dialog")).getByText("Please arrange a family room."),
-    ).toBeInTheDocument()
+    await user.hover(await screen.findByRole("button", { name: "Individual · Lucie Veselá" }))
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Please arrange a family room.")
   })
 
   it("discards the draft after confirming without saving", async () => {

@@ -19,7 +19,7 @@ import {
 import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
 import { RoomProposalRoomCard } from "@/features/events/components/RoomProposalRoomCard"
 
-const compactProposal = () => window.matchMedia?.("(width < 48rem)")
+const compactProposal = () => window.matchMedia?.("(width < 48rem), (hover: none)")
 
 function subscribeToProposalViewport(onChange: () => void) {
   const media = compactProposal()
