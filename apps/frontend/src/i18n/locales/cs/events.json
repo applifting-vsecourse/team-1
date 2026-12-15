@@ -266,6 +266,9 @@
     "setup": {
       "addTerm": "Přidat termín a cenu",
       "done": "Hotovo",
+      "lockedSectionDescription": "Dokončete kroky v Přehledu.",
+      "lockedSectionLink": "Přejít na Přehled",
+      "lockedSectionTitle": "Akce zatím není připravená.",
       "openSettings": "Otevřít nastavení",
       "progress": "Hotovo: {{done}} / {{total}}",
       "roomNow": "Zvolte režim pokojů a přidejte pokoje.",
