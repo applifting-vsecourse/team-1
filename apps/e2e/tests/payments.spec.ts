@@ -42,19 +42,28 @@ test.describe("Payments", () => {
       .toBe(0)
 
     await page.setViewportSize(desktopViewport)
-    await amount.fill("1")
+    await amount.fill("7654321")
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Record payment/ })
       .click()
     await expect(page.getByRole("dialog")).not.toBeVisible()
-    await expect(page.getByText(/^Payment recorded: CZK\s1$/)).toBeVisible()
+    await expect(page.getByText(/^Payment recorded: CZK\s7,654,321$/)).toBeVisible()
     await expect(
       page
         .getByRole("listitem")
         .filter({ hasText: /Recorded by/ })
         .last(),
     ).toBeVisible()
+
+    const amounts = page.locator("#payments dd").filter({ hasText: /CZK\s\d,\d{3},\d{3}/ })
+    for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {
+      await page.setViewportSize(viewport)
+      await expect.poll(() => amounts.count()).toBeGreaterThanOrEqual(2)
+      await expect.poll(() => amounts.evaluateAll((items) =>
+        items.every((item) => item.scrollWidth <= item.clientWidth),
+      )).toBe(true)
+    }
 
     await page
       .getByRole("navigation", { name: "Event sections" })
