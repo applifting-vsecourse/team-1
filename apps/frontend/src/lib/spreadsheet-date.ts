@@ -24,8 +24,6 @@ function dateCell(iso: string, format: string, hasTime: boolean) {
 
 const dayFormat = () => (currentLanguage() === "cs" ? "d. m. yyyy" : "d mmm yyyy")
 
-/** A date cell that Excel sorts as a date, shown the way `formatDate` shows it. */
 export const spreadsheetDate = (iso: string) => dateCell(iso, dayFormat(), false)
 
-/** The same with the time of day, as `formatDateTime`. */
 export const spreadsheetDateTime = (iso: string) => dateCell(iso, `${dayFormat()} h:mm`, true)
