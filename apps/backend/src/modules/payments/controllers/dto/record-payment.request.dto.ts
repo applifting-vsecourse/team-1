@@ -25,4 +25,9 @@ export class RecordPaymentRequestDto {
   @IsOptional()
   @IsString()
   termId?: string
+
+  @ApiPropertyOptional({ description: "Bank transaction to reconcile with this receipt" })
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsString()
+  bankTransactionId?: string
 }

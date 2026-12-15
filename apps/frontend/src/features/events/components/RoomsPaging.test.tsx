@@ -94,6 +94,7 @@ function respond(path: string, isNightlyEmpty: boolean): object {
     return {
       beds: roomCount * 2,
       nights: isNightlyEmpty ? [] : [{ startsOn: "2027-07-12", endsOn: "2027-07-13", occupied: 1 }],
+      rooms: [],
     }
   }
   if (path.endsWith("room-assignments")) {
@@ -385,6 +386,8 @@ describe("expand and collapse all beds (#698)", () => {
     expect(button("Expand all")).toBeInTheDocument()
 
     await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeatDialog = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    await user.click(within(repeatDialog).getByRole("button", { name: "Propose distribution" }))
     await screen.findByText("Unsaved proposal")
     expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Expand all" })).not.toBeInTheDocument()
@@ -419,7 +422,7 @@ describe("expand and collapse all beds (#698)", () => {
     await screen.findByRole("table")
     expect(button("Expand all")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("radio", { name: "By night" }))
+    await user.click(screen.getByRole("radio", { name: "Nightly occupancy" }))
     await screen.findByRole("region", { name: "Nightly occupancy" })
     expect(
       screen.queryByRole("button", { name: /^(Expand|Collapse) all$/ }),

@@ -43,6 +43,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-badge-accent: var(--badge-accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-action-destructive: var(--action-destructive);
   --color-action-destructive-foreground: var(--action-destructive-foreground);
@@ -169,6 +170,7 @@
   --muted: #f5f9fa; /* color/bg/subtle */
   --muted-foreground: #50686d; /* color/text/secondary */
   --accent: #c3ecdf; /* color/bg/selected */
+  --badge-accent: #1717170d; /* color/light/custom/bg-primary-10 */
   --accent-foreground: #031a1e; /* color/text/primary */
   --action-destructive: #b34640;
   --action-destructive-foreground: #ffffff;
@@ -261,6 +263,7 @@
   --muted: #031011;
   --muted-foreground: #7a9596; /* color/text/secondary */
   --accent: #005f5a; /* color/bg/selected */
+  --badge-accent: color-mix(in srgb, var(--foreground) 10%, transparent);
   --accent-foreground: #e4edee;
   --action-destructive: #ffaaa3;
   --action-destructive-foreground: #173438;
@@ -1044,5 +1047,11 @@ body:has([data-price-bar]) {
     to {
       stroke-dashoffset: 0;
     }
+  }
+}
+
+@keyframes participant-highlight {
+  40% {
+    background-color: var(--nav-active);
   }
 }
