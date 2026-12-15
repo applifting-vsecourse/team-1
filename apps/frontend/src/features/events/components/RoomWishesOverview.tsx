@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronRight, CircleCheck, TriangleAlert, UserRoundX } from "lucide-react"
+import { ChevronDown, ChevronRight, CircleCheck, TriangleAlert, UserRoundX } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -66,7 +66,6 @@ export function RoomWishesOverview({
   eventId,
   termId,
   children,
-  hasProposalAction,
   isStandalone = false,
 }: {
   eventId: string
@@ -74,13 +73,11 @@ export function RoomWishesOverview({
 } & (
   | {
       children: (action: ReactNode) => ReactNode
-      hasProposalAction?: boolean
       isStandalone?: false
     }
   | {
       isStandalone: true
       children?: never
-      hasProposalAction?: never
     }
 )) {
   const { t } = useTranslation("events")
@@ -113,7 +110,9 @@ export function RoomWishesOverview({
       label: t(`roomWishes.${value}`),
       count: value === "all" ? allRows.length : byStatus[value].length,
     })
-  const canOpen = Boolean(data) && !isError && allRows.length > 0
+  const hasWishesData = Boolean(data) && !isError
+  const canOpen = hasWishesData && allRows.length > 0
+  const isExpanded = isOpen && canOpen
 
   const panel = (
     <Card className="gap-0 overflow-hidden p-0">
@@ -269,27 +268,39 @@ export function RoomWishesOverview({
       {children(
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="lg"
-          className={cn("max-w-full", hasProposalAction ? "w-55" : "px-0")}
+          className="@2xl:min-w-50"
           disabled={!canOpen}
-          aria-expanded={isOpen && canOpen}
+          aria-label={
+            hasWishesData ? t("roomWishes.showUnfulfilled", { count: attentionCount }) : undefined
+          }
+          aria-expanded={isExpanded}
           aria-controls={panelId}
           onClick={() => {
             if (!isOpen) setFilter("all")
             setIsOpen(!isOpen)
           }}
         >
-          {data && !isError
-            ? t("roomWishes.showUnfulfilled", {
-                count: attentionCount,
-              })
-            : t("roomWishes.showUnfulfilledWithoutCount")}
+          {t("roomWishes.showUnfulfilledWithoutCount")}
+          {hasWishesData ? (
+            <Badge
+              size="sm"
+              className="min-w-5 border-0 bg-brand-warm text-brand-warm-foreground tabular-nums"
+              aria-hidden
+            >
+              {attentionCount}
+            </Badge>
+          ) : null}
+          <ChevronDown
+            className={cn("text-muted-foreground", isExpanded && "rotate-180")}
+            aria-hidden
+          />
         </Button>,
       )}
       <div
         id={panelId}
-        hidden={!isOpen || !canOpen}
+        hidden={!isExpanded}
         className="print:hidden"
       >
         {isOpen ? panel : null}

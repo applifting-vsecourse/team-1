@@ -1,4 +1,6 @@
 import {
+  ConfirmLockedAssignmentDto,
+  RoomAssignmentLockDto,
   RoomAssignmentRequestDto,
   RoomAssignmentsBulkRequestDto,
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
@@ -48,7 +50,7 @@ export class RoomAssignmentsController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      "Proposes rooms for the confirmed participants without one (US-147); saves nothing, the organizer confirms it with POST bulk",
+      "Proposes rooms for confirmed participants while retaining locked assignments; saves nothing until POST bulk",
   })
   @ApiResponse({ status: 200, type: RoomProposalResponseDto })
   @ApiResponse({ status: 409, description: "Cancelled term" })
@@ -106,6 +108,27 @@ export class RoomAssignmentsController {
       body.roomId,
       body.alsoTermIds ?? [],
       body.confirmExtraBed ?? false,
+      body?.confirmLocked ?? false,
+    )
+  }
+
+  @Put(":applicationTermId/lock")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Locks or unlocks the existing assignment in the given room" })
+  async setLocked(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Param("applicationTermId") applicationTermId: string,
+    @Body() body: RoomAssignmentLockDto,
+  ): Promise<void> {
+    await this.assignments.setLocked(
+      user,
+      eventId,
+      termId,
+      applicationTermId,
+      body.roomId,
+      body.isLocked,
     )
   }
 
@@ -118,7 +141,14 @@ export class RoomAssignmentsController {
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
     @Param("applicationTermId") applicationTermId: string,
+    @Body() body: ConfirmLockedAssignmentDto,
   ): Promise<void> {
-    await this.assignments.unassign(user, eventId, termId, applicationTermId)
+    await this.assignments.unassign(
+      user,
+      eventId,
+      termId,
+      applicationTermId,
+      body?.confirmLocked ?? false,
+    )
   }
 }

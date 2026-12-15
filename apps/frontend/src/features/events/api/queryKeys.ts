@@ -11,6 +11,7 @@ export const organizerEventKeys = {
     [...eventKeys.detail(eventId), "rooms", termId] as const,
   nightlyOccupancy: (eventId: string, termId: string) =>
     [...eventKeys.detail(eventId), "nightly-occupancy", termId] as const,
+  roomProposal: (eventId: string) => [...eventKeys.detail(eventId), "propose-rooms"] as const,
   roomAssignments: (eventId: string, termId: string) =>
     [...eventKeys.detail(eventId), "room-assignments", termId] as const,
   individualRequests: (eventId: string, termId: string) =>

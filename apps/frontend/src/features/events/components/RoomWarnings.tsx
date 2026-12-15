@@ -97,7 +97,7 @@ export function RoomWarningStrip({
 }: {
   room: AssignmentRoom
   warning: RoomWarning
-  onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
+  onAcknowledge?: (warning: RoomWarning, room: AssignmentRoom) => void
 }) {
   const { t } = useTranslation("events")
   const warningText = useWarningText()
@@ -116,14 +116,16 @@ export function RoomWarningStrip({
           {warningText(warning, room)}
         </p>
       </div>
-      <Button
-        type="button"
-        size="sm"
-        className="w-full bg-status-warning text-status-warning-bg hover:bg-status-warning/90 sm:w-auto"
-        onClick={() => onAcknowledge(warning, room)}
-      >
-        {t("roomWarnings.acknowledge")}
-      </Button>
+      {onAcknowledge ? (
+        <Button
+          type="button"
+          size="sm"
+          className="w-full bg-status-warning text-status-warning-bg hover:bg-status-warning/90 sm:w-auto"
+          onClick={() => onAcknowledge(warning, room)}
+        >
+          {t("roomWarnings.acknowledge")}
+        </Button>
+      ) : null}
     </div>
   )
 }
