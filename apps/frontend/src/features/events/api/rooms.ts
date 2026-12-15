@@ -135,10 +135,10 @@ export async function deleteRoom(
   eventId: string,
   termId: string,
   id: string,
-  confirmLocked = false,
+  isLockConfirmed = false,
 ): Promise<void> {
   const path = `${base(eventId, termId)}/rooms/${encodeURIComponent(id)}`
-  if (confirmLocked) await api.delete(path, { json: { confirmLocked } })
+  if (isLockConfirmed) await api.delete(path, { json: { confirmLocked: true } })
   else await api.delete(path)
 }
 /** Publishes the room assignment of the term to the confirmed participants, or takes it back. */

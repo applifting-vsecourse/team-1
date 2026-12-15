@@ -19,7 +19,7 @@ import { formatDateRange } from "@/lib/date"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
-import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { LockedRoomDeleteDialog } from "@/features/events/components/LockedRoomDeleteDialog"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
 export function DeleteRoomDialog({
@@ -37,8 +37,8 @@ export function DeleteRoomDialog({
 }) {
   const { t } = useTranslation(["events", "errors"])
   const mutation = useMutation({
-    mutationFn: (confirmLocked: boolean) =>
-      confirmLocked
+    mutationFn: (isLockConfirmed: boolean) =>
+      isLockConfirmed
         ? deleteRoom(term.eventId, term.termId, room.id, true)
         : deleteRoom(term.eventId, term.termId, room.id),
     onSuccess: async () => {
@@ -69,35 +69,17 @@ export function DeleteRoomDialog({
         : "rooms.deleteMaleImpact",
     { before, after: before - room.beds },
   )
-  const isLocked = room.isLocked || apiErrorCode(mutation.error) === "ROOM_LOCKED"
-  // Figma: Smazat zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-237334 (mobile 28331-237865)
-  if (isLocked && !isOccupied) {
+  const errorCode = apiErrorCode(mutation.error)
+  if ((room.isLocked === true || errorCode === "ROOM_LOCKED") && !isOccupied) {
     return (
-      <RoomAssignmentConfirmation
-        isRoomLock
-        isDestructive
+      <LockedRoomDeleteDialog
+        name={room.name}
+        capacityImpact={room.individual ? t("rooms.deleteIndividualEmpty") : capacityImpact}
         isPending={mutation.isPending}
-        title={t("roomLock.title", { room: room.name })}
-        description={
-          <>
-            {t("roomLock.deleteDescription", { room: room.name })}
-            <br />
-            {room.individual ? t("rooms.deleteIndividualEmpty") : capacityImpact}
-          </>
-        }
-        action={t("rooms.delete")}
-        cancelLabel={t("rooms.keep")}
+        error={errorCode === "ROOM_LOCKED" ? null : mutation.error}
         onClose={onClose}
         onConfirm={() => mutation.mutate(true)}
         onCloseAutoFocus={onCloseAutoFocus}
-        error={
-          mutation.isError && apiErrorCode(mutation.error) !== "ROOM_LOCKED" ? (
-            <ErrorState
-              title={t("rooms.saveFailed")}
-              error={mutation.error}
-            />
-          ) : null
-        }
       />
     )
   }

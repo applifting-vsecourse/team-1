@@ -81,7 +81,9 @@ export function useRoomProposal(
     lockedCount:
       data?.rooms.reduce(
         (count, room) =>
-          count + room.participants.filter((person) => room.isLocked || person.isLocked).length,
+          count +
+          room.participants.filter((person) => room.isLocked === true || person.isLocked === true)
+            .length,
         0,
       ) ?? 0,
     requestProposal: () => {
