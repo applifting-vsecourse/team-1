@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import { formatDate } from "@/lib/date"
 import { notify } from "@/lib/notify"
+import { eventOverviewKeys } from "@/lib/queryKeys"
 
 import {
   saveTransport,
@@ -112,7 +113,11 @@ export function useTransportDialog({
         transport ? { id: transport.id } : { termId: term.termId, kind },
       )
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
+        client.resetQueries({ queryKey: eventOverviewKeys.attention(eventId) }),
+      ]),
   })
   const advance = async () => {
     if (

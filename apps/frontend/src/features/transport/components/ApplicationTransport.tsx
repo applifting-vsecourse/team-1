@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
-import { organizerKeys, participantKeys } from "@/lib/queryKeys"
+import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
 
 import {
@@ -115,7 +115,10 @@ export function ApplicationTransport({
       setChanges({})
       notify.success(t("saved"))
       void client.invalidateQueries({ queryKey: transportKeys.application(applicationId, writer) })
-      if (eventId) void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+      if (eventId) {
+        void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+        void client.resetQueries({ queryKey: eventOverviewKeys.attention(eventId) })
+      }
       void client.invalidateQueries({ queryKey: participantKeys.all() })
       void client.invalidateQueries({ queryKey: organizerKeys.all() })
       // Saved and confirmed: back to the application, there is nothing more to do here.

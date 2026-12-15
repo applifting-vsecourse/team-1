@@ -50,6 +50,8 @@ export const applicationKeys = {
 /** The organizer's overview of an event: applications, payments, substitutes, change requests. */
 export const eventOverviewKeys = {
   all: () => ["eventOverview"] as const,
+  /** Also reset by the transport pages: a ride over capacity is counted on the overview card. */
+  attention: (eventId: string) => [...eventOverviewKeys.all(), "attention", eventId] as const,
 }
 
 /** The signed-in user's notifications. */

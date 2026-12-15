@@ -9,7 +9,7 @@ export const overviewKeys = {
   all,
   /** Under the event, not the overview: the rooms pages refresh it with the event. */
   occupancy: (eventId: string) => [...eventKeys.detail(eventId), "occupancy"] as const,
-  attention: (eventId: string) => [...all(), "attention", eventId] as const,
+  attention: eventOverviewKeys.attention,
   emailDeliveryIssues: (eventId: string) => [...all(), "emailDeliveryIssues", eventId] as const,
   applications: (eventId: string, filters: ApplicationListFilters) =>
     [...all(), "applications", eventId, filters] as const,
