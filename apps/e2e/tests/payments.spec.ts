@@ -60,9 +60,13 @@ test.describe("Payments", () => {
     for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => amounts.count()).toBeGreaterThanOrEqual(2)
-      await expect.poll(() => amounts.evaluateAll((items) =>
-        items.every((item) => item.scrollWidth <= item.clientWidth),
-      )).toBe(true)
+      await expect
+        .poll(() =>
+          amounts.evaluateAll((items) =>
+            items.every((item) => item.scrollWidth <= item.clientWidth),
+          ),
+        )
+        .toBe(true)
     }
 
     await page
