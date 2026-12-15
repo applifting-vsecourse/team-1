@@ -31,7 +31,7 @@ const isCompactMenu = () => compactMenu()?.matches ?? false
 
 type RoomAction = "toggleLock" | "edit" | "extraBeds" | "delete"
 
-// Figma (Design system v2): #962 · Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
+// Figma (Design system v2): Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
 export function RoomRowMenu({
   name,
   roomType,
