@@ -100,8 +100,8 @@
       "title": "Everything is up to date"
     },
     "debt": {
-      "body": "{{overdue}} overdue · Total debt {{total}}",
-      "title": "Participants with a debt · {{count}}"
+      "body": "Overdue: {{overdue}} · Total debt: {{total}}",
+      "title": "Participants with a debt: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
@@ -111,15 +111,15 @@
     "loadFailed": "Could not load what needs your attention",
     "requests": {
       "body": "Requested changes and withdrawals",
-      "title": "Requests awaiting approval · {{count}}"
+      "title": "Requests awaiting approval: {{count}}"
     },
     "substitutes": {
       "body": "Freed beds in the matching group",
-      "title": "Substitutes to resolve · {{count}}"
+      "title": "Substitutes to resolve: {{count}}"
     },
     "toEvaluate": {
       "body": "Applications awaiting a decision",
-      "title": "Awaiting evaluation · {{count}}"
+      "title": "Awaiting evaluation: {{count}}"
     }
   },
   "autoConfirmed": {
