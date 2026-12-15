@@ -739,6 +739,7 @@
     "genderedMode": "By gender",
     "increaseBeds": "Increase bed count",
     "individual": "Individual",
+    "individualHelpLabel": "About individual rooms",
     "individualHint": "You can assign confirmed participants to this room regardless of gender.",
     "individualLabel": "Individual (mixed) room",
     "keep": "Keep room",
