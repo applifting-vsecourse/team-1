@@ -39,6 +39,10 @@ import type {
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -70,6 +74,7 @@ export function ParticipantChip({
   scope,
   onMove,
   onRemove,
+  onToggleLock,
 }: {
   participant: AssignmentParticipant
   room: AssignmentRoom
@@ -77,6 +82,7 @@ export function ParticipantChip({
   scope: "row" | "card"
   onMove: () => void
   onRemove: () => void
+  onToggleLock: () => void
 }) {
   const { t } = useTranslation("events")
   const { roomTitle } = useAssignmentLabels()
@@ -125,6 +131,9 @@ export function ParticipantChip({
         aria-hidden
       />
       <span className="min-w-0 break-words">{name}</span>
+      {participant.isLocked ? (
+        <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+      ) : null}
       {participant.individualAccommodation ? (
         <IndividualBadge note={participant.accommodationRequest}>
           {t("roomAssignments.individualShort")}
@@ -157,6 +166,15 @@ export function ParticipantChip({
                 onClick={onMove}
               >
                 {t("roomAssignments.move")}
+              </Button>
+            </SheetClose>
+            <SheetClose asChild>
+              <Button
+                variant="ghost"
+                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
+                onClick={onToggleLock}
+              >
+                {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
               </Button>
             </SheetClose>
             <SheetClose asChild>
@@ -198,6 +216,9 @@ export function ParticipantChip({
           {name}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onToggleLock}>
+          {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -207,14 +228,16 @@ export function ParticipantChip({
 /** A confirmed / to-evaluate participant without a room: name, gender and status, and "Assign". */
 export function UnassignedRow({
   participant,
+  isHighlighted = false,
   isFirst,
   isDisabled,
   onAssign,
 }: {
   participant: UnassignedParticipant
+  isHighlighted?: boolean
   isFirst: boolean
   isDisabled: boolean
-  onAssign: () => void
+  onAssign?: () => void
 }) {
   const { t } = useTranslation("events")
   const { genderLabel, statusLabel } = useAssignmentLabels()
@@ -227,26 +250,35 @@ export function UnassignedRow({
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `row:${participant.applicationTermId}`,
     data,
-    disabled: isDisabled,
+    disabled: isDisabled || !onAssign,
   })
   return (
     <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
       className={cn(
         "flex items-center gap-3 px-3 py-2",
+        isHighlighted && participantHighlightClass,
         !isFirst && "border-t border-border",
         isDragging && "opacity-40",
       )}
     >
       <div
-        {...attributes}
+        {...(onAssign ? attributes : undefined)}
         {...listeners}
         ref={setNodeRef}
-        className={cn("flex min-w-0 flex-1 items-center gap-2", !isDisabled && "cursor-grab")}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-2",
+          onAssign && !isDisabled && "cursor-grab",
+        )}
       >
-        <GripVertical
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
+        {onAssign ? (
+          <GripVertical
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium break-words">{name}</span>
@@ -264,17 +296,19 @@ export function UnassignedRow({
           </span>
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="shrink-0 max-lg:h-control"
-        disabled={isDisabled}
-        aria-label={t("roomAssignments.assignAria", { name })}
-        onClick={onAssign}
-      >
-        {t("roomAssignments.assign")}
-      </Button>
+      {onAssign ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0 max-lg:h-control"
+          disabled={isDisabled}
+          aria-label={t("roomAssignments.assignAria", { name })}
+          onClick={onAssign}
+        >
+          {t("roomAssignments.assign")}
+        </Button>
+      ) : null}
     </li>
   )
 }
@@ -336,6 +370,7 @@ type RoomProps = {
   actions: ReactNode
   onMoveParticipant: (participant: AssignmentParticipant) => void
   onRemoveParticipant: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
 }
 
 function Chips({
@@ -343,7 +378,8 @@ function Chips({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
-}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant"> & {
+  onToggleLock,
+}: Pick<RoomProps, "room" | "onMoveParticipant" | "onRemoveParticipant" | "onToggleLock"> & {
   scope: "row" | "card"
 }) {
   return (
@@ -356,6 +392,7 @@ function Chips({
           scope={scope}
           onMove={() => onMoveParticipant(participant)}
           onRemove={() => onRemoveParticipant(participant)}
+          onToggleLock={() => onToggleLock(participant)}
         />
       ))}
     </div>
@@ -367,6 +404,7 @@ function AssignedParticipants({
   scope,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: ComponentProps<typeof Chips> & Pick<RoomProps, "isParticipantsOpen" | "onToggleParticipants">) {
@@ -402,6 +440,7 @@ function AssignedParticipants({
             scope={scope}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </AccordionContent>
       </AccordionItem>
@@ -555,6 +594,7 @@ export function RoomTableRow({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -608,6 +648,7 @@ export function RoomTableRow({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </TableCell>
         <TableCell className="w-40 whitespace-normal">{roomCapacityLabel(room)}</TableCell>
@@ -655,6 +696,7 @@ export function RoomCard({
   actions,
   onMoveParticipant,
   onRemoveParticipant,
+  onToggleLock,
   isParticipantsOpen,
   onToggleParticipants,
 }: RoomProps) {
@@ -722,6 +764,7 @@ export function RoomCard({
             onToggleParticipants={onToggleParticipants}
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
+            onToggleLock={onToggleLock}
           />
         </div>
       ) : null}

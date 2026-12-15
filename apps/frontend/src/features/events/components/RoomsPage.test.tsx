@@ -11,8 +11,11 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { PAGE_SIZE } from "@/hooks/usePagination"
 import { roomCapacityIncreaseKey } from "@/lib/room-capacity-increase"
 
+import type { IndividualRequest } from "@/features/events/api/individual-requests"
+import type { AssignmentParticipant, RoomAssignments } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomsPage, type AccommodationTerm } from "@/features/events/components/RoomsPage"
 import { roomsSearchSchema, type RoomsView } from "@/features/events/lib/rooms-search"
@@ -113,7 +116,7 @@ const byTerm: Record<string, TermRooms> = {
   ),
 }
 
-const requestsByTerm: Record<string, unknown[]> = {
+const requestsByTerm: Record<string, IndividualRequest[]> = {
   t1: [
     {
       applicationTermId: "at1",
@@ -135,6 +138,28 @@ const requestsByTerm: Record<string, unknown[]> = {
   t2: [],
 }
 
+const barbora: AssignmentParticipant = {
+  applicationTermId: "at1",
+  applicationId: "a1",
+  firstName: "Barbora",
+  lastName: "Šimková",
+  birthYear: 2011,
+  gender: "FEMALE",
+  individualAccommodation: true,
+  accommodationRequest: null,
+  status: "CONFIRMED",
+  wishes: [],
+}
+
+const gardenRoom = {
+  id: "r1",
+  name: "Garden room",
+  gender: "FEMALE" as const,
+  capacity: 4,
+  extraBeds: 0,
+  beds: 4,
+}
+
 function renderRooms(
   termId: string | undefined,
   view: RoomsView = "assignment",
@@ -143,6 +168,8 @@ function renderRooms(
     failRequests?: boolean
     withWish?: boolean
     termRooms?: TermRooms
+    assignments?: Partial<Pick<RoomAssignments, "rooms" | "unassigned">>
+    requests?: IndividualRequest[]
   } = {},
 ) {
   const onSelectTerm = vi.fn()
@@ -177,7 +204,7 @@ function renderRooms(
       if (requestsTerm) {
         return options.failRequests
           ? Promise.reject(new Error("requests down"))
-          : Promise.resolve({ requests: requestsByTerm[requestsTerm] ?? [] })
+          : Promise.resolve({ requests: options.requests ?? requestsByTerm[requestsTerm] ?? [] })
       }
       if (options.failRooms && path.includes("/rooms")) {
         return Promise.reject(new Error("rooms down"))
@@ -185,7 +212,11 @@ function renderRooms(
       const roomTermId = /terms\/([^/]+)\/rooms/.exec(path)?.[1] ?? ""
       const roomTerm =
         options.termRooms?.termId === roomTermId ? options.termRooms : byTerm[roomTermId]
-      const assignmentTerm = byTerm[/terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""]
+      const assignmentTermId = /terms\/([^/]+)\/room-assignments/.exec(path)?.[1] ?? ""
+      const assignmentTerm =
+        options.termRooms?.termId === assignmentTermId
+          ? options.termRooms
+          : byTerm[assignmentTermId]
       return Promise.resolve(
         assignmentTerm
           ? {
@@ -209,6 +240,7 @@ function renderRooms(
                     },
                   ]
                 : [],
+              ...options.assignments,
               warnings: [],
               summary: { violations: 0, acknowledged: 0, confirmedWithoutBed: 0 },
             }
@@ -421,6 +453,91 @@ describe("accommodation by term", () => {
     expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
   })
 
+  it("shows roommates and highlights the participant on their room page until the next click", async () => {
+    const rooms = Array.from({ length: PAGE_SIZE + 1 }, (_, index) => ({
+      capacity: 4,
+      extraBeds: 0,
+      beds: 4,
+      id: `test-room-${index + 1}`,
+      name: `Test room ${index + 1}`,
+      gender: "FEMALE" as const,
+    }))
+    const participant = {
+      applicationTermId: "at1",
+      applicationId: "a1",
+      firstName: "Barbora",
+      lastName: "Šimková",
+      birthYear: 2011,
+      gender: "FEMALE" as const,
+      individualAccommodation: true,
+      accommodationRequest: null,
+      status: "CONFIRMED" as const,
+      alsoInTerms: [],
+      wishes: [],
+    }
+    const { user, onSelectView } = renderRooms("t1", "requests", {
+      termRooms: termRooms("t1", rooms, "GENDERED"),
+      assignments: {
+        rooms: rooms.map((room, index) => ({
+          ...room,
+          participants:
+            index === PAGE_SIZE
+              ? [participant, { ...participant, applicationTermId: "at3", firstName: "Jana" }]
+              : [],
+        })),
+        unassigned: [],
+      },
+    })
+    expect(await screen.findByText("Waitlisted")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Show in rooms: Barbora Šimková" })).toHaveLength(
+      1,
+    )
+    const roomTrigger = screen.getAllByRole("button", { name: `Test room ${PAGE_SIZE + 1}` })[0]
+    if (!roomTrigger) throw new Error("Missing room tooltip trigger")
+    await user.hover(roomTrigger)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
+    const row = (await screen.findByText("Barbora Šimková", { selector: "li span" })).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    expect(row).toHaveFocus()
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect(row).not.toHaveAttribute("data-participant-highlighted")
+  })
+
+  it("highlights a confirmed participant without a room and clears the highlight when leaving Rooms", async () => {
+    const { user } = renderRooms("t1", "requests", {
+      assignments: {
+        rooms: [],
+        unassigned: [
+          {
+            applicationTermId: "at1",
+            applicationId: "a1",
+            firstName: "Barbora",
+            lastName: "Šimková",
+            birthYear: 2011,
+            gender: "FEMALE",
+            individualAccommodation: true,
+            accommodationRequest: null,
+            status: "CONFIRMED",
+            alsoInTerms: [],
+            wishes: [],
+          },
+        ],
+      },
+    })
+    expect(await screen.findByText("No room")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    const row = (await screen.findByText("Barbora Šimková")).closest("li")
+    expect(row).toHaveAttribute("data-participant-highlighted", "true")
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(screen.getByRole("radio", { name: "Rooms" }))
+    expect((await screen.findByText("Barbora Šimková")).closest("li")).not.toHaveAttribute(
+      "data-participant-highlighted",
+    )
+  })
+
   it("shows the requests and the term switcher even when the rooms of the term fail to load (#514)", async () => {
     renderRooms("t1", "requests", { failRooms: true })
     expect(await screen.findByText("Prosím o pokoj v přízemí.")).toBeInTheDocument()
@@ -516,6 +633,81 @@ describe("accommodation by term", () => {
       expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
     },
   )
+
+  it("shows a new proposal created after inspecting a participant's room", async () => {
+    const { user } = renderRooms("t1", "requests", { withWish: true })
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toHaveFocus()
+  })
+
+  it("shows the assigned room and highlights a participant who is awaiting evaluation", async () => {
+    const { user } = renderRooms("t1", "requests", {
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: {
+        rooms: [{ ...gardenRoom, participants: [{ ...barbora, status: "TO_EVALUATE" }] }],
+      },
+      requests: [{ ...requestsByTerm.t1![0]!, status: "TO_EVALUATE" }],
+    })
+    expect(
+      await screen.findByText(gardenRoom.name, { selector: "button[aria-haspopup]" }),
+    ).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    const name = await screen.findByText("Barbora Šimková", {
+      selector: "[data-participant-highlighted] span",
+    })
+    expect(name.closest("li")).toHaveTextContent("Awaiting evaluation")
+  })
+
+  it("makes the saved rooms read-only until the organizer returns to the proposal", async () => {
+    const { user } = renderRooms("t1", "assignment", {
+      withWish: true,
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: { rooms: [{ ...gardenRoom, participants: [barbora] }] },
+    })
+    post.mockImplementationOnce(() => ({
+      json: () =>
+        Promise.resolve({
+          placements: [{ applicationTermId: "p1", roomId: "r1" }],
+          unplaced: [],
+          wishes: [],
+        }),
+    }))
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeatDialog = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    await user.click(within(repeatDialog).getByRole("button", { name: "Propose distribution" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+    await user.click(screen.getByRole("radio", { name: "Individual requests" }))
+    await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))
+    expect(screen.queryByRole("heading", { name: "Proposed distribution" })).not.toBeInTheDocument()
+    const savedParticipant = await screen.findByText("Barbora Šimková", {
+      selector: "[data-participant-highlighted] span",
+    })
+    await user.click(savedParticipant)
+    expect(savedParticipant.closest("li")).not.toHaveAttribute("data-participant-highlighted")
+    expect(screen.getByRole("alert")).toHaveTextContent("Unsaved proposal")
+    expect(screen.getByText("Jana Nováková", { selector: "li div span" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /Jana Nováková/ })).not.toBeInTheDocument()
+    expect(within(savedParticipant.closest("li")!).queryByRole("button")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("switch", { name: "Publish the room assignment" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Room actions|Add room|More actions/ }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Assignment" }))
+    expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Edit assignment: Jana Nováková" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Save distribution" })).toBeEnabled()
+  })
 
   it("shows a proposal failure after switching views in the same term and allows retry", async () => {
     const firstProposal = Promise.withResolvers<never>()

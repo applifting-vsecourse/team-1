@@ -32,6 +32,7 @@ import { RoomRowMenu } from "@/features/events/components/RoomRowMenu"
 import { RoomsOverview } from "@/features/events/components/RoomsOverview"
 import { RoomsPublicationCard } from "@/features/events/components/RoomsPublicationCard"
 import { RoomWishesOverview } from "@/features/events/components/RoomWishesOverview"
+import { useRoomOverviewNavigation } from "@/features/events/hooks/useRoomOverviewNavigation"
 import type { RoomPaging } from "@/features/events/hooks/useRoomPaging"
 import type { RoomsView } from "@/features/events/lib/rooms-search"
 
@@ -76,7 +77,7 @@ export function RoomsPage({
   view?: RoomsView
   terms: AccommodationTerm[]
   onSelectTerm: (termId: string) => void
-  onSelectView?: (view: RoomsView, termId?: string) => void
+  onSelectView?: (view: RoomsView, termId?: string, page?: number) => void
   /** Page of the rooms (0-based); without `onPageChange` each list keeps its own. */
   page?: number
   onPageChange?: RoomPaging["onPageChange"]
@@ -132,10 +133,22 @@ export function RoomsPage({
     ...roomAssignmentsQueryOptions(eventId, selected?.id ?? ""),
     enabled: selected !== undefined,
   })
-  // Shared by the card header and room lists across pages; another term or view starts collapsed.
-  const bedsKey = `${view}:${selected?.id}`
-  const [beds, setBeds] = useState({ key: bedsKey, openIds: new Set<string>() })
-  if (beds.key !== bedsKey) setBeds({ key: bedsKey, openIds: new Set() })
+  const {
+    highlightedParticipant,
+    isInspectingSavedRooms,
+    overviewPaging,
+    openRoomIds,
+    setOpenRoomIds,
+    toggleBeds,
+    showParticipant,
+  } = useRoomOverviewNavigation({
+    eventId,
+    termId: selected?.id,
+    view,
+    rooms: assignments.data?.rooms,
+    hasDraft: proposal !== null && proposal.termId === selected?.id,
+    onSelectView,
+  })
   const roomIds = query.data?.rooms.map((room) => room.id) ?? []
   const openNewRoom = (trigger?: HTMLButtonElement) => {
     roomMenuTrigger.current = trigger ?? null
@@ -146,20 +159,17 @@ export function RoomsPage({
       ? (assignments.data?.rooms.flatMap((room) => (room.participants.length ? [room.id] : [])) ??
         [])
       : roomIds
-  const isAnyBedListOpen = expandableRoomIds.some((id) => beds.openIds.has(id))
+  const isAnyBedListOpen = expandableRoomIds.some((id) => openRoomIds.has(id))
   const canToggleBeds =
     (view === "assignment" || view === "overview") &&
     expandableRoomIds.length > 0 &&
-    proposal?.termId !== selected?.id
-  const toggleAllBeds = () =>
-    setBeds({ key: bedsKey, openIds: new Set(isAnyBedListOpen ? [] : expandableRoomIds) })
-  const toggleBeds = (roomId: string) =>
-    setBeds(({ key, openIds }) => {
-      const next = new Set(openIds)
-      if (!next.delete(roomId)) next.add(roomId)
-      return { key, openIds: next }
-    })
-  const paging = onPageChange && { page: page ?? 0, onPageChange }
+    (isInspectingSavedRooms || proposal?.termId !== selected?.id)
+  const toggleAllBeds = () => setOpenRoomIds(isAnyBedListOpen ? [] : expandableRoomIds)
+  const paging = onPageChange
+    ? { page: page ?? 0, onPageChange }
+    : view === "overview"
+      ? overviewPaging
+      : undefined
   const refresh = async () => {
     if (selected) client.removeQueries({ queryKey: roomCapacityIncreaseKey(eventId, selected.id) })
     // The list, the event and everything loaded for it (rooms, capacity, occupancy).
@@ -257,6 +267,8 @@ export function RoomsPage({
           key={selected.id}
           eventId={eventId}
           termId={selected.id}
+          assignments={assignments}
+          onShowParticipant={showParticipant}
         />
       </RoomsPageLayout>
     )
@@ -300,7 +312,9 @@ export function RoomsPage({
       toolbar={toolbar}
     >
       {loadError ? <ErrorState {...loadError} /> : null}
-      {view === "assignment" || proposal?.termId === term.termId ? printView : null}
+      {view === "assignment" || (proposal?.termId === term.termId && !isInspectingSavedRooms)
+        ? printView
+        : null}
       <RoomProposal
         key={term.termId}
         term={term}
@@ -314,39 +328,47 @@ export function RoomsPage({
       >
         {({ action, notices, draftView }) => (
           <>
-            <RoomWishesOverview
-              eventId={term.eventId}
-              termId={term.termId}
-            >
-              {(wishesAction) => (
-                <RoomDistributionCard
-                  actions={
-                    <>
-                      {action}
-                      {wishesAction}
-                    </>
-                  }
-                  publication={
-                    <RoomsPublicationCard
-                      term={term}
-                      onChanged={refresh}
-                    />
-                  }
-                  notices={notices}
-                />
-              )}
-            </RoomWishesOverview>
+            {isInspectingSavedRooms ? (
+              <Alert className="print:hidden">
+                <AlertTitle>{t("roomProposal.unsavedTitle")}</AlertTitle>
+                <AlertDescription>{t("roomProposal.inspectSavedDescription")}</AlertDescription>
+              </Alert>
+            ) : (
+              <RoomWishesOverview
+                eventId={term.eventId}
+                termId={term.termId}
+              >
+                {(wishesAction) => (
+                  <RoomDistributionCard
+                    actions={
+                      <>
+                        {action}
+                        {wishesAction}
+                      </>
+                    }
+                    publication={
+                      <RoomsPublicationCard
+                        term={term}
+                        onChanged={refresh}
+                      />
+                    }
+                    notices={notices}
+                  />
+                )}
+              </RoomWishesOverview>
+            )}
             {view === "assignment" && term.rooms.length === 0 && terms.length > 1 ? (
               <Alert>
                 <AlertTitle>{t("rooms.unavailableTitle")}</AlertTitle>
                 <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
               </Alert>
             ) : null}
-            {draftView ?? (
+            {(isInspectingSavedRooms ? null : draftView) ?? (
               <Card className="gap-0 pt-0 print:contents">
                 <RoomListHeader
                   eventId={eventId}
                   roomMode={term.roomMode}
+                  isReadOnly={isInspectingSavedRooms}
                   isAnyBedListOpen={isAnyBedListOpen}
                   canCopy={terms.length > 1}
                   onToggleBeds={canToggleBeds ? toggleAllBeds : undefined}
@@ -363,18 +385,20 @@ export function RoomsPage({
                 {view === "overview" ? (
                   <RoomsOverview
                     term={term}
-                    openRoomIds={beds.openIds}
+                    openRoomIds={openRoomIds}
                     onToggleRoom={toggleBeds}
                     paging={paging}
                     onShowAssignment={() => onSelectView("assignment")}
                     roomActions={roomActions}
                     isInRoomList
+                    isReadOnly={isInspectingSavedRooms}
+                    highlightedParticipant={highlightedParticipant}
                   />
                 ) : (
                   <CardContent className="border-t border-border pt-4 print:hidden">
                     <RoomAssignmentsCard
                       term={term}
-                      openRoomIds={beds.openIds}
+                      openRoomIds={openRoomIds}
                       onToggleRoom={toggleBeds}
                       paging={paging}
                       onAddRoom={openNewRoom}

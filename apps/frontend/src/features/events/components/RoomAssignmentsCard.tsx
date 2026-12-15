@@ -18,7 +18,6 @@ import {
   type RoomWarning,
 } from "@/features/events/api/room-assignments"
 import { RoomCard, RoomTableRow } from "@/features/events/components/AssignmentParts"
-import { participantName } from "@/features/events/components/room-assignment-labels"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import { RoomWarningsSummary, warningsOfRoom } from "@/features/events/components/RoomWarnings"
@@ -80,7 +79,6 @@ export function RoomAssignmentsCard({
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
   const isPanelScrolledOut = useScrolledOut(panel)
   const dnd = useRoomDnd(actions, query.data)
-  const { removeFromRoom } = actions
   const data = query.data
   const listRef = useRef<HTMLDivElement>(null)
   const matchingRooms = (data?.rooms ?? []).filter((room) =>
@@ -134,8 +132,8 @@ export function RoomAssignmentsCard({
     actions: roomActions(room.id),
     onMoveParticipant: (participant: AssignmentParticipant) =>
       actions.openAssign(participant, room.id),
-    onRemoveParticipant: (participant: AssignmentParticipant) =>
-      removeFromRoom(participant.applicationTermId, participantName(participant)),
+    onRemoveParticipant: actions.removeFromRoom,
+    onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
   })
 
   const roomsEmpty = (
