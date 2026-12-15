@@ -70,13 +70,25 @@ export class RoomsRepository {
         endsOn: true,
         rooms: {
           where: { organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: {
+            id: true,
+            name: true,
+            gender: true,
             capacity: true,
             extraBeds: true,
             assignments: {
               where: { organizationId, applicationTerm: { organizationId, termId } },
+              orderBy: { id: "asc" },
               select: {
-                applicationTerm: { select: { lateArrivalAt: true, earlyDepartureAt: true } },
+                id: true,
+                applicationTerm: {
+                  select: {
+                    lateArrivalAt: true,
+                    earlyDepartureAt: true,
+                    application: { select: { firstName: true, lastName: true } },
+                  },
+                },
               },
             },
           },
@@ -87,10 +99,11 @@ export class RoomsRepository {
     return {
       startsOn: term.startsOn,
       endsOn: term.endsOn,
-      rooms: term.rooms.map(({ capacity, extraBeds, assignments }) => ({
-        capacity,
-        extraBeds,
-        stays: assignments.map(({ applicationTerm }) => ({
+      rooms: term.rooms.map(({ assignments, ...room }) => ({
+        ...room,
+        stays: assignments.map(({ id, applicationTerm }) => ({
+          id,
+          ...applicationTerm.application,
           lateArrivalAt: applicationTerm.lateArrivalAt,
           earlyDepartureAt: applicationTerm.earlyDepartureAt,
         })),

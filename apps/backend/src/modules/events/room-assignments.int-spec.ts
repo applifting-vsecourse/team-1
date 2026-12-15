@@ -687,4 +687,43 @@ describe("room assignments (integration)", () => {
       expect((await assign(rows[term3], room, undefined, term3)).status).toBe(409)
     })
   })
+  it("locks an assignment for the organization and keeps its lock on a confirmed move", async () => {
+    const originalRoom = await makeRoom(term1, "Lock original", 2)
+    const targetRoom = await makeRoom(term1, "Lock destination", 2)
+    const { rows } = await makeApplication("Sheltered", [{ termId: term1, status: "CONFIRMED" }])
+    const applicationTermId = rows[term1]
+    const path = `${base()}/${applicationTermId}`
+    const assignment = () => prisma.roomAssignment.findUnique({ where: { applicationTermId } })
+    const lockUrl = `${path}/lock`
+    const lock = { roomId: originalRoom, isLocked: true }
+    expect((await assign(applicationTermId, originalRoom)).status).toBe(204)
+    expect((await call(lockUrl, "PUT", lock, participantCookie)).status).toBe(403)
+    expect((await call(lockUrl, "PUT", lock, foreignCookie)).status).toBe(403)
+    expect((await call(lockUrl, "PUT", lock)).status).toBe(204)
+    expect(await assignment()).toMatchObject(lock)
+
+    const unrelated = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    const membership = await prisma.organizationMember.create({
+      data: { organizationId, userId: unrelated.id },
+    })
+    try {
+      expect((await call(lockUrl, "PUT", { ...lock, isLocked: false }, foreignCookie)).status).toBe(
+        204,
+      )
+      expect(await assignment()).toMatchObject({ roomId: originalRoom, isLocked: false })
+      expect((await call(lockUrl, "PUT", lock, foreignCookie)).status).toBe(204)
+    } finally {
+      await prisma.organizationMember.delete({ where: { id: membership.id } })
+    }
+
+    expect((await call(path, "PUT", { roomId: targetRoom })).status).toBe(409)
+    expect(await assignment()).toMatchObject(lock)
+    expect((await call(path, "PUT", { roomId: targetRoom, confirmLocked: true })).status).toBe(204)
+    expect(await assignment()).toMatchObject({ roomId: targetRoom, isLocked: true })
+    expect((await call(path, "DELETE")).status).toBe(409)
+    expect((await call(path, "DELETE", { confirmLocked: true })).status).toBe(204)
+    expect(await assignment()).toBeNull()
+  })
 })

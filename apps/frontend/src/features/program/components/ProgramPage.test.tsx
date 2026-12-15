@@ -376,11 +376,14 @@ describe("ProgramPage", () => {
     renderPage(program([{ ...term, blocks }]))
 
     const calendar = await screen.findByRole("region", { name: "Program calendar" })
-    const timeline = calendar.firstElementChild
+    const timeline = calendar.firstElementChild as HTMLElement
+    const header = timeline.firstElementChild as HTMLElement
+    const body = timeline.lastElementChild as HTMLElement
     const columns = "var(--time-column) repeat(3, minmax(120px, 1fr))"
-    expect(timeline).toHaveStyle({ minWidth: "calc(var(--time-column) + 360px)" })
-    expect(timeline?.firstElementChild).toHaveStyle({ gridTemplateColumns: columns })
-    expect(timeline?.lastElementChild).toHaveStyle({ gridTemplateColumns: columns })
+    // The inline style, not the computed one: --time-column comes from a Tailwind class jsdom can't see.
+    expect(timeline.style.minWidth).toBe("calc(var(--time-column) + 360px)")
+    expect(header.style.gridTemplateColumns).toBe(columns)
+    expect(body.style.gridTemplateColumns).toBe(columns)
     expect(
       within(calendar).getAllByRole("button", { name: /Show details of Workshop/ }),
     ).toHaveLength(2)

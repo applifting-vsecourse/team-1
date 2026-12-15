@@ -2,6 +2,7 @@ import { PrismaService } from "@/core/prisma/prisma.service"
 import { BetterAuth } from "@/shared/auth/providers/better-auth.provider"
 import { Config } from "@/shared/config/config.service"
 import { Inject, Injectable } from "@nestjs/common"
+import { seedDemoVideoData } from "./seed/demo-video-data"
 import { seedDatabase } from "./seed/seed-database"
 import { seedStressData } from "./seed/stress-data"
 
@@ -21,6 +22,7 @@ export class SeedService {
     try {
       await seedDatabase(this.prisma, this.config, this.betterAuth)
       await seedStressData(this.prisma, this.config, this.betterAuth)
+      await seedDemoVideoData(this.prisma, this.config, this.betterAuth)
     } catch (error) {
       console.error("Error seeding data:", error)
       process.exit(1)
