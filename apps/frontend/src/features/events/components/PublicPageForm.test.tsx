@@ -374,7 +374,7 @@ describe("PublicPageForm", () => {
       expect(card).toHaveAttribute("aria-expanded", "false")
       expect(card).toHaveTextContent(badge)
       if (reason) {
-        expect(card).toHaveAccessibleDescription(expect.stringContaining(reason))
+        expect(card).toHaveAccessibleDescription(expect.stringContaining(reason) as string)
         expect(screen.getByText(reason)).toBeVisible()
       } else {
         expect(card).toHaveAccessibleDescription(

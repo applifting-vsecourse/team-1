@@ -134,10 +134,18 @@
   },
   "individualRequests": {
     "loadFailed": "Could not load individual requests",
+    "noRoom": "No room",
+    "noRoommates": "This participant has no roommates.",
     "none": "Nobody has asked for individual accommodation in the selected term.",
     "openApplication": "Open the application detail: {{name}}",
     "openApplicationShort": "Application detail",
-    "title": "Individual accommodation requests"
+    "participant": "Participant",
+    "room": "Room",
+    "roommates": "{{room}} · roommates",
+    "showInRooms": "Show in rooms",
+    "showParticipantInRooms": "Show in rooms: {{name}}",
+    "title": "Individual accommodation requests",
+    "waitlisted": "Waitlisted"
   },
   "list": {
     "activeFilters": "Applied filters",
@@ -227,13 +235,22 @@
     "title": "Create event"
   },
   "nightlyOccupancy": {
+    "arrival": "Late arrival: first night in the room",
+    "arrivalName": "Late arrival: {{name}}",
+    "bedDots": "Occupied and vacant bed",
+    "beds": "Beds: {{count}}",
+    "counts": "Occupied / beds",
+    "departure": "Early departure: first vacant night",
+    "departureName": "Early departure: {{name}}",
     "empty": "Nobody is assigned yet",
     "hint": "Counts participants assigned to rooms according to their arrival and departure.",
     "loadFailed": "Could not load nightly occupancy",
+    "markerName": "Name",
     "night": "Night",
     "noCurrentTerms": "No ongoing or upcoming term",
     "noNights": "This term has no overnight stays",
     "occupied": "Occupied beds",
+    "room": "Room",
     "title": "Nightly occupancy"
   },
   "overview": {
@@ -346,6 +363,21 @@
       "uploading": "Uploading photo…"
     }
   },
+  "roomAssignmentLock": {
+    "back": "Back",
+    "lock": "Lock in room",
+    "locked": "Locked",
+    "moveConfirm": "Continue to move",
+    "moveDescription": "{{name}} will stay locked after moving to another room.",
+    "moveTitle": "Move locked assignment?",
+    "removeConfirm": "Remove from room",
+    "removeDescription": "Removing {{name}} from this room will also remove their lock.",
+    "removeTitle": "Remove locked assignment?",
+    "unlock": "Unlock in room",
+    "unlockConfirm": "Unlock",
+    "unlockDescription": "{{name}}. A new proposal will be able to move this participant.",
+    "unlockTitle": "Unlock assignment?"
+  },
   "roomAssignments": {
     "allAssigned": "All participants of this term are assigned to rooms.",
     "also": "Assign the same room in the term {{term}} ({{room}})",
@@ -442,10 +474,10 @@
     "rooms": "Rooms",
     "unassignedTitle": "Confirmed without a room",
     "viewAssignment": "Assignment",
-    "viewNightly": "By night",
+    "viewNightly": "Nightly occupancy",
     "viewOverview": "Rooms",
     "viewRequests": "Individual requests",
-    "viewWishes": "Wishes",
+    "viewWishes": "Roommate wishes",
     "views": "Accommodation view"
   },
   "roomProposal": {
@@ -470,7 +502,13 @@
     "individual": "Individual accommodation, handled manually.",
     "individualRequestFor": "{{name}} · individual accommodation",
     "individualRequestTrigger": "Individual · {{name}}",
+    "inspectSavedDescription": "To edit saved room assignments, save or discard the proposal in Assignment.",
+    "lockedCount": "Locked: {{count}}",
     "maleRooms": "Men's rooms",
+    "moveFrom": "{{name}} (from {{room}})",
+    "moveLine": "{{name}}: {{from}} → {{to}}",
+    "moves": "Moves",
+    "movesCount": "Moves: {{count}}",
     "newAssignments_few": "{{count}} new assignment",
     "newAssignments_many": "{{count}} new assignments",
     "newAssignments_one": "{{count}} new assignment",
@@ -486,6 +524,8 @@
     "proposedCount_many": "+{{count}}",
     "proposedCount_one": "+{{count}}",
     "proposedCount_other": "+{{count}}",
+    "repeatDescription": "Locked participants stay in their rooms. Others may move.",
+    "repeatTitle": "Propose distribution?",
     "save": "Save distribution",
     "saveAssignments": "New assignments",
     "saveFailed": "The distribution could not be saved.",
@@ -498,6 +538,7 @@
     "savedAssigned_many": "{{count}} participants were assigned to rooms.",
     "savedAssigned_one": "{{count}} participant was assigned to rooms.",
     "savedAssigned_other": "{{count}} participants were assigned to rooms.",
+    "savedMoves": "Moves: {{count}}",
     "savedNoBed_few": "{{count}} confirmed participant still has no bed.",
     "savedNoBed_many": "{{count}} confirmed participants still have no bed.",
     "savedNoBed_one": "{{count}} confirmed participant still has no bed.",

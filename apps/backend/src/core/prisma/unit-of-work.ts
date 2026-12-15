@@ -27,6 +27,11 @@ export function prismaTransaction(tx: Transaction): Prisma.TransactionClient {
 export class UnitOfWork {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Runs work whose repositories take their own row locks in a prescribed order. */
+  run<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction((tx) => work(tx as unknown as Transaction))
+  }
+
   /**
    * Runs `work` in one transaction that first takes the event lock — the same
    * `SELECT … FOR UPDATE` on the event row as the submission and every capacity change

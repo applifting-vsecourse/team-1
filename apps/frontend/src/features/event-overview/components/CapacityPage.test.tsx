@@ -155,8 +155,13 @@ describe("CapacityPage", () => {
     })
 
     expect(await screen.findByRole("heading", { name: "Letní turnus 1" })).toBeVisible()
-    expect(screen.getByRole("link", { name: "All terms" }).getAttribute("href")).not.toContain(
-      "termId",
+    expect(screen.getByRole("link", { name: "All terms" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/capacity",
+    )
+    expect(screen.getByRole("link", { name: "Manage rooms" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms?termId=t1",
     )
     const women = screen.getByRole("link", { name: /Women · capacity 5 beds.*View applications/ })
     expect(
