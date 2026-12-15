@@ -111,6 +111,7 @@
     "name": "Jméno"
   },
   "takenValue": "Přihlášeno: {{count}}",
+  "termExceeded": "Překročená kapacita",
   "termLabel": "Termín",
   "termParticipants_few": "{{count}} účastníci · {{term}}",
   "termParticipants_many": "{{count}} účastníků · {{term}}",

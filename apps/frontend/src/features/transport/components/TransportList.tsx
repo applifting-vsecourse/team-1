@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SelectedLabel } from "@/components/atoms/SelectedLabel"
@@ -115,6 +116,16 @@ export function TransportList({
             value={item.termId}
           >
             {termDatesLine({ ...item, name: item.termName })}
+            {/* The same `exceededBy` the card of the overview counts, so the two cannot differ. */}
+            {item.transports.some(({ exceededBy }) => exceededBy > 0) && (
+              <span className="ml-2 inline-flex items-center gap-1">
+                <TriangleAlert
+                  aria-hidden
+                  className="size-4 text-status-warning"
+                />
+                {t("termExceeded")}
+              </span>
+            )}
           </SelectItem>
         ))}
       </SelectContent>

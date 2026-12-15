@@ -258,6 +258,23 @@ describe("TransportList", () => {
     expect(screen.getAllByText(/^Excess:/)).toHaveLength(1)
   })
 
+  it("marks the term with a ride over capacity in the term switcher", async () => {
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    renderList({
+      ...listing,
+      terms: [{ ...listing.terms[0]!, transports: [over, own] }, listing.terms[1]!],
+    })
+
+    expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+  })
+
+  it("leaves the term switcher unmarked while no ride is over capacity", async () => {
+    renderList()
+
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+    expect(screen.queryByText("Capacity exceeded")).not.toBeInTheDocument()
+  })
+
   it("leaves no empty capacity column on a card without capacity", async () => {
     renderList({
       ...listing,

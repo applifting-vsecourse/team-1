@@ -111,6 +111,7 @@
     "name": "Name"
   },
   "takenValue": "Registered: {{count}}",
+  "termExceeded": "Capacity exceeded",
   "termLabel": "Term",
   "termParticipants_few": "{{count}} participants · {{term}}",
   "termParticipants_many": "{{count}} participants · {{term}}",
