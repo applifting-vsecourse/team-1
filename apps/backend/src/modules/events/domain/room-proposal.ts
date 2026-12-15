@@ -1,3 +1,5 @@
+import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import { rejectAssignment } from "@/modules/events/domain/room-assignment"
 import { Gender } from "@/shared/domain/gender"
 import { normalizeName } from "@/shared/domain/room-wishes"
 
@@ -37,10 +39,166 @@ export type ProposalWish = {
   fulfilled: boolean
 }
 
+export type ProposalPlacement = {
+  applicationTermId: string
+  roomId: string
+  previousRoomId?: string
+}
+
 export type RoomProposal = {
-  placements: { applicationTermId: string; roomId: string }[]
+  placements: ProposalPlacement[]
   unplaced: { applicationTermId: string; reason: ProposalUnplacedReason }[]
   wishes: ProposalWish[]
+}
+
+type ProposalOccupant = ProposalParticipant & {
+  isConfirmed: boolean
+  isLocked: boolean
+}
+
+export type RepeatProposalRoom = Omit<ProposalRoom, "occupants"> & {
+  occupants: ProposalOccupant[]
+}
+
+export function proposeRepeatRoomAssignments(
+  rooms: readonly RepeatProposalRoom[],
+  participants: readonly ProposalParticipant[],
+): RoomProposal {
+  const confirmedOccupants = (input: readonly RepeatProposalRoom[]): ProposalParticipant[] =>
+    input.flatMap((room) =>
+      room.occupants.filter((person) => person.isConfirmed && !person.individualAccommodation),
+    )
+  const baseline = proposeRoomAssignments({
+    rooms,
+    participants,
+    fixedWishOwners: confirmedOccupants(rooms),
+  })
+  const previous = new Map<string, string>()
+  const candidates = [...participants]
+  const availableRooms = rooms.map((room) => {
+    if (room.occupants.some((person) => person.individualAccommodation)) return room
+
+    const occupants = room.occupants.filter((person) => {
+      if (person.isLocked || !person.isConfirmed) return true
+      previous.set(person.applicationTermId, room.id)
+      candidates.push(person)
+      return false
+    })
+    return {
+      ...room,
+      occupants,
+      freeBeds: room.freeBeds + room.occupants.length - occupants.length,
+    }
+  })
+  if (!previous.size) return baseline
+
+  const proposed = buildProposal(
+    {
+      rooms: availableRooms,
+      participants: candidates,
+      fixedWishOwners: confirmedOccupants(availableRooms),
+      repeat: {
+        previousRooms: previous,
+        initialRooms: new Map([
+          ...previous,
+          ...baseline.placements.map(
+            ({ applicationTermId, roomId }) => [applicationTermId, roomId] as const,
+          ),
+        ]),
+      },
+    },
+    true,
+  )
+  // Existing attendees keep a bed even if the heuristic cannot find a valid rearrangement.
+  if (proposed.unplaced.some((person) => previous.has(person.applicationTermId))) return baseline
+
+  const newPlacements = proposed.placements.length - previous.size
+  if (
+    newPlacements < baseline.placements.length ||
+    (newPlacements === baseline.placements.length &&
+      proposed.wishes.filter((wish) => wish.fulfilled).length <=
+        baseline.wishes.filter((wish) => wish.fulfilled).length)
+  ) {
+    return baseline
+  }
+  return {
+    ...proposed,
+    placements: proposed.placements.flatMap(({ applicationTermId, roomId }) => {
+      const previousRoomId = previous.get(applicationTermId)
+      return previousRoomId === roomId ? [] : [{ applicationTermId, roomId, previousRoomId }]
+    }),
+  }
+}
+
+export type ProposalSaveState = {
+  applications: {
+    id: string
+    status: ApplicationTermStatus
+    roomAssignment: { roomId: string; isLocked: boolean } | null
+    application: { gender: Gender; individualAccommodation: boolean }
+  }[]
+  rooms: {
+    id: string
+    termId: string
+    gender: Gender | null
+    individual: boolean
+    hasIndividualOccupant: boolean
+    capacity: number
+    extraBeds: number
+    assignedCount: number
+  }[]
+}
+
+export function rejectProposalChanges(
+  termId: string,
+  items: ProposalPlacement[],
+  state: ProposalSaveState,
+) {
+  const ids = items.map((item) => item.applicationTermId)
+  if (new Set(ids).size !== ids.length) return "ROOM_PROPOSAL_OUTDATED"
+  const applications = new Map(
+    state.applications.map((application) => [application.id, application]),
+  )
+  const rooms = new Map(state.rooms.map((room) => [room.id, room]))
+  const occupancy = new Map(state.rooms.map((room) => [room.id, room.assignedCount]))
+
+  // Count departures first so a swap through two full rooms is validated as a single change.
+  for (const { previousRoomId, roomId } of items) {
+    if (previousRoomId && previousRoomId !== roomId) {
+      occupancy.set(previousRoomId, (occupancy.get(previousRoomId) ?? 0) - 1)
+    }
+  }
+  for (const item of items) {
+    const applicant = applications.get(item.applicationTermId)
+    const room = rooms.get(item.roomId)
+    const source = item.previousRoomId ? rooms.get(item.previousRoomId) : undefined
+    if (!applicant || !room || (item.previousRoomId && !source)) return "FORBIDDEN"
+    if (room.termId !== termId || (source && source.termId !== termId)) return "ROOM_NOT_IN_TERM"
+    if (
+      room.individual ||
+      room.hasIndividualOccupant ||
+      source?.individual ||
+      source?.hasIndividualOccupant ||
+      applicant.roomAssignment?.isLocked ||
+      (applicant.roomAssignment?.roomId ?? null) !== (item.previousRoomId ?? null) ||
+      applicant.application.individualAccommodation ||
+      (room.gender !== null && room.gender !== applicant.application.gender)
+    ) {
+      return "ROOM_PROPOSAL_OUTDATED"
+    }
+    if (applicant.status !== "CONFIRMED") return "ROOM_ASSIGNMENT_STATUS_INVALID"
+    const alreadyInRoom = item.previousRoomId === item.roomId
+    const assignedCount = occupancy.get(room.id) ?? room.assignedCount
+    const rejection = rejectAssignment({
+      status: applicant.status,
+      room,
+      assignedCount,
+      alreadyInRoom,
+    })
+    if (rejection) return rejection
+    if (!alreadyInRoom) occupancy.set(room.id, assignedCount + 1)
+  }
+  return null
 }
 
 const MAX_PASSES = 20
@@ -53,6 +211,11 @@ const byName = (a: ProposalParticipant, b: ProposalParticipant): number =>
 type ProposalInput = {
   rooms: readonly ProposalRoom[]
   participants: readonly ProposalParticipant[]
+  repeat?: {
+    previousRooms: ReadonlyMap<string, string>
+    initialRooms: ReadonlyMap<string, string>
+  }
+  fixedWishOwners?: readonly ProposalParticipant[]
 }
 
 /**
@@ -69,7 +232,14 @@ export function proposeRoomAssignments(input: ProposalInput): RoomProposal {
   const hasWishes = input.participants.some(
     (person) => !person.individualAccommodation && person.wishes.length > 0,
   )
-  if (!hasWishes && !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")) return packed
+  const hasFixedWishes = input.fixedWishOwners?.some((person) => person.wishes.length > 0)
+  if (
+    !hasWishes &&
+    !hasFixedWishes &&
+    !packed.unplaced.some(({ reason }) => reason === "NO_FREE_BED")
+  ) {
+    return packed
+  }
 
   // A larger first room can leave less usable space for later groups. Compare with the
   // tight-fit order when wishes or participants without a bed make that trade-off relevant.
@@ -139,7 +309,8 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
         (id) => id !== person.applicationTermId,
       ),
     }))
-  const wishes = new Map(candidates.map((person) => [person.applicationTermId, wishesOf(person)]))
+  const wishOwners = [...candidates, ...(input.fixedWishOwners ?? [])]
+  const wishes = new Map(wishOwners.map((person) => [person.applicationTermId, wishesOf(person)]))
 
   const roomOf = new Map<string, string>()
   const free = new Map(eligibleRooms.map((room) => [room.id, room.freeBeds]))
@@ -163,11 +334,13 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       members.get(room.id)?.add(person.applicationTermId)
     }
   }
+  for (const [id, roomId] of input.repeat?.initialRooms ?? []) place(id, roomId)
   const isFixed = (id: string) => !candidateById.has(id)
   const roomById = new Map(eligibleRooms.map((room) => [room.id, room]))
 
   // 1. Whoever names somebody already sleeping in a room with a free bed goes there.
   for (const person of candidates) {
+    if (roomOf.has(person.applicationTermId)) continue
     const target = (wishes.get(person.applicationTermId) ?? [])
       .flatMap((wish) => wish.matches)
       .filter(isFixed)
@@ -233,7 +406,7 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
     }
   }
 
-  // 3. Moves and swaps of the proposed people while they fulfil more wishes.
+  // 3. Move or swap candidates while they fulfil more wishes, including a fixed roommate’s wish.
   const score = (): number => {
     let total = 0
     for (const [id, list] of wishes) {
@@ -245,34 +418,47 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
     }
     return total
   }
-  const tryInto = (id: string, roomId: string): boolean => {
+  const previousRooms = input.repeat?.previousRooms
+  const tryInto = (
+    id: string,
+    roomId: string,
+    operation: "move" | "moveOrSwap" | "restore",
+  ): boolean => {
     const person = candidateById.get(id)
     const target = roomById.get(roomId)
     const from = roomOf.get(id)
     if (!person || !target || from === undefined || from === roomId || !fits(target, person)) {
       return false
     }
+    const restoring = operation === "restore"
     const before = score()
+    const improves = () => (restoring ? score() >= before : score() > before)
     if ((free.get(roomId) ?? 0) > 0) {
       place(id, roomId)
-      if (score() > before) return true
+      if (improves()) return true
       place(id, from)
+    }
+    // A swap preserves both occupancy counts, so it cannot fix an overfilled room.
+    if (operation === "move" || (free.get(roomId) ?? 0) < 0 || (free.get(from) ?? 0) < 0) {
+      return false
     }
     for (const otherId of [...(members.get(roomId) ?? [])]) {
       const other = candidateById.get(otherId)
       const source = roomById.get(from)
       if (!other || !source || !fits(source, other)) continue
+      // Restoring one occupant must not displace another from their original room.
+      if (restoring && previousRooms?.get(otherId) === roomId) continue
       place(id, roomId)
       place(otherId, from)
-      if (score() > before) return true
+      if (improves()) return true
       place(otherId, roomId)
       place(id, from)
     }
     return false
   }
-  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+  const improveWishes = (operation: "move" | "moveOrSwap"): boolean => {
     let isImproved = false
-    for (const person of candidates) {
+    for (const person of wishOwners) {
       const id = person.applicationTermId
       if (!roomOf.has(id)) continue
       for (const wish of wishes.get(id) ?? []) {
@@ -280,59 +466,79 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
           const matchRoom = roomOf.get(match)
           const ownRoom = roomOf.get(id)
           if (matchRoom === undefined || ownRoom === undefined || matchRoom === ownRoom) continue
-          if (tryInto(id, matchRoom) || (!isFixed(match) && tryInto(match, ownRoom))) {
+          if (tryInto(id, matchRoom, operation) || tryInto(match, ownRoom, operation)) {
             isImproved = true
           }
         }
       }
     }
-    if (!isImproved) break
+    return isImproved
+  }
+  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+    // Let every wish try a free bed before swapping any existing occupants.
+    if (previousRooms && improveWishes("move")) continue
+    if (!improveWishes("moveOrSwap")) break
   }
 
-  // After wish improvements, close a room opened by the proposal if its entire group fits
-  // into another used room. Moving the group together preserves every fulfilled wish.
-  for (const room of eligibleRooms) {
-    if (room.occupants.length > 0) continue
-    const group = [...(members.get(room.id) ?? [])]
-    if (group.length === 0) continue
-    const target = eligibleRooms
-      .filter(
-        (other) =>
-          other.id !== room.id &&
-          occupancyPriority(other) > 0 &&
-          (free.get(other.id) ?? 0) >= group.length &&
-          group.every((id) => fits(other, candidateById.get(id)!)),
-      )
-      .sort((a, b) => occupancyPriority(b) - occupancyPriority(a))[0]
-    if (target) for (const id of group) place(id, target.id)
-  }
-
-  // Some groups cannot move together. Fill spare beds in rooms with fixed occupants using
-  // individual moves that maintain the score, including wishes others made for that person.
-  const occupiedRooms = eligibleRooms.filter((room) => room.occupants.length > 0)
-  let currentScore = score()
-  // Successful moves only go from newly opened rooms to rooms with fixed occupants.
-  // Each pass with a move therefore leaves fewer candidates in newly opened rooms.
-  let moved: boolean
-  do {
-    moved = false
-    for (const person of candidates) {
-      const id = person.applicationTermId
-      const source = roomById.get(roomOf.get(id) ?? "")
-      if (!source || source.occupants.length > 0) continue
-      for (const target of occupiedRooms) {
-        if ((free.get(target.id) ?? 0) < 1 || !fits(target, person)) continue
-        place(id, target.id)
-        const nextScore = score()
-        if (nextScore >= currentScore) {
-          currentScore = nextScore
-          moved = true
-          break
-        }
-        place(id, source.id)
+  if (previousRooms) {
+    // A later improvement can make an earlier move redundant. Each successful return
+    // leaves fewer existing occupants displaced and preserves the fulfilled wish count.
+    let restored: boolean
+    do {
+      restored = false
+      for (const [id, roomId] of previousRooms) {
+        if (tryInto(id, roomId, "restore")) restored = true
       }
+    } while (restored)
+  }
+
+  // Further packing would move existing attendees without improving a wish.
+  if (!input.repeat) {
+    // After wish improvements, close a room opened by the proposal if its entire group fits
+    // into another used room. Moving the group together preserves every fulfilled wish.
+    for (const room of eligibleRooms) {
+      if (room.occupants.length > 0) continue
+      const group = [...(members.get(room.id) ?? [])]
+      if (group.length === 0) continue
+      const target = eligibleRooms
+        .filter(
+          (other) =>
+            other.id !== room.id &&
+            occupancyPriority(other) > 0 &&
+            (free.get(other.id) ?? 0) >= group.length &&
+            group.every((id) => fits(other, candidateById.get(id)!)),
+        )
+        .sort((a, b) => occupancyPriority(b) - occupancyPriority(a))[0]
+      if (target) for (const id of group) place(id, target.id)
     }
-  } while (moved)
+
+    // Some groups cannot move together. Fill spare beds in rooms with fixed occupants using
+    // individual moves that maintain the score, including wishes others made for that person.
+    const occupiedRooms = eligibleRooms.filter((room) => room.occupants.length > 0)
+    let currentScore = score()
+    // Successful moves only go from newly opened rooms to rooms with fixed occupants.
+    // Each pass with a move therefore leaves fewer candidates in newly opened rooms.
+    let moved: boolean
+    do {
+      moved = false
+      for (const person of candidates) {
+        const id = person.applicationTermId
+        const source = roomById.get(roomOf.get(id) ?? "")
+        if (!source || source.occupants.length > 0) continue
+        for (const target of occupiedRooms) {
+          if ((free.get(target.id) ?? 0) < 1 || !fits(target, person)) continue
+          place(id, target.id)
+          const nextScore = score()
+          if (nextScore >= currentScore) {
+            currentScore = nextScore
+            moved = true
+            break
+          }
+          place(id, source.id)
+        }
+      }
+    } while (moved)
+  }
 
   const placed = candidates.filter((person) => roomOf.has(person.applicationTermId))
   for (const person of candidates) {
@@ -346,15 +552,17 @@ function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
       roomId: roomOf.get(person.applicationTermId) ?? "",
     })),
     unplaced,
-    wishes: placed.flatMap((person) =>
-      (wishes.get(person.applicationTermId) ?? []).map((wish) => ({
-        applicationTermId: person.applicationTermId,
-        name: wish.name,
-        matches: wish.matches,
-        fulfilled: wish.matches.some(
-          (id) => roomOf.get(id) === roomOf.get(person.applicationTermId),
-        ),
-      })),
-    ),
+    wishes: wishOwners
+      .filter((person) => roomOf.has(person.applicationTermId))
+      .flatMap((person) =>
+        (wishes.get(person.applicationTermId) ?? []).map((wish) => ({
+          applicationTermId: person.applicationTermId,
+          name: wish.name,
+          matches: wish.matches,
+          fulfilled: wish.matches.some(
+            (id) => roomOf.get(id) === roomOf.get(person.applicationTermId),
+          ),
+        })),
+      ),
   }
 }

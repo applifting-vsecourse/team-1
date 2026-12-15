@@ -682,6 +682,8 @@ describe("accommodation by term", () => {
         }),
     }))
     await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const repeatDialog = await screen.findByRole("dialog", { name: "Propose distribution?" })
+    await user.click(within(repeatDialog).getByRole("button", { name: "Propose distribution" }))
     expect(await screen.findByRole("heading", { name: "Proposed distribution" })).toBeVisible()
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
     await user.click(await screen.findByRole("button", { name: "Show in rooms: Barbora Šimková" }))

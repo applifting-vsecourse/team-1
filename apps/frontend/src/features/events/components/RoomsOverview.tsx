@@ -249,11 +249,8 @@ export function RoomsOverview({
                           onAcknowledge: actions.acknowledge,
                           actions: canEdit ? roomActions?.(room.id) : null,
                           onMove: (participant) => actions.openAssign(participant, room.id),
-                          onRemove: (participant) =>
-                            actions.removeFromRoom(
-                              participant.applicationTermId,
-                              participantName(participant),
-                            ),
+                          onRemove: actions.removeFromRoom,
+                          onToggleLock: (participant) => actions.toggleLock(participant, room),
                         }
                   }
                 />
@@ -349,6 +346,7 @@ type RoomControls = {
   actions: ReactNode
   onMove: (participant: AssignmentParticipant) => void
   onRemove: (participant: AssignmentParticipant) => void
+  onToggleLock: (participant: AssignmentParticipant) => void
 }
 
 const ROOM_COLUMNS = "md:grid-cols-[minmax(0,1fr)_8rem_8rem_3rem]"
@@ -621,6 +619,14 @@ function BedRow({
         isDraggable={controls?.canEdit ?? false}
       >
         <span className="break-words">{participantName(participant)}</span>
+        {participant.isLocked ? (
+          <Badge
+            variant="secondary"
+            className="shrink-0 print:hidden"
+          >
+            {t("roomAssignmentLock.locked")}
+          </Badge>
+        ) : null}
         {participant.status === "TO_EVALUATE" ? (
           <Badge
             variant="secondary"
@@ -659,6 +665,12 @@ function BedRow({
               onSelect={() => controls.onMove(participant)}
             >
               {t("roomAssignments.move")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-control px-3 whitespace-normal"
+              onSelect={() => controls.onToggleLock(participant)}
+            >
+              {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
