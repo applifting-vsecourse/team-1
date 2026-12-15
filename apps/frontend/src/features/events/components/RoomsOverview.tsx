@@ -32,6 +32,10 @@ import {
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -60,6 +64,7 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system v2): #542 / Pokoje · výchozí s ovládáním · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-3956 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-4515)
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
+// Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
 export function RoomsOverview({
   term,
   onShowAssignment,
@@ -69,6 +74,8 @@ export function RoomsOverview({
   openRoomIds,
   onToggleRoom,
   paging,
+  highlightedParticipant,
+  isReadOnly = false,
 }: {
   term: TermRooms
   /** To the room assignment (Rozřazování): from a term without rooms. */
@@ -83,12 +90,15 @@ export function RoomsOverview({
   onToggleRoom?: (roomId: string) => void
   /** The page on screen; the paper always has every room. */
   paging?: RoomPaging
+  highlightedParticipant?: string
+  isReadOnly?: boolean
 }) {
   const { t } = useTranslation("events")
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
   const actions = useRoomAssignmentActions(term)
   const data = query.data
   const dnd = useRoomDnd(actions, data)
+  const canEdit = !isPrintOnly && !isReadOnly
   const listRef = useRef<HTMLUListElement>(null)
   const pages = useRoomPaging({
     rooms: data?.rooms ?? [],
@@ -136,6 +146,12 @@ export function RoomsOverview({
 
   const roomsOnScreen = new Set(pages.pageItems.map((room) => room.id))
   const isNobodyAssigned = data.rooms.every((room) => room.participants.length === 0)
+  const emptyRoomClass = cn(
+    "px-6 print:hidden",
+    isInRoomList
+      ? "border-t border-border"
+      : "rounded-lg border border-border-strong nested:border-border",
+  )
   const body = (
     <section
       className={cn("flex flex-col gap-6 print:text-black", isPrintOnly && "hidden print:flex")}
@@ -223,13 +239,15 @@ export function RoomsOverview({
                     isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
+                          highlightedParticipant,
+                          canEdit,
                           isEligible: dnd.isEligible(room),
                           isDragActive: dnd.dragged !== null,
                           isBedListOpen: openRoomIds?.has(room.id) ?? false,
                           onToggleBedList: () => onToggleRoom?.(room.id),
                           warnings: warningsOfRoom(data.warnings, room.id),
                           onAcknowledge: actions.acknowledge,
-                          actions: roomActions?.(room.id),
+                          actions: canEdit ? roomActions?.(room.id) : null,
                           onMove: (participant) => actions.openAssign(participant, room.id),
                           onRemove: actions.removeFromRoom,
                           onToggleLock: (participant) => actions.toggleLock(participant, room),
@@ -255,30 +273,14 @@ export function RoomsOverview({
               />
             </div>
           )}
-          {isPrintOnly ? null : (
-            <UnassignedPanel
-              className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
-              isFullWidth
-              unassigned={data.unassigned}
-              isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
-              isNobodyAssigned={isNobodyAssigned}
-              hasRooms={hasRooms}
-              isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
-              onAssign={(person) => actions.openAssign(person, null)}
-            />
-          )}
-          {/* The paper lists the confirmed people without a room as before. */}
-          {withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
         </>
+      ) : isReadOnly ? (
+        <EmptyState
+          className={emptyRoomClass}
+          message={t("rooms.empty")}
+        />
       ) : (
-        <div
-          className={cn(
-            "px-6 print:hidden",
-            isInRoomList
-              ? "border-t border-border"
-              : "rounded-lg border border-border-strong nested:border-border",
-          )}
-        >
+        <div className={emptyRoomClass}>
           <EmptyState
             message={t("rooms.empty")}
             action={
@@ -292,10 +294,25 @@ export function RoomsOverview({
           />
         </div>
       )}
-      {isPrintOnly ? null : actions.dialogs(data.rooms)}
+      {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
+        <UnassignedPanel
+          className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
+          highlightedParticipant={highlightedParticipant}
+          isFullWidth
+          unassigned={data.unassigned}
+          isAllDone={data.unassigned.length === 0 && !isNobodyAssigned}
+          isNobodyAssigned={isNobodyAssigned}
+          hasRooms={hasRooms}
+          isDragActive={dnd.dragged !== null && dnd.dragged.fromRoomId !== null}
+          onAssign={canEdit ? (person) => actions.openAssign(person, null) : undefined}
+        />
+      )}
+      {/* The paper lists the confirmed people without a room as before. */}
+      {hasRooms && withoutRoom.length > 0 ? <WithoutRoomCard people={withoutRoom} /> : null}
+      {canEdit ? actions.dialogs(data.rooms) : null}
     </section>
   )
-  return isPrintOnly ? body : <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer>
+  return canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
 }
 
 /**
@@ -317,9 +334,11 @@ function chunkBeds(beds: OverviewBed[]): OverviewBed[][] {
 
 /** A room like in the room assignment: name and gender, occupancy with a bar, extra beds, people. */
 type RoomControls = {
+  canEdit: boolean
   /** Something is being dragged and this room can take them. */
   isEligible: boolean
   isDragActive: boolean
+  highlightedParticipant?: string
   isBedListOpen: boolean
   onToggleBedList: () => void
   warnings: RoomWarning[]
@@ -510,7 +529,7 @@ function RoomOverviewCard({
                   <RoomWarningStrip
                     room={room}
                     warning={warning}
-                    onAcknowledge={controls.onAcknowledge}
+                    onAcknowledge={controls.canEdit ? controls.onAcknowledge : undefined}
                   />
                 </div>
               ))
@@ -582,8 +601,14 @@ function BedRow({
     )
   }
   const { participant } = bed
+  const isHighlighted = controls?.highlightedParticipant === participant.applicationTermId
   return (
-    <li className={rowClass}>
+    <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
+      className={cn(rowClass, isHighlighted && participantHighlightClass)}
+    >
       <span
         aria-hidden
         className="size-3 shrink-0 rounded-full bg-primary print:hidden"
@@ -591,7 +616,7 @@ function BedRow({
       <NameCell
         participant={participant}
         roomId={roomId}
-        isDraggable={controls !== undefined}
+        isDraggable={controls?.canEdit ?? false}
       >
         <span className="break-words">{participantName(participant)}</span>
         {participant.isLocked ? (
@@ -613,7 +638,7 @@ function BedRow({
       </NameCell>
       <BirthYear year={participant.birthYear} />
       {extra}
-      {controls ? (
+      {controls?.canEdit ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -720,7 +745,7 @@ function RoomShell({
   className: string
   children: ReactNode
 }) {
-  return controls ? (
+  return controls?.canEdit ? (
     <DropShell
       roomId={roomId}
       controls={controls}

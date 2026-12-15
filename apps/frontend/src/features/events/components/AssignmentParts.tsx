@@ -39,6 +39,10 @@ import type {
   UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import {
+  focusHighlightedParticipant,
+  participantHighlightClass,
+} from "@/features/events/components/participant-highlight"
+import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
@@ -224,14 +228,16 @@ export function ParticipantChip({
 /** A confirmed / to-evaluate participant without a room: name, gender and status, and "Assign". */
 export function UnassignedRow({
   participant,
+  isHighlighted = false,
   isFirst,
   isDisabled,
   onAssign,
 }: {
   participant: UnassignedParticipant
+  isHighlighted?: boolean
   isFirst: boolean
   isDisabled: boolean
-  onAssign: () => void
+  onAssign?: () => void
 }) {
   const { t } = useTranslation("events")
   const { genderLabel, statusLabel } = useAssignmentLabels()
@@ -244,26 +250,35 @@ export function UnassignedRow({
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `row:${participant.applicationTermId}`,
     data,
-    disabled: isDisabled,
+    disabled: isDisabled || !onAssign,
   })
   return (
     <li
+      ref={isHighlighted ? focusHighlightedParticipant : undefined}
+      tabIndex={isHighlighted ? -1 : undefined}
+      data-participant-highlighted={isHighlighted || undefined}
       className={cn(
         "flex items-center gap-3 px-3 py-2",
+        isHighlighted && participantHighlightClass,
         !isFirst && "border-t border-border",
         isDragging && "opacity-40",
       )}
     >
       <div
-        {...attributes}
+        {...(onAssign ? attributes : undefined)}
         {...listeners}
         ref={setNodeRef}
-        className={cn("flex min-w-0 flex-1 items-center gap-2", !isDisabled && "cursor-grab")}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-2",
+          onAssign && !isDisabled && "cursor-grab",
+        )}
       >
-        <GripVertical
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
+        {onAssign ? (
+          <GripVertical
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-medium break-words">{name}</span>
@@ -281,17 +296,19 @@ export function UnassignedRow({
           </span>
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="shrink-0 max-lg:h-control"
-        disabled={isDisabled}
-        aria-label={t("roomAssignments.assignAria", { name })}
-        onClick={onAssign}
-      >
-        {t("roomAssignments.assign")}
-      </Button>
+      {onAssign ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0 max-lg:h-control"
+          disabled={isDisabled}
+          aria-label={t("roomAssignments.assignAria", { name })}
+          onClick={onAssign}
+        >
+          {t("roomAssignments.assign")}
+        </Button>
+      ) : null}
     </li>
   )
 }

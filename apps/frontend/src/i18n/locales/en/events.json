@@ -134,10 +134,18 @@
   },
   "individualRequests": {
     "loadFailed": "Could not load individual requests",
+    "noRoom": "No room",
+    "noRoommates": "This participant has no roommates.",
     "none": "Nobody has asked for individual accommodation in the selected term.",
     "openApplication": "Open the application detail: {{name}}",
     "openApplicationShort": "Application detail",
-    "title": "Individual accommodation requests"
+    "participant": "Participant",
+    "room": "Room",
+    "roommates": "{{room}} · roommates",
+    "showInRooms": "Show in rooms",
+    "showParticipantInRooms": "Show in rooms: {{name}}",
+    "title": "Individual accommodation requests",
+    "waitlisted": "Waitlisted"
   },
   "list": {
     "activeFilters": "Applied filters",
@@ -491,6 +499,7 @@
     "individual": "Individual accommodation, handled manually.",
     "individualRequestFor": "{{name}} · individual accommodation",
     "individualRequestTrigger": "Individual · {{name}}",
+    "inspectSavedDescription": "To edit saved room assignments, save or discard the proposal in Assignment.",
     "lockedCount": "Locked: {{count}}",
     "maleRooms": "Men's rooms",
     "moveFrom": "{{name}} (from {{room}})",

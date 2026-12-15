@@ -134,10 +134,18 @@
   },
   "individualRequests": {
     "loadFailed": "Individuální požadavky se nepodařilo načíst",
+    "noRoom": "Bez pokoje",
+    "noRoommates": "Účastník nemá spolubydlící.",
     "none": "Pro vybraný termín nikdo individuální ubytování nepožaduje.",
     "openApplication": "Otevřít detail přihlášky: {{name}}",
     "openApplicationShort": "Detail přihlášky",
-    "title": "Individuální požadavky na ubytování"
+    "participant": "Účastník",
+    "room": "Pokoj",
+    "roommates": "{{room}} · spolubydlící",
+    "showInRooms": "Zobrazit v pokojích",
+    "showParticipantInRooms": "Zobrazit v pokojích: {{name}}",
+    "title": "Individuální požadavky na ubytování",
+    "waitlisted": "Náhradník"
   },
   "list": {
     "activeFilters": "Použité filtry",
@@ -491,6 +499,7 @@
     "individual": "Individuální ubytování, řeší se ručně.",
     "individualRequestFor": "{{name}} · individuální ubytování",
     "individualRequestTrigger": "Individuální · {{name}}",
+    "inspectSavedDescription": "Pokud chcete upravit uložené rozdělení, uložte nebo zahoďte návrh v Rozřazování.",
     "lockedCount": "Zamčení: {{count}}",
     "maleRooms": "Pánské pokoje",
     "moveFrom": "{{name}} (z pokoje {{room}})",
