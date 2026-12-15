@@ -1,33 +1,20 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { PendingButton } from "@/components/atoms/PendingButton"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { translatedErrorMessage } from "@/lib/api-client"
 
-export type TaskChoice = {
-  question: string
-  hint?: string
-  enter: string
-  decline: string
-  onDecline: () => Promise<void>
-}
+import { TaskChoiceForm, type TaskChoice } from "@/features/participant/components/TaskChoiceForm"
 
-// Figma: #1263 · Zdravotní omezení · dialog s volbou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-98926 (mobil: 28384-100228)
+// Figma: Zdravotní omezení · dialog s volbou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-98926 (mobil: 28384-100228)
 export function TaskChoiceDialog({
   title,
   description,
@@ -45,8 +32,7 @@ export function TaskChoiceDialog({
   isFormSaving?: boolean
   renderForm: (close: () => Promise<void>, back?: () => void) => ReactNode
 }) {
-  const { t } = useTranslation(["participant", "common"])
-  const id = useId()
+  const { t } = useTranslation("participant")
   const [isOpen, setIsOpen] = useState(false)
   const [isEntering, setIsEntering] = useState(false)
   const [answer, setAnswer] = useState("enter")
@@ -110,91 +96,20 @@ export function TaskChoiceDialog({
         {shouldShowForm ? (
           renderForm(close, choice ? () => setIsEntering(false) : undefined)
         ) : (
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (mutation.isPending) return
+          <TaskChoiceForm
+            choice={choice}
+            answer={answer}
+            isPending={mutation.isPending}
+            error={mutation.error}
+            onAnswerChange={(value) => {
+              setAnswer(value)
+              mutation.reset()
+            }}
+            onSubmit={() => {
               if (answer === "enter") setIsEntering(true)
               else mutation.mutate()
             }}
-          >
-            <RadioGroup
-              aria-labelledby={`${id}-question`}
-              aria-describedby={choice.hint ? `${id}-hint` : undefined}
-              className="gap-1"
-              value={answer}
-              disabled={mutation.isPending}
-              onValueChange={(value) => {
-                setAnswer(value)
-                mutation.reset()
-              }}
-            >
-              <p
-                id={`${id}-question`}
-                className="text-sm font-medium"
-              >
-                {choice.question}
-              </p>
-              {choice.hint ? (
-                <p
-                  id={`${id}-hint`}
-                  className="text-sm text-muted-foreground"
-                >
-                  {choice.hint}
-                </p>
-              ) : null}
-              {(
-                [
-                  ["enter", choice.enter],
-                  ["decline", choice.decline],
-                ] as const
-              ).map(([value, label]) => (
-                <div
-                  key={value}
-                  className="flex min-h-control items-center gap-3"
-                >
-                  <RadioGroupItem
-                    id={`${id}-${value}`}
-                    value={value}
-                    className="size-5"
-                  />
-                  <Label
-                    htmlFor={`${id}-${value}`}
-                    className="flex min-h-control flex-1 items-center text-base font-normal"
-                  >
-                    {label}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-            {mutation.error ? (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {translatedErrorMessage(mutation.error) ?? t("detail.steps.wishesSaveFailed")}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <DialogFooter className="sm:gap-3 sm:*:flex-none">
-              <DialogClose asChild>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="outline"
-                  disabled={mutation.isPending}
-                >
-                  {t("common:dialogStep.cancel")}
-                </Button>
-              </DialogClose>
-              <PendingButton
-                size="lg"
-                type="submit"
-                isPending={mutation.isPending}
-              >
-                {t(answer === "enter" ? "common:dialogStep.next" : "detail.tasks.saveAnswer")}
-              </PendingButton>
-            </DialogFooter>
-          </form>
+          />
         )}
       </DialogContent>
     </Dialog>

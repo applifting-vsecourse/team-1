@@ -36,7 +36,7 @@ const NOTE_MAX_LENGTH = 2000
  * The participant's health restriction: a note and the explicit consent with its processing.
  * Saving is possible only with the consent (an empty note, which removes the data, needs none).
  */
-// Figma (Design system v2): #1263 Zdravotní omezení · dialog s formulářem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-99278 (mobil: 28384-100543)
+// Figma (Design system v2): Zdravotní omezení · dialog s formulářem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-99278 (mobil: 28384-100543)
 // Figma (Design system v2): US-68 / Před udělením souhlasu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21218-17181 (360 px: node-id=21218-17327)
 // Figma (Design system v2): US-68 / Souhlas udělen · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21218-17423 (360 px: node-id=21218-17559)
 export function ParticipantHealthForm({

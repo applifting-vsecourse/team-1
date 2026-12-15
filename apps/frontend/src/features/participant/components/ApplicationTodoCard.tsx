@@ -17,7 +17,7 @@ import { todoTasks, type TodoTask } from "@/features/participant/lib/todo-tasks"
  * The first row's button is the page's main action (teal), the others are outline. Nothing is
  * drawn when nothing is left.
  */
-// Figma (Design system v2): #1263 Moje přihláška · Co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-88629 (mobil: 28384-89036)
+// Figma (Design system v2): Moje přihláška · Co zbývá zařídit · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-88629 (mobil: 28384-89036)
 export function ApplicationTodoCard({
   application,
   restrictionTasks,

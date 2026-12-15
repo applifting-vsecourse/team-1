@@ -1,10 +1,8 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import {
-  TaskChoiceDialog,
-  type TaskChoice,
-} from "@/features/participant/components/TaskChoiceDialog"
+import { TaskChoiceDialog } from "@/features/participant/components/TaskChoiceDialog"
+import type { TaskChoice } from "@/features/participant/components/TaskChoiceForm"
 import { TodoRow } from "@/features/participant/components/TodoRow"
 
 export type RestrictionTask = TaskChoice & {

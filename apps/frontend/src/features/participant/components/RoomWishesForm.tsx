@@ -50,8 +50,9 @@ export function RoomWishesForm({
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!mutation.isPending)
-          {mutation.mutate(names.map((name) => name.trim()).filter((name) => name !== ""))}
+        if (!mutation.isPending) {
+          mutation.mutate(names.map((name) => name.trim()).filter((name) => name !== ""))
+        }
       }}
     >
       <p className="text-sm text-muted-foreground">{t("roomWishes.hint")}</p>
