@@ -327,9 +327,14 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           const handle = document.activeElement
           const isKeyboardMove =
             handle instanceof HTMLElement && handle.dataset.programMove === block.id
+          const isHighlighted = copyHighlight?.id === block.id
           move.mutate(block, {
             onSuccess: () => {
+              // The highlighted day header would otherwise stay on the old day. A "+N" target is
+              // highlighted again once the moved block is rendered.
+              if (isHighlighted) setCopyHighlight(null)
               if (isKeyboardMove) focusMovedBlock(block)
+              else if (isHighlighted) focusMovedBlock(block, false)
             },
           })
         }}

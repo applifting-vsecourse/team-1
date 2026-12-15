@@ -464,6 +464,32 @@ describe("ProgramPage", () => {
     expect(overflow).toHaveAttribute("data-highlighted", "true")
   })
 
+  it("drops the copy highlight from its day when the highlighted block is moved to another day", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const copied = { ...original, id: "created-block", date: "2027-07-13" }
+    const target = { ...term, termId: "t2", termName: "Autumn", blocks: [] as unknown[] }
+    const data = program([term, target])
+    renderPage(data, { onPost: () => (target.blocks = [copied]) })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    const highlighted = () => calendar.querySelectorAll('[data-highlighted="true"]')
+    await waitFor(() => expect(highlighted().length).toBeGreaterThan(0))
+
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    data.terms = [term, { ...target, blocks: [{ ...copied, date: "2027-07-14" }] }]
+    await userEvent.keyboard("[Space]")
+    await waitFor(() => expect(highlighted()).toHaveLength(0))
+  })
+
   it("opens all about a block on a click, with edit and delete for the organizer", async () => {
     renderPage(program([term]))
     const tile = await screen.findByRole("button", { name: "Show details of Dílny" })

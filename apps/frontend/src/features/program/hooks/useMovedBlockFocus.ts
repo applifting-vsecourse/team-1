@@ -7,20 +7,24 @@ import type { ProgramBlock } from "@/features/program/api/program"
  * block is on screen, so this waits for the render that has it. `onHidden` must be stable.
  */
 export function useMovedBlockFocus(onHidden: (target: { date: string; id: string }) => void) {
-  const [moved, setMoved] = useState<ProgramBlock | null>(null)
+  const [moved, setMoved] = useState<{ block: ProgramBlock; hasFocus: boolean } | null>(null)
 
   useEffect(() => {
-    if (!moved || document.activeElement !== document.body) return
-    const id = CSS.escape(moved.id)
+    if (!moved || (moved.hasFocus && document.activeElement !== document.body)) return
+    const { block, hasFocus } = moved
+    const id = CSS.escape(block.id)
     const handle = document.querySelector<HTMLButtonElement>(`[data-program-move="${id}"]`)
     if (handle) {
-      handle.focus()
+      if (hasFocus) handle.focus()
       return
     }
     // A third concurrent block has no tile of its own: its "+N" takes the focus and the highlight.
-    document.querySelector<HTMLButtonElement>(`[data-program-hidden~="${id}"]`)?.focus()
-    onHidden({ date: moved.date, id: moved.id })
+    const hidden = document.querySelector<HTMLButtonElement>(`[data-program-hidden~="${id}"]`)
+    if (!hasFocus && !hidden) return
+    if (hasFocus) hidden?.focus()
+    onHidden({ date: block.date, id: block.id })
   }, [moved, onHidden])
 
-  return setMoved
+  // `hasFocus: false` only highlights a block that ends up in a "+N", without moving the focus.
+  return (block: ProgramBlock, hasFocus = true) => setMoved({ block, hasFocus })
 }
