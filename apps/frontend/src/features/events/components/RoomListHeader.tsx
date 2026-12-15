@@ -20,6 +20,7 @@ import type { RoomMode } from "@/features/events/api/rooms"
 // Figma (Design system v2): Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-12992 (360 px: 28222-13324)
 // Figma (Design system v2): Pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26803 (360 px: 28222-27003)
 // Figma (Design system v2): Pokoje · otevřená nabídka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-250869 (360 px: 28339-251077)
+// Figma (Design system v2): Rozřazování · otevřená nabídka na 360 px · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-32277
 export function RoomListHeader({
   eventId,
   roomMode,
