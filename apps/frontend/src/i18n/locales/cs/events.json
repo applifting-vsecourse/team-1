@@ -106,6 +106,7 @@
   },
   "fee": {
     "card": {
+      "description": "Kolik za akci zaplatíte podle počtu účastníků a zapnutých modulů.",
       "fee": "Poplatek",
       "feeHint": "{{participants}} × {{price}} · bez DPH",
       "freeHint": "První akce organizace je zdarma",
