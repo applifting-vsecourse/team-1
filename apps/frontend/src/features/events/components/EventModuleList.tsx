@@ -7,10 +7,12 @@ import { Label } from "@/components/ui/label"
 import type { EventModules } from "@/lib/event-modules"
 import { EVENT_MODULE_LIST } from "@/lib/event-modules"
 
+import { LockedModuleCheckbox } from "@/features/events/components/LockedModuleCheckbox"
+
 /**
  * The modules of an event as rows: the base always on, then the paid ones with a checkbox, a
  * description and the price. A module that is on and `locked` (the event has an application) can't
- * be switched off, with the reason under it. Shared by the create dialog and the settings card.
+ * be switched off. Shared by the create dialog and the settings card.
  */
 // Figma (Design system v2): Vytvořit akci, blok „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-187916 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-188036)
 // Figma (Design system v2): Nastavení akce, karta „Moduly akce“ · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-190130 (360 px: node-id=28331-190403)
@@ -27,7 +29,6 @@ export function EventModuleList({
   onChange: (next: EventModules) => void
   /** Modules that were saved as on while the event has an application; they can't be switched off. */
   lockedOn?: EventModules
-  /** The free first event: its modules are on for good, so no „has an application“ reason. */
   isFree?: boolean
   isDisabled?: boolean
 }) {
@@ -62,33 +63,37 @@ export function EventModuleList({
             className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-3"
           >
             <div className="flex flex-1 items-start gap-3">
-              <Checkbox
-                id={id}
-                checked={value[module]}
-                disabled={isDisabled || isLockedOn}
-                onCheckedChange={(checked) => onChange({ ...value, [module]: checked === true })}
-                className="mt-0.5"
-              />
+              {isLockedOn ? (
+                <LockedModuleCheckbox
+                  id={id}
+                  reason={t(isFree ? "modules.freeLockReason" : "modules.lockReason")}
+                />
+              ) : (
+                <Checkbox
+                  id={id}
+                  checked={value[module]}
+                  disabled={isDisabled}
+                  onCheckedChange={(checked) => onChange({ ...value, [module]: checked === true })}
+                  className="mt-0.5"
+                />
+              )}
               <div className="flex flex-1 flex-col gap-1">
                 <Label
                   htmlFor={id}
-                  className="cursor-pointer"
+                  className={isLockedOn ? "cursor-not-allowed" : "cursor-pointer"}
                 >
                   {t(`modules.${module}.name`)}
+                  {isLockedOn ? (
+                    <Lock
+                      aria-hidden
+                      className="size-4 text-muted-foreground"
+                    />
+                  ) : null}
                 </Label>
                 <p className="text-sm text-muted-foreground">
                   {t(`modules.${module}.description`)}
                 </p>
                 <p className="text-sm font-medium sm:hidden">{t(`modules.${module}.price`)}</p>
-                {isLockedOn && !isFree ? (
-                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <Lock
-                      aria-hidden
-                      className="size-4"
-                    />
-                    {t("modules.lockedRow")}
-                  </p>
-                ) : null}
               </div>
             </div>
             <p className="hidden text-sm font-medium sm:block">{t(`modules.${module}.price`)}</p>

@@ -6,7 +6,10 @@ import { RowList } from "@/components/molecules/RowList"
 import { formatCzk } from "@/lib/money"
 
 import type { MyApplication } from "@/features/participant/api/applications"
-import { PaymentCredentials } from "@/features/participant/components/PaymentCredentials"
+import {
+  PaymentCredentials,
+  type PaymentQrState,
+} from "@/features/participant/components/PaymentCredentials"
 import { TermPaymentRow } from "@/features/participant/components/TermPaymentRow"
 
 /**
@@ -15,7 +18,17 @@ import { TermPaymentRow } from "@/features/participant/components/TermPaymentRow
  * symbol (D-132). The QR exists only while something is owed.
  */
 // Figma (Design system v2): #633 Moje přihláška (přihlašovatel) · Platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-14684 (360 px: 28045-15271, bez dluhu: 28130-14148 / 28130-14662, rozbalené: 28130-15493 / 28130-16023)
-export function PaymentsSection({ application }: { application: MyApplication }) {
+export function PaymentsSection({
+  application,
+  isSummaryOpen,
+  onSummaryOpenChange,
+  summaryQr,
+}: {
+  application: MyApplication
+  isSummaryOpen: boolean
+  onSummaryOpenChange: (open: boolean) => void
+  summaryQr: PaymentQrState
+}) {
   const { t } = useTranslation("participant")
   const details = application.paymentDetails
   if (!details) return null
@@ -30,6 +43,8 @@ export function PaymentsSection({ application }: { application: MyApplication })
       <RowList>
         <ExpandableRow
           title={t("paymentsSection.wholeApplication")}
+          isOpen={isSummaryOpen}
+          onOpenChange={onSummaryOpenChange}
           description={[
             t("paymentsSection.amountDue", { amount: formatCzk(application.amountDueCzk) }),
             t("paymentsSection.paid", { amount: formatCzk(application.amountPaidCzk) }),
@@ -48,6 +63,7 @@ export function PaymentsSection({ application }: { application: MyApplication })
                 variableSymbol={variableSymbol}
                 qrAmountCzk={payableCzk}
                 eventName={application.eventName}
+                qrState={summaryQr}
               />
               {hasOverpayment ? (
                 <p className="py-2 text-sm">{t("payment.overpaymentNotTransferred")}</p>

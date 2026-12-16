@@ -101,6 +101,7 @@ function renderPage({
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <CostsPage
+        onShowIncome={vi.fn()}
         eventId="e1"
         onShowResult={vi.fn()}
         onShowScenarios={vi.fn()}

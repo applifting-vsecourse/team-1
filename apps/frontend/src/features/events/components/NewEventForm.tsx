@@ -1,12 +1,7 @@
-import { useMemo, useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import type { TFunction } from "i18next"
 import { CircleAlert } from "lucide-react"
-import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -39,9 +34,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { ALL_MODULES_ON, NO_OPTIONAL_MODULES } from "@/lib/event-modules"
+import { ALL_MODULES_ON } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
-import { notify } from "@/lib/notify"
 
 import { eventsQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
 import {
@@ -50,16 +44,7 @@ import {
 } from "@/features/events/api/organizations"
 import { EventModuleList } from "@/features/events/components/EventModuleList"
 import { useCreateEvent } from "@/features/events/hooks/useCreateEvent"
-
-const createSchema = (t: TFunction<"events">) =>
-  z.object({
-    organizationId: z.string().min(1),
-    name: z.string().trim().min(1, t("new.form.nameRequired")),
-    location: z.string(),
-    description: z.string(),
-  })
-
-type FormValues = z.infer<ReturnType<typeof createSchema>>
+import { useNewEventForm } from "@/features/events/hooks/useNewEventForm"
 
 /**
  * Name, organization, venue and description of a new event in a dialog, with
@@ -127,48 +112,11 @@ function NewEventCard({
   create: ReturnType<typeof useCreateEvent>
 }) {
   const { t } = useTranslation(["events", "common"])
-  const navigate = useNavigate()
-  const schema = useMemo(() => createSchema(t), [t])
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      organizationId: organizations[0]?.id ?? "",
-      name: "",
-      location: "",
-      description: "",
-    },
-  })
-
-  const [modules, setModules] = useState(NO_OPTIONAL_MODULES)
-  // Taken once: creating refetches the events, which must not turn the open dialog into a paid one.
-  const [organizationsWithEvent] = useState(
-    () => new Set(events.map((event) => event.organizationId)),
+  const { form, modules, setModules, isFree, onSubmit } = useNewEventForm(
+    organizations,
+    events,
+    create,
   )
-  const organizationId = useWatch({ control: form.control, name: "organizationId" })
-  const isFree = !organizationsWithEvent.has(organizationId)
-
-  const onSubmit = (values: FormValues) =>
-    create.mutate(
-      {
-        organizationId: values.organizationId,
-        name: values.name,
-        location: values.location,
-        description: values.description,
-        // A stale „free“ dialog must not order paid modules: the server decides what is free.
-        modules: isFree ? undefined : modules,
-      },
-      {
-        onSuccess: (event) => {
-          // A co-organizer can create the organization's free event while this dialog is open.
-          if (isFree && !event.isFree) {
-            notify.warning(t("list.createdPaid", { name: event.name }))
-          } else {
-            notify.success(t("list.created", { name: event.name }))
-          }
-          void navigate({ to: ROUTES.organizer.events, search: { created: event.id } })
-        },
-      },
-    )
 
   return (
     <Form {...form}>

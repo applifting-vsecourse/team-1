@@ -1,52 +1,41 @@
 import type { ReactNode } from "react"
-import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
-import { Button } from "@/components/ui/button"
-
+import { TaskChoiceDialog } from "@/features/participant/components/TaskChoiceDialog"
+import type { TaskChoice } from "@/features/participant/components/TaskChoiceForm"
 import { TodoRow } from "@/features/participant/components/TodoRow"
 
-/**
- * Meals or health, once for the whole application: a button that opens the form and the
- * „I have no restriction“ answer next to it (`noneAction`, which the route supplies because the
- * save belongs to the meals and health features).
- */
+export type RestrictionTask = TaskChoice & {
+  isFormSaving?: boolean
+  renderForm: (close: () => Promise<void>, back?: () => void) => ReactNode
+}
+
 export function RestrictionTodoRow({
-  applicationId,
   kind,
-  noneAction,
+  participant,
+  task,
   variant,
 }: {
-  applicationId: string
   kind: "meals" | "health"
-  noneAction: ReactNode
+  participant: string
+  task: RestrictionTask
   variant: "default" | "outline"
 }) {
   const { t } = useTranslation("participant")
+  const title = t(kind === "meals" ? "detail.meals" : "detail.health")
   return (
     <TodoRow
-      title={t(kind === "meals" ? "detail.meals" : "detail.health")}
+      title={title}
       action={
-        <span className="flex flex-col gap-2 sm:flex-row">
-          <Button
-            asChild
-            size="lg"
-            variant={variant}
-          >
-            <Link
-              to={
-                kind === "meals"
-                  ? ROUTES.participant.applicationMeals
-                  : ROUTES.participant.applicationHealth
-              }
-              params={{ applicationId }}
-            >
-              {t("detail.tasks.enterRestriction")}
-            </Link>
-          </Button>
-          {noneAction}
-        </span>
+        <TaskChoiceDialog
+          title={title}
+          description={participant}
+          actionLabel={t("detail.tasks.arrangeLabel", { task: title })}
+          variant={variant}
+          choice={task}
+          isFormSaving={task.isFormSaving}
+          renderForm={task.renderForm}
+        />
       }
     />
   )

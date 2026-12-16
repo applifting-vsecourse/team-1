@@ -135,7 +135,6 @@ describe("NewEventPage", () => {
     expect(await screen.findByText(/The first event of an organization is free/)).toBeVisible()
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).toBeChecked()
-      expect(checkbox).toBeDisabled()
     }
     expect(screen.getByText(/The fee for this event is/)).toHaveTextContent("CZK 0")
     await userEvent.type(screen.getByLabelText("Event name *"), "Kemp")
