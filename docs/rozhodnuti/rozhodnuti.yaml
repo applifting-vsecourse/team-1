@@ -6594,6 +6594,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-360
   z_otazek: []
 - id: D-332
   nazev: Detail přihlášky ukazuje dopravu a pokoj účastníka
