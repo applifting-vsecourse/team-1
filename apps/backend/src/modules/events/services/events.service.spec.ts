@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
+import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { ForbiddenException } from "@nestjs/common"
@@ -51,7 +52,10 @@ describe("EventsService", () => {
     repository.hasBankAccount.mockResolvedValue(true)
     unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
-    service = new EventsService(repository, access, unitOfWork)
+    access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
+    const sections = mock<SectionNotificationsRepository>()
+    sections.history.mockResolvedValue(new Map())
+    service = new EventsService(repository, access, unitOfWork, sections)
   })
 
   it("creates an event in the only organization of the organizer with a fresh token", async () => {

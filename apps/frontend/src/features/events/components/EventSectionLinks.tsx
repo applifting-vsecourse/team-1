@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMatchRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -8,6 +9,7 @@ import { useEventModules } from "@/lib/event-modules"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
+import { NewEventSectionMark } from "@/features/events/components/NewEventSectionMark"
 import { eventSectionGroups } from "@/features/events/lib/event-sections"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
@@ -18,6 +20,8 @@ import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
  */
 // Figma (Design system v2): F5 / Navigation / Sidebar organizátora · Kontext=Akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27890-4721
 // Figma (Design system v2): F5 / Navigation / Spodní panel sekcí · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27892-4897
+// Figma (Design system v2): Položka menu · stavy značky Nové / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-160087
+// Figma (Design system v2): Nástěnka · po prvním otevření · sekce akce otevřené / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-119746
 export function EventSectionLinks({
   eventId,
   size,
@@ -28,6 +32,7 @@ export function EventSectionLinks({
   onNavigate?: () => void
 }) {
   const { t } = useTranslation()
+  const markerIdPrefix = useId()
   const modules = useEventModules(eventId)
   const matchRoute = useMatchRoute()
   const { data: event } = useQuery(eventQueryOptions(eventId))
@@ -51,6 +56,8 @@ export function EventSectionLinks({
         >
           {group.map(({ key, to, icon, isExact }) => {
             const isDisabled = isLocked && key !== "overview"
+            const isNew = event?.newSections?.some((section) => section === key)
+            const markerId = `${markerIdPrefix}-${key}`
             return (
               <li
                 key={key}
@@ -62,6 +69,15 @@ export function EventSectionLinks({
                   disabled={isDisabled}
                   icon={icon}
                   size={size}
+                  aria-describedby={isNew ? markerId : undefined}
+                  endAdornment={
+                    isNew ? (
+                      <NewEventSectionMark
+                        id={markerId}
+                        label={t("nav.newSection")}
+                      />
+                    ) : undefined
+                  }
                   activeOptions={isExact ? { exact: true } : undefined}
                   inactiveProps={
                     key === "overview" && isEmailDeliveryIssues

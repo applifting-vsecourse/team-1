@@ -12,6 +12,7 @@ import { IndividualRequestsRepository } from "@/modules/events/repositories/indi
 import { LastOpenedEventRepository } from "@/modules/events/repositories/last-opened-event.repository"
 import { RoomAssignmentsRepository } from "@/modules/events/repositories/room-assignments.repository"
 import { RoomsRepository } from "@/modules/events/repositories/rooms.repository"
+import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { EventFeesService } from "@/modules/events/services/event-fees.service"
 import { IndividualRequestsService } from "@/modules/events/services/individual-requests.service"
 import { LastOpenedEventService } from "@/modules/events/services/last-opened-event.service"
@@ -58,6 +59,7 @@ import { TermsService } from "./services/terms.service"
     IndividualRequestsService,
     EventsService,
     EventsRepository,
+    SectionNotificationsRepository,
     TermsService,
     TermsRepository,
     LastOpenedEventService,
