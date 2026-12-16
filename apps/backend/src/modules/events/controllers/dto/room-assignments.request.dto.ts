@@ -7,6 +7,7 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -82,6 +83,11 @@ class RoomAssignmentItemDto {
 }
 
 export class RoomAssignmentsBulkRequestDto {
+  @ApiProperty({ required: false, description: "Confirmed saving changes to published rooms" })
+  @IsOptional()
+  @IsBoolean()
+  confirmPublished?: boolean
+
   @ApiProperty({ type: [RoomAssignmentItemDto], description: "A confirmed room proposal (US-147)" })
   @IsArray()
   @ArrayMinSize(1)
@@ -89,4 +95,26 @@ export class RoomAssignmentsBulkRequestDto {
   @ValidateNested({ each: true })
   @Type(() => RoomAssignmentItemDto)
   assignments!: RoomAssignmentItemDto[]
+}
+
+class RequirementsWarningReferenceDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  applicationTermId!: string
+
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  warningId!: string
+}
+
+export class AcknowledgeRequirementsWarningsDto {
+  @ApiProperty({ type: [RequirementsWarningReferenceDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(2000)
+  @ValidateNested({ each: true })
+  @Type(() => RequirementsWarningReferenceDto)
+  warnings!: RequirementsWarningReferenceDto[]
 }

@@ -2,6 +2,7 @@ import { computeFreeRoomBeds } from "@/modules/applications/domain/capacity"
 import { ApplicationTermStatus, isAssignable } from "@/modules/applications/domain/evaluation"
 import { RoomWarning, RoomWarningsSummary } from "@/modules/events/domain/room-warnings"
 import { RoomWishStatus } from "@/modules/events/domain/room-wish-status"
+import { LockedRequirementsWarning } from "@/modules/notifications/domain/locked-requirements-warning"
 import { Gender } from "@/shared/domain/gender"
 
 export type AssignmentRejection = "ROOM_ASSIGNMENT_STATUS_INVALID" | "ROOM_FULL"
@@ -45,6 +46,7 @@ export function isAssignmentChangeBlocked(
 
 export type AssignmentParticipant = {
   isLocked: boolean
+  requirementsWarning: LockedRequirementsWarning | null
   applicationTermId: string
   applicationId: string
   firstName: string
@@ -97,6 +99,7 @@ export type AssignmentRoom = {
 }
 
 export type TermAssignments = {
+  roomsPublished: boolean
   eventId: string
   termId: string
   rooms: AssignmentRoom[]

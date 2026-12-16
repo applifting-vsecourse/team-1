@@ -153,6 +153,7 @@ export function rejectProposalChanges(
   termId: string,
   items: ProposalPlacement[],
   state: ProposalSaveState,
+  publication?: { published: boolean; confirmed: boolean },
 ) {
   const ids = items.map((item) => item.applicationTermId)
   if (new Set(ids).size !== ids.length) return "ROOM_PROPOSAL_OUTDATED"
@@ -197,6 +198,9 @@ export function rejectProposalChanges(
     })
     if (rejection) return rejection
     if (!alreadyInRoom) occupancy.set(room.id, assignedCount + 1)
+  }
+  if (publication?.published && !publication.confirmed) {
+    return "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED"
   }
   return null
 }

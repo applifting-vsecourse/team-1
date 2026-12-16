@@ -161,19 +161,24 @@ export class RoomsRepository {
     })
   }
 
-  /** Publishes the room assignment of the term or takes it back; publishing again keeps the first time. */
-  async setPublished(
+  async findPublication(
+    tx: Transaction,
     { eventId, termId, organizationId }: TermScope,
-    published: boolean,
-  ): Promise<void> {
-    const term = await this.prisma.term.findFirst({
+  ): Promise<{ roomsPublishedAt: Date | null } | null> {
+    return prismaTransaction(tx).term.findFirst({
       where: { id: termId, eventId, organizationId },
+      select: { roomsPublishedAt: true },
     })
-    if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    if ((term.roomsPublishedAt !== null) === published) return
-    await this.prisma.term.update({
-      where: { id: termId },
-      data: { roomsPublishedAt: published ? new Date() : null },
+  }
+
+  async setPublished(
+    tx: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    roomsPublishedAt: Date | null,
+  ): Promise<void> {
+    await prismaTransaction(tx).term.update({
+      where: { id: termId, eventId, organizationId },
+      data: { roomsPublishedAt },
     })
   }
 

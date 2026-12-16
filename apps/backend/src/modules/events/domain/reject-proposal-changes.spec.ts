@@ -2,6 +2,7 @@ import { ProposalSaveState, rejectProposalChanges } from "@/modules/events/domai
 
 const termId = "summer"
 const move = { applicationTermId: "eva", previousRoomId: "a", roomId: "b" }
+const swap = { applicationTermId: "jana", previousRoomId: "b", roomId: "a" }
 
 function state(): ProposalSaveState {
   return {
@@ -33,9 +34,20 @@ function state(): ProposalSaveState {
 }
 
 describe("rejectProposalChanges", () => {
+  it("only requires publication confirmation for a valid save of a published proposal", () => {
+    const current = state()
+    const published = { published: true, confirmed: false }
+    expect(rejectProposalChanges(termId, [move], current, published)).toBe("ROOM_FULL")
+    expect(rejectProposalChanges(termId, [move, swap], current, published)).toBe(
+      "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED",
+    )
+    expect(
+      rejectProposalChanges(termId, [move, swap], current, { ...published, confirmed: true }),
+    ).toBeNull()
+  })
+
   it("allows a swap between full rooms but rejects one move without a bed at its destination", () => {
     const current = state()
-    const swap = { applicationTermId: "jana", previousRoomId: "b", roomId: "a" }
     expect(rejectProposalChanges(termId, [move], current)).toBe("ROOM_FULL")
     expect(rejectProposalChanges(termId, [move, swap], current)).toBeNull()
     expect(rejectProposalChanges(termId, [swap, move], current)).toBeNull()

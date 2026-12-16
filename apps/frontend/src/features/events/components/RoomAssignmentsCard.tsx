@@ -118,6 +118,7 @@ export function RoomAssignmentsCard({
 
   const roomProps = (room: AssignmentRoom) => ({
     room,
+    term,
     isParticipantsOpen: openRoomIds.has(room.id),
     onToggleParticipants: () => onToggleRoom(room.id),
     placementSequence:
