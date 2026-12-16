@@ -7083,3 +7083,23 @@ rozhodnuti:
     popis: pravidlo pro ikony a text na tlačítkách
     stav: ceka
   navrhl: pm
+- id: D-360
+  nazev: Nedokončená akce: jednotné znění „Akce zatím není připravená“
+  text: Vysvětlivka u zamčených záložek i věta na Přehledu nedokončené akce mají stejné znění „Akce zatím není připravená.“ (v popoveru s dovětkem „Dokončete kroky v Přehledu.“). Nahrazuje „Akce zatím není založená“ z D-331.
+  typ: produkt
+  oblast: nastavení akce
+  datum: '2026-12-16'
+  zdroj:
+  - popis: 'rozhodnutí PM 16. 12. 2026, PR #1287'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1287#issuecomment-7768588701
+  - popis: 'rozhodnutí PM 16. 12. 2026, PR #1290 (popis karty Poplatek za akci)'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1290#issuecomment-7768588204
+  us:
+  - label: '#1257'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1257
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-331
+  z_otazek: []
