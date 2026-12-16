@@ -32,20 +32,6 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
-| [D-361](#d-361) | Změna termínu převede zaplacenou částku na nový termín | `docs/PROJEKT.md` | převod platby při změně termínu |
-| [D-361](#d-361) | Změna termínu převede zaplacenou částku na nový termín | `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml` | poznámka „Platby se při změně termínu nepřevádějí“ |
-| [D-361](#d-361) | Změna termínu převede zaplacenou částku na nový termín | `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml` | poznámka „Platby se při změně termínu nepřevádějí“ |
-| [D-362](#d-362) | Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | `docs/PROJEKT.md` | započtení přeplatku |
-| [D-362](#d-362) | Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | `docs/SLOVNIK.md` | pojem Přeplatek |
-| [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | `docs/PROJEKT.md` | lhůta na zaplacení a nejzazší splatnost |
-| [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | `docs/SLOVNIK.md` | pojem Lhůta na zaplacení |
-| [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | `docs/procesy/zpracovani-prihlasky/README.md` | poznámka o lhůtě v procesech obou režimů |
-| [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | `docs/PROJEKT.md` | import výpisu s přiřazením sloupců |
-| [D-365](#d-365) | Akce zdarma jen pro organizace založené od nasazení #1246 | `docs/PROJEKT.md` | komu patří akce zdarma |
-| [D-366](#d-366) | Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“ | `docs/PROJEKT.md` | upozornění na nedoručené e-maily a stav „Vráceno“ |
-| [D-367](#d-367) | Správce platformy: seznam a detail organizací jen pro čtení | `docs/PROJEKT.md` | správcovská část: seznam a detail organizací |
-| [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | `docs/PROJEKT.md` | vyúčtování poplatku a fakturační údaje organizace |
-| [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | `docs/SLOVNIK.md` | pojmy vyúčtování a fakturační údaje |
 
 ## Změny dřívějších rozhodnutí
 
@@ -4432,9 +4418,12 @@
 - **Dotčené US:** [#1262](https://github.com/applifting-vsecourse/team-1/issues/1262)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1262](https://github.com/applifting-vsecourse/team-1/issues/1262)
 - **Mění:** [D-088](#d-088), [D-134](#d-134), [D-175](#d-175)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, převod platby při změně termínu
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: ceka, poznámka „Platby se při změně termínu nepřevádějí“
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: ceka, poznámka „Platby se při změně termínu nepřevádějí“
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Přeplatek
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (367bbb70), společná pravidla
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/zadost-o-zmenu.yaml`: hotovo (367bbb70), převod při schválení žádosti
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), převod platby při změně termínu
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), převod platby při změně termínu
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), převod platby při změně termínu
 - **Poznámka:** Rozdělení mezi víc termínů je obdoba D-087.
 
 <a id="d-362"></a>
@@ -4448,8 +4437,10 @@
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1262](https://github.com/applifting-vsecourse/team-1/issues/1262); [rozhodnutí PM 16. 12. 2026, #339](https://github.com/applifting-vsecourse/team-1/issues/339)
 - **Mění:** [D-088](#d-088)
 - **Z otázek:** `Q-PLA-18`
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, započtení přeplatku
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Přeplatek
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka u Zrušené
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka u Zrušené
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), započtení přeplatku
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Přeplatek
 
 <a id="d-363"></a>
 
@@ -4461,9 +4452,13 @@
 - **Dotčené US:** [#501](https://github.com/applifting-vsecourse/team-1/issues/501)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #501](https://github.com/applifting-vsecourse/team-1/issues/501)
 - **Mění:** [D-099](#d-099), [D-156](#d-156)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, lhůta na zaplacení a nejzazší splatnost
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Lhůta na zaplacení
-- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: ceka, poznámka o lhůtě v procesech obou režimů
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka o lhůtě
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml`: hotovo (367bbb70), přechod Náhradník → Potvrzená s dluhem
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka o lhůtě
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml`: hotovo (367bbb70), přechod Náhradník → Potvrzená s dluhem
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), lhůta na zaplacení a nejzazší splatnost
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Lhůta na zaplacení
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (367bbb70), poznámka o lhůtě v procesech obou režimů
 - **Poznámka:** Okno z D-099 potvrdil PO 4. 11. 2026, je potřeba ho o změně informovat. Do dodání #501 platí rozsah 1–60 dní (#483).
 
 <a id="d-364"></a>
@@ -4476,7 +4471,7 @@
 - **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #527](https://github.com/applifting-vsecourse/team-1/issues/527)
 - **Mění:** [D-125](#d-125)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, import výpisu s přiřazením sloupců
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), import výpisu s přiřazením sloupců
 
 <a id="d-365"></a>
 
@@ -4488,7 +4483,7 @@
 - **Dotčené US:** [#1246](https://github.com/applifting-vsecourse/team-1/issues/1246)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1246](https://github.com/applifting-vsecourse/team-1/issues/1246)
 - **Mění:** [D-322](#d-322), [D-349](#d-349)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, komu patří akce zdarma
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), komu patří akce zdarma
 - **Poznámka:** Důvod: existují jen seed data, žádní reální uživatelé.
 
 <a id="d-366"></a>
@@ -4501,7 +4496,7 @@
 - **Dotčené US:** [#1012](https://github.com/applifting-vsecourse/team-1/issues/1012), [#1021](https://github.com/applifting-vsecourse/team-1/issues/1021)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1012](https://github.com/applifting-vsecourse/team-1/issues/1012); [rozhodnutí PM 16. 12. 2026, #1021](https://github.com/applifting-vsecourse/team-1/issues/1021)
 - **Mění:** [D-286](#d-286)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, upozornění na nedoručené e-maily a stav „Vráceno“
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), upozornění na nedoručené e-maily a stav „Vráceno“
 
 <a id="d-367"></a>
 
@@ -4513,7 +4508,7 @@
 - **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #186](https://github.com/applifting-vsecourse/team-1/issues/186)
 - **Z otázek:** `Q-PLT-07`, `Q-PLT-12`
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, správcovská část: seznam a detail organizací
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), správcovská část: seznam a detail organizací
 - **Poznámka:** Čtení napříč organizacemi je záměrná výjimka z oddělení dat (#10).
 
 <a id="d-368"></a>
@@ -4527,8 +4522,8 @@
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Mění:** [D-323](#d-323)
 - **Z otázek:** `Q-PLT-08`, `Q-PLT-10`
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, vyúčtování poplatku a fakturační údaje organizace
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojmy vyúčtování a fakturační údaje
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), vyúčtování poplatku a fakturační údaje organizace
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojmy vyúčtování a fakturační údaje
 
 <a id="d-369"></a>
 

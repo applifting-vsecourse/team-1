@@ -7147,15 +7147,30 @@ rozhodnuti:
   - D-175
   z_otazek: []
   dokumentace:
+  - soubor: docs/SLOVNIK.md
+    popis: 'pojem Přeplatek'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/README.md
+    popis: 'společná pravidla'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/zadost-o-zmenu.yaml
+    popis: 'převod při schválení žádosti'
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/PROJEKT.md
     popis: 'převod platby při změně termínu'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml
-    popis: 'poznámka „Platby se při změně termínu nepřevádějí“'
-    stav: ceka
+    popis: 'převod platby při změně termínu'
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml
-    popis: 'poznámka „Platby se při změně termínu nepřevádějí“'
-    stav: ceka
+    popis: 'převod platby při změně termínu'
+    stav: hotovo
+    commit: 367bbb70
   poznamka: 'Rozdělení mezi víc termínů je obdoba D-087.'
 - id: D-362
   nazev: 'Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného'
@@ -7181,12 +7196,22 @@ rozhodnuti:
   z_otazek:
   - Q-PLA-18
   dokumentace:
+  - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml
+    popis: 'poznámka u Zrušené'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml
+    popis: 'poznámka u Zrušené'
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/PROJEKT.md
     popis: 'započtení přeplatku'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Přeplatek'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
 - id: D-363
   nazev: 'Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu'
   text: 'Lhůta na zaplacení je libovolné celé číslo dní od 1. Splatnost je den potvrzení plus lhůta, nejpozději den před začátkem termínu. Rovnou po splatnosti je jen přihláška v termínu potvrzená den před začátkem nebo později; okno „začátek termínu minus lhůta“ z D-099 přestává platit.'
@@ -7207,15 +7232,34 @@ rozhodnuti:
   - D-156
   z_otazek: []
   dokumentace:
+  - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml
+    popis: 'poznámka o lhůtě'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml
+    popis: 'přechod Náhradník → Potvrzená s dluhem'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml
+    popis: 'poznámka o lhůtě'
+    stav: hotovo
+    commit: 367bbb70
+  - soubor: docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml
+    popis: 'přechod Náhradník → Potvrzená s dluhem'
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/PROJEKT.md
     popis: 'lhůta na zaplacení a nejzazší splatnost'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Lhůta na zaplacení'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/procesy/zpracovani-prihlasky/README.md
     popis: 'poznámka o lhůtě v procesech obou režimů'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   poznamka: 'Okno z D-099 potvrdil PO 4. 11. 2026, je potřeba ho o změně informovat. Do dodání #501 platí rozsah 1–60 dní (#483).'
 - id: D-364
   nazev: 'Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců'
@@ -7238,7 +7282,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'import výpisu s přiřazením sloupců'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
 - id: D-365
   nazev: 'Akce zdarma jen pro organizace založené od nasazení #1246'
   text: 'Akci zdarma mají jen organizace založené od nasazení #1246. Stávající organizace ji nemají a jejich nejstarší akce je běžná placená, bez migrace a výjimek. Štítek „Zdarma“ i výpočet poplatku používají stejné pravidlo.'
@@ -7261,7 +7306,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'komu patří akce zdarma'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   poznamka: 'Důvod: existují jen seed data, žádní reální uživatelé.'
 - id: D-366
   nazev: 'Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“'
@@ -7288,7 +7334,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'upozornění na nedoručené e-maily a stav „Vráceno“'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
 - id: D-367
   nazev: 'Správce platformy: seznam a detail organizací jen pro čtení'
   text: 'Správce platformy vidí seznam organizací (název, datum založení, počet organizátorů, akcí a účastníků, poplatek) a po rozkliknutí jejich akce. Nic neupravuje a vidí jen souhrnné počty, žádné osobní údaje účastníků. Deaktivace organizace, audit log, statistiky a podpora se nedělají.'
@@ -7310,7 +7357,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'správcovská část: seznam a detail organizací'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   poznamka: 'Čtení napříč organizacemi je záměrná výjimka z oddělení dat (#10).'
 - id: D-368
   nazev: 'Vyúčtování poplatku: fakturační údaje organizace a stav u akce'
@@ -7335,10 +7383,12 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'vyúčtování poplatku a fakturační údaje organizace'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
   - soubor: docs/SLOVNIK.md
     popis: 'pojmy vyúčtování a fakturační údaje'
-    stav: ceka
+    stav: hotovo
+    commit: 367bbb70
 - id: D-369
   nazev: 'Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává'
   text: 'V přihlášce zůstává zaškrtávátko „Chci individuální ubytování“ s nepovinnou poznámkou. Je to jasný signál i pro toho, kdo nechce psát důvod, a stojí na něm filtr, štítek, seznam požadavků, varování u pokojů a návrh rozdělení.'
