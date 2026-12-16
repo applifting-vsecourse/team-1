@@ -153,6 +153,8 @@
   "income": {
     "add": "Přidat příjmovou položku",
     "added": "Příjmová položka přidána",
+    "amount": "Částka",
+    "date": "Datum",
     "delete": "Smazat příjmovou položku",
     "deleteDescription": "Příjmová položka {{name}} ({{amount}}) bude trvale smazána.",
     "deleteFailed": "Příjmovou položku se nepodařilo smazat.",
@@ -162,6 +164,8 @@
     "editNamed": "Upravit příjmovou položku: {{name}}",
     "editTitle": "Upravit příjmovou položku",
     "empty": "Zapište dotace, sponzorské dary nebo jiné příjmy mimo platby účastníků.",
+    "emptyTitle": "Zatím žádné další příjmy",
+    "item": "Položka",
     "namePlaceholder": "Např. Dotace obce",
     "saveFailed": "Příjmovou položku se nepodařilo uložit.",
     "saved": "Příjmová položka uložena",
