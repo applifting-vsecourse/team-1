@@ -19,15 +19,15 @@ describe("PricingContent", () => {
     })
     render(<RouterProvider router={router} />)
 
-    expect(await screen.findByText(/first event is free with all modules/i)).toBeInTheDocument()
-    expect(screen.getByText("Prices exclude VAT.")).toBeInTheDocument()
+    expect(await screen.findByText(/all modules included, with no limits/i)).toBeInTheDocument()
+    expect(screen.getByText(/Prices exclude VAT./)).toBeInTheDocument()
 
     for (const [module, price] of [
       ["Base", "CZK 30"],
       ["Payments", "+CZK 15"],
       ["Documents and logistics", "+CZK 15"],
       ["Economics", "+CZK 20"],
-      ["With all modules", "CZK 80"],
+      ["All modules", "CZK 80"],
     ] as const) {
       const card = screen.getByRole("heading", { name: module }).closest("[data-slot=card]")
       expect(card).not.toBeNull()

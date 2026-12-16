@@ -267,12 +267,12 @@ describe("PaymentsOverviewPage", () => {
   it("shows a queued reminder as waiting, not as sent", async () => {
     renderPage([{ ...entries[0]!, lastReminderDeliveredAt: null }])
     expect(await screen.findByText("Waiting to be sent")).toBeVisible()
-    expect(screen.queryByText(/^Sent /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Payment reminder sent /)).not.toBeInTheDocument()
   })
 
   it("shows when the reminder went out, or that it is switched off", async () => {
     renderPage([entries[0]!, { ...entries[1]!, reminderDisabled: true }])
-    expect(await screen.findByText("Sent 3 Nov 2026")).toBeVisible()
+    expect(await screen.findByText("Payment reminder sent 3 Nov 2026")).toBeVisible()
     expect(screen.getByText("Switched off")).toBeVisible()
   })
 
@@ -303,7 +303,7 @@ describe("PaymentsOverviewPage", () => {
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
-    expect(row).toHaveTextContent("Sent 3 Nov 2026")
+    expect(row).toHaveTextContent("Payment reminder sent 3 Nov 2026")
     expect(screen.getByRole("columnheader", { name: /Participant/ })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
   })

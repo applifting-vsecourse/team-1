@@ -3,9 +3,8 @@
   "baseHeading": "Required base module",
   "hero": {
     "description": "The price is per event participant and depends on the modules you enable for the event. The base module is always included. Add other modules as needed.",
-    "firstEvent": "Your organization's first event is free with all modules.",
-    "firstEventDetails": "There are no limits on participants, terms or how long you can use it.",
-    "firstEventTag": "First event {{amount}}",
+    "firstEvent": "First event free",
+    "firstEventDetails": "All modules included, with no limits on participants, terms or duration.",
     "label": "Pricing",
     "register": "Create an account",
     "title": "Pay only for the modules",
@@ -13,7 +12,7 @@
   },
   "modules": {
     "base": {
-      "benefit": "Accept applications via a public link without an account, confirm participants based on available beds and use a waitlist when a term fills up.",
+      "benefit": "Accept applications via a public link, confirm participants based on available beds and use a waitlist when a term fills up.",
       "features": ["Applications", "Evaluation", "Waitlist", "Accommodation"],
       "name": "Base"
     },
@@ -37,9 +36,18 @@
   "perParticipant": "per participant",
   "required": "Required",
   "summary": {
-    "allModules": "With all modules",
+    "allModules": "All modules",
+    "benefit": "Applications, payments, logistics and costs in one place.",
+    "confirmed": "You pay for each participant confirmed for at least one term. If they attend several terms, you only pay once.",
+    "excluded": "You don’t pay for waitlisted participants, pending or rejected applications, or participants who cancel before their first term starts. Later cancellations do not change the fee.",
+    "excludedTitle": "Who you don’t pay for",
+    "heading": "How the event fee is calculated",
+    "includedTitle": "Who you pay for",
     "moduleRule": "Enable modules separately for each event. You can enable an additional module at any time.",
-    "participantRule": "Pay once per event for each participant confirmed for at least one term, even if they attend multiple terms. There is no charge if they cancel before their first term starts. Later cancellations do not change the fee.",
-    "vat": "Prices exclude VAT."
+    "modulesTitle": "Which modules you pay for",
+    "reason": "Events often run for just a few months a year. You pay for the event you run, with no charges for months when you don’t use Togena.",
+    "subscription": "Why we don’t offer subscriptions",
+    "total": "Total for all four modules, excluding VAT.",
+    "vat": "Number of participants × price per participant for the enabled modules. Prices exclude VAT."
   }
 }

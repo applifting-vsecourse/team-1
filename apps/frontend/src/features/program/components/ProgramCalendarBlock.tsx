@@ -115,7 +115,7 @@ export function ProgramCalendarBlock({
           aria-label={t("move.label", { name: block.name })}
           aria-pressed={isSource}
           onKeyDown={(event) => onMoveKeyDown(event, block)}
-          className="absolute inset-y-0 -left-1 z-10 h-full w-4 cursor-grab touch-none rounded-none rounded-l-checkbox bg-primary text-primary-foreground group-focus-within/block:opacity-100 group-hover/block:opacity-100 hover:bg-primary hover:text-primary-foreground focus-visible:-outline-offset-2 active:cursor-grabbing [@media(hover:hover)]:opacity-0"
+          className="absolute inset-y-0 -left-1 z-10 h-full w-4 cursor-grab touch-none rounded-none rounded-l-checkbox bg-primary text-primary-foreground group-focus-within/block:opacity-100 group-hover/block:opacity-100 not-disabled:not-aria-disabled:hover:bg-primary focus-visible:-outline-offset-2 active:cursor-grabbing not-disabled:not-aria-disabled:active:bg-primary dark:not-disabled:not-aria-disabled:hover:bg-primary [@media(hover:hover)]:opacity-0"
         >
           <GripVertical aria-hidden />
         </Button>
