@@ -17,6 +17,7 @@ export function FeeBody({ fee }: { fee: EventFee }) {
           label={t("fee.card.participants")}
           value={String(fee.participants)}
           hint={t("fee.card.participantsHint")}
+          isHintInTooltip
           className="pb-3 sm:pr-4 sm:pb-0"
         />
         <FeeMetric

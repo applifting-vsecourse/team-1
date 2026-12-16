@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { notify } from "@/lib/notify"
 import { applicationKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
-import { assignTermTransport } from "@/features/transport/api/transport"
+import { assignTermTransport, assignTransportKey } from "@/features/transport/api/transport"
 
 type Assignment = {
   termId: string
@@ -14,10 +14,15 @@ type Assignment = {
   exceededBy?: number
 }
 
-export function useAssignTermTransport(eventId: string, onSaved: (assignment: Assignment) => void) {
+export function useAssignTermTransport(
+  eventId: string,
+  onSaved: (assignment: Assignment) => void,
+  onFailed: (termId: string, error: Error) => void,
+) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
   return useMutation({
+    mutationKey: assignTransportKey(eventId),
     mutationFn: ({ termId, applicationIds, transportId }: Assignment) =>
       assignTermTransport(eventId, termId, applicationIds, transportId),
     onSuccess: (_, assignment) => {
@@ -30,8 +35,9 @@ export function useAssignTermTransport(eventId: string, onSaved: (assignment: As
         assignment.exceededBy ? t("exceededBy", { count: assignment.exceededBy }) : undefined,
       )
     },
-    onError: (error, { isBulk }) => {
-      if (!isBulk) notify.error(t("saveFailed"), error.message)
+    onError: (error, { termId, isBulk }) => {
+      if (isBulk) onFailed(termId, error)
+      else notify.error(t("saveFailed"), error.message)
     },
     onSettled: async (_, __, { applicationIds }) => {
       await Promise.all([

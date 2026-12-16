@@ -545,6 +545,9 @@ describe("TransportList term participants", () => {
     expect(dialog.getByRole("alert")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Assign transport" }))
     expect(await screen.findByText("Not chosen: 0")).toBeVisible()
+    for (const row of screen.getAllByRole("row")) {
+      expect(row).not.toHaveAttribute("data-state", "selected")
+    }
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )
@@ -678,5 +681,51 @@ describe("TransportList term participants", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(info).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus())
+
+    // The people come back with the next refresh: nobody may be ticked on their own.
+    isStale = false
+    window.dispatchEvent(new Event("visibilitychange"))
+    expect(await screen.findByText("Petr Dvořák")).toBeVisible()
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked()
+  })
+
+  it("keeps a term locked while its save runs, although another term saved in between", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants") && request instanceof Request) {
+        if (request.method === "PUT") await saving
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") await saving
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    const pickBus = async () => {
+      await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+      await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    }
+    const openTerm = async (name: RegExp) => {
+      await user.click(screen.getByRole("combobox", { name: /Term/ }))
+      await user.click(await screen.findByRole("option", { name }))
+    }
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await pickBus()
+    await openTerm(/19–25 Jul 2027/)
+    await pickBus()
+    await openTerm(/12–18 Jul 2027/)
+
+    expect(
+      await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }),
+    ).toBeDisabled()
+    finishSave()
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toBeEnabled(),
+    )
   })
 })

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -10,6 +11,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useEarlierSave } from "@/hooks/useEarlierSave"
@@ -34,14 +36,17 @@ const NOTE_MAX_LENGTH = 2000
  * The participant's health restriction: a note and the explicit consent with its processing.
  * Saving is possible only with the consent (an empty note, which removes the data, needs none).
  */
+// Figma (Design system v2): Zdravotní omezení · dialog s formulářem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-99278 (mobil: 28384-100543)
 // Figma (Design system v2): US-68 / Před udělením souhlasu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21218-17181 (360 px: node-id=21218-17327)
 // Figma (Design system v2): US-68 / Souhlas udělen · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21218-17423 (360 px: node-id=21218-17559)
 export function ParticipantHealthForm({
   applicationId,
   onClose,
+  onBack,
 }: {
   applicationId: string
   onClose: () => Promise<void>
+  onBack?: () => void
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(ownHealthQueryOptions(applicationId))
@@ -63,6 +68,7 @@ export function ParticipantHealthForm({
       applicationId={applicationId}
       health={data}
       onClose={onClose}
+      onBack={onBack}
     />
   )
 }
@@ -71,19 +77,21 @@ function HealthFields({
   applicationId,
   health,
   onClose,
+  onBack,
 }: {
   applicationId: string
   health: Health
   onClose: () => Promise<void>
+  onBack?: () => void
 }) {
-  const { t } = useTranslation("health")
+  const { t } = useTranslation(["health", "common"])
   const client = useQueryClient()
   // Filled-in data is read-only; changing it goes through a request to the organizer.
   const isStored = health.note !== null
   const [isEditing, setIsEditing] = useState(false)
   const [note, setNote] = useState(health.note ?? "")
   const [hasConsent, setHasConsent] = useState(health.consentAt !== null)
-  const [hasNone, setHasNone] = useState(health.noRestriction && !isStored)
+  const [hasNone, setHasNone] = useState(!onBack && health.noRestriction && !isStored)
   const { formRef, hasLeft } = useLeftForm()
 
   const mutation = useMutation({
@@ -150,35 +158,40 @@ function HealthFields({
         if (canSave && !mutation.isPending) mutation.mutate()
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        {health.firstName} {health.lastName} · {health.eventName}
-      </p>
+      {onBack ? null : (
+        <p className="text-sm text-muted-foreground">
+          {health.firstName} {health.lastName} · {health.eventName}
+        </p>
+      )}
       <Alert>
+        {onBack ? <TriangleAlert aria-hidden /> : null}
         <AlertTitle>{t("audienceTitle")}</AlertTitle>
-        <AlertDescription>{t("audienceText")}</AlertDescription>
+        <AlertDescription>{t(onBack ? "audienceOrganization" : "audienceText")}</AlertDescription>
       </Alert>
-      <Button
-        asChild={!mutation.isPending}
-        variant="outline"
-        size="lg"
-        className="w-full sm:w-auto sm:self-start"
-        type="button"
-        disabled={mutation.isPending}
-      >
-        {mutation.isPending ? (
-          t("goMeals")
-        ) : (
-          <Link
-            to={ROUTES.participant.applicationMeals}
-            params={{ applicationId }}
-            replace
-          >
-            {t("goMeals")}
-          </Link>
-        )}
-      </Button>
-      {/* Confirms the step without any restriction; not drawn in Figma. */}
-      {isStored ? null : (
+      {onBack ? null : (
+        <Button
+          asChild={!mutation.isPending}
+          variant="outline"
+          size="lg"
+          className="w-full sm:w-auto sm:self-start"
+          type="button"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? (
+            t("goMeals")
+          ) : (
+            <Link
+              to={ROUTES.participant.applicationMeals}
+              params={{ applicationId }}
+              replace
+            >
+              {t("goMeals")}
+            </Link>
+          )}
+        </Button>
+      )}
+      {/* The task dialog already asked this question in the previous step. */}
+      {isStored || onBack ? null : (
         <CheckboxRow
           id="health-none"
           label={t("noRestriction")}
@@ -192,7 +205,7 @@ function HealthFields({
         <Label htmlFor={noteId}>{t("noteLabel")}</Label>
         <Textarea
           id={noteId}
-          className="min-h-32"
+          className={onBack ? "min-h-28" : "min-h-32"}
           maxLength={NOTE_MAX_LENGTH}
           readOnly={isLocked}
           disabled={hasNone}
@@ -221,7 +234,20 @@ function HealthFields({
       {!hasConsent && !isLocked && !hasNone && (
         <p className="text-sm text-muted-foreground">{t("consentHint")}</p>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <DialogFooter
+        className={onBack ? "sm:*:flex-none" : "flex-col sm:justify-start sm:*:flex-none"}
+      >
+        {onBack ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={mutation.isPending}
+            onClick={onBack}
+          >
+            {t("common:dialogStep.back")}
+          </Button>
+        ) : null}
         {isClosed ? null : isLocked ? (
           <Button
             type="button"
@@ -248,16 +274,18 @@ function HealthFields({
             {t(isStored ? "requestSubmit" : "save")}
           </PendingButton>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          disabled={mutation.isPending}
-          onClick={() => void onClose()}
-        >
-          {t("cancelChanges")}
-        </Button>
-      </div>
+        {onBack ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={mutation.isPending}
+            onClick={() => void onClose()}
+          >
+            {t("cancelChanges")}
+          </Button>
+        )}
+      </DialogFooter>
     </form>
   )
 }

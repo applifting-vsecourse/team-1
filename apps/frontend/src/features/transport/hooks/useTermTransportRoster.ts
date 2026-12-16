@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutationState, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { notify } from "@/lib/notify"
 
 import {
+  assignTransportKey,
   termTransportParticipantsQueryOptions,
   transportKeys,
   type TermTransport,
@@ -24,6 +25,8 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
   const searchInput = useRef<HTMLInputElement>(null)
   // Reset in place: remounting on a new term would take the focus off the term select.
   const [shownTermId, setShownTermId] = useState(term.termId)
+  // Failed bulk writes by term: a slow answer may arrive after another term was opened.
+  const [failures, setFailures] = useState<Record<string, Error>>({})
   if (shownTermId !== term.termId) {
     setShownTermId(term.termId)
     setSearch("")
@@ -31,19 +34,28 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setHighlighted([])
     setIsAssigning(false)
   }
-  const mutation = useAssignTermTransport(eventId, ({ termId, applicationIds, isBulk }) => {
-    // The term may have been switched before the answer came: the new table is not this write's.
-    if (termId !== term.termId) return
-    setHighlighted(applicationIds)
-    if (isBulk) {
-      setSelection([])
-      setIsAssigning(false)
-      requestAnimationFrame(() => searchInput.current?.focus())
-    }
-  })
+  const mutation = useAssignTermTransport(
+    eventId,
+    ({ termId, applicationIds, isBulk }) => {
+      // The term may have been switched before the answer came: the new table is not this write's.
+      if (termId !== term.termId) return
+      setHighlighted(isBulk ? [] : applicationIds)
+      if (isBulk) {
+        setSelection([])
+        setIsAssigning(false)
+        requestAnimationFrame(() => searchInput.current?.focus())
+      }
+    },
+    (termId, error) => setFailures((current) => ({ ...current, [termId]: error })),
+  )
+  const clearFailure = () => setFailures(({ [term.termId]: _, ...rest }) => rest)
 
-  // One mutation observer serves every term, so its state is only ours while it is ours.
-  const isOwnWrite = mutation.variables?.termId === term.termId
+  // Every write in flight, not just the last one: the observer only follows the latest mutate.
+  const isPending = useMutationState({
+    filters: { mutationKey: assignTransportKey(eventId), status: "pending" },
+    select: (mutation) => (mutation.state.variables as { termId: string }).termId,
+  }).includes(term.termId)
+
   const participants = query.data?.participants ?? []
   const isSelectable = query.data?.isEditable === true && term.transports.length > 0
   const words = normalizeSearch(search).split(/\s+/).filter(Boolean)
@@ -59,6 +71,8 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
   // and not after an assignment (it closes the dialog itself).
   if (shownTermId === term.termId && isAssigning && selected.length === 0) {
     setIsAssigning(false)
+    // Else a later refresh would tick the same people again.
+    setSelection([])
     setLostCount((count) => count + 1)
   }
   useEffect(() => {
@@ -83,17 +97,17 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setSearch,
     isSelectable,
     isAssigning,
-    isPending: mutation.isPending && isOwnWrite,
-    error: isOwnWrite ? mutation.error : null,
+    isPending,
+    error: failures[term.termId] ?? null,
     updateSelection,
     openAssignment: () => {
-      mutation.reset()
+      clearFailure()
       setIsAssigning(true)
     },
     closeAssignment: () => setIsAssigning(false),
     /** The selection or the rides changed under the dialog: read them again. */
     reload: () => {
-      mutation.reset()
+      clearFailure()
       return client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
     },
     assignOne: (applicationId: string, transportId: string) => {
@@ -105,12 +119,14 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
         exceededBy: option?.exceededByNextChoice,
       })
     },
-    assignSelected: (transportId: string) =>
+    assignSelected: (transportId: string) => {
+      clearFailure()
       mutation.mutate({
         termId: term.termId,
         applicationIds: selected.map(({ applicationId }) => applicationId),
         transportId,
         isBulk: true,
-      }),
+      })
+    },
   }
 }

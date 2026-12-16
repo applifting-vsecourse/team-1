@@ -669,7 +669,9 @@ function PaymentOverviewRow({
         </span>
         <span className="md:block md:text-muted-foreground">
           {entry.lastReminderDeliveredAt
-            ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+            ? t("paymentReminder.reminderSentOn", {
+                date: formatDate(entry.lastReminderDeliveredAt),
+              })
             : entry.lastReminderAt
               ? t("paymentReminder.queued")
               : entry.reminderDisabled
