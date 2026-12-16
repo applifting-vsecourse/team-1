@@ -1,7 +1,9 @@
+import { Info } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DialogClose, DialogFooter } from "@/components/ui/dialog"
@@ -76,7 +78,9 @@ export function SingleRoomForm({
                     maxLength={100}
                   />
                 </FormControl>
-                <FormDescription className="text-xs">{t("rooms.nameHint")}</FormDescription>
+                {room ? (
+                  <FormDescription className="text-xs">{t("rooms.nameHint")}</FormDescription>
+                ) : null}
                 <FormMessage />
               </FormItem>
             )}
@@ -93,11 +97,10 @@ export function SingleRoomForm({
                     onValueChange={field.onChange}
                   />
                 </FormControl>
-                {form.formState.errors.capacity ? (
-                  <FormMessage />
-                ) : (
+                {room && !form.formState.errors.capacity ? (
                   <FormDescription className="text-xs">{t("rooms.capacityHint")}</FormDescription>
-                )}
+                ) : null}
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -117,8 +120,20 @@ export function SingleRoomForm({
                       />
                     </FormControl>
                     <FormLabel className="leading-snug">{t("rooms.individualLabel")}</FormLabel>
+                    {room ? null : (
+                      <TouchHelpTooltip
+                        icon={<Info aria-hidden />}
+                        label={t("rooms.individualHelpLabel")}
+                        text={t("rooms.individualHint")}
+                        className="-my-2 size-control sm:-my-1 sm:size-8"
+                      />
+                    )}
                   </div>
-                  <FormDescription className="text-xs">{t("rooms.individualHint")}</FormDescription>
+                  {room ? (
+                    <FormDescription className="text-xs">
+                      {t("rooms.individualHint")}
+                    </FormDescription>
+                  ) : null}
                 </FormItem>
               )}
             />
@@ -149,7 +164,9 @@ export function SingleRoomForm({
                       <SelectItem value="MALE">{t("rooms.male")}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormDescription className="text-xs">{t("rooms.genderHint")}</FormDescription>
+                  {room ? (
+                    <FormDescription className="text-xs">{t("rooms.genderHint")}</FormDescription>
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}
