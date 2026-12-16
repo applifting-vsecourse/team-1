@@ -1,3 +1,4 @@
+import { AccountType } from "@/shared/auth/domain/identity"
 import { EventModule, EventModules } from "./event-modules"
 
 const owner = {
@@ -32,4 +33,16 @@ export function sectionVisits(
     newSections: active.filter((section) => history.get(section) === null),
     unvisitedSections: active.filter((section) => !history.get(section)),
   }
+}
+
+export type SectionMember = { id: string; accountType: AccountType }
+export type SectionMarker = { userId: string; section: ModuleSection }
+
+export function newSectionMarkers(
+  members: SectionMember[],
+  sections: ModuleSection[],
+): SectionMarker[] {
+  return members
+    .filter((member) => member.accountType === "ORGANIZER")
+    .flatMap(({ id }) => sections.map((section) => ({ userId: id, section })))
 }

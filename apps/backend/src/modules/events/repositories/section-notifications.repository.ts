@@ -1,7 +1,12 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { MODULE_SECTIONS, ModuleSection } from "@/modules/events/domain/module-sections"
+import {
+  MODULE_SECTIONS,
+  ModuleSection,
+  SectionMarker,
+  SectionMember,
+} from "@/modules/events/domain/module-sections"
 import { Injectable } from "@nestjs/common"
 
 const kind = "CONTEXT_SECTION_ENABLED"
@@ -26,21 +31,17 @@ function marker(
 export class SectionNotificationsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async notify(
-    tx: Transaction,
-    organizationId: string,
-    eventId: string,
-    sections: ModuleSection[],
-  ): Promise<void> {
-    const db = prismaTransaction(tx)
-    const members = await db.organizationMember.findMany({
-      where: { organizationId, user: { accountType: "ORGANIZER" } },
-      select: { userId: true },
+  async findMembers(tx: Transaction, organizationId: string): Promise<SectionMember[]> {
+    const members = await prismaTransaction(tx).organizationMember.findMany({
+      where: { organizationId },
+      select: { user: { select: { id: true, accountType: true } } },
     })
-    await db.notification.createMany({
-      data: members.flatMap(({ userId }) =>
-        sections.map((section) => marker(eventId, userId, section)),
-      ),
+    return members.map(({ user }) => user)
+  }
+
+  async insertMarkers(tx: Transaction, eventId: string, markers: SectionMarker[]): Promise<void> {
+    await prismaTransaction(tx).notification.createMany({
+      data: markers.map(({ userId, section }) => marker(eventId, userId, section)),
       skipDuplicates: true,
     })
   }

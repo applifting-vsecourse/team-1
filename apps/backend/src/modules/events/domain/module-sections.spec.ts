@@ -1,5 +1,5 @@
 import { NO_OPTIONAL_MODULES } from "./event-modules"
-import { addedSections, sectionVisits } from "./module-sections"
+import { addedSections, newSectionMarkers, sectionVisits } from "./module-sections"
 
 const logistics = { ...NO_OPTIONAL_MODULES, documentsLogistics: true }
 
@@ -14,6 +14,25 @@ describe("module sections", () => {
     expect(addedSections(logistics, logistics)).toEqual([])
     expect(addedSections(logistics, { ...NO_OPTIONAL_MODULES, payments: true })).toEqual([
       "payments",
+    ])
+  })
+
+  it("creates a marker for each new section for organizers only", () => {
+    expect(
+      newSectionMarkers(
+        [
+          { id: "one", accountType: "ORGANIZER" },
+          { id: "two", accountType: "ORGANIZER" },
+          { id: "participant", accountType: "PARTICIPANT" },
+          { id: "admin", accountType: "ADMIN" },
+        ],
+        ["board", "payments"],
+      ),
+    ).toEqual([
+      { userId: "one", section: "board" },
+      { userId: "one", section: "payments" },
+      { userId: "two", section: "board" },
+      { userId: "two", section: "payments" },
     ])
   })
 

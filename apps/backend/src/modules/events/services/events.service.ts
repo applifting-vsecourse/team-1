@@ -14,6 +14,7 @@ import {
 import {
   addedSections,
   enabledSections,
+  newSectionMarkers,
   sectionVisits,
 } from "@/modules/events/domain/module-sections"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
@@ -134,8 +135,11 @@ export class EventsService {
       }
       await this.repository.saveModules(tx, eventId, modules)
       const sections = addedSections(state.modules, modules)
-      if (sections.length)
-        await this.sectionNotifications.notify(tx, organizationId, eventId, sections)
+      if (sections.length) {
+        const members = await this.sectionNotifications.findMembers(tx, organizationId)
+        const markers = newSectionMarkers(members, sections)
+        await this.sectionNotifications.insertMarkers(tx, eventId, markers)
+      }
     })
     return this.get(user, eventId)
   }
