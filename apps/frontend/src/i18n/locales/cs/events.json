@@ -121,9 +121,10 @@
     },
     "free": "Zdarma",
     "rules": {
-      "cancelled": "Účastník zrušený před začátkem svého prvního termínu se nepočítá. Zrušení po začátku poplatek nemění.",
-      "confirmed": "Počítá se účastník potvrzený aspoň v jednom termínu, v akci jednou i při více termínech.",
-      "excluded": "Nepočítají se náhradníci ani nevyhodnocené a zamítnuté přihlášky.",
+      "confirmed": "Za účastníka potvrzeného aspoň v jednom termínu. Když jede na více termínů, platíte za něj jen jednou.",
+      "excluded": "Za náhradníky, nevyhodnocené a zamítnuté přihlášky a za účastníky zrušené před začátkem jejich prvního termínu. Pozdější zrušení už poplatek nemění.",
+      "excludedTitle": "Za koho neplatíte",
+      "includedTitle": "Za koho platíte",
       "title": "Koho počítáme"
     }
   },

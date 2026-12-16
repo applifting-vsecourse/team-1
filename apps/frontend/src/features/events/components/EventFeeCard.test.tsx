@@ -38,7 +38,10 @@ describe("EventFeeCard", () => {
       modules: modules("base", "payments", "documentsLogistics"),
     })
 
-    expect(await screen.findByText("Confirmed in a term")).toBeInTheDocument()
+    const hint = await screen.findByRole("button", { name: "Participants" })
+    expect(screen.queryByText("Confirmed in a term")).not.toBeInTheDocument()
+    await userEvent.click(hint)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Confirmed in a term")
     expect(screen.getByText("42")).toBeInTheDocument()
     expect(screen.getByText(/42 × CZK 60 · excl. VAT/)).toBeInTheDocument()
     expect(screen.getByRole("cell", { name: "Payments" })).toBeInTheDocument()
@@ -71,7 +74,9 @@ describe("EventFeeCard", () => {
 
     const trigger = await screen.findByRole("button", { name: "Who is counted" })
     expect(trigger).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText(/Substitutes and applications/)).toBeInTheDocument()
+    expect(screen.getByText("Who you pay for")).toBeInTheDocument()
+    expect(screen.getByText("Who you don’t pay for")).toBeInTheDocument()
+    expect(screen.getByText(/Later cancellations/)).toBeInTheDocument()
     await userEvent.click(trigger)
     expect(trigger).toHaveAttribute("aria-expanded", "false")
   })

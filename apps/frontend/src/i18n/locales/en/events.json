@@ -121,9 +121,10 @@
     },
     "free": "Free",
     "rules": {
-      "cancelled": "A participant who cancels before their first term starts is not counted. Cancelling after the start does not change the fee.",
-      "confirmed": "A participant confirmed in at least one term is counted, once per event even with several terms.",
-      "excluded": "Substitutes and applications that are not evaluated or are rejected are not counted.",
+      "confirmed": "You pay for each participant confirmed for at least one term. If they attend several terms, you only pay once.",
+      "excluded": "You don’t pay for waitlisted participants, pending or rejected applications, or participants who cancel before their first term starts. Later cancellations do not change the fee.",
+      "excludedTitle": "Who you don’t pay for",
+      "includedTitle": "Who you pay for",
       "title": "Who is counted"
     }
   },
