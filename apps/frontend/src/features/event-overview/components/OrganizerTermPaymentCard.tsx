@@ -40,7 +40,7 @@ export function OrganizerTermPaymentCard({
           {t(`common:termPayment.status.${status}`)}
         </Badge>
       </div>
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className="flex flex-wrap gap-2 *:min-w-min *:flex-1">
         <SummaryItem label={t("payment.editorDue")}>
           <MoneyAmount amountCzk={term.dueCzk} />
         </SummaryItem>
