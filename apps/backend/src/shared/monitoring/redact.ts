@@ -18,8 +18,47 @@ const DROPPED_KEY =
 export const REDACTED = "[token]"
 export const FILTERED = "[filtered]"
 
+// The heartbeat token is masked by the configured URL, not by a host: healthchecks.io also pings
+// on hchk.io and a self-hosted instance has any host. Read from process.env like instrument.ts,
+// since the logger and Sentry run before the Nest config exists.
+let heartbeat: { url: string | undefined; pattern: RegExp | undefined } = {
+  url: undefined,
+  pattern: undefined,
+}
+
+function heartbeatPattern(): RegExp | undefined {
+  const url = process.env.WAITLIST_EXPIRY_HEARTBEAT_URL
+  if (heartbeat.url !== url) heartbeat = { url, pattern: buildHeartbeatPattern(url) }
+  return heartbeat.pattern
+}
+
+// The token is the last path segment (`/<uuid>`, `/api/v1/heartbeat/<token>`); `/fail` and a
+// trailing slash follow it. Unset, empty, unparseable or path-less URLs yield no pattern: an empty
+// pattern would match everything.
+function buildHeartbeatPattern(url: string | undefined): RegExp | undefined {
+  if (!url?.trim()) return undefined
+  let path: string
+  try {
+    path = new URL(url.trim()).pathname.replace(/\/+$/, "")
+  } catch {
+    return undefined
+  }
+  const slash = path.lastIndexOf("/")
+  if (path.length <= slash + 1) return undefined
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return new RegExp(
+    `(${escaped.slice(0, slash + 1)})${escaped.slice(slash + 1)}(?![^/?#\\s"'])`,
+    "g",
+  )
+}
+
 export function redactSecrets(text: string): string {
-  return text.replace(SECRET_PATH, `$1${REDACTED}`).replace(QUERY_VALUE, `$1${FILTERED}`)
+  const masked = text.replace(SECRET_PATH, `$1${REDACTED}`)
+  const pattern = heartbeatPattern()
+  return (pattern ? masked.replace(pattern, `$1${REDACTED}`) : masked).replace(
+    QUERY_VALUE,
+    `$1${FILTERED}`,
+  )
 }
 
 /** A URL to log or report: secret path segments replaced, no query string (magic links) or fragment. */

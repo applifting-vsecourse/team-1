@@ -31,6 +31,47 @@ describe("redactUrl", () => {
   })
 })
 
+describe("configured heartbeat URL", () => {
+  const original = process.env.WAITLIST_EXPIRY_HEARTBEAT_URL
+  afterEach(() => {
+    if (original === undefined) delete process.env.WAITLIST_EXPIRY_HEARTBEAT_URL
+    else process.env.WAITLIST_EXPIRY_HEARTBEAT_URL = original
+  })
+
+  it.each([
+    "https://hchk.io/abc123def456",
+    "https://hchk.io/abc123def456/",
+    "https://hc.example.org/ping/abc123def456",
+  ])("masks the token of %s on any host, with /fail, a query and a slash", (configured) => {
+    process.env.WAITLIST_EXPIRY_HEARTBEAT_URL = configured
+    const path = new URL(configured).pathname.replace(/\/$/, "")
+    const dir = path.slice(0, path.lastIndexOf("/") + 1)
+    for (const url of [
+      configured,
+      `${configured.replace(/\/$/, "")}/fail`,
+      `${configured}?create=1`,
+    ]) {
+      const out = redactUrl(url)
+      expect(out).not.toContain("abc123def456")
+      expect(out).toContain(`${dir}${REDACTED}`)
+    }
+    expect(redactSecrets(`ping ${configured.replace(/\/$/, "")}/fail failed`)).toBe(
+      `ping ${new URL(configured).origin}${dir}${REDACTED}/fail failed`,
+    )
+  })
+
+  it.each([undefined, "", "   ", "not a url", "https://hchk.io", "https://hchk.io/"])(
+    "masks nothing extra when the URL is %j",
+    (configured) => {
+      if (configured === undefined) delete process.env.WAITLIST_EXPIRY_HEARTBEAT_URL
+      else process.env.WAITLIST_EXPIRY_HEARTBEAT_URL = configured
+      expect(redactSecrets("GET /api/public/catalog hchk.io/ x")).toBe(
+        "GET /api/public/catalog hchk.io/ x",
+      )
+    },
+  )
+})
+
 describe("redactDeep", () => {
   it("redacts every string of an event and drops route parameters", () => {
     const event = {
