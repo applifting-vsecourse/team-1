@@ -100,8 +100,8 @@
       "title": "Teď nic nevyžaduje pozornost"
     },
     "debt": {
-      "body": "Z toho {{overdue}} po lhůtě · Dluh celkem {{total}}",
-      "title": "Účastníci s dluhem · {{count}}"
+      "body": "Po lhůtě: {{overdue}} · Dluh celkem: {{total}}",
+      "title": "Účastníci s dluhem: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Neodeslané: {{failed}} · Nepotvrzené: {{uncertain}}",
@@ -111,15 +111,15 @@
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
     "requests": {
       "body": "Požadované změny a odhlášení",
-      "title": "Žádosti ke schválení · {{count}}"
+      "title": "Žádosti ke schválení: {{count}}"
     },
     "substitutes": {
       "body": "Uvolněná lůžka v odpovídající skupině",
-      "title": "Náhradníci k vyřešení · {{count}}"
+      "title": "Náhradníci k vyřešení: {{count}}"
     },
     "toEvaluate": {
       "body": "Přihlášky čekající na rozhodnutí",
-      "title": "Čeká na vyhodnocení · {{count}}"
+      "title": "Čeká na vyhodnocení: {{count}}"
     }
   },
   "autoConfirmed": {
@@ -749,6 +749,7 @@
     "queuedHint": "Výzva čeká na odeslání. Půjde poslat znovu.",
     "queuedOn": "Zařazena k odeslání {{date}}",
     "recipients": "Komu výzva odejde",
+    "reminderSentOn": "Výzva k zaplacení odeslána {{date}}",
     "repeatWarning_few": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",
     "repeatWarning_many": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",
     "repeatWarning_one": "U {{count}} přihlášky už výzva byla odeslána. Dostane ji znovu.",

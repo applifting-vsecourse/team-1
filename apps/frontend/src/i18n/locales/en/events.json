@@ -106,6 +106,7 @@
   },
   "fee": {
     "card": {
+      "description": "How much you’ll pay for the event based on the number of participants and the enabled modules.",
       "fee": "Fee",
       "feeHint": "{{participants}} × {{price}} · excl. VAT",
       "freeHint": "The first event of an organization is free",
@@ -121,9 +122,10 @@
     },
     "free": "Free",
     "rules": {
-      "cancelled": "A participant who cancels before their first term starts is not counted. Cancelling after the start does not change the fee.",
-      "confirmed": "A participant confirmed in at least one term is counted, once per event even with several terms.",
-      "excluded": "Substitutes and applications that are not evaluated or are rejected are not counted.",
+      "confirmed": "You pay for each participant confirmed for at least one term. If they attend several terms, you only pay once.",
+      "excluded": "You don’t pay for waitlisted participants, pending or rejected applications, or participants who cancel before their first term starts. Later cancellations do not change the fee.",
+      "excludedTitle": "Who you don’t pay for",
+      "includedTitle": "Who you pay for",
       "title": "Who is counted"
     }
   },
@@ -187,6 +189,24 @@
       "name": "Base",
       "price": "CZK 30 per participant"
     },
+    "confirm": {
+      "cancel": "Cancel",
+      "enableMultiple": "Enable modules",
+      "enableSingle": "Enable module",
+      "feeCalculation_few": "{{count}} participants × {{price}} · excl. VAT",
+      "feeCalculation_many": "{{count}} participants × {{price}} · excl. VAT",
+      "feeCalculation_one": "{{count}} participant × {{price}} · excl. VAT",
+      "feeCalculation_other": "{{count}} participants × {{price}} · excl. VAT",
+      "perParticipant": "per participant",
+      "reason": "The event already has an application.",
+      "titleMultiple_few": "Enable {{count}} modules?",
+      "titleMultiple_many": "Enable {{count}} modules?",
+      "titleMultiple_one": "Enable {{count}} module?",
+      "titleMultiple_other": "Enable {{count}} modules?",
+      "titleSingle": "Enable the {{name}} module?",
+      "warningMultiple": "The enabled modules cannot be switched off.",
+      "warningSingle": "The enabled module cannot be switched off."
+    },
     "creationNote": "A module can be switched off only while the event has no application.",
     "description": "You pay per participant according to the modules that are switched on.",
     "discard": "Discard changes",
@@ -200,9 +220,10 @@
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "freeLockReason": "The organization’s first event is free with all modules, so the module cannot be switched off.",
     "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
+    "lockReason": "The event already has an application, so the module cannot be switched off.",
     "lockedNote": "A module that is on can no longer be switched off for this event.",
-    "lockedRow": "It can be switched off only while the event has no application.",
     "payments": {
       "description": "QR payments, payment records, statement import, reminders",
       "name": "Payments",
@@ -742,6 +763,7 @@
     "genderedMode": "By gender",
     "increaseBeds": "Increase bed count",
     "individual": "Individual",
+    "individualHelpLabel": "About individual rooms",
     "individualHint": "You can assign confirmed participants to this room regardless of gender.",
     "individualLabel": "Individual (mixed) room",
     "keep": "Keep room",
