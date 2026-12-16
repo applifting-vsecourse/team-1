@@ -34,7 +34,7 @@ type CalendarProps = {
   term: { startsOn: string; endsOn: string; blocks: ProgramBlock[] }
   onSelect: SelectProgramBlock
   onAction?: OnBlockAction
-  copyHighlight?: { date: string; id: string } | null
+  copyHighlight?: { date?: string; id: string } | null
   onMove?: (block: ProgramBlock) => void
   onCreate?: (range: ProgramRange) => void
   hasRangeEditor?: boolean

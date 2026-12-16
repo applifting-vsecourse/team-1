@@ -16,7 +16,7 @@ describe("useMovedBlockFocus", () => {
     const onHidden = vi.fn()
     const { result } = renderHook(() => useMovedBlockFocus(onHidden))
     act(() => result.current(block, false))
-    expect(onHidden).toHaveBeenCalledExactlyOnceWith({ date: block.date, id: block.id })
+    expect(onHidden).toHaveBeenCalledExactlyOnceWith(block.id)
     expect(document.body).toHaveFocus()
   })
 
@@ -35,5 +35,17 @@ describe("useMovedBlockFocus", () => {
     act(() => result.current(block))
     expect(onHidden).toHaveBeenCalledOnce()
     expect(document.querySelector("button")).toHaveFocus()
+  })
+
+  it("still highlights the +N after a keyboard move when the user focused something else meanwhile", () => {
+    document.body.innerHTML =
+      '<button data-program-hidden="b1">+1</button><button id="other">Add block</button>'
+    const other = document.querySelector<HTMLButtonElement>("#other")!
+    other.focus()
+    const onHidden = vi.fn()
+    const { result } = renderHook(() => useMovedBlockFocus(onHidden))
+    act(() => result.current(block))
+    expect(onHidden).toHaveBeenCalledExactlyOnceWith(block.id)
+    expect(other).toHaveFocus()
   })
 })

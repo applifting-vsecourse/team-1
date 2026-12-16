@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Copy } from "lucide-react"
@@ -64,7 +64,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
-  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id: string } | null>(null)
+  const [copyHighlight, setCopyHighlight] = useState<{ date?: string; id: string } | null>(null)
   const [copyingBlock, setCopyingBlock] = useState<BlockActionTarget | null>(null)
   const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
     null,
@@ -80,7 +80,11 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
-  const focusMovedBlock = useMovedBlockFocus(setCopyHighlight)
+  const focusMovedBlock = useMovedBlockFocus(
+    // Only the "+N" tile, not the day header: that one marks where a copy landed. A highlight set
+    // meanwhile by a newer copy is not replaced.
+    useCallback((id: string) => setCopyHighlight((current) => current ?? { id }), []),
+  )
 
   const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
     if (!trigger) return
@@ -332,7 +336,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
             onSuccess: () => {
               // The highlighted day header would otherwise stay on the old day. A "+N" target is
               // highlighted again once the moved block is rendered.
-              if (isHighlighted) setCopyHighlight(null)
+              setCopyHighlight((current) => (current?.id === block.id ? null : current))
               if (isKeyboardMove) focusMovedBlock(block)
               else if (isHighlighted) focusMovedBlock(block, false)
             },
