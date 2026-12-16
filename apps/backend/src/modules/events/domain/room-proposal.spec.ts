@@ -340,6 +340,26 @@ describe("proposeRoomAssignments", () => {
 })
 
 describe("proposeRepeatRoomAssignments", () => {
+  it("leaves free beds and otherwise movable occupants in a locked room unchanged", () => {
+    const jana = person("Jana", "Malá", "FEMALE", ["Eva Svobodová"])
+    const eva = person("Eva", "Svobodová", "FEMALE", ["Jana Malá"])
+    const rooms = [
+      {
+        id: "A",
+        gender: "FEMALE" as const,
+        freeBeds: 1,
+        isLocked: true,
+        occupants: [{ ...jana, isLocked: false, isConfirmed: true }],
+      },
+      { id: "B", gender: "FEMALE" as const, freeBeds: 2, occupants: [] },
+    ]
+
+    const proposal = proposeRepeatRoomAssignments(rooms, [eva])
+
+    expect(proposal.placements).toEqual([{ applicationTermId: eva.applicationTermId, roomId: "B" }])
+    expect(proposal.wishes.every((wish) => !wish.fulfilled)).toBe(true)
+  })
+
   it("moves only a confirmed unlocked occupant to satisfy wishes", () => {
     const jana = person("Jana", "Malá", "FEMALE")
     const eva = person("Eva", "Svobodová", "FEMALE", ["Petra Nováková"])

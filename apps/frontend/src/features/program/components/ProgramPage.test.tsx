@@ -850,6 +850,10 @@ describe("ProgramPage", () => {
     await userEvent.click(within(copyDialog).getByRole("combobox", { name: "Source term" }))
     await userEvent.click(await screen.findByRole("option", { name: /Zdroj/ }))
     await userEvent.click(within(copyDialog).getByRole("button", { name: "Copy program" }))
+    const overlaps = await screen.findByRole("button", { name: "1 time overlap" })
+    expect(overlaps).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByText(/Dílny and Hry on/)).not.toBeInTheDocument()
+    await userEvent.click(overlaps)
     expect(await screen.findByText(/Dílny and Hry on .* overlap\./)).toBeInTheDocument()
   }
 

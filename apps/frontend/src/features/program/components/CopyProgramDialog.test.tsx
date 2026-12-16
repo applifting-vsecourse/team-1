@@ -104,8 +104,6 @@ describe("CopyProgramDialog", () => {
     await pickSource()
     expect(screen.getByRole("radio", { name: "Add to the existing blocks" })).toBeChecked()
     expect(screen.getByRole("alert")).toHaveTextContent("Time overlaps: 1")
-    expect(screen.getByText("“Orientační běh” and “Hry”")).toBeVisible()
-    await userEvent.click(screen.getByRole("button", { name: "Hide overview by day" }))
     expect(screen.queryByText("“Orientační běh” and “Hry”")).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Show overview by day" }))
     expect(screen.getByText("“Orientační běh” and “Hry”")).toBeVisible()

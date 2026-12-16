@@ -571,6 +571,7 @@ model Room {
   // Individual (mixed, family) room of a gendered term (US-145): has no gender, its beds are outside
   // the capacity of a gender by occupancy and it never warns about mixed genders.
   individual     Boolean      @default(false)
+  isLocked       Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @default(now()) @updatedAt
 

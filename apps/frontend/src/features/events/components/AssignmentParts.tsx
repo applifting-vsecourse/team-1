@@ -583,6 +583,7 @@ export function UnassignedDropZone({
   )
 }
 
+// Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
   room,
@@ -632,6 +633,9 @@ export function RoomTableRow({
             </span>
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {room.isLocked ? (
+              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+            ) : null}
             <WarningLabels warnings={warnings} />
           </div>
         </TableCell>
@@ -723,6 +727,9 @@ export function RoomCard({
             <span className="font-semibold wrap-anywhere">{room.name}</span>
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {room.isLocked ? (
+              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+            ) : null}
             <WarningLabels warnings={warnings} />
           </div>
           {actions}
