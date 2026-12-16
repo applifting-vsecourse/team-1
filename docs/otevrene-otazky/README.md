@@ -2,7 +2,7 @@
 
 > Generováno z [`otazky.yaml`](otazky.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**40 neuzavřených** otázek, **100 uzavřených**.
+**43 neuzavřených** otázek, **97 uzavřených**.
 
 ## Role
 
@@ -46,7 +46,7 @@
 
 _Nic._
 
-### `po` (Tomáš): 24
+### `po` (Tomáš): 22
 
 | ID | Otázka | Dotčené US | Priorita | Proč |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,6 @@ _Nic._
 | [Q-PLA-06](#q-pla-06) | Kdo ověří nárok na slevu (např. členství ve spolku)? | [US-49](https://github.com/applifting-vsecourse/team-1/issues/49) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-PLA-08](#q-pla-08) | Má systém organizátora upozornit hned po první zmeškané splátce? | [US-89](https://github.com/applifting-vsecourse/team-1/issues/89) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-PLA-09](#q-pla-09) | Jaké příplatky nabízíš? Vybírají se v přihlášce, nebo až po potvrzení? | [US-90](https://github.com/applifting-vsecourse/team-1/issues/90) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
-| [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | P3 | PR #313 zápočet kvůli D-088 odstranil; pro první ročník stačí vratka. |
 | [Q-PLT-01](#q-plt-01) | Které části má mít každá akce vždy (přihláška, platby) a které si má organizátor zapínat podle potřeby? | [US-20](https://github.com/applifting-vsecourse/team-1/issues/20) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-PLT-03](#q-plt-03) | Je v pořádku, že první ročník běží bez účtování, nebo je to nutnost? | [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-PRE-03](#q-pre-03) | Které sestavy tiskneš nejčastěji kromě seznamu do autobusu? | [US-55](https://github.com/applifting-vsecourse/team-1/issues/55) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
@@ -72,7 +71,6 @@ _Nic._
 | [Q-PRI-24](#q-pri-24) | Stačí, když organizátor při ručním přidání přihlášky v systému potvrdí, že souhlas přihlašovatele se zpracováním údajů získal, nebo je potřeba jiný doklad? | [US-83](https://github.com/applifting-vsecourse/team-1/issues/83) | P3 | Funkce je hotová (PR #344), jde jen o právní potvrzení; nic neblokuje. |
 | [Q-TEC-01](#q-tec-01) | Kolik lidí loni podalo přihlášku v první hodině? Jak předejít selhání systému ten večer? | [US-74](https://github.com/applifting-vsecourse/team-1/issues/74) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-TEC-02](#q-tec-02) | Jakou ztrátu dat je PO ochoten unést (hodina, den)? | [US-76](https://github.com/applifting-vsecourse/team-1/issues/76) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
-| [Q-TEC-04](#q-tec-04) | Potřebuješ do systému stará data, nebo ročník 2027 začne načisto? | [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) | P3 | Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí. |
 | [Q-UCT-02](#q-uct-02) | Od kolika let může účastník podat přihlášku sám? Platí to pro všechny akce stejně, nebo si to nastaví organizátor? | [US-07](https://github.com/applifting-vsecourse/team-1/issues/7) | P3 | US-07 není v prioritách Sprintu 4 (PO 11. 11.). |
 
 ## Rozhodnuto, ale nezapsáno v dokumentaci
@@ -81,6 +79,11 @@ _Nic._
 | --- | --- | --- | --- | --- |
 | [Q-PRI-07](#q-pri-07) | Ověřit u PO rozhodnutí D-100: dokud neběží storno podmínky, účastník si mění přihlášku, termíny i odhlášku bez schválení; schvaluje až organizátor po začátku storno podmínek. Platí, nebo má být jinak? (Rozhodl PM, jde o ověření.) | [US-84](https://github.com/applifting-vsecourse/team-1/issues/84) | [D-100](../rozhodnuti/README.md#d-100): Před začátkem storno podmínek si účastník mění přihlášku a termíny bez schválení | – |
 | [Q-UBY-03](#q-uby-03) | Mají být zájmena v přihlášce jako nepovinné pole? Organizátor LARP tábora je plánuje do přihlášek přidat. | [US-38](https://github.com/applifting-vsecourse/team-1/issues/38) | [D-161](../rozhodnuti/README.md#d-161): Individuální ubytování: zobrazení, viditelnost a navazující story | – |
+| [Q-PLT-07](#q-plt-07) | Co patří do admin portálu platformy kromě náhledu organizací a fakturace (deaktivace, audit log, statistiky, podpora)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | [D-367](../rozhodnuti/README.md#d-367): Správce platformy: seznam a detail organizací jen pro čtení | `docs/PROJEKT.md` |
+| [Q-PLT-08](#q-plt-08) | Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma faktury vystavovat a evidovat jejich úhradu? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | [D-368](../rozhodnuti/README.md#d-368): Vyúčtování poplatku: fakturační údaje organizace a stav u akce | `docs/PROJEKT.md`, `docs/SLOVNIK.md` |
+| [Q-PLT-10](#q-plt-10) | Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | [D-368](../rozhodnuti/README.md#d-368): Vyúčtování poplatku: fakturační údaje organizace a stav u akce | `docs/PROJEKT.md`, `docs/SLOVNIK.md` |
+| [Q-PLT-12](#q-plt-12) | Smí správce platformy vidět osobní údaje účastníků, nebo jen agregáty? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | [D-367](../rozhodnuti/README.md#d-367): Správce platformy: seznam a detail organizací jen pro čtení | `docs/PROJEKT.md` |
+| [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | [D-362](../rozhodnuti/README.md#d-362): Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | `docs/PROJEKT.md`, `docs/SLOVNIK.md` |
 | [Q-UBY-07](#q-uby-07) | Ukazovat spolubydlícům v Moje přihláška celá jména, nebo jen křestní (GDPR)? | [US-144](https://github.com/applifting-vsecourse/team-1/issues/504) | [D-162](../rozhodnuti/README.md#d-162): Spolubydlící v Moje přihláška se zatím neukazují | – |
 | [Q-PRI-26](#q-pri-26) | Které kroky a v jakém pořadí má přehled kroků po registraci ukazovat, kdy je „hotovo“ u stravování a zdraví a co s archivovanou přihláškou? | [US-149](https://github.com/applifting-vsecourse/team-1/issues/509) | [D-163](../rozhodnuti/README.md#d-163): Přehled kroků po registraci: pořadí a potvrzení bez omezení | – |
 | [Q-UBY-08](#q-uby-08) | V jakém pořadí nabízet pokoje při přiřazení účastníka (pohlaví, volná lůžka)? | [#534](https://github.com/applifting-vsecourse/team-1/issues/534) | [D-165](../rozhodnuti/README.md#d-165): Řazení nabídky pokojů při přiřazení | – |
@@ -123,7 +126,7 @@ _Nic._
 | [Q-BEZ-01](#q-bez-01) | Jaké doklady zaměstnavatelé skutečně vyžadují a kdy a kým se mají vystavovat? | [#162](https://github.com/applifting-vsecourse/team-1/issues/162) | otevřeno | P3 | `pm` |
 | [Q-BEZ-02](#q-bez-02) | Jaké doklady vyžadují zdravotní pojišťovny a liší se od dokladů pro zaměstnavatele (#162)? | [#163](https://github.com/applifting-vsecourse/team-1/issues/163) | otevřeno | P3 | `pm` |
 | [Q-PLA-08](#q-pla-08) | Má systém organizátora upozornit hned po první zmeškané splátce? | [US-89](https://github.com/applifting-vsecourse/team-1/issues/89) | otevřeno | P3 | `po` |
-| [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | otevřeno | P3 | `po` |
+| [Q-PLA-18](#q-pla-18) | Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)? | [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) | rozhodnuto, nezapsáno | P3 | `po` |
 | [Q-PLA-19](#q-pla-19) | Má přihlašovatel vidět zaplacenou částku u termínu, který je mezi náhradníky nebo zrušený (peníze zůstávají u termínu, D-088)? Vidí přihlašovatel i ponechanou částku (D-266)? | [#320](https://github.com/applifting-vsecourse/team-1/issues/320) | otevřeno | P3 | `pm` |
 | [Q-PRI-25](#q-pri-25) | Co se stane s čekajícími žádostmi účastníků (odhláška, změna termínu), když organizátor vypne schvalování smazáním data? | [US-113](https://github.com/applifting-vsecourse/team-1/issues/206) | otevřeno | P3 | `pm` |
 
@@ -133,6 +136,10 @@ _Nic._
 | --- | --- | --- | --- | --- | --- |
 | [Q-NAS-18](#q-nas-18) | Má sdílená veřejná hlavička dostat tlačítko „Přihlásit se“, jak ho kreslí rámce katalogu? Netýká se jen katalogu, ale i landingu a formuláře přihlášky. | [US-138 (#264)](https://github.com/applifting-vsecourse/team-1/issues/264) | otevřeno | P3 | `design` |
 | [Q-PLT-03](#q-plt-03) | Je v pořádku, že první ročník běží bez účtování, nebo je to nutnost? | [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | otevřeno | P3 | `po` |
+| [Q-PLT-07](#q-plt-07) | Co patří do admin portálu platformy kromě náhledu organizací a fakturace (deaktivace, audit log, statistiky, podpora)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | rozhodnuto, nezapsáno | P3 | `pm` |
+| [Q-PLT-08](#q-plt-08) | Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma faktury vystavovat a evidovat jejich úhradu? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | rozhodnuto, nezapsáno | P3 | `pm` |
+| [Q-PLT-10](#q-plt-10) | Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | rozhodnuto, nezapsáno | P3 | `pm` |
+| [Q-PLT-12](#q-plt-12) | Smí správce platformy vidět osobní údaje účastníků, nebo jen agregáty? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | rozhodnuto, nezapsáno | P3 | `pm` |
 
 ### Epic: podání přihlášky
 
@@ -165,7 +172,6 @@ _Nic._
 | ID | Otázka | Dotčené US | Stav | Priorita | Čeká na |
 | --- | --- | --- | --- | --- | --- |
 | [Q-TEC-02](#q-tec-02) | Jakou ztrátu dat je PO ochoten unést (hodina, den)? | [US-76](https://github.com/applifting-vsecourse/team-1/issues/76) | otevřeno | P3 | `po` |
-| [Q-TEC-04](#q-tec-04) | Potřebuješ do systému stará data, nebo ročník 2027 začne načisto? | [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) | otevřeno | P3 | `po` |
 | [Q-TEC-07](#q-tec-07) | Dopad zneplatnění magic linků na E2E (`magic-link.spec.ts`, `set-password.spec.ts`) a zápis pravidla do PROJEKT.md. | [#127](https://github.com/applifting-vsecourse/team-1/issues/127) | otevřeno | P3 | `tech-lead` |
 
 ### Epic: ubytování
@@ -251,13 +257,10 @@ _Nic._
 | [Q-PLT-04](#q-plt-04) | Kdo je správcem údajů: organizace, nebo provozovatel Togeny? | [US-77](https://github.com/applifting-vsecourse/team-1/issues/77) | Rozhodnuto 28. 10.: organizátor je správcem údajů účastníků, Togena zpracovatelem; Togena je správcem údajů organizátorů. |
 | [Q-PLT-05](#q-plt-05) | Kdo je správcem osobních údajů: organizace, nebo provozovatel Togeny? (Odpověď tohoto issue uzavírá otázky z US-77 a US-78.) **Duplicita s [Q-PLT-04](#q-plt-04).** | [US-97](https://github.com/applifting-vsecourse/team-1/issues/164) | Správce údajů: rozhodnuto 28. 10. (viz US-77). Zůstává otevřená doba uchování (US-78) a smluvní strana (#167). |
 | [Q-PLT-06](#q-plt-06) | Kdo je smluvní stranou vůči přihlašovateli: organizace, nebo provozovatel Togeny? (Souvisí s otázkou správce údajů v #164.) | [US-98](https://github.com/applifting-vsecourse/team-1/issues/167) | VOP se podle rozhodnutí z 29. 10. 2026 nedělají (docs/LEGAL.md ř. 5); role správce a zpracovatele: D-143 (návrh). |
-| [Q-PLT-07](#q-plt-07) | Co patří do admin portálu platformy kromě náhledu organizací a fakturace (deaktivace, audit log, statistiky, podpora)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení. |
-| [Q-PLT-08](#q-plt-08) | Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma faktury vystavovat a evidovat jejich úhradu? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení. |
 | [Q-PLT-09](#q-plt-09) | Jaký je obchodní model: poplatek za účastníka, předplatné, nebo obojí? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) | Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení. |
-| [Q-PLT-10](#q-plt-10) | Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení. |
 | [Q-PLT-11](#q-plt-11) | Kdy reálně přijde druhá organizace (určuje, zda je portál potřeba pro první ročník)? **Duplicita s [Q-PLT-02](#q-plt-02).** | [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-69](https://github.com/applifting-vsecourse/team-1/issues/69) | Organizátor se zaregistruje e-mailem a heslem, ověří e-mail odkazem (D-109) a založí organizaci bez schvalování správcem platformy; dokud nedoplní profil (kontaktní e-mail, telefon, bankovní účet), nezaloží akci. Každý organizátor patří do organizace. Účet přihlašovatele dál vzniká jen odesláním přihlášky. |
-| [Q-PLT-12](#q-plt-12) | Smí správce platformy vidět osobní údaje účastníků, nebo jen agregáty? | [#186](https://github.com/applifting-vsecourse/team-1/issues/186) | Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení. |
 | [Q-TEC-03](#q-tec-03) | Jak dlouho se údaje po akci uchovávají? Viz #164. | [US-78](https://github.com/applifting-vsecourse/team-1/issues/78) | Výmaz osobních údajů se podle rozhodnutí z 29. 10. 2026 nedělá (docs/LEGAL.md ř. 5). |
+| [Q-TEC-04](#q-tec-04) | Potřebuješ do systému stará data, nebo ročník 2027 začne načisto? | [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) | Převod starých dat se nedělá (PM 16. 12. 2026, #85): pokoje jde založit hromadně a opakování akce řeší kopie celé akce. |
 | [Q-BEZ-04](#q-bez-04) | Má být magic link i v e-mailu o změně přihlášky a v jakých případech e-mail magic link neobsahoval? | [#178](https://github.com/applifting-vsecourse/team-1/issues/178) | Když odeslání přihlášky zakládá účet, magic link nese hlavní potvrzovací e-mail i souhrnný e-mail za více účastníků. E-mail o změně přihlášky magic link nemá. Selhání vytvoření odkazu se jen zaloguje a e-mail použije odkaz na přihlášení. |
 | [Q-BEZ-05](#q-bez-05) | Kde a jak dlouho smí formulář přihlášky držet osobní údaje (i dětí) v prohlížeči a jak se uloží formulář s více účastníky? | [#179](https://github.com/applifting-vsecourse/team-1/issues/179) | Veřejný formulář přihlášky ukládá vyplněné údaje (všichni účastníci a vybrané termíny, bez souhlasu) do sessionStorage pod klíčem podle odkazu akce; přežije obnovení stránky, ne zavření záložky. Po odeslání se uložený stav smaže; tlačítko Smazat s potvrzením vyčistí formulář i uložený stav. |
 | [Q-BEZ-06](#q-bez-06) | Název termínu: zůstává volitelný — co se starými názvy, má se překládat a kde se má zobrazovat? | [#180](https://github.com/applifting-vsecourse/team-1/issues/180) | Hlavní otázku (zrušit, nebo ponechat) rozhodl status 28. 10. Vedlejší otázky (migrace, překlad, zobrazení) jsou spíš pro tým; při potřebě je převést na samostatný bod. |
@@ -1029,12 +1032,13 @@ _Nic._
 
 ### Q-PLA-18 – Má systém při souhrnné platbě nabídnout započtení přeplatku jednoho termínu proti dluhu jiného termínu (organizátor potvrdí), nebo se přeplatek vždy vrací vratkou (D-088)?
 
-- **Epic:** platby · **Dotčené US:** [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) · **Stav:** otevřeno · **Čeká na:** `po`
+- **Epic:** platby · **Dotčené US:** [US-127](https://github.com/applifting-vsecourse/team-1/issues/220) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `po`
 - **Poznámka:** Doporučení: po MVP jako nabídka, kterou organizátor potvrdí; D-088 neměnit. D-266 přidává ponechanou částku.
 - **Zdroje:**
   - [ticket #339](https://github.com/applifting-vsecourse/team-1/issues/339)
   - [PR #357, komentář PM 6. 11.](https://github.com/applifting-vsecourse/team-1/pull/357)
 - **Priorita:** P3 – PR #313 zápočet kvůli D-088 odstranil; pro první ročník stačí vratka.
+- **Rozhodnutí:** [D-362](../rozhodnuti/README.md#d-362): Když má přihláška u jednoho termínu přeplatek a u jiného dluh, organizátor v detailu přihlášky použije akci „Započíst přeplatek“ a potvrdí částku. Přeplatek se započte proti dluhu jiného termínu téže přihlášky bez zápisu vratky a nové platby. Samo se to nikdy neděje.
 - **Navazující ticket:** [#339](https://github.com/applifting-vsecourse/team-1/issues/339)
 
 <a id="q-pla-19"></a>
@@ -1117,23 +1121,23 @@ _Nic._
 
 ### Q-PLT-07 – Co patří do admin portálu platformy kromě náhledu organizací a fakturace (deaktivace, audit log, statistiky, podpora)?
 
-- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** uzavřeno · **Čeká na:** `pm`
+- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `pm`
 - **Poznámka:** Platformový admin se podle 28. 10. do tohoto sprintu nezařazuje.
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/186): „Co patří do admin portálu kromě náhledu a fakturace (deaktivace organizace, audit log, statistiky, podpora)?“
   - [zápis 28. 10., Interní debata](https://github.com/applifting-vsecourse/team-1/blob/31b4fc25e25afa265d1812a9f8538d081af84265/docs/zapisy/2026-10-28-status-s-po.md): „Platformový admin s přístupem ke všem organizacím zatím neexistuje; Adam Hanuš nevidí byznysovou potřebu v tomto sprintu.“
 - **Priorita:** P3 – Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28. 10.).
-- **Uzavřeno, protože:** Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.
+- **Rozhodnutí:** [D-367](../rozhodnuti/README.md#d-367): Správce platformy vidí seznam organizací (název, datum založení, počet organizátorů, akcí a účastníků, poplatek) a po rozkliknutí jejich akce. Nic neupravuje a vidí jen souhrnné počty, žádné osobní údaje účastníků. Deaktivace organizace, audit log, statistiky a podpora se nedělají.
 
 <a id="q-plt-08"></a>
 
 ### Q-PLT-08 – Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma faktury vystavovat a evidovat jejich úhradu?
 
-- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) · **Stav:** uzavřeno · **Čeká na:** `pm`
+- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186), [US-70](https://github.com/applifting-vsecourse/team-1/issues/70) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `pm`
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/186): „Dotaz na Adama: Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma faktury vystavovat a evidovat jejich úhradu?“
 - **Priorita:** P3 – Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28. 10.).
-- **Uzavřeno, protože:** Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.
+- **Rozhodnutí:** [D-368](../rozhodnuti/README.md#d-368): Správce platformy u každé akce eviduje stav Nevyúčtováno, Vyúčtováno nebo Uhrazeno; při označení „Vyúčtováno“ se částka poplatku uloží a dál se nemění. Organizátor stav vidí u své akce. Fakturační údaje (název, IČO, DIČ, adresa) nepovinně vyplňuje organizátor v nastavení organizace, správce je jen vidí. Faktury se vystavují a platí mimo aplikaci.
 
 <a id="q-plt-09"></a>
 
@@ -1149,11 +1153,11 @@ _Nic._
 
 ### Q-PLT-10 – Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)?
 
-- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** uzavřeno · **Čeká na:** `pm`
+- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `pm`
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/186): „Dotaz na Adama: Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa, DPH)? V modelu Organization zatím nejsou.“
 - **Priorita:** P3 – Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28. 10.).
-- **Uzavřeno, protože:** Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.
+- **Rozhodnutí:** [D-368](../rozhodnuti/README.md#d-368): Správce platformy u každé akce eviduje stav Nevyúčtováno, Vyúčtováno nebo Uhrazeno; při označení „Vyúčtováno“ se částka poplatku uloží a dál se nemění. Organizátor stav vidí u své akce. Fakturační údaje (název, IČO, DIČ, adresa) nepovinně vyplňuje organizátor v nastavení organizace, správce je jen vidí. Faktury se vystavují a platí mimo aplikaci.
 
 <a id="q-plt-11"></a>
 
@@ -1170,11 +1174,11 @@ _Nic._
 
 ### Q-PLT-12 – Smí správce platformy vidět osobní údaje účastníků, nebo jen agregáty?
 
-- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** uzavřeno · **Čeká na:** `pm`
+- **Epic:** platforma a web · **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186) · **Stav:** rozhodnuto, nezapsáno · **Čeká na:** `pm`
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/186): „Smí správce vidět osobní údaje účastníků, nebo jen agregáty?“
 - **Priorita:** P3 – Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28. 10.).
-- **Uzavřeno, protože:** Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.
+- **Rozhodnutí:** [D-367](../rozhodnuti/README.md#d-367): Správce platformy vidí seznam organizací (název, datum založení, počet organizátorů, akcí a účastníků, poplatek) a po rozkliknutí jejich akce. Nic neupravuje a vidí jen souhrnné počty, žádné osobní údaje účastníků. Deaktivace organizace, audit log, statistiky a podpora se nedělají.
 
 <a id="q-pre-01"></a>
 
@@ -1528,10 +1532,11 @@ _Nic._
 
 ### Q-TEC-04 – Potřebuješ do systému stará data, nebo ročník 2027 začne načisto?
 
-- **Epic:** technický základ · **Dotčené US:** [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) · **Stav:** otevřeno · **Čeká na:** `po`
+- **Epic:** technický základ · **Dotčené US:** [US-85](https://github.com/applifting-vsecourse/team-1/issues/85) · **Stav:** uzavřeno · **Čeká na:** `po`
 - **Zdroje:**
   - [issue](https://github.com/applifting-vsecourse/team-1/issues/85): „**Otevřená otázka na PO:** F-57 – potřebuješ do systému stará data, nebo ročník 2027 začne načisto?“
 - **Priorita:** P3 – Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
+- **Uzavřeno, protože:** Převod starých dat se nedělá (PM 16. 12. 2026, #85): pokoje jde založit hromadně a opakování akce řeší kopie celé akce.
 
 <a id="q-tec-05"></a>
 
