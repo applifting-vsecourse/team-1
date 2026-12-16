@@ -759,6 +759,7 @@
     "genderedMode": "Podle pohlaví",
     "increaseBeds": "Zvýšit počet lůžek",
     "individual": "Individuální",
+    "individualHelpLabel": "O individuálním pokoji",
     "individualHint": "Do pokoje můžete přiřadit potvrzené účastníky bez ohledu na pohlaví.",
     "individualLabel": "Individuální (smíšený) pokoj",
     "keep": "Ponechat pokoj",
