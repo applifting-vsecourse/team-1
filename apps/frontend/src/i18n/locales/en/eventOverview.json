@@ -753,6 +753,7 @@
     "queuedHint": "The reminder is waiting to be sent. It can be sent again.",
     "queuedOn": "Queued {{date}}",
     "recipients": "Who gets the reminder",
+    "reminderSentOn": "Payment reminder sent {{date}}",
     "repeatWarning_few": "{{count}} applications have already had a reminder. They will get it again.",
     "repeatWarning_many": "{{count}} applications have already had a reminder. They will get it again.",
     "repeatWarning_one": "{{count}} application has already had a reminder. It will get it again.",

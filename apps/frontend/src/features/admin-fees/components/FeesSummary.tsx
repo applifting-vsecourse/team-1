@@ -26,6 +26,7 @@ export function FeesSummary({ fees }: { fees: AdminFees }) {
         label={t("summary.participants")}
         value={String(fees.participants)}
         hint={t("summary.participantsHint")}
+        isHintInTooltip
       />
       <SummaryCell
         label={t("summary.fee")}

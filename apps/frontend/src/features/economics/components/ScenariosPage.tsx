@@ -93,10 +93,12 @@ function ScenarioView({ overview }: { overview: CostOverview }) {
 }
 
 export function ScenariosPage({
+  onShowIncome,
   eventId,
   onShowResult,
   onShowCosts,
 }: {
+  onShowIncome: () => void
   eventId: string
   onShowResult: () => void
   onShowCosts: () => void
@@ -115,6 +117,7 @@ export function ScenariosPage({
       <EconomicsViews
         view="scenarios"
         onChange={(view) => {
+          if (view === "income") return onShowIncome()
           if (view === "result") onShowResult()
           else onShowCosts()
         }}
