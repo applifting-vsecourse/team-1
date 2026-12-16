@@ -100,8 +100,8 @@
       "title": "Everything is up to date"
     },
     "debt": {
-      "body": "{{overdue}} overdue · Total debt {{total}}",
-      "title": "Participants with a debt · {{count}}"
+      "body": "Overdue: {{overdue}} · Total debt: {{total}}",
+      "title": "Participants with a debt: {{count}}"
     },
     "emailDeliveryIssues": {
       "body": "Not sent: {{failed}} · Unconfirmed: {{uncertain}}",
@@ -111,15 +111,15 @@
     "loadFailed": "Could not load what needs your attention",
     "requests": {
       "body": "Requested changes and withdrawals",
-      "title": "Requests awaiting approval · {{count}}"
+      "title": "Requests awaiting approval: {{count}}"
     },
     "substitutes": {
       "body": "Freed beds in the matching group",
-      "title": "Substitutes to resolve · {{count}}"
+      "title": "Substitutes to resolve: {{count}}"
     },
     "toEvaluate": {
       "body": "Applications awaiting a decision",
-      "title": "Awaiting evaluation · {{count}}"
+      "title": "Awaiting evaluation: {{count}}"
     }
   },
   "autoConfirmed": {
@@ -749,6 +749,7 @@
     "queuedHint": "The reminder is waiting to be sent. It can be sent again.",
     "queuedOn": "Queued {{date}}",
     "recipients": "Who gets the reminder",
+    "reminderSentOn": "Payment reminder sent {{date}}",
     "repeatWarning_few": "{{count}} applications have already had a reminder. They will get it again.",
     "repeatWarning_many": "{{count}} applications have already had a reminder. They will get it again.",
     "repeatWarning_one": "{{count}} application has already had a reminder. It will get it again.",

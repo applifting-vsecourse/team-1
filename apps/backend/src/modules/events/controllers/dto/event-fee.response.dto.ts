@@ -29,6 +29,14 @@ export class EventFeeResponseDto {
   }
 }
 
+export class EventFeePreviewResponseDto {
+  @ApiProperty({ type: EventFeeResponseDto })
+  current!: EventFeeResponseDto
+
+  @ApiProperty({ type: EventFeeResponseDto })
+  proposed!: EventFeeResponseDto
+}
+
 export class AdminFeeEventDto extends EventFeeResponseDto {
   @ApiProperty() eventId!: string
   @ApiProperty() name!: string
