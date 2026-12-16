@@ -45,6 +45,7 @@ class ParticipantDto {
 class OtherTermRoomDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
+  @ApiProperty() isLocked!: boolean
   @ApiProperty({ enum: ["FEMALE", "MALE"], nullable: true }) gender!: Gender | null
   @ApiProperty({ description: "Individual (mixed, family) room (US-145)" }) individual!: boolean
   @ApiProperty({ description: "Beds of the room, extra beds included" }) beds!: number
@@ -67,6 +68,7 @@ class UnassignedDto extends ParticipantDto {
 class AssignmentRoomDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
+  @ApiProperty() isLocked!: boolean
   @ApiProperty() capacity!: number
   @ApiProperty() extraBeds!: number
   @ApiProperty({ description: "All beds: capacity plus extra beds" }) beds!: number

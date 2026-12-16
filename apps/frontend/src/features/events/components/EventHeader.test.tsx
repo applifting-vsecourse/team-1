@@ -144,12 +144,14 @@ describe("EventHeader sections", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Overview" }))
 
     const dialog = await screen.findByRole("dialog", { name: "Event sections" })
-    const applications = within(dialog).getByRole("link", { name: "Applications" })
+    const applications = within(dialog).getByRole("button", { name: "Applications" })
     expect(applications).toHaveAttribute("aria-disabled", "true")
     fireEvent.click(applications)
+    const explanation = await screen.findByRole("dialog", { name: "The event is not ready yet." })
+    expect(within(explanation).getByText("Complete the steps in Overview.")).toBeVisible()
     expect(dialog).toBeVisible()
 
-    await userEvent.click(within(dialog).getByRole("link", { name: "Overview" }))
+    await userEvent.click(within(explanation).getByRole("link", { name: "Go to Overview" }))
     await vi.waitFor(() => expect(dialog).not.toBeInTheDocument())
   })
 

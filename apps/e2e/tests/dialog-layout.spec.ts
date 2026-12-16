@@ -339,7 +339,9 @@ for (const [index, width] of [360, 1280].entries()) {
     })
     const editExtraBeds = async () => {
       await page.getByRole("button", { name: "Room actions – A", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      await page
+        .getByRole(width === 360 ? "button" : "menuitem", { name: "Edit extra beds" })
+        .click()
       return page.getByRole("dialog", { name: "Extra beds in room A" })
     }
     const target = index === 0 ? /První týden/ : /Druhý týden/

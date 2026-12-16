@@ -9,6 +9,7 @@ class OccupiedByDto {
 class RoomResponseDto {
   @ApiProperty() id!: string
   @ApiProperty() name!: string
+  @ApiProperty() isLocked!: boolean
   @ApiProperty() capacity!: number
   @ApiProperty({ description: "Extra beds (přistýlky), each one more bed" }) extraBeds!: number
   @ApiProperty({ description: "All beds of the room: capacity plus extra beds" }) beds!: number
@@ -50,7 +51,7 @@ export class RoomsResponseDto {
   static fromDomain(term: TermRooms): RoomsResponseDto {
     // The raw assignments stay out of the response; only the counts by gender (`occupiedBy`) go.
     const rooms = term.rooms.map(
-      ({ id, name, capacity, extraBeds, beds, gender, individual, occupiedBy }) => ({
+      ({ id, name, capacity, extraBeds, beds, gender, individual, isLocked, occupiedBy }) => ({
         id,
         name,
         capacity,
@@ -58,6 +59,7 @@ export class RoomsResponseDto {
         beds,
         gender,
         individual,
+        isLocked,
         occupiedBy,
       }),
     )
