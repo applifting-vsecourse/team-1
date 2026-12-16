@@ -153,6 +153,8 @@
   "income": {
     "add": "Add income item",
     "added": "Income item added",
+    "amount": "Amount",
+    "date": "Date",
     "delete": "Delete income item",
     "deleteDescription": "The income item {{name}} ({{amount}}) will be permanently deleted.",
     "deleteFailed": "The income item could not be deleted.",
@@ -162,6 +164,8 @@
     "editNamed": "Edit income item: {{name}}",
     "editTitle": "Edit income item",
     "empty": "Record grants, sponsor gifts or other income apart from participants' payments.",
+    "emptyTitle": "No other income yet",
+    "item": "Item",
     "namePlaceholder": "E.g. Municipal grant",
     "saveFailed": "The income item could not be saved.",
     "saved": "Income item saved",

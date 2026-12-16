@@ -1,6 +1,7 @@
 import { Receipt, TrendingUp, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCzk } from "@/lib/money"
 
@@ -12,9 +13,11 @@ import { OverpaymentsTooltip } from "./OverpaymentsTooltip"
 // Figma (Design system v2): Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-141278
 // Figma (Design system v2): #835 / Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144708 (360 px: 27777-145004)
 export function EventResultSummary({
+  onShowIncome,
   result,
   hasExpectedIncome = false,
 }: {
+  onShowIncome?: () => void
   result: CostOverview["result"]
   hasExpectedIncome?: boolean
 }) {
@@ -46,7 +49,16 @@ export function EventResultSummary({
           <span className={amountClass}>
             {formatCzk(hasExpectedIncome ? expectedIncome : collected)}
           </span>
-          {otherIncome > 0 ? (
+          {otherIncome > 0 && onShowIncome ? (
+            <Button
+              variant="link"
+              type="button"
+              className="h-auto w-fit p-0 text-left whitespace-normal text-link underline underline-offset-2"
+              onClick={onShowIncome}
+            >
+              {t("income.summary", { amount: formatCzk(otherIncome) })}
+            </Button>
+          ) : otherIncome > 0 ? (
             <span className="text-sm text-muted-foreground">
               {t("income.summary", { amount: formatCzk(otherIncome) })}
             </span>

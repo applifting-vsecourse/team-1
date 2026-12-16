@@ -3,8 +3,12 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { formatDate } from "@/lib/date"
 import { todayIsoInAppZone } from "@/lib/date-input"
+import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
+
+import type { Income } from "@/features/economics/api/costs"
 
 import { IncomeCard } from "./IncomeCard"
 
@@ -16,14 +20,16 @@ const grant = {
   kind: "OTHER" as const,
 }
 
-function renderCard() {
+function renderCard(incomes: Income[] = [grant]) {
   const client = new QueryClient()
   render(
     <QueryClientProvider client={client}>
       <IncomeCard
         eventId="e1"
-        incomes={[grant]}
-        total={20_000}
+        navigation={null}
+        summary={null}
+        incomes={incomes}
+        total={incomes.reduce((sum, item) => sum + item.amount, 0)}
       />
     </QueryClientProvider>,
   )
@@ -142,5 +148,30 @@ describe("IncomeCard", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "A cancellation fee can be edited or deleted only in the application detail.",
     )
+  })
+
+  it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
+    renderCard([grant, { ...grant, id: "i2", name: "Fees", kind: "CANCELLATION_FEE" }])
+    const rows = screen.getAllByRole("row").slice(1)
+    expect(rows[0]).toHaveTextContent(formatDate(grant.date))
+    expect(rows[0]).toHaveTextContent(
+      `Municipal grant${formatDate(grant.date)}${formatCzk(20_000).replaceAll("\u00a0", " ")}`,
+    )
+    expect(rows[1]).toHaveTextContent("Fees")
+    expect(screen.getByText("Total other income").parentElement).toHaveTextContent(
+      formatCzk(40_000).replaceAll("\u00a0", " "),
+    )
+    expect(
+      screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
+  })
+
+  it("offers the first income also on an event without costs, without a total", () => {
+    renderCard([])
+    expect(screen.getByRole("heading", { name: "No other income yet" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add income item" })).toBeInTheDocument()
+    expect(screen.queryByText("Total other income")).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Other income \d/)).not.toBeInTheDocument()
   })
 })
