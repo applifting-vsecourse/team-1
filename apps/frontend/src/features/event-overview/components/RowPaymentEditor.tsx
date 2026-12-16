@@ -25,6 +25,7 @@ export function RowPaymentEditor({
   onClose,
   onStale,
   onRecorded,
+  onCloseAutoFocus,
 }: {
   applicationId: string
   termId: string
@@ -35,6 +36,7 @@ export function RowPaymentEditor({
   /** A refund row whose overpayment is gone; the list reloads. */
   onStale: () => void
   onRecorded?: (type: RecordType, termId?: string) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation("eventOverview")
   const isRefund = type === "refund"
@@ -61,6 +63,7 @@ export function RowPaymentEditor({
         isFromPayments={isFromPayments}
         onClose={onClose}
         onRecorded={onRecorded}
+        onCloseAutoFocus={onCloseAutoFocus}
       />
     )
   }
@@ -71,7 +74,10 @@ export function RowPaymentEditor({
         if (!isOpen) onClose()
       }}
     >
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogTitle>{t(isRefund ? "payment.refundTitle" : "payment.record")}</DialogTitle>
         {!query.isFetchedAfterMount || query.isFetching ? (
           <LoadingState />

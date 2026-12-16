@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { ChevronRight, Clock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button"
 import { applicationPaymentsLink } from "@/lib/application-detail-link"
 import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
-import { opensDetail } from "@/lib/row-click"
-import { termTitle } from "@/lib/term-label"
+import { termLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import type { PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
@@ -37,17 +36,16 @@ export function PaymentOverviewRow({
   /** The pick holds what one send takes; only unticking is left. */
   isLimitReached: boolean
   onToggle: (isSelected: boolean) => void
-  onRecord: () => void
+  onRecord: (trigger: HTMLElement) => void
 }) {
   const { t } = useTranslation("eventOverview")
-  const navigate = useNavigate()
   const status = getDisplayedPaymentStatus(entry)
   const name = `${entry.firstName} ${entry.lastName}`
   const detail = applicationPaymentsLink(eventId, entry.applicationId, "payments")
   const owed = entry.amountOwedCzk
   const action = owed > 0 ? t("payment.record") : owed < 0 ? t("payment.returnOverpayment") : null
   const reminder = entry.lastReminderDeliveredAt
-    ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+    ? t("paymentReminder.reminderSentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
     : entry.lastReminderAt
       ? t("paymentReminder.queued")
       : entry.reminderDisabled
@@ -55,13 +53,9 @@ export function PaymentOverviewRow({
         : null
   return (
     <li className={cn("border-t", isSelected && "bg-accent")}>
-      {/* The mouse target is widened to the whole row; the name link stays the keyboard path. */}
+      {/* The name link stretches over the row (its ::after), so the row is a real link for middle and
+          Ctrl+click too; the button sits above it. */}
       <div
-        role="presentation"
-        onClick={(event) => {
-          // While picking rows for a reminder a stray click must not leave the pick.
-          if (!isSelecting && opensDetail(event)) void navigate(detail)
-        }}
         className={cn(
           "relative flex flex-col gap-2 px-4 py-3 text-sm md:flex-row md:items-center md:gap-4 md:py-2",
           !isSelecting && "cursor-pointer hover:bg-muted",
@@ -82,7 +76,7 @@ export function PaymentOverviewRow({
             ) : (
               <Link
                 {...detail}
-                className="font-semibold hover:underline"
+                className="font-semibold after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-ring focus-visible:after:outline-solid"
               >
                 {name}
               </Link>
@@ -93,7 +87,7 @@ export function PaymentOverviewRow({
               </span>
             )}
             <span className="text-muted-foreground">
-              {termTitle({ name: entry.termName, startsOn: entry.startsOn, endsOn: entry.endsOn })}
+              {termLine({ name: entry.termName, startsOn: entry.startsOn, endsOn: entry.endsOn })}
               {" · "}
               {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
             </span>
@@ -131,7 +125,8 @@ export function PaymentOverviewRow({
               variant="outline"
               size="sm"
               aria-label={`${action} ${name}`}
-              onClick={onRecord}
+              className="relative z-10"
+              onClick={(event) => onRecord(event.currentTarget)}
             >
               {action}
             </Button>

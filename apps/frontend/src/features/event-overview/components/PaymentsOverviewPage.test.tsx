@@ -336,12 +336,12 @@ describe("PaymentsOverviewPage", () => {
   it("shows a queued reminder as waiting, not as sent", async () => {
     renderPage([{ ...entries[0]!, lastReminderDeliveredAt: null }])
     expect(await screen.findByText("Waiting to be sent")).toBeVisible()
-    expect(screen.queryByText(/^Sent /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Payment reminder sent /)).not.toBeInTheDocument()
   })
 
   it("shows when the reminder went out, or that it is switched off", async () => {
     renderPage([entries[0]!, { ...entries[1]!, reminderDisabled: true }])
-    expect(await screen.findByText("Sent 3 Nov 2026")).toBeVisible()
+    expect(await screen.findByText("Payment reminder sent 3 Nov 2026")).toBeVisible()
     expect(screen.getByText("Switched off")).toBeVisible()
   })
 
@@ -360,18 +360,32 @@ describe("PaymentsOverviewPage", () => {
     )
   })
 
-  it("opens the detail from anywhere in the row, but not from its action", async () => {
-    const { router } = renderPage()
+  it("stretches the name link over the row and keeps the action above it", async () => {
+    renderPage()
     const row = (await screen.findByText("Adam Dvořák")).closest("li")!
-    await userEvent.click(within(row).getByRole("button", { name: "Record payment Adam Dvořák" }))
-    expect(router.state.location.pathname).toBe("/")
-    await userEvent.keyboard("{Escape}")
+    const link = within(row).getByRole("link", { name: "Adam Dvořák" })
+    // The link's ::after covers the row, so middle and Ctrl+click on the row open the detail too.
+    expect(link).toHaveClass("after:absolute", "after:inset-0")
+    const action = within(row).getByRole("button", { name: "Record payment Adam Dvořák" })
+    expect(link).not.toContainElement(action)
+    expect(action).toHaveClass("relative", "z-10")
+    await userEvent.click(action)
+    expect(await screen.findByRole("dialog")).toBeVisible()
+  })
 
-    await userEvent.click(within(row).getByText("Summer week · VS 23001"))
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/organizer/events/e1/applications/a1"),
-    )
-    expect(router.state.location.hash).toBe("payments")
+  it("returns focus to the row's action when the dialog closes", async () => {
+    renderPage()
+    const action = await screen.findByRole("button", { name: "Record payment Adam Dvořák" })
+    action.focus()
+    await userEvent.keyboard("{Enter}")
+    await screen.findByRole("dialog", { name: "Record payment: Adam Dvořák" })
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(action).toHaveFocus())
+
+    await userEvent.keyboard("{Enter}")
+    const dialog = await screen.findByRole("dialog", { name: "Record payment: Adam Dvořák" })
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(action).toHaveFocus())
   })
 
   it("records a payment on the whole application from a row with a debt", async () => {
@@ -424,14 +438,14 @@ describe("PaymentsOverviewPage", () => {
   it("lists the payments with the due date and reminders of each row", async () => {
     renderPage()
     const row = (await screen.findByText("Adam Dvořák")).closest("li")!
-    expect(row).toHaveTextContent("Summer week · VS 23001")
+    expect(row).toHaveTextContent(/Summer week · .*2027 · VS 23001/)
     expect(row).toHaveTextContent(/Due 1 Nov 2026/)
     expect(row).toHaveTextContent("Partly paid")
     expect(row).toHaveTextContent(/2,900/)
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
-    expect(row).toHaveTextContent("Sent 3 Nov 2026")
+    expect(row).toHaveTextContent("Payment reminder sent 3 Nov 2026")
     // A settled row keeps its due date but has no amount and no action.
     const settled = screen.getByText("Petr Černý").closest("li")!
     expect(settled).toHaveTextContent(/Due 1 Nov 2026/)

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight, ListChecks, Plus, Search } from "lucide-react"
@@ -91,6 +91,10 @@ export function PaymentsOverviewPage({
   const setSearch = (search: string) => setView({ search, page: 0 })
   const setTermId = (termId: string) => setView({ termId, page: 0 })
   const [editor, setEditor] = useState<PaymentOverviewEntry | null>(null)
+  // The dialog has no trigger element, so focus goes back to the row's button by hand.
+  const recordTrigger = useRef<HTMLElement | null>(null)
+  const listCard = useRef<HTMLDivElement>(null)
+  const isEditorOpen = useRef(false)
   const allEntries = data?.entries ?? []
   const searchFilter = paymentSearch(search, allEntries)
   const entries = allEntries.filter(
@@ -413,7 +417,11 @@ export function PaymentsOverviewPage({
           onDone={selection.finish}
         />
       ) : null}
-      <div className="overflow-hidden rounded-lg border border-border-strong bg-card">
+      <div
+        ref={listCard}
+        tabIndex={-1}
+        className="overflow-hidden rounded-lg border border-border-strong bg-card outline-none"
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3">
             <h2
@@ -471,7 +479,11 @@ export function PaymentsOverviewPage({
             selection={selection}
             page={page}
             onPageChange={(next) => setView({ page: next })}
-            onRecord={setEditor}
+            onRecord={(entry, trigger) => {
+              recordTrigger.current = trigger
+              isEditorOpen.current = true
+              setEditor(entry)
+            }}
           />
         )}
       </div>
@@ -481,8 +493,19 @@ export function PaymentsOverviewPage({
           termId={editor.termId}
           type={editor.amountOwedCzk < 0 ? "refund" : "payment"}
           isFromPayments
-          onClose={() => setEditor(null)}
+          onClose={() => {
+            isEditorOpen.current = false
+            setEditor(null)
+          }}
           onStale={refetch}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            // The loading dialog hands over to the form: only a real close returns focus. A row that
+            // left the list after saving falls back to the list.
+            if (isEditorOpen.current) return
+            const trigger = recordTrigger.current
+            ;(trigger?.isConnected ? trigger : listCard.current)?.focus()
+          }}
         />
       ) : null}
     </section>

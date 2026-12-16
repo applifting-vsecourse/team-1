@@ -25,7 +25,7 @@ export function PaymentOverviewList({
   eventId: string
   page: number
   onPageChange: (page: number) => void
-  onRecord: (entry: PaymentOverviewEntry) => void
+  onRecord: (entry: PaymentOverviewEntry, trigger: HTMLElement) => void
   selection: ReturnType<typeof usePaymentReminderSelection>
 }) {
   const { pending, isSelecting, selectedIds, select: onSelect } = selection
@@ -74,7 +74,7 @@ export function PaymentOverviewList({
             isSelecting={isSelecting}
             isSelected={selectedIds.has(entry.applicationTermId)}
             isLimitReached={selectedIds.size >= MAX_REMINDER_SELECTION}
-            onRecord={() => onRecord(entry)}
+            onRecord={(trigger) => onRecord(entry, trigger)}
             onToggle={(isSelected) => {
               const next = new Set(selectedIds)
               if (isSelected && next.size >= MAX_REMINDER_SELECTION) return

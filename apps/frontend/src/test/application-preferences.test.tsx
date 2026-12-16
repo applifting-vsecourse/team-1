@@ -102,19 +102,15 @@ async function openDialog(editor: Editor) {
   const root = createRootRoute()
   vi.spyOn(MealsRoute, "useParams").mockReturnValue({ applicationId: "a1" })
   vi.spyOn(HealthRoute, "useParams").mockReturnValue({ applicationId: "a1" })
-  const { ApplicationDetail } = await import("@/features/participant/components/ApplicationDetail")
+  const { ParticipantApplicationDetail } =
+    await import("@/routes/participant/_app/-ParticipantApplicationDetail")
   const routes = [
     createRoute({
       getParentRoute: () => root,
       path: ROUTES.participant.application,
       // Lets a test hold a navigation to the detail while the dialog is still on screen.
       beforeLoad: () => detail.navigation,
-      component: () => (
-        <ApplicationDetail
-          applicationId="a1"
-          noRestrictionActions={{ meals: null, health: null }}
-        />
-      ),
+      component: () => <ParticipantApplicationDetail applicationId="a1" />,
     }),
     createRoute({
       getParentRoute: () => root,

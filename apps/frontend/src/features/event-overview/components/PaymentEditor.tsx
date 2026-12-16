@@ -46,6 +46,8 @@ type Props = {
   initialType?: RecordType
   /** Opened from a Payments row: the row decides the type and the title names the person. */
   isFromPayments?: boolean
+  /** Where focus goes after the dialog closes; the dialog has no trigger of its own to return to. */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 export type RecordType = "payment" | "refund"
@@ -65,6 +67,7 @@ export function PaymentEditor({
   term: initialTerm,
   initialType = "payment",
   isFromPayments = false,
+  onCloseAutoFocus,
 }: Props) {
   const { t } = useTranslation("eventOverview")
   // Opened on a refund: the preselected term, else the one the backend names, is chosen.
@@ -129,13 +132,21 @@ export function PaymentEditor({
   )
   const projectedBalance = isValid && receipt !== undefined ? scope.owed - receipt : undefined
   const hasOverpayment = !isRefund && projectedBalance !== undefined && projectedBalance < 0
+  // A summary payment puts its surplus on the last confirmed term, which may already hold an
+  // overpayment, so only the increase is certain; one term's overpayment is its own total.
+  const isIncrease = hasOverpayment && !term
   const preview = isRefund
     ? isValid && receipt !== undefined
       ? formatCzk(overpayment - receipt)
       : "—"
     : projectedBalance !== undefined
-      ? formatCzk(Math.abs(projectedBalance))
+      ? formatCzk(
+          isIncrease && receipt !== undefined ? receipt - remaining : Math.abs(projectedBalance),
+        )
       : "—"
+  const overpaidPreviewKey = isIncrease
+    ? "payment.overpaidIncreasePreview"
+    : "payment.overpaidPreview"
   const bankMatches = usePaymentBankCandidates(
     application.id,
     isValid && !isRefund ? receipt : undefined,
@@ -191,6 +202,7 @@ export function PaymentEditor({
           shouldShowRefundUnavailable && "sm:gap-6",
           isFromPayments && "gap-5",
         )}
+        onCloseAutoFocus={onCloseAutoFocus}
         {...(isFromPayments && { "aria-describedby": undefined })}
       >
         <DialogHeader>
@@ -424,7 +436,12 @@ export function PaymentEditor({
             <Alert className="border-status-warning bg-status-warning-bg">
               <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
               <AlertDescription className="text-base">
-                {t("payment.overpaymentWarningDescription", { amount: preview })}
+                {t(
+                  isIncrease
+                    ? "payment.overpaymentIncreaseWarningDescription"
+                    : "payment.overpaymentWarningDescription",
+                  { amount: preview },
+                )}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -439,7 +456,7 @@ export function PaymentEditor({
               </DetailItem>
             ) : isValid && isFromPayments ? (
               <p className="text-sm">
-                {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")} {preview}
+                {t(hasOverpayment ? overpaidPreviewKey : "payment.preview")} {preview}
               </p>
             ) : isValid && term && receipt !== undefined && !hasOverpayment ? (
               <DetailItem label={t("payment.afterCorrection")}>
@@ -452,7 +469,7 @@ export function PaymentEditor({
             ) : isValid ? (
               <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <span className="text-sm text-muted-foreground">
-                  {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")}
+                  {t(hasOverpayment ? overpaidPreviewKey : "payment.preview")}
                 </span>
                 <span className="text-lg font-semibold tabular-nums">{preview}</span>
               </div>
