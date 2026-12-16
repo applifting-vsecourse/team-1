@@ -1,8 +1,9 @@
-import { useRef } from "react"
+import { useRef, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
 import { Badge } from "@/components/ui/badge"
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { Button } from "@/components/ui/button"
 import {
   Sheet,
   SheetClose,
@@ -11,6 +12,33 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+
+function scrollTooltip(event: KeyboardEvent, content: HTMLParagraphElement | null) {
+  if (
+    !content ||
+    content.scrollHeight <= content.clientHeight ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  ) {
+    return
+  }
+
+  const step = {
+    ArrowDown: 40,
+    ArrowUp: -40,
+    PageDown: content.clientHeight,
+    PageUp: -content.clientHeight,
+    End: content.scrollHeight,
+    Home: -content.scrollHeight,
+  }
+  if (!Object.hasOwn(step, event.key)) return
+
+  // Keep the focus on the badge so moving through a long note does not close the tooltip.
+  event.preventDefault()
+  content.scrollTop += step[event.key as keyof typeof step]
+}
 
 // Figma (Design system v2): Individuální požadavek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-48339 (mobile 28227-48752)
 export function RoomProposalIndividualBadge({
@@ -25,6 +53,7 @@ export function RoomProposalIndividualBadge({
   const { t } = useTranslation("events")
   const { t: tCommon } = useTranslation("common")
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const requestRef = useRef<HTMLParagraphElement>(null)
   const label = t("roomAssignments.individualShort")
   const request = note?.trim()
   if (!request) {
@@ -43,11 +72,12 @@ export function RoomProposalIndividualBadge({
       asChild
       variant="accent"
       size="sm"
-      className="cursor-pointer hover:bg-accent"
+      className="hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <button
         type="button"
         aria-label={t("roomProposal.individualRequestTrigger", { name })}
+        onKeyDown={isCompact ? undefined : (event) => scrollTooltip(event, requestRef.current)}
       >
         {label}
       </button>
@@ -79,8 +109,14 @@ export function RoomProposalIndividualBadge({
           <SheetDescription className="text-base leading-5 wrap-anywhere whitespace-pre-wrap text-foreground">
             {request}
           </SheetDescription>
-          <SheetClose className="sr-only focus:not-sr-only focus-visible:rounded-sm focus-visible:outline-ring">
-            {tCommon("close")}
+          <SheetClose asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+            >
+              {tCommon("close")}
+            </Button>
           </SheetClose>
         </SheetContent>
       </Sheet>
@@ -88,17 +124,25 @@ export function RoomProposalIndividualBadge({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={8}
-        aria-label={t("roomAssignments.individual")}
-        className="flex max-h-(--radix-popover-content-available-height) w-75 max-w-(--radix-popover-content-available-width) flex-col gap-2 overflow-auto rounded-xl p-3 text-sm"
-      >
-        <PopoverTitle className="font-semibold">{t("roomAssignments.individual")}</PopoverTitle>
-        <p className="wrap-anywhere whitespace-pre-wrap">{request}</p>
-      </PopoverContent>
-    </Popover>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+        <HelpTooltipContent
+          isLong
+          align="start"
+          side="bottom"
+          aria-label={request}
+          className="flex flex-col gap-2 rounded-lg border border-border-strong bg-card text-left text-foreground"
+        >
+          <p className="font-semibold">{t("roomAssignments.individual")}</p>
+          <p
+            ref={requestRef}
+            className="max-h-[min(60dvh,var(--radix-tooltip-content-available-height))] overflow-auto overscroll-contain wrap-anywhere whitespace-pre-wrap"
+          >
+            {request}
+          </p>
+        </HelpTooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
