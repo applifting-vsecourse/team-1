@@ -50,7 +50,6 @@ export const applicationKeys = {
 /** The organizer's overview of an event: applications, payments, substitutes, change requests. */
 export const eventOverviewKeys = {
   all: () => ["eventOverview"] as const,
-  attention: (eventId: string) => [...eventOverviewKeys.all(), "attention", eventId] as const,
 }
 
 /** The signed-in user's notifications. */
