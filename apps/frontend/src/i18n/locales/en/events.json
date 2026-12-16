@@ -188,6 +188,24 @@
       "name": "Base",
       "price": "CZK 30 per participant"
     },
+    "confirm": {
+      "cancel": "Cancel",
+      "enableMultiple": "Enable modules",
+      "enableSingle": "Enable module",
+      "feeCalculation_few": "{{count}} participants × {{price}} · excl. VAT",
+      "feeCalculation_many": "{{count}} participants × {{price}} · excl. VAT",
+      "feeCalculation_one": "{{count}} participant × {{price}} · excl. VAT",
+      "feeCalculation_other": "{{count}} participants × {{price}} · excl. VAT",
+      "perParticipant": "per participant",
+      "reason": "The event already has an application.",
+      "titleMultiple_few": "Enable {{count}} modules?",
+      "titleMultiple_many": "Enable {{count}} modules?",
+      "titleMultiple_one": "Enable {{count}} module?",
+      "titleMultiple_other": "Enable {{count}} modules?",
+      "titleSingle": "Enable the {{name}} module?",
+      "warningMultiple": "The enabled modules cannot be switched off.",
+      "warningSingle": "The enabled module cannot be switched off."
+    },
     "creationNote": "A module can be switched off only while the event has no application.",
     "description": "You pay per participant according to the modules that are switched on.",
     "discard": "Discard changes",
@@ -201,9 +219,10 @@
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "freeLockReason": "The organization’s first event is free with all modules, so the module cannot be switched off.",
     "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
+    "lockReason": "The event already has an application, so the module cannot be switched off.",
     "lockedNote": "A module that is on can no longer be switched off for this event.",
-    "lockedRow": "It can be switched off only while the event has no application.",
     "payments": {
       "description": "QR payments, payment records, statement import, reminders",
       "name": "Payments",
