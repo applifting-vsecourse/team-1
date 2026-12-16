@@ -579,6 +579,9 @@ describe("TransportList term participants", () => {
     expect(dialog.getByRole("alert")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Assign transport" }))
     expect(await screen.findByText("Not chosen: 0")).toBeVisible()
+    for (const row of screen.getAllByRole("row")) {
+      expect(row).not.toHaveAttribute("data-state", "selected")
+    }
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )

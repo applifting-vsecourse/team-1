@@ -13,7 +13,6 @@ import { BreakEvenCard } from "@/features/economics/components/BreakEvenCard"
 import { CostCategoriesChart } from "@/features/economics/components/CostCategoriesChart"
 import { EconomicsViews } from "@/features/economics/components/EconomicsViews"
 import { EventResultSummary } from "@/features/economics/components/EventResultSummary"
-import { IncomeCard } from "@/features/economics/components/IncomeCard"
 import {
   NoCosts,
   OverviewError,
@@ -21,13 +20,15 @@ import {
 } from "@/features/economics/components/OverviewState"
 import { ParticipantCostCard } from "@/features/economics/components/ParticipantCostCard"
 
-// Figma (Design system v2): Výsledek akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-147699
+// Figma: Výsledek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-101746 (360 px: 28384-102124)
 // Figma (Design system v2): Výsledek · Očekávaně · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-144228 (360 px: 27777-144514)
 export function EventResultPage({
+  onShowIncome,
   eventId,
   onShowCosts,
   onShowScenarios,
 }: {
+  onShowIncome: () => void
   eventId: string
   onShowCosts: () => void
   onShowScenarios: () => void
@@ -48,6 +49,7 @@ export function EventResultPage({
       <EconomicsViews
         view="result"
         onChange={(view) => {
+          if (view === "income") return onShowIncome()
           if (view === "costs") onShowCosts()
           else onShowScenarios()
         }}
@@ -68,6 +70,7 @@ export function EventResultPage({
             </Select>
           </div>
           <EventResultSummary
+            onShowIncome={onShowIncome}
             result={query.data.result}
             hasExpectedIncome={amountView === "expected"}
           />
@@ -79,15 +82,7 @@ export function EventResultPage({
               <ParticipantCostCard overview={query.data} />
             </div>
           )}
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            {hasNoCosts ? null : <CostCategoriesChart categories={query.data.categorySummaries} />}
-            {/* Also without costs: an income can come before the first of them. */}
-            <IncomeCard
-              eventId={eventId}
-              incomes={query.data.incomes}
-              total={query.data.result.otherIncome}
-            />
-          </div>
+          {hasNoCosts ? null : <CostCategoriesChart categories={query.data.categorySummaries} />}
         </>
       ) : query.isPending ? (
         <OverviewLoading />

@@ -11,15 +11,18 @@ import type { PaymentTask } from "@/features/participant/lib/payment-task"
 /** The debt: what to pay and for which terms, the button jumps to the payment details. */
 export function PaymentTodoRow({
   task,
+  onShowPayment,
   variant,
 }: {
   task: PaymentTask
+  onShowPayment: () => void
   variant: "default" | "outline"
 }) {
   const { t } = useTranslation("participant")
+  const title = t("detail.tasks.pay", { amount: formatCzk(task.amountCzk) })
   return (
     <TodoRow
-      title={t("detail.tasks.pay", { amount: formatCzk(task.amountCzk) })}
+      title={title}
       description={[
         task.terms.map(termTitle).join(t("detail.tasks.and")),
         task.deadline ? t("list.dueOn", { date: formatDate(task.deadline) }) : null,
@@ -29,10 +32,16 @@ export function PaymentTodoRow({
       action={
         <Button
           asChild
-          size="lg"
+          size="sm"
           variant={variant}
         >
-          <a href="#payments">{t("detail.tasks.paymentDetails")}</a>
+          <a
+            href="#payments"
+            aria-label={t("detail.tasks.arrangeLabel", { task: title })}
+            onClick={onShowPayment}
+          >
+            {t("detail.tasks.arrange")}
+          </a>
         </Button>
       }
     />

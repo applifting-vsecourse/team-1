@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { CalendarDays, MapPin, Receipt, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -20,6 +20,7 @@ import { OnSiteSection } from "@/features/participant/components/OnSiteSection"
 import { ParticipantDataSection } from "@/features/participant/components/ParticipantDataSection"
 import { PaymentsSection } from "@/features/participant/components/PaymentsSection"
 import { PriceSection } from "@/features/participant/components/PriceSection"
+import type { RestrictionTask } from "@/features/participant/components/RestrictionTodoRow"
 import { SimulatedPaymentsLog } from "@/features/participant/components/SimulatedPaymentsLog"
 import { TermsSection } from "@/features/participant/components/TermsSection"
 import { isFullyArchived } from "@/features/participant/lib/archived"
@@ -28,8 +29,7 @@ type ApplicationDetailProps = {
   applicationId: string
   /** The card leading to the board; a route composes it, as features do not import each other. */
   boardEntry?: ReactNode
-  /** The „I have no restriction“ answers of the to-do card, composed by the route like `boardEntry`. */
-  noRestrictionActions: { meals: ReactNode; health: ReactNode }
+  restrictionTasks: Record<"meals" | "health", RestrictionTask>
 }
 
 /**
@@ -41,9 +41,11 @@ type ApplicationDetailProps = {
 export function ApplicationDetail({
   applicationId,
   boardEntry,
-  noRestrictionActions,
+  restrictionTasks,
 }: ApplicationDetailProps) {
   const { t } = useTranslation("participant")
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false)
+  const [isSummaryQrOpen, setIsSummaryQrOpen] = useState(false)
   const { data, isPending, error, refetch } = useQuery(myApplicationQueryOptions(applicationId))
   const edit = useQuery({ ...applicationEditQueryOptions(applicationId), enabled: Boolean(data) })
 
@@ -108,7 +110,11 @@ export function ApplicationDetail({
         ) : (
           <ApplicationTodoCard
             application={data}
-            noRestrictionActions={noRestrictionActions}
+            restrictionTasks={restrictionTasks}
+            onShowPayment={() => {
+              setIsSummaryOpen(true)
+              setIsSummaryQrOpen(true)
+            }}
           />
         )}
         <AnchorNav
@@ -119,7 +125,15 @@ export function ApplicationDetail({
       <div className="flex flex-col gap-8">
         <TermsSection application={data} />
         {data.modules.payments ? null : isArchived ? null : <PriceSection application={data} />}
-        <PaymentsSection application={data} />
+        <PaymentsSection
+          application={data}
+          isSummaryOpen={isSummaryOpen}
+          onSummaryOpenChange={(isOpen) => {
+            setIsSummaryOpen(isOpen)
+            if (!isOpen) setIsSummaryQrOpen(false)
+          }}
+          summaryQr={{ open: isSummaryQrOpen, setOpen: setIsSummaryQrOpen }}
+        />
         <SimulatedPaymentsLog application={data} />
         {isArchived || !data.modules.documentsLogistics ? null : (
           <LogisticsSection application={data} />

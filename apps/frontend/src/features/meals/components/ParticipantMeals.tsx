@@ -5,6 +5,8 @@ import { PendingButton } from "@/components/atoms/PendingButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { DialogFooter } from "@/components/ui/dialog"
 import { useEarlierSave } from "@/hooks/useEarlierSave"
 import { useLeftForm } from "@/hooks/useLeftForm"
 import { i18n } from "@/i18n"
@@ -21,9 +23,11 @@ import { MealSelectionFields, useMealDraft } from "./MealSelectionFields"
 export function ParticipantMeals({
   applicationId,
   onClose,
+  onBack,
 }: {
   applicationId: string
   onClose: () => Promise<void>
+  onBack?: () => void
 }) {
   const { t } = useTranslation("meals")
   const { data, isPending, error, refetch } = useQuery(ownMealsQueryOptions(applicationId))
@@ -45,6 +49,7 @@ export function ParticipantMeals({
       applicationId={applicationId}
       meals={data}
       onClose={onClose}
+      onBack={onBack}
     />
   )
 }
@@ -53,14 +58,16 @@ function MealsForm({
   applicationId,
   meals,
   onClose,
+  onBack,
 }: {
   applicationId: string
   meals: OwnMeals
   onClose: () => Promise<void>
+  onBack?: () => void
 }) {
-  const { t } = useTranslation("meals")
+  const { t } = useTranslation(["meals", "common"])
   const client = useQueryClient()
-  const draft = useMealDraft(meals)
+  const draft = useMealDraft(onBack ? { ...meals, noRestrictions: false } : meals)
   const { formRef, hasLeft } = useLeftForm()
   const mutation = useMutation({
     mutationKey: ownMealsQueryOptions(applicationId).queryKey,
@@ -90,9 +97,11 @@ function MealsForm({
         if (meals.editable && !mutation.isPending) mutation.mutate()
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        {meals.firstName} {meals.lastName} · {meals.eventName}
-      </p>
+      {onBack ? null : (
+        <p className="text-sm text-muted-foreground">
+          {meals.firstName} {meals.lastName} · {meals.eventName}
+        </p>
+      )}
       <h3 className="text-base font-semibold">{t("own.restrictions")}</h3>
       {/* After the last term that is not cancelled the meals cannot be changed (D-192). */}
       <fieldset
@@ -101,7 +110,7 @@ function MealsForm({
       >
         <MealSelectionFields
           draft={draft}
-          noneLabel={t("own.noRestrictions")}
+          noneLabel={onBack ? undefined : t("own.noRestrictions")}
         />
       </fieldset>
       {mutation.error ? (
@@ -110,14 +119,26 @@ function MealsForm({
         </Alert>
       ) : null}
       {meals.editable ? (
-        <PendingButton
-          isPending={mutation.isPending}
-          type="submit"
-          size="lg"
-          className="w-full sm:w-auto sm:self-start"
-        >
-          {t("own.save")}
-        </PendingButton>
+        <DialogFooter className={onBack ? "sm:*:flex-none" : "sm:justify-start sm:*:flex-none"}>
+          {onBack ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={mutation.isPending}
+              onClick={onBack}
+            >
+              {t("common:dialogStep.back")}
+            </Button>
+          ) : null}
+          <PendingButton
+            isPending={mutation.isPending}
+            type="submit"
+            size="lg"
+          >
+            {t("own.save")}
+          </PendingButton>
+        </DialogFooter>
       ) : (
         <p className="text-sm text-muted-foreground">{t("own.closed")}</p>
       )}

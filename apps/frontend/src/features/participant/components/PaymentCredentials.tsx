@@ -8,6 +8,8 @@ import { PaymentQrDownload } from "@/components/molecules/PaymentQrDownload"
 import { Button } from "@/components/ui/button"
 import { paymentSpayd } from "@/lib/payment-qr"
 
+export type PaymentQrState = { open: boolean; setOpen: (open: boolean) => void }
+
 type PaymentCredentialsProps = {
   bankAccount: string
   variableSymbol: string
@@ -16,6 +18,7 @@ type PaymentCredentialsProps = {
   eventName: string
   /** The term rows list the symbol before the account (Figma), the whole application the other way. */
   isSymbolFirst?: boolean
+  qrState?: PaymentQrState
 }
 
 /** The account and the variable symbol with copy buttons, and the QR of the debt when there is one. */
@@ -27,9 +30,12 @@ export function PaymentCredentials({
   qrAmountCzk,
   eventName,
   isSymbolFirst = false,
+  qrState,
 }: PaymentCredentialsProps) {
   const { t } = useTranslation(["participant", "common"])
-  const [isQrOpen, setIsQrOpen] = useState(false)
+  const [isLocalQrOpen, setIsLocalQrOpen] = useState(false)
+  const isQrOpen = qrState?.open ?? isLocalQrOpen
+  const setIsQrOpen = qrState?.setOpen ?? setIsLocalQrOpen
   const shouldRestoreFocus = useRef(false)
   const restoreFocus = useCallback((button: HTMLButtonElement | null) => {
     if (!button || !shouldRestoreFocus.current) return
