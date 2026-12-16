@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { NoHealthRestrictionButton } from "@/features/health/components/NoHealthRestrictionButton"
+import { useDeclineHealthRestriction } from "@/features/health/hooks/useDeclineHealthRestriction"
 
 const { put } = vi.hoisted(() => ({ put: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -29,19 +28,18 @@ beforeEach(() => {
   })
 })
 
-describe("NoHealthRestrictionButton", () => {
+describe("useDeclineHealthRestriction", () => {
   it("saves „no restriction“ without a note or consent and without opening the form", async () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <NoHealthRestrictionButton applicationId="a1" />
-      </QueryClientProvider>,
-    )
+    const client = new QueryClient()
+    const { result } = renderHook(() => useDeclineHealthRestriction("a1"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    })
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "I have no health restriction" }))
+    await result.current()
 
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put).toHaveBeenCalledOnce()
     expect(put.mock.calls[0]?.[1]).toEqual({
       json: { note: "", consent: false, noRestriction: true },
     })
