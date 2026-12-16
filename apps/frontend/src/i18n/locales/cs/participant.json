@@ -95,14 +95,18 @@
     "subtitle": "{{event}} · přihláška {{code}}",
     "tasks": {
       "and": " a ",
+      "arrange": "Zařídit",
+      "arrangeLabel": "Zařídit: {{task}}",
       "enterRestriction": "Zadat omezení",
-      "enterWishes": "Zadat přání",
+      "healthMealsHint": "Potravinové alergie patří do stravování.",
+      "healthQuestion": "Má účastník zdravotní omezení?",
       "hideQr": "Skrýt QR kód",
+      "mealsQuestion": "Má účastník stravovací omezení?",
       "pay": "Zaplatit {{amount}}",
-      "paymentDetails": "Platební údaje",
+      "saveAnswer": "Uložit odpověď",
       "showQr": "Zobrazit QR kód",
       "title": "Co zbývá zařídit",
-      "transport": "Vybrat dopravu"
+      "wishesQuestion": "Má účastník přání spolubydlení?"
     },
     "terms": {
       "waitlistNote": "Když se lůžko neuvolní do začátku termínu, přihláška v tomto termínu se zruší."

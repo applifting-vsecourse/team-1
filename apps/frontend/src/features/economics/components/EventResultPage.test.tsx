@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { currentLanguage, i18n } from "@/i18n"
-import { formatDate } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
 import { costOverviewQueryOptions, type CostOverview } from "@/features/economics/api/costs"
@@ -41,7 +40,7 @@ const grant = {
   kind: "OTHER" as const,
 }
 
-function renderPage(data?: CostOverview) {
+function renderPage(data?: CostOverview, onShowIncome = vi.fn()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
@@ -50,6 +49,7 @@ function renderPage(data?: CostOverview) {
   render(
     <QueryClientProvider client={client}>
       <EventResultPage
+        onShowIncome={onShowIncome}
         eventId="e1"
         onShowCosts={onShowCosts}
         onShowScenarios={vi.fn()}
@@ -322,28 +322,14 @@ describe("EventResultPage", () => {
     ).toBeInTheDocument()
   })
 
-  it("lists the incomes with their total and leaves a cancellation fee without actions", () => {
-    renderPage({
-      ...overview,
-      incomes: [grant, { ...grant, id: "i2", name: "Fees", kind: "CANCELLATION_FEE" }],
-      result: { ...overview.result, otherIncome: 40_000 },
-    })
-    const rows = screen.getAllByRole("listitem")
-    expect(rows[0]).toHaveTextContent(formatDate(grant.date))
-    expect(rows[0]).toHaveTextContent(`Municipal grant${formatDate(grant.date)}${amount(20_000)}`)
-    expect(rows[1]).toHaveTextContent("Fees")
-    expect(screen.getByText("Total other income").parentElement).toHaveTextContent(amount(40_000))
-    expect(
-      screen.getByRole("button", { name: "Edit income item: Municipal grant" }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /income: Fees/ })).not.toBeInTheDocument()
-  })
-
-  it("offers the first income also on an event without costs, without a total", () => {
-    renderPage({ ...overview, itemCount: 0 })
-    expect(screen.getByRole("heading", { name: "Other income" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Add income item" })).toBeInTheDocument()
-    expect(screen.queryByText("Total other income")).not.toBeInTheDocument()
-    expect(screen.queryByText(/^Other income \d/)).not.toBeInTheDocument()
+  it("opens income separately from the result", async () => {
+    const onShowIncome = vi.fn()
+    renderPage(
+      { ...overview, incomes: [grant], result: { ...overview.result, otherIncome: 20000 } },
+      onShowIncome,
+    )
+    expect(screen.queryByText(grant.name)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: /Other income CZK/ }))
+    expect(onShowIncome).toHaveBeenCalledOnce()
   })
 })
