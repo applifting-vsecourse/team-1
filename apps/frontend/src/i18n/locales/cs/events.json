@@ -106,6 +106,7 @@
   },
   "fee": {
     "card": {
+      "description": "Kolik za akci zaplatíte podle počtu účastníků a zapnutých modulů.",
       "fee": "Poplatek",
       "feeHint": "{{participants}} × {{price}} · bez DPH",
       "freeHint": "První akce organizace je zdarma",
@@ -286,6 +287,9 @@
     "setup": {
       "addTerm": "Přidat termín a cenu",
       "done": "Hotovo",
+      "lockedSectionDescription": "Dokončete kroky v Přehledu.",
+      "lockedSectionLink": "Přejít na Přehled",
+      "lockedSectionTitle": "Akce zatím není připravená.",
       "openSettings": "Otevřít nastavení",
       "progress": "Hotovo: {{done}} / {{total}}",
       "roomNow": "Zvolte režim pokojů a přidejte pokoje.",
