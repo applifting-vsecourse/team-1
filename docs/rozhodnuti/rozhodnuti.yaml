@@ -7084,7 +7084,7 @@ rozhodnuti:
     stav: ceka
   navrhl: pm
 - id: D-360
-  nazev: Nedokončená akce: jednotné znění „Akce zatím není připravená“
+  nazev: 'Nedokončená akce: jednotné znění „Akce zatím není připravená“'
   text: Vysvětlivka u zamčených záložek i věta na Přehledu nedokončené akce mají stejné znění „Akce zatím není připravená.“ (v popoveru s dovětkem „Dokončete kroky v Přehledu.“). Nahrazuje „Akce zatím není založená“ z D-331.
   typ: produkt
   oblast: nastavení akce
