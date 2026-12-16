@@ -23,6 +23,9 @@ export type Attention = z.infer<typeof attentionSchema>
 export const attentionQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: overviewKeys.attention(eventId),
+    // The counts depend on terms, applications, payments and transport changed all over the app:
+    // never show the cached ones while the overview loads, instead of resetting them everywhere.
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       attentionSchema.parse(
         await api

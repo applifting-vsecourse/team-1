@@ -15,11 +15,13 @@ import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigge
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { usePrintChecklist } from "@/hooks/usePrintChecklist"
 import { termDatesLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
+  transportKeys,
   transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
@@ -49,6 +51,10 @@ export function TransportList({
   const client = useQueryClient()
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
+  // `exceededBy` stops counting after the last day of the term, the server decides by the day.
+  useOnPragueDayChange(() => {
+    void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+  })
   const [view, setView] = useState("connections")
   const [termId, setTermId] = useState<string | null>(initialTermId ?? null)
   const [editor, setEditor] = useState<Editor | null>(null)

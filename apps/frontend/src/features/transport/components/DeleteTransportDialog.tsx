@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { notify } from "@/lib/notify"
-import { applicationKeys, eventOverviewKeys, participantKeys } from "@/lib/queryKeys"
+import { applicationKeys, participantKeys } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 
 import {
@@ -58,7 +58,6 @@ export function DeleteTransportDialog({
         client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
         client.invalidateQueries({ queryKey: applicationKeys.all() }),
         client.invalidateQueries({ queryKey: participantKeys.all() }),
-        client.resetQueries({ queryKey: eventOverviewKeys.attention(eventId) }),
       ])
       notify.success(t("deleted"))
       onClose()

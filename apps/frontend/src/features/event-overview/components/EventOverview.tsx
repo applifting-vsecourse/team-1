@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
   Bus,
@@ -21,6 +21,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
 import { termLine } from "@/lib/term-label"
@@ -55,6 +56,11 @@ export function EventOverview({
     enabled: !isSetupIncomplete,
   })
   const occupancy = useQuery(occupancyQueryOptions(eventId))
+  const client = useQueryClient()
+  // A ride over capacity stops counting after the last day of its term.
+  useOnPragueDayChange(() => {
+    void client.invalidateQueries({ queryKey: attentionQueryOptions(eventId).queryKey })
+  })
 
   return (
     <div className="flex flex-col gap-4">

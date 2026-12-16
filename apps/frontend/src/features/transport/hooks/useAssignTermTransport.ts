@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { notify } from "@/lib/notify"
-import { applicationKeys, eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
+import { applicationKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
 import { assignTermTransport } from "@/features/transport/api/transport"
 
@@ -43,7 +43,6 @@ export function useAssignTermTransport(
         ),
         client.invalidateQueries({ queryKey: organizerKeys.all() }),
         client.invalidateQueries({ queryKey: participantKeys.all() }),
-        client.resetQueries({ queryKey: eventOverviewKeys.attention(eventId) }),
       ])
     },
   })
