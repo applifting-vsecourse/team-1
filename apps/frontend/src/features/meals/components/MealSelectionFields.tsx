@@ -59,7 +59,7 @@ export function MealSelectionFields({
   noneLabel,
 }: {
   draft: ReturnType<typeof useMealDraft>
-  noneLabel: string
+  noneLabel?: string
 }) {
   const { t } = useTranslation("meals")
   const {
@@ -75,12 +75,14 @@ export function MealSelectionFields({
   } = draft
   return (
     <>
-      <CheckboxRow
-        id="meal-none"
-        label={noneLabel}
-        checked={hasNone}
-        onCheckedChange={(isChecked) => chooseNone(isChecked === true)}
-      />
+      {noneLabel ? (
+        <CheckboxRow
+          id="meal-none"
+          label={noneLabel}
+          checked={hasNone}
+          onCheckedChange={(isChecked) => chooseNone(isChecked === true)}
+        />
+      ) : null}
       {options.length > 0 ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">{t("own.multiple")}</p>
