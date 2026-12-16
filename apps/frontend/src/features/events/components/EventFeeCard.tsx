@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
+import { ReceiptText } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 
@@ -14,18 +16,20 @@ import { FeeBody } from "@/features/events/components/FeeBody"
  * the price of the enabled modules, without VAT. It is information, not a setting, so the card
  * is always open and has nothing to save.
  */
-// Figma (Design system v2): Nastavení akce · Poplatek za akci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28315-4952 (360 px: node-id=28319-26774)
+// Figma (Design system v2): Nastavení akce · Poplatek za akci · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-97342 (360 px: 28384-97747)
 // Figma (Design system v2): První akce organizace zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28319-27758 (360 px: node-id=28319-27988)
 export function EventFeeCard({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: fee, isPending, error, refetch } = useQuery(eventFeeQueryOptions(eventId))
 
   return (
-    <Card className="gap-4 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{t("fee.card.title")}</h3>
-        {fee?.isFree ? <Badge variant="neutral">{t("fee.free")}</Badge> : null}
-      </div>
+    <Card className={`gap-4 ${SETTINGS_CARD_CLASS}`}>
+      <SettingsCardHeader
+        icon={ReceiptText}
+        title={t("fee.card.title")}
+        description={t("fee.card.description")}
+        aside={fee?.isFree ? <Badge variant="neutral">{t("fee.free")}</Badge> : null}
+      />
       {isPending ? <LoadingState /> : null}
       {error ? (
         <ErrorState

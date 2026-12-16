@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useBlocker } from "@tanstack/react-router"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { DiscardChangesDialog } from "@/components/molecules/DiscardChangesDialog"
 import { ErrorState } from "@/components/molecules/ErrorState"
-import { SETTINGS_CARD_CLASS } from "@/components/molecules/SettingsCard"
+import { SETTINGS_CARD_CLASS, SettingsCardHeader } from "@/components/molecules/SettingsCard"
 import { UploadField } from "@/components/molecules/UploadField"
 import {
   Accordion,
@@ -74,6 +74,7 @@ const isAcceptedType = (file: File): boolean =>
 // Figma v2: US-122 Úprava · katalog vypnutý · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19395-33879; uloženo · katalog zapnutý 19395-34774; chyba fotografie 19395-35250
 // Figma (Design system v2): Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28354-37761 (360 px: 28354-38048)
 // Figma: #911 Veřejné údaje akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28039-12872
+// Figma (Design system v2): Nastavení akce · Veřejné údaje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-98307 (360 px: 28384-98796)
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
@@ -196,31 +197,32 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
           aria-describedby={
             isListed ? "public-page-summary" : "public-page-summary public-page-catalog-reason"
           }
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 rounded-md hover:no-underline [&>svg]:col-start-2 [&>svg]:row-start-1 [&>svg]:size-5 [&>svg]:translate-y-0"
+          className="gap-3 hover:no-underline sm:py-6 [&>svg]:size-5"
         >
-          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-lg font-semibold tracking-tight">{t("publicPage.title")}</span>
-            <Badge
-              variant={isListed ? "success" : "default"}
-              className={isListed ? undefined : "bg-wash"}
-            >
-              {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
-            </Badge>
-          </span>
-          <span
-            id="public-page-summary"
-            className="col-span-2 font-normal text-muted-foreground"
+          <SettingsCardHeader
+            as="span"
+            icon={Globe}
+            title={t("publicPage.title")}
+            description={t("publicPage.sectionDescription")}
+            descriptionId="public-page-summary"
+            aside={
+              <Badge
+                variant={isListed ? "success" : "default"}
+                className={isListed ? undefined : "bg-wash"}
+              >
+                {t(isListed ? "publicPage.listed" : "publicPage.notListed")}
+              </Badge>
+            }
           >
-            {t("publicPage.sectionDescription")}
-          </span>
-          {!isListed && (
-            <span
-              id="public-page-catalog-reason"
-              className="col-span-2 text-foreground"
-            >
-              {t(catalogReason)}
-            </span>
-          )}
+            {!isListed ? (
+              <span
+                id="public-page-catalog-reason"
+                className="text-sm font-medium text-foreground"
+              >
+                {t(catalogReason)}
+              </span>
+            ) : null}
+          </SettingsCardHeader>
         </AccordionTrigger>
         {/* The padding keeps the focus ring of the fields from being cut off by the collapsing box. */}
         <AccordionContent className="px-1 pt-1 pb-4 sm:pb-6">
@@ -234,7 +236,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             }}
           >
             <section className="flex flex-col gap-4">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.contentTitle")}
               </h4>
               <div className="flex flex-col gap-2">
@@ -270,7 +272,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">{t("publicPage.photoTitle")}</h4>
+              <h4 className="text-base font-semibold tracking-tight">
+                {t("publicPage.photoTitle")}
+              </h4>
               <UploadField
                 title={t(
                   event.photoFileName
@@ -301,7 +305,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.contactTitle")}
               </h4>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -332,7 +336,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="grid items-center gap-3 border-t border-border pt-6 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <h4 className="font-semibold tracking-tight">{t("publicPage.termsTitle")}</h4>
+              <h4 className="text-base font-semibold tracking-tight">
+                {t("publicPage.termsTitle")}
+              </h4>
               <PublicPageTerms eventId={event.id} />
               <Button
                 asChild
@@ -353,7 +359,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
             </section>
 
             <section className="flex flex-col gap-4 border-t border-border pt-6">
-              <h4 className="text-lg font-semibold tracking-tight">
+              <h4 className="text-base font-semibold tracking-tight">
                 {t("publicPage.catalogTitle")}
               </h4>
               <div className="flex items-center gap-3">
