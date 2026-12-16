@@ -18,7 +18,7 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
   const [isAssigning, setIsAssigning] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
   const mutation = useAssignTermTransport(eventId, term.termId, ({ applicationIds, isBulk }) => {
-    setHighlighted(applicationIds)
+    setHighlighted(isBulk ? [] : applicationIds)
     if (isBulk) {
       setSelection([])
       setIsAssigning(false)
