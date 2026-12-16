@@ -41,11 +41,9 @@ describe("configured heartbeat URL", () => {
   it.each([
     "https://hchk.io/abc123def456",
     "https://hchk.io/abc123def456/",
-    "https://hc.example.org/ping/abc123def456",
+    "https://hc.example.org/ping/abc123def456/my-slug",
   ])("masks the token of %s on any host, with /fail, a query and a slash", (configured) => {
     process.env.WAITLIST_EXPIRY_HEARTBEAT_URL = configured
-    const path = new URL(configured).pathname.replace(/\/$/, "")
-    const dir = path.slice(0, path.lastIndexOf("/") + 1)
     for (const url of [
       configured,
       `${configured.replace(/\/$/, "")}/fail`,
@@ -53,10 +51,11 @@ describe("configured heartbeat URL", () => {
     ]) {
       const out = redactUrl(url)
       expect(out).not.toContain("abc123def456")
-      expect(out).toContain(`${dir}${REDACTED}`)
+      expect(out).not.toContain("my-slug")
+      expect(out).toContain(`/${REDACTED}`)
     }
     expect(redactSecrets(`ping ${configured.replace(/\/$/, "")}/fail failed`)).toBe(
-      `ping ${new URL(configured).origin}${dir}${REDACTED}/fail failed`,
+      `ping ${new URL(configured).origin}/${REDACTED}/fail failed`,
     )
   })
 

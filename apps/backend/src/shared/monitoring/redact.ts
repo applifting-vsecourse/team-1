@@ -32,9 +32,9 @@ function heartbeatPattern(): RegExp | undefined {
   return heartbeat.pattern
 }
 
-// The token is the last path segment (`/<uuid>`, `/api/v1/heartbeat/<token>`); `/fail` and a
-// trailing slash follow it. Unset, empty, unparseable or path-less URLs yield no pattern: an empty
-// pattern would match everything.
+// The whole path is the secret (`/<uuid>`, `/ping/<key>/<slug>`); `/fail` and a trailing slash may
+// follow it. Unset, empty, unparseable or path-less URLs yield no pattern: an empty pattern would
+// match everything.
 function buildHeartbeatPattern(url: string | undefined): RegExp | undefined {
   if (!url?.trim()) return undefined
   let path: string
@@ -43,19 +43,15 @@ function buildHeartbeatPattern(url: string | undefined): RegExp | undefined {
   } catch {
     return undefined
   }
-  const slash = path.lastIndexOf("/")
-  if (path.length <= slash + 1) return undefined
+  if (!path) return undefined
   const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  return new RegExp(
-    `(${escaped.slice(0, slash + 1)})${escaped.slice(slash + 1)}(?![^/?#\\s"'])`,
-    "g",
-  )
+  return new RegExp(`${escaped}(?![^/?#\\s"'])`, "g")
 }
 
 export function redactSecrets(text: string): string {
   const masked = text.replace(SECRET_PATH, `$1${REDACTED}`)
   const pattern = heartbeatPattern()
-  return (pattern ? masked.replace(pattern, `$1${REDACTED}`) : masked).replace(
+  return (pattern ? masked.replace(pattern, `/${REDACTED}`) : masked).replace(
     QUERY_VALUE,
     `$1${FILTERED}`,
   )
