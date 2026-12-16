@@ -1,10 +1,16 @@
 import type { ReactNode } from "react"
+import { useIsMutating } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
 
-import { NoHealthRestrictionButton } from "@/features/health/components/NoHealthRestrictionButton"
-import { NoMealRestrictionButton } from "@/features/meals/components/NoMealRestrictionButton"
+import { ownHealthQueryOptions } from "@/features/health/api/health"
+import { ParticipantHealthForm } from "@/features/health/components/ParticipantHealthForm"
+import { useDeclineHealthRestriction } from "@/features/health/hooks/useDeclineHealthRestriction"
+import { ownMealsQueryOptions } from "@/features/meals/api/meals"
+import { ParticipantMeals } from "@/features/meals/components/ParticipantMeals"
+import { useDeclineMealRestriction } from "@/features/meals/hooks/useDeclineMealRestriction"
 import { ApplicationDetail } from "@/features/participant/components/ApplicationDetail"
 
-/** The application page with the „I have no restriction“ answers, which belong to the meals and health features. */
+/** Composes the to-do card with the meals and health feature forms. */
 export function ParticipantApplicationDetail({
   applicationId,
   boardEntry,
@@ -12,13 +18,48 @@ export function ParticipantApplicationDetail({
   applicationId: string
   boardEntry?: ReactNode
 }) {
+  const { t } = useTranslation(["participant", "health", "meals"])
+  const declineMeals = useDeclineMealRestriction(applicationId)
+  const declineHealth = useDeclineHealthRestriction(applicationId)
+  const isMealsSaving =
+    useIsMutating({ mutationKey: ownMealsQueryOptions(applicationId).queryKey }) > 0
+  const isHealthSaving =
+    useIsMutating({ mutationKey: ownHealthQueryOptions(applicationId).queryKey }) > 0
+
   return (
     <ApplicationDetail
       applicationId={applicationId}
       boardEntry={boardEntry}
-      noRestrictionActions={{
-        meals: <NoMealRestrictionButton applicationId={applicationId} />,
-        health: <NoHealthRestrictionButton applicationId={applicationId} />,
+      restrictionTasks={{
+        meals: {
+          question: t("detail.tasks.mealsQuestion"),
+          enter: t("detail.tasks.enterRestriction"),
+          decline: t("meals:own.noRestrictions"),
+          onDecline: declineMeals,
+          isFormSaving: isMealsSaving,
+          renderForm: (close, back) => (
+            <ParticipantMeals
+              applicationId={applicationId}
+              onClose={close}
+              onBack={back}
+            />
+          ),
+        },
+        health: {
+          question: t("detail.tasks.healthQuestion"),
+          hint: t("detail.tasks.healthMealsHint"),
+          enter: t("detail.tasks.enterRestriction"),
+          decline: t("health:noRestriction"),
+          onDecline: declineHealth,
+          isFormSaving: isHealthSaving,
+          renderForm: (close, back) => (
+            <ParticipantHealthForm
+              applicationId={applicationId}
+              onClose={close}
+              onBack={back}
+            />
+          ),
+        },
       }}
     />
   )
