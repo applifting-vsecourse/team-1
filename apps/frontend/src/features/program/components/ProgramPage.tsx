@@ -81,10 +81,18 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
+  // The highlight when the latest move started: only one set after that (a newer copy) wins over
+  // the "+N" tile the moved block ends up in.
+  const highlightAtMove = useRef<typeof copyHighlight>(null)
   const focusMovedBlock = useMovedBlockFocus(
-    // Only the "+N" tile, not the day header: that one marks where a copy landed. A highlight set
-    // meanwhile by a newer copy is not replaced.
-    useCallback((id: string) => setCopyHighlight((current) => current ?? { id }), []),
+    // Only the "+N" tile, not the day header: that one marks where a copy landed.
+    useCallback(
+      (id: string) =>
+        setCopyHighlight((current) =>
+          current === null || current === highlightAtMove.current ? { id } : current,
+        ),
+      [],
+    ),
   )
 
   const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
@@ -342,14 +350,14 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           const handle = document.activeElement
           const isKeyboardMove =
             handle instanceof HTMLElement && handle.dataset.programMove === block.id
-          const isHighlighted = copyHighlight?.id === block.id
+          highlightAtMove.current = copyHighlight
           move.mutate(block, {
             onSuccess: () => {
               // The highlighted day header would otherwise stay on the old day. A "+N" target is
               // highlighted again once the moved block is rendered.
               setCopyHighlight((current) => (current?.id === block.id ? null : current))
               if (isKeyboardMove) focusMovedBlock(block)
-              else if (isHighlighted) focusMovedBlock(block, false)
+              else if (copyHighlight?.id === block.id) focusMovedBlock(block, false)
             },
           })
         }}
