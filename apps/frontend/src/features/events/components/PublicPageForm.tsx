@@ -410,7 +410,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 size="lg"
                 className="md:flex-1"
                 onClick={() => {
-                  setValues(baseline)
+                  // The event as it is now, not the baseline, which is older when it changed while typing.
+                  setValues(eventValues)
+                  setBaseline(eventValues)
                   setHasSubmitted(false)
                   setPhotoError(null)
                   save.reset()

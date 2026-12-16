@@ -683,6 +683,19 @@ describe("PublicPageForm leaving the page", () => {
     expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
   })
 
+  it("puts the current event back on Cancel after it changed elsewhere while typing", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Přejmenováno jinde")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+  })
+
   it("leaves without asking when nothing was changed", async () => {
     const { user } = await renderPage()
 
