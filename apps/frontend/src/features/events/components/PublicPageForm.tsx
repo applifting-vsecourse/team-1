@@ -59,6 +59,9 @@ const valuesOf = (event: OrganizerEvent): PublicPageInput => ({
   publishedInCatalog: event.publishedInCatalog,
 })
 
+const isSame = (a: PublicPageInput, b: PublicPageInput): boolean =>
+  (Object.keys(a) as (keyof PublicPageInput)[]).every((key) => a[key] === b[key])
+
 const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
 
@@ -76,9 +79,20 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const queryClient = useQueryClient()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
-  // What the form is compared with: set from the response to the save, because the refetched event
-  // arrives later and the form would stay dirty (and ask on leaving) until then.
-  const [savedValues, setSavedValues] = useState<PublicPageInput | null>(null)
+  // What `values` started from and is compared with. The save sets it from its own response, not
+  // from the refetched event, which arrives later and would leave the form dirty until then.
+  const [baseline, setBaseline] = useState<PublicPageInput>(values)
+  const [seen, setSeen] = useState(baseline)
+  const eventValues = valuesOf(event)
+  if (!isSame(eventValues, seen)) {
+    // The event changed (edited elsewhere, refetched): take it over unless something is typed here,
+    // which is never overwritten. Set during render so `values` never lags behind the baseline.
+    setSeen(eventValues)
+    if (isSame(values, baseline)) {
+      setValues(eventValues)
+      setBaseline(eventValues)
+    }
+  }
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -116,7 +130,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         notify.success(t("publicPage.saved"))
       }
       setValues(valuesOf(saved))
-      setSavedValues(valuesOf(saved))
+      setBaseline(valuesOf(saved))
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -158,9 +172,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const isDirty = Object.entries(savedValues ?? valuesOf(event)).some(
-    ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
-  )
+  const isDirty = !isSame(values, baseline)
   // A search or hash change keeps the form mounted, so only leaving the page asks.
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
@@ -398,7 +410,7 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 size="lg"
                 className="md:flex-1"
                 onClick={() => {
-                  setValues(valuesOf(event))
+                  setValues(baseline)
                   setHasSubmitted(false)
                   setPhotoError(null)
                   save.reset()

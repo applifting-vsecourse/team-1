@@ -12,7 +12,7 @@ import { useSignOut } from "@/features/auth/hooks/useSignOut"
 const { signOut, navigate, blockers } = vi.hoisted(() => ({
   signOut: vi.fn(),
   navigate: vi.fn(),
-  blockers: [] as { blockerFn: () => Promise<boolean> }[],
+  blockers: [] as { blockerFn: ReturnType<typeof vi.fn> }[],
 }))
 
 vi.mock("@/features/auth/lib/auth-client", () => ({ authClient: { signOut } }))
@@ -32,7 +32,7 @@ describe("useSignOut", () => {
   })
 
   it("keeps the session while the user keeps editing a page with unsaved changes", async () => {
-    blockers.push({ blockerFn: () => Promise.resolve(true) })
+    blockers.push({ blockerFn: vi.fn(() => Promise.resolve(true)) })
     const queryClient = new QueryClient()
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -43,7 +43,8 @@ describe("useSignOut", () => {
       result.current.mutate()
     })
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    await waitFor(() => expect(blockers[0]?.blockerFn).toHaveBeenCalled())
+    await act(() => Promise.resolve())
     expect(signOut).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })

@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createBrowserHistory,
@@ -564,6 +565,14 @@ describe("PublicPageForm", () => {
 
 // A router with real pages: the side menu and the browser's back button leave the settings.
 describe("PublicPageForm leaving the page", () => {
+  // The page reloads the event: call `reload` to hand the form a changed one.
+  let reload: (next: OrganizerEvent) => void = () => undefined
+  function Reloading() {
+    const [shown, setShown] = useState(event)
+    reload = (next) => act(() => setShown(next))
+    return <PublicPageForm event={shown} />
+  }
+
   async function renderPage() {
     const root = createRootRoute({
       component: () => (
@@ -580,7 +589,7 @@ describe("PublicPageForm leaving the page", () => {
     const history = createBrowserHistory()
     const router = createRouter({
       routeTree: root.addChildren([
-        page("/settings", () => <PublicPageForm event={event} />),
+        page("/settings", () => <Reloading />),
         page(ROUTES.organizer.events, () => <p>Events page</p>),
         page("/before", () => <p>Previous page</p>),
       ]),
@@ -650,6 +659,28 @@ describe("PublicPageForm leaving the page", () => {
 
     expect(await screen.findByText("Events page")).toBeInTheDocument()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("takes over an event changed elsewhere and leaves without asking when nothing is typed", async () => {
+    const { user } = await renderPage()
+
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Přejmenováno jinde")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("keeps what is typed when the event changes elsewhere, and still asks", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+
+    reload({ ...event, name: "Přejmenováno jinde" })
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
   })
 
   it("leaves without asking when nothing was changed", async () => {
