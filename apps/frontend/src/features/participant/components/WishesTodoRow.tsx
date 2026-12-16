@@ -1,15 +1,16 @@
-import { useState } from "react"
+import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "@/components/ui/button"
-import { termTitle } from "@/lib/term-label"
+import { applicationsKeyOf } from "@/lib/queryKeys"
+import { termLine, termTitle } from "@/lib/term-label"
 
-import type { MyApplicationTerm } from "@/features/participant/api/applications"
-import { DeclineWishes } from "@/features/participant/components/RoomWishes"
-import { RoomWishesDialog } from "@/features/participant/components/RoomWishesDialog"
+import { saveRoomWishes, type MyApplicationTerm } from "@/features/participant/api/applications"
+import { participantApplicationKeys } from "@/features/participant/api/queryKeys"
+import { RoomWishesForm } from "@/features/participant/components/RoomWishesForm"
+import { TaskChoiceDialog } from "@/features/participant/components/TaskChoiceDialog"
 import { TodoRow } from "@/features/participant/components/TodoRow"
 
-/** Roommate wishes of one term: enter them in the dialog, or answer „No wishes“ while the rooms are not out. */
+/** A participant can answer „No wishes“ until the room assignments are published. */
 export function WishesTodoRow({
   applicationId,
   term,
@@ -20,39 +21,48 @@ export function WishesTodoRow({
   variant: "default" | "outline"
 }) {
   const { t } = useTranslation("participant")
-  const [isOpen, setIsOpen] = useState(false)
+  const client = useQueryClient()
+  const title = t("termDetail.roomWishes")
+  const description = termTitle(term)
+  const isFormSaving =
+    useIsMutating({
+      mutationKey: participantApplicationKeys.roomWishes(applicationId, term.termId),
+    }) > 0
+
   return (
-    <>
-      <TodoRow
-        title={t("termDetail.roomWishes")}
-        description={termTitle(term)}
-        action={
-          <span className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              size="lg"
-              variant={variant}
-              onClick={() => setIsOpen(true)}
-            >
-              {t("detail.tasks.enterWishes")}
-            </Button>
-            {term.room === undefined ? (
-              <DeclineWishes
-                applicationId={applicationId}
-                termId={term.termId}
-                writer="participant"
-              />
-            ) : null}
-          </span>
-        }
-      />
-      {isOpen ? (
-        <RoomWishesDialog
-          applicationId={applicationId}
-          term={term}
-          onClose={() => setIsOpen(false)}
+    <TodoRow
+      title={title}
+      description={description}
+      action={
+        <TaskChoiceDialog
+          title={title}
+          description={termLine(term)}
+          actionLabel={t("detail.tasks.arrangeLabel", { task: `${title}, ${description}` })}
+          variant={variant}
+          isFormSaving={isFormSaving}
+          choice={
+            term.room === undefined
+              ? {
+                  question: t("detail.tasks.wishesQuestion"),
+                  enter: t("roomWishes.add"),
+                  decline: t("detail.steps.wishesDecline"),
+                  onDecline: async () => {
+                    await saveRoomWishes(applicationId, term.termId, [], true, "participant")
+                    await client.invalidateQueries({ queryKey: applicationsKeyOf("participant") })
+                  },
+                }
+              : undefined
+          }
+          renderForm={(close, back) => (
+            <RoomWishesForm
+              applicationId={applicationId}
+              term={term}
+              onClose={close}
+              onBack={back}
+            />
+          )}
         />
-      ) : null}
-    </>
+      }
+    />
   )
 }
