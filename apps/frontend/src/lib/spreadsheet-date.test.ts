@@ -10,7 +10,7 @@ describe("spreadsheet date cells", () => {
       value: new Date("2027-07-12T00:00:00Z"),
       format: "d mmm yyyy",
     })
-    // Two times on one day are the same day number.
+    // COUNTIF groups by serial number, so two times on one day must give the same value.
     expect(spreadsheetDate("2026-11-01T13:00:00").value).toEqual(
       spreadsheetDate("2026-11-01T15:00:00").value,
     )

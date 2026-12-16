@@ -13,7 +13,7 @@ function readEntry(zip: Buffer, name: string) {
   throw new Error(`${name} is missing`)
 }
 
-// Guards the library version: older ones wrote these words as a function's source code.
+// Words that exist on Object.prototype must reach the shared strings as text, not as a function.
 it("writes cell text that matches an object property name as it is", async () => {
   const words = ["toString", "constructor"]
   const blob = await writeXlsxFile([words.map((value) => ({ value }))]).toBlob()
