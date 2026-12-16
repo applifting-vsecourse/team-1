@@ -59,9 +59,12 @@ export function useTransportDialog({
   const [step, setStep] = useState(1)
   const isAdding = !transport
   const isRideEdit = Boolean(transport) && isRide
-  // Without a second type or a ride to copy there is nothing to choose. Fixed on open: saving
-  // own transport changes `canAddOwn` while the dialog is still there.
-  const [hasTypeStep] = useState(() => isAdding && (canAddOwn || copyable.length > 0))
+  // Without a second type or a ride to copy there is nothing to choose. Dropped only while the
+  // wizard is on that step (the data refreshed under it), never from a later step: the step
+  // numbers would shift under the user, and saving own transport also changes `canAddOwn`.
+  const hasChoice = isAdding && (canAddOwn || copyable.length > 0)
+  const [hasTypeStep, setHasTypeStep] = useState(hasChoice)
+  if (hasTypeStep && !hasChoice && step === 1) setHasTypeStep(false)
   const total = hasTypeStep && isRide ? 3 : 2
   const isTypeStep = hasTypeStep && step === 1
   const isDepartureStep = isRide && step === (hasTypeStep ? 2 : 1)

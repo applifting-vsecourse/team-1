@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -18,7 +19,7 @@ export function TransportDialogActions({
   canGoBack: boolean
   isPending: boolean
   canSubmit: boolean
-  goBack: () => void
+  goBack: (event: MouseEvent) => void
 }) {
   const { t } = useTranslation(["transport", "common"])
   return (
@@ -31,7 +32,7 @@ export function TransportDialogActions({
           disabled={isPending}
           onClick={(event) => {
             // The second click of a double click must not skip another step or close.
-            if (event.detail <= 1) goBack()
+            if (event.detail <= 1) goBack(event)
           }}
         >
           {t("common:dialogStep.back")}

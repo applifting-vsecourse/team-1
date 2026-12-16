@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { useRepeatedPressGuard } from "@/hooks/useRepeatedPressGuard"
 
 import { CopyRoomsReviewStep } from "@/features/events/components/CopyRoomsDialog/CopyRoomsReviewStep"
 import { CopyRoomsSourceStep } from "@/features/events/components/CopyRoomsDialog/CopyRoomsSourceStep"
@@ -28,6 +29,7 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
   const { t } = useTranslation(["events", "common"])
   const cancelRef = useRef<HTMLButtonElement>(null)
   const state = useCopyRoomsDialog(props)
+  const pressGuard = useRepeatedPressGuard()
   const {
     isReviewing,
     sourceId,
@@ -54,6 +56,7 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
         onCloseAutoFocus={props.onCloseAutoFocus}
         className="max-sm:p-5 sm:max-w-160 max-sm:[&_[data-slot=dialog-close]]:top-8 max-sm:[&_[data-slot=dialog-close]]:right-5"
         closeButtonDisabled={isPending}
+        onPointerDownOutside={pressGuard.onPointerDownOutside}
         aria-describedby={undefined}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -108,7 +111,10 @@ export function CopyRoomsDialog(props: CopyRoomsDialogProps) {
             disabled={isPending}
             onClick={(event) => {
               // The second click of a double click must not close the first step.
-              if (event.detail <= 1) goBack()
+              if (event.detail <= 1) {
+                pressGuard.remember(event)
+                goBack()
+              }
             }}
           >
             {t(isReviewing ? "common:dialogStep.back" : "common:dialogStep.cancel")}

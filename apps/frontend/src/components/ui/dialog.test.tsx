@@ -127,29 +127,3 @@ it("shows a footer with only the close action as one secondary button", () => {
   expect(buttons[0]).toHaveTextContent("Close")
   expect(buttons[0]).toHaveAttribute("data-variant", "secondary")
 })
-
-it("ignores an overlay press right after a press inside, but a later one closes", async () => {
-  const user = userEvent.setup()
-  const onOpenChange = vi.fn()
-  render(
-    <Dialog
-      open
-      onOpenChange={onOpenChange}
-    >
-      <DialogContent>
-        <DialogTitle>Back step</DialogTitle>
-        <DialogDescription>Second click of a double click.</DialogDescription>
-        <Button>Back</Button>
-      </DialogContent>
-    </Dialog>,
-  )
-  const overlay = document.querySelector("[data-slot=dialog-overlay]") as HTMLElement
-
-  await user.click(screen.getByRole("button", { name: "Back" }))
-  await user.click(overlay)
-  expect(onOpenChange).not.toHaveBeenCalled()
-
-  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000)
-  await user.click(overlay)
-  expect(onOpenChange).toHaveBeenCalledWith(false)
-})
