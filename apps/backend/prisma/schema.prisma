@@ -138,6 +138,7 @@ model User {
   locale          Locale?
 
   memberships      OrganizationMember[]
+  sentInvitations  OrganizationInvitation[]
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -172,6 +173,7 @@ model Organization {
   updatedAt   DateTime @default(now()) @updatedAt
 
   members          OrganizationMember[]
+  invitations      OrganizationInvitation[]
   events           Event[]
   terms            Term[]
   rooms            Room[]
@@ -342,6 +344,28 @@ model OrganizationMember {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("organization_member")
+}
+
+/// Invitation of another organizer to an organization (US-11). Pending while neither accepted,
+/// cancelled nor expired; only the hash of the token from the link is stored.
+model OrganizationInvitation {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  // Lower-cased, like the e-mail of an account.
+  email          String
+  tokenHash      String       @unique
+  invitedBy      User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedById    String?
+  createdAt      DateTime     @default(now())
+  // Null = no expiry.
+  expiresAt      DateTime?
+  acceptedAt     DateTime?
+  cancelledAt    DateTime?
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("organization_invitation")
 }
 
 enum EvaluationMode {
