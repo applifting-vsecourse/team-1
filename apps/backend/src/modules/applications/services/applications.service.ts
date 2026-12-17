@@ -1,4 +1,5 @@
 import { Locale } from "@/core/email/locale"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   NewApplication,
   SavedApplication,
@@ -82,6 +83,7 @@ export class ApplicationsService {
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly access: OrganizationAccessService,
     private readonly registration: RegistrationLaunchService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   /** Manual creation shares duplicate checks, transaction locks, account setup and e-mail with public submission. */
@@ -264,35 +266,40 @@ export class ApplicationsService {
         accessToken: generateToken(),
       }))
 
-      const saved = await this.repository.saveEvaluated(
-        event,
-        applications,
-        (snapshot, mode) =>
-          evaluateSubmission(
-            applications.map((application) => ({
-              gender: application.gender,
-              terms: application.termIds.map((termId) => ({
-                termId,
-                priceCzk: priceByTerm.get(termId) as number,
+      return this.unitOfWork.forEvent(event.id, async (transaction) => {
+        // A room or term may have disappeared while the participant account was being resolved.
+        const current = requireOpenApplicationLink(
+          await this.repository.findSubmissionUnderLock(transaction, event.id, publicToken),
+        )
+        return this.repository.saveEvaluated(
+          current,
+          applications,
+          (snapshot, mode) =>
+            evaluateSubmission(
+              applications.map((application) => ({
+                gender: application.gender,
+                terms: application.termIds.map((termId) => ({
+                  termId,
+                  priceCzk: priceByTerm.get(termId) as number,
+                })),
               })),
-            })),
-            snapshot,
-            mode,
-          ),
-        (stored, bankAccount) => ({
-          template: "SUBMISSION_CONFIRMATION",
-          data: buildSubmissionConfirmation({
-            event: { ...event, bankAccount },
-            email,
-            locale,
-            mustSetPassword: account.mustSetPassword,
-            submitted: applications,
-            saved: stored,
+              snapshot,
+              mode,
+            ),
+          (stored, bankAccount) => ({
+            template: "SUBMISSION_CONFIRMATION",
+            data: buildSubmissionConfirmation({
+              event: { ...event, bankAccount },
+              email,
+              locale,
+              mustSetPassword: account.mustSetPassword,
+              submitted: applications,
+              saved: stored,
+            }),
           }),
-        }),
-        { assertPublicReadiness: requireOpenApplicationLink },
-      )
-      return saved
+          { transaction },
+        )
+      })
     })
 
     this.emailQueue.kick()

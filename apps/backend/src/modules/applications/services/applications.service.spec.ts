@@ -1,3 +1,4 @@
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
   SavedApplication,
   SubmissionEvent,
@@ -56,6 +57,8 @@ describe("ApplicationsService", () => {
   let emailQueue: MockProxy<QueuedEmailDispatcher>
   let queued: QueuedEmail[]
   let access: MockProxy<OrganizationAccessService>
+  const transaction = {} as Transaction
+  let unitOfWork: MockProxy<UnitOfWork>
   let service: ApplicationsService
   let savedResult: SavedApplication[]
   const confirmation = (index = 0): SubmissionConfirmation => {
@@ -72,14 +75,18 @@ describe("ApplicationsService", () => {
     emailQueue = mock<QueuedEmailDispatcher>()
     queued = []
     access = mock<OrganizationAccessService>()
+    unitOfWork = mock<UnitOfWork>()
+    unitOfWork.forEvent.mockImplementation((_eventId, work) => work(transaction))
     service = new ApplicationsService(
       repository,
       accounts,
       emailQueue,
       access,
       mock<RegistrationLaunchService>(),
+      unitOfWork,
     )
     repository.findEventForSubmission.mockResolvedValue(event)
+    repository.findSubmissionUnderLock.mockResolvedValue(event)
     accounts.ensureAccount.mockResolvedValue({ userId: "u1", isNew: true, mustSetPassword: true })
     // What the transaction does: the account is created inside it, then the e-mail is made.
     repository.saveEvaluated.mockImplementation(async (_event, applications, _evaluate, make) => {
@@ -197,7 +204,7 @@ describe("ApplicationsService", () => {
       [expect.objectContaining({ userId: "u1" })],
       expect.any(Function),
       expect.any(Function),
-      { assertPublicReadiness: expect.any(Function) },
+      { transaction },
     )
     expect(queued).toHaveLength(1)
     expect(emailQueue.kick).toHaveBeenCalledTimes(1)
@@ -322,6 +329,19 @@ describe("ApplicationsService", () => {
     ).rejects.toMatchObject({ status: 409 })
     expect(accounts.ensureAccount).not.toHaveBeenCalled()
     expect(repository.saveEvaluated).not.toHaveBeenCalled()
+  })
+
+  it("rejects a link that lost readiness before the event lock without saving or sending", async () => {
+    repository.findSubmissionUnderLock.mockResolvedValue({ ...event, termsWithoutRooms: 1 })
+
+    await expect(
+      service.submit("link", { email: "a@example.com", participants: [participant] }, "en"),
+    ).rejects.toMatchObject({ status: 404 })
+
+    expect(unitOfWork.forEvent).toHaveBeenCalledWith(event.id, expect.any(Function))
+    expect(repository.findSubmissionUnderLock).toHaveBeenCalledWith(transaction, event.id, "link")
+    expect(repository.saveEvaluated).not.toHaveBeenCalled()
+    expect(emailQueue.kick).not.toHaveBeenCalled()
   })
 
   it("answers an unknown or not yet open link with 404", async () => {
