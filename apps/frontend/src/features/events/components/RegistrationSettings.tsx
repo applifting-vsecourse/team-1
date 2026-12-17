@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card"
 import { translatedErrorMessage } from "@/lib/api-client"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
-import { RegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm"
+import { RegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm/RegistrationScheduleForm"
 import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLaunch"
 import {
   REGISTRATION_SCHEDULE_ANCHOR,

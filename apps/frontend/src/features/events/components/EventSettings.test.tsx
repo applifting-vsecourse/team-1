@@ -133,6 +133,11 @@ describe("EventSettings", () => {
     expect(screen.getByText("Enter a time in the future.")).toHaveAttribute("role", "alert")
     expect(date).toHaveAttribute("aria-invalid", "true")
     expect(time).toHaveAttribute("aria-invalid", "true")
+    await user.clear(date)
+    await user.type(date, "01/06/2099")
+    expect(screen.queryByText("Enter a time in the future.")).not.toBeInTheDocument()
+    expect(date).toHaveAttribute("aria-invalid", "false")
+    expect(time).toHaveAttribute("aria-invalid", "false")
     expect(
       vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
     ).toBe(true)

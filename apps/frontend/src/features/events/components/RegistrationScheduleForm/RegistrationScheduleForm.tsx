@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react"
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -6,13 +6,11 @@ import { DateField } from "@/components/molecules/DateField"
 import { TimeSelect } from "@/components/molecules/TimeSelect"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { translatedErrorMessage } from "@/lib/api-client"
-import { isIsoDate, parseTimeInput } from "@/lib/date-input"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
 import { RegistrationLaunchDialog } from "@/features/events/components/RegistrationLaunchDialog"
-import { useRegistrationLaunch } from "@/features/events/hooks/useRegistrationLaunch"
-import { canLaunchNow, pragueLaunchFields } from "@/features/events/lib/registration-launch"
+import { useRegistrationScheduleForm } from "@/features/events/components/RegistrationScheduleForm/hooks/useRegistrationScheduleForm"
+import { canLaunchNow } from "@/features/events/lib/registration-launch"
 
 export function RegistrationScheduleForm({
   event,
@@ -22,35 +20,13 @@ export function RegistrationScheduleForm({
   finishEditing: () => void
 }) {
   const { t } = useTranslation("events")
-  const { t: errorText } = useTranslation("errors")
   const id = useId()
   const scheduled = event.scheduledRegistrationAt
-  const initial = scheduled ? pragueLaunchFields(new Date(scheduled)) : null
-  const [date, setDate] = useState(initial?.date ?? "")
-  const [time, setTime] = useState(initial?.time ?? "")
-  const [error, setError] = useState("")
-  const mutation = useRegistrationLaunch(event.id)
-  const message =
-    error ||
-    (mutation.error ? (translatedErrorMessage(mutation.error) ?? t("registration.saveFailed")) : "")
+  const { date, time, message, isPending, change, submit } = useRegistrationScheduleForm(
+    event,
+    finishEditing,
+  )
   const description = message ? `${id}-error ${id}-zone` : `${id}-zone`
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const parsedTime = parseTimeInput(time)
-    if (!isIsoDate(date) || !parsedTime) {
-      setError(errorText("REGISTRATION_INVALID_TIME"))
-      return
-    }
-    const now = pragueLaunchFields(new Date())
-    const scheduledFor = `${date}T${parsedTime}`
-    if (scheduledFor <= `${now.date}T${now.time}`) {
-      setError(errorText("REGISTRATION_TIME_IN_PAST"))
-      return
-    }
-    setError("")
-    mutation.mutate({ scheduledFor }, { onSuccess: finishEditing })
-  }
 
   return (
     <form
@@ -64,15 +40,11 @@ export function RegistrationScheduleForm({
           <DateField
             id={`${id}-date`}
             required
-            disabled={mutation.isPending}
+            disabled={isPending}
             aria-invalid={Boolean(message)}
             aria-describedby={description}
             value={date}
-            onChange={(value) => {
-              setDate(value)
-              setError("")
-              mutation.reset()
-            }}
+            onChange={(value) => change("date", value)}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
@@ -81,15 +53,11 @@ export function RegistrationScheduleForm({
             id={`${id}-time`}
             required
             hasSuggestions={false}
-            disabled={mutation.isPending}
+            disabled={isPending}
             aria-invalid={Boolean(message)}
             aria-describedby={description}
             value={time}
-            onChange={(value) => {
-              setTime(value)
-              setError("")
-              mutation.reset()
-            }}
+            onChange={(value) => change("time", value)}
           />
         </div>
       </div>
@@ -115,7 +83,7 @@ export function RegistrationScheduleForm({
             variant="outline"
             size="lg"
             onClick={finishEditing}
-            disabled={mutation.isPending}
+            disabled={isPending}
           >
             {t("registration.back")}
           </Button>
@@ -125,7 +93,7 @@ export function RegistrationScheduleForm({
         <PendingButton
           type="submit"
           size="lg"
-          isPending={mutation.isPending}
+          isPending={isPending}
         >
           {t(scheduled ? "registration.saveChanges" : "registration.schedule")}
         </PendingButton>
