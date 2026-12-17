@@ -1,0 +1,32 @@
+{
+  "active": "Aktivní",
+  "cancelInvitation": "Zrušit pozvánku",
+  "cancelled": "Pozvánka zrušena",
+  "columns": {
+    "email": "E-mail",
+    "name": "Jméno",
+    "status": "Stav"
+  },
+  "dialog": {
+    "cancel": "Zrušit",
+    "description": "Po přijetí pozvánky uvidí a může upravovat všechny akce organizace.",
+    "email": "E-mail",
+    "sent": "Pozvánka odeslána",
+    "submit": "Poslat pozvánku",
+    "title": "Pozvat organizátora"
+  },
+  "invite": "Pozvat organizátora",
+  "invited": "Pozvánka odeslána",
+  "loadFailed": "Organizátory se nepodařilo načíst",
+  "more": "Další akce",
+  "noName": "—",
+  "remove": "Odebrat organizátora",
+  "removeDialog": {
+    "cancel": "Zrušit",
+    "description": "{{name}} ({{email}}) ztratí přístup do administrace okamžitě.",
+    "submit": "Odebrat",
+    "title": "Odebrat organizátora?"
+  },
+  "title": "Organizátoři",
+  "you": "(vy)"
+}

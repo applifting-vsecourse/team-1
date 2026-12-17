@@ -1,0 +1,32 @@
+{
+  "active": "Active",
+  "cancelInvitation": "Cancel invitation",
+  "cancelled": "Invitation cancelled",
+  "columns": {
+    "email": "E-mail",
+    "name": "Name",
+    "status": "Status"
+  },
+  "dialog": {
+    "cancel": "Cancel",
+    "description": "After accepting the invitation they will see and be able to edit all of the organization's events.",
+    "email": "E-mail",
+    "sent": "Invitation sent",
+    "submit": "Send invitation",
+    "title": "Invite organizer"
+  },
+  "invite": "Invite organizer",
+  "invited": "Invitation sent",
+  "loadFailed": "Organizers couldn't be loaded",
+  "more": "More actions",
+  "noName": "—",
+  "remove": "Remove organizer",
+  "removeDialog": {
+    "cancel": "Cancel",
+    "description": "{{name}} ({{email}}) will lose access to the administration immediately.",
+    "submit": "Remove",
+    "title": "Remove organizer?"
+  },
+  "title": "Organizers",
+  "you": "(you)"
+}
