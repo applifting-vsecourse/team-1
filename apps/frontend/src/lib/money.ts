@@ -12,6 +12,16 @@ export function formatCzk(amountCzk: number, language: Language = currentLanguag
   }).format(amountCzk)
 }
 
+/** The module preview shows the currency once, on the new price. */
+export function formatCzkChange(
+  fromCzk: number,
+  toCzk: number,
+  language: Language = currentLanguage(),
+) {
+  const previous = new Intl.NumberFormat(INTL_LOCALES[language]).format(fromCzk)
+  return `${previous} → ${formatCzk(toCzk, language)}`
+}
+
 /**
  * The price of a term: `Free` / `Zdarma` for 0, otherwise `formatCzk`. Use it only where a term's
  * price is listed; amounts to pay and totals stay `formatCzk` (`0 Kč`).

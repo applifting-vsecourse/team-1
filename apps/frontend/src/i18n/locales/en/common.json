@@ -91,6 +91,7 @@
     "terms": "Terms",
     "transport": "Transport"
   },
+  "feeParticipantsHint": "Each participant confirmed for at least one term counts once per event.",
   "language": {
     "cs": "Čeština",
     "en": "English",
