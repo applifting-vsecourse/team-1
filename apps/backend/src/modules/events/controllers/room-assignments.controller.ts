@@ -3,6 +3,7 @@ import {
   RoomAssignmentLockDto,
   RoomAssignmentRequestDto,
   RoomAssignmentsBulkRequestDto,
+  UnassignRoomQueryDto,
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
 import {
   RoomAssignmentsResponseDto,
@@ -21,10 +22,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("room assignments")
 @Auth("ORGANIZER")
@@ -136,21 +138,30 @@ export class RoomAssignmentsController {
   @Delete(":applicationTermId")
   @HttpCode(204)
   @ApiOperation({ summary: "Take a participant out of their room" })
+  @ApiBody({
+    type: ConfirmLockedAssignmentDto,
+    required: false,
+    description: "Legacy confirmation. Send confirmation in query parameters.",
+  })
   @ApiResponse({ status: 204 })
   async unassign(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
     @Param("applicationTermId") applicationTermId: string,
-    @Body() body: ConfirmLockedAssignmentDto,
+    @Query() query: UnassignRoomQueryDto,
+    @Body() legacyBody: ConfirmLockedAssignmentDto,
   ): Promise<void> {
+    // Older clients send confirmation in the body. An explicit query takes precedence.
+    const hasQueryConfirmation =
+      query.confirmLocked !== undefined || query.confirmedRoomIds !== undefined
     await this.assignments.unassign(
       user,
       eventId,
       termId,
       applicationTermId,
-      body?.confirmLocked ?? false,
-      body?.confirmedRoomIds ?? [],
+      hasQueryConfirmation ? query.confirmLocked === "true" : (legacyBody?.confirmLocked ?? false),
+      (hasQueryConfirmation ? query.confirmedRoomIds : legacyBody?.confirmedRoomIds) ?? [],
     )
   }
 }

@@ -977,6 +977,33 @@ describe("room assignment", () => {
     )
   })
 
+  it("sends both removal confirmations in the query without a DELETE body", async () => {
+    data.rooms[0]!.isLocked = true
+    data.rooms[0]!.participants[0]!.isLocked = true
+    const user = renderCard()
+    await screen.findByText("Barbora Šimková")
+    const from = dragFrom("p1", "Jana Nováková", "r1")
+    act(() => dnd.props?.onDragStart(from))
+    act(() =>
+      dnd.props?.onDragEnd({ ...from, over: { data: { current: { isUnassigned: true } } } }),
+    )
+
+    const participantWarning = await screen.findByRole("dialog", {
+      name: "Remove locked assignment?",
+    })
+    expect(del).not.toHaveBeenCalled()
+    await user.click(within(participantWarning).getByRole("button", { name: "Remove from room" }))
+    const roomWarning = await screen.findByRole("dialog", { name: "Room A is locked" })
+    expect(del).not.toHaveBeenCalled()
+    await user.click(within(roomWarning).getByRole("button", { name: "Remove from room" }))
+
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
+        searchParams: new URLSearchParams({ confirmLocked: "true", confirmedRoomIds: "r1" }),
+      }),
+    )
+  })
+
   it("ignores an unassigned person dropped back on the unassigned panel", async () => {
     renderCard()
     await screen.findByText("Barbora Šimková")
