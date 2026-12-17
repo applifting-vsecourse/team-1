@@ -2,6 +2,7 @@ import { Locale } from "@/core/email/locale"
 import {
   NewApplication,
   SavedApplication,
+  SubmissionEvent,
 } from "@/modules/applications/domain/application-submission"
 import { evaluateManualSubmission } from "@/modules/applications/domain/manual-submission"
 import { isOpenForApplications } from "@/modules/applications/domain/public-event"
@@ -26,6 +27,7 @@ import { OrganizationAccessService } from "@/shared/organization-access/organiza
 import { KeyedMutex } from "@/shared/utils/keyed-mutex"
 import { generateToken } from "@/shared/utils/token"
 import { HttpStatus, Injectable } from "@nestjs/common"
+import { RegistrationLaunchService } from "./registration-launch.service"
 
 export type SubmitApplicationInput = {
   email: string
@@ -56,6 +58,20 @@ export type ManualApplicationInput = {
   confirmOverCapacity?: boolean
 }
 
+function requireOpenApplicationLink(event: SubmissionEvent | null): SubmissionEvent {
+  if (
+    !event ||
+    !isOpenForApplications({
+      termCount: event.terms.length,
+      termsWithoutRooms: event.termsWithoutRooms,
+      evaluationModePending: event.evaluationModePending,
+    })
+  ) {
+    throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+  }
+  return event
+}
+
 @Injectable()
 export class ApplicationsService {
   private readonly eventLocks = new KeyedMutex()
@@ -65,6 +81,7 @@ export class ApplicationsService {
     private readonly accounts: ParticipantAccountsService,
     private readonly emailQueue: QueuedEmailDispatcher,
     private readonly access: OrganizationAccessService,
+    private readonly registration: RegistrationLaunchService,
   ) {}
 
   /** Manual creation shares duplicate checks, transaction locks, account setup and e-mail with public submission. */
@@ -166,7 +183,7 @@ export class ApplicationsService {
             saved: stored,
           }),
         }),
-        user.id,
+        { organizerId: user.id },
       )
       return saved[0]
     })
@@ -184,17 +201,10 @@ export class ApplicationsService {
     input: SubmitApplicationInput,
     locale: Locale,
   ): Promise<SavedApplication[]> {
-    const event = await this.repository.findEventForSubmission(publicToken)
-    if (
-      !event ||
-      !isOpenForApplications({
-        termCount: event.terms.length,
-        termsWithoutRooms: event.termsWithoutRooms,
-        evaluationModePending: event.evaluationModePending,
-      })
-    ) {
-      throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    }
+    await this.registration.launchDue({ publicToken })
+    const event = requireOpenApplicationLink(
+      await this.repository.findEventForSubmission(publicToken),
+    )
 
     const priceByTerm = new Map(event.terms.map((term) => [term.id, term.priceCzk]))
     for (const participant of input.participants) {
@@ -280,6 +290,7 @@ export class ApplicationsService {
             saved: stored,
           }),
         }),
+        { assertPublicReadiness: requireOpenApplicationLink },
       )
       return saved
     })

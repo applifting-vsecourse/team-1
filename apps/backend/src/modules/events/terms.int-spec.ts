@@ -181,6 +181,9 @@ describe("organizer terms (integration)", () => {
     const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } })
     const overview = await send(cookieA, "GET", `/organizer/events/${eventId}`)
     expect(await overview.json()).toMatchObject({ termCount: 1 })
+    expect(
+      (await send(cookieA, "POST", `/organizer/events/${eventId}/registration-launch`)).status,
+    ).toBe(200)
     const publicPage = (await (await fetch(api(`/public/events/${event.publicToken}`))).json()) as {
       terms: { id: string }[]
     }

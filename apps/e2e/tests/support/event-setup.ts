@@ -53,3 +53,12 @@ export async function chooseEvaluationMode(page: Page, mode: "Automatic" | "Manu
   await page.getByRole("button", { name: "Save mode" }).click()
   await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
 }
+
+
+/** Launches registration for the event currently open in Overview. */
+export async function launchRegistration(page: Page) {
+  await page.getByRole("button", { name: "Launch now", exact: true }).click()
+  await page.getByRole("dialog", { name: "Launch registration?" })
+    .getByRole("button", { name: "Launch registration", exact: true }).click()
+  await expect(page.getByRole("link", { name: "Open page" })).toBeVisible()
+}

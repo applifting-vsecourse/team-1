@@ -122,6 +122,22 @@ afterEach(() => {
 })
 
 describe("EventSettings", () => {
+  it("shows a past registration time as a field error before sending any request", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    const time = screen.getByLabelText(/Launch time/)
+    await user.type(date, "31/05/2027")
+    await user.type(time, "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(screen.getByText("Enter a time in the future.")).toHaveAttribute("role", "alert")
+    expect(date).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAttribute("aria-invalid", "true")
+    expect(
+      vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
+    ).toBe(true)
+  })
+
   it("offers both modes with automatic preselected", async () => {
     renderSettings(event)
 

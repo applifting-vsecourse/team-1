@@ -3,6 +3,7 @@ import {
   SubmissionEvent,
 } from "@/modules/applications/domain/application-submission"
 import { ApplicationsRepository } from "@/modules/applications/repositories/applications.repository"
+import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
 import { SubmissionConfirmation } from "@/modules/participants/domain/submission-confirmation"
 import { ParticipantAccountsService } from "@/modules/participants/services/participant-accounts.service"
@@ -71,7 +72,13 @@ describe("ApplicationsService", () => {
     emailQueue = mock<QueuedEmailDispatcher>()
     queued = []
     access = mock<OrganizationAccessService>()
-    service = new ApplicationsService(repository, accounts, emailQueue, access)
+    service = new ApplicationsService(
+      repository,
+      accounts,
+      emailQueue,
+      access,
+      mock<RegistrationLaunchService>(),
+    )
     repository.findEventForSubmission.mockResolvedValue(event)
     accounts.ensureAccount.mockResolvedValue({ userId: "u1", isNew: true, mustSetPassword: true })
     // What the transaction does: the account is created inside it, then the e-mail is made.
@@ -120,7 +127,7 @@ describe("ApplicationsService", () => {
       [expect.objectContaining({ phone: "+420777123456", consentAt: expect.any(Date) })],
       expect.any(Function),
       expect.any(Function),
-      "organizer",
+      { organizerId: "organizer" },
     )
     expect(confirmation()).toEqual(
       expect.objectContaining({
@@ -163,7 +170,7 @@ describe("ApplicationsService", () => {
         [expect.not.objectContaining({ phone: expect.anything() })],
         expect.any(Function),
         expect.any(Function),
-        "organizer",
+        { organizerId: "organizer" },
       )
     })
 
@@ -190,6 +197,7 @@ describe("ApplicationsService", () => {
       [expect.objectContaining({ userId: "u1" })],
       expect.any(Function),
       expect.any(Function),
+      { assertPublicReadiness: expect.any(Function) },
     )
     expect(queued).toHaveLength(1)
     expect(emailQueue.kick).toHaveBeenCalledTimes(1)

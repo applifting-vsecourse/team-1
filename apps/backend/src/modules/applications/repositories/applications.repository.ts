@@ -51,7 +51,7 @@ export class ApplicationsRepository {
   ) {}
 
   async findEventForSubmission(publicToken: string): Promise<SubmissionEvent | null> {
-    return this.findEvent({ publicToken })
+    return this.findEvent({ publicToken, registrationLaunchedAt: { not: null } })
   }
 
   async findEventForOrganizer(
@@ -61,8 +61,11 @@ export class ApplicationsRepository {
     return this.findEvent({ id: eventId, organizationId })
   }
 
-  private async findEvent(where: Prisma.EventWhereUniqueInput): Promise<SubmissionEvent | null> {
-    const event = await this.prisma.event.findUnique({
+  private async findEvent(
+    where: Prisma.EventWhereUniqueInput,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<SubmissionEvent | null> {
+    const event = await client.event.findUnique({
       where,
       include: {
         organization: { select: { name: true, bankAccount: true } },
@@ -125,7 +128,13 @@ export class ApplicationsRepository {
     evaluate: Evaluate,
     /** `bankAccount` is read under the event lock: null while the event has no Platby module. */
     confirmation: (saved: SavedApplication[], bankAccount: string | null) => QueuedEmail,
-    organizerId?: string,
+    {
+      organizerId,
+      assertPublicReadiness,
+    }: {
+      organizerId?: string
+      assertPublicReadiness?: (event: SubmissionEvent | null) => void
+    } = {},
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
 
@@ -145,6 +154,13 @@ export class ApplicationsRepository {
 
       const today = todayInPrague(new Date())
       const isOrganizer = organizerId !== undefined
+      if (assertPublicReadiness) {
+        const current = await this.findEvent(
+          { id: event.id, registrationLaunchedAt: { not: null } },
+          tx,
+        )
+        assertPublicReadiness(current)
+      }
       if (activeTerms.some((term) => !termAcceptsSelection(term, today, isOrganizer))) {
         throw new AppException(HttpStatus.CONFLICT, isOrganizer ? "TERM_ENDED" : "TERM_STARTED")
       }
