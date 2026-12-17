@@ -14,7 +14,7 @@ import {
   type UnassignedParticipant,
 } from "@/features/events/api/room-assignments"
 import { AcknowledgeWarningDialog } from "@/features/events/components/AcknowledgeWarningDialog"
-import { AssignRoomDialog, type AssignTarget } from "@/features/events/components/AssignRoomDialog"
+import { AssignRoomDialog } from "@/features/events/components/AssignRoomDialog"
 import {
   ExtraBedConfirmDialog,
   type ExtraBedRequest,
@@ -23,6 +23,7 @@ import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import { type AssignTarget } from "@/features/events/hooks/useAssignRoomDialog"
 import { useRoomAssignmentLock } from "@/features/events/hooks/useRoomAssignmentLock"
 import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
 
@@ -82,11 +83,14 @@ export function useRoomAssignmentActions(
     },
   })
   /** The toast and the refresh after a person was placed or moved; the same in both views. */
-  const confirmPlacement = (room: AssignmentRoom, name: string, isMove: boolean) => {
+  // Figma: Rozřazování · výsledek přesunu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-244388 · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28339-244560
+  const confirmPlacement = (room: AssignmentRoom, name: string, isMove: boolean, termCount = 1) => {
     onPlaced?.(room)
     notify.success(
       t(isMove ? "roomAssignments.moved" : "roomAssignments.assigned"),
-      t("roomAssignments.assignedDescription", { name, room: roomTitle(room) }),
+      isMove && termCount > 1
+        ? t("roomAssignments.movedDescription", { name, room: room.name, count: termCount })
+        : t("roomAssignments.assignedDescription", { name, room: roomTitle(room) }),
     )
     void refresh()
   }
@@ -104,8 +108,6 @@ export function useRoomAssignmentActions(
   ): AssignTarget => ({
     applicationTermId: participant.applicationTermId,
     name: participantName(participant),
-    firstName: participant.firstName,
-    lastName: participant.lastName,
     gender: participant.gender,
     status: participant.status,
     currentRoomId,
@@ -152,19 +154,10 @@ export function useRoomAssignmentActions(
           rooms={rooms}
           target={dialog.target}
           onClose={() => setDialog(null)}
-          onNeedsExtraBed={(room, checkedTermIds) =>
-            setExtraBed({
-              applicationTermId: dialog.target.applicationTermId,
-              name: dialog.target.name,
-              isMove: dialog.target.currentRoomId !== null,
-              room,
-              sourceRoom: rooms.find((item) => item.id === dialog.target.currentRoomId),
-              alsoInTerms: dialog.target.currentRoomId === null ? dialog.target.alsoInTerms : [],
-              checkedTermIds,
-              isLockConfirmed: dialog.target.isLockConfirmed,
-            })
+          onNeedsExtraBed={setExtraBed}
+          onDone={({ room, isMoved, termCount }) =>
+            confirmPlacement(room, dialog.target.name, isMoved, termCount)
           }
-          onDone={({ room, isMoved }) => confirmPlacement(room, dialog.target.name, isMoved)}
         />
       ) : null}
       {extraBed ? (
@@ -174,7 +167,9 @@ export function useRoomAssignmentActions(
           term={term}
           request={extraBed}
           onClose={() => setExtraBed(null)}
-          onDone={({ room, isMoved }) => confirmPlacement(room, extraBed.name, isMoved)}
+          onDone={({ room, isMoved, termCount }) =>
+            confirmPlacement(room, extraBed.name, isMoved, termCount)
+          }
         />
       ) : null}
       {acknowledging ? (

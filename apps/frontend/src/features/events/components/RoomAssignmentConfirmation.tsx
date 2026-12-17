@@ -20,6 +20,7 @@ export function RoomAssignmentConfirmation({
   onClose,
   cancelLabel,
   isRoomLock = false,
+  isCrossTermMove = false,
   isDestructive = false,
   isPending = false,
   onCloseAutoFocus,
@@ -32,6 +33,7 @@ export function RoomAssignmentConfirmation({
   onClose: () => void
   cancelLabel?: string
   isRoomLock?: boolean
+  isCrossTermMove?: boolean
   isDestructive?: boolean
   isPending?: boolean
   onCloseAutoFocus?: (event: Event) => void
@@ -55,12 +57,14 @@ export function RoomAssignmentConfirmation({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className={isCrossTermMove ? "min-h-control content-center" : undefined}>
+            {title}
+          </DialogTitle>
           {!isRoomLock ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
         {isRoomLock ? <DialogDescription>{description}</DialogDescription> : null}
         {error}
-        <DialogFooter>
+        <DialogFooter className={isCrossTermMove ? "[&>button[data-size=lg]]:min-h-12" : undefined}>
           <Button
             variant="outline"
             size="lg"
