@@ -3,12 +3,12 @@ import {
   RoomAssignmentLockDto,
   RoomAssignmentRequestDto,
   RoomAssignmentsBulkRequestDto,
-  UnassignRoomQueryDto,
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
 import {
   RoomAssignmentsResponseDto,
   RoomProposalResponseDto,
 } from "@/modules/events/controllers/dto/room-assignments.response.dto"
+import { UnassignRoomQueryDto } from "@/modules/events/controllers/dto/unassign-room.query.dto"
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"

@@ -1,14 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger"
-import { Transform, Type } from "class-transformer"
+import { Type } from "class-transformer"
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
-  IsIn,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -41,26 +39,6 @@ export class ConfirmLockedAssignmentDto {
   @IsArray()
   @ArrayMaxSize(1001)
   @IsString({ each: true })
-  @MaxLength(100, { each: true })
-  confirmedRoomIds?: string[]
-}
-
-export class UnassignRoomQueryDto {
-  @ApiProperty({ required: false, enum: ["true", "false"] })
-  @IsOptional()
-  @IsIn(["true", "false"])
-  confirmLocked?: "true" | "false"
-
-  @ApiProperty({
-    required: false,
-    type: [String],
-    description: "Rooms whose locks were confirmed, one query parameter per room",
-  })
-  @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? [value] : value))
-  @IsArray()
-  @ArrayMaxSize(1001)
-  @Matches(/^[a-z0-9_-]+$/i, { each: true })
   @MaxLength(100, { each: true })
   confirmedRoomIds?: string[]
 }
