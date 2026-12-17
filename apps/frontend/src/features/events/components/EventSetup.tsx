@@ -1,7 +1,6 @@
 import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { CircleCheck } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -15,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
+import { EventSetupStep } from "@/features/events/components/EventSetupStep"
 import { RegistrationOverviewStatus } from "@/features/events/components/RegistrationOverviewStatus"
 import { RegistrationSetupActions } from "@/features/events/components/RegistrationSetupActions"
 import { applicationLink } from "@/features/events/lib/application-link"
@@ -109,34 +109,32 @@ function ShareLink({ link }: { link: string }) {
 }
 
 const STEPS = ["TERM", "ROOM", "EVALUATION_MODE", "LAUNCH"] as const
-type Step = (typeof STEPS)[number]
 
 // The evaluation mode is configured in event settings and still gates sharing the application link.
 function MissingSteps({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
-  // `missing` names ROOM only for a term without a room, so without a term the rooms are not done yet.
-  const isStepDone = (step: Step) => {
-    if (step === "LAUNCH")
-      {return Boolean(event.registrationLaunchedAt ?? event.scheduledRegistrationAt)}
-    if (step === "TERM") return !event.missing.includes("TERM") && !event.allTermsStarted
-    if (step === "EVALUATION_MODE") return !event.evaluationModePending
-    return !event.missing.includes(step) && (step !== "ROOM" || event.termCount > 0)
+  const completed = {
+    TERM: !event.missing.includes("TERM") && !event.allTermsStarted,
+    // Without a term, the rooms step stays open even though no term is missing rooms.
+    ROOM: !event.missing.includes("ROOM") && event.termCount > 0,
+    EVALUATION_MODE: !event.evaluationModePending,
+    LAUNCH: Boolean(event.registrationLaunchedAt ?? event.scheduledRegistrationAt),
   }
-  const current = STEPS.find((step) => !isStepDone(step))
+  const current = STEPS.find((step) => !completed[step])
   const launched = event.registrationLaunchedAt
   const scheduled = event.scheduledRegistrationAt
   const launchLabel = launched
     ? t("registration.launchedOn", { date: registrationDate(launched) })
     : scheduled &&
       (event.registrationOverdue ? t("registration.scheduled") : registrationDateTime(scheduled))
-  const done = STEPS.filter(isStepDone).length
+  const done = STEPS.filter((step) => completed[step]).length
   const steps = {
     TERM: {
       title: t("overview.setup.termStep"),
       hint: t(event.allTermsStarted ? "registration.addUpcomingTerm" : "overview.setup.termNow"),
       action: event.allTermsStarted
         ? t("terms.add")
-        : isStepDone("TERM")
+        : completed.TERM
           ? t("publicPage.editTerms")
           : t("overview.setup.addTerm"),
       to: ROUTES.organizer.eventTerms,
@@ -159,7 +157,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
       action: "",
       to: ROUTES.organizer.eventSettings,
     },
-  } as const satisfies Record<Step, unknown>
+  } as const
 
   return (
     <TaskCard className="gap-4 p-4 pt-5 md:p-6 md:pt-8">
@@ -174,7 +172,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
         className="flex flex-col gap-1"
       >
         {STEPS.map((step, index) => {
-          const isDone = isStepDone(step)
+          const isDone = completed[step]
           const isCurrent = step === current
           const hasAction =
             isCurrent ||
@@ -184,39 +182,13 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
           const isModeChosen = step === "EVALUATION_MODE" && isDone
           const { title, hint, action, to } = steps[step]
           return (
-            <li
+            <EventSetupStep
               key={step}
-              aria-current={isCurrent ? "step" : undefined}
-              className={cn(
-                "relative flex gap-3 rounded-control px-4 py-3",
-                isCurrent ? "items-start bg-nav-active" : "items-center",
-              )}
+              number={index + 1}
+              isCurrent={isCurrent}
+              isDone={isDone}
+              label={isLaunchStep ? launchLabel : t("overview.setup.done")}
             >
-              {isCurrent ? (
-                <span
-                  aria-hidden="true"
-                  data-slot="step-indicator"
-                  className="absolute top-3 left-0 h-6 w-1 rounded-r-xs bg-nav-indicator"
-                />
-              ) : null}
-              {isDone ? (
-                <span className="flex size-6 shrink-0 items-center justify-center">
-                  <CircleCheck
-                    aria-hidden
-                    className="size-5 text-muted-foreground"
-                  />
-                </span>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] text-xs font-medium",
-                    isCurrent ? "border-foreground" : "border-border text-muted-foreground",
-                  )}
-                >
-                  {index + 1}
-                </span>
-              )}
               <div
                 className={cn("flex min-w-0 flex-1 gap-1", isCurrent ? "flex-col" : "items-center")}
               >
@@ -273,12 +245,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                   </Button>
                 ) : null}
               </div>
-              {isDone ? (
-                <span className="text-sm text-muted-foreground">
-                  {isLaunchStep ? launchLabel : t("overview.setup.done")}
-                </span>
-              ) : null}
-            </li>
+            </EventSetupStep>
           )
         })}
       </ol>
