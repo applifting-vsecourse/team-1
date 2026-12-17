@@ -73,7 +73,11 @@ export function InvitationForm({
       {/* The inviter's account is gone: no frame words that, so the sentence is left out. */}
       {inviterName ? (
         <p className="text-center text-muted-foreground">
-          {t("invitation.description", { inviter: inviterName, organization: organizationName })}
+          {t("invitation.description", {
+            inviter: inviterName,
+            // „z. s.“ ends the sentence's first clause with its own dot.
+            organization: organizationName.replace(/\.$/, ""),
+          })}
         </p>
       ) : null}
       <form
