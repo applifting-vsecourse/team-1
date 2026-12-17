@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
 import { i18n } from "@/i18n"
+import { spreadsheetDate } from "@/lib/spreadsheet-date"
 
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
@@ -197,6 +198,22 @@ describe("PaymentsOverviewPage", () => {
           ["Petr Černý", 4900, 5400, 0],
         ]),
       )
+      // The first entry whole: the other columns don't depend on the amounts above.
+      expect(rows.find((row) => row[0] === "Adam Dvořák")).toEqual([
+        "Adam Dvořák",
+        23,
+        "23001",
+        expect.stringContaining("Summer week"),
+        expect.stringContaining(" · "),
+        4900,
+        2000,
+        2900,
+        spreadsheetDate("2026-11-01T12:00:00Z"),
+        1,
+        spreadsheetDate("2026-11-03T12:00:00Z"),
+        "participant@example.com",
+        null,
+      ])
     },
   )
 

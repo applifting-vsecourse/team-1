@@ -857,6 +857,7 @@
       "priceChanged": "Price changed · Terms: {{count}}",
       "priceColumn": "Price",
       "priceCurrency": "CZK",
+      "priceTooHigh": "The price can be at most {{price}}.",
       "selectAll": "Select all on this page",
       "selectPeriod": "Select a period",
       "selectTerm": "Select term {{name}}",

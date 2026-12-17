@@ -1,11 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { i18n } from "@/i18n"
 
 import { AdminFeesPage } from "./-AdminFeesPage"
+
+const { writeXlsxFile } = vi.hoisted(() => ({
+  writeXlsxFile: vi.fn<(sheets: { data: unknown[][] }[]) => { toFile: () => Promise<void> }>(),
+}))
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 
 const line = (module: string, priceCzk: number) => ({ module, priceCzk })
 const all = [
@@ -148,6 +153,20 @@ describe("AdminFeesPage", () => {
     const row = (await screen.findAllByText("Letní kemp Lipno 2027")).at(0)?.closest("tr") ?? null
     expect(row).not.toBeNull()
     expect(within(row as HTMLElement).getByText("Free")).toBeInTheDocument()
+  })
+
+  it("exports the first term start as a date cell of that day", async () => {
+    writeXlsxFile.mockReturnValue({ toFile: () => Promise.resolve() })
+    renderPage(fees)
+    await screen.findAllByText("Alpine Collective")
+
+    await userEvent.click(screen.getByRole("button", { name: "Export" }))
+
+    await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+    expect(writeXlsxFile.mock.calls[0]![0][0]!.data[1]![2]).toEqual({
+      value: new Date("2027-02-02T00:00:00Z"),
+      format: "d mmm yyyy",
+    })
   })
 
   it("says so when no event starts in the period and does not offer the export", async () => {

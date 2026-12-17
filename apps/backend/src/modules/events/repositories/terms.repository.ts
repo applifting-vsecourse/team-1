@@ -125,6 +125,7 @@ export class TermsRepository {
         roomMode: true,
         rooms: {
           where: { organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: { name: true, capacity: true, gender: true, individual: true, extraBeds: true },
         },
       },

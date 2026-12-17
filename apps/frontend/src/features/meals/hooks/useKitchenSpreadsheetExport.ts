@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
-import { formatDate, formatDateTime } from "@/lib/date"
+import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 import { termDatesLine } from "@/lib/term-label"
 
 import type { KitchenTerm } from "@/features/meals/api/meals"
@@ -34,7 +34,7 @@ export function useKitchenSpreadsheetExport(term: KitchenTerm | undefined) {
             ...term.meals.map(mealLabel),
           ],
           rows: term.dailyMeals.flatMap((day) => {
-            const date = formatDate(day.date)
+            const date = spreadsheetDate(day.date)
             return [
               [termLabel, date, dayTotal, ...term.meals.map(({ id }) => day.counts[id])],
               ...day.combinations.map(({ optionIds, counts }) => [
@@ -63,8 +63,8 @@ export function useKitchenSpreadsheetExport(term: KitchenTerm | undefined) {
             `${person.firstName} ${person.lastName}`,
             person.allergies,
             person.specialRequest,
-            person.lateArrival ? formatDateTime(person.lateArrival) : null,
-            person.earlyDeparture ? formatDateTime(person.earlyDeparture) : null,
+            person.lateArrival ? spreadsheetDateTime(person.lateArrival) : null,
+            person.earlyDeparture ? spreadsheetDateTime(person.earlyDeparture) : null,
             person.email,
             person.phone,
           ]),

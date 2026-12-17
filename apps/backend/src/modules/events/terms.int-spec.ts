@@ -339,6 +339,30 @@ describe("organizer terms (integration)", () => {
       }
     })
 
+    it("copies the rooms in the order they were created", async () => {
+      const term = (await (await send(cookieA, "POST", path(), input)).json()) as TermBody
+      // Inserted in another order than created, so an unordered read gives a different result.
+      for (const [name, day] of [
+        ["A", "02"],
+        ["B", "03"],
+        ["C", "01"],
+      ]) {
+        const createdAt = new Date(`2027-01-${day}`)
+        await prisma.room.create({
+          data: { termId: term.id, organizationId, name: name!, capacity: 2, createdAt },
+        })
+      }
+
+      const copy = (await (
+        await send(cookieA, "POST", `${path()}/${term.id}/duplicate`, input)
+      ).json()) as TermBody
+      const rooms = await prisma.room.findMany({
+        where: { termId: copy.id },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+      expect(rooms.map((room) => room.name)).toEqual(["C", "A", "B"])
+    })
+
     it("changes terms with applications while preserving application prices and rejects a mixed selection atomically", async () => {
       const event = await prisma.event.findUniqueOrThrow({
         where: { publicToken: "demo-letni-kemp-2027" },
