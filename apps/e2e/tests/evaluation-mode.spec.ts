@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test"
 import { ORGANIZER } from "./support/accounts"
 import { openEventList, signIn } from "./support/auth"
-import { addRoom, chooseEvaluationMode, createEventWithTerm, launchRegistration } from "./support/event-setup"
+import {
+  addRoom,
+  chooseEvaluationMode,
+  createEventWithTerm,
+  launchRegistration,
+} from "./support/event-setup"
 
 const sections = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation", { name: "Event sections" })
