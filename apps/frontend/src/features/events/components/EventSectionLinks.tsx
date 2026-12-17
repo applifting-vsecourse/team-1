@@ -9,6 +9,7 @@ import { useEventModules } from "@/lib/event-modules"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
+import { LockedEventSection } from "@/features/events/components/LockedEventSection"
 import { NewEventSectionMark } from "@/features/events/components/NewEventSectionMark"
 import { eventSectionGroups } from "@/features/events/lib/event-sections"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
@@ -57,37 +58,48 @@ export function EventSectionLinks({
           {group.map(({ key, to, icon, isExact }) => {
             const isDisabled = isLocked && key !== "overview"
             const isNew = event?.newSections?.some((section) => section === key)
-            const markerId = `${markerIdPrefix}-${key}`
+            const markerId = isNew ? `${markerIdPrefix}-${key}` : undefined
+            const newSectionMark = markerId ? (
+              <NewEventSectionMark
+                id={markerId}
+                label={t("nav.newSection")}
+              />
+            ) : undefined
             return (
               <li
                 key={key}
                 className={size === "touch" ? "last:odd:col-span-2" : undefined}
               >
-                <SidebarLink
-                  to={to}
-                  params={{ eventId }}
-                  disabled={isDisabled}
-                  icon={icon}
-                  size={size}
-                  aria-describedby={isNew ? markerId : undefined}
-                  endAdornment={
-                    isNew ? (
-                      <NewEventSectionMark
-                        id={markerId}
-                        label={t("nav.newSection")}
-                      />
-                    ) : undefined
-                  }
-                  activeOptions={isExact ? { exact: true } : undefined}
-                  inactiveProps={
-                    key === "overview" && isEmailDeliveryIssues
-                      ? { "data-status": "active", "aria-current": "location" }
-                      : undefined
-                  }
-                  onClick={isDisabled ? undefined : onNavigate}
-                >
-                  {t(`eventTabs.${key}`)}
-                </SidebarLink>
+                {isDisabled && event ? (
+                  <LockedEventSection
+                    eventId={eventId}
+                    icon={icon}
+                    label={t(`eventTabs.${key}`)}
+                    size={size}
+                    onNavigate={onNavigate}
+                    aria-describedby={markerId}
+                    endAdornment={newSectionMark}
+                  />
+                ) : (
+                  <SidebarLink
+                    to={to}
+                    params={{ eventId }}
+                    disabled={isDisabled}
+                    icon={icon}
+                    size={size}
+                    aria-describedby={markerId}
+                    endAdornment={newSectionMark}
+                    activeOptions={isExact ? { exact: true } : undefined}
+                    inactiveProps={
+                      key === "overview" && isEmailDeliveryIssues
+                        ? { "data-status": "active", "aria-current": "location" }
+                        : undefined
+                    }
+                    onClick={isDisabled ? undefined : onNavigate}
+                  >
+                    {t(`eventTabs.${key}`)}
+                  </SidebarLink>
+                )}
               </li>
             )
           })}

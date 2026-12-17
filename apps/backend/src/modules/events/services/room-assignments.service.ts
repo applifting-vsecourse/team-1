@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import {
   findSameNamedRoom,
+  hasUnconfirmedRoomLock,
   isAssignmentChangeBlocked,
   rejectAssignment,
   TermAssignments,
@@ -53,15 +54,23 @@ export class RoomAssignmentsService {
     applicant: {
       id: string
       status: ApplicationTermStatus
-      roomAssignment: { roomId: string; isLocked: boolean } | null
+      roomAssignment: {
+        roomId: string
+        isLocked: boolean
+        room: { id: string; isLocked: boolean }
+      } | null
     },
-    room: { id: string; capacity: number; extraBeds: number },
-    confirmExtraBed: boolean,
-    confirmLocked: boolean,
+    room: { id: string; capacity: number; extraBeds: number; isLocked: boolean },
+    confirmation: { extraBed: boolean; assignmentLock: boolean; roomIds: readonly string[] },
     tx: Transaction,
   ): Promise<void> {
-    if (isAssignmentChangeBlocked(applicant.roomAssignment, room.id, confirmLocked)) {
+    if (isAssignmentChangeBlocked(applicant.roomAssignment, room.id, confirmation.assignmentLock)) {
       throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_LOCKED")
+    }
+    if (
+      hasUnconfirmedRoomLock(applicant.roomAssignment?.room ?? null, room, confirmation.roomIds)
+    ) {
+      throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
     }
     const rejection = rejectAssignment({
       status: applicant.status,
@@ -69,7 +78,7 @@ export class RoomAssignmentsService {
       assignedCount: await this.repository.countAssigned(scope, room.id, tx),
       alreadyInRoom: applicant.roomAssignment?.roomId === room.id,
     })
-    const addExtraBed = rejection === "ROOM_FULL" && confirmExtraBed
+    const addExtraBed = rejection === "ROOM_FULL" && confirmation.extraBed
     if (rejection && !addExtraBed) throw new AppException(HttpStatus.CONFLICT, rejection)
     await this.repository.saveAssignment(scope, applicant.id, room.id, addExtraBed, tx)
   }
@@ -83,6 +92,7 @@ export class RoomAssignmentsService {
     alsoTermIds: string[],
     confirmExtraBed: boolean,
     confirmLocked = false,
+    confirmedRoomIds: readonly string[] = [],
   ): Promise<void> {
     const scope = await this.scope(user, eventId, termId)
     await this.withinTerm(scope, async (tx) => {
@@ -90,7 +100,12 @@ export class RoomAssignmentsService {
       const room = await this.repository.findRoom(scope, roomId, tx)
       if (!application || !room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       if (room.termId !== termId) throw new AppException(HttpStatus.CONFLICT, "ROOM_NOT_IN_TERM")
-      await this.place(scope, application, room, confirmExtraBed, confirmLocked, tx)
+      const confirmation = {
+        extraBed: confirmExtraBed,
+        assignmentLock: confirmLocked,
+        roomIds: confirmedRoomIds,
+      }
+      await this.place(scope, application, room, confirmation, tx)
 
       for (const otherTermId of new Set(alsoTermIds)) {
         if (otherTermId === termId) continue
@@ -104,7 +119,7 @@ export class RoomAssignmentsService {
         if (other.term.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
         const match = findSameNamedRoom(other.term.rooms, room.name)
         if (!match) throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_NO_MATCHING_ROOM")
-        await this.place(scope, other, match, confirmExtraBed, false, tx)
+        await this.place(scope, other, match, { ...confirmation, assignmentLock: false }, tx)
       }
       await this.repository.finishAssignmentChange(scope, tx)
     })
@@ -165,6 +180,7 @@ export class RoomAssignmentsService {
     termId: string,
     applicationTermId: string,
     confirmLocked = false,
+    confirmedRoomIds: readonly string[] = [],
   ): Promise<void> {
     const scope = await this.scope(user, eventId, termId)
     await this.withinTerm(scope, async (tx) => {
@@ -172,6 +188,11 @@ export class RoomAssignmentsService {
       if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       if (isAssignmentChangeBlocked(application.roomAssignment, null, confirmLocked)) {
         throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_LOCKED")
+      }
+      if (
+        hasUnconfirmedRoomLock(application.roomAssignment?.room ?? null, null, confirmedRoomIds)
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
       }
       await this.repository.removeAssignment(applicationTermId, tx)
       await this.repository.finishAssignmentChange(scope, tx)

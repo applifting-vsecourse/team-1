@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**341 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**342 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -93,6 +93,7 @@
 | [D-326](#d-326) | Auditní log zdravotních údajů | 2026-12-10 | mění [D-122](#d-122), mění [D-143](#d-143) |
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | 2026-12-10 | mění [D-240](#d-240) |
 | [D-332](#d-332) | Detail přihlášky ukazuje dopravu a pokoj účastníka | 2026-12-10 | mění [D-270](#d-270) |
+| [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | mění [D-331](#d-331) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -234,6 +235,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | `pm` | produkt |
 | [D-354](#d-354) | Rozsah kopie akce | 2026-12-14 | `pm` | produkt |
 | [D-349](#d-349) | První akce zdarma: moduly a přechod na další akci | 2026-12-14 | `pm` | byznys |
 | [D-334](#d-334) | Opakování akce řeší kopie celé akce | 2026-12-10 | `pm` | produkt |
@@ -4079,6 +4081,7 @@
 - **Text:** Dokud akce není dokončená, její záložky nejdou otevřít. Místo sekce „Vyžaduje pozornost“ je text „Akce zatím není založená“. Seznam kroků tvorby akce má krok „Nastavení akce“, který se odškrtne po uložení nastavení.
 - **Dotčené US:** [#1106](https://github.com/applifting-vsecourse/team-1/issues/1106)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1106](https://github.com/applifting-vsecourse/team-1/issues/1106)
+- **Změněno v:** [D-360](#d-360)
 
 <a id="d-332"></a>
 
@@ -4367,3 +4370,14 @@
 - **Dotčené US:** [#1207](https://github.com/applifting-vsecourse/team-1/issues/1207)
 - **Zdroj:** [rozhodnutí PM 14. 12. 2026, #1207](https://github.com/applifting-vsecourse/team-1/issues/1207)
 - **Dokumentace:** `DESIGN.md`: ceka, pravidlo pro ikony a text na tlačítkách
+
+<a id="d-360"></a>
+
+### D-360 – Nedokončená akce: jednotné znění „Akce zatím není připravená“
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Vysvětlivka u zamčených záložek i věta na Přehledu nedokončené akce mají stejné znění „Akce zatím není připravená.“ (v popoveru s dovětkem „Dokončete kroky v Přehledu.“). Nahrazuje „Akce zatím není založená“ z D-331.
+- **Dotčené US:** [#1257](https://github.com/applifting-vsecourse/team-1/issues/1257)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, PR #1287](https://github.com/applifting-vsecourse/team-1/pull/1287#issuecomment-7768588701); [rozhodnutí PM 16. 12. 2026, PR #1290 (popis karty Poplatek za akci)](https://github.com/applifting-vsecourse/team-1/pull/1290#issuecomment-7768588204)
+- **Mění:** [D-331](#d-331)

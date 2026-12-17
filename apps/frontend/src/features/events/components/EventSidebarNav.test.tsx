@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router"
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
@@ -97,11 +98,48 @@ describe("EventSidebarNav", () => {
     await screen.findByText(event.name)
     const nav = screen.getByRole("navigation", { name: "Event sections" })
     expect(within(nav).getByRole("link", { name: "Overview" })).toHaveAttribute("href")
-    for (const link of within(nav).getAllByRole("link", { name: /^(?!Overview$)/ })) {
-      expect(link).toHaveAttribute("aria-disabled", "true")
-      expect(link).not.toHaveAttribute("href")
+    expect(within(nav).getAllByRole("link")).toHaveLength(1)
+    for (const button of within(nav).getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-disabled", "true")
+      expect(button).not.toBeDisabled()
     }
   })
+
+  it.each([
+    { section: "Applications", missing: ["TERM", "EVALUATION_MODE"] },
+    { section: "Terms", missing: ["ROOM"] },
+  ] satisfies { section: string; missing: OrganizerEvent["missing"] }[])(
+    "explains the lock on $section and points to the same overview regardless of setup progress",
+    async ({ section, missing }) => {
+      const user = userEvent.setup()
+      renderSidebar("/organizer/events/e1", { ...event, applicationsOpen: false, missing })
+
+      await screen.findByText(event.name)
+      const trigger = screen.getByRole("button", { name: section })
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+      await user.hover(trigger)
+
+      const dialog = await screen.findByRole("dialog", { name: "The event is not ready yet." })
+      expect(within(dialog).getByText("Complete the steps in Overview.")).toBeVisible()
+      expect(within(dialog).getByRole("link", { name: "Go to Overview" })).toHaveAttribute(
+        "href",
+        "/organizer/events/e1",
+      )
+      await user.keyboard("{Escape}")
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+
+      trigger.focus()
+      await user.keyboard("{Enter}")
+      const overview = screen.getByRole("link", { name: "Go to Overview" })
+      expect(overview).toHaveFocus()
+      await user.keyboard("{Escape}")
+      expect(trigger).toHaveFocus()
+      await user.keyboard(" ")
+      expect(screen.getByRole("link", { name: "Go to Overview" })).toHaveFocus()
+      await user.keyboard("{Enter}")
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    },
+  )
 
   it("keeps the sections available when a completed setup needs a room", async () => {
     renderSidebar("/organizer/events/e1", {

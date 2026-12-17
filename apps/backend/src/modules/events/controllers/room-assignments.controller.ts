@@ -109,6 +109,7 @@ export class RoomAssignmentsController {
       body.alsoTermIds ?? [],
       body.confirmExtraBed ?? false,
       body?.confirmLocked ?? false,
+      body?.confirmedRoomIds ?? [],
     )
   }
 
@@ -149,6 +150,7 @@ export class RoomAssignmentsController {
       termId,
       applicationTermId,
       body?.confirmLocked ?? false,
+      body?.confirmedRoomIds ?? [],
     )
   }
 }

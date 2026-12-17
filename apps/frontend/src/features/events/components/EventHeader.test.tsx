@@ -167,20 +167,29 @@ describe("EventHeader sections", () => {
   })
 
   it("keeps the mobile sheet open when the organizer taps a locked section", async () => {
-    renderHeader("/organizer/events/e1", {
+    const { post } = renderHeader("/organizer/events/e1", {
       ...event,
       applicationsOpen: false,
       missing: ["TERM", "EVALUATION_MODE"],
+      newSections: ["meals"],
     })
-    await userEvent.click(await screen.findByRole("button", { name: "Overview" }))
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Overview",
+        description: "There are new sections",
+      }),
+    )
 
     const dialog = await screen.findByRole("dialog", { name: "Event sections" })
-    const applications = within(dialog).getByRole("link", { name: "Applications" })
-    expect(applications).toHaveAttribute("aria-disabled", "true")
-    fireEvent.click(applications)
+    const meals = within(dialog).getByRole("button", { name: "Meals", description: "New" })
+    expect(meals).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(meals)
+    const explanation = await screen.findByRole("dialog", { name: "The event is not ready yet." })
+    expect(within(explanation).getByText("Complete the steps in Overview.")).toBeVisible()
     expect(dialog).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
 
-    await userEvent.click(within(dialog).getByRole("link", { name: "Overview" }))
+    await userEvent.click(within(explanation).getByRole("link", { name: "Go to Overview" }))
     await vi.waitFor(() => expect(dialog).not.toBeInTheDocument())
   })
 
