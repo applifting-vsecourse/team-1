@@ -63,7 +63,7 @@ export function IndividualRequestsCard({
         >
           <div
             role="row"
-            className="sr-only border-b-2 bg-card px-4 py-2 text-sm font-semibold text-foreground lg:not-sr-only lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:gap-4"
+            className="sr-only border-b-2 bg-card text-sm font-semibold text-foreground lg:not-sr-only lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:gap-4 lg:px-4 lg:py-2"
           >
             <span role="columnheader">{t("individualRequests.participant")}</span>
             <span role="columnheader">{t("individualRequests.room")}</span>
