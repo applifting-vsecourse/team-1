@@ -19,7 +19,7 @@ export function RegistrationScheduleForm({
   event: OrganizerEvent
   finishEditing: () => void
 }) {
-  const { t } = useTranslation("events")
+  const { t } = useTranslation(["events", "common"])
   const id = useId()
   const scheduled = event.scheduledRegistrationAt
   const { date, time, message, isPending, change, submit } = useRegistrationScheduleForm(
@@ -53,6 +53,7 @@ export function RegistrationScheduleForm({
             id={`${id}-time`}
             required
             hasSuggestions={false}
+            placeholder={t("common:dateField.timePlaceholder")}
             disabled={isPending}
             aria-invalid={Boolean(message)}
             aria-describedby={description}

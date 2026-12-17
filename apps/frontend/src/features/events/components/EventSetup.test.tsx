@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -194,7 +194,9 @@ describe("EventSetup", () => {
     expect(field).toHaveValue(link.replace(/^https?:\/\//, ""))
     expect(screen.getByRole("link", { name: "Open page" })).toHaveAttribute("href", link)
     expect(screen.getAllByRole("button", { name: /Copy/ })).toHaveLength(1)
-    await userEvent.click(screen.getByRole("button", { name: "Copy link" }))
+    const copy = screen.getByRole("button", { name: "Copy link" })
+    expect(within(copy).getByText("Copy link")).toBeVisible()
+    await userEvent.click(copy)
 
     expect(writeText).toHaveBeenCalledWith(link)
     expect(success).toHaveBeenCalledWith("Link copied to the clipboard")

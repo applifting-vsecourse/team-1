@@ -1,22 +1,19 @@
-import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { CopyButton } from "@/components/atoms/CopyButton"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { TaskCard } from "@/components/molecules/TaskCard"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
 import { EventSetupStep } from "@/features/events/components/EventSetupStep"
 import { RegistrationOverviewStatus } from "@/features/events/components/RegistrationOverviewStatus"
 import { RegistrationSetupActions } from "@/features/events/components/RegistrationSetupActions"
+import { RegistrationShareLink } from "@/features/events/components/RegistrationShareLink"
 import { applicationLink } from "@/features/events/lib/application-link"
 import {
   canLaunchNow,
@@ -52,59 +49,13 @@ export function EventSetup({ eventId }: { eventId: string }) {
     <div className="flex flex-col gap-6">
       <RegistrationOverviewStatus event={event} />
       {event.applicationsOpen ? (
-        <ShareLink
+        <RegistrationShareLink
           key={event.id}
           link={applicationLink(event.publicToken)}
         />
       ) : null}
       {shouldShowChecklist ? <MissingSteps event={event} /> : null}
     </div>
-  )
-}
-
-function ShareLink({ link }: { link: string }) {
-  const { t } = useTranslation("events")
-  const headingId = useId()
-  const [isCopied, setIsCopied] = useState(false)
-
-  return (
-    <Card className="gap-3 p-4">
-      <h2
-        id={headingId}
-        className="font-semibold tracking-tight"
-      >
-        {t("overview.ready.title")}
-      </h2>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          readOnly
-          aria-labelledby={headingId}
-          value={link.replace(/^https?:\/\//, "")}
-          className="min-w-0 flex-1"
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <CopyButton
-          value={link}
-          label={t("overview.copyLink")}
-          successMessage={t("overview.copied")}
-          errorMessage={t("overview.copyFailed")}
-          onCopyResult={setIsCopied}
-        />
-        <Button
-          asChild
-          variant="ghost"
-        >
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t("overview.openPage")}
-          </a>
-        </Button>
-      </div>
-      {isCopied && <p className="text-sm text-primary">{t("overview.copiedHint")}</p>}
-    </Card>
   )
 }
 
