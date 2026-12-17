@@ -418,6 +418,7 @@
     "termMissingRoom": "{{term}} has no rooms.",
     "timeLabel": "Launch time *",
     "timePassed": "The scheduled time of {{dateTime}} has passed.",
+    "timePlaceholder": "hh:mm",
     "timeZone": "Prague time zone (Europe/Prague).",
     "title": "Registration launch",
     "waiting": {

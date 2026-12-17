@@ -418,6 +418,7 @@
     "termMissingRoom": "{{term}} nemá pokoje.",
     "timeLabel": "Čas spuštění *",
     "timePassed": "Čas {{dateTime}} uplynul.",
+    "timePlaceholder": "hh:mm",
     "timeZone": "Časové pásmo Praha (Europe/Prague).",
     "title": "Spuštění přihlášek",
     "waiting": {

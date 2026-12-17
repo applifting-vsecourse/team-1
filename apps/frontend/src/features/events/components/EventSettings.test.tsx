@@ -127,7 +127,7 @@ describe("EventSettings", () => {
     const user = userEvent.setup()
     const date = await screen.findByLabelText(/Launch date/)
     const time = screen.getByLabelText(/Launch time/)
-    expect(time).toHaveAttribute("placeholder", "HH:mm")
+    expect(time).toHaveAttribute("placeholder", "hh:mm")
     expect(time).toHaveValue("")
     await user.type(date, "31/05/2027")
     await user.type(time, "09:00")
