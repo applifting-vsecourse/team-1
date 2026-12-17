@@ -68,8 +68,8 @@ export function InviteOrganizerDialog({
       }}
     >
       <DialogContent className="sm:max-w-130">
-        <DialogHeader>
-          <DialogTitle>{t("dialog.title")}</DialogTitle>
+        <DialogHeader className="gap-5">
+          <DialogTitle className="text-xl/7 sm:text-2xl">{t("dialog.title")}</DialogTitle>
           <DialogDescription>{t("dialog.description")}</DialogDescription>
         </DialogHeader>
         <form
@@ -107,6 +107,7 @@ export function InviteOrganizerDialog({
               type="button"
               variant="outline"
               size="lg"
+              className="h-12"
               disabled={mutation.isPending}
               onClick={onClose}
             >
@@ -115,6 +116,7 @@ export function InviteOrganizerDialog({
             <PendingButton
               type="submit"
               size="lg"
+              className="h-12"
               isPending={mutation.isPending}
             >
               {t("dialog.submit")}

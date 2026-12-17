@@ -44,8 +44,8 @@ export function RemoveOrganizerDialog({
       }}
     >
       <DialogContent className="sm:max-w-130">
-        <DialogHeader>
-          <DialogTitle>{t("removeDialog.title")}</DialogTitle>
+        <DialogHeader className="gap-5">
+          <DialogTitle className="text-xl/7 sm:text-2xl">{t("removeDialog.title")}</DialogTitle>
           <DialogDescription>
             {t("removeDialog.description", { name: member.name, email: member.email })}
           </DialogDescription>
@@ -59,6 +59,7 @@ export function RemoveOrganizerDialog({
           <Button
             variant="outline"
             size="lg"
+            className="h-12"
             disabled={mutation.isPending}
             onClick={onClose}
           >
@@ -67,6 +68,7 @@ export function RemoveOrganizerDialog({
           <PendingButton
             variant="destructive"
             size="lg"
+            className="h-12"
             isPending={mutation.isPending}
             onClick={() => mutation.mutate()}
           >

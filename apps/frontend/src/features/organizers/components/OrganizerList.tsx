@@ -54,7 +54,12 @@ export function OrganizerList({
             action={
               member.userId === currentUserId
                 ? undefined
-                : { label: t("remove"), icon: Trash2, onSelect: () => onRemove(member) }
+                : {
+                    label: t("remove"),
+                    icon: Trash2,
+                    isDestructive: true,
+                    onSelect: () => onRemove(member),
+                  }
             }
           />
         ))}
@@ -63,7 +68,14 @@ export function OrganizerList({
             key={invitation.id}
             className={cn(COLUMNS, invitation.id === highlightedId && "bg-accent")}
             email={invitation.email}
-            status={<Badge variant="neutral">{t("invited")}</Badge>}
+            status={
+              <Badge
+                variant="neutral"
+                className="border-transparent bg-wash"
+              >
+                {t("invited")}
+              </Badge>
+            }
             action={{
               label: t("cancelInvitation"),
               icon: X,

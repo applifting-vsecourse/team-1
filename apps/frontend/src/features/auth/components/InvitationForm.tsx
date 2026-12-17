@@ -70,14 +70,12 @@ export function InvitationForm({
         tone="brand"
       />
       <h1 className="text-center text-2xl font-bold">{t("invitation.title")}</h1>
-      <p className="text-center text-muted-foreground">
-        {inviterName
-          ? t("invitation.description", {
-              inviter: inviterName,
-              organization: organizationName,
-            })
-          : t("invitation.descriptionNoInviter", { organization: organizationName })}
-      </p>
+      {/* The inviter's account is gone: no frame words that, so the sentence is left out. */}
+      {inviterName ? (
+        <p className="text-center text-muted-foreground">
+          {t("invitation.description", { inviter: inviterName, organization: organizationName })}
+        </p>
+      ) : null}
       <form
         noValidate
         onSubmit={submit}
@@ -107,7 +105,17 @@ export function InvitationForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
             aria-invalid={isSubmitted && !isValidName}
+            aria-describedby={isSubmitted && !isValidName ? "invitation-name-error" : undefined}
           />
+          {isSubmitted && !isValidName ? (
+            <p
+              id="invitation-name-error"
+              role="alert"
+              className="text-sm text-field-error"
+            >
+              {t("invitation.nameRequired")}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="invitation-password">{t("invitation.password")}</Label>
@@ -136,7 +144,7 @@ export function InvitationForm({
         <PendingButton
           type="submit"
           size="lg"
-          className="w-full"
+          className="h-12 w-full"
           isPending={mutation.isPending}
         >
           {t("invitation.submit")}

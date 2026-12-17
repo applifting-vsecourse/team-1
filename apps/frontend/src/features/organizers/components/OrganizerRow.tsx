@@ -13,7 +13,13 @@ import {
 import { LabelTooltip } from "@/components/ui/label-tooltip"
 import { cn } from "@/lib/utils"
 
-type RowAction = { label: string; icon: LucideIcon; onSelect: () => void }
+type RowAction = {
+  label: string
+  icon: LucideIcon
+  onSelect: () => void
+  /** Red in the menu: only removing a person is drawn that way. */
+  isDestructive?: boolean
+}
 
 /**
  * One person: table columns from `md`, a stacked block with a „⋯“ menu below. An invitation has
@@ -38,7 +44,12 @@ export function OrganizerRow({
   const { t } = useTranslation("organizers")
 
   return (
-    <li className={cn("relative py-3 pr-13 pl-4 md:min-h-16 md:items-center md:px-4", className)}>
+    <li
+      className={cn(
+        "relative flex flex-col gap-1 py-3 pr-13 pl-4 md:min-h-16 md:items-center md:px-4 md:py-2",
+        className,
+      )}
+    >
       <p
         className={cn(
           "min-w-0 font-semibold wrap-anywhere md:text-sm",
@@ -78,7 +89,7 @@ export function OrganizerRow({
               <Button
                 variant="ghost"
                 size="icon-lg"
-                className="absolute top-2 right-2 text-muted-foreground md:hidden"
+                className="absolute top-3 right-2 text-muted-foreground md:hidden"
                 aria-label={`${t("more")}: ${name ?? email}`}
               >
                 <Ellipsis aria-hidden />
@@ -86,14 +97,21 @@ export function OrganizerRow({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-60"
+              className="w-60 p-2"
             >
               <DropdownMenuItem
-                className={sectionMenuItemClassName}
-                variant="destructive"
+                className={cn(
+                  sectionMenuItemClassName,
+                  "min-h-10 gap-3",
+                  action.isDestructive &&
+                    "text-field-error! focus:text-field-error! *:[svg]:text-field-error!",
+                )}
                 onSelect={action.onSelect}
               >
-                <action.icon aria-hidden />
+                <action.icon
+                  aria-hidden
+                  className="size-5"
+                />
                 {action.label}
               </DropdownMenuItem>
             </DropdownMenuContent>

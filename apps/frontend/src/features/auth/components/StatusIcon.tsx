@@ -21,7 +21,7 @@ export function StatusIcon({
         tone === "brand" && "bg-accent text-muted-foreground",
       )}
     >
-      <Icon className="size-6" />
+      <Icon className={tone === "brand" ? "size-5" : "size-6"} />
     </span>
   )
 }

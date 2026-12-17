@@ -20,6 +20,8 @@ import { InviteOrganizerDialog } from "./InviteOrganizerDialog"
 import { OrganizerList } from "./OrganizerList"
 import { RemoveOrganizerDialog } from "./RemoveOrganizerDialog"
 
+// Figma (Design system v2): #11 / Organizátoři · pozvánka odeslána / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-238332
+// Figma (Design system v2): #11 / Organizátoři · pozvánka odeslána / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-238458
 // Figma (Design system v2): #11 / Organizátoři · seznam / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-225419
 // Figma (Design system v2): #11 / Organizátoři · seznam / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-226196
 export function Organizers({
@@ -57,7 +59,7 @@ export function Organizers({
         {/* Under the divider on a phone, at the right of the heading from `md`. */}
         <Button
           size="lg"
-          className="order-last w-full md:order-none md:w-auto md:self-start"
+          className="order-last mt-1 h-12 w-full md:order-none md:mt-0 md:w-auto md:self-start"
           onClick={() => setIsInviting(true)}
         >
           <Plus aria-hidden />
@@ -75,7 +77,11 @@ export function Organizers({
       ) : null}
       {data ? (
         <OrganizerList
-          {...data}
+          // The signed-in person first, as drawn.
+          members={[...data.members].sort(
+            (a, b) => Number(b.userId === currentUserId) - Number(a.userId === currentUserId),
+          )}
+          invitations={data.invitations}
           currentUserId={currentUserId}
           highlightedId={newInvitationId}
           onRemove={setRemoved}

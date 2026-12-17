@@ -24,7 +24,7 @@ export function InvitationInvalid() {
         asChild
         variant="outline"
         size="lg"
-        className="w-full"
+        className="h-12 w-full"
       >
         <Link to={ROUTES.home}>{t("invitation.home")}</Link>
       </Button>
