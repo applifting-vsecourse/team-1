@@ -1,0 +1,74 @@
+{
+  "add": "Add member",
+  "count": "Members: {{count}}",
+  "empty": {
+    "message": "Add the leaders, cooks or medics who go to the event.",
+    "title": "No organizing team yet"
+  },
+  "errorTitle": "Couldn't load the organizing team",
+  "form": {
+    "addTitle": "Add an organizing team member",
+    "cancel": "Cancel",
+    "editTitle": "Edit organizing team member",
+    "email": "E-mail",
+    "emailPlaceholder": "E.g. name@example.com",
+    "errors": {
+      "email": "Enter an e-mail like name@example.com.",
+      "function": "Enter the function.",
+      "gender": "Choose a gender.",
+      "name": "Enter the full name.",
+      "terms": "Choose at least one term."
+    },
+    "function": "Function",
+    "functionHint": "Pick from the list or type your own.",
+    "functionPlaceholder": "E.g. Leader",
+    "functionSuggestions": "Suggested functions",
+    "gender": "Gender",
+    "name": "Full name",
+    "namePlaceholder": "E.g. Jana Nováková",
+    "phone": "Phone",
+    "phonePlaceholder": "E.g. +420 777 123 456",
+    "saving": "Saving…",
+    "submitAdd": "Add member",
+    "submitEdit": "Save",
+    "terms": "Terms"
+  },
+  "functions": {
+    "cook": "Cook",
+    "leader": "Leader",
+    "medic": "Medic"
+  },
+  "gender": {
+    "FEMALE": "Woman",
+    "MALE": "Man"
+  },
+  "list": {
+    "actions": "Actions",
+    "bed": "Bed",
+    "contact": "Contact",
+    "edit": "Edit member {{name}}",
+    "editShort": "Edit",
+    "function": "Function",
+    "label": "Organizing team",
+    "menu": "Actions for member {{name}}",
+    "name": "Name",
+    "noBed": "No bed",
+    "remove": "Remove member {{name}}",
+    "removeShort": "Remove",
+    "room": "Room {{name}}",
+    "terms": "Terms"
+  },
+  "removeDialog": {
+    "bed": "The bed in room {{room}} ({{term}}) will be freed.",
+    "cancel": "Cancel",
+    "confirm": "Remove member",
+    "removing": "Removing…",
+    "title": "Remove member?"
+  },
+  "title": "Organizing team",
+  "toast": {
+    "added": "Member added.",
+    "removed": "Member removed.",
+    "saved": "Changes saved."
+  }
+}

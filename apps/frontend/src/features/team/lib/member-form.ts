@@ -1,0 +1,44 @@
+import type { TFunction } from "i18next"
+import { z } from "zod"
+
+import { teamGenderSchema, type TeamMember, type TeamMemberInput } from "@/features/team/api/team"
+
+export const createMemberSchema = (t: TFunction<"team">) =>
+  z.object({
+    name: z.string().trim().min(1, t("form.errors.name")),
+    function: z.string().trim().min(1, t("form.errors.function")),
+    email: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || z.email().safeParse(value).success, {
+        message: t("form.errors.email"),
+      }),
+    phone: z.string().trim(),
+    // Starts unset so the organizer has to choose; a wrong default would put the member in the wrong bed pool.
+    gender: teamGenderSchema.nullable().refine((value) => value !== null, t("form.errors.gender")),
+    termIds: z.array(z.string()).min(1, t("form.errors.terms")),
+  })
+
+export type MemberFormValues = z.input<ReturnType<typeof createMemberSchema>>
+
+export function memberDefaults(member: TeamMember | null): MemberFormValues {
+  return {
+    name: member?.name ?? "",
+    function: member?.function ?? "",
+    email: member?.email ?? "",
+    phone: member?.phone ?? "",
+    gender: member?.gender ?? null,
+    termIds: member?.terms.map((term) => term.termId) ?? [],
+  }
+}
+
+export function toMemberInput(values: MemberFormValues): TeamMemberInput {
+  return {
+    name: values.name.trim(),
+    function: values.function.trim(),
+    email: values.email.trim(),
+    phone: values.phone.trim(),
+    gender: values.gender!,
+    termIds: values.termIds,
+  }
+}

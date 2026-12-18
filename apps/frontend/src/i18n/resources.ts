@@ -16,6 +16,7 @@ import csParticipant from "@/i18n/locales/cs/participant.json"
 import csPricing from "@/i18n/locales/cs/pricing.json"
 import csPrivacyPolicy from "@/i18n/locales/cs/privacyPolicy.json"
 import csProgram from "@/i18n/locales/cs/program.json"
+import csTeam from "@/i18n/locales/cs/team.json"
 import csTransport from "@/i18n/locales/cs/transport.json"
 import enAdminFees from "@/i18n/locales/en/adminFees.json"
 import enApplicationForm from "@/i18n/locales/en/applicationForm.json"
@@ -35,6 +36,7 @@ import enParticipant from "@/i18n/locales/en/participant.json"
 import enPricing from "@/i18n/locales/en/pricing.json"
 import enPrivacyPolicy from "@/i18n/locales/en/privacyPolicy.json"
 import enProgram from "@/i18n/locales/en/program.json"
+import enTeam from "@/i18n/locales/en/team.json"
 import enTransport from "@/i18n/locales/en/transport.json"
 
 // One namespace per feature folder, so parallel branches edit different files
@@ -57,6 +59,7 @@ export const resources = {
     pricing: enPricing,
     privacyPolicy: enPrivacyPolicy,
     program: enProgram,
+    team: enTeam,
     transport: enTransport,
     economics: enEconomics,
     adminFees: enAdminFees,
@@ -78,6 +81,7 @@ export const resources = {
     pricing: csPricing,
     privacyPolicy: csPrivacyPolicy,
     program: csProgram,
+    team: csTeam,
     transport: csTransport,
     economics: csEconomics,
     adminFees: csAdminFees,

@@ -113,7 +113,7 @@ describe("EventHeader sections", () => {
           .map((link) => link.textContent),
       ),
     ).toEqual([
-      ["Overview", "Applications", "Payments", "Economics"],
+      ["Overview", "Applications", "Organizing team", "Payments", "Economics"],
       ["Capacity", "Meals", "Accommodation", "Terms", "Transport"],
       ["Program", "Board"],
       ["Settings"],

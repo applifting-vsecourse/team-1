@@ -1,0 +1,74 @@
+{
+  "add": "Přidat člena",
+  "count": "Členové: {{count}}",
+  "empty": {
+    "message": "Přidejte vedoucí, kuchaře nebo zdravotníka, kteří na akci jedou.",
+    "title": "Zatím žádný organizační tým"
+  },
+  "errorTitle": "Organizační tým se nepodařilo načíst",
+  "form": {
+    "addTitle": "Přidat člena organizačního týmu",
+    "cancel": "Zrušit",
+    "editTitle": "Upravit člena organizačního týmu",
+    "email": "E-mail",
+    "emailPlaceholder": "Např. jmeno@example.cz",
+    "errors": {
+      "email": "Zadejte e-mail ve tvaru jmeno@example.cz.",
+      "function": "Vyplňte funkci.",
+      "gender": "Vyberte pohlaví.",
+      "name": "Vyplňte jméno a příjmení.",
+      "terms": "Vyberte alespoň jeden termín."
+    },
+    "function": "Funkce",
+    "functionHint": "Vyberte z nabídky, nebo napište vlastní.",
+    "functionPlaceholder": "Např. Vedoucí",
+    "functionSuggestions": "Nabídka funkcí",
+    "gender": "Pohlaví",
+    "name": "Jméno a příjmení",
+    "namePlaceholder": "Např. Jana Nováková",
+    "phone": "Telefon",
+    "phonePlaceholder": "Např. +420 777 123 456",
+    "saving": "Ukládám…",
+    "submitAdd": "Přidat člena",
+    "submitEdit": "Uložit",
+    "terms": "Termíny"
+  },
+  "functions": {
+    "cook": "Kuchař",
+    "leader": "Vedoucí",
+    "medic": "Zdravotník"
+  },
+  "gender": {
+    "FEMALE": "Žena",
+    "MALE": "Muž"
+  },
+  "list": {
+    "actions": "Akce",
+    "bed": "Lůžko",
+    "contact": "Kontakt",
+    "edit": "Upravit člena {{name}}",
+    "editShort": "Upravit",
+    "function": "Funkce",
+    "label": "Organizační tým",
+    "menu": "Akce pro člena {{name}}",
+    "name": "Jméno",
+    "noBed": "Bez lůžka",
+    "remove": "Odebrat člena {{name}}",
+    "removeShort": "Odebrat",
+    "room": "Pokoj {{name}}",
+    "terms": "Termíny"
+  },
+  "removeDialog": {
+    "bed": "Uvolní se lůžko v pokoji {{room}} ({{term}}).",
+    "cancel": "Zrušit",
+    "confirm": "Odebrat člena",
+    "removing": "Odebírám…",
+    "title": "Odebrat člena?"
+  },
+  "title": "Organizační tým",
+  "toast": {
+    "added": "Člen přidán.",
+    "removed": "Člen odebrán.",
+    "saved": "Změny uloženy."
+  }
+}
