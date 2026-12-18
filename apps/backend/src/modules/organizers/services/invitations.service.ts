@@ -44,6 +44,8 @@ export class InvitationsService {
           passwordHash,
           locale,
           organizationId: invitation.organizationId,
+          // The link from the invitation e-mail is the e-mail verification (D-109).
+          isEmailVerified: true,
         })
       })
     } catch (error) {

@@ -19,6 +19,7 @@ export type NewOrganizer = {
   passwordHash: string
   locale: Locale
   organizationId: string
+  isEmailVerified: boolean
 }
 
 const invitationFields = {
@@ -145,8 +146,7 @@ export class OrganizersRepository {
 
   /**
    * The account, its password and the membership, written the way BetterAuth's sign-up writes them
-   * but inside our transaction, which BetterAuth's own adapter can't join. The link from the
-   * invitation e-mail counts as the e-mail verification (D-109).
+   * but inside our transaction, which BetterAuth's own adapter can't join.
    */
   async createOrganizer(tx: Transaction, organizer: NewOrganizer): Promise<void> {
     const id = randomUUID()
@@ -156,7 +156,7 @@ export class OrganizersRepository {
         id,
         email: organizer.email,
         name: organizer.name,
-        emailVerified: true,
+        emailVerified: organizer.isEmailVerified,
         accountType: "ORGANIZER",
         locale: organizer.locale,
         createdAt: now,
