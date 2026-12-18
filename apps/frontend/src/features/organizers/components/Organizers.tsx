@@ -37,7 +37,6 @@ export function Organizers({
   const client = useQueryClient()
   const [isInviting, setIsInviting] = useState(false)
   const [removed, setRemoved] = useState<Member | null>(null)
-  const [newInvitationId, setNewInvitationId] = useState<string>()
   const { data, error, isPending, refetch } = useQuery(organizersQueryOptions(organizationId))
   const refresh = () => client.invalidateQueries({ queryKey: organizersKeys.list(organizationId) })
   const cancel = useMutation({
@@ -83,7 +82,6 @@ export function Organizers({
           )}
           invitations={data.invitations}
           currentUserId={currentUserId}
-          highlightedId={newInvitationId}
           onRemove={setRemoved}
           onCancel={(id) => cancel.mutate(id)}
         />
@@ -92,7 +90,6 @@ export function Organizers({
         <InviteOrganizerDialog
           organizationId={organizationId}
           onClose={() => setIsInviting(false)}
-          onInvited={({ id }) => setNewInvitationId(id)}
         />
       ) : null}
       {removed ? (

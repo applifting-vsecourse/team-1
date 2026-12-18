@@ -17,11 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { notify } from "@/lib/notify"
 
-import {
-  inviteOrganizer,
-  organizersKeys,
-  type Invitation,
-} from "@/features/organizers/api/organizers"
+import { inviteOrganizer, organizersKeys } from "@/features/organizers/api/organizers"
 
 // Figma (Design system v2): #11 / Pozvat organizátora · dialog / Desktop · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-232165
 // Figma (Design system v2): #11 / Pozvat organizátora · dialog / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-232278
@@ -30,11 +26,9 @@ import {
 export function InviteOrganizerDialog({
   organizationId,
   onClose,
-  onInvited,
 }: {
   organizationId: string
   onClose: () => void
-  onInvited: (invitation: Invitation) => void
 }) {
   const { t } = useTranslation("organizers")
   const { t: tAuth } = useTranslation("auth")
@@ -46,7 +40,6 @@ export function InviteOrganizerDialog({
     onSuccess: async (invitation) => {
       await client.invalidateQueries({ queryKey: organizersKeys.list(organizationId) })
       notify.success(t("dialog.sent"), invitation.email)
-      onInvited(invitation)
       onClose()
     },
   })

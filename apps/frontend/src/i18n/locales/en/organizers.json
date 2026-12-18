@@ -2,7 +2,9 @@
   "active": "Active",
   "cancelInvitation": "Cancel invitation",
   "cancelled": "Invitation cancelled",
+  "cannotRemoveSelf": "You can't remove yourself",
   "columns": {
+    "actions": "Actions",
     "email": "E-mail",
     "name": "Name",
     "status": "Status"

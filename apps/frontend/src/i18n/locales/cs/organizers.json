@@ -2,7 +2,9 @@
   "active": "Aktivní",
   "cancelInvitation": "Zrušit pozvánku",
   "cancelled": "Pozvánka zrušena",
+  "cannotRemoveSelf": "Sám sebe odebrat nemůžete",
   "columns": {
+    "actions": "Akce",
     "email": "E-mail",
     "name": "Jméno",
     "status": "Stav"

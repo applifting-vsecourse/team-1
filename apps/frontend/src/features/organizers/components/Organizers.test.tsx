@@ -31,7 +31,9 @@ const renderPage = () =>
     </QueryClientProvider>,
   )
 
-const rowOf = (text: string) => within(screen.getByText(text).closest("li")!)
+// The table and the phone list are both in the DOM; only CSS tells them apart.
+const rowOf = (text: string) =>
+  within(within(screen.getByRole("table")).getByText(text).closest("tr")!)
 
 describe("organizers page", () => {
   beforeEach(() => {
@@ -46,13 +48,15 @@ describe("organizers page", () => {
     })
   })
 
-  it("lists people with access and sent invitations, with no action on yourself", async () => {
+  it("lists people with access and sent invitations, yourself with a disabled remove button", async () => {
     renderPage()
 
-    expect(await screen.findByText("Eva Malá")).toBeInTheDocument()
+    expect(await screen.findByRole("table")).toBeInTheDocument()
     expect(screen.getByText("Alpine Collective")).toBeInTheDocument()
     expect(rowOf("Eva Malá").getByText("(you)")).toBeInTheDocument()
-    expect(rowOf("Eva Malá").queryByRole("button")).not.toBeInTheDocument()
+    expect(
+      rowOf("Eva Malá").getByRole("button", { name: "You can't remove yourself" }),
+    ).toBeDisabled()
     expect(rowOf("Petr Novák").getByText("Active")).toBeInTheDocument()
     expect(rowOf("jana@example.com").getByText("Invitation sent")).toBeInTheDocument()
   })
