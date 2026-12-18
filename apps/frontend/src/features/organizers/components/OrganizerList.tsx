@@ -44,7 +44,7 @@ export function OrganizerList({
     ...invitations.map((invitation) => ({
       key: invitation.id,
       email: invitation.email,
-      status: <Badge variant="info">{t("invited")}</Badge>,
+      status: <Badge variant="warning">{t("invited")}</Badge>,
       action: {
         label: t("cancelInvitation"),
         icon: X,
