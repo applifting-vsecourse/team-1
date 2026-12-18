@@ -141,11 +141,14 @@ const terms: KitchenTerm[] = [
 ]
 
 function renderPage(data: KitchenTerm[] = terms) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(data), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }),
+  // A response body can be read once, and a term switch requests the summary again.
+  vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(
+      new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ),
   )
   const root = createRootRoute()
   const page = createRoute({
@@ -518,7 +521,7 @@ describe("KitchenSummary", () => {
 
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    await user.click(screen.getByRole("button", { name: "Export" }))
+    await user.click(await screen.findByRole("button", { name: "Export" }))
 
     await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
     const [daily] = writeXlsxFile.mock.calls[0]![0]
@@ -538,7 +541,13 @@ describe("KitchenSummary", () => {
     await showByCategory()
     await user.click(await screen.findByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
-    const table = screen.getByRole("table", { name: "Meal counts by day" })
+    // The restrictions of the chosen term are named by a request for that term.
+    await waitFor(() =>
+      expect((vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[0] as Request).url).toMatch(
+        new RegExp(`/meals/summary\\?termId=${terms[1]!.termId}`),
+      ),
+    )
+    const table = await screen.findByRole("table", { name: "Meal counts by day" })
     expect(within(table).getAllByRole("rowheader")).toHaveLength(1)
     expect(within(table).getByRole("rowheader")).toHaveAccessibleName("Mon 2 Aug")
     expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()

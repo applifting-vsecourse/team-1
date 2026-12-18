@@ -22,10 +22,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("meals")
 @Controller("organizer/events/:eventId/meals")
@@ -156,13 +157,20 @@ export class OrganizerMealsController {
 
   @Get("summary")
   @ApiOperation({ summary: "Meal counts and allergies per term for the kitchen (US-64)" })
+  @ApiQuery({
+    name: "termId",
+    required: false,
+    description:
+      "The term whose participants are named with their restrictions; the first one by default.",
+  })
   @ApiResponse({ status: 200, type: [KitchenTermSummaryDto] })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async summary(
     @User() user: Identity,
     @Param("eventId") eventId: string,
+    @Query("termId") termId?: string,
   ): Promise<KitchenTermSummaryDto[]> {
-    const summary = await this.meals.kitchenSummary(user, eventId)
+    const summary = await this.meals.kitchenSummary(user, eventId, termId)
     return summary.map((term) => KitchenTermSummaryDto.fromDomain(term))
   }
 }

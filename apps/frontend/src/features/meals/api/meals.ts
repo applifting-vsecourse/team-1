@@ -166,12 +166,21 @@ export async function saveMealOptions(
   )
 }
 
-/** `GET /api/organizer/events/:id/meals/summary` — counts and allergies per active term. */
-export const kitchenSummaryQueryOptions = (eventId: string) =>
+/**
+ * `GET /api/organizer/events/:id/meals/summary` — counts per active term; the restrictions are named only for `termId`
+ * (the first term by default).
+ */
+export const kitchenSummaryQueryOptions = (eventId: string, termId?: string) =>
   queryOptions({
-    queryKey: mealKeys.summary(eventId),
+    queryKey: [...mealKeys.summary(eventId), termId ?? "default"] as const,
     queryFn: async (): Promise<KitchenTerm[]> =>
-      kitchenSummarySchema.parse(await api.get(`${eventPath(eventId)}/summary`).json()),
+      kitchenSummarySchema.parse(
+        await api
+          .get(`${eventPath(eventId)}/summary`, { searchParams: termId ? { termId } : {} })
+          .json(),
+      ),
+    // Every load of the named restrictions is logged: a refetch on focus would add an entry per window switch.
+    refetchOnWindowFocus: false,
   })
 
 const organizerMealsSchema = ownMealsSchema

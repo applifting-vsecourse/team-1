@@ -116,11 +116,15 @@ export class MealsService {
     }
   }
 
-  async kitchenSummary(user: Identity, eventId: string): Promise<KitchenTermSummary[]> {
+  async kitchenSummary(
+    user: Identity,
+    eventId: string,
+    termId?: string,
+  ): Promise<KitchenTermSummary[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const data = await this.meals.kitchenData(organizationId, eventId)
     if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    return kitchenSummary(data.terms, data.options, data.meals)
+    return kitchenSummary(data.terms, data.options, data.meals, termId)
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {

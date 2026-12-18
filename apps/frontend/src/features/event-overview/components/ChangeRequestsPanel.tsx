@@ -27,6 +27,7 @@ import { applicationKeys } from "@/lib/queryKeys"
 
 import {
   decideChangeRequest,
+  eventChangeRequestQueryOptions,
   eventChangeRequestsQueryOptions,
   type EventChangeRequest,
 } from "@/features/event-overview/api/changeRequests"
@@ -50,6 +51,13 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selectedKind = query.data?.find((item) => item.id === selectedId)?.kind
+  // The list carries no health notes: the detail loads them (and the server logs the view) when the dialog opens.
+  const healthDetail = useQuery({
+    ...eventChangeRequestQueryOptions(eventId, selectedId ?? ""),
+    enabled: selectedKind === "HEALTH",
+    refetchOnWindowFocus: false,
+  })
   const [isDeclining, setDeclining] = useState(false)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
@@ -211,16 +219,18 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthCurrent")}
                   </p>
-                  <p className="break-words whitespace-pre-line">{request.currentHealthNote}</p>
+                  <p className="break-words whitespace-pre-line">
+                    {healthDetail.data?.currentHealthNote}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthRequested")}
                   </p>
                   <p className="break-words whitespace-pre-line">
-                    {request.requestedHealthNote === ""
+                    {healthDetail.data?.requestedHealthNote === ""
                       ? t("changeRequests.healthRemoved")
-                      : request.requestedHealthNote}
+                      : healthDetail.data?.requestedHealthNote}
                   </p>
                 </div>
                 <p>{t("changeRequests.healthNote")}</p>

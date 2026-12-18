@@ -166,7 +166,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
 
   const [view, setView] = useState<"summary" | "schedule" | "edit">("summary")
   const { data, isPending, error, refetch } = useQuery({
-    ...kitchenSummaryQueryOptions(eventId),
+    ...kitchenSummaryQueryOptions(eventId, termId ?? undefined),
     enabled: view !== "schedule",
   })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.

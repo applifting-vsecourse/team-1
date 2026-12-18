@@ -171,6 +171,7 @@ export function kitchenSummary(
   terms: KitchenTermInput[],
   options: MealOption[],
   schedule: ScheduledMeal[],
+  namedTermId: string | undefined = terms[0]?.termId,
 ): KitchenTermSummary[] {
   const meals = orderedMeals(schedule)
   return terms.map((term) => ({
@@ -186,18 +187,27 @@ export function kitchenSummary(
       ...option,
       count: term.people.filter((person) => person.optionIds.includes(option.id)).length,
     })),
-    allergies: term.people
-      .flatMap((person) =>
-        person.allergies === null ? [] : [{ ...identify(person), allergies: person.allergies }],
-      )
-      .sort(byName),
-    specialRequests: term.people
-      .flatMap((person) =>
-        person.specialRequest === null
-          ? []
-          : [{ ...identify(person), specialRequest: person.specialRequest }],
-      )
-      .sort(byName),
+    // Names with their restrictions go out only for the one term on screen: viewing them is logged per application.
+    allergies:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.allergies === null
+                ? []
+                : [{ ...identify(person), allergies: person.allergies }],
+            )
+            .sort(byName),
+    specialRequests:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.specialRequest === null
+                ? []
+                : [{ ...identify(person), specialRequest: person.specialRequest }],
+            )
+            .sort(byName),
     stays: term.people
       .flatMap((person) =>
         person.lateArrival === null && person.earlyDeparture === null

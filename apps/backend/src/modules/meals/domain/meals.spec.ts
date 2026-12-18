@@ -141,6 +141,26 @@ describe("kitchenSummary", () => {
     expect(summary!.specialRequests.map((entry) => entry.applicationId)).toEqual(["5"])
   })
 
+  it("names the restrictions only in the chosen term, the first one by default", () => {
+    const people = [person({ applicationId: "1", allergies: "Milk", specialRequest: "Early" })]
+    const terms = [term(people), { ...term(people), termId: "t2" }]
+    const named = (namedTermId?: string) =>
+      buildKitchenSummary(terms, [], defaults, namedTermId).map((entry) => [
+        entry.termId,
+        entry.allergies.length,
+        entry.specialRequests.length,
+        entry.total,
+      ])
+    expect(named()).toEqual([
+      ["t1", 1, 1, 1],
+      ["t2", 0, 0, 1],
+    ])
+    expect(named("t2")).toEqual([
+      ["t1", 0, 0, 1],
+      ["t2", 1, 1, 1],
+    ])
+  })
+
   it("counts participants who confirmed having no restriction or did not answer as regular meal", () => {
     const [summary] = kitchenSummary(
       [
