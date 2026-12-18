@@ -346,7 +346,7 @@ model OrganizationMember {
   @@map("organization_member")
 }
 
-/// Invitation of another organizer to an organization (US-11). Pending while neither accepted,
+/// Invitation of another organizer to an organization. Pending while neither accepted,
 /// cancelled nor expired; only the hash of the token from the link is stored.
 model OrganizationInvitation {
   id             String       @id @default(cuid())
