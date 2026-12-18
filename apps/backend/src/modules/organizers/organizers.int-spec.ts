@@ -1,4 +1,4 @@
-// US-11: inviting, accepting and removing further organizers of an organization.
+// Inviting, accepting and removing further organizers of an organization.
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { PrismaService } from "@/core/prisma/prisma.service"
