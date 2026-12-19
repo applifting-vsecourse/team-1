@@ -122,6 +122,11 @@ export function useTransportDialog({
     },
     onSuccess: () => client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
   })
+  // Another organizer can add own transport while the dialog is open. Not during our own save,
+  // whose refresh takes the offer away too.
+  if (isAdding && kind === "OWN" && !canAddOwn && !mutation.isPending && !mutation.isSuccess) {
+    setKind("SCHEDULED")
+  }
   const advance = async () => {
     if (
       isDepartureStep &&

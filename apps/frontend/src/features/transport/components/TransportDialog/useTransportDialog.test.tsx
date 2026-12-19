@@ -1,10 +1,15 @@
 import type { ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, renderHook } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 
-import type { TransportSummary } from "@/features/transport/api/transport"
+import { saveTransport, type TransportSummary } from "@/features/transport/api/transport"
 import { useTransportDialog } from "@/features/transport/components/TransportDialog/useTransportDialog"
+
+vi.mock("@/features/transport/api/transport", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  saveTransport: vi.fn(),
+}))
 
 const term = { termId: "t1", endsOn: "2027-07-20" } as never
 const ride = {
@@ -48,4 +53,24 @@ it("does not move a user who is already on a later step when the choice disappea
   act(() => result.current.setStep(2))
   rerender({ canAddOwn: false, copyable: [] })
   expect(result.current).toMatchObject({ step: 2, isDepartureStep: true, total: 3 })
+})
+
+it.each([2, 1])("switches to a ride when own transport stops being available (step %i)", (step) => {
+  const { result, rerender } = setup(true, [])
+  act(() => result.current.setKind("OWN"))
+  act(() => result.current.setStep(step))
+  rerender({ canAddOwn: false, copyable: [] })
+  expect(result.current).toMatchObject({ kind: "SCHEDULED", isDepartureStep: true })
+})
+
+it("keeps own transport while its own save takes the offer away", async () => {
+  vi.mocked(saveTransport).mockReturnValue(new Promise(() => undefined))
+  const { result, rerender } = setup(true, [])
+  act(() => result.current.setKind("OWN"))
+  act(() => result.current.setStep(2))
+  act(() => result.current.submit({ preventDefault: vi.fn() } as never))
+  await waitFor(() => expect(saveTransport).toHaveBeenCalled())
+  await waitFor(() => expect(result.current.isPending).toBe(true))
+  rerender({ canAddOwn: false, copyable: [] })
+  expect(result.current.kind).toBe("OWN")
 })
