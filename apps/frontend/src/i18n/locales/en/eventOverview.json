@@ -109,6 +109,10 @@
     },
     "heading": "Needs your attention",
     "loadFailed": "Could not load what needs your attention",
+    "overCapacity": {
+      "body": "Rides chosen by more participants than their capacity",
+      "title": "Transport over capacity: {{count}}"
+    },
     "requests": {
       "body": "Requested changes and withdrawals",
       "title": "Requests awaiting approval: {{count}}"

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SelectedLabel } from "@/components/atoms/SelectedLabel"
@@ -14,11 +15,13 @@ import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigge
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
+import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { usePrintChecklist } from "@/hooks/usePrintChecklist"
 import { termDatesLine } from "@/lib/term-label"
 
 import {
   eventTransportQueryOptions,
+  transportKeys,
   transportParticipantsQueryOptions,
   type TransportKind,
   type TransportSummary,
@@ -36,13 +39,24 @@ type Editor = { kind: TransportKind; transport?: TransportSummary }
 // Figma (Design system v2): Transport export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27793-125210 (360 px: 28024-24145)
 // Figma: #760 Doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-253676 (360 px: 27789-254223)
 // Figma: #661 Přepínač pohledů · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-7299
-export function TransportList({ eventId }: { eventId: string }) {
+export function TransportList({
+  eventId,
+  initialTermId,
+}: {
+  eventId: string
+  /** The term to open on, from the link of the overview card. */
+  initialTermId?: string
+}) {
   const { t } = useTranslation("transport")
   const client = useQueryClient()
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
+  // `exceededBy` stops counting after the last day of the term, the server decides by the day.
+  useOnPragueDayChange(() => {
+    void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+  })
   const [view, setView] = useState("connections")
-  const [termId, setTermId] = useState<string | null>(null)
+  const [termId, setTermId] = useState<string | null>(initialTermId ?? null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<TransportSummary | null>(null)
 
@@ -107,7 +121,19 @@ export function TransportList({ eventId }: { eventId: string }) {
             key={item.termId}
             value={item.termId}
           >
-            {termDatesLine({ ...item, name: item.termName })}
+            <span className="flex flex-wrap items-center gap-x-3">
+              {termDatesLine({ ...item, name: item.termName })}
+              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ. */}
+              {item.transports.some(({ exceededBy }) => exceededBy > 0) && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <TriangleAlert
+                    aria-hidden
+                    className="size-4 text-status-warning"
+                  />
+                  {t("termExceeded")}
+                </span>
+              )}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

@@ -109,6 +109,10 @@
     },
     "heading": "Co vyžaduje pozornost",
     "loadFailed": "Nepodařilo se načíst, co vyžaduje pozornost",
+    "overCapacity": {
+      "body": "Spoje, které si vybralo víc účastníků, než je kapacita",
+      "title": "Překročená kapacita dopravy: {{count}}"
+    },
     "requests": {
       "body": "Požadované změny a odhlášení",
       "title": "Žádosti ke schválení: {{count}}"

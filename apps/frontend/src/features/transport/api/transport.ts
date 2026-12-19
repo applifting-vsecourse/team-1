@@ -157,6 +157,8 @@ export const transportKeys = {
 export const eventTransportQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: transportKeys.event(eventId),
+    // The overview card counts fresh `exceededBy`: a return here must not show the cached one first.
+    gcTime: 0,
     queryFn: async () => eventTransportSchema.parse(await api.get(base(eventId)).json()),
   })
 

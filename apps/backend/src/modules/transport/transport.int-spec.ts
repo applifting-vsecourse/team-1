@@ -474,6 +474,17 @@ describe("transport (integration)", () => {
       )
       expect(printed.absent[0]).toHaveProperty("phone")
       expect(await participants("")).toMatchObject({ capacity: 1, exceededBy: 1, absent: [] })
+      // Once the term is over there is nothing to solve: no warning anywhere.
+      await prisma.term.update({
+        where: { id: term.id },
+        data: { startsOn: new Date("2022-07-12"), endsOn: new Date("2022-07-18") },
+      })
+      expect((await read())[0]).toMatchObject({
+        participantsCount: 2,
+        exceededBy: 0,
+        exceededByNextChoice: 0,
+      })
+      expect(await participants("")).toMatchObject({ taken: 2, exceededBy: 0 })
       expect((await send(`${base()}/${added.id}/participants`, otherOrganizer)).status).toBe(403)
     } finally {
       await prisma.term.delete({ where: { id: term.id } })

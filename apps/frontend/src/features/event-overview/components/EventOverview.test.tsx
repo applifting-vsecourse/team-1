@@ -10,6 +10,8 @@ import {
 import { render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { eventKeys } from "@/lib/queryKeys"
+
 import { type Attention } from "@/features/event-overview/api/attention"
 import { EventOverview } from "@/features/event-overview/components/EventOverview"
 
@@ -55,6 +57,7 @@ function renderOverview(
   proposals: object[] = [],
   waitForOverview?: Promise<void>,
   isSetupIncomplete = false,
+  modules?: object,
 ) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input instanceof Request ? input.url : input)
@@ -91,10 +94,10 @@ function renderOverview(
     routeTree: root.addChildren([page]),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (modules) client.setQueryData(eventKeys.detail("e1"), { modules })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -115,6 +118,7 @@ describe("EventOverview", () => {
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
       [],
@@ -135,6 +139,7 @@ describe("EventOverview", () => {
       debt: { debtorCount: 6, overdueCount: 3, totalDebtCzk: 18400 },
       changeRequestCount: 2,
       emailDeliveryIssues: { failed: 3, uncertain: 1 },
+      transportOverCapacity: { count: 0, termId: null },
     })
     const toEvaluate = await screen.findByRole("link", { name: /Awaiting evaluation: 12/ })
     expect(toEvaluate.getAttribute("href")).toContain("status=TO_EVALUATE")
@@ -168,6 +173,7 @@ describe("EventOverview", () => {
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
       [],
@@ -187,6 +193,7 @@ describe("EventOverview", () => {
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      transportOverCapacity: { count: 0, termId: null },
     })
     const [applications] = await screen.findAllByRole("link", { name: "View applications" })
     expect(applications).toHaveAttribute("data-variant", "outline")
@@ -207,11 +214,39 @@ describe("EventOverview", () => {
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      transportOverCapacity: { count: 0, termId: null },
     })
     expect(await screen.findByRole("link", { name: /Awaiting evaluation: 0/ })).toBeVisible()
     expect(screen.getByRole("link", { name: /Substitutes to resolve: 0/ })).toBeVisible()
     expect(screen.getByRole("status")).toHaveTextContent("Everything is up to date")
+    expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
     expect(await screen.findByText(/^Summer week · /)).toBeVisible()
+  })
+
+  const overCapacity: Attention = {
+    toEvaluateCount: 0,
+    substituteCount: 0,
+    debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
+    changeRequestCount: 0,
+    emailDeliveryIssues: { failed: 0, uncertain: 0 },
+    transportOverCapacity: { count: 2, termId: "t2" },
+  }
+
+  it("links the rides over capacity to the transport of the first such term", async () => {
+    renderOverview(overCapacity)
+    const card = await screen.findByRole("link", { name: /Transport over capacity: 2/ })
+    expect(card).toHaveAttribute("href", "/organizer/events/e1/transport?term=t2")
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("has no transport card when the event has the transport module off", async () => {
+    renderOverview(overCapacity, undefined, [], undefined, false, {
+      payments: true,
+      documentsLogistics: false,
+      economics: true,
+    })
+    await screen.findByRole("link", { name: /Awaiting evaluation/ })
+    expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
   })
 
   it("puts the setup steps the event still needs before the cards", async () => {
@@ -222,6 +257,7 @@ describe("EventOverview", () => {
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
       },
       <p>Setup steps</p>,
     )
@@ -238,6 +274,7 @@ describe("EventOverview", () => {
         debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
         changeRequestCount: 0,
         emailDeliveryIssues: { failed: 0, uncertain: 0 },
+        transportOverCapacity: { count: 0, termId: null },
       },
       undefined,
       [
@@ -275,6 +312,7 @@ describe("EventOverview", () => {
       debt: { debtorCount: 0, overdueCount: 0, totalDebtCzk: 0 },
       changeRequestCount: 0,
       emailDeliveryIssues: { failed: 0, uncertain: 0 },
+      transportOverCapacity: { count: 0, termId: null },
     })
     await screen.findByRole("link", { name: /Awaiting evaluation/ })
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
