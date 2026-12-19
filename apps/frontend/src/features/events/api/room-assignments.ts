@@ -166,11 +166,10 @@ export async function unassignRoom(
   confirmedRoomIds: string[] = [],
 ): Promise<void> {
   const endpoint = `${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`
-  const confirmation = {
-    ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
-    ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
-  }
-  if (Object.keys(confirmation).length) await api.delete(endpoint, { json: confirmation })
+  const searchParams = new URLSearchParams()
+  if (isLockedChangeConfirmed) searchParams.set("confirmLocked", "true")
+  for (const id of confirmedRoomIds) searchParams.append("confirmedRoomIds", id)
+  if (searchParams.size) await api.delete(endpoint, { searchParams })
   else await api.delete(endpoint)
 }
 
