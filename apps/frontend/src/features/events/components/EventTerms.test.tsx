@@ -96,7 +96,11 @@ const sourceRooms = {
 
 const sentBodies: unknown[] = []
 
-function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
+function renderTerms(
+  list: unknown[] = terms,
+  created: unknown = firstTerm,
+  rooms: () => Response = () => Response.json(sourceRooms),
+) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -104,15 +108,10 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
     if (request.url.endsWith("/bulk-price") || request.url.endsWith("/series")) {
       return new Response(null, { status: 204 })
     }
+    if (request.url.endsWith("/terms/t1/rooms")) return rooms()
     const isTerms = request.url.endsWith("/terms")
     const isTermWrite = request.method === "POST" || request.method === "PATCH"
-    const body = isTermWrite
-      ? created
-      : request.url.endsWith("/terms/t1/rooms")
-        ? sourceRooms
-        : isTerms
-          ? list
-          : event
+    const body = isTermWrite ? created : isTerms ? list : event
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -128,7 +127,9 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -347,7 +348,9 @@ describe("EventTerms", () => {
       expect(extraBeds).not.toBeChecked()
       expect(within(dialog).getByText("Room mode and rooms are duplicated")).toBeInTheDocument()
       expect(
-        within(dialog).getByText("Not duplicated: applications, program and transport"),
+        within(dialog).getByText(
+          "Not duplicated: applications, program, transport, the first and last meal of the term and board posts",
+        ),
       ).toBeInTheDocument()
       await waitFor(() => expect(summary).toHaveTextContent("By gender · Rooms: 2 · Beds: 10"))
       if (shouldIncludeExtraBeds) {
@@ -371,6 +374,38 @@ describe("EventTerms", () => {
       ])
     },
   )
+
+  const openDuplication = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    return within(screen.getByRole("dialog", { name: "Duplicate term" }))
+  }
+
+  it("says that the rooms to duplicate could not be loaded and tries again", async () => {
+    let calls = 0
+    renderTerms(terms, firstTerm, () =>
+      calls++ ? Response.json(sourceRooms) : new Response(null, { status: 500 }),
+    )
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent("Could not load rooms"),
+    )
+    await userEvent.click(dialog.getByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(dialog.getByRole("status")).toHaveTextContent("Rooms: 2"))
+  })
+
+  it("names the shared room mode", async () => {
+    renderTerms(terms, firstTerm, () => Response.json({ ...sourceRooms, roomMode: "SHARED" }))
+    const dialog = await openDuplication()
+
+    await waitFor(() =>
+      expect(dialog.getByRole("status")).toHaveTextContent(
+        "Without gender separation · Rooms: 2 · Beds: 10",
+      ),
+    )
+  })
 
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])

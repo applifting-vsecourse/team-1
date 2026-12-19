@@ -133,6 +133,7 @@
     "selectAll_one": "Vybrat vše ve filtru ({{count}} účastník)",
     "selectAll_other": "Vybrat vše ve filtru ({{count}} účastníků)",
     "selectedCount": "Vybráno: {{count}}",
+    "selectionLost": "Seznam se změnil a výběr se zrušil. Vyberte prosím účastníky znovu.",
     "transportOf": "Doprava účastníka {{name}}"
   },
   "title": "Doprava",

@@ -6,10 +6,12 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
+import { i18n } from "@/i18n"
+import { notify } from "@/lib/notify"
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
 import { TransportList } from "@/features/transport/components/TransportList"
@@ -170,7 +172,9 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -565,6 +569,7 @@ describe("TransportList add dialog", () => {
 describe("TransportList term participants", () => {
   it("counts replaced choices separately from unchanged and first-time choices", async () => {
     renderList()
+    const info = vi.spyOn(notify, "info")
     const user = userEvent.setup()
     await user.click(await screen.findByRole("radio", { name: "Participants" }))
     expect(await screen.findByRole("heading", { name: "Confirmed participants: 3" })).toBeVisible()
@@ -585,6 +590,7 @@ describe("TransportList term participants", () => {
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )
+    expect(info).not.toHaveBeenCalled()
   })
 
   it("shows ended terms without selection or editors", async () => {
@@ -597,5 +603,178 @@ describe("TransportList term participants", () => {
     )
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument()
     expect(screen.getAllByRole("combobox")).toHaveLength(1)
+  })
+
+  it("reads the list and the rides again when the selection changed under the dialog", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    // Petr cancels and the bus is deleted after the dialog has opened.
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({
+          participants: rosterParticipants.filter(({ applicationId }) => applicationId !== "a2"),
+          isEditable: true,
+        })
+      }
+      if (isStale && url.endsWith("/events/e1/transport")) {
+        const [first, second] = listing.terms
+        return Response.json({ ...listing, terms: [{ ...first!, transports: [own] }, second] })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    expect(await dialog.findByText("You don't have access to this.")).toBeVisible()
+
+    await user.click(dialog.getByRole("button", { name: "Try again" }))
+
+    expect(await dialog.findByText("Selected: 2")).toBeVisible()
+    expect(dialog.queryByText("You don't have access to this.")).not.toBeInTheDocument()
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    expect(screen.queryByRole("option", { name: /Autobus z Prahy/ })).not.toBeInTheDocument()
+  })
+
+  it("keeps the focus on the term select and drops the choice after a term change", async () => {
+    renderList()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.type(await screen.findByRole("searchbox"), "jana")
+    const termSelect = screen.getByRole("combobox", { name: /Term/ })
+    await user.click(termSelect)
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    await waitFor(() => expect(termSelect).toHaveFocus())
+    expect(screen.getByRole("searchbox")).toHaveValue("")
+  })
+
+  it("leaves the other term free and unhighlighted when a save finishes after the term changed", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isSaved = false
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants")) {
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") {
+        await saving
+        isSaved = true
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+
+    const choice = await screen.findByRole("combobox", { name: "Transport for Jana Nováková" })
+    expect(choice).toBeEnabled()
+    finishSave()
+    await waitFor(() => expect(isSaved).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(choice.closest("tr")).not.toHaveAttribute("data-state")
+  })
+
+  it("closes the dialog with a notice when a refresh leaves nobody selected", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const info = vi.spyOn(notify, "info")
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (isStale && url.endsWith("/term1/participants/assignment-preview")) {
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: [], isEditable: true })
+      }
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    isStale = true
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    await user.click(await dialog.findByRole("button", { name: "Try again" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(info).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus())
+
+    // Switching the language neither repeats the notice nor moves the focus.
+    onTestFinished(async () => {
+      await act(() => i18n.changeLanguage("en"))
+    })
+    screen.getByRole("searchbox").blur()
+    await act(() => i18n.changeLanguage("cs"))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("searchbox")).not.toHaveFocus()
+
+    // The people come back with the next refresh: nobody may be ticked on their own.
+    isStale = false
+    window.dispatchEvent(new Event("visibilitychange"))
+    expect(await screen.findByText("Petr Dvořák")).toBeVisible()
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked()
+  })
+
+  it("keeps a term locked while its save runs, although another term saved in between", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (url.endsWith("/term2/participants") && request instanceof Request) {
+        if (request.method === "PUT") await saving
+        return Response.json({
+          participants: [{ ...rosterParticipants[0]!, transportId: null }],
+          isEditable: true,
+        })
+      }
+      if (request instanceof Request && request.method === "PUT") await saving
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    const pickBus = async () => {
+      await user.click(await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }))
+      await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    }
+    const openTerm = async (name: RegExp) => {
+      await user.click(screen.getByRole("combobox", { name: /Term/ }))
+      await user.click(await screen.findByRole("option", { name }))
+    }
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await pickBus()
+    await openTerm(/19–25 Jul 2027/)
+    await pickBus()
+    await openTerm(/12–18 Jul 2027/)
+
+    expect(
+      await screen.findByRole("combobox", { name: "Transport for Jana Nováková" }),
+    ).toBeDisabled()
+    finishSave()
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toBeEnabled(),
+    )
   })
 })
