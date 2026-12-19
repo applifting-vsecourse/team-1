@@ -165,6 +165,12 @@ export class EventsService {
     return this.get(user, eventId)
   }
 
+  async setPaymentPeriod(user: Identity, eventId: string, days: number): Promise<OrganizerEvent> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.repository.setPaymentPeriod(eventId, organizationId, days)
+    return this.get(user, eventId)
+  }
+
   async setCancellationTerms(
     user: Identity,
     eventId: string,

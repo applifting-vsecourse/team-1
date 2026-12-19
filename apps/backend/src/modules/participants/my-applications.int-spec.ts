@@ -215,6 +215,37 @@ describe("participant applications (integration)", () => {
     },
   )
 
+  it("counts the due date of a term confirmed after the change with the new payment period (US-139)", async () => {
+    const event = await prisma.event.findFirstOrThrow({
+      where: { publicToken: "demo-letni-kemp-2027" },
+    })
+    const organizer = await signIn("organizator@example.com", "password1")
+    const setPeriod = async (paymentPeriodDays: number): Promise<number> =>
+      (
+        await fetch(api(`/organizer/events/${event.id}/payment-period`), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Cookie: organizer },
+          body: JSON.stringify({ paymentPeriodDays }),
+        })
+      ).status
+
+    expect(await setPeriod(21)).toBe(200)
+    try {
+      const { id } = await addApplication("dl-period@example.com", [])
+      const terms = await prisma.applicationTerm.findMany({ where: { applicationId: id } })
+      const [application] = await listOf(await sessionCookie("dl-period@example.com"))
+
+      for (const detail of application.paymentDetails!.terms) {
+        const term = terms.find((t) => t.termId === detail.termId)!
+        expect(Date.parse(detail.paymentDeadline!) - term.evaluatedAt.getTime()).toBe(
+          21 * 86_400_000,
+        )
+      }
+    } finally {
+      await setPeriod(event.paymentPeriodDays)
+    }
+  })
+
   it("shows what is left to pay of a partly paid application", async () => {
     const applications = await listOf(await signIn("ucastnik@example.com", "password4"))
 

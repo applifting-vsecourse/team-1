@@ -37,6 +37,7 @@ const base = {
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   hasApplications: false,

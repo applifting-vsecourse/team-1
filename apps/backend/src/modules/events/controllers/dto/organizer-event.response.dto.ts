@@ -113,6 +113,9 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: String, nullable: true, description: "Cancellation terms (US-47)." })
   cancellationTerms!: string | null
 
+  @ApiProperty({ example: 10, description: "Days from confirmation to pay (D-099)." })
+  paymentPeriodDays!: number
+
   @ApiProperty({ description: "The payment reminder goes out by itself after the deadline." })
   automaticPaymentReminder!: boolean
 
@@ -204,6 +207,7 @@ export class OrganizerEventResponseDto {
       evaluationModePending: event.evaluationModePending,
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
+      paymentPeriodDays: event.paymentPeriodDays,
       automaticPaymentReminder: event.automaticPaymentReminder,
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },

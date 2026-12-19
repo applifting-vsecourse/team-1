@@ -68,6 +68,8 @@ export const organizerEventSchema = z.object({
   cancellationStartsOn: z.string().nullable(),
   /** Free text shown to applicants; null until the organizer writes it. */
   cancellationTerms: z.string().nullable(),
+  /** Days from confirmation within which the price is to be paid. */
+  paymentPeriodDays: z.number().int(),
   automaticPaymentReminder: z.boolean(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
@@ -162,6 +164,20 @@ export async function setCancellationStart(
     await api
       .put(`organizer/events/${encodeURIComponent(eventId)}/cancellation-start`, {
         json: { cancellationStartsOn },
+      })
+      .json(),
+  )
+}
+
+/** `PUT /api/organizer/events/:eventId/payment-period` — whole days, 1 to 60. */
+export async function setPaymentPeriod(
+  eventId: string,
+  paymentPeriodDays: number,
+): Promise<OrganizerEvent> {
+  return organizerEventSchema.parse(
+    await api
+      .put(`organizer/events/${encodeURIComponent(eventId)}/payment-period`, {
+        json: { paymentPeriodDays },
       })
       .json(),
   )
