@@ -858,6 +858,7 @@
       "priceChanged": "Cena změněna · Termíny: {{count}}",
       "priceColumn": "Cena",
       "priceCurrency": "Kč",
+      "priceTooHigh": "Cena může být nejvýš {{price}}.",
       "selectAll": "Vybrat všechny na stránce",
       "selectPeriod": "Vyberte období",
       "selectTerm": "Vybrat termín {{name}}",
