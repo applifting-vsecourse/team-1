@@ -26,7 +26,14 @@ import {
 
 // Figma (Design system v2): #371 Přehled nevrácených přeplatků · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=23402-93403 (360 px: 23402-93706)
 // Figma (Design system v2): #371 Po částečné vratce 23402-93907 (360 px: 23402-94218), po úplné 23402-94427 (360 px: 23402-94721), prázdný stav 23402-94910 (360 px: 23402-95075)
-export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: TermOption[] }) {
+export function OverpaymentsPage({
+  eventId,
+  terms,
+}: {
+  eventId: string
+  /** `undefined` until the event is loaded. */
+  terms: TermOption[] | undefined
+}) {
   const { t } = useTranslation("eventOverview")
   const query = useQuery(overpaymentsQueryOptions(eventId))
   const [{ search, termId, page }, setView] = useRememberedView(`${eventId}:overpayments`, {
@@ -38,10 +45,17 @@ export function OverpaymentsPage({ eventId, terms }: { eventId: string; terms: T
   const [refundedKey, setRefundedKey] = useState<string | null>(null)
   const { options, matches, total, applicationCount, isFiltered } = selectOverpayments(
     query.data ?? [],
-    terms,
+    terms ?? [],
     search,
     termId,
   )
+  // A remembered term can be deleted meanwhile: it would hide every row.
+  const isTermGone =
+    terms !== undefined &&
+    query.data !== undefined &&
+    termId !== ALL_OVERPAYMENT_TERMS &&
+    !options.some((term) => term.id === termId)
+  if (isTermGone) setView({ termId: ALL_OVERPAYMENT_TERMS, page: 0 })
   const openRefund = (entry: Overpayment) => {
     setRefundedKey(null)
     setEditor(entry)

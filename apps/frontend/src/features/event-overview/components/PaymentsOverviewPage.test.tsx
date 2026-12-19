@@ -165,7 +165,15 @@ const paymentApplication = (applicationId: string, owedCzk: number) => ({
 const debt = () => screen.getByText("Debt in the selection").parentElement!
 const rowActions = () => screen.getAllByRole("button", { name: /^Record (payment|refund) / })
 
-function renderPage(visibleEntries = entries) {
+const eventTerms = [
+  { id: "t1", name: "Summer week", startsOn: "2027-07-01", endsOn: "2027-07-07" },
+  { id: "t2", name: "Second week", startsOn: "2027-07-12", endsOn: "2027-07-18" },
+]
+
+function renderPage(
+  visibleEntries = entries,
+  { terms }: { terms: typeof eventTerms | undefined } = { terms: eventTerms },
+) {
   const overview = () =>
     new Response(
       JSON.stringify({
@@ -205,10 +213,7 @@ function renderPage(visibleEntries = entries) {
     component: () => (
       <PaymentsOverviewPage
         eventId="e1"
-        terms={[
-          { id: "t1", name: "Summer week", startsOn: "2027-07-01", endsOn: "2027-07-07" },
-          { id: "t2", name: "Second week", startsOn: "2027-07-12", endsOn: "2027-07-18" },
-        ]}
+        terms={terms}
       />
     ),
   })
@@ -450,6 +455,30 @@ describe("PaymentsOverviewPage", () => {
 
     renderPage(many)
     expect(await screen.findByRole("link", { name: "Adam Number 20" })).toBeVisible()
+  })
+
+  it("returns to all terms and the first page when the remembered term is gone", async () => {
+    const key = "togena:list-view:e1:payments"
+    sessionStorage.setItem(key, JSON.stringify({ termId: "deleted", page: 1 }))
+    const many = Array.from({ length: 25 }, (_, index) => ({
+      ...entries[0]!,
+      applicationId: `a${index}`,
+      applicationTermId: `at${index}`,
+      lastName: `Number ${index}`,
+    }))
+    renderPage(many)
+
+    expect(await screen.findByRole("link", { name: "Adam Number 0" })).toBeVisible()
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toMatchObject({ termId: "ALL", page: 0 })
+  })
+
+  it("keeps the remembered term while the terms are still loading", async () => {
+    const key = "togena:list-view:e1:payments"
+    sessionStorage.setItem(key, JSON.stringify({ termId: "t2" }))
+    renderPage(entries, { terms: undefined })
+
+    await screen.findByRole("searchbox")
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toMatchObject({ termId: "t2" })
   })
 
   it("lists the payments with the due date and reminders of each row", async () => {

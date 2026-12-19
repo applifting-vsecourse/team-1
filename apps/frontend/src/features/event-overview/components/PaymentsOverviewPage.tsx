@@ -78,7 +78,8 @@ export function PaymentsOverviewPage({
   terms,
 }: {
   eventId: string
-  terms: { id: string; name: string | null; startsOn: string; endsOn: string }[]
+  /** `undefined` until the event is loaded. */
+  terms: { id: string; name: string | null; startsOn: string; endsOn: string }[] | undefined
 }) {
   const { t } = useTranslation("eventOverview")
   const { data, isPending, error, refetch } = useQuery(paymentOverviewQueryOptions(eventId))
@@ -90,6 +91,8 @@ export function PaymentsOverviewPage({
   const setReminder = (reminder: ReminderFilter) => setView({ reminder, page: 0 })
   const setSearch = (search: string) => setView({ search, page: 0 })
   const setTermId = (termId: string) => setView({ termId, page: 0 })
+  // A remembered term can be deleted meanwhile: it would hide every row, with no chip on a phone.
+  if (termId !== "ALL" && terms && !terms.some((term) => term.id === termId)) setTermId("ALL")
   const [editor, setEditor] = useState<PaymentOverviewEntry | null>(null)
   // The dialog has no trigger element, so focus goes back to the row's button by hand.
   const recordTrigger = useRef<HTMLElement | null>(null)
@@ -167,7 +170,7 @@ export function PaymentsOverviewPage({
     },
   ]
   // Below lg what is applied shows as removable chips under the search (DESIGN.md, list filters on a phone).
-  const selectedTerm = terms.find((term) => term.id === termId)
+  const selectedTerm = terms?.find((term) => term.id === termId)
   const chips = [
     ...(selectedTerm
       ? [{ key: "term", name: termTitle(selectedTerm), clear: () => setTermId("ALL") }]
@@ -236,7 +239,7 @@ export function PaymentsOverviewPage({
           {trigger}
           <SelectContent>
             <SelectItem value="ALL">{t("applications.allTerms")}</SelectItem>
-            {terms.map((term) => (
+            {terms?.map((term) => (
               <SelectItem
                 key={term.id}
                 value={term.id}

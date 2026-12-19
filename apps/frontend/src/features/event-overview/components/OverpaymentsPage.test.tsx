@@ -194,6 +194,17 @@ describe("OverpaymentsPage", () => {
     expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
   })
 
+  it("returns to all terms when the remembered term is gone", async () => {
+    const key = "togena:list-view:e1:overpayments"
+    sessionStorage.setItem(key, JSON.stringify({ termId: "deleted", page: 1 }))
+    setup([first, second])
+
+    const table = await screen.findByRole("table")
+    expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toMatchObject({ termId: "all", page: 0 })
+  })
+
   it("applies and clears the term directly from the toolbar", async () => {
     const user = userEvent.setup()
     setup([first, second])
