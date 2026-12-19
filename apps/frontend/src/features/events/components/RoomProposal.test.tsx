@@ -16,7 +16,10 @@ Element.prototype.hasPointerCapture = () => false
 Element.prototype.scrollIntoView = vi.fn()
 
 const { get, post, success } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), success: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, post }, apiErrorCode: () => undefined }))
+vi.mock("@/lib/api-client", () => ({
+  api: { get, post },
+  apiErrorCode: (error?: { code: string }) => error?.code,
+}))
 vi.mock("@/lib/notify", () => ({ notify: { success, error: vi.fn() } }))
 
 const person = (id: string, firstName: string, lastName: string, isIndividual = false) => ({
@@ -206,6 +209,56 @@ describe("room proposal (US-147)", () => {
     await waitFor(() =>
       expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
         json: { assignments: placements },
+      }),
+    )
+  })
+
+  it("keeps the draft and asks again when another organizer publishes during editing", async () => {
+    const user = renderProposal()
+    await user.click(await screen.findByRole("button", { name: "Propose distribution" }))
+    const saveButton = { name: "Save distribution" }
+    await user.click(await screen.findByRole("button", saveButton))
+    const dialog = within(await screen.findByRole("dialog"))
+    expect(dialog.queryByRole("alert")).toBeNull()
+    post.mockRejectedValueOnce({ code: "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED" })
+    await user.click(dialog.getByRole("button", saveButton))
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The distribution is already published",
+    )
+    expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+      json: { assignments: proposal.placements },
+    })
+    await user.click(dialog.getByRole("button", saveButton))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+      json: { assignments: proposal.placements, confirmPublished: true },
+    })
+  })
+
+  it("warns before saving a move in a published distribution", async () => {
+    data = {
+      ...base(),
+      roomsPublished: true,
+      unassigned: [],
+      rooms: [room("r1", "Room A", 2), room("r2", "Room B", 2, [person("p2", "Eva", "Horká")])],
+    }
+    const placements = [{ applicationTermId: "p2", previousRoomId: "r2", roomId: "r1" }]
+    const user = renderProposal({ placements, unplaced: [], wishes: [] })
+    const proposeButton = { name: "Propose distribution" }
+    await user.click(await screen.findByRole("button", proposeButton))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", proposeButton))
+    const saveButton = { name: "Save distribution" }
+    await user.click(await screen.findByRole("button", saveButton))
+    const saveDialog = within(await screen.findByRole("dialog"))
+    expect(saveDialog.getByRole("alert")).toHaveTextContent("The distribution is already published")
+    expect(saveDialog.getByText("New assignments: 0 · Moves: 1 · Without a bed: 0")).toBeVisible()
+    await user.click(saveDialog.getByRole("button", { name: "Back" }))
+    expect(post).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole("button", saveButton))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", saveButton))
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(expect.stringContaining("/bulk"), {
+        json: { assignments: placements, confirmPublished: true },
       }),
     )
   })

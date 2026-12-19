@@ -1,9 +1,11 @@
 import { useId, useState } from "react"
+import { AlertTriangle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
 import { DialogSummary, DialogSummaryItem } from "@/components/molecules/DialogSummary"
 import { ErrorState } from "@/components/molecules/ErrorState"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -128,6 +130,7 @@ export function EditProposalDialog({
 
 type ProposalSummary = { assigned: number; moves: number; unplaced: number; wishes: number }
 
+// Figma: Uložit rozdělení po zveřejnění · varování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-26613 (360 px: 28126-27088)
 // Figma: Uložit rozdělení s přesuny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28136-34466 (mobile 28136-34983)
 // Figma: #621 Uložit rozdělení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28041-19883
 // Figma: #621 Zahodit návrh · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-26179
@@ -135,12 +138,14 @@ type ProposalSummary = { assigned: number; moves: number; unplaced: number; wish
 export function ConfirmProposalDialog({
   summary,
   isPending = false,
+  isPublished = false,
   error,
   onClose,
   onConfirm,
 }: {
   summary?: ProposalSummary
   isPending?: boolean
+  isPublished?: boolean
   error?: Error | null
   onClose: () => void
   onConfirm: () => void
@@ -154,7 +159,11 @@ export function ConfirmProposalDialog({
       }}
     >
       <DialogContent
-        className="sm:max-w-160"
+        className={
+          isPublished
+            ? "max-sm:top-auto max-sm:bottom-4 max-sm:translate-y-0 sm:max-w-160"
+            : "sm:max-w-160"
+        }
         closeButtonDisabled={isPending}
         {...(summary ? { "aria-describedby": undefined } : {})}
       >
@@ -163,7 +172,20 @@ export function ConfirmProposalDialog({
             {t(summary ? "roomProposal.saveTitle" : "roomProposal.discardTitle")}
           </DialogTitle>
         </DialogHeader>
-        {summary ? (
+        {summary && isPublished ? (
+          <div className="flex flex-col gap-4">
+            <Alert variant="warning">
+              <AlertTriangle aria-hidden />
+              <AlertTitle className="text-base font-semibold">
+                {t("roomProposal.publishedTitle")}
+              </AlertTitle>
+              <AlertDescription className="text-foreground">
+                {t("roomProposal.publishedDescription")}
+              </AlertDescription>
+            </Alert>
+            <p>{t("roomProposal.publishedSummary", summary)}</p>
+          </div>
+        ) : summary ? (
           <div className="flex flex-col gap-4">
             <DialogSummary>
               <DialogSummaryItem label={t("roomProposal.saveAssignments")}>
@@ -200,7 +222,7 @@ export function ConfirmProposalDialog({
             disabled={isPending}
             onClick={onClose}
           >
-            {t("roomProposal.back")}
+            {t(isPublished ? "roomProposal.publishedBack" : "roomProposal.back")}
           </Button>
           <PendingButton
             isPending={isPending}
