@@ -753,7 +753,6 @@
     "queuedHint": "Výzva čeká na odeslání. Půjde poslat znovu.",
     "queuedOn": "Zařazena k odeslání {{date}}",
     "recipients": "Komu výzva odejde",
-    "reminderSentOn": "Výzva k zaplacení odeslána {{date}}",
     "repeatWarning_few": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",
     "repeatWarning_many": "U {{count}} přihlášek už výzva byla odeslána. Dostanou ji znovu.",
     "repeatWarning_one": "U {{count}} přihlášky už výzva byla odeslána. Dostane ji znovu.",

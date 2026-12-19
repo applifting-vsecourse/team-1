@@ -21,7 +21,14 @@ class RoomWishDto {
   })
   roomName!: string | null
 }
+class LockedRequirementsWarningDto {
+  @ApiProperty({ format: "uuid" }) id!: string
+  @ApiProperty() roommateWishesChanged!: boolean
+  @ApiProperty() individualAccommodationChanged!: boolean
+}
 class ParticipantDto {
+  @ApiProperty({ type: LockedRequirementsWarningDto, nullable: true })
+  requirementsWarning!: LockedRequirementsWarningDto | null
   @ApiProperty() isLocked!: boolean
   @ApiProperty({ description: "Application in the term; the id the assignment endpoints take" })
   applicationTermId!: string
@@ -102,6 +109,7 @@ class RoomWarningsSummaryDto {
 }
 
 export class RoomAssignmentsResponseDto {
+  @ApiProperty() roomsPublished!: boolean
   @ApiProperty() eventId!: string
   @ApiProperty() termId!: string
   @ApiProperty({ type: [AssignmentRoomDto] }) rooms!: AssignmentRoomDto[]

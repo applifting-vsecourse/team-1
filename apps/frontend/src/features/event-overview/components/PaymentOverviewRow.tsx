@@ -45,7 +45,7 @@ export function PaymentOverviewRow({
   const owed = entry.amountOwedCzk
   const action = owed > 0 ? t("payment.record") : owed < 0 ? t("payment.returnOverpayment") : null
   const reminder = entry.lastReminderDeliveredAt
-    ? t("paymentReminder.reminderSentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+    ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
     : entry.lastReminderAt
       ? t("paymentReminder.queued")
       : entry.reminderDisabled
@@ -99,7 +99,7 @@ export function PaymentOverviewRow({
               {reminder ? (
                 <>
                   <span aria-hidden>·</span>
-                  <span>{reminder}</span>
+                  <span>{`${t("paymentReminder.rowLabel")}: ${reminder}`}</span>
                 </>
               ) : null}
             </span>

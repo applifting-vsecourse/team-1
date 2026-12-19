@@ -207,6 +207,82 @@ describe("PaymentEditor", () => {
     expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900)
   })
 
+  it("keeps a bank match unchecked after changing the payment amount", async () => {
+    fetchBankCandidates.mockImplementation((amountCzk) =>
+      Promise.resolve({
+        transactions:
+          amountCzk === 6900 || amountCzk === 6901
+            ? [{ ...bankCandidate, amountCents: 690050 }]
+            : [],
+      }),
+    )
+    const { user, onClose } = setup(0, undefined, true)
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    const input = screen.getByLabelText(label)
+    await user.clear(input)
+    await user.type(input, "6901")
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6901, "t1")
+  })
+
+  it("keeps a declined candidate unchecked when changing the term leaves only that candidate", async () => {
+    fetchBankCandidates.mockImplementation((_amountCzk, termId) =>
+      Promise.resolve({
+        transactions: termId
+          ? [bankCandidate]
+          : [bankCandidate, { ...bankCandidate, id: "bank2", counterpartyName: "Lenka Test" }],
+      }),
+    )
+    const { user, onClose } = setup()
+    await user.click(await screen.findByRole("radio", { name: /Lenka Test/ }))
+    await user.click(screen.getByRole("radio", { name: "Do not resolve any payment" }))
+    await user.click(screen.getByRole("combobox", { name: "Term" }))
+    await user.click(screen.getByRole("option", { name: /Jul 2027/ }))
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).not.toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 6900, "t1")
+  })
+
+  it("preselects a different single candidate after an earlier candidate was declined", async () => {
+    fetchBankCandidates.mockImplementation((amountCzk) =>
+      Promise.resolve({
+        transactions:
+          amountCzk === 1444
+            ? [
+                {
+                  ...bankCandidate,
+                  id: "bank2",
+                  amountCents: 144350,
+                  counterpartyName: "Lenka Test",
+                },
+              ]
+            : amountCzk === 6900
+              ? [bankCandidate]
+              : [],
+      }),
+    )
+    const { user, onClose } = setup(0, undefined, true)
+    await user.click(await screen.findByRole("checkbox", { name: "Mark as resolved" }))
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    const input = screen.getByLabelText(label)
+    await user.clear(input)
+    await user.type(input, "1444")
+
+    expect(await screen.findByRole("checkbox", { name: "Mark as resolved" })).toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Record payment" }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 1444, "t1", "bank2")
+  })
+
   it("requires a choice for multiple bank matches and submits the selected transaction", async () => {
     fetchBankCandidates.mockResolvedValue({
       transactions: [
