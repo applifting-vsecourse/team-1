@@ -287,6 +287,9 @@
     "setup": {
       "addTerm": "Přidat termín a cenu",
       "done": "Hotovo",
+      "lockedSectionDescription": "Dokončete kroky v Přehledu.",
+      "lockedSectionLink": "Přejít na Přehled",
+      "lockedSectionTitle": "Akce zatím není připravená.",
       "openSettings": "Otevřít nastavení",
       "progress": "Hotovo: {{done}} / {{total}}",
       "roomNow": "Zvolte režim pokojů a přidejte pokoje.",
@@ -468,6 +471,22 @@
     "statusToEvaluate": "Čeká na vyhodnocení",
     "unassignedStatus": "Nepřiřazení účastníci: {{count}}",
     "unassignedTitle": "Nepřiřazení účastníci"
+  },
+  "roomLock": {
+    "assignConfirm": "Přiřadit",
+    "assignDescription": "{{name}} se přiřadí do pokoje {{destination}}.",
+    "deleteDescription": "{{room}} se smaže i se zámkem.",
+    "lock": "Zamknout pokoj",
+    "moveConfirm": "Přesunout",
+    "moveDescription": "{{name}} se přesune do pokoje {{destination}}.",
+    "multipleRetained": "Pokoje {{room}} zůstanou zamčené.",
+    "multipleTitle": "Pokoje {{room}} jsou zamčené",
+    "proposalNote": "Zamčený pokoj návrh nemění ani nedoplní.",
+    "removeConfirm": "Odebrat z pokoje",
+    "removeDescription": "{{name}} bude bez pokoje.",
+    "retained": "{{room}} zůstane zamčený.",
+    "title": "{{room}} je zamčený",
+    "unlock": "Odemknout pokoj"
   },
   "roomOverview": {
     "beds": "Lůžka",
@@ -839,6 +858,7 @@
       "priceChanged": "Cena změněna · Termíny: {{count}}",
       "priceColumn": "Cena",
       "priceCurrency": "Kč",
+      "priceTooHigh": "Cena může být nejvýš {{price}}.",
       "selectAll": "Vybrat všechny na stránce",
       "selectPeriod": "Vyberte období",
       "selectTerm": "Vybrat termín {{name}}",

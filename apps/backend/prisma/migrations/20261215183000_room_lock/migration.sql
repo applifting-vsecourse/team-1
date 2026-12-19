@@ -1,0 +1,1 @@
+ALTER TABLE "room" ADD COLUMN "isLocked" BOOLEAN NOT NULL DEFAULT false;

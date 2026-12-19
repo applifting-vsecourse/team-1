@@ -19,6 +19,7 @@ import { formatDateRange } from "@/lib/date"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
 import { deleteRoom, type Room, type TermRooms } from "@/features/events/api/rooms"
+import { LockedRoomDeleteDialog } from "@/features/events/components/LockedRoomDeleteDialog"
 
 // Figma: Obsazený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK?node-id=22592-87503 (mobile 22592-87651)
 export function DeleteRoomDialog({
@@ -36,7 +37,10 @@ export function DeleteRoomDialog({
 }) {
   const { t } = useTranslation(["events", "errors"])
   const mutation = useMutation({
-    mutationFn: () => deleteRoom(term.eventId, term.termId, room.id),
+    mutationFn: (isLockConfirmed: boolean) =>
+      isLockConfirmed
+        ? deleteRoom(term.eventId, term.termId, room.id, true)
+        : deleteRoom(term.eventId, term.termId, room.id),
     onSuccess: async () => {
       await onSaved()
       onClose()
@@ -57,6 +61,28 @@ export function DeleteRoomDialog({
     term.roomMode === "GENDERED" && room.gender ? term.capacity[room.gender] : term.capacity.total
   const occupiedBy = room.occupiedBy ?? { FEMALE: 0, MALE: 0 }
   const occupied = occupiedBy.FEMALE + occupiedBy.MALE
+  const capacityImpact = t(
+    term.roomMode === "SHARED"
+      ? "rooms.deleteImpact"
+      : room.gender === "FEMALE"
+        ? "rooms.deleteFemaleImpact"
+        : "rooms.deleteMaleImpact",
+    { before, after: before - room.beds },
+  )
+  const errorCode = apiErrorCode(mutation.error)
+  if ((room.isLocked === true || errorCode === "ROOM_LOCKED") && !isOccupied) {
+    return (
+      <LockedRoomDeleteDialog
+        name={room.name}
+        capacityImpact={room.individual ? t("rooms.deleteIndividualEmpty") : capacityImpact}
+        isPending={mutation.isPending}
+        error={errorCode === "ROOM_LOCKED" ? null : mutation.error}
+        onClose={onClose}
+        onConfirm={() => mutation.mutate(true)}
+        onCloseAutoFocus={onCloseAutoFocus}
+      />
+    )
+  }
   return (
     <Dialog
       open
@@ -115,14 +141,7 @@ export function DeleteRoomDialog({
                         maleAfter: term.capacity.MALE - occupiedBy.MALE,
                       })
                     : t("rooms.deleteIndividualEmpty")
-                  : t(
-                      term.roomMode === "SHARED"
-                        ? "rooms.deleteImpact"
-                        : room.gender === "FEMALE"
-                          ? "rooms.deleteFemaleImpact"
-                          : "rooms.deleteMaleImpact",
-                      { before, after: before - room.beds },
-                    )}
+                  : capacityImpact}
               </AlertTitle>
               {room.individual && occupied > 0 ? (
                 // Its beds count into the capacity only while occupied.
@@ -154,7 +173,7 @@ export function DeleteRoomDialog({
             variant="destructive"
             size="lg"
             disabled={mutation.isPending || isOccupied}
-            onClick={() => mutation.mutate()}
+            onClick={() => mutation.mutate(false)}
           >
             {t(isOccupied ? "rooms.deleteAction" : "rooms.delete")}
           </PendingButton>

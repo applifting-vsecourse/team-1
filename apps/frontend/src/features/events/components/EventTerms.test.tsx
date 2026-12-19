@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -140,6 +140,7 @@ const posts = (fetchMock: ReturnType<typeof renderTerms>) =>
   fetchMock.mock.calls.filter(([request]) => (request as Request).method === "POST")
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -222,6 +223,49 @@ describe("EventTerms", () => {
     }
     expect(sentBodies).toEqual([{ termIds: ["t1", "t2"], priceCzk: 5500 }])
     expect(within(table).queryByRole("checkbox")).not.toBeInTheDocument()
+  })
+
+  it("sends a bulk change without a connection instead of pausing with a locked dialog", async () => {
+    renderTerms()
+    const table = await screen.findByRole("table", { name: "Terms" })
+    await userEvent.click(screen.getByRole("button", { name: "Edit terms" }))
+    await userEvent.click(within(table).getByRole("checkbox", { name: "Select all on this page" }))
+    await userEvent.click(screen.getByRole("button", { name: "Change price" }))
+    const dialog = screen.getByRole("dialog", { name: "Change price" })
+    await userEvent.type(within(dialog).getByLabelText("Price", { exact: true }), "5500")
+    onlineManager.setOnline(false)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Change price" }))
+
+    await waitFor(() => expect(sentBodies).toHaveLength(1))
+  })
+
+  it("rejects 101 terms, a price over the limit and shows no period without its end", async () => {
+    const fetchMock = renderTerms()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add series" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+    const price = dialog.getByLabelText("Term price (CZK) *")
+    await user.type(price, "1000001")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(dialog.getByText("The price can be at most CZK 1,000,000.")).toBeInTheDocument()
+
+    await user.clear(price)
+    await user.type(price, "5600")
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.keyboard("{Escape}")
+    expect(dialog.getByRole("button", { name: /First term/ })).toHaveTextContent("Select a period")
+
+    await user.click(dialog.getByRole("button", { name: /First term/ }))
+    await user.click(within(await screen.findByRole("grid")).getByText("14"))
+    const count = dialog.getByLabelText("Number of terms (weekly) *")
+    await user.clear(count)
+    await user.type(count, "101")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
+    expect(dialog.getByText("Enter a number from 1 to 100.")).toBeInTheDocument()
+    expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
+    expect(posts(fetchMock)).toHaveLength(0)
   })
 
   it("reviews the weekly dates before creating a series and keeps values when going back", async () => {
@@ -532,6 +576,20 @@ describe("EventTerms", () => {
       "aria-invalid",
       "true",
     )
+    expect(posts(fetchMock)).toHaveLength(0)
+  })
+
+  it("refuses a price over the limit and sends nothing", async () => {
+    const fetchMock = renderTerms()
+    await userEvent.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = await screen.findByRole("dialog")
+
+    await userEvent.type(within(dialog).getByLabelText("Start date *"), "09/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("End date *"), "15/08/2027")
+    await userEvent.type(within(dialog).getByLabelText("Term price (CZK) *"), "1000001")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add term" }))
+
+    expect(await within(dialog).findByText(/^The price can be at most /)).toBeInTheDocument()
     expect(posts(fetchMock)).toHaveLength(0)
   })
 
