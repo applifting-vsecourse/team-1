@@ -875,6 +875,7 @@
       "termColumn": "Termín",
       "total": "Termíny: {{count}}"
     },
+    "bedsLabel": "Lůžka:",
     "cancel": "Zrušit termín",
     "cancelDialog": {
       "back": "Zpět",

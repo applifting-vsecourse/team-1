@@ -12,18 +12,30 @@ export function TermOccupancy({ term, isMobile = false }: { term: EventTerm; isM
     term.capacity > 0
       ? t("terms.occupancy", { confirmed: term.confirmedCount, capacity: term.capacity })
       : t("list.noCapacity")
+  const isOver = term.confirmedCount > term.capacity
 
   return (
     <div className="flex w-full max-w-36 flex-col items-start gap-1 md:ml-auto">
-      <span
-        className={cn(
-          "font-medium tabular-nums",
-          isMobile ? "text-sm" : "text-xs md:text-sm",
-          term.confirmedCount > term.capacity && "text-destructive",
-        )}
-      >
-        {label}
-      </span>
+      {isMobile ? (
+        // Label grey and value emphasised, as the price under it.
+        <span className="text-sm text-muted-foreground">
+          {t("terms.bedsLabel")}{" "}
+          <span
+            className={cn("font-medium text-foreground tabular-nums", isOver && "text-destructive")}
+          >
+            {term.capacity > 0 ? `${term.confirmedCount} / ${term.capacity}` : t("list.noCapacity")}
+          </span>
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "text-xs font-medium tabular-nums md:text-sm",
+            isOver && "text-destructive",
+          )}
+        >
+          {label}
+        </span>
+      )}
       {term.capacity > 0 ? (
         <CapacityProgress
           confirmed={term.confirmedCount}
