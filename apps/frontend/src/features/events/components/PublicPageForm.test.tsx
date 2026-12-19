@@ -683,6 +683,40 @@ describe("PublicPageForm leaving the page", () => {
     expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeVisible()
   })
 
+  it("takes over the change from elsewhere once the typing is undone by hand", async () => {
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, contactEmail: "new@alpine.example" })
+
+    await user.type(screen.getByLabelText("Event name"), "{Backspace>5}")
+
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("new@alpine.example")
+    await user.click(screen.getByRole("link", { name: "Events" }))
+    expect(await screen.findByText("Events page")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("keeps the saved values when the event changed elsewhere before the save", async () => {
+    const saved = { ...event, name: "Letní kemp Lipno 2027 2028" }
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+      Promise.resolve(
+        (input as Request).method === "PUT"
+          ? new Response(JSON.stringify(saved), json)
+          : new Response("[]", json),
+      ),
+    )
+    const { user } = await renderPage()
+    await user.type(screen.getByLabelText("Event name"), " 2028")
+    reload({ ...event, contactEmail: "new@alpine.example" })
+
+    await user.click(screen.getByRole("button", { name: "Save public details" }))
+    await vi.waitFor(() => expect(notify.success).toHaveBeenCalled())
+    await user.click(screen.getByRole("button", { name: "Public details" }))
+
+    expect(screen.getByLabelText("Event name")).toHaveValue("Letní kemp Lipno 2027 2028")
+    expect(screen.getByLabelText("Contact e-mail")).toHaveValue("info@alpine.example")
+  })
+
   it("puts the current event back on Cancel after it changed elsewhere while typing", async () => {
     const { user } = await renderPage()
     await user.type(screen.getByLabelText("Event name"), " 2028")

@@ -84,15 +84,18 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   // from the refetched event, which arrives later and would leave the form dirty until then.
   const [baseline, setBaseline] = useState<PublicPageInput>(values)
   const [seen, setSeen] = useState(baseline)
+  // The event changed while something was typed here, and that change is not taken over yet.
+  const [isBehind, setIsBehind] = useState(false)
   const eventValues = valuesOf(event)
+  // The event changed (edited elsewhere, refetched): take it over once nothing is typed here, which
+  // is never overwritten. Set during render so `values` never lags behind the baseline.
   if (!isSame(eventValues, seen)) {
-    // The event changed (edited elsewhere, refetched): take it over unless something is typed here,
-    // which is never overwritten. Set during render so `values` never lags behind the baseline.
     setSeen(eventValues)
-    if (isSame(values, baseline)) {
-      setValues(eventValues)
-      setBaseline(eventValues)
-    }
+    setIsBehind(true)
+  } else if (isBehind && isSame(values, baseline)) {
+    setValues(eventValues)
+    setBaseline(eventValues)
+    setIsBehind(false)
   }
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
@@ -132,6 +135,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
       }
       setValues(valuesOf(saved))
       setBaseline(valuesOf(saved))
+      // The save is newer than anything that arrived while typing.
+      setIsBehind(false)
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
