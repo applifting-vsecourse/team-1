@@ -21,6 +21,7 @@ import {
   loadRoomWarnings,
   pruneAcknowledgements,
 } from "@/modules/events/repositories/room-warnings.queries"
+import { LockedRequirementsNotificationsRepository } from "@/modules/notifications/repositories/locked-requirements-notifications.repository"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -31,7 +32,10 @@ const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
 @Injectable()
 export class RoomAssignmentsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly requirementsNotifications: LockedRequirementsNotificationsRepository,
+  ) {}
 
   async find({ eventId, termId, organizationId }: TermScope): Promise<TermAssignments> {
     const term = await this.prisma.term.findFirst({
@@ -95,16 +99,24 @@ export class RoomAssignmentsRepository {
       }))
     const evaluateWishes = createRoomWishEvaluator(roster)
 
+    const requirementsWarnings = await this.requirementsNotifications.list({
+      eventId,
+      termId,
+      organizationId,
+    })
     const toParticipant = (
       row: (typeof waiting)[number],
       room: { id: string; name: string } | null,
-      isLocked = false,
+      assignment?: { id: string; isLocked: boolean },
     ): AssignmentParticipant => ({
       applicationTermId: row.id,
       applicationId: row.applicationId,
       firstName: row.application.firstName,
       lastName: row.application.lastName,
-      isLocked,
+      isLocked: assignment?.isLocked ?? false,
+      requirementsWarning: assignment?.isLocked
+        ? (requirementsWarnings.get(assignment.id) ?? null)
+        : null,
       birthYear: row.application.birthDate.getUTCFullYear(),
       gender: row.application.gender,
       individualAccommodation: row.application.individualAccommodation,
@@ -128,7 +140,7 @@ export class RoomAssignmentsRepository {
       individual: room.individual,
       isLocked: room.isLocked,
       participants: room.assignments.map((assignment) =>
-        toParticipant(assignment.applicationTerm, room, assignment.isLocked),
+        toParticipant(assignment.applicationTerm, room, assignment),
       ),
     }))
 
@@ -155,7 +167,15 @@ export class RoomAssignmentsRepository {
 
     const { warnings, summary } = await loadRoomWarnings(this.prisma, { termId, organizationId })
 
-    return { eventId, termId, rooms, unassigned, warnings, summary }
+    return {
+      eventId,
+      termId,
+      rooms,
+      unassigned,
+      warnings,
+      summary,
+      roomsPublished: term.roomsPublishedAt !== null,
+    }
   }
 
   /** All writes share the event lock with rooms and evaluation, so two organizers never overfill a room. */
@@ -177,8 +197,19 @@ export class RoomAssignmentsRepository {
   async findTerm(scope: TermScope, tx: Transaction) {
     return prismaTransaction(tx).term.findFirst({
       where: { id: scope.termId, eventId: scope.eventId, organizationId: scope.organizationId },
-      select: { cancelledAt: true },
+      select: { cancelledAt: true, roomsPublishedAt: true },
     })
+  }
+
+  async containsApplications(scope: TermScope, ids: string[], tx: Transaction): Promise<boolean> {
+    const count = await prismaTransaction(tx).applicationTerm.count({
+      where: {
+        id: { in: ids },
+        organizationId: scope.organizationId,
+        termId: scope.termId,
+      },
+    })
+    return count === ids.length
   }
 
   async findApplication({ termId, organizationId }: TermScope, id: string, tx: Transaction) {

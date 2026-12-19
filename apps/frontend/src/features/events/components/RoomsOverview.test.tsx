@@ -175,6 +175,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
+  it("shows a locked participant's warning even with the bed list collapsed", async () => {
+    data.rooms[0] = {
+      ...room("r1", "Room A", 4),
+      participants: [
+        {
+          ...person("p1", "Jana", "Nováková"),
+          isLocked: true,
+          requirementsWarning: {
+            id: "w1",
+            roommateWishesChanged: false,
+            individualAccommodationChanged: true,
+          },
+        },
+      ],
+    }
+    renderOverview()
+    const card = within(await roomCard("Room A"))
+    expect(card.getByRole("button", { name: /^Beds · Room A/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
+    expect(card.getByRole("alert")).toHaveTextContent(
+      "Jana Nováková changed their individual accommodation request.",
+    )
+    expect(card.getByRole("button", { name: "Acknowledge" })).toBeVisible()
+  })
+
   // The organizer sees where everybody sleeps, the individual room is marked.
   it("shows an individual room with its people and a label instead of a gender", async () => {
     data.rooms.push(

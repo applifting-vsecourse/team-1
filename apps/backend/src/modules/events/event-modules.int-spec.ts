@@ -2,6 +2,7 @@
 // are switched per event; a switched-off module is refused by the API.
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { SectionVisits } from "@/modules/events/domain/module-sections"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Modules = { payments: boolean; documentsLogistics: boolean; economics: boolean }
@@ -84,6 +85,68 @@ describe("event modules (integration)", () => {
       modules: { ...none, payments: true },
     })
     expect(((await paid.json()) as EventBody).modules).toEqual({ ...none, payments: true })
+  })
+
+  it("keeps menu markers separate for each organizer, section and event, including after reactivation", async () => {
+    const eventId = await newEvent()
+    const otherEvent = await newEvent()
+    const colleague = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    const membership = await prisma.organizationMember.create({
+      data: { organizationId, userId: colleague.id },
+    })
+    const detail = async (id: string, cookie = organizer): Promise<SectionVisits> =>
+      (await (await send(`/organizer/events/${id}`, cookie)).json()) as SectionVisits
+    const open = (key: string, cookie = organizer): Promise<Response> =>
+      send(`/organizer/events/${eventId}/sections/${key}/read`, cookie, "POST")
+    try {
+      expect((await detail(eventId)).newSections).toEqual([])
+      expect((await open("board")).status).toBe(204)
+      expect((await setModules(eventId, none)).status).toBe(200)
+      expect((await open("payments")).status).toBe(400)
+      expect((await open("overview")).status).toBe(400)
+      const enabled = await setModules(eventId, all)
+      expect(await enabled.json()).toMatchObject({
+        newSections: ["payments", "economics", "meals", "transport", "program"],
+      })
+      expect((await detail(otherEvent)).newSections).toEqual([])
+      expect((await detail(eventId, otherOrganizer)).newSections).toHaveLength(6)
+      const row = await prisma.notification.findFirstOrThrow({
+        where: { userId: colleague.id, kind: "CONTEXT_SECTION_ENABLED" },
+      })
+      expect(await (await send("/notifications", otherOrganizer)).json()).not.toContainEqual(
+        expect.objectContaining({ id: row.id }),
+      )
+      expect((await send(`/notifications/${row.id}/read`, otherOrganizer, "POST")).status).toBe(404)
+      expect((await send("/notifications/read-all", otherOrganizer, "POST")).status).toBe(204)
+      expect(await (await send("/notifications/unread-count", otherOrganizer)).json()).toEqual({
+        count: 0,
+      })
+      expect((await open("transport")).status).toBe(204)
+      expect((await open("transport")).status).toBe(204)
+      expect((await detail(eventId)).newSections).not.toContain("transport")
+      expect((await detail(eventId, otherOrganizer)).newSections).toHaveLength(6)
+      await setModules(eventId, none)
+      expect((await detail(eventId)).newSections).toEqual([])
+      await setModules(eventId, all)
+      expect((await detail(eventId)).newSections).toEqual([
+        "payments",
+        "economics",
+        "meals",
+        "program",
+      ])
+      expect((await send(`/organizer/events/${eventId}`, organizer, "DELETE")).status).toBe(204)
+      expect(await prisma.notification.findUnique({ where: { id: row.id } })).toBeNull()
+    } finally {
+      await prisma.organizationMember.delete({ where: { id: membership.id } })
+    }
+  })
+
+  it("refuses marking another organization's section or marking without a session", async () => {
+    const path = `/organizer/events/${await newEvent()}/sections/program/read`
+    expect((await send(path, otherOrganizer, "POST")).status).toBe(403)
+    expect((await send(path, "", "POST")).status).toBe(401)
   })
 
   it("rejects a field that is not a module, such as the base", async () => {
