@@ -1118,13 +1118,13 @@ it("exports every filtered application across pages with the allowed fields", as
   )
   expect(data?.[1]).toEqual([
     "Applicant 0 Test",
-    expect.any(String),
+    { value: expect.any(Date) as Date, format: "d mmm yyyy" },
     expect.objectContaining({ wrap: true }),
     { value: "Confirmed\nCancelled", wrap: true },
     "Partly paid",
     1000,
     600,
-    expect.any(String),
+    { value: expect.any(Date) as Date, format: "d mmm yyyy h:mm" },
     "1000",
     "jana@example.com",
     "+420 123 456 789",
