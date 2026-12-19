@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronDown, Copy } from "lucide-react"
@@ -35,6 +35,7 @@ import { DeleteProgramBlockDialog } from "@/features/program/components/DeletePr
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
 import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
@@ -64,7 +65,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
-  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id: string } | null>(null)
+  const [copyHighlight, setCopyHighlight] = useState<{ date?: string; id: string } | null>(null)
   const [copyingBlock, setCopyingBlock] = useState<BlockActionTarget | null>(null)
   const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
     null,
@@ -80,6 +81,20 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
+  // The highlight when the latest move started: only one set after that (a newer copy) wins over
+  // the "+N" tile the moved block ends up in.
+  const highlightAtMove = useRef<typeof copyHighlight>(null)
+  const focusMovedBlock = useMovedBlockFocus(
+    query.data?.terms,
+    // Only the "+N" tile, not the day header: that one marks where a copy landed.
+    useCallback(
+      (id: string) =>
+        setCopyHighlight((current) =>
+          current === null || current === highlightAtMove.current ? { id } : current,
+        ),
+      [],
+    ),
+  )
 
   const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
     if (!trigger) return
@@ -334,15 +349,16 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         }}
         onMove={(block) => {
           const handle = document.activeElement
-          const shouldRestoreFocus =
+          const isKeyboardMove =
             handle instanceof HTMLElement && handle.dataset.programMove === block.id
+          highlightAtMove.current = copyHighlight
           move.mutate(block, {
             onSuccess: () => {
-              if (shouldRestoreFocus && document.activeElement === document.body) {
-                document
-                  .querySelector<HTMLButtonElement>(`[data-program-move="${CSS.escape(block.id)}"]`)
-                  ?.focus()
-              }
+              // The highlighted day header would otherwise stay on the old day. A "+N" target is
+              // highlighted again once the moved block is rendered.
+              setCopyHighlight((current) => (current?.id === block.id ? null : current))
+              if (isKeyboardMove) focusMovedBlock(block)
+              else if (copyHighlight?.id === block.id) focusMovedBlock(block, false)
             },
           })
         }}
