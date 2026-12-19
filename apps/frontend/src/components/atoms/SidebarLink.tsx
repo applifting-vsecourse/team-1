@@ -27,6 +27,7 @@ const SIZES = {
 type SidebarLinkProps = LinkProps & {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>
   size?: keyof typeof SIZES
+  endAdornment?: ReactNode
   /** E.g. closes the bottom sheet the link sits in. */
   onClick?: () => void
   children: ReactNode
@@ -36,6 +37,7 @@ export function SidebarLink({
   icon: Icon,
   size = "default",
   children,
+  endAdornment,
   ...props
 }: SidebarLinkProps) {
   return (
@@ -46,6 +48,7 @@ export function SidebarLink({
       className={cn(
         "group relative flex items-center rounded-control px-3 py-2 text-sidebar-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent data-[status=active]:bg-nav-active data-[status=active]:font-semibold",
         SIZES[size],
+        size === "touch" && endAdornment && "pr-3",
       )}
     >
       <span
@@ -60,7 +63,10 @@ export function SidebarLink({
           size === "touch" ? "size-4" : "size-5",
         )}
       />
-      <span className={size === "touch" ? "truncate" : undefined}>{children}</span>
+      <span className={cn(size === "touch" && "truncate", endAdornment && "flex-1")}>
+        {children}
+      </span>
+      {endAdornment}
     </Link>
   )
 }

@@ -48,6 +48,10 @@ import {
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
+import {
   RoomWarningMark,
   RoomWarningStrip,
   warningsOfRoom,
@@ -239,6 +243,7 @@ export function RoomsOverview({
                     isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
+                          term,
                           highlightedParticipant,
                           canEdit,
                           isEligible: dnd.isEligible(room),
@@ -341,6 +346,7 @@ type RoomControls = {
   highlightedParticipant?: string
   isBedListOpen: boolean
   onToggleBedList: () => void
+  term: { eventId: string; termId: string }
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
@@ -567,6 +573,15 @@ function RoomOverviewCard({
               />
             ))}
           </ul>
+          {controls && chunkIndex === chunks.length - 1 && hasRoomRequirementsWarning(room) ? (
+            <div className="px-4 py-2 print:hidden">
+              <RoomRequirementsWarning
+                term={controls.term}
+                room={room}
+                canAcknowledge={controls.canEdit}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
     </RoomShell>

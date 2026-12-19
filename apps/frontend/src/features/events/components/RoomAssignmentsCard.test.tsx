@@ -182,6 +182,72 @@ describe("room assignment", () => {
     del.mockResolvedValue(undefined)
   })
 
+  it("acknowledges the current room warnings together and shows a later change", async () => {
+    const target = room("r1", "Room A", 4)
+    const jana = {
+      ...person("p1", "Jana", "Nováková"),
+      isLocked: true,
+      requirementsWarning: {
+        id: "wish-1",
+        roommateWishesChanged: true,
+        individualAccommodationChanged: false,
+      },
+    }
+    const klara = {
+      ...person("p5", "Klára", "Novotná"),
+      isLocked: true,
+      requirementsWarning: {
+        id: "accommodation-1",
+        roommateWishesChanged: false,
+        individualAccommodationChanged: true,
+      },
+    }
+    data.rooms[0] = { ...target, participants: [jana, klara] }
+    post.mockImplementationOnce(() => {
+      data.rooms[0] = {
+        ...target,
+        participants: [jana, klara].map((participant) => ({
+          ...participant,
+          requirementsWarning: null,
+        })),
+      }
+      return Promise.resolve()
+    })
+    const user = renderCard()
+    const table = within(await screen.findByRole("table"))
+    const acknowledgeButton = { name: "Acknowledge" }
+    expect(table.getByRole("alert")).toHaveTextContent(
+      "Jana Nováková changed their roommate wishes.",
+    )
+    expect(table.getByRole("alert")).toHaveTextContent(
+      "Klára Novotná changed their individual accommodation request.",
+    )
+    await user.click(table.getByRole("button", acknowledgeButton))
+
+    expect(post).toHaveBeenCalledWith(
+      "organizer/events/e1/terms/t1/room-assignments/acknowledge-requirements-warnings",
+      {
+        json: {
+          warnings: [
+            { applicationTermId: "p1", warningId: "wish-1" },
+            { applicationTermId: "p5", warningId: "accommodation-1" },
+          ],
+        },
+      },
+    )
+    await waitFor(() => expect(table.queryByRole("button", acknowledgeButton)).toBeNull())
+    data.rooms[0] = {
+      ...target,
+      participants: [
+        { ...jana, requirementsWarning: { ...jana.requirementsWarning, id: "wish-2" } },
+      ],
+    }
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: organizerEventKeys.roomAssignments("e1", "t1") })
+    })
+    expect(await table.findByRole("button", acknowledgeButton)).toBeVisible()
+  })
+
   it("offers rooms of the participant's gender with the most free beds first in the dialog", async () => {
     data = {
       ...base(),
