@@ -693,7 +693,6 @@
       "addConfirm_one": "Přidat {{count}} pokoj",
       "addConfirm_other": "Přidat {{count}} pokojů",
       "addHeading": "Přidat kopírované pokoje?",
-      "back": "Zpět",
       "collisionBody": "Cílový termín už má pokoje s názvy {{names}}. Nejdřív je přejmenujte nebo smažte, případně místo toho existující pokoje nahraďte.",
       "copiedBody": "Název, kapacita a pohlaví pokoje",
       "copiedBodyShared": "Název a kapacita pokoje",

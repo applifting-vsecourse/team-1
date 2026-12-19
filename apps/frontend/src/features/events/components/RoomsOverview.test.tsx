@@ -111,7 +111,7 @@ const term: TermRooms = {
 } as unknown as TermRooms
 
 let data = base()
-const onShowAssignment = vi.fn()
+const onAddRoom = vi.fn()
 const roomActions = (roomId: string) => (
   <button
     type="button"
@@ -147,7 +147,7 @@ function renderOverview(isPrintOnly = false) {
       <Overview
         term={term}
         isPrintOnly={isPrintOnly}
-        onShowAssignment={onShowAssignment}
+        onAddRoom={onAddRoom}
         roomActions={roomActions}
       />
     </QueryClientProvider>,
@@ -166,7 +166,7 @@ const roomCard = async (name: string) =>
 beforeEach(() => {
   data = base()
   get.mockReset()
-  onShowAssignment.mockReset()
+  onAddRoom.mockReset()
   del.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
@@ -287,8 +287,9 @@ describe("RoomsOverview (US-36)", () => {
     data.unassigned = []
     const user = renderOverview()
     expect(await screen.findByText("Rooms of this term will appear here.")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Go to Assignment" }))
-    expect(onShowAssignment).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("button", { name: "Go to Assignment" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+    expect(onAddRoom).toHaveBeenCalledOnce()
   })
 
   it("shows an open room warning in the card with the confirm button of the assignment (#542)", async () => {
