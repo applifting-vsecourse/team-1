@@ -16,7 +16,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { eventKeys } from "@/lib/queryKeys"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
-import type { RoomAssignments, RoomWarning } from "@/features/events/api/room-assignments"
+import type {
+  RoomAssignments,
+  RoomMoveOption,
+  RoomWarning,
+} from "@/features/events/api/room-assignments"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 
 // jsdom has no layout, so a drag is driven through the handlers the card gives to the context.
@@ -155,8 +159,10 @@ function TestCard() {
   )
 }
 
-function renderCard() {
-  get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
+function renderCard(moveOptions: RoomMoveOption[] = []) {
+  get.mockImplementation((path: string) => ({
+    json: () => Promise.resolve(path.endsWith("/move-options") ? moveOptions : data),
+  }))
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -576,7 +582,118 @@ describe("room assignment", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }))
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
-      json: { roomId: "r3", alsoTermIds: [] },
+      json: { roomId: "r3", move: { sourceRoomId: "r1", otherTerms: [] } },
+    })
+  })
+
+  it("offers other terms of a move, obtains consent for locks and reports the term count", async () => {
+    const target = otherTerm.rooms[0]!
+    const offers: RoomMoveOption[] = [
+      { ...otherTerm, currentAssignment: null },
+      {
+        ...otherTerm,
+        termId: "t3",
+        startsOn: "2027-07-26",
+        endsOn: "2027-08-01",
+        rooms: [{ ...target, id: "full", freeBeds: 0 }],
+        currentAssignment: null,
+      },
+      {
+        ...otherTerm,
+        termId: "t4",
+        startsOn: "2027-08-02",
+        endsOn: "2027-08-08",
+        rooms: [{ ...target, id: "locked", isLocked: true }],
+        currentAssignment: null,
+      },
+      {
+        ...otherTerm,
+        termId: "t5",
+        startsOn: "2027-08-09",
+        endsOn: "2027-08-15",
+        rooms: [{ ...target, id: "occupied" }],
+        currentAssignment: {
+          isLocked: false,
+          room: { id: "r14", name: "Room 14", isLocked: false },
+        },
+      },
+      {
+        ...otherTerm,
+        termId: "t6",
+        startsOn: "2027-08-16",
+        endsOn: "2027-08-22",
+        rooms: [],
+        currentAssignment: null,
+      },
+    ]
+    const user = renderCard(offers)
+    const cards = (await screen.findAllByRole("list")).find((list) =>
+      list.classList.contains("lg:hidden"),
+    )
+    const card = within(cards!)
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByRole("button", { name: "Actions r1" }))!
+    await user.click(within(card).getByRole("button", { name: /^Participants · / }))
+    await user.click(within(card).getByRole("button", { name: "Actions for Jana Nováková" }))
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Jana Nováková" })).getByRole("button", {
+        name: "Move to another room…",
+      }),
+    )
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+    )
+    await user.click(dialog.getByRole("radio", { name: /Room C/ }))
+    const [free, full, locked, assigned, missing] = await dialog.findAllByRole("checkbox")
+    expect(free).toBeChecked()
+    expect(full).not.toBeChecked()
+    expect(full).toHaveAccessibleDescription(/an extra bed will be added/)
+    expect(locked).not.toBeChecked()
+    expect(assigned).not.toBeChecked()
+    expect(assigned).toHaveAccessibleDescription(/Current room: Room 14/)
+    expect(missing).toBeDisabled()
+    await user.click(locked!)
+    await user.click(dialog.getByRole("button", { name: "Continue" }))
+    let confirmation = within(await screen.findByRole("dialog", { name: "Room C is locked" }))
+    expect(put).not.toHaveBeenCalled()
+    await user.click(confirmation.getByRole("button", { name: "Back" }))
+    const restored = within(
+      await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+    )
+    expect(restored.getAllByRole("checkbox")[2]!).toBeChecked()
+    await user.click(restored.getByRole("button", { name: "Continue" }))
+    confirmation = within(await screen.findByRole("dialog", { name: "Room C is locked" }))
+    await user.click(confirmation.getByRole("button", { name: "Move" }))
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Participant moved to the room",
+        "Jana Nováková · Room C in 3 terms",
+      ),
+    )
+    expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
+      json: {
+        roomId: "r3",
+        confirmedRoomIds: ["locked"],
+        move: {
+          sourceRoomId: "r1",
+          otherTerms: [
+            {
+              termId: "t2",
+              sourceRoomId: null,
+              destinationRoomId: "r3-t2",
+              confirmExtraBed: false,
+              confirmLocked: false,
+            },
+            {
+              termId: "t4",
+              sourceRoomId: null,
+              destinationRoomId: "locked",
+              confirmExtraBed: false,
+              confirmLocked: false,
+            },
+          ],
+        },
+      },
     })
   })
 

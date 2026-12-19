@@ -6,6 +6,7 @@ import {
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
 import {
   RoomAssignmentsResponseDto,
+  RoomMoveOptionDto,
   RoomProposalResponseDto,
 } from "@/modules/events/controllers/dto/room-assignments.response.dto"
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
@@ -44,6 +45,18 @@ export class RoomAssignmentsController {
     @Param("termId") termId: string,
   ): Promise<RoomAssignmentsResponseDto> {
     return RoomAssignmentsResponseDto.fromDomain(await this.assignments.list(user, eventId, termId))
+  }
+
+  @Get(":applicationTermId/move-options")
+  @ApiOperation({ summary: "Other assignable terms of this participant and their rooms" })
+  @ApiResponse({ status: 200, type: [RoomMoveOptionDto] })
+  moveOptions(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Param("applicationTermId") applicationTermId: string,
+  ): Promise<RoomMoveOptionDto[]> {
+    return this.assignments.moveOptions(user, eventId, termId, applicationTermId)
   }
 
   @Post("proposal")
@@ -100,17 +113,7 @@ export class RoomAssignmentsController {
     @Param("applicationTermId") applicationTermId: string,
     @Body() body: RoomAssignmentRequestDto,
   ): Promise<void> {
-    await this.assignments.assign(
-      user,
-      eventId,
-      termId,
-      applicationTermId,
-      body.roomId,
-      body.alsoTermIds ?? [],
-      body.confirmExtraBed ?? false,
-      body?.confirmLocked ?? false,
-      body?.confirmedRoomIds ?? [],
-    )
+    await this.assignments.assign(user, eventId, termId, applicationTermId, body)
   }
 
   @Put(":applicationTermId/lock")

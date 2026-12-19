@@ -4,7 +4,10 @@ import {
   findSameNamedRoom,
   hasUnconfirmedRoomLock,
   isAssignmentChangeBlocked,
+  isRoomMoveOutdated,
   rejectAssignment,
+  RoomAssignmentCommand,
+  RoomMoveOption,
   TermAssignments,
 } from "@/modules/events/domain/room-assignment"
 import {
@@ -38,6 +41,18 @@ export class RoomAssignmentsService {
 
   async list(user: Identity, eventId: string, termId: string): Promise<TermAssignments> {
     return this.repository.find(await this.scope(user, eventId, termId))
+  }
+
+  async moveOptions(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    applicationTermId: string,
+  ): Promise<RoomMoveOption[]> {
+    const scope = await this.scope(user, eventId, termId)
+    const options = await this.repository.findMoveOptions(scope, applicationTermId)
+    if (!options) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return options
   }
 
   private async withinTerm<T>(scope: TermScope, work: (tx: Transaction) => Promise<T>): Promise<T> {
@@ -88,11 +103,14 @@ export class RoomAssignmentsService {
     eventId: string,
     termId: string,
     applicationTermId: string,
-    roomId: string,
-    alsoTermIds: string[],
-    confirmExtraBed: boolean,
-    confirmLocked = false,
-    confirmedRoomIds: readonly string[] = [],
+    {
+      roomId,
+      alsoTermIds = [],
+      confirmExtraBed,
+      confirmLocked,
+      confirmedRoomIds,
+      move,
+    }: RoomAssignmentCommand,
   ): Promise<void> {
     const scope = await this.scope(user, eventId, termId)
     await this.withinTerm(scope, async (tx) => {
@@ -100,14 +118,27 @@ export class RoomAssignmentsService {
       const room = await this.repository.findRoom(scope, roomId, tx)
       if (!application || !room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       if (room.termId !== termId) throw new AppException(HttpStatus.CONFLICT, "ROOM_NOT_IN_TERM")
-      const confirmation = {
-        extraBed: confirmExtraBed,
-        assignmentLock: confirmLocked,
-        roomIds: confirmedRoomIds,
+      if (
+        move &&
+        isRoomMoveOutdated(application.roomAssignment?.roomId ?? null, move.sourceRoomId, roomId)
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_MOVE_OUTDATED")
       }
-      await this.place(scope, application, room, confirmation, tx)
+      await this.place(
+        scope,
+        application,
+        room,
+        {
+          extraBed: confirmExtraBed === true,
+          assignmentLock: confirmLocked === true,
+          roomIds: confirmedRoomIds ?? [],
+        },
+        tx,
+      )
 
-      for (const otherTermId of new Set(alsoTermIds)) {
+      const movesByTerm = new Map(move?.otherTerms.map((change) => [change.termId, change]))
+      const termIds = move ? movesByTerm.keys() : new Set(alsoTermIds).keys()
+      for (const otherTermId of termIds) {
         if (otherTermId === termId) continue
         const other = await this.repository.findOtherApplication(
           scope,
@@ -119,7 +150,30 @@ export class RoomAssignmentsService {
         if (other.term.cancelledAt) throw new AppException(HttpStatus.CONFLICT, "TERM_CANCELLED")
         const match = findSameNamedRoom(other.term.rooms, room.name)
         if (!match) throw new AppException(HttpStatus.CONFLICT, "ROOM_ASSIGNMENT_NO_MATCHING_ROOM")
-        await this.place(scope, other, match, { ...confirmation, assignmentLock: false }, tx)
+        const change = movesByTerm.get(otherTermId)
+        if (
+          (change && change.destinationRoomId !== match.id) ||
+          isRoomMoveOutdated(
+            other.roomAssignment?.roomId ?? null,
+            change?.sourceRoomId ?? null,
+            match.id,
+          )
+        ) {
+          throw new AppException(HttpStatus.CONFLICT, "ROOM_MOVE_OUTDATED")
+        }
+        const otherScope = { ...scope, termId: otherTermId }
+        await this.place(
+          otherScope,
+          other,
+          match,
+          {
+            extraBed: (change ? change.confirmExtraBed : confirmExtraBed) === true,
+            assignmentLock: change?.confirmLocked === true,
+            roomIds: confirmedRoomIds ?? [],
+          },
+          tx,
+        )
+        await this.repository.finishAssignmentChange(otherScope, tx)
       }
       await this.repository.finishAssignmentChange(scope, tx)
     })
