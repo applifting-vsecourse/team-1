@@ -19,6 +19,7 @@ export function SettingsCardHeader({
   tone = "default",
   as: Title = "h3",
   aside,
+  children,
 }: {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>
   title: string
@@ -27,9 +28,13 @@ export function SettingsCardHeader({
   tone?: Tone
   as?: "h3" | "span"
   aside?: ReactNode
+  children?: ReactNode
 }) {
+  // An accordion trigger is a button and can only contain phrasing content.
+  const Layout = Title === "span" ? "span" : "div"
+  const Description = Title === "span" ? "span" : "p"
   return (
-    <div className="flex min-w-0 flex-1 items-start gap-3">
+    <Layout className="flex min-w-0 flex-1 items-start gap-3">
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-lg",
@@ -43,8 +48,8 @@ export function SettingsCardHeader({
           aria-hidden={true}
         />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Layout className="flex min-w-0 flex-1 flex-col gap-1">
+        <Layout className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-between">
           <Title
             className={cn(
               "block text-lg font-semibold tracking-tight",
@@ -54,17 +59,18 @@ export function SettingsCardHeader({
             {title}
           </Title>
           {aside}
-        </div>
+        </Layout>
         {description ? (
-          <p
+          <Description
             id={descriptionId}
             className="text-sm font-normal text-muted-foreground"
           >
             {description}
-          </p>
+          </Description>
         ) : null}
-      </div>
-    </div>
+        {children}
+      </Layout>
+    </Layout>
   )
 }
 

@@ -47,6 +47,7 @@ export function useRoomProposal(
   const hasMovableAssigned =
     data?.rooms.some(
       (room) =>
+        !room.isLocked &&
         !room.individual &&
         !room.participants.some((person) => person.individualAccommodation) &&
         room.participants.some((person) => person.status === "CONFIRMED" && !person.isLocked),
@@ -77,7 +78,14 @@ export function useRoomProposal(
     hasProposalError,
     hasOnlyIndividual,
     isRepeatOpen,
-    lockedCount: assigned.filter((person) => person.isLocked).length,
+    lockedCount:
+      data?.rooms.reduce(
+        (count, room) =>
+          count +
+          room.participants.filter((person) => room.isLocked === true || person.isLocked === true)
+            .length,
+        0,
+      ) ?? 0,
     requestProposal: () => {
       if (assigned.length > 0) setRepeatOpen(true)
       else startProposal()

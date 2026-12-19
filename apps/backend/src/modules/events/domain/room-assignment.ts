@@ -43,6 +43,16 @@ export function isAssignmentChangeBlocked(
   return !!assignment?.isLocked && assignment.roomId !== nextRoomId && !isConfirmed
 }
 
+/** Room locks and assignment locks are independent. Same-room writes leave both untouched. */
+export function hasUnconfirmedRoomLock(
+  source: { id: string; isLocked: boolean } | null,
+  destination: { id: string; isLocked: boolean } | null,
+  confirmedRoomIds: readonly string[],
+): boolean {
+  if (source?.id === destination?.id) return false
+  return [source, destination].some((room) => room?.isLocked && !confirmedRoomIds.includes(room.id))
+}
+
 export type AssignmentParticipant = {
   isLocked: boolean
   applicationTermId: string
@@ -77,6 +87,7 @@ export type AssignmentOtherTerm = {
     name: string
     gender: Gender | null
     individual: boolean
+    isLocked: boolean
     beds: number
     freeBeds: number
   }[]
@@ -93,6 +104,7 @@ export type AssignmentRoom = {
   gender: Gender | null
   /** Individual (mixed, family) room (US-145). */
   individual: boolean
+  isLocked: boolean
   participants: AssignmentParticipant[]
 }
 

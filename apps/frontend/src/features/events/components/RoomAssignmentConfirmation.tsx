@@ -1,6 +1,7 @@
 import { type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { PendingButton } from "@/components/atoms/PendingButton"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -17,40 +18,66 @@ export function RoomAssignmentConfirmation({
   action,
   onConfirm,
   onClose,
+  cancelLabel,
+  isRoomLock = false,
+  isDestructive = false,
+  isPending = false,
+  onCloseAutoFocus,
+  error,
 }: {
   title: string
   description: ReactNode
   action: string
   onConfirm: () => void
   onClose: () => void
+  cancelLabel?: string
+  isRoomLock?: boolean
+  isDestructive?: boolean
+  isPending?: boolean
+  onCloseAutoFocus?: (event: Event) => void
+  error?: ReactNode
 }) {
   const { t } = useTranslation("events")
   return (
     <Dialog
       open
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose()
+        if (!isOpen && !isPending) onClose()
       }}
     >
-      <DialogContent>
+      <DialogContent
+        className={
+          isRoomLock
+            ? "max-sm:top-auto max-sm:bottom-4 max-sm:translate-y-0 sm:max-w-160"
+            : undefined
+        }
+        closeButtonDisabled={isPending}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {!isRoomLock ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
+        {isRoomLock ? <DialogDescription>{description}</DialogDescription> : null}
+        {error}
         <DialogFooter>
           <Button
             variant="outline"
             size="lg"
             onClick={onClose}
+            disabled={isPending}
           >
-            {t("roomAssignmentLock.back")}
+            {cancelLabel ?? t("roomAssignmentLock.back")}
           </Button>
-          <Button
+          <PendingButton
             size="lg"
+            variant={isDestructive ? "destructive" : "default"}
+            isPending={isPending}
+            disabled={isPending}
             onClick={onConfirm}
           >
             {action}
-          </Button>
+          </PendingButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
