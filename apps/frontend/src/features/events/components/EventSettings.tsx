@@ -31,6 +31,7 @@ import { EventFeeCard } from "@/features/events/components/EventFeeCard"
 import { EventModulesCard } from "@/features/events/components/EventModulesCard"
 import { PaymentReminderForm } from "@/features/events/components/PaymentReminderForm"
 import { PublicPageForm } from "@/features/events/components/PublicPageForm"
+import { RegistrationSettings } from "@/features/events/components/RegistrationSettings"
 
 const MODES = ["AUTOMATIC", "MANUAL"] as const
 
@@ -41,7 +42,13 @@ const MODES = ["AUTOMATIC", "MANUAL"] as const
  */
 // Figma v2: US-101 evaluation settings before opening, desktop and mobile · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15741-4669 (mobile 15741-4746)
 // Locked mode · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15741-4923 (mobile 15741-5004); after opening 19335-29698
-export function EventSettings({ eventId }: { eventId: string }) {
+export function EventSettings({
+  eventId,
+  shouldOpenRegistrationEditor = false,
+}: {
+  eventId: string
+  shouldOpenRegistrationEditor?: boolean
+}) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
 
@@ -62,6 +69,10 @@ export function EventSettings({ eventId }: { eventId: string }) {
       <SectionHeader
         isTitleHidden
         title={t("settings.title")}
+      />
+      <RegistrationSettings
+        event={event}
+        shouldStartInEditor={shouldOpenRegistrationEditor}
       />
       <CardGrid>
         <div className={CARD_GRID_WIDE}>

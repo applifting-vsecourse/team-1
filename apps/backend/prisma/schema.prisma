@@ -370,6 +370,8 @@ model Event {
   evaluationModePending Boolean @default(false)
   // Keeps organizer sections open if setup requirements are later missing again (D-331).
   setupCompleted         Boolean @default(false)
+  scheduledRegistrationAt DateTime? @db.Timestamptz(3)
+  registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
   // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
@@ -415,6 +417,7 @@ model Event {
   emailJobs EmailJob[]
 
   @@index([organizationId])
+  @@index([scheduledRegistrationAt])
   @@map("event")
 }
 

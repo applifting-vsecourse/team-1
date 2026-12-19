@@ -47,6 +47,9 @@ export const organizerEventSchema = z.object({
   endsOn: z.string().nullable(),
   /** The application link works; otherwise the public page is a 404. */
   applicationsOpen: z.boolean(),
+  scheduledRegistrationAt: z.string().nullable().default(null),
+  registrationLaunchedAt: z.string().nullable().default(null),
+  registrationOverdue: z.boolean().default(false),
   /** The event meets or has previously met the initial setup requirements. */
   setupCompleted: z.boolean().optional(),
   /** Every offered term has started: registration is closed (D-271). */
@@ -84,6 +87,7 @@ export const eventsQueryOptions = () =>
 export const eventQueryOptions = (eventId: string) =>
   queryOptions({
     queryKey: eventKeys.detail(eventId),
+    refetchInterval: ({ state: { data } }) => (data?.scheduledRegistrationAt ? 5_000 : false),
     queryFn: async (): Promise<OrganizerEvent> =>
       organizerEventSchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}`).json(),
