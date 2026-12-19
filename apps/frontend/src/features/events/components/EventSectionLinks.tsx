@@ -8,6 +8,7 @@ import { useEventModules } from "@/lib/event-modules"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions } from "@/features/events/api/events"
+import { LockedEventSection } from "@/features/events/components/LockedEventSection"
 import { eventSectionGroups } from "@/features/events/lib/event-sections"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
@@ -56,22 +57,32 @@ export function EventSectionLinks({
                 key={key}
                 className={size === "touch" ? "last:odd:col-span-2" : undefined}
               >
-                <SidebarLink
-                  to={to}
-                  params={{ eventId }}
-                  disabled={isDisabled}
-                  icon={icon}
-                  size={size}
-                  activeOptions={isExact ? { exact: true } : undefined}
-                  inactiveProps={
-                    key === "overview" && isEmailDeliveryIssues
-                      ? { "data-status": "active", "aria-current": "location" }
-                      : undefined
-                  }
-                  onClick={isDisabled ? undefined : onNavigate}
-                >
-                  {t(`eventTabs.${key}`)}
-                </SidebarLink>
+                {isDisabled && event ? (
+                  <LockedEventSection
+                    eventId={eventId}
+                    icon={icon}
+                    label={t(`eventTabs.${key}`)}
+                    size={size}
+                    onNavigate={onNavigate}
+                  />
+                ) : (
+                  <SidebarLink
+                    to={to}
+                    params={{ eventId }}
+                    disabled={isDisabled}
+                    icon={icon}
+                    size={size}
+                    activeOptions={isExact ? { exact: true } : undefined}
+                    inactiveProps={
+                      key === "overview" && isEmailDeliveryIssues
+                        ? { "data-status": "active", "aria-current": "location" }
+                        : undefined
+                    }
+                    onClick={isDisabled ? undefined : onNavigate}
+                  >
+                    {t(`eventTabs.${key}`)}
+                  </SidebarLink>
+                )}
               </li>
             )
           })}

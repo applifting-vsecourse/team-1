@@ -2,6 +2,7 @@ import { computeFreeRoomBeds } from "@/modules/applications/domain/capacity"
 import { isAssignable } from "@/modules/applications/domain/evaluation"
 import {
   findSameNamedRoom,
+  hasUnconfirmedRoomLock,
   isAssignmentChangeBlocked,
   rejectAssignment,
 } from "@/modules/events/domain/room-assignment"
@@ -101,5 +102,18 @@ describe("isAssignmentChangeBlocked", () => {
 
   it("allows assigning a participant who has no room", () => {
     expect(isAssignmentChangeBlocked(null, "A", false)).toBe(false)
+  })
+})
+
+describe("hasUnconfirmedRoomLock", () => {
+  const source = { id: "a", isLocked: true }
+  const destination = { id: "b", isLocked: true }
+
+  it("requires acknowledging each locked room the participant enters or leaves", () => {
+    expect(hasUnconfirmedRoomLock(null, destination, [])).toBe(true)
+    expect(hasUnconfirmedRoomLock(source, null, [])).toBe(true)
+    expect(hasUnconfirmedRoomLock(source, destination, [source.id])).toBe(true)
+    expect(hasUnconfirmedRoomLock(source, destination, [source.id, destination.id])).toBe(false)
+    expect(hasUnconfirmedRoomLock(source, source, [])).toBe(false)
   })
 })
