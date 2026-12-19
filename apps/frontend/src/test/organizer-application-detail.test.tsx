@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 import { ROUTES } from "@/app/routes"
 import { queryClient } from "@/config/react-query"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$applicationId"
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
@@ -112,7 +113,7 @@ const paths = {
   transport: "organizer/applications/a1/transport",
 }
 
-function renderDetail(loadHistory: () => Promise<unknown>, isFromPayments = false) {
+function renderDetail(loadHistory: () => Promise<unknown>, from?: ApplicationOrigin) {
   const dataByPath = new Map<string, unknown>([
     [paths.payment, application],
     [paths.meals, meals],
@@ -128,7 +129,7 @@ function renderDetail(loadHistory: () => Promise<unknown>, isFromPayments = fals
   }))
   const root = createRootRoute()
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId, applicationId })
-  vi.spyOn(Route, "useSearch").mockReturnValue(isFromPayments ? { from: "payments" } : {})
+  vi.spyOn(Route, "useSearch").mockReturnValue(from ? { from } : {})
   const detail = createRoute({
     getParentRoute: () => root,
     path: ROUTES.organizer.application,
@@ -219,10 +220,12 @@ it("keeps the other sections usable when history fails and retries only on reque
 })
 
 it.each([
-  { isFromPayments: false, text: "Back to applications", path: "applications" },
-  { isFromPayments: true, text: "Back to payments", path: "payments" },
-])("returns to $path from the application header", async ({ isFromPayments, text, path }) => {
-  renderDetail(() => Promise.resolve([]), isFromPayments)
+  { from: undefined, text: "Back to applications", path: "applications" },
+  { from: "payments", text: "Back to payments", path: "payments" },
+  { from: "overpayments", text: "Back to overpayments", path: "payments/overpayments" },
+  { from: "import", text: "Back to unmatched payments", path: "payments/import" },
+] as const)("returns to $path from the application header", async ({ from, text, path }) => {
+  renderDetail(() => Promise.resolve([]), from)
 
   expect(await screen.findByRole("link", { name: text })).toHaveAttribute(
     "href",

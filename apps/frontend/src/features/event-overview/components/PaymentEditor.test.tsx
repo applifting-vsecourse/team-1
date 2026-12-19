@@ -396,7 +396,7 @@ describe("PaymentEditor", () => {
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     expect(recordPayment).not.toHaveBeenCalled()
     await user.type(screen.getByLabelText("Amount *"), "500")
-    expect(screen.getByText("After saving, overpayment").nextSibling).toHaveTextContent(/500/)
+    expect(screen.getByText("Overpayment increase").nextSibling).toHaveTextContent(/500/)
     expect(screen.getByRole("alert")).toHaveTextContent("Payment exceeds the remaining balance")
     await user.click(screen.getByRole("button", { name: /^Record payment/ }))
     await waitFor(() => expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 500))
@@ -460,11 +460,11 @@ describe("PaymentEditor", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     await user.clear(input)
     await user.type(input, "4400")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*500/)
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*500/)
     expect(recordPayment).not.toHaveBeenCalled()
     await user.clear(input)
     await user.type(input, "4000")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*100/)
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*100/)
     await user.clear(input)
     await user.type(input, "3900")
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
@@ -475,8 +475,8 @@ describe("PaymentEditor", () => {
     const { user } = setup(7400)
     expect(screen.queryByRole("radio", { name: /Pay the remaining/ })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(label), "200")
-    expect(screen.getByRole("alert")).toHaveTextContent(/overpayment will be.*700/)
-    expect(screen.getByText("After saving, overpayment").nextSibling).toHaveTextContent(/700/)
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*200/)
+    expect(screen.getByText("Overpayment increase").nextSibling).toHaveTextContent(/200/)
     await user.click(screen.getByRole("button", { name: "Record payment" }))
     await waitFor(() => expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 200))
   })
@@ -513,6 +513,53 @@ describe("PaymentEditor", () => {
     await user.click(screen.getByRole("button", { name: "Record payment" }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(recordPayment).toHaveBeenCalledWith("a1", expect.any(String), 700, "t2")
+  })
+})
+
+describe("PaymentEditor debt across terms", () => {
+  it("shows the payable debt, not the net balance, when another term is overpaid", () => {
+    const overpaid = { ...secondTerm, owedCzk: -500, paidCzk: 6100, refundableCzk: 500 }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [{ ...application.terms[0]!, owedCzk: 2900 }, overpaid],
+            amountOwedCzk: 2400,
+            payableCzk: 2900,
+          }}
+          isFromPayments
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText(/Debt: .*2,900/)).toBeInTheDocument()
+    expect(screen.queryByText("Payment exceeds the remaining balance")).not.toBeInTheDocument()
+  })
+
+  it("names the surplus of a summary payment as an increase of the overpayment", async () => {
+    const overpaid = { ...secondTerm, owedCzk: -500, paidCzk: 6100, refundableCzk: 500 }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentEditor
+          application={{
+            ...application,
+            terms: [{ ...application.terms[0]!, owedCzk: 2900 }, overpaid],
+            amountOwedCzk: 2400,
+            payableCzk: 2900,
+          }}
+          isFromPayments
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText("Amount *"), "3000")
+    // The surplus lands on the last confirmed term, which already holds 500: not "overpayment 100".
+    expect(screen.getByText(/^Overpayment increase CZK\s100$/)).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent(/Overpayment increase:.*100/)
+    expect(screen.queryByText(/After saving, overpayment/)).not.toBeInTheDocument()
   })
 })
 
