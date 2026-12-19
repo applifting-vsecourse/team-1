@@ -75,8 +75,11 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setSelection([])
     setLostCount((count) => count + 1)
   }
+  // Once per loss: a language switch changes `t` and would repeat the notice and take the focus.
+  const noticedCount = useRef(0)
   useEffect(() => {
-    if (lostCount === 0) return
+    if (lostCount === noticedCount.current) return
+    noticedCount.current = lostCount
     notify.info(t("termRoster.selectionLost"))
     requestAnimationFrame(() => searchInput.current?.focus())
   }, [lostCount, t])

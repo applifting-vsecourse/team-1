@@ -6,10 +6,11 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
+import { i18n } from "@/i18n"
 import { notify } from "@/lib/notify"
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
@@ -719,6 +720,16 @@ describe("TransportList term participants", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     expect(info).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus())
+
+    // Switching the language neither repeats the notice nor moves the focus.
+    onTestFinished(async () => {
+      await act(() => i18n.changeLanguage("en"))
+    })
+    screen.getByRole("searchbox").blur()
+    await act(() => i18n.changeLanguage("cs"))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("searchbox")).not.toHaveFocus()
 
     // The people come back with the next refresh: nobody may be ticked on their own.
     isStale = false
