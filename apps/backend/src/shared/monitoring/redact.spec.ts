@@ -42,6 +42,8 @@ describe("configured heartbeat URL", () => {
     "https://hchk.io/abc123def456",
     "https://hchk.io/abc123def456/",
     "https://hc.example.org/ping/abc123def456/my-slug",
+    // Starts like a SECRET_PATH prefix, with the credential only in a later segment.
+    "https://hc.example.org/api/v1/heartbeat/team/abc123def456",
   ])("masks the token of %s on any host, with /fail, a query and a slash", (configured) => {
     process.env.WAITLIST_EXPIRY_HEARTBEAT_URL = configured
     for (const url of [

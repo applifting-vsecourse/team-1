@@ -49,12 +49,11 @@ function buildHeartbeatPattern(url: string | undefined): RegExp | undefined {
 }
 
 export function redactSecrets(text: string): string {
-  const masked = text.replace(SECRET_PATH, `$1${REDACTED}`)
+  // The configured path goes first: SECRET_PATH would rewrite its first segment when it starts
+  // like one of the prefixes, and the whole path would then no longer match.
   const pattern = heartbeatPattern()
-  return (pattern ? masked.replace(pattern, `/${REDACTED}`) : masked).replace(
-    QUERY_VALUE,
-    `$1${FILTERED}`,
-  )
+  const masked = pattern ? text.replace(pattern, `/${REDACTED}`) : text
+  return masked.replace(SECRET_PATH, `$1${REDACTED}`).replace(QUERY_VALUE, `$1${FILTERED}`)
 }
 
 /** A URL to log or report: secret path segments replaced, no query string (magic links) or fragment. */
