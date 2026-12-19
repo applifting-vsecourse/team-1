@@ -114,7 +114,6 @@
       "moduleColumn": "Enabled module",
       "modulesCaption": "Enabled modules and their price per participant",
       "participants": "Participants",
-      "participantsHint": "Confirmed in a term",
       "price": "Price per participant",
       "priceColumn": "Price per participant",
       "priceHint": "Based on the enabled modules",
