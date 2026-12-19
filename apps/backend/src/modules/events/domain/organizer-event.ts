@@ -9,6 +9,7 @@ import {
 } from "@/modules/applications/domain/public-event"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
+import { SectionVisits } from "@/modules/events/domain/module-sections"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -69,18 +70,19 @@ export type StoredEvent = {
   terms: EventTermSummary[]
 }
 
-export type OrganizerEvent = StoredEvent & {
-  /** Every offered term has started, so nobody can apply any more (D-271). */
-  allTermsStarted: boolean
-  /** The application link works (public page answers 200). */
-  applicationsOpen: boolean
-  /** What the organizer still has to add before it does. */
-  missing: MissingForApplications[]
-  /** The evaluation mode can no longer be changed (applications are open, US-101). */
-  evaluationModeLocked: boolean
-  /** A module can no longer be switched off: the event has an application (D-320). */
-  modulesLocked: boolean
-}
+export type OrganizerEvent = StoredEvent &
+  Partial<SectionVisits> & {
+    /** Every offered term has started, so nobody can apply any more (D-271). */
+    allTermsStarted: boolean
+    /** The application link works (public page answers 200). */
+    applicationsOpen: boolean
+    /** What the organizer still has to add before it does. */
+    missing: MissingForApplications[]
+    /** The evaluation mode can no longer be changed (applications are open, US-101). */
+    evaluationModeLocked: boolean
+    /** A module can no longer be switched off: the event has an application (D-320). */
+    modulesLocked: boolean
+  }
 
 export type NewEvent = {
   organizationId: string

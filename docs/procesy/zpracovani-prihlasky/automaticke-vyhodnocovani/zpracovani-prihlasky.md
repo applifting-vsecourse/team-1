@@ -22,10 +22,10 @@ flowchart TD
   n_n_rucni["Organizátor vybere<br/>neprázdnou podmnožinu<br/>aktivních termínů a<br/>potvrdí souhlas<br/>přihlašovatele (D-153;<br/>právní stránka je<br/>otevřená, Q-PRI-24).<br/>Telefon je nepovinný<br/>(D-162). Nad kapacitu<br/>jen vědomě."]
   n_e_pridani_terminu(("Přidá se termín k<br/>existující přihlášce"))
   n_g_pridani{"XOR"}
-  n_n_pridani["Od data schvalování<br/>požadavků účastníků<br/>přidá termín<br/>přihlašovatel žádostí<br/>(zadost-o-zmenu).<br/>Platby se při změně<br/>termínu nepřevádějí<br/>(D-051, D-088), vratka<br/>se nevytváří (D-134)."]
+  n_n_pridani["Od data schvalování<br/>požadavků účastníků<br/>přidá termín<br/>přihlašovatel žádostí<br/>(zadost-o-zmenu). Při<br/>změně termínu se celá<br/>zaplacená částka hned<br/>převede na nový termín<br/>bez ohledu na jeho<br/>stav, při víc nových<br/>termínech od<br/>nejstaršího do výše<br/>ceny, zbytek dostane<br/>poslední (D-361).<br/>Vratka se nevytváří.<br/>Pokryje-li převedená<br/>částka cenu, je<br/>potvrzená přihláška<br/>rovnou zaplacená."]
   n_e_obnoveni(("Organizátor obnoví<br/>zrušený termín<br/>přihlášky"))
   n_g_obnoveni{"XOR"}
-  n_n_obnoveni["Jen nezrušený termín<br/>akce do jeho<br/>posledního dne (D-137,<br/>D-228), nad kapacitu<br/>jen vědomě (D-134).<br/>Dřívější platby u<br/>termínu zůstávají."]
+  n_n_obnoveni["Jen nezrušený termín<br/>akce do jeho<br/>posledního dne (D-137,<br/>D-228), nad kapacitu<br/>jen vědomě (D-134).<br/>Platby, které u<br/>termínu zůstaly, platí<br/>dál; částka převedená<br/>změnou termínu zůstává<br/>u nového termínu<br/>(D-361)."]
   n_s_zrusena(["Přihláška v termínu:<br/>zrušená"])
   n_s_nahradnik(["Přihláška v termínu:<br/>náhradník"])
   n_s_potvrzena_dluh(["Přihláška v termínu:<br/>potvrzená s dluhem"])
@@ -52,10 +52,10 @@ flowchart TD
   n_e_odhlaska(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
   n_e_odhlaska_dluh(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
   n_e_odhlaska_nahradnik(("Účastník se odhlásí<br/>(nebo odhlášku zadá<br/>organizátor)"))
-  n_n_zrusena["Zaplacené peníze<br/>zůstávají u termínu<br/>jako přeplatek, vrací<br/>organizátor vratkou<br/>nebo část zapíše jako<br/>ponechanou (D-051,<br/>D-088, D-103, D-266)."]
+  n_n_zrusena["Při odhlášení a<br/>zamítnutí zůstávají<br/>zaplacené peníze u<br/>termínu jako<br/>přeplatek. Organizátor<br/>je vrátí vratkou, část<br/>zapíše jako ponechanou<br/>nebo je započte proti<br/>dluhu jiného termínu<br/>téže přihlášky (D-051,<br/>D-088, D-103, D-266,<br/>D-362). Při změně<br/>termínu se převedou na<br/>nový termín (D-361)."]
   n_n_zadost["Odhláška a změna<br/>termínu od data<br/>schvalování jde přes<br/>žádost (zadost-o-<br/>zmenu)."]
   n_e_oprava_platby(("Organizátor opraví<br/>nebo odstraní platbu a<br/>vznikne dluh"))
-  n_n_lhuta["Lhůta = Event.paymentP<br/>eriodDays (výchozí 10<br/>dní, D-099). Když se<br/>místo uvolní v okně<br/>(začátek termínu minus<br/>lhůta), potvrzená<br/>přihláška je rovnou po<br/>splatnosti. Výzva<br/>odchází jen na<br/>požadavek organizátora<br/>(D-102)."]
+  n_n_lhuta["Lhůta = Event.paymentP<br/>eriodDays (výchozí 10<br/>dní, D-099). Splatnost<br/>je den potvrzení plus<br/>lhůta, nejpozději den<br/>před začátkem termínu.<br/>Potvrzená den před<br/>začátkem nebo později<br/>je rovnou po<br/>splatnosti (D-363).<br/>Výzva odchází jen na<br/>požadavek organizátora<br/>(D-102)."]
   n_n_oprava["Oprava platby spouští<br/>lhůtu znovu (D-101)."]
   n_s_archivovana(["Přihláška v termínu:<br/>archivovaná"])
   n_n_archivovana["Archivovaná je<br/>koncová. Souhrnná<br/>platba se jí nepřidělí<br/>(D-087), oprava platby<br/>zůstává povolená, bez<br/>nového přechodu<br/>(D-110)."]

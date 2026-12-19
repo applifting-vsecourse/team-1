@@ -30,11 +30,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { isIsoDate } from "@/lib/date-input"
+import { formatCzk } from "@/lib/money"
 
 import type { EventTerm } from "@/features/events/api/terms"
 import { TermRangeCalendar } from "@/features/events/components/TermRangeCalendar"
 import { useCreateTerm, useUpdateTerm } from "@/features/events/hooks/useTermMutations"
 import { isWithinMaxTermLength } from "@/features/events/lib/term-length"
+import { MAX_TERM_PRICE_CZK, termPriceError } from "@/features/events/lib/term-price"
 
 const createSchema = (t: TFunction<"events">) =>
   z
@@ -48,7 +50,15 @@ const createSchema = (t: TFunction<"events">) =>
         .string()
         .min(1, t("terms.form.fieldRequired"))
         .refine(isIsoDate, t("terms.form.dateFormat")),
-      priceCzk: z.string().regex(/^\d{1,7}$/, t("terms.form.priceRequired")),
+      priceCzk: z.string().superRefine((price, context) => {
+        const error = termPriceError(price)
+        if (error) {
+          context.addIssue({
+            code: "custom",
+            message: t(error, { price: formatCzk(MAX_TERM_PRICE_CZK) }),
+          })
+        }
+      }),
     })
     .refine(
       (values) =>
