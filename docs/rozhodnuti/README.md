@@ -32,14 +32,6 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
-| [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | `docs/emaily/KATALOG.md` | zpráva ORGANIZER_INVITE |
-| [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | `docs/emaily/TEXTY.md` | znění ORGANIZER_INVITE |
-| [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | `docs/PROJEKT.md` | pravidla pozvánky organizátora |
-| [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | `docs/PROJEKT.md` | pravidla auditního logu |
-| [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | `docs/PROJEKT.md` | pravidla organizačního týmu |
-| [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | `docs/SLOVNIK.md` | pojem Člen organizačního týmu |
-| [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | `docs/PROJEKT.md` | vyúčtování poplatku |
-| [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | `docs/SLOVNIK.md` | pojem Vyúčtování poplatku |
 
 ## Změny dřívějších rozhodnutí
 
@@ -4567,9 +4559,9 @@
 - **Dotčené US:** [#11](https://github.com/applifting-vsecourse/team-1/issues/11)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #11](https://github.com/applifting-vsecourse/team-1/issues/11)
 - **Mění:** [D-109](#d-109)
-- **Dokumentace:** `docs/emaily/KATALOG.md`: ceka, zpráva ORGANIZER_INVITE
-- **Dokumentace:** `docs/emaily/TEXTY.md`: ceka, znění ORGANIZER_INVITE
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, pravidla pozvánky organizátora
+- **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (9ec856d3), zpráva ORGANIZER_INVITE
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (9ec856d3), znění ORGANIZER_INVITE
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla pozvánky organizátora
 - **Poznámka:** Autor zrušení platby v historii se řeší samostatným ticketem.
 
 <a id="d-371"></a>
@@ -4582,7 +4574,7 @@
 - **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Mění:** [D-326](#d-326)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, pravidla auditního logu
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla auditního logu
 
 <a id="d-372"></a>
 
@@ -4594,8 +4586,8 @@
 - **Dotčené US:** [#93](https://github.com/applifting-vsecourse/team-1/issues/93)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93)
 - **Mění:** [D-336](#d-336)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, pravidla organizačního týmu
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Člen organizačního týmu
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla organizačního týmu
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Člen organizačního týmu
 
 <a id="d-373"></a>
 
@@ -4607,6 +4599,6 @@
 - **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
 - **Mění:** [D-323](#d-323), [D-368](#d-368)
-- **Dokumentace:** `docs/PROJEKT.md`: ceka, vyúčtování poplatku
-- **Dokumentace:** `docs/SLOVNIK.md`: ceka, pojem Vyúčtování poplatku
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), vyúčtování poplatku
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Vyúčtování poplatku
 - **Poznámka:** PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.

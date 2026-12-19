@@ -7439,13 +7439,16 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/emaily/KATALOG.md
     popis: 'zpráva ORGANIZER_INVITE'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   - soubor: docs/emaily/TEXTY.md
     popis: 'znění ORGANIZER_INVITE'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   - soubor: docs/PROJEKT.md
     popis: 'pravidla pozvánky organizátora'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   poznamka: 'Autor zrušení platby v historii se řeší samostatným ticketem.'
 - id: D-371
   nazev: 'Auditní log: každé otevření, i zápis přihlašovatele'
@@ -7468,7 +7471,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'pravidla auditního logu'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
 - id: D-372
   nazev: 'Organizační tým: lůžko až přiřazením, kontakt a stravování'
   text: 'Člen organizačního týmu ubírá volné lůžko až přiřazením na lůžko, ne zápisem do termínu. Když přiřazení přeplní kapacitu, organizátor potvrdí varování a nikdo se nepřesouvá. Když se v automatickém vyhodnocování lůžko po členovi uvolní, náhradník se jen nabídne, sám se nepotvrdí. Pohlaví je povinné a povinný je aspoň jeden kontakt (e-mail nebo telefon). Stravovací omezení se eviduje nepovinně jako u účastníka a tým se počítá do kuchyňského souhrnu. „Navrhnout rozdělení“ tým nepřesouvá a jeho lůžka bere jako obsazená. Tisky pokojů tým uvádějí se štítkem. Ekonomika se nemění. Spolubydlící jméno člena týmu nevidí.'
@@ -7490,10 +7494,12 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'pravidla organizačního týmu'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Člen organizačního týmu'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
 - id: D-373
   nazev: 'Vyúčtování poplatku po akci s QR platbou a fakturou v PDF'
   text: 'Poplatek se účtuje jednorázově po skončení akce, ne měsíčně. Organizátor v aplikaci vidí částku a stav, zaplatí převodem přes QR kód a stáhne si fakturu v PDF. Uhrazení označuje správce platformy.'
@@ -7516,8 +7522,10 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'vyúčtování poplatku'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   - soubor: docs/SLOVNIK.md
     popis: 'pojem Vyúčtování poplatku'
-    stav: ceka
+    stav: hotovo
+    commit: 9ec856d3
   poznamka: 'PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.'
