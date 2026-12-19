@@ -6,12 +6,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
+import { transportKeys } from "@/features/transport/api/transport"
 import { TransportList } from "@/features/transport/components/TransportList"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
@@ -123,6 +124,7 @@ function renderList(
   preview = ownParticipants,
   isRosterEditable = true,
   initialTermId?: string,
+  client = new QueryClient(),
 ) {
   let participants = rosterParticipants.map((participant) => ({
     ...participant,
@@ -180,7 +182,7 @@ function renderList(
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -274,6 +276,16 @@ describe("TransportList", () => {
     })
 
     expect(await screen.findByText("Capacity exceeded")).toBeVisible()
+  })
+
+  it("keeps no rides once left, so a return from the overview never shows a stale excess", async () => {
+    const client = new QueryClient()
+    renderList(listing, ownParticipants, true, undefined, client)
+    await screen.findByRole("heading", { name: "Autobus z Prahy" })
+
+    cleanup()
+
+    await waitFor(() => expect(client.getQueryData(transportKeys.event("e1"))).toBeUndefined())
   })
 
   it("leaves the term switcher unmarked while no ride is over capacity", async () => {
