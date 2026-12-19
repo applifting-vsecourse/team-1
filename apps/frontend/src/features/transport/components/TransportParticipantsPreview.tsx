@@ -49,7 +49,6 @@ export function TransportParticipantsPreview({
         {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
           <li
             key={applicationId}
-            // A line above each row but the first one of a column.
             className={cn(
               "flex min-h-12 min-w-0 items-center border-t first:border-t-0 lg:nth-2:border-t-0",
               index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden",
