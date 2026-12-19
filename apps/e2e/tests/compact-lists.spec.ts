@@ -155,9 +155,10 @@ for (const viewport of [
       await expect(actions).toBeHidden()
       if (touch) await menu.tap()
       else await menu.press("Enter")
-      await expect(page.getByRole("menuitem", { name: "Edit room" })).toBeVisible()
-      await expect(page.getByRole("menuitem", { name: "Delete room" })).toBeVisible()
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      const roomActionRole = touch ? "button" : "menuitem"
+      await expect(page.getByRole(roomActionRole, { name: "Edit room" })).toBeVisible()
+      await expect(page.getByRole(roomActionRole, { name: "Delete room" })).toBeVisible()
+      await page.getByRole(roomActionRole, { name: "Edit extra beds" }).click()
       const assignmentDialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
       await expectFitsViewport(page, assignmentDialog)
       await assignmentDialog.getByRole("button", { name: "Cancel" }).click()
@@ -196,7 +197,7 @@ for (const viewport of [
       const roomMenu = card.getByRole("button", { name: `Room actions – ${room.name}` })
       if (touch) await roomMenu.tap()
       else await roomMenu.press("Enter")
-      await page.getByRole("menuitem", { name: "Edit extra beds" }).click()
+      await page.getByRole(roomActionRole, { name: "Edit extra beds" }).click()
       const dialog = page.getByRole("dialog", { name: `Extra beds in room ${room.name}` })
       const extraCount = room.extraBeds + 2
       await dialog

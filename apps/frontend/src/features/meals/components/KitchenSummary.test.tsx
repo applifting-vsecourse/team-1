@@ -11,6 +11,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
+import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
+
 import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
 
@@ -441,27 +443,29 @@ describe("KitchenSummary", () => {
       "Participant notes",
       "Term",
     ])
+    const day12 = spreadsheetDate("2027-07-12")
+    const day13 = spreadsheetDate("2027-07-13")
     expect(daily?.data).toEqual([
       ["Term", "Day", "Combination", "Breakfast", "Lunch", "Dinner"].map((value) => ({
         value,
         fontWeight: "bold",
       })),
-      [term, "12 Jul 2027", "Daily total", 0, 9, 9],
-      [term, "12 Jul 2027", "Regular", 0, 5, 5],
-      [term, "12 Jul 2027", "Vegetarian", 0, 3, 3],
-      [term, "12 Jul 2027", "Vegetarian + gluten-free", 0, 1, 1],
-      [term, "13 Jul 2027", "Daily total", 9, 10, 10],
-      [term, "13 Jul 2027", "Regular", 6, 6, 6],
-      [term, "13 Jul 2027", "Vegetarian", 3, 3, 3],
-      [term, "13 Jul 2027", "Gluten-free", 0, 1, 1],
+      [term, day12, "Daily total", 0, 9, 9],
+      [term, day12, "Regular", 0, 5, 5],
+      [term, day12, "Vegetarian", 0, 3, 3],
+      [term, day12, "Vegetarian + gluten-free", 0, 1, 1],
+      [term, day13, "Daily total", 9, 10, 10],
+      [term, day13, "Regular", 6, 6, 6],
+      [term, day13, "Vegetarian", 3, 3, 3],
+      [term, day13, "Gluten-free", 0, 1, 1],
     ])
     expect(notes?.data).toContainEqual([
       term,
       "Adam Dvořák",
       "Peanuts",
       "Early dinner",
-      expect.stringContaining("10:30"),
-      expect.stringContaining("16:00"),
+      spreadsheetDateTime("2027-07-13T10:30"),
+      spreadsheetDateTime("2027-07-18T16:00"),
       "test@example.com",
       null,
     ])
@@ -471,7 +475,7 @@ describe("KitchenSummary", () => {
       undefined,
       undefined,
       null,
-      expect.stringContaining("15:00"),
+      spreadsheetDateTime("2027-07-17T15:00"),
       "test@example.com",
       null,
     ])
@@ -522,9 +526,9 @@ describe("KitchenSummary", () => {
       ["Term", "Day", "Combination", "Morning snack", "Late lunch", "Supper", "Night snack"].map(
         (value) => ({ value, fontWeight: "bold" }),
       ),
-      ["2–9 Aug 2027", "2 Aug 2027", "Daily total", 1, 2, 3, 0],
-      ["2–9 Aug 2027", "2 Aug 2027", "Vegetarian", 0, 2, 2, 0],
-      ["2–9 Aug 2027", "2 Aug 2027", "Gluten-free", 1, 0, 1, 0],
+      ["2–9 Aug 2027", spreadsheetDate("2027-08-02"), "Daily total", 1, 2, 3, 0],
+      ["2–9 Aug 2027", spreadsheetDate("2027-08-02"), "Vegetarian", 0, 2, 2, 0],
+      ["2–9 Aug 2027", spreadsheetDate("2027-08-02"), "Gluten-free", 1, 0, 1, 0],
     ])
   })
 

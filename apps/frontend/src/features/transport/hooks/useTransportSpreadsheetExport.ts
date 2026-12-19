@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAction"
+import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
 import { termDatesLine } from "@/lib/term-label"
 
 import {
@@ -9,14 +10,13 @@ import {
   type TermTransport,
   type TransportSummary,
 } from "@/features/transport/api/transport"
-import { departureText } from "@/features/transport/lib/departure"
 
 export function useTransportSpreadsheetExport(eventId: string, term: TermTransport | undefined) {
   const { t } = useTranslation(["transport", "common"])
   const client = useQueryClient()
   const nameOf = (item: TransportSummary) => (item.kind === "OWN" ? t("own") : item.name)
   const whenOf = (item: TransportSummary) =>
-    item.departureAt ? departureText(item.departureAt, t("at")) : null
+    item.departureAt ? spreadsheetDateTime(item.departureAt) : null
 
   return useSpreadsheetExport(
     t("title"),
@@ -54,7 +54,7 @@ export function useTransportSpreadsheetExport(eventId: string, term: TermTranspo
           headers: [
             t("termLabel"),
             t("choiceLabel"),
-            t("nameColumn"),
+            t("spreadsheetExport.name", { ns: "common" }),
             t("spreadsheetExport.email", { ns: "common" }),
             t("spreadsheetExport.phone", { ns: "common" }),
           ],

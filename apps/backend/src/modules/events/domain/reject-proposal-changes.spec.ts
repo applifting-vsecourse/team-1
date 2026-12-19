@@ -24,6 +24,7 @@ function state(): ProposalSaveState {
       termId,
       gender: null,
       individual: false,
+      isLocked: false,
       hasIndividualOccupant: false,
       capacity: 1,
       extraBeds: 0,
@@ -55,6 +56,13 @@ describe("rejectProposalChanges", () => {
     const current = state()
     current.rooms[1]!.capacity = 2
     current.applications[0]!.roomAssignment = { roomId: "a", isLocked: true }
+    expect(rejectProposalChanges(termId, [move], current)).toBe("ROOM_PROPOSAL_OUTDATED")
+  })
+
+  it.each(["a", "b"])("rejects a move when room %s was locked after the preview", (id) => {
+    const current = state()
+    current.rooms[1]!.capacity = 2
+    current.rooms.find((room) => room.id === id)!.isLocked = true
     expect(rejectProposalChanges(termId, [move], current)).toBe("ROOM_PROPOSAL_OUTDATED")
   })
 
