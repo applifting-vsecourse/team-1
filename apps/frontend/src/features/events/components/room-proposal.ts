@@ -74,6 +74,7 @@ export function movableBeds(
       .filter(
         (room) =>
           room.id !== own &&
+          !room.isLocked &&
           !room.individual &&
           !room.participants.some((participant) => participant.individualAccommodation) &&
           (room.gender === null || room.gender === person.gender),

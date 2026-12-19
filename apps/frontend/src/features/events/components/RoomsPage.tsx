@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
@@ -15,11 +15,17 @@ import { roomCapacityIncreaseKey, type RoomCapacityIncrease } from "@/lib/room-c
 import { termDatesLine } from "@/lib/term-label"
 
 import { roomAssignmentsQueryOptions } from "@/features/events/api/room-assignments"
-import { roomsQueryOptions, type Room, type RoomMode } from "@/features/events/api/rooms"
+import {
+  roomsQueryOptions,
+  setRoomLock,
+  type Room,
+  type RoomMode,
+} from "@/features/events/api/rooms"
 import { CopyRoomsDialog } from "@/features/events/components/CopyRoomsDialog"
 import { DeleteRoomDialog } from "@/features/events/components/DeleteRoomDialog"
 import { IndividualRequestsCard } from "@/features/events/components/IndividualRequestsCard"
 import { NightlyOccupancyPanel } from "@/features/events/components/NightlyOccupancyPanel"
+import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
 import type { RoomDraft } from "@/features/events/components/room-proposal"
 import { RoomAssignmentsCard } from "@/features/events/components/RoomAssignmentsCard"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
@@ -83,7 +89,14 @@ export function RoomsPage({
   onPageChange?: RoomPaging["onPageChange"]
 }) {
   const { t } = useTranslation("events")
+  const { roomGenderLabel } = useAssignmentLabels()
   const client = useQueryClient()
+  const roomLock = useMutation({
+    mutationFn: ({ termId, room }: { termId: string; room: Room }) =>
+      setRoomLock(eventId, termId, room.id, !room.isLocked),
+    onSuccess: () => client.invalidateQueries({ queryKey: eventKeys.detail(eventId) }),
+    onError: (error) => notify.error(t("rooms.saveFailed"), error.message),
+  })
   const roomMenuTrigger = useRef<HTMLButtonElement>(null)
   const [, setPragueDay] = useState(todayIsoInAppZone)
   useEffect(() => {
@@ -290,7 +303,20 @@ export function RoomsPage({
     return (
       <RoomRowMenu
         name={room.name}
+        roomType={
+          room.individual
+            ? t("rooms.individual")
+            : room.gender
+              ? roomGenderLabel(room.gender)
+              : t("roomOverview.mixed")
+        }
+        isLocked={room.isLocked}
+        isLockPending={roomLock.isPending}
         onAction={(action, trigger) => {
+          if (action === "toggleLock") {
+            roomLock.mutate({ termId: term.termId, room })
+            return
+          }
           roomMenuTrigger.current = trigger
           if (action === "edit") setEditor(room)
           if (action === "extraBeds") setExtraBedsRoom(room)

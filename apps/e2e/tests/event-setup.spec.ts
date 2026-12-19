@@ -30,8 +30,14 @@ test.describe("Event setup", () => {
     await expect(page.getByText("Done: 1 / 3")).toBeVisible()
     await expect(page.getByText("The event isn’t set up yet.")).toBeVisible()
     const sections = page.getByRole("navigation", { name: "Event sections" })
-    await expect(sections.getByRole("link", { name: "Applications" })).toBeDisabled()
+    const applications = sections.getByRole("button", { name: "Applications" })
+    await expect(applications).toHaveAttribute("aria-disabled", "true")
+    await applications.hover()
+    const explanation = page.getByRole("dialog", { name: "The event is not ready yet." })
+    await expect(explanation.getByText("Complete the steps in Overview.")).toBeVisible()
     const overview = page.url()
+    await explanation.getByRole("link", { name: "Go to Overview" }).click()
+    await expect(page).toHaveURL(overview)
     await page.goto(`${overview.replace(/\/$/, "")}/applications`)
     await expect(page).toHaveURL(overview)
     await expect(page.getByRole("link", { name: "Set capacity" })).toBeVisible()
@@ -60,7 +66,10 @@ test.describe("Event setup", () => {
     await expect(page.getByText("Done: 2 / 3")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Occupancy by term" })).toBeVisible()
     await expect(page.getByRole("link", { name: "View applications" })).toHaveCount(0)
-    await expect(sections.getByRole("link", { name: "Accommodation" })).toBeDisabled()
+    await expect(sections.getByRole("button", { name: "Accommodation" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
     await page.getByRole("link", { name: "Set capacity" }).click()
     await expect(page.getByRole("cell", { name: "Pokoj E2E", exact: true })).toBeVisible()
 

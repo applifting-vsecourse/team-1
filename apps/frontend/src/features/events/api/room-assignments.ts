@@ -41,6 +41,7 @@ const otherTermSchema = z.object({
       name: z.string(),
       gender: genderSchema.nullable(),
       individual: z.boolean().optional(),
+      isLocked: z.boolean().optional(),
       /** Capacity plus extra beds. */
       beds: z.number().int(),
       freeBeds: z.number().int(),
@@ -61,6 +62,7 @@ const assignmentRoomSchema = z.object({
   gender: genderSchema.nullable(),
   /** Individual (mixed, family) room. */
   individual: z.boolean().optional(),
+  isLocked: z.boolean().optional(),
   participants: z.array(participantSchema),
 })
 const warningKindSchema = z.enum(["OVERCROWDED", "MIXED_GENDER", "CONFIRMED_WITHOUT_BED"])
@@ -122,6 +124,7 @@ export async function assignRoom(
   alsoTermIds: string[] = [],
   isExtraBedConfirmed = false,
   isLockedChangeConfirmed = false,
+  confirmedRoomIds: string[] = [],
 ): Promise<void> {
   await api.put(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`, {
     json: {
@@ -129,6 +132,7 @@ export async function assignRoom(
       alsoTermIds,
       ...(isExtraBedConfirmed ? { confirmExtraBed: true } : {}),
       ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
+      ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
     },
   })
 }
@@ -159,13 +163,15 @@ export async function unassignRoom(
   termId: string,
   applicationTermId: string,
   isLockedChangeConfirmed = false,
+  confirmedRoomIds: string[] = [],
 ): Promise<void> {
   const endpoint = `${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`
-  if (isLockedChangeConfirmed) {
-    await api.delete(endpoint, { json: { confirmLocked: true } })
-  } else {
-    await api.delete(endpoint)
+  const confirmation = {
+    ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
+    ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
   }
+  if (Object.keys(confirmation).length) await api.delete(endpoint, { json: confirmation })
+  else await api.delete(endpoint)
 }
 
 export async function setRoomAssignmentLock(

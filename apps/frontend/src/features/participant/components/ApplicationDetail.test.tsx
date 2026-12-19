@@ -130,6 +130,7 @@ const renderDetail = (
   owedAfterChangeCzk = 4900,
   optionsState?: "loading" | "error",
   edits: EditableApplication["history"] = [],
+  declineHealth = vi.fn(() => Promise.resolve()),
 ) => {
   const paid = (termId: string) =>
     data.paymentDetails?.terms.find((payment) => payment.termId === termId)?.paidCzk ?? 0
@@ -209,9 +210,37 @@ const renderDetail = (
       >
         <ApplicationDetail
           applicationId="a1"
-          noRestrictionActions={{
-            meals: <button type="button">No meal restriction</button>,
-            health: <button type="button">No health restriction</button>,
+          restrictionTasks={{
+            meals: {
+              question: "Does the participant have any dietary restrictions?",
+              enter: "Enter restriction",
+              decline: "I have no dietary restriction",
+              onDecline: () => Promise.resolve(),
+              renderForm: () => (
+                <label>
+                  Dietary restriction <input />
+                </label>
+              ),
+            },
+            health: {
+              question: "Does the participant have any health restrictions?",
+              enter: "Enter restriction",
+              decline: "I have no health restriction",
+              onDecline: declineHealth,
+              renderForm: (_close, back) => (
+                <>
+                  <label>
+                    Health note <textarea />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={back}
+                  >
+                    Back
+                  </button>
+                </>
+              ),
+            },
           }}
         />
       </QueryClientProvider>
@@ -591,16 +620,13 @@ describe("ApplicationDetail", () => {
     const tasks = within(card)
     expect(tasks.getByText("Pay CZK 2,500")).toBeInTheDocument()
     expect(tasks.getByText(/^1\. týden · due /)).toBeInTheDocument()
-    expect(tasks.getByRole("link", { name: "Payment details" })).toHaveAttribute(
-      "href",
-      "#payments",
-    )
+    const action = tasks.getByRole("link", { name: /^Arrange: Pay/ })
+    expect(action).toHaveAttribute("href", "#payments")
 
     const payments = within(screen.getByRole("region", { name: "Payments" }))
     expect(payments.getByText(/VS 48000/)).toBeInTheDocument()
-    await openRow(user, "Payments", /^Whole application/)
+    await user.click(action)
     expect(payments.getByText("2900123456/2010")).toBeInTheDocument()
-    await user.click(payments.getByRole("button", { name: "Show QR code" }))
     expect(
       await payments.findByRole("img", { name: "QR code for the combined payment" }),
     ).toBeVisible()
@@ -847,7 +873,7 @@ describe("ApplicationDetail", () => {
 
       const tasks = await card()
       const [first] = tasks.getAllByRole("link")
-      expect(first).toHaveTextContent("Payment details")
+      expect(first).toHaveAccessibleName(/^Arrange: Pay/)
       expect(first).toHaveAttribute("data-variant", "default")
     })
 
@@ -861,13 +887,37 @@ describe("ApplicationDetail", () => {
       )
 
       const tasks = await card()
-      const main = tasks.getByRole("link", { name: /^Enter restriction/ })
-      expect(main).toHaveAttribute("data-variant", "default")
-      expect(tasks.getByRole("button", { name: "No health restriction" })).toBeVisible()
-      expect(tasks.getByRole("button", { name: "Enter wishes" })).toHaveAttribute(
+      expect(tasks.getAllByRole("button")).toHaveLength(2)
+      expect(tasks.getByRole("button", { name: "Arrange: Health restriction" })).toHaveAttribute(
+        "data-variant",
+        "default",
+      )
+      expect(tasks.getByRole("button", { name: /^Arrange: Roommate wishes/ })).toHaveAttribute(
         "data-variant",
         "outline",
       )
+    })
+
+    it("opens the health form from the choice and saves the negative answer without it", async () => {
+      const user = userEvent.setup()
+      const data = application({ paymentDetails: null, mealsDecided: true })
+      const decline = vi.fn(() => Promise.resolve())
+      renderDetail(data, true, 4900, undefined, [], decline)
+      const action = (await card()).getByRole("button", { name: "Arrange: Health restriction" })
+      await user.click(action)
+      const dialog = within(screen.getByRole("dialog", { name: "Health restriction" }))
+      expect(dialog.getByRole("radio", { name: "Enter restriction" })).toBeChecked()
+      expect(dialog.queryByLabelText("Health note")).not.toBeInTheDocument()
+
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+      expect(dialog.getByLabelText("Health note")).toBeVisible()
+      expect(decline).not.toHaveBeenCalled()
+
+      await user.click(dialog.getByRole("button", { name: "Back" }))
+      await user.click(dialog.getByRole("radio", { name: "I have no health restriction" }))
+      await user.click(dialog.getByRole("button", { name: "Save answer" }))
+      await waitFor(() => expect(decline).toHaveBeenCalledOnce())
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     })
 
     it("offers „No wishes“ only while no room is published", async () => {
@@ -880,9 +930,12 @@ describe("ApplicationDetail", () => {
         }),
       )
 
+      const user = userEvent.setup()
       const tasks = await card()
-      expect(tasks.getByRole("button", { name: "Enter wishes" })).toBeVisible()
-      expect(tasks.queryByRole("button", { name: "No wishes" })).not.toBeInTheDocument()
+      await user.click(tasks.getByRole("button", { name: /^Arrange: Roommate wishes/ }))
+      const dialog = within(screen.getByRole("dialog", { name: "Roommate wishes" }))
+      expect(dialog.getByLabelText("Name 1")).toBeVisible()
+      expect(dialog.queryByRole("radio", { name: "No wishes" })).not.toBeInTheDocument()
     })
 
     it("drops the rows that are answered", async () => {
@@ -931,7 +984,7 @@ describe("ApplicationDetail", () => {
       )
 
       const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
-      expect(tasks.getByRole("link", { name: /^Choose transport/ })).toHaveAttribute(
+      expect(tasks.getByRole("link", { name: /^Arrange: Transport/ })).toHaveAttribute(
         "href",
         "/participant/applications/a1/transport#transport-t1",
       )
@@ -1038,9 +1091,9 @@ describe("ApplicationDetail", () => {
 
       const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
       const [main, other] = tasks.getAllByRole("link")
-      expect(main).toHaveTextContent("Payment details")
+      expect(main).toHaveAccessibleName(/^Arrange: Pay/)
       expect(main).toHaveClass("bg-primary")
-      expect(other).toHaveTextContent("Choose transport")
+      expect(other).toHaveAccessibleName(/^Arrange: Transport/)
       expect(other).not.toHaveClass("bg-primary")
     })
 
@@ -1055,7 +1108,7 @@ describe("ApplicationDetail", () => {
       )
 
       const tasks = within(await screen.findByRole("region", { name: "Still to arrange" }))
-      expect(tasks.getByRole("link", { name: "Choose transport" })).toHaveClass("bg-primary")
+      expect(tasks.getByRole("link", { name: /^Arrange: Transport/ })).toHaveClass("bg-primary")
       expect(tasks.queryByText(/^Pay /)).not.toBeInTheDocument()
     })
 
