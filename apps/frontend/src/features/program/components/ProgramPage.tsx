@@ -85,6 +85,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   // the "+N" tile the moved block ends up in.
   const highlightAtMove = useRef<typeof copyHighlight>(null)
   const focusMovedBlock = useMovedBlockFocus(
+    query.data?.terms,
     // Only the "+N" tile, not the day header: that one marks where a copy landed.
     useCallback(
       (id: string) =>
