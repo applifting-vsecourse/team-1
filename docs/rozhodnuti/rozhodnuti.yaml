@@ -7548,5 +7548,6 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'pravidla faktury za poplatek'
-    stav: ceka
+    stav: hotovo
+    commit: d12a9d3a
   poznamka: 'Upřesňuje D-373.'
