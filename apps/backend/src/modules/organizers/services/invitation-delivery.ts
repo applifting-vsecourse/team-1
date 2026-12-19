@@ -1,23 +1,33 @@
+import { EmailService } from "@/core/email/interfaces/email-service.interface"
+import type { Locale } from "@/core/email/locale"
+import { renderEmail } from "@/core/email/render"
+import { OrganizerInvite, organizerInviteSubject } from "@/core/email/templates/organizer-invite"
 import { Config } from "@/shared/config/config.service"
-import { Injectable, Logger } from "@nestjs/common"
+import { Inject, Injectable } from "@nestjs/common"
 
-/**
- * The one place an invitation leaves the app. Its e-mail is not in the catalogue yet
- * (docs/emaily/KATALOG.md), so nothing is sent: the template and the sending belong here once the
- * PM approves it.
- */
+/** The one place an invitation leaves the app: the e-mail with the link to accept it. */
 @Injectable()
 export class InvitationDelivery {
-  private readonly logger = new Logger(InvitationDelivery.name)
+  constructor(
+    private readonly config: Config,
+    @Inject("EmailService") private readonly email: EmailService,
+  ) {}
 
-  constructor(private readonly config: Config) {}
-
-  send(email: string, token: string): Promise<void> {
-    const { frontendUrl, resendApiKey, smtpHost } = this.config
-    // The link is a credential: print it only where mail goes to the console anyway.
-    if (!resendApiKey && !smtpHost) {
-      this.logger.log(`Invitation for ${email}: ${frontendUrl}/organizer/invitation?token=${token}`)
-    }
-    return Promise.resolve()
+  /** Throws when the e-mail was not handed over. */
+  async send(invitation: {
+    email: string
+    token: string
+    inviterName: string
+    organizationName: string
+    locale: Locale
+  }): Promise<void> {
+    const { email, token, inviterName, organizationName, locale } = invitation
+    const html = await renderEmail(OrganizerInvite, {
+      inviterName,
+      organizationName,
+      url: `${this.config.frontendUrl}/organizer/invitation?token=${encodeURIComponent(token)}`,
+      locale,
+    })
+    await this.email.sendEmail(email, organizerInviteSubject(locale, organizationName), html)
   }
 }

@@ -21,10 +21,14 @@ export class InvitationsService {
     @Inject("BetterAuth") private readonly auth: BetterAuth,
   ) {}
 
-  /** The invitation behind a link that can still be accepted; 410 otherwise. */
+  /**
+   * The invitation behind a link that can still be accepted; 410 otherwise. That includes an
+   * e-mail that got an account after the invitation was sent: it reads like a cancelled one.
+   */
   async find(token: string): Promise<InvitationByToken> {
     const invitation = await this.repository.findByTokenHash(hashInvitationToken(token))
     if (!invitation || !isInvitationPending(invitation, new Date())) throw invalid()
+    if (await this.repository.isEmailRegistered(invitation.email)) throw invalid()
     return invitation
   }
 

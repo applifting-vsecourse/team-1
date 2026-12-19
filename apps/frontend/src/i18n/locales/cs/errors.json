@@ -63,6 +63,7 @@
   "INVALID_RESPONSE": "Odpověď serveru se nepodařilo načíst. Zkuste to znovu.",
   "INVALID_STATUS_TRANSITION": "Z aktuálního stavu přihlášky v termínu tuto změnu provést nejde.",
   "INVITATION_ALREADY_SENT": "Na tento e-mail už pozvánka odešla.",
+  "INVITATION_DELIVERY_FAILED": "Pozvánku se nepodařilo odeslat. Zkuste to prosím později.",
   "INVITATION_INVALID": "Pozvánka už neplatí.",
   "MEALS_EDIT_CLOSED": "Stravování už nelze změnit: všechny termíny přihlášky skončily nebo byly zrušeny.",
   "MODULE_DISABLED": "Tato část akce není zapnutá. Zapnout ji může organizátor v nastavení akce.",

@@ -27,6 +27,8 @@ export const ROUTES = {
     register: "/organizer/register",
     verifyEmail: "/organizer/verify-email",
     onboarding: "/organizer/onboarding",
+    // An invited organizer who was removed from the organization.
+    noOrganization: "/organizer/no-organization",
     events: "/organizer/events",
     newEvent: "/organizer/events/new",
     event: "/organizer/events/$eventId",

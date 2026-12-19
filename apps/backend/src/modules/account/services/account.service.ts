@@ -42,6 +42,10 @@ export class AccountService {
       mustSetPassword: user.mustSetPassword,
       locale: user.locale,
       organizations,
+      hasLostAccess:
+        user.accountType === "ORGANIZER" &&
+        organizations.length === 0 &&
+        (await this.accountRepository.hasAcceptedInvitation(user.email)),
     }
   }
 }

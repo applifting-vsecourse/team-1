@@ -22,6 +22,7 @@ import { Route as OrganizerAppRouteImport } from './routes/organizer/_app'
 import { Route as OrganizerForgotPasswordRouteImport } from './routes/organizer/forgot-password'
 import { Route as OrganizerInvitationRouteImport } from './routes/organizer/invitation'
 import { Route as OrganizerLoginRouteImport } from './routes/organizer/login'
+import { Route as OrganizerNoOrganizationRouteImport } from './routes/organizer/no-organization'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer/onboarding'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer/register'
 import { Route as OrganizerVerifyEmailRouteImport } from './routes/organizer/verify-email'
@@ -137,6 +138,11 @@ const OrganizerInvitationRoute = OrganizerInvitationRouteImport.update({
 const OrganizerLoginRoute = OrganizerLoginRouteImport.update({
   id: '/organizer/login',
   path: '/organizer/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerNoOrganizationRoute = OrganizerNoOrganizationRouteImport.update({
+  id: '/organizer/no-organization',
+  path: '/organizer/no-organization',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerOnboardingRoute = OrganizerOnboardingRouteImport.update({
@@ -447,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -512,6 +519,7 @@ export interface FileRoutesByTo {
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -577,6 +585,7 @@ export interface FileRoutesById {
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
   '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -645,6 +654,7 @@ export interface FileRouteTypes {
     | '/organizer/forgot-password'
     | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -710,6 +720,7 @@ export interface FileRouteTypes {
     | '/organizer/forgot-password'
     | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -774,6 +785,7 @@ export interface FileRouteTypes {
     | '/organizer/forgot-password'
     | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -841,6 +853,7 @@ export interface RootRouteChildren {
   OrganizerForgotPasswordRoute: typeof OrganizerForgotPasswordRoute
   OrganizerInvitationRoute: typeof OrganizerInvitationRoute
   OrganizerLoginRoute: typeof OrganizerLoginRoute
+  OrganizerNoOrganizationRoute: typeof OrganizerNoOrganizationRoute
   OrganizerOnboardingRoute: typeof OrganizerOnboardingRoute
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
   OrganizerVerifyEmailRoute: typeof OrganizerVerifyEmailRoute
@@ -943,6 +956,13 @@ declare module '@tanstack/react-router' {
       path: '/organizer/login'
       fullPath: '/organizer/login'
       preLoaderRoute: typeof OrganizerLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/no-organization': {
+      id: '/organizer/no-organization'
+      path: '/organizer/no-organization'
+      fullPath: '/organizer/no-organization'
+      preLoaderRoute: typeof OrganizerNoOrganizationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/onboarding': {
@@ -1474,6 +1494,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizerForgotPasswordRoute: OrganizerForgotPasswordRoute,
   OrganizerInvitationRoute: OrganizerInvitationRoute,
   OrganizerLoginRoute: OrganizerLoginRoute,
+  OrganizerNoOrganizationRoute: OrganizerNoOrganizationRoute,
   OrganizerOnboardingRoute: OrganizerOnboardingRoute,
   OrganizerRegisterRoute: OrganizerRegisterRoute,
   OrganizerVerifyEmailRoute: OrganizerVerifyEmailRoute,

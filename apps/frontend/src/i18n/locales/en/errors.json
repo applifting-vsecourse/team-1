@@ -63,6 +63,7 @@
   "INVALID_RESPONSE": "The server response could not be read. Please try again.",
   "INVALID_STATUS_TRANSITION": "This change is not possible from the current status of the application in the term.",
   "INVITATION_ALREADY_SENT": "An invitation has already been sent to this e-mail.",
+  "INVITATION_DELIVERY_FAILED": "The invitation could not be sent. Please try again later.",
   "INVITATION_INVALID": "This invitation is no longer valid.",
   "MEALS_EDIT_CLOSED": "The meals can no longer be changed: all terms of the application are over or cancelled.",
   "MODULE_DISABLED": "This part of the event is not switched on. The organizer can switch it on in the event settings.",

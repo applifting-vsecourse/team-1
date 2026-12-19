@@ -1,24 +1,25 @@
 // Inviting, accepting and removing further organizers of an organization.
 import { randomUUID } from "node:crypto"
-import { readFileSync } from "node:fs"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import {
+  api,
+  connectTestPrisma,
+  latestEmailTo,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
 
 type List = {
   members: { userId: string; name: string; email: string }[]
   invitations: { id: string; email: string }[]
 }
 
-/** The token of the newest invitation the server printed for the address (console mail only). */
+/** The token in the link of the newest e-mail the server sent to the address (console mail only). */
 async function invitationToken(email: string): Promise<string> {
-  const pattern = new RegExp(`Invitation for ${email}: \\S+token=([\\w-]+)`, "g")
-  const deadline = Date.now() + 5000
-  for (;;) {
-    const found = [...readFileSync(process.env.TEST_MAIL_LOG!, "utf8").matchAll(pattern)].pop()
-    if (found) return found[1]!
-    if (Date.now() > deadline) throw new Error(`No invitation link for ${email}`)
-    await new Promise((wait) => setTimeout(wait, 100))
-  }
+  const mail = await latestEmailTo(email)
+  const link = mail?.links.find((href) => href.includes("/organizer/invitation?token="))
+  if (!link) throw new Error(`No invitation link for ${email}`)
+  return new URL(link).searchParams.get("token")!
 }
 
 describe("organizers of an organization (integration)", () => {
@@ -80,19 +81,80 @@ describe("organizers of an organization (integration)", () => {
     }
   })
 
+  it("e-mails the link in the language of the inviter's screen", async () => {
+    const response = await fetch(api(`${base}/invitations`), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: process.env.FRONTEND_URL ?? "http://localhost:3050",
+        "Accept-Language": "cs",
+        Cookie: cookie,
+      },
+      body: JSON.stringify({ email: "cesky@example.com" }),
+    })
+    expect(response.status).toBe(201)
+    const mail = await latestEmailTo("cesky@example.com")
+    expect(mail?.subject).toMatch(/^Pozvánka do organizace /)
+    expect(mail?.links.some((link) => link.includes("/organizer/invitation?token="))).toBe(true)
+
+    await invite("english@example.com")
+    expect((await latestEmailTo("english@example.com"))?.subject).toMatch(
+      /^Invitation to the organisation /,
+    )
+  })
+
+  it("matches the e-mail exactly: an underscore is not a wildcard", async () => {
+    await prisma.user.create({
+      data: {
+        id: randomUUID(),
+        email: "jan.novak@example.com",
+        name: "Jan Novák",
+        emailVerified: true,
+        accountType: "PARTICIPANT",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    })
+    expect((await invite("jan_novak@example.com")).status).toBe(201)
+    expect(await codeOf(await invite("jan.novak@example.com"))).toBe("EMAIL_ALREADY_REGISTERED")
+  })
+
+  it("treats a link as no longer valid once its e-mail has an account", async () => {
+    await invite("late@example.com")
+    const token = await invitationToken("late@example.com")
+    expect((await lookup(token)).status).toBe(200)
+    await prisma.user.create({
+      data: {
+        id: randomUUID(),
+        email: "late@example.com",
+        name: "Late Comer",
+        emailVerified: true,
+        accountType: "PARTICIPANT",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    })
+
+    for (const attempt of [lookup(token), accept(token)]) {
+      const response = await attempt
+      expect(response.status).toBe(410)
+      expect(await codeOf(response)).toBe("INVITATION_INVALID")
+    }
+  })
+
   it("keeps one pending invitation per e-mail and can cancel it", async () => {
     const created = await invite("Cancelled@example.com")
     expect(created.status).toBe(201)
     const { id } = (await created.json()) as { id: string }
     const token = await invitationToken("cancelled@example.com")
     expect(await codeOf(await invite("cancelled@EXAMPLE.com"))).toBe("INVITATION_ALREADY_SENT")
-    expect((await list()).invitations).toEqual([{ id, email: "cancelled@example.com" }])
+    expect((await list()).invitations).toContainEqual({ id, email: "cancelled@example.com" })
     // Only the hash of the token is stored.
     const stored = await prisma.organizationInvitation.findUniqueOrThrow({ where: { id } })
     expect(stored.tokenHash).not.toContain(token)
 
     expect((await request(`${base}/invitations/${id}`, "DELETE")).status).toBe(204)
-    expect((await list()).invitations).toEqual([])
+    expect((await list()).invitations.map((item) => item.id)).not.toContain(id)
     expect((await lookup(token)).status).toBe(410)
     const late = await accept(token)
     expect(late.status).toBe(410)
@@ -136,6 +198,12 @@ describe("organizers of an organization (integration)", () => {
     expect((await request(`${base}/members/${added.userId}`, "DELETE")).status).toBe(204)
     // The very next request of the still signed-in colleague.
     expect((await request(`${base}/members`, "GET", undefined, colleague)).status).toBe(403)
+    // The removed organizer is told so, whereas an organizer who has simply not set up an
+    // organization yet is not.
+    const me = (cookieOf: string): Promise<unknown> =>
+      request("/me", "GET", undefined, cookieOf).then((response) => response.json())
+    expect(await me(colleague)).toMatchObject({ organizations: [], hasLostAccess: true })
+    expect(await me(cookie)).toMatchObject({ hasLostAccess: false })
     expect((await list()).members.map(({ userId }) => userId)).not.toContain(added.userId)
     // The history keeps the name of the removed organizer.
     const entries = (await (await request(`${history}/history`)).json()) as { author: string }[]
@@ -148,5 +216,17 @@ describe("organizers of an organization (integration)", () => {
     expect((await invite("someone@example.com", foreignCookie)).status).toBe(403)
     const removal = await request(`${base}/members/${ownerId}`, "DELETE", undefined, foreignCookie)
     expect(removal.status).toBe(403)
+  })
+
+  it("refuses to remove someone who is not a member of the organization", async () => {
+    const stranger = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    for (const userId of [stranger.id, randomUUID()]) {
+      expect((await request(`${base}/members/${userId}`, "DELETE")).status).toBe(403)
+    }
+    expect(
+      await prisma.organizationMember.count({ where: { userId: stranger.id } }),
+    ).toBeGreaterThan(0)
   })
 })

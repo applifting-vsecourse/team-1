@@ -1,3 +1,4 @@
+import type { Locale } from "@/core/email/locale"
 import { InviteOrganizerDto } from "@/modules/organizers/controllers/dto/organizers.request.dto"
 import {
   OrganizersResponseDto,
@@ -7,6 +8,7 @@ import { OrganizersService } from "@/modules/organizers/services/organizers.serv
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
 import { Identity } from "@/shared/auth/domain/identity"
+import { RequestLocale } from "@/shared/i18n/request-locale"
 import {
   Body,
   Controller,
@@ -43,12 +45,14 @@ export class OrganizersController {
   @ApiOperation({ summary: "Invite another organizer by e-mail" })
   @ApiResponse({ status: 201, type: PendingInvitationDto })
   @ApiResponse({ status: 409, description: "EMAIL_ALREADY_REGISTERED, INVITATION_ALREADY_SENT" })
+  @ApiResponse({ status: 502, description: "INVITATION_DELIVERY_FAILED" })
   async invite(
     @User() user: Identity,
     @Param("organizationId") organizationId: string,
     @Body() body: InviteOrganizerDto,
+    @RequestLocale() locale: Locale,
   ): Promise<PendingInvitationDto> {
-    const { id, email } = await this.organizers.invite(user, organizationId, body.email)
+    const { id, email } = await this.organizers.invite(user, organizationId, body.email, locale)
     return { id, email }
   }
 

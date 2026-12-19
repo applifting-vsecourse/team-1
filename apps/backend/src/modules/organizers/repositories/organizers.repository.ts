@@ -57,12 +57,18 @@ export class OrganizersRepository {
       .$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR UPDATE`
   }
 
-  async isEmailRegistered(tx: Transaction, email: string): Promise<boolean> {
-    const user = await prismaTransaction(tx).user.findFirst({
-      where: { email: { equals: email, mode: "insensitive" } },
-      select: { id: true },
+  /** The e-mail is lower-cased, like the one of every account. */
+  async isEmailRegistered(email: string, tx?: Transaction): Promise<boolean> {
+    const client = tx ? prismaTransaction(tx) : this.prisma
+    return (await client.user.findUnique({ where: { email }, select: { id: true } })) !== null
+  }
+
+  async findOrganizationName(organizationId: string): Promise<string> {
+    const { name } = await this.prisma.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: { name: true },
     })
-    return user !== null
+    return name
   }
 
   async findInvitationsOfEmail(
@@ -98,12 +104,16 @@ export class OrganizersRepository {
   }
 
   /**
-   * Ends the membership. The account stays, so the history keeps its name; what the bell and the
-   * start page would still show of the organization goes with the membership.
+   * Ends the membership; false when there was none. The account stays, so the history keeps its
+   * name; what the bell and the start page would still show of the organization goes with the
+   * membership.
    */
-  async removeMember(tx: Transaction, organizationId: string, userId: string): Promise<void> {
+  async removeMember(tx: Transaction, organizationId: string, userId: string): Promise<boolean> {
     const client = prismaTransaction(tx)
-    await client.organizationMember.deleteMany({ where: { organizationId, userId } })
+    const { count } = await client.organizationMember.deleteMany({
+      where: { organizationId, userId },
+    })
+    if (count === 0) return false
     await client.notification.deleteMany({
       where: {
         userId,
@@ -111,6 +121,7 @@ export class OrganizersRepository {
       },
     })
     await client.lastOpenedEvent.deleteMany({ where: { userId, event: { organizationId } } })
+    return true
   }
 
   async findByTokenHash(tokenHash: string): Promise<InvitationByToken | null> {

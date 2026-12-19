@@ -8,6 +8,7 @@ import { SidebarLink } from "@/components/atoms/SidebarLink"
 import { AreaLayout } from "@/components/templates/AreaLayout"
 
 import {
+  lostAccessQueryOptions,
   myOnboardingOrganizationsQueryOptions,
   organizationProfileQueryOptions,
 } from "@/features/auth/api/organizationOnboarding"
@@ -31,7 +32,12 @@ export const Route = createFileRoute("/organizer/_app")({
       myOnboardingOrganizationsQueryOptions(),
     )
     const first = organizations[0]
-    if (!first) throw redirect({ to: ROUTES.organizer.onboarding })
+    if (!first) {
+      const hasLostAccess = await context.queryClient.ensureQueryData(lostAccessQueryOptions())
+      throw redirect({
+        to: hasLostAccess ? ROUTES.organizer.noOrganization : ROUTES.organizer.onboarding,
+      })
+    }
     const profile = await context.queryClient.ensureQueryData(
       organizationProfileQueryOptions(first.id),
     )
