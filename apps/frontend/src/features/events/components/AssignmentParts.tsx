@@ -46,6 +46,10 @@ import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
@@ -357,6 +361,7 @@ function IndividualBadge({
 }
 
 type RoomProps = {
+  term: { eventId: string; termId: string }
   placementSequence?: number
   room: AssignmentRoom
   isParticipantsOpen: boolean
@@ -586,6 +591,7 @@ export function UnassignedDropZone({
 // Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
+  term,
   room,
   isEligible,
   placementSequence,
@@ -607,6 +613,7 @@ export function RoomTableRow({
   })
   const isDropping = isEligible && isOver
   const isWarned = openKinds(warnings).length > 0
+  const hasRequirementsWarning = hasRoomRequirementsWarning(room)
   return (
     <>
       <TableRow
@@ -617,7 +624,7 @@ export function RoomTableRow({
             : isEligible && isDragActive
               ? "bg-muted"
               : isWarned && "bg-status-warning-bg hover:bg-status-warning-bg",
-          openKinds(warnings).length > 0 && "border-b-0",
+          (isWarned || hasRequirementsWarning) && "border-b-0",
         )}
       >
         <TableCell
@@ -668,7 +675,7 @@ export function RoomTableRow({
           <div className="flex items-center justify-end gap-1">{actions}</div>
         </TableCell>
       </TableRow>
-      {openKinds(warnings).length > 0 ? (
+      {isWarned || hasRequirementsWarning ? (
         <TableRow className="hover:bg-transparent">
           <TableCell
             colSpan={5}
@@ -682,6 +689,14 @@ export function RoomTableRow({
               warnings={warnings}
               onAcknowledge={onAcknowledge}
             />
+            {hasRequirementsWarning ? (
+              <div className="px-4 pb-2 whitespace-normal">
+                <RoomRequirementsWarning
+                  term={term}
+                  room={room}
+                />
+              </div>
+            ) : null}
           </TableCell>
         </TableRow>
       ) : null}
@@ -691,6 +706,7 @@ export function RoomTableRow({
 
 /** Mobile card of a room: title, occupancy with a bar, the people stacked, then the room actions. */
 export function RoomCard({
+  term,
   room,
   isEligible,
   placementSequence,
@@ -772,6 +788,14 @@ export function RoomCard({
             onMoveParticipant={onMoveParticipant}
             onRemoveParticipant={onRemoveParticipant}
             onToggleLock={onToggleLock}
+          />
+        </div>
+      ) : null}
+      {hasRoomRequirementsWarning(room) ? (
+        <div className="px-3 pb-3">
+          <RoomRequirementsWarning
+            term={term}
+            room={room}
           />
         </div>
       ) : null}

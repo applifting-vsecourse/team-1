@@ -11,6 +11,12 @@ import {
   isModuleChangeAllowed,
   NO_OPTIONAL_MODULES,
 } from "@/modules/events/domain/event-modules"
+import {
+  addedSections,
+  enabledSections,
+  newSectionMarkers,
+  sectionVisits,
+} from "@/modules/events/domain/module-sections"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
 import {
   cleanFileName,
@@ -20,6 +26,7 @@ import {
   PublicPageInput,
 } from "@/modules/events/domain/public-page"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
+import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
@@ -47,6 +54,7 @@ export class EventsService {
     private readonly repository: EventsRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly sectionNotifications: SectionNotificationsRepository,
   ) {}
 
   async create(user: Identity, input: CreateEventInput): Promise<OrganizerEvent> {
@@ -79,7 +87,22 @@ export class EventsService {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const event = await this.repository.findById(eventId)
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    return toOrganizerEvent(event, todayInPrague(new Date()))
+    const history = await this.sectionNotifications.history(eventId, user.id)
+    return {
+      ...toOrganizerEvent(event, todayInPrague(new Date())),
+      ...sectionVisits(event.modules, history),
+    }
+  }
+
+  async readSection(user: Identity, eventId: string, section: string): Promise<void> {
+    await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const state = await this.repository.findModulesState(tx, eventId)
+      if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+      const active = enabledSections(state.modules).find((key) => key === section)
+      if (!active) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      await this.sectionNotifications.markRead(tx, eventId, user.id, active)
+    })
   }
 
   /** Before the application link opens only; afterwards 409 (US-101). */
@@ -103,7 +126,7 @@ export class EventsService {
     eventId: string,
     modules: EventModules,
   ): Promise<OrganizerEvent> {
-    await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const state = await this.repository.findModulesState(tx, eventId)
       if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
@@ -111,6 +134,12 @@ export class EventsService {
         throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
       }
       await this.repository.saveModules(tx, eventId, modules)
+      const sections = addedSections(state.modules, modules)
+      if (sections.length) {
+        const members = await this.sectionNotifications.findMembers(tx, organizationId)
+        const markers = newSectionMarkers(members, sections)
+        await this.sectionNotifications.insertMarkers(tx, eventId, markers)
+      }
     })
     return this.get(user, eventId)
   }
@@ -216,7 +245,12 @@ export class EventsService {
   /** Only an event nobody has applied to can be deleted (issue #153); otherwise 409. */
   async delete(user: Identity, eventId: string): Promise<void> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    if (await this.repository.deleteWithoutApplications(eventId)) return
+    const deleted = await this.unitOfWork.forEvent(eventId, async (tx) => {
+      if (!(await this.repository.deleteWithoutApplications(tx, eventId))) return false
+      await this.sectionNotifications.removeForEvent(tx, eventId)
+      return true
+    })
+    if (deleted) return
     if (!(await this.repository.findById(eventId)))
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     throw new AppException(HttpStatus.CONFLICT, "EVENT_HAS_APPLICATIONS")
