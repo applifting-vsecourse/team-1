@@ -1461,7 +1461,8 @@ otazky:
   us:
   - label: '#186'
     url: https://github.com/applifting-vsecourse/team-1/issues/186
-  stav: uzavreno
+  stav: rozhodnuto
+  rozhodnuti_ref: D-367
   priorita: P3
   priorita_duvod: Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28.
     10.).
@@ -1476,7 +1477,6 @@ otazky:
     citace: „Platformový admin s přístupem ke všem organizacím zatím neexistuje; Adam Hanuš nevidí byznysovou
       potřebu v tomto sprintu.“
   poznamka: Platformový admin se podle 28. 10. do tohoto sprintu nezařazuje.
-  uzavreno_duvod: 'Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.'
 - id: Q-PLT-08
   otazka: Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70), nebo má platforma
     faktury vystavovat a evidovat jejich úhradu?
@@ -1486,7 +1486,8 @@ otazky:
     url: https://github.com/applifting-vsecourse/team-1/issues/186
   - label: US-70
     url: https://github.com/applifting-vsecourse/team-1/issues/70
-  stav: uzavreno
+  stav: rozhodnuto
+  rozhodnuti_ref: D-368
   priorita: P3
   priorita_duvod: Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28.
     10.).
@@ -1496,7 +1497,6 @@ otazky:
     url: https://github.com/applifting-vsecourse/team-1/issues/186
     citace: '„Dotaz na Adama: Má se organizacím jen vyúčtovat (přehled k ruční fakturaci, jak říká US-70),
       nebo má platforma faktury vystavovat a evidovat jejich úhradu?“'
-  uzavreno_duvod: 'Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.'
 - id: Q-PLT-09
   otazka: 'Jaký je obchodní model: poplatek za účastníka, předplatné, nebo obojí?'
   epic: platforma a web
@@ -1522,7 +1522,8 @@ otazky:
   us:
   - label: '#186'
     url: https://github.com/applifting-vsecourse/team-1/issues/186
-  stav: uzavreno
+  stav: rozhodnuto
+  rozhodnuti_ref: D-368
   priorita: P3
   priorita_duvod: Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28.
     10.).
@@ -1532,7 +1533,6 @@ otazky:
     url: https://github.com/applifting-vsecourse/team-1/issues/186
     citace: '„Dotaz na Adama: Jak se řeší odběratel a plátce, tedy fakturační údaje organizace (IČO, adresa,
       DPH)? V modelu Organization zatím nejsou.“'
-  uzavreno_duvod: 'Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.'
 - id: Q-PLT-11
   otazka: Kdy reálně přijde druhá organizace (určuje, zda je portál potřeba pro první ročník)?
   epic: platforma a web
@@ -1559,7 +1559,8 @@ otazky:
   us:
   - label: '#186'
     url: https://github.com/applifting-vsecourse/team-1/issues/186
-  stav: uzavreno
+  stav: rozhodnuto
+  rozhodnuti_ref: D-367
   priorita: P3
   priorita_duvod: Platformový admin se do sprintu 3 nezařazuje, byznysová potřeba nepotvrzena (zápis 28.
     10.).
@@ -1568,7 +1569,6 @@ otazky:
   - popis: issue
     url: https://github.com/applifting-vsecourse/team-1/issues/186
     citace: „Smí správce vidět osobní údaje účastníků, nebo jen agregáty?“
-  uzavreno_duvod: 'Admin portál platformy není v rozsahu (status s PO 28. 10., idea #186 bez priority); otázka se založí znovu při zařazení.'
 - id: Q-TEC-01
   otazka: Kolik lidí loni podalo přihlášku v první hodině? Jak předejít selhání systému ten večer?
   epic: podání přihlášky
@@ -1619,7 +1619,7 @@ otazky:
   us:
   - label: US-85
     url: https://github.com/applifting-vsecourse/team-1/issues/85
-  stav: otevreno
+  stav: uzavreno
   priorita: P3
   priorita_duvod: Startovní brífink (F-xx) nebo mimo rozsah sprintu 3; nic na ní nestojí.
   ceka_na: po
@@ -1628,6 +1628,7 @@ otazky:
     url: https://github.com/applifting-vsecourse/team-1/issues/85
     citace: „**Otevřená otázka na PO:** F-57 – potřebuješ do systému stará data, nebo ročník 2027 začne
       načisto?“
+  uzavreno_duvod: 'Převod starých dat se nedělá (PM 16. 12. 2026, #85): pokoje jde založit hromadně a opakování akce řeší kopie celé akce.'
 - id: Q-BEZ-01
   otazka: Jaké doklady zaměstnavatelé skutečně vyžadují a kdy a kým se mají vystavovat?
   epic: platby
@@ -2291,7 +2292,8 @@ otazky:
   us:
   - label: US-127
     url: https://github.com/applifting-vsecourse/team-1/issues/220
-  stav: otevreno
+  stav: rozhodnuto
+  rozhodnuti_ref: D-362
   priorita: P3
   priorita_duvod: 'PR #313 zápočet kvůli D-088 odstranil; pro první ročník stačí vratka.'
   ceka_na: po
