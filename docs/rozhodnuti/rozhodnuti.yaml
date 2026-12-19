@@ -2231,6 +2231,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-370
   meni:
   - D-105
   z_otazek: []
@@ -6465,6 +6467,7 @@ rozhodnuti:
   stav: platne
   zmeneno_v:
   - D-368
+  - D-373
   z_otazek: []
   dokumentace: []
   poznamka: PM vědomě přijal, že organizátor může poplatek obejít zrušením účastníků těsně před začátkem; přednost má jednoduchost.
@@ -6520,6 +6523,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-371
   meni:
   - D-122
   - D-143
@@ -6703,6 +6708,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-372
   z_otazek: 
   - Q-UCT-06
 - id: D-337
@@ -7375,6 +7382,8 @@ rozhodnuti:
   rozhodl:
   - pm
   stav: platne
+  zmeneno_v:
+  - D-373
   meni:
   - D-323
   z_otazek:
@@ -7409,3 +7418,106 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Uzavírá otázku z D-161.'
+- id: D-370
+  nazev: 'Pozvánka organizátora: e-mail, platnost a odebrání'
+  text: 'Pozvanému odejde e-mail ORGANIZER_INVITE s odkazem na přijetí. Pozvánka platí do zrušení nebo přijetí, jinak nevyprší. Přijetí odkazem ověřuje e-mail, samostatné ověření se neposílá. Druhá pozvánka na e-mail, kde už v téže organizaci jedna čeká, skončí chybou; pozvánka od jiné organizace se neprozradí. Kdo si mezitím založil účet, vidí stejné „Pozvánka už neplatí“ jako u zrušené. Odebraný organizátor po přihlášení uvidí vysvětlení, že jeho účet nepatří do žádné organizace.'
+  typ: produkt
+  oblast: účty
+  datum: '2026-12-19'
+  zdroj:
+  - popis: 'rozhodnutí PM 19. 12. 2026, #11'
+    url: https://github.com/applifting-vsecourse/team-1/issues/11
+  us:
+  - label: '#11'
+    url: https://github.com/applifting-vsecourse/team-1/issues/11
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-109
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/emaily/KATALOG.md
+    popis: 'zpráva ORGANIZER_INVITE'
+    stav: ceka
+  - soubor: docs/emaily/TEXTY.md
+    popis: 'znění ORGANIZER_INVITE'
+    stav: ceka
+  - soubor: docs/PROJEKT.md
+    popis: 'pravidla pozvánky organizátora'
+    stav: ceka
+  poznamka: 'Autor zrušení platby v historii se řeší samostatným ticketem.'
+- id: D-371
+  nazev: 'Auditní log: každé otevření, i zápis přihlašovatele'
+  text: 'Za zobrazení se počítá každé otevření detailu přihlášky, i když řádek Stravování nikdo nerozbalí. Zaznamenává se i zadání a změna zdravotních údajů přihlašovatelem, jeho zobrazení ne. Záznamy se uchovávají po celou dobu existence přihlášky a vidí je jen organizátor.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-19'
+  zdroj:
+  - popis: 'rozhodnutí PM 19. 12. 2026, #1147'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1147
+  us:
+  - label: '#1147'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1147
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-326
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'pravidla auditního logu'
+    stav: ceka
+- id: D-372
+  nazev: 'Organizační tým: lůžko až přiřazením, kontakt a stravování'
+  text: 'Člen organizačního týmu ubírá volné lůžko až přiřazením na lůžko, ne zápisem do termínu. Když přiřazení přeplní kapacitu, organizátor potvrdí varování a nikdo se nepřesouvá. Když se v automatickém vyhodnocování lůžko po členovi uvolní, náhradník se jen nabídne, sám se nepotvrdí. Pohlaví je povinné a povinný je aspoň jeden kontakt (e-mail nebo telefon). Stravovací omezení se eviduje nepovinně jako u účastníka a tým se počítá do kuchyňského souhrnu. „Navrhnout rozdělení“ tým nepřesouvá a jeho lůžka bere jako obsazená. Tisky pokojů tým uvádějí se štítkem. Ekonomika se nemění. Spolubydlící jméno člena týmu nevidí.'
+  typ: produkt
+  oblast: ubytování
+  datum: '2026-12-19'
+  zdroj:
+  - popis: 'rozhodnutí PM 19. 12. 2026, #93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93
+  us:
+  - label: '#93'
+    url: https://github.com/applifting-vsecourse/team-1/issues/93
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-336
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'pravidla organizačního týmu'
+    stav: ceka
+  - soubor: docs/SLOVNIK.md
+    popis: 'pojem Člen organizačního týmu'
+    stav: ceka
+- id: D-373
+  nazev: 'Vyúčtování poplatku po akci s QR platbou a fakturou v PDF'
+  text: 'Poplatek se účtuje jednorázově po skončení akce, ne měsíčně. Organizátor v aplikaci vidí částku a stav, zaplatí převodem přes QR kód a stáhne si fakturu v PDF. Uhrazení označuje správce platformy.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-19'
+  zdroj:
+  - popis: 'rozhodnutí PM 19. 12. 2026, #1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  us:
+  - label: '#1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  rozhodl:
+  - pm
+  stav: platne
+  meni:
+  - D-323
+  - D-368
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'vyúčtování poplatku'
+    stav: ceka
+  - soubor: docs/SLOVNIK.md
+    popis: 'pojem Vyúčtování poplatku'
+    stav: ceka
+  poznamka: 'PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.'
