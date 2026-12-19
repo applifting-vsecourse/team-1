@@ -160,11 +160,9 @@ describe("ScenariosPage", () => {
     [0, false],
   ])("warns about a break-even point above the capacity of %i", (capacity, isShown) => {
     renderPage({ ...summerCamp, estimate: { ...summerCamp.estimate, capacity } })
-    expect(
-      screen.queryByText(
-        `Break-even point (participants): 84 is above the capacity of ${String(capacity)}.`,
-      ) !== null,
-    ).toBe(isShown)
+    expect(screen.queryByText(`Above capacity: ${String(capacity)}`) !== null).toBe(isShown)
+    // Over the capacity it replaces the margin.
+    expect(screen.queryByText("Margin: 12") === null).toBe(isShown)
   })
 
   it("shows the empty state without any cost", async () => {
