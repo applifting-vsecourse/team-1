@@ -1,5 +1,5 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
-import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
+import { ALL_MODULES_ON, NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { Identity } from "@/shared/auth/domain/identity"
@@ -22,6 +22,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
+  organizationEvents: [],
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
@@ -49,9 +50,27 @@ describe("EventsService", () => {
     access = mock<OrganizationAccessService>()
     repository.create.mockResolvedValue(stored)
     repository.hasBankAccount.mockResolvedValue(true)
+    repository.hasEvent.mockResolvedValue(true)
     unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
+    unitOfWork.forOrganization.mockImplementation((_organizationId, work) =>
+      work({} as Transaction),
+    )
     service = new EventsService(repository, access, unitOfWork)
+  })
+
+  it("gives the organization's first event every module (D-322)", async () => {
+    access.getOrganizationIds.mockResolvedValue(["org-a"])
+    repository.hasEvent.mockResolvedValue(false)
+
+    await service.create(organizer, { name: "První" })
+
+    expect(repository.create).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        modules: { payments: true, documentsLogistics: true, economics: true },
+      }),
+    )
   })
 
   it("creates an event in the only organization of the organizer with a fresh token", async () => {
@@ -64,6 +83,7 @@ describe("EventsService", () => {
     })
 
     expect(repository.create).toHaveBeenCalledWith(
+      {},
       expect.objectContaining({
         organizationId: "org-a",
         name: "Letní kemp 2027",
@@ -264,11 +284,41 @@ describe("EventsService", () => {
     })
   })
 
+  describe("delete", () => {
+    beforeEach(() => {
+      access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
+    })
+
+    it("turns every module on in the next oldest event when the first one is deleted (D-322)", async () => {
+      repository.deleteWithoutApplications.mockResolvedValue(true)
+      repository.findOrganizationEvents.mockResolvedValue([
+        { id: "e3", createdAt: new Date("2026-03-01") },
+        { id: "e2", createdAt: new Date("2026-02-01") },
+      ])
+
+      await service.delete(organizer, "e1")
+
+      expect(repository.saveModules).toHaveBeenCalledWith({}, "e2", ALL_MODULES_ON)
+    })
+
+    it("changes no modules when the event has applications", async () => {
+      repository.deleteWithoutApplications.mockResolvedValue(false)
+      repository.findById.mockResolvedValue(stored)
+
+      await expect(service.delete(organizer, "e1")).rejects.toMatchObject({ status: 409 })
+      expect(repository.saveModules).not.toHaveBeenCalled()
+    })
+  })
+
   describe("setModules", () => {
     const allOn = { payments: true, documentsLogistics: true, economics: true }
 
     it("saves a module that goes off while nobody has applied", async () => {
-      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 0 })
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 0,
+        organizationEvents: [],
+      })
       repository.findById.mockResolvedValue(stored)
 
       await service.setModules(organizer, "e1", { ...allOn, economics: false })
@@ -277,10 +327,27 @@ describe("EventsService", () => {
     })
 
     it("refuses to switch a module off once an application exists", async () => {
-      repository.findModulesState.mockResolvedValue({ modules: allOn, applicationCount: 1 })
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 1,
+        organizationEvents: [],
+      })
 
       await expect(
         service.setModules(organizer, "e1", { ...allOn, payments: false }),
+      ).rejects.toMatchObject({ status: 409 })
+      expect(repository.saveModules).not.toHaveBeenCalled()
+    })
+
+    it("refuses switching a module off in the organization's free event (D-322)", async () => {
+      repository.findModulesState.mockResolvedValue({
+        modules: allOn,
+        applicationCount: 0,
+        organizationEvents: [{ id: "e1", createdAt: new Date("2027-01-01T10:00:00Z") }],
+      })
+
+      await expect(
+        service.setModules(organizer, "e1", { ...allOn, economics: false }),
       ).rejects.toMatchObject({ status: 409 })
       expect(repository.saveModules).not.toHaveBeenCalled()
     })
@@ -289,6 +356,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 4,
+        organizationEvents: [],
       })
       repository.findById.mockResolvedValue(stored)
 

@@ -155,6 +155,7 @@
     "closeFilters": "Close filters",
     "create": "Create event",
     "created": "The event {{name}} was created.",
+    "createdPaid": "The event {{name}} was created as a paid one, with the Base only. The organization already has its free event.",
     "empty": "There are no events yet.",
     "errorTitle": "Couldn't load the events",
     "eventColumn": "Event",
@@ -220,6 +221,8 @@
       "name": "Economics",
       "price": "+CZK 20 per participant"
     },
+    "freeFee": "The fee for this event is {{fee}}.",
+    "freeIntro": "The first event of an organization is free with all modules, with no limit on participants, terms or how long you use it.",
     "freeLockReason": "The organization’s first event is free with all modules, so the module cannot be switched off.",
     "intro": "You pay per participant according to the modules that are switched on. You can switch on another module at any time in the event settings.",
     "lockReason": "The event already has an application, so the module cannot be switched off.",

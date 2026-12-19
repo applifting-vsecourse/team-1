@@ -16,8 +16,11 @@ import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
+/** What the domain needs to tell which event of the organization is the free one. */
+const organizationEvents = { select: { id: true, createdAt: true } } as const
+
 const include = {
-  organization: { select: { name: true, contactEmail: true } },
+  organization: { select: { name: true, contactEmail: true, events: organizationEvents } },
   terms: {
     where: { cancelledAt: null },
     select: {
@@ -65,6 +68,7 @@ function toStored(row: EventRow): StoredEvent {
     photoFileName: row.photo?.fileName ?? null,
     publicToken: row.publicToken,
     createdAt: row.createdAt,
+    organizationEvents: row.organization.events,
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
@@ -97,6 +101,10 @@ export class EventsRepository {
     return Boolean(organization?.bankAccount)
   }
 
+  async hasEvent(tx: Transaction, organizationId: string): Promise<boolean> {
+    return (await prismaTransaction(tx).event.count({ where: { organizationId } })) > 0
+  }
+
   async findById(id: string): Promise<StoredEvent | null> {
     const row = await this.prisma.event.findUnique({ where: { id }, include })
     return row ? toStored(row) : null
@@ -111,8 +119,8 @@ export class EventsRepository {
     return rows.map(toStored)
   }
 
-  async create(event: NewEvent): Promise<StoredEvent> {
-    const row = await this.prisma.event.create({
+  async create(tx: Transaction, event: NewEvent): Promise<StoredEvent> {
+    const row = await prismaTransaction(tx).event.create({
       data: {
         organizationId: event.organizationId,
         name: event.name,
@@ -139,17 +147,22 @@ export class EventsRepository {
     return toStored(row)
   }
 
-  /** Modules and application count of the event, read inside the event lock of `tx`. */
+  /** What decides a module change of the event, read inside the event lock of `tx`. */
   async findModulesState(
     tx: Transaction,
     eventId: string,
-  ): Promise<{ modules: EventModules; applicationCount: number } | null> {
+  ): Promise<{
+    modules: EventModules
+    applicationCount: number
+    organizationEvents: StoredEvent["organizationEvents"]
+  } | null> {
     const row = await prismaTransaction(tx).event.findUnique({
       where: { id: eventId },
       select: {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
+        organization: { select: { events: organizationEvents } },
         _count: { select: { applications: true } },
       },
     })
@@ -161,6 +174,7 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
+      organizationEvents: row.organization.events,
     }
   }
 
@@ -239,11 +253,21 @@ export class EventsRepository {
    * Deletes the event with its terms and rooms, but only while it has no application;
    * the condition is part of the delete, so an application arriving meanwhile wins.
    */
-  async deleteWithoutApplications(id: string): Promise<boolean> {
-    const { count } = await this.prisma.event.deleteMany({
+  async deleteWithoutApplications(tx: Transaction, id: string): Promise<boolean> {
+    const { count } = await prismaTransaction(tx).event.deleteMany({
       where: { id, applications: { none: {} } },
     })
     return count === 1
+  }
+
+  async findOrganizationEvents(
+    tx: Transaction,
+    organizationId: string,
+  ): Promise<StoredEvent["organizationEvents"]> {
+    return prismaTransaction(tx).event.findMany({
+      where: { organizationId },
+      ...organizationEvents,
+    })
   }
 
   /**

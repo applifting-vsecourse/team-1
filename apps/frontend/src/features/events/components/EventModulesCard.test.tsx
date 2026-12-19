@@ -28,6 +28,7 @@ const base = {
   photoFileName: null,
   publicToken: "tok",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
@@ -56,11 +57,14 @@ const fee = {
 
 const renderCard = (event: OrganizerEvent, currentFee = fee) => {
   get.mockReturnValue({ json: () => Promise.resolve(currentFee) })
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <EventModulesCard event={event} />
-    </QueryClientProvider>,
+  const client = new QueryClient()
+  const wrap = (e: OrganizerEvent) => (
+    <QueryClientProvider client={client}>
+      <EventModulesCard event={e} />
+    </QueryClientProvider>
   )
+  const view = render(wrap(event))
+  return { ...view, rerenderEvent: (e: OrganizerEvent) => view.rerender(wrap(e)) }
 }
 
 afterEach(() => vi.clearAllMocks())
@@ -143,16 +147,13 @@ describe("EventModulesCard", () => {
 
   it("explains the lock for the free event without showing the reason permanently", async () => {
     const user = userEvent.setup()
-    renderCard(
-      {
-        ...base,
-        modulesLocked: true,
-        modules: { payments: true, documentsLogistics: true, economics: true },
-      },
-      { ...fee, isFree: true, feeCzk: 0 },
-    )
+    renderCard({
+      ...base,
+      isFree: true,
+      modulesLocked: true,
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
 
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1))
     await user.click(screen.getByRole("checkbox", { name: "Payments" }))
     expect(screen.getByRole("tooltip")).toHaveTextContent(/first event is free with all modules/)
   })
@@ -235,5 +236,42 @@ describe("EventModulesCard", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Payments" }))
     expect(screen.getByRole("checkbox", { name: "Payments" })).toBeEnabled()
+  })
+
+  it("shows the free first event as free, with its modules on for good and no reason why", () => {
+    renderCard({
+      ...base,
+      isFree: true,
+      modulesLocked: true,
+      modules: { payments: true, documentsLogistics: true, economics: true },
+    })
+
+    expect(screen.getByText("Free")).toBeInTheDocument()
+    expect(screen.getByText(/The first event of an organization is free/)).toBeInTheDocument()
+    expect(screen.queryByText(/only while the event has no application/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/can no longer be switched off/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument()
+  })
+
+  it("says a later event is paid for by its modules", () => {
+    renderCard(base)
+
+    expect(screen.getByText(/You pay per participant/)).toBeInTheDocument()
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
+  })
+
+  it("shows the saved modules, not an open draft, when the event becomes free", async () => {
+    const user = userEvent.setup()
+    const allOn = { payments: true, documentsLogistics: true, economics: true }
+    const paid = { ...base, modules: allOn }
+    const { rerenderEvent } = renderCard(paid)
+
+    await user.click(screen.getByRole("checkbox", { name: "Payments" }))
+    expect(screen.getByRole("checkbox", { name: "Payments" })).not.toBeChecked()
+
+    rerenderEvent({ ...paid, isFree: true, modulesLocked: true })
+
+    expect(screen.getByRole("checkbox", { name: "Payments" })).toBeChecked()
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument()
   })
 })
