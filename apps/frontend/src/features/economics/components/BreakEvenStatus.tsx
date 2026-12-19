@@ -1,31 +1,10 @@
-import type { ReactNode } from "react"
-import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { formatCzk } from "@/lib/money"
-import { cn } from "@/lib/utils"
 
 import type { CostOverview } from "@/features/economics/api/costs"
+import { BreakEvenHeadline } from "@/features/economics/components/BreakEvenHeadline"
 import { costsAt, isOverCapacity } from "@/features/economics/lib/break-even"
-
-function Headline({ isCritical, children }: { isCritical: boolean; children: ReactNode }) {
-  return (
-    <p
-      className={cn(
-        "flex items-start gap-2 text-2xl font-semibold tracking-[-0.015em]",
-        isCritical ? "text-status-critical" : "text-status-success",
-      )}
-    >
-      {isCritical ? (
-        <TriangleAlert
-          aria-hidden
-          className="mt-1 size-6 shrink-0"
-        />
-      ) : null}
-      <span className="min-w-0">{children}</span>
-    </p>
-  )
-}
 
 /** What the organizer takes away from the card: whether the event works out, then the count. */
 export function BreakEvenStatus({
@@ -43,7 +22,7 @@ export function BreakEvenStatus({
   if (count === null) {
     return (
       <div className="flex flex-col gap-1">
-        <Headline isCritical>{t("breakEven.never")}</Headline>
+        <BreakEvenHeadline isCritical>{t("breakEven.never")}</BreakEvenHeadline>
         <p className="text-sm">{t("breakEven.price", { price: formatCzk(price) })}</p>
       </div>
     )
@@ -52,7 +31,7 @@ export function BreakEvenStatus({
   if (isOverCapacity(count, estimate.capacity)) {
     return (
       <div className="flex flex-col gap-1">
-        <Headline isCritical>{t("breakEven.overCapacity")}</Headline>
+        <BreakEvenHeadline isCritical>{t("breakEven.overCapacity")}</BreakEvenHeadline>
         <p className="text-sm">
           {t("breakEven.neededOfCapacity", { total: count, capacity: estimate.capacity })}
         </p>
@@ -77,11 +56,11 @@ export function BreakEvenStatus({
 
   return (
     <div className="flex flex-col gap-1">
-      <Headline isCritical={reserve < 0}>
+      <BreakEvenHeadline isCritical={reserve < 0}>
         {reserve < 0
           ? t("breakEven.shortfall", { total: -reserve })
           : t("breakEven.reserve", { total: reserve })}
-      </Headline>
+      </BreakEvenHeadline>
       <p className="text-sm">{t("breakEven.needed", { total: count })}</p>
     </div>
   )
