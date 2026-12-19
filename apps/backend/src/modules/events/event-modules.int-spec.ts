@@ -2,6 +2,8 @@
 // are switched per event; a switched-off module is refused by the API.
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Modules = { payments: boolean; documentsLogistics: boolean; economics: boolean }
@@ -87,7 +89,7 @@ describe("event modules (integration)", () => {
   })
 
   // An organization of the first organizer that has no event yet.
-  const freshOrganization = async () => {
+  const newOrganization = async (): Promise<string> => {
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: "organizator@example.com" },
     })
@@ -98,9 +100,13 @@ describe("event modules (integration)", () => {
         members: { create: { userId: user.id } },
       },
     })
+    return fresh.id
+  }
+  const freshOrganization = async (organizationId?: string) => {
+    const freshId = organizationId ?? (await newOrganization())
     return async (name: string) => {
       const response = await send("/organizer/events", organizer, "POST", {
-        organizationId: fresh.id,
+        organizationId: freshId,
         name,
       })
       expect(response.status).toBe(201)
@@ -152,6 +158,30 @@ describe("event modules (integration)", () => {
     expect((stored as { isFree: boolean; modules: Modules }[]).filter((e) => e.isFree)).toEqual([
       expect.objectContaining({ modules: all }),
     ])
+  })
+
+  // Prisma fills `createdAt` when it inserts, so after the lock. The database default would be the
+  // start of the transaction, which says nothing about who got the lock.
+  it("keeps the event that got the lock first free, even if its transaction started later", async () => {
+    const organizationId = await newOrganization()
+    const create = await freshOrganization(organizationId)
+    let second: (EventBody & { isFree: boolean }) | undefined
+
+    const late = await new UnitOfWork(prisma).run(async (tx) => {
+      second = await create("Zámek první")
+      return new EventsRepository(prisma).create(tx, {
+        organizationId,
+        name: "Transakce první",
+        description: null,
+        location: null,
+        publicToken: `mod-${randomUUID()}`,
+        modules: none,
+      })
+    })
+
+    expect(second).toMatchObject({ isFree: true, modules: all })
+    const stored = await (await send(`/organizer/events/${late.id}`, organizer)).json()
+    expect(stored).toMatchObject({ isFree: false, modules: none })
   })
 
   it("rejects a field that is not a module, such as the base", async () => {
