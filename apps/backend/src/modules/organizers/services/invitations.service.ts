@@ -42,7 +42,7 @@ export class InvitationsService {
     try {
       await this.unitOfWork.run(async (tx) => {
         if (!(await this.repository.claimInvitation(tx, invitation.id))) throw invalid()
-        await this.repository.createOrganizer(tx, {
+        const userId = await this.repository.createOrganizer(tx, {
           email: invitation.email,
           name: input.name.trim(),
           passwordHash,
@@ -51,6 +51,7 @@ export class InvitationsService {
           // The link from the invitation e-mail is the e-mail verification (D-109).
           isEmailVerified: true,
         })
+        await this.repository.setAcceptedBy(tx, invitation.id, userId)
       })
     } catch (error) {
       // The e-mail got an account after the invitation was sent.

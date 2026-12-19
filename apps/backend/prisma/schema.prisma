@@ -138,7 +138,8 @@ model User {
   locale          Locale?
 
   memberships      OrganizationMember[]
-  sentInvitations  OrganizationInvitation[]
+  sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
+  acceptedInvitations OrganizationInvitation[] @relation("AcceptedInvitations")
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -355,16 +356,20 @@ model OrganizationInvitation {
   // Lower-cased, like the e-mail of an account.
   email          String
   tokenHash      String       @unique
-  invitedBy      User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedBy      User?        @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
   invitedById    String?
   createdAt      DateTime     @default(now())
   // Null = no expiry.
   expiresAt      DateTime?
   acceptedAt     DateTime?
+  // The account the invitation created: what ties a removed organizer to it, whatever e-mail it has later.
+  acceptedBy     User?        @relation("AcceptedInvitations", fields: [acceptedById], references: [id], onDelete: SetNull)
+  acceptedById   String?
   cancelledAt    DateTime?
 
   @@index([organizationId])
   @@index([email])
+  @@index([acceptedById])
   @@map("organization_invitation")
 }
 

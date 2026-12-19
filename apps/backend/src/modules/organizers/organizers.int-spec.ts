@@ -195,6 +195,11 @@ describe("organizers of an organization (integration)", () => {
     expect(self.status).toBe(409)
     expect(await codeOf(self)).toBe("CANNOT_REMOVE_YOURSELF")
 
+    // A later change of the sign-in e-mail must not hide that the account came from an invitation.
+    await prisma.user.update({
+      where: { id: added.userId },
+      data: { email: "renamed@example.com" },
+    })
     expect((await request(`${base}/members/${added.userId}`, "DELETE")).status).toBe(204)
     // The very next request of the still signed-in colleague.
     expect((await request(`${base}/members`, "GET", undefined, colleague)).status).toBe(403)

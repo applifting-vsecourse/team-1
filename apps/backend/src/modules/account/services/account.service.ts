@@ -45,7 +45,7 @@ export class AccountService {
       hasLostAccess:
         user.accountType === "ORGANIZER" &&
         organizations.length === 0 &&
-        (await this.accountRepository.hasAcceptedInvitation(user.email)),
+        (await this.accountRepository.hasAcceptedInvitation(user.id)),
     }
   }
 }

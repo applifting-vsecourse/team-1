@@ -23,10 +23,10 @@ export class AccountRepository {
     }))
   }
 
-  /** An invitation to the e-mail was accepted: the account was created by joining an organization. */
-  async hasAcceptedInvitation(email: string): Promise<boolean> {
+  /** The account was created by accepting an invitation, whatever its e-mail is now. */
+  async hasAcceptedInvitation(userId: string): Promise<boolean> {
     const count = await this.prisma.organizationInvitation.count({
-      where: { email: email.toLowerCase(), acceptedAt: { not: null } },
+      where: { acceptedById: userId },
     })
     return count > 0
   }

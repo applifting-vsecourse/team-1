@@ -159,7 +159,7 @@ export class OrganizersRepository {
    * The account, its password and the membership, written the way BetterAuth's sign-up writes them
    * but inside our transaction, which BetterAuth's own adapter can't join.
    */
-  async createOrganizer(tx: Transaction, organizer: NewOrganizer): Promise<void> {
+  async createOrganizer(tx: Transaction, organizer: NewOrganizer): Promise<string> {
     const id = randomUUID()
     const now = new Date()
     await prismaTransaction(tx).user.create({
@@ -184,6 +184,15 @@ export class OrganizersRepository {
         },
         memberships: { create: { organizationId: organizer.organizationId } },
       },
+    })
+    return id
+  }
+
+  /** Remembers which account the invitation created. */
+  async setAcceptedBy(tx: Transaction, invitationId: string, userId: string): Promise<void> {
+    await prismaTransaction(tx).organizationInvitation.update({
+      where: { id: invitationId },
+      data: { acceptedById: userId },
     })
   }
 
