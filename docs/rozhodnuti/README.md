@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**355 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**356 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -335,6 +335,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | `pm` | byznys |
 | [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | 2026-12-16 | `pm` | byznys |
@@ -4602,3 +4603,15 @@
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), vyúčtování poplatku
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Vyúčtování poplatku
 - **Poznámka:** PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.
+
+<a id="d-374"></a>
+
+### D-374 – Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Fakturu vystavuje fiktivní Togena Systems s.r.o. jako plátce DPH, k poplatku se přičte 21 %. Číslo faktury je rok a pořadí v jedné řadě pro celou platformu a je zároveň variabilním symbolem. Číslo i splatnost 30 dní vznikají označením „Vyúčtováno“. Vyúčtovat jde i organizaci bez fakturačních údajů; fakturu stáhne po vyplnění názvu a úplné adresy, IČO a DIČ jsou nepovinné. Údaje se do faktury uloží, jakmile jsou poprvé úplné, a pozdější změna platí jen pro další faktury. Stav vyúčtování nejde vrátit zpět. Po vyúčtování jsou moduly akce zamčené. Akce zdarma stav vyúčtování nemá.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d12a9d3a), pravidla faktury za poplatek
+- **Poznámka:** Upřesňuje D-373.
