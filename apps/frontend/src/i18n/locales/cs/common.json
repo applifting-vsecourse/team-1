@@ -91,6 +91,7 @@
     "terms": "Termíny",
     "transport": "Doprava"
   },
+  "feeParticipantsHint": "Účastníka potvrzeného aspoň v jednom termínu počítáme za akci jen jednou.",
   "language": {
     "cs": "Čeština",
     "en": "English",

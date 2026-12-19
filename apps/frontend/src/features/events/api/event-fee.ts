@@ -21,7 +21,7 @@ export type EventFee = z.infer<typeof eventFeeSchema>
 /** `GET /api/organizer/events/:eventId/fee`. Sits under the event, so changing the modules refreshes it. */
 export const eventFeeQueryOptions = (eventId: string) =>
   queryOptions({
-    queryKey: [...eventKeys.detail(eventId), "fee"] as const,
+    queryKey: eventKeys.fee(eventId),
     queryFn: async (): Promise<EventFee> =>
       eventFeeSchema.parse(
         await api.get(`organizer/events/${encodeURIComponent(eventId)}/fee`).json(),
@@ -34,7 +34,7 @@ export type EventFeePreview = z.infer<typeof eventFeePreviewSchema>
 /** Reads both fees from the same participant count without changing the saved modules. */
 export const eventFeePreviewQueryOptions = (eventId: string, modules: EventModules) =>
   queryOptions({
-    queryKey: [...eventKeys.detail(eventId), "fee-preview", modules] as const,
+    queryKey: eventKeys.feePreview(eventId, modules),
     queryFn: async ({ signal }): Promise<EventFeePreview> =>
       eventFeePreviewSchema.parse(
         await api
