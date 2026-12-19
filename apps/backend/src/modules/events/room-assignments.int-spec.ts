@@ -7,6 +7,7 @@ type Listing = {
   rooms: {
     id: string
     name: string
+    isLocked: boolean
     participants: { applicationTermId: string; birthYear: number }[]
   }[]
   unassigned: {
@@ -725,5 +726,78 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "DELETE")).status).toBe(409)
     expect((await call(path, "DELETE", { confirmLocked: true })).status).toBe(204)
     expect(await assignment()).toBeNull()
+  })
+  it("locks a room, confirms manual changes and only deletes it once empty", async () => {
+    const source = await makeRoom(term1, "Room lock source", 2)
+    const destination = await makeRoom(term1, "Room lock destination", 2)
+    const roomUrl = (id: string, term = term1) =>
+      `/organizer/events/${eventId}/terms/${term}/rooms/${id}`
+    const { rows } = await makeApplication("Room Lock", [{ termId: term1, status: "CONFIRMED" }])
+    const applicationTermId = rows[term1]
+    const path = `${base()}/${applicationTermId}`
+    const roomLock = { isLocked: true }
+    const sourceLockUrl = `${roomUrl(source)}/lock`
+
+    expect((await call(sourceLockUrl, "PUT", roomLock, participantCookie)).status).toBe(403)
+    expect((await call(sourceLockUrl, "PUT", roomLock, foreignCookie)).status).toBe(403)
+    expect((await call(`${roomUrl(source, term2)}/lock`, "PUT", roomLock)).status).toBe(403)
+    expect((await call(sourceLockUrl, "PUT", roomLock)).status).toBe(204)
+    expect((await call(`${roomUrl(destination)}/lock`, "PUT", roomLock)).status).toBe(204)
+    const locked = await call(path, "PUT", { roomId: source })
+    expect(locked.status).toBe(409)
+    expect(await locked.json()).toMatchObject({ code: "ROOM_LOCKED" })
+    expect(await roomOf(applicationTermId)).toBeUndefined()
+    expect((await call(path, "PUT", { roomId: source, confirmedRoomIds: [source] })).status).toBe(
+      204,
+    )
+
+    const wrongRoom = await call(path, "PUT", {
+      roomId: destination,
+      confirmedRoomIds: [destination],
+    })
+    expect(wrongRoom.status).toBe(409)
+    expect(await roomOf(applicationTermId)).toBe(source)
+    const move = await call(path, "PUT", {
+      roomId: destination,
+      confirmedRoomIds: [source, destination],
+    })
+    expect(move.status).toBe(204)
+    expect(await roomOf(applicationTermId)).toBe(destination)
+    expect((await list()).rooms.filter(({ id }) => [source, destination].includes(id))).toEqual([
+      expect.objectContaining({ id: source, isLocked: true }),
+      expect.objectContaining({ id: destination, isLocked: true }),
+    ])
+
+    const occupied = await call(roomUrl(destination), "DELETE", { confirmLocked: true })
+    expect(occupied.status).toBe(409)
+    expect(await occupied.json()).toMatchObject({ code: "ROOM_HAS_ASSIGNMENTS" })
+    expect((await call(path, "DELETE")).status).toBe(409)
+    expect((await call(path, "DELETE", { confirmedRoomIds: [destination] })).status).toBe(204)
+    expect(await roomOf(applicationTermId)).toBeUndefined()
+    expect((await list()).rooms.find(({ id }) => id === destination)?.isLocked).toBe(true)
+    expect((await call(roomUrl(destination), "DELETE")).status).toBe(409)
+    expect((await call(roomUrl(destination), "DELETE", { confirmLocked: true })).status).toBe(204)
+    expect((await call(sourceLockUrl, "PUT", { isLocked: false })).status).toBe(204)
+    expect((await list()).rooms.find(({ id }) => id === source)?.isLocked).toBe(false)
+  })
+
+  it("confirms a locked same-named room for another term without leaving a partial assignment", async () => {
+    const here = await makeRoom(term1, "Cross-term lock", 1)
+    const later = await makeRoom(term2, "Cross-term lock", 1)
+    const lockUrl = `/organizer/events/${eventId}/terms/${term2}/rooms/${later}/lock`
+    const { rows } = await makeApplication("Two terms locked", [
+      { termId: term1, status: "CONFIRMED" },
+      { termId: term2, status: "CONFIRMED" },
+    ])
+    const path = `${base()}/${rows[term1]}`
+    const input = { roomId: here, alsoTermIds: [term2] }
+    expect((await call(lockUrl, "PUT", { isLocked: true })).status).toBe(204)
+
+    expect((await call(path, "PUT", input)).status).toBe(409)
+    expect(await roomOf(rows[term1])).toBeUndefined()
+    expect(await roomOf(rows[term2])).toBeUndefined()
+    expect((await call(path, "PUT", { ...input, confirmedRoomIds: [later] })).status).toBe(204)
+    expect(await roomOf(rows[term1])).toBe(here)
+    expect(await roomOf(rows[term2])).toBe(later)
   })
 })

@@ -34,6 +34,7 @@ import {
   otherTermOffers,
   termLine,
 } from "@/features/events/components/room-assignment-terms"
+import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
 
 /** Who is being assigned and where they are now (a participant in a room is moved). */
 export type AssignTarget = {
@@ -97,10 +98,13 @@ export function AssignRoomDialog({
   const fullChecked = checked.filter(({ state }) => state === "full")
   const isExtraBedNeeded = fullChecked.length > 0
   const mutation = useMutation({
-    mutationFn: () =>
-      target.isLockConfirmed
-        ? assignRoom(eventId, term.termId, target.applicationTermId, roomId, alsoIds, false, true)
-        : assignRoom(eventId, term.termId, target.applicationTermId, roomId, alsoIds),
+    mutationFn: (confirmedRoomIds: string[]) => {
+      const args = [eventId, term.termId, target.applicationTermId, roomId, alsoIds] as const
+      if (confirmedRoomIds.length) {
+        return assignRoom(...args, false, target.isLockConfirmed, confirmedRoomIds)
+      }
+      return target.isLockConfirmed ? assignRoom(...args, false, true) : assignRoom(...args)
+    },
   })
   // Best place first; the overview and the table keep their own order.
   const offered = useMemo(
@@ -108,7 +112,8 @@ export function AssignRoomDialog({
     [rooms, target.gender],
   )
   const isPending = mutation.isPending
-  const submit = async () => {
+  const roomLock = useRoomLockConfirmation()
+  const submit = () => {
     if (isPending || !selected) return
     if (isSelectedFull) {
       onNeedsExtraBed(selected)
@@ -120,13 +125,21 @@ export function AssignRoomDialog({
       onClose()
       return
     }
-    try {
-      await mutation.mutateAsync()
-    } catch {
-      return
-    }
-    onDone({ room: selected, isMoved: isMove })
-    onClose()
+    roomLock.confirm(
+      {
+        rooms: [current, selected, ...checked.map(({ match }) => match)],
+        kind: isMove ? "move" : "assign",
+        name: target.name,
+        destination: selected.name,
+      },
+      (confirmedRoomIds) =>
+        mutation.mutate(confirmedRoomIds, {
+          onSuccess: () => {
+            onDone({ room: selected, isMoved: isMove })
+            onClose()
+          },
+        }),
+    )
   }
   const and = t("roomAssignments.and")
   const extraBedNote = isExtraBedNeeded
@@ -138,6 +151,7 @@ export function AssignRoomDialog({
         ),
       })
     : null
+  if (roomLock.dialog) return roomLock.dialog
   return (
     <Dialog
       open

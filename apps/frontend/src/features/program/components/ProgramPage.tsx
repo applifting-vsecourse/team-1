@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Copy } from "lucide-react"
+import { ChevronDown, Copy } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -12,9 +12,10 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
@@ -243,25 +244,35 @@ export function ProgramPage({ eventId }: { eventId: string }) {
           </p>
           {copiedOverlaps.length > 0 ? (
             <Alert variant="warning">
-              <AlertTitle>{t("copy.overlapHeading", { count: copiedOverlaps.length })}</AlertTitle>
-              <AlertDescription className="text-foreground">
-                {copiedOverlaps
-                  .map((item) =>
-                    t(
-                      item.startTime && item.endTime
-                        ? "copy.overlapTimed"
-                        : "copy.overlapResultItem",
-                      {
-                        from: item.startTime,
-                        to: item.endTime,
-                        first: item.first,
-                        second: item.second,
-                        date: formatDay(item.date),
-                      },
-                    ),
-                  )
-                  .join(" ")}
-              </AlertDescription>
+              <Collapsible className="col-start-2 min-w-0">
+                <CollapsibleTrigger className="group flex min-h-control w-full items-center justify-between gap-2 rounded-sm text-left font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+                  {t("copy.overlapHeading", { count: copiedOverlaps.length })}
+                  <ChevronDown
+                    aria-hidden
+                    className="size-4 shrink-0 group-data-[state=open]:rotate-180"
+                  />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <AlertDescription className="text-foreground">
+                    {copiedOverlaps
+                      .map((item) =>
+                        t(
+                          item.startTime && item.endTime
+                            ? "copy.overlapTimed"
+                            : "copy.overlapResultItem",
+                          {
+                            from: item.startTime,
+                            to: item.endTime,
+                            first: item.first,
+                            second: item.second,
+                            date: formatDay(item.date),
+                          },
+                        ),
+                      )
+                      .join(" ")}
+                  </AlertDescription>
+                </CollapsibleContent>
+              </Collapsible>
             </Alert>
           ) : null}
           {copied.result.blocks?.length ? (

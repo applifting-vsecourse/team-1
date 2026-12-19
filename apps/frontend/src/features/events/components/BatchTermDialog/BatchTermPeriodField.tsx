@@ -47,9 +47,7 @@ export function BatchTermPeriodField({ id, state }: { id: string; state: BatchTe
             aria-describedby={hasPeriodError ? `${id}-period-error` : undefined}
           >
             <span id={`${id}-period-value`}>
-              {period.startsOn
-                ? termDates({ ...period, endsOn: period.endsOn || period.startsOn })
-                : t("terms.batch.selectPeriod")}
+              {period.startsOn && period.endsOn ? termDates(period) : t("terms.batch.selectPeriod")}
             </span>
             <CalendarDays
               aria-hidden

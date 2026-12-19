@@ -6,6 +6,7 @@ import { normalizeName } from "@/shared/domain/room-wishes"
 export type ProposalRoom = {
   id: string
   gender: Gender | null
+  isLocked?: boolean
   /** Beds left without any extra bed: a proposal never overfills a room. */
   freeBeds: number
   /** Who sleeps there already; they are never moved, but they can be the person a wish names. */
@@ -76,7 +77,9 @@ export function proposeRepeatRoomAssignments(
   const previous = new Map<string, string>()
   const candidates = [...participants]
   const availableRooms = rooms.map((room) => {
-    if (room.occupants.some((person) => person.individualAccommodation)) return room
+    if (room.isLocked || room.occupants.some((person) => person.individualAccommodation)) {
+      return room
+    }
 
     const occupants = room.occupants.filter((person) => {
       if (person.isLocked || !person.isConfirmed) return true
@@ -142,6 +145,7 @@ export type ProposalSaveState = {
     termId: string
     gender: Gender | null
     individual: boolean
+    isLocked: boolean
     hasIndividualOccupant: boolean
     capacity: number
     extraBeds: number
@@ -175,6 +179,8 @@ export function rejectProposalChanges(
     if (!applicant || !room || (item.previousRoomId && !source)) return "FORBIDDEN"
     if (room.termId !== termId || (source && source.termId !== termId)) return "ROOM_NOT_IN_TERM"
     if (
+      room.isLocked ||
+      source?.isLocked ||
       room.individual ||
       room.hasIndividualOccupant ||
       source?.individual ||
@@ -266,7 +272,7 @@ export function proposeRoomAssignments(input: ProposalInput): RoomProposal {
 
 function buildProposal(input: ProposalInput, isPacking: boolean): RoomProposal {
   const eligibleRooms = input.rooms.filter(
-    (room) => !room.occupants.some((person) => person.individualAccommodation),
+    (room) => !room.isLocked && !room.occupants.some((person) => person.individualAccommodation),
   )
   const unplaced: RoomProposal["unplaced"] = []
   const candidates = input.participants

@@ -583,6 +583,7 @@ export function UnassignedDropZone({
   )
 }
 
+// Figma: Rozřazování · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-25565 (mobile 28222-25675)
 /** Desktop row of a room: name with its gender, people as chips, occupancy and the room actions. */
 export function RoomTableRow({
   room,
@@ -627,11 +628,19 @@ export function RoomTableRow({
           )}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-6 text-right font-bold wrap-anywhere tabular-nums">
-              {room.name}
-            </span>
-            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
-            {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {/* Name and gender stay side by side; a long name breaks inside its own width. */}
+            <div className="flex items-center gap-2">
+              <span className="max-w-40 min-w-6 text-right font-bold wrap-break-word tabular-nums">
+                {room.name}
+              </span>
+              {room.gender ? (
+                <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge>
+              ) : null}
+              {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+              {room.isLocked ? (
+                <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+              ) : null}
+            </div>
             <WarningLabels warnings={warnings} />
           </div>
         </TableCell>
@@ -723,6 +732,9 @@ export function RoomCard({
             <span className="font-semibold wrap-anywhere">{room.name}</span>
             {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
             {room.individual ? <Badge variant="secondary">{t("rooms.individual")}</Badge> : null}
+            {room.isLocked ? (
+              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+            ) : null}
             <WarningLabels warnings={warnings} />
           </div>
           {actions}
