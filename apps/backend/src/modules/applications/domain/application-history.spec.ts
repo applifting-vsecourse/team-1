@@ -4,6 +4,7 @@ const day = (iso: string) => new Date(`${iso}T10:00:00Z`)
 
 const source: ApplicationHistorySource = {
   applicantEmail: "jana@example.com",
+  applicantName: null,
   createdAt: day("2026-11-03"),
   statusChanges: [
     {
