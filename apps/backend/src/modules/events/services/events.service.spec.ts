@@ -2,6 +2,7 @@ import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { ALL_MODULES_ON, NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
+import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { ForbiddenException } from "@nestjs/common"
@@ -43,6 +44,7 @@ describe("EventsService", () => {
   let repository: MockProxy<EventsRepository>
   let access: MockProxy<OrganizationAccessService>
   let unitOfWork: MockProxy<UnitOfWork>
+  let sections: MockProxy<SectionNotificationsRepository>
   let service: EventsService
 
   beforeEach(() => {
@@ -56,7 +58,11 @@ describe("EventsService", () => {
     unitOfWork.forOrganization.mockImplementation((_organizationId, work) =>
       work({} as Transaction),
     )
-    service = new EventsService(repository, access, unitOfWork)
+    access.assertCanAccessEvent.mockResolvedValue({ organizationId: "org-a" })
+    sections = mock<SectionNotificationsRepository>()
+    sections.findMembers.mockResolvedValue([organizer])
+    sections.history.mockResolvedValue(new Map())
+    service = new EventsService(repository, access, unitOfWork, sections)
   })
 
   it("gives the organization's first event every module (D-322)", async () => {
@@ -363,6 +369,10 @@ describe("EventsService", () => {
       await service.setModules(organizer, "e1", { ...NO_OPTIONAL_MODULES, payments: true })
 
       expect(repository.saveModules).toHaveBeenCalled()
+      expect(sections.findMembers).toHaveBeenCalledWith({}, "org-a")
+      expect(sections.insertMarkers).toHaveBeenCalledWith({}, "e1", [
+        { userId: organizer.id, section: "payments" },
+      ])
     })
   })
 })

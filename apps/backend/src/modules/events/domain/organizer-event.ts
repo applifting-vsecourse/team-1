@@ -10,6 +10,7 @@ import {
 } from "@/modules/applications/domain/public-event"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
+import { SectionVisits } from "@/modules/events/domain/module-sections"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -72,20 +73,21 @@ export type StoredEvent = {
   terms: EventTermSummary[]
 }
 
-export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> & {
-  /** The organization's first event: free of charge, with every module (D-322). */
-  isFree: boolean
-  /** Every offered term has started, so nobody can apply any more (D-271). */
-  allTermsStarted: boolean
-  /** The application link works (public page answers 200). */
-  applicationsOpen: boolean
-  /** What the organizer still has to add before it does. */
-  missing: MissingForApplications[]
-  /** The evaluation mode can no longer be changed (applications are open, US-101). */
-  evaluationModeLocked: boolean
-  /** A module can no longer be switched off: an application (D-320) or the free event (D-322). */
-  modulesLocked: boolean
-}
+export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
+  Partial<SectionVisits> & {
+    /** The organization's first event: free of charge, with every module (D-322). */
+    isFree: boolean
+    /** Every offered term has started, so nobody can apply any more (D-271). */
+    allTermsStarted: boolean
+    /** The application link works (public page answers 200). */
+    applicationsOpen: boolean
+    /** What the organizer still has to add before it does. */
+    missing: MissingForApplications[]
+    /** The evaluation mode can no longer be changed (applications are open, US-101). */
+    evaluationModeLocked: boolean
+    /** A module can no longer be switched off: an application (D-320) or the free event (D-322). */
+    modulesLocked: boolean
+  }
 
 export type NewEvent = {
   organizationId: string

@@ -254,7 +254,10 @@ export class EventsRepository {
    * the condition is part of the delete, so an application arriving meanwhile wins.
    */
   async deleteWithoutApplications(tx: Transaction, id: string): Promise<boolean> {
-    const { count } = await prismaTransaction(tx).event.deleteMany({
+    const client = prismaTransaction(tx)
+    // The lock a submission holds: its application must be committed before the delete checks.
+    await client.$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+    const { count } = await client.event.deleteMany({
       where: { id, applications: { none: {} } },
     })
     return count === 1
