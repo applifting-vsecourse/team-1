@@ -7,6 +7,7 @@ import {
   firstEventId,
   groupAdminFees,
 } from "@/modules/applications/domain/event-fee"
+import { EventModules } from "@/modules/events/domain/event-modules"
 import {
   EventFeesRepository,
   FeeEventHead,
@@ -39,16 +40,32 @@ export class EventFeesService {
   ) {}
 
   async forEvent(user: Identity, eventId: string): Promise<EventFee> {
+    return computeEventFee(await this.eventFeeInput(user, eventId))
+  }
+
+  async forEventPreview(
+    user: Identity,
+    eventId: string,
+    modules: EventModules,
+  ): Promise<{ current: EventFee; proposed: EventFee }> {
+    const input = await this.eventFeeInput(user, eventId)
+    return {
+      current: computeEventFee(input),
+      proposed: computeEventFee({ ...input, modules }),
+    }
+  }
+
+  private async eventFeeInput(user: Identity, eventId: string) {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const heads = await this.repository.findHeads(organizationId)
     const head = heads.find((candidate) => candidate.id === eventId)
     if (!head) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const applications = (await this.repository.findApplicationTerms([eventId])).get(eventId) ?? []
-    return computeEventFee({
+    return {
       modules: head.modules,
       participants: countFeeParticipants(applications),
       isFirstEventOfOrganization: firstEventIds(heads).has(eventId),
-    })
+    }
   }
 
   /** Events whose first term starts within `from`–`to` (ISO dates, both included). */

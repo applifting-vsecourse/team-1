@@ -10,7 +10,15 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
+import { spreadsheetDateTime } from "@/lib/spreadsheet-date"
+
 import { TransportList } from "@/features/transport/components/TransportList"
+
+const { writeXlsxFile } = vi.hoisted(() => ({
+  writeXlsxFile:
+    vi.fn<(sheets: { sheet: string; data: unknown[][] }[]) => { toFile: () => Promise<void> }>(),
+}))
+vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
 
 const bus = {
   id: "t1",
@@ -146,7 +154,7 @@ function renderList(data: object = listing, preview = ownParticipants, isRosterE
       )
     }
     if (url.endsWith("/own1/participants")) return Promise.resolve(Response.json(preview))
-    if (url.endsWith("/t1/participants?forPrint=true")) {
+    if (url.includes("/t1/participants")) {
       return Promise.resolve(Response.json(busParticipants))
     }
     return Promise.resolve(Response.json(data))
@@ -272,6 +280,37 @@ describe("TransportList", () => {
         .slice(1)
         .map((cell) => cell.querySelector("time")?.dateTime),
     ).toEqual([undefined, "2027-07-17T09:30"])
+  })
+
+  it("exports the rides of the term and who takes them", async () => {
+    writeXlsxFile.mockReturnValue({ toFile: () => Promise.resolve() })
+    renderList()
+    await userEvent.click(await screen.findByRole("button", { name: "Export" }))
+
+    await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+    const [rides, people] = writeXlsxFile.mock.calls[0]![0]
+    const texts = (row: unknown[]) => row.map((cell) => (cell as { value: string }).value)
+    const term = expect.stringContaining("Letní týden") as string
+    expect(texts(rides!.data[0]!)).toEqual([
+      "Term",
+      "Name",
+      "Departure",
+      "Departure place",
+      "Participants",
+    ])
+    expect(rides!.data.slice(1)).toEqual([
+      [term, bus.name, spreadsheetDateTime(bus.departureAt), bus.departurePlace, 2],
+      [term, "Own transport", null, null, 2],
+    ])
+    expect(texts(people!.data[0]!)).toEqual(["Term", "Transport", "Name", "E-mail", "Phone"])
+    expect(people!.data[1]).toEqual([
+      term,
+      bus.name,
+      "Jana Test",
+      "jana@example.com",
+      "+420 111 222 333",
+    ])
+    expect(people!.data).toHaveLength(5)
   })
 
   it("keeps export available alongside the empty term's add action", async () => {
@@ -540,6 +579,9 @@ describe("TransportList term participants", () => {
     expect(dialog.getByRole("alert")).toBeVisible()
     await user.click(dialog.getByRole("button", { name: "Assign transport" }))
     expect(await screen.findByText("Not chosen: 0")).toBeVisible()
+    for (const row of screen.getAllByRole("row")) {
+      expect(row).not.toHaveAttribute("data-state", "selected")
+    }
     expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toHaveTextContent(
       bus.name,
     )

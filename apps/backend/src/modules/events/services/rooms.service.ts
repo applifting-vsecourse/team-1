@@ -107,13 +107,37 @@ export class RoomsService {
     await this.repository.setExtraBeds(await this.scope(user, eventId, termId), id, extraBeds)
   }
 
-  async remove(user: Identity, eventId: string, termId: string, id: string): Promise<void> {
+  async setLocked(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    id: string,
+    isLocked: boolean,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      if (!(await this.repository.updateLock(tx, scope, id, isLocked))) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+    })
+  }
+
+  async remove(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    id: string,
+    confirmLocked = false,
+  ): Promise<void> {
     const scope = await this.scope(user, eventId, termId)
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const room = await this.repository.findRoomForRemoval(tx, scope, id)
       if (!room) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       if (room.assignmentCount > 0) {
         throw new AppException(HttpStatus.CONFLICT, "ROOM_HAS_ASSIGNMENTS")
+      }
+      if (room.isLocked && !confirmLocked) {
+        throw new AppException(HttpStatus.CONFLICT, "ROOM_LOCKED")
       }
       await this.eventSetup.preserveCompletedSetup(tx, eventId, scope.organizationId)
       await this.repository.remove(tx, scope, id)

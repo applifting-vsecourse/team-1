@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
 import { i18n } from "@/i18n"
+import { spreadsheetDate } from "@/lib/spreadsheet-date"
 
 import { type PaymentOverviewEntry } from "@/features/event-overview/api/paymentOverview"
 import { PaymentsOverviewPage } from "@/features/event-overview/components/PaymentsOverviewPage"
@@ -197,6 +198,22 @@ describe("PaymentsOverviewPage", () => {
           ["Petr Černý", 4900, 5400, 0],
         ]),
       )
+      // The first entry whole: the other columns don't depend on the amounts above.
+      expect(rows.find((row) => row[0] === "Adam Dvořák")).toEqual([
+        "Adam Dvořák",
+        23,
+        "23001",
+        expect.stringContaining("Summer week"),
+        expect.stringContaining(" · "),
+        4900,
+        2000,
+        2900,
+        spreadsheetDate("2026-11-01T12:00:00Z"),
+        1,
+        spreadsheetDate("2026-11-03T12:00:00Z"),
+        "participant@example.com",
+        null,
+      ])
     },
   )
 
@@ -267,12 +284,12 @@ describe("PaymentsOverviewPage", () => {
   it("shows a queued reminder as waiting, not as sent", async () => {
     renderPage([{ ...entries[0]!, lastReminderDeliveredAt: null }])
     expect(await screen.findByText("Waiting to be sent")).toBeVisible()
-    expect(screen.queryByText(/^Sent /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Payment reminder sent /)).not.toBeInTheDocument()
   })
 
   it("shows when the reminder went out, or that it is switched off", async () => {
     renderPage([entries[0]!, { ...entries[1]!, reminderDisabled: true }])
-    expect(await screen.findByText("Sent 3 Nov 2026")).toBeVisible()
+    expect(await screen.findByText("Payment reminder sent 3 Nov 2026")).toBeVisible()
     expect(screen.getByText("Switched off")).toBeVisible()
   })
 
@@ -303,7 +320,7 @@ describe("PaymentsOverviewPage", () => {
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
-    expect(row).toHaveTextContent("Sent 3 Nov 2026")
+    expect(row).toHaveTextContent("Payment reminder sent 3 Nov 2026")
     expect(screen.getByRole("columnheader", { name: /Participant/ })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
   })

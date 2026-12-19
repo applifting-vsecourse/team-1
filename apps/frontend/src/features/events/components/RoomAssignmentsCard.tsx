@@ -132,7 +132,8 @@ export function RoomAssignmentsCard({
     actions: roomActions(room.id),
     onMoveParticipant: (participant: AssignmentParticipant) =>
       actions.openAssign(participant, room.id),
-    onRemoveParticipant: actions.removeFromRoom,
+    onRemoveParticipant: (participant: AssignmentParticipant) =>
+      actions.removeFromRoom(participant, room),
     onToggleLock: (participant: AssignmentParticipant) => actions.toggleLock(participant, room),
   })
 
