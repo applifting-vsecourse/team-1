@@ -254,7 +254,7 @@ export function RoomsOverview({
                           onAcknowledge: actions.acknowledge,
                           actions: canEdit ? roomActions?.(room.id) : null,
                           onMove: (participant) => actions.openAssign(participant, room.id),
-                          onRemove: actions.removeFromRoom,
+                          onRemove: (participant) => actions.removeFromRoom(participant, room),
                           onToggleLock: (participant) => actions.toggleLock(participant, room),
                         }
                   }
@@ -421,6 +421,15 @@ function RoomOverviewCard({
                         ? roomGenderLabel(room.gender)
                         : t("roomOverview.mixed")}
                   </Badge>
+                  {/* Figma: Pokoje · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-26190 (mobile 28222-26313) */}
+                  {room.isLocked && controls ? (
+                    <Badge
+                      className="print:hidden"
+                      variant="secondary"
+                    >
+                      {t("roomAssignmentLock.locked")}
+                    </Badge>
+                  ) : null}
                   {controls?.warnings
                     .filter((warning) => warning.acknowledged)
                     .map((warning) => (

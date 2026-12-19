@@ -138,6 +138,7 @@ export class RoomAssignmentsRepository {
       beds: computeRoomBeds(room),
       gender: room.gender,
       individual: room.individual,
+      isLocked: room.isLocked,
       participants: room.assignments.map((assignment) =>
         toParticipant(assignment.applicationTerm, room, assignment),
       ),
@@ -157,6 +158,7 @@ export class RoomAssignmentsRepository {
             name: room.name,
             gender: room.gender,
             individual: room.individual,
+            isLocked: room.isLocked,
             beds: computeRoomBeds(room),
             freeBeds: computeFreeRoomBeds(room, room._count.assignments),
           })),
@@ -217,7 +219,9 @@ export class RoomAssignmentsRepository {
         id: true,
         applicationId: true,
         status: true,
-        roomAssignment: { select: { roomId: true, isLocked: true } },
+        roomAssignment: {
+          select: { roomId: true, isLocked: true, room: { select: { id: true, isLocked: true } } },
+        },
       },
     })
   }
@@ -225,7 +229,14 @@ export class RoomAssignmentsRepository {
   async findRoom({ organizationId }: TermScope, id: string, tx: Transaction) {
     return prismaTransaction(tx).room.findFirst({
       where: { id, organizationId },
-      select: { id: true, termId: true, name: true, capacity: true, extraBeds: true },
+      select: {
+        id: true,
+        termId: true,
+        name: true,
+        capacity: true,
+        extraBeds: true,
+        isLocked: true,
+      },
     })
   }
 
@@ -245,13 +256,15 @@ export class RoomAssignmentsRepository {
       select: {
         id: true,
         status: true,
-        roomAssignment: { select: { roomId: true, isLocked: true } },
+        roomAssignment: {
+          select: { roomId: true, isLocked: true, room: { select: { id: true, isLocked: true } } },
+        },
         term: {
           select: {
             cancelledAt: true,
             rooms: {
               where: { organizationId: scope.organizationId },
-              select: { id: true, name: true, capacity: true, extraBeds: true },
+              select: { id: true, name: true, capacity: true, extraBeds: true, isLocked: true },
             },
           },
         },
@@ -324,6 +337,7 @@ export class RoomAssignmentsRepository {
       rooms: rooms.map((room) => ({
         id: room.id,
         gender: room.gender,
+        isLocked: room.isLocked,
         freeBeds: computeFreeRoomBeds(room, room.assignments.length),
         occupants: room.assignments.map(({ applicationTerm, isLocked }) => ({
           ...toProposalParticipant(applicationTerm),
@@ -366,6 +380,7 @@ export class RoomAssignmentsRepository {
         extraBeds: true,
         gender: true,
         individual: true,
+        isLocked: true,
         _count: { select: { assignments: true } },
         assignments: {
           where: {

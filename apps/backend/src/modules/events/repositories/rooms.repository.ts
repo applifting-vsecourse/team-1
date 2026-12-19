@@ -41,7 +41,7 @@ export class RoomsRepository {
       roomMode: term.roomMode,
       roomsPublished: term.roomsPublishedAt !== null,
       rooms: term.rooms.map(
-        ({ id, name, capacity, extraBeds, gender, individual, assignments }) => ({
+        ({ id, name, capacity, extraBeds, gender, individual, isLocked, assignments }) => ({
           id,
           name,
           capacity,
@@ -49,6 +49,7 @@ export class RoomsRepository {
           beds: computeRoomBeds({ capacity, extraBeds }),
           gender,
           individual,
+          isLocked,
           assignments,
           occupiedBy: countByGender(
             assignments.map((row) => ({ gender: row.applicationTerm.application.gender })),
@@ -246,16 +247,29 @@ export class RoomsRepository {
     })
   }
 
+  async updateLock(
+    transaction: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    id: string,
+    isLocked: boolean,
+  ): Promise<boolean> {
+    const { count } = await prismaTransaction(transaction).room.updateMany({
+      where: { id, termId, organizationId, term: { eventId, organizationId } },
+      data: { isLocked },
+    })
+    return count > 0
+  }
+
   async findRoomForRemoval(
     transaction: Transaction,
     { eventId, termId, organizationId }: TermScope,
     id: string,
-  ): Promise<{ assignmentCount: number } | null> {
+  ): Promise<{ assignmentCount: number; isLocked: boolean } | null> {
     const room = await prismaTransaction(transaction).room.findFirst({
       where: { id, termId, organizationId, term: { eventId, organizationId } },
-      select: { _count: { select: { assignments: true } } },
+      select: { isLocked: true, _count: { select: { assignments: true } } },
     })
-    return room ? { assignmentCount: room._count.assignments } : null
+    return room ? { assignmentCount: room._count.assignments, isLocked: room.isLocked } : null
   }
 
   async remove(

@@ -30,6 +30,18 @@ export class ConfirmLockedAssignmentDto {
   @IsOptional()
   @IsBoolean()
   confirmLocked?: boolean
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: "Rooms whose locks were confirmed for this change",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(1001)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  confirmedRoomIds?: string[]
 }
 
 export class RoomAssignmentRequestDto extends ConfirmLockedAssignmentDto {

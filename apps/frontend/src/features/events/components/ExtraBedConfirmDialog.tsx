@@ -28,6 +28,7 @@ import {
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
 import { otherTermOffers, termLine } from "@/features/events/components/room-assignment-terms"
+import { useRoomLockConfirmation } from "@/features/events/hooks/useRoomLockConfirmation"
 
 /** Who goes into the full room, and whether they are moved from another room. */
 export type ExtraBedRequest = {
@@ -36,6 +37,7 @@ export type ExtraBedRequest = {
   isMove: boolean
   isLockConfirmed?: boolean
   room: AssignmentRoom
+  sourceRoom?: AssignmentRoom
   /** Other terms of the participant; empty for a move and for a participant in one term. */
   alsoInTerms: AssignmentOtherTerm[]
   /** Terms ticked in the assignment dialog; without it every term with the room is ticked. */
@@ -74,21 +76,40 @@ export function ExtraBedConfirmDialog({
   const alsoIds = checked.map(({ other }) => other.termId)
   const isFullHere = freeBedCount(room) === 0
   const mutation = useMutation({
-    mutationFn: () =>
-      request.isLockConfirmed
-        ? assignRoom(eventId, term.termId, request.applicationTermId, room.id, alsoIds, true, true)
-        : assignRoom(eventId, term.termId, request.applicationTermId, room.id, alsoIds, true),
+    mutationFn: (confirmedRoomIds: string[]) => {
+      const args = [
+        eventId,
+        term.termId,
+        request.applicationTermId,
+        room.id,
+        alsoIds,
+        true,
+      ] as const
+      if (confirmedRoomIds.length) {
+        return assignRoom(...args, request.isLockConfirmed, confirmedRoomIds)
+      }
+      return request.isLockConfirmed ? assignRoom(...args, true) : assignRoom(...args)
+    },
   })
   const isPending = mutation.isPending
-  const confirm = async () => {
+  const roomLock = useRoomLockConfirmation()
+  const confirm = () => {
     if (isPending) return
-    try {
-      await mutation.mutateAsync()
-    } catch {
-      return
-    }
-    onDone({ room, isMoved: request.isMove })
-    onClose()
+    roomLock.confirm(
+      {
+        rooms: [request.sourceRoom, room, ...checked.map(({ match }) => match)],
+        kind: request.isMove ? "move" : "assign",
+        name,
+        destination: room.name,
+      },
+      (confirmedRoomIds) =>
+        mutation.mutate(confirmedRoomIds, {
+          onSuccess: () => {
+            onDone({ room, isMoved: request.isMove })
+            onClose()
+          },
+        }),
+    )
   }
   const isBedAdded = isFullHere || checked.some(({ state }) => state === "full")
   const rows: [string, string, boolean?][] = [
@@ -160,6 +181,7 @@ export function ExtraBedConfirmDialog({
       </li>
     )
   }
+  if (roomLock.dialog) return roomLock.dialog
   return (
     <Dialog
       open

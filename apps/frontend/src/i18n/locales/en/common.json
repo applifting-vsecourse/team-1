@@ -106,8 +106,10 @@
     "eventSectionsTitle": "Event sections",
     "events": "Events",
     "fees": "Fees",
+    "hasNewSections": "There are new sections",
     "main": "Main navigation",
     "myApplications": "My applications",
+    "newSection": "New",
     "overview": "Overview"
   },
   "navigationPreferences": "Language and appearance",

@@ -106,8 +106,10 @@
     "eventSectionsTitle": "Sekce akce",
     "events": "Akce",
     "fees": "Poplatky",
+    "hasNewSections": "Jsou tu nové sekce",
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
+    "newSection": "Nové",
     "overview": "Přehled"
   },
   "navigationPreferences": "Jazyk a vzhled",

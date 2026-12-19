@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/features/events/components/room-assignment-labels"
 import { RoomProposalIndividualBadge } from "@/features/events/components/RoomProposalIndividualBadge"
 
+// Figma: Výsledek návrhu · zamčený pokoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28247-61231 (mobile 28247-61951)
 // Figma (Design system v2): Štítek Individuální u účastníka · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47619
 export function RoomProposalRoomCard({
   room,
@@ -32,11 +34,26 @@ export function RoomProposalRoomCard({
   const { t } = useTranslation("events")
   const { roomGenderLabel } = useAssignmentLabels()
   return (
-    <Card className="h-full gap-3 py-4">
-      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <CardTitle className="flex flex-wrap items-center gap-2">
+    <Card className={cn("gap-3 py-4", !room.isLocked && "h-full")}>
+      <CardHeader
+        className={cn(
+          "flex gap-x-3 gap-y-1",
+          room.isLocked ? "flex-col items-start" : "flex-wrap items-center justify-between",
+        )}
+      >
+        <CardTitle
+          className={cn(
+            "flex flex-wrap gap-2",
+            room.isLocked ? "flex-col items-start" : "items-center",
+          )}
+        >
           <h4>{room.name}</h4>
-          {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+          <span className="flex flex-wrap gap-2">
+            {room.gender ? <Badge variant="secondary">{roomGenderLabel(room.gender)}</Badge> : null}
+            {room.isLocked ? (
+              <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
+            ) : null}
+          </span>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           {[
@@ -51,6 +68,9 @@ export function RoomProposalRoomCard({
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {room.isLocked ? (
+          <p className="text-sm text-muted-foreground">{t("roomLock.proposalNote")}</p>
+        ) : null}
       </CardHeader>
       {staying.length + proposed.length > 0 ? (
         <CardContent>

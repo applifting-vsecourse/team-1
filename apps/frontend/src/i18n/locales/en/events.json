@@ -106,6 +106,7 @@
   },
   "fee": {
     "card": {
+      "description": "How much you’ll pay for the event based on the number of participants and the enabled modules.",
       "fee": "Fee",
       "feeHint": "{{participants}} × {{price}} · excl. VAT",
       "freeHint": "The first event of an organization is free",
@@ -286,6 +287,9 @@
     "setup": {
       "addTerm": "Add a term and price",
       "done": "Done",
+      "lockedSectionDescription": "Complete the steps in Overview.",
+      "lockedSectionLink": "Go to Overview",
+      "lockedSectionTitle": "The event is not ready yet.",
       "openSettings": "Open settings",
       "progress": "Done: {{done}} / {{total}}",
       "roomNow": "Choose the room mode and add rooms.",
@@ -467,6 +471,22 @@
     "statusToEvaluate": "Awaiting evaluation",
     "unassignedStatus": "Unassigned participants: {{count}}",
     "unassignedTitle": "Unassigned participants"
+  },
+  "roomLock": {
+    "assignConfirm": "Assign",
+    "assignDescription": "{{name}} will be assigned to room {{destination}}.",
+    "deleteDescription": "{{room}} and its lock will be deleted.",
+    "lock": "Lock room",
+    "moveConfirm": "Move",
+    "moveDescription": "{{name}} will move to room {{destination}}.",
+    "multipleRetained": "The rooms {{room}} will stay locked.",
+    "multipleTitle": "The rooms {{room}} are locked",
+    "proposalNote": "The proposal leaves this locked room as it is and assigns nobody to it.",
+    "removeConfirm": "Remove from room",
+    "removeDescription": "{{name}} will no longer have a room.",
+    "retained": "{{room}} will stay locked.",
+    "title": "{{room}} is locked",
+    "unlock": "Unlock room"
   },
   "roomOverview": {
     "beds": "Beds",
@@ -854,6 +874,7 @@
       "priceChanged": "Price changed · Terms: {{count}}",
       "priceColumn": "Price",
       "priceCurrency": "CZK",
+      "priceTooHigh": "The price can be at most {{price}}.",
       "selectAll": "Select all on this page",
       "selectPeriod": "Select a period",
       "selectTerm": "Select term {{name}}",
