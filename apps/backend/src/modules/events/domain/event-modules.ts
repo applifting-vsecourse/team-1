@@ -22,21 +22,35 @@ export const NO_OPTIONAL_MODULES: EventModules = {
   economics: false,
 }
 
+export const ALL_MODULES_ON: EventModules = {
+  payments: true,
+  documentsLogistics: true,
+  economics: true,
+}
+
+/** The free first event has every module (D-322); a later one has what was ticked. */
+export function newEventModules(isFirstEvent: boolean, requested?: EventModules): EventModules {
+  return isFirstEvent ? ALL_MODULES_ON : (requested ?? NO_OPTIONAL_MODULES)
+}
+
 /** Modules that are on now and off in `next`. */
 export function modulesTurnedOff(current: EventModules, next: EventModules): EventModule[] {
   return EVENT_MODULES.filter((module) => current[module] && !next[module])
 }
 
-/** A module can be turned off only while nobody has applied; every received application counts. */
-export function areModulesLocked(counts: { applicationCount: number }): boolean {
-  return counts.applicationCount > 0
+/**
+ * A module can be turned off only while nobody has applied (every received application counts),
+ * and never in the free event, which has them all (D-322).
+ */
+export function areModulesLocked(event: { applicationCount: number; isFree: boolean }): boolean {
+  return event.isFree || event.applicationCount > 0
 }
 
-/** Turning a module on is always allowed; turning one off needs an event without applications. */
+/** Turning a module on is always allowed; turning one off needs unlocked modules. */
 export function isModuleChangeAllowed(
   current: EventModules,
   next: EventModules,
-  counts: { applicationCount: number },
+  event: { applicationCount: number; isFree: boolean },
 ): boolean {
-  return modulesTurnedOff(current, next).length === 0 || !areModulesLocked(counts)
+  return modulesTurnedOff(current, next).length === 0 || !areModulesLocked(event)
 }

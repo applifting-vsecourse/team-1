@@ -47,6 +47,7 @@
   "EVENT_HAS_APPLICATIONS": "Akci s přihláškami nejde smazat.",
   "EVENT_MODULE_LOCKED": "Akce už má přihlášku, proto už modul nelze vypnout.",
   "FORBIDDEN": "K tomu nemáte přístup.",
+  "FREE_EVENT_MODULE_LOCKED": "Tato akce je zdarma a obsahuje všechny moduly, proto je nelze vypnout.",
   "HEALTH_CHANGE_REQUEST_REQUIRED": "Zdravotní omezení už je vyplněné. Změnu pošlete organizátorovi jako žádost.",
   "HEALTH_CONSENT_REQUIRED": "Před uložením zaškrtněte výslovný souhlas se zpracováním uvedených údajů.",
   "HEALTH_EDIT_CLOSED": "Zdravotní omezení už nelze zapsat: všechny termíny přihlášky skončily nebo byly zrušeny.",
