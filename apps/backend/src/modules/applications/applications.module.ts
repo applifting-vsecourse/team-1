@@ -37,6 +37,7 @@ import { ChangeRequestRepository } from "./repositories/change-request.repositor
 import { EventSetupRepository } from "./repositories/event-setup.repository"
 import { PublicCatalogRepository } from "./repositories/public-catalog.repository"
 import { PublicEventsRepository } from "./repositories/public-events.repository"
+import { RegistrationLaunchRepository } from "./repositories/registration-launch.repository"
 import { SubmissionStatusRepository } from "./repositories/submission-status.repository"
 import { SubstitutesRepository } from "./repositories/substitutes.repository"
 import { TermStatusRepository } from "./repositories/term-status.repository"
@@ -53,6 +54,8 @@ import { ContactEmailSyncService } from "./services/contact-email-sync.service"
 import { EventSetupService } from "./services/event-setup.service"
 import { PublicCatalogService } from "./services/public-catalog.service"
 import { PublicEventsService } from "./services/public-events.service"
+import { RegistrationLaunchScheduler } from "./services/registration-launch.scheduler"
+import { RegistrationLaunchService } from "./services/registration-launch.service"
 import { SubmissionStatusService } from "./services/submission-status.service"
 import { SubstitutesService } from "./services/substitutes.service"
 import { TermStatusService } from "./services/term-status.service"
@@ -98,6 +101,9 @@ import { WaitlistExpiryService } from "./services/waitlist-expiry.service"
     ChangeRequestRepository,
     ChangeRequestService,
     CapacityService,
+    RegistrationLaunchRepository,
+    RegistrationLaunchService,
+    RegistrationLaunchScheduler,
     PublicEventsService,
     PublicEventsRepository,
     PublicCatalogService,
@@ -123,6 +129,6 @@ import { WaitlistExpiryService } from "./services/waitlist-expiry.service"
     WaitlistExpiryService,
     WaitlistExpiryScheduler,
   ],
-  exports: [TermStatusService, ChangeRequestService, EventSetupService],
+  exports: [TermStatusService, ChangeRequestService, EventSetupService, RegistrationLaunchService],
 })
 export class ApplicationsModule {}

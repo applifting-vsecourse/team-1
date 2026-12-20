@@ -71,6 +71,8 @@ function toStored(row: EventRow): StoredEvent {
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
+    scheduledRegistrationAt: row.scheduledRegistrationAt,
+    registrationLaunchedAt: row.registrationLaunchedAt,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,

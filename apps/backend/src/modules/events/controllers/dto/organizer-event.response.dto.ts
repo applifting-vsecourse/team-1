@@ -157,6 +157,18 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ description: "The application link works; otherwise the public page is a 404." })
   applicationsOpen!: boolean
 
+  @ApiProperty({ type: String, nullable: true, description: "Scheduled launch instant, in UTC." })
+  scheduledRegistrationAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Actual launch instant, in UTC." })
+  registrationLaunchedAt!: string | null
+
+  @ApiProperty({
+    description:
+      "The scheduled launch time has passed and registration is waiting for requirements.",
+  })
+  registrationOverdue!: boolean
+
   @ApiProperty({
     description: "The event meets or has previously met the initial setup requirements.",
   })
@@ -200,6 +212,9 @@ export class OrganizerEventResponseDto {
       startsOn: event.startsOn,
       endsOn: event.endsOn,
       applicationsOpen: event.applicationsOpen,
+      scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
+      registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
+      registrationOverdue: event.registrationOverdue,
       setupCompleted: event.setupCompleted || event.missing.length === 0,
       allTermsStarted: event.allTermsStarted,
       missing: event.missing,

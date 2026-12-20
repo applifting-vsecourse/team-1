@@ -193,7 +193,13 @@ describe("EventList", () => {
 
   it("labels an event whose terms all started and lists it as inactive (D-271)", async () => {
     const user = userEvent.setup()
-    const started = { ...event, id: "e3", applicationsOpen: false, allTermsStarted: true }
+    const started = {
+      ...event,
+      id: "e3",
+      applicationsOpen: false,
+      allTermsStarted: true,
+      registrationLaunchedAt: "2027-01-01T10:00:00Z",
+    }
     renderList([started, { ...draft, name: "Draft" }])
 
     const row = (await screen.findByRole("heading", { name: started.name })).closest(

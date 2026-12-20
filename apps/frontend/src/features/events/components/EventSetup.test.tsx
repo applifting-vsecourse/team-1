@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -82,7 +82,7 @@ describe("EventSetup", () => {
     renderSetup(base)
 
     expect(await screen.findByRole("heading", { name: "Application setup" })).toBeInTheDocument()
-    expect(screen.getByText("Done: 0 / 3")).toBeInTheDocument()
+    expect(screen.getByText("Done: 0 / 4")).toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Capacity" })).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe("EventSetup", () => {
   it("counts the capacity as not done while the event has no term", async () => {
     renderSetup({ ...base, missing: ["TERM", "EVALUATION_MODE"] })
 
-    expect(await screen.findByText("Done: 0 / 3")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 0 / 4")).toBeInTheDocument()
     expect(screen.queryByText("Done")).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" }).closest("li")).toHaveAttribute(
       "aria-current",
@@ -143,7 +143,7 @@ describe("EventSetup", () => {
   it("marks the finished step done and moves on to the capacity", async () => {
     renderSetup({ ...base, termCount: 1, missing: ["ROOM", "EVALUATION_MODE"] })
 
-    expect(await screen.findByText("Done: 1 / 3")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 1 / 4")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Term and price" }).closest("li")).toHaveTextContent(
       "Done",
     )
@@ -161,13 +161,17 @@ describe("EventSetup", () => {
   })
 
   it("says that every term has started and offers no link or setup step (D-271)", async () => {
-    renderSetup({ ...base, termCount: 1, allTermsStarted: true, missing: ["ROOM"] })
+    renderSetup({
+      ...base,
+      termCount: 1,
+      allTermsStarted: true,
+      registrationLaunchedAt: "2027-01-01T10:00:00Z",
+      missing: ["ROOM"],
+    })
 
-    expect(
-      (await screen.findByText("All terms of this event have already started.")).closest(
-        '[data-slot="alert"]',
-      ),
-    ).toHaveAttribute("role", "status")
+    const title = await screen.findByText("Registration closed")
+    const status = title.closest('[role="status"]')
+    expect(status).toHaveTextContent("All terms of this event have already started.")
     expect(screen.queryByRole("heading")).not.toBeInTheDocument()
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
@@ -191,7 +195,9 @@ describe("EventSetup", () => {
     expect(field).toHaveValue(link.replace(/^https?:\/\//, ""))
     expect(screen.getByRole("link", { name: "Open page" })).toHaveAttribute("href", link)
     expect(screen.getAllByRole("button", { name: /Copy/ })).toHaveLength(1)
-    await userEvent.click(screen.getByRole("button", { name: "Copy link" }))
+    const copy = screen.getByRole("button", { name: "Copy link" })
+    expect(within(copy).getByText("Copy link")).toBeVisible()
+    await userEvent.click(copy)
 
     expect(writeText).toHaveBeenCalledWith(link)
     expect(success).toHaveBeenCalledWith("Link copied to the clipboard")
@@ -214,9 +220,9 @@ describe("EventSetup", () => {
     renderSetup({ ...base, termCount: 1, missing: ["EVALUATION_MODE"] })
 
     const steps = await screen.findByRole("list", { name: "Application setup steps" })
-    expect(steps.querySelectorAll("li")).toHaveLength(3)
+    expect(steps.querySelectorAll("li")).toHaveLength(4)
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Event settings")
-    expect(screen.getByText("Done: 2 / 3")).toBeInTheDocument()
+    expect(screen.getByText("Done: 2 / 4")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/rooms",
@@ -239,11 +245,62 @@ describe("EventSetup", () => {
       missing: ["ROOM"],
     })
 
-    expect(await screen.findByText("Done: 2 / 3")).toBeInTheDocument()
+    expect(await screen.findByText("Done: 2 / 4")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Event settings" }).closest("li")).toHaveTextContent(
       "Done",
     )
-    expect(screen.queryByText(/Evaluation mode|Manual/)).not.toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "Change" })).not.toBeInTheDocument()
+    expect(screen.getByText(/^Manual/)).toBeVisible()
+    expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/settings",
+    )
+    expect(screen.getByRole("link", { name: /^Schedule$/ })).toBeVisible()
+  })
+
+  it("keeps the completed term and room steps editable while waiting for launch", async () => {
+    renderSetup({ ...base, termCount: 1, missing: [], evaluationModePending: false })
+
+    await screen.findByRole("list", { name: "Application setup steps" })
+    expect(screen.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/terms",
+    )
+    expect(screen.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms",
+    )
+  })
+
+  it("offers a confirmation at the launch step and keeps the link hidden until launch completes", async () => {
+    renderSetup({ ...base, termCount: 1, missing: [], evaluationModePending: false })
+
+    expect(await screen.findByText("Done: 3 / 4")).toBeVisible()
+    expect(screen.getByRole("link", { name: "Schedule launch" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/settings#registration-schedule",
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Launch now" }))
+    expect(screen.getByRole("dialog", { name: "Launch registration?" })).toBeVisible()
+    await userEvent.click(screen.getByRole("button", { name: "Back" }))
+    expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument()
+  })
+
+  it("clearly explains a missed schedule while all terms have already started", async () => {
+    renderSetup({
+      ...base,
+      termCount: 1,
+      missing: [],
+      allTermsStarted: true,
+      evaluationModePending: false,
+      scheduledRegistrationAt: "2027-01-01T10:00:00.000Z",
+      registrationOverdue: true,
+    })
+
+    const warning = await screen.findByText(
+      "Registration will launch as soon as you add a term that hasn’t started yet.",
+    )
+    expect(warning.closest('[role="status"]')).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Add term" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Launch now" })).not.toBeInTheDocument()
   })
 })

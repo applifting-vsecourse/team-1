@@ -55,6 +55,14 @@ const otherTermSchema = z.object({
     }),
   ),
 })
+const roomMoveOptionSchema = otherTermSchema.extend({
+  currentAssignment: z
+    .object({
+      isLocked: z.boolean(),
+      room: z.object({ id: z.string(), name: z.string(), isLocked: z.boolean() }),
+    })
+    .nullable(),
+})
 const unassignedSchema = participantSchema.extend({
   /** Other terms of the same application where the room of the same name can get them too. */
   alsoInTerms: z.array(otherTermSchema),
@@ -108,6 +116,7 @@ export type RoomWish = z.infer<typeof roomWishSchema>
 export type AssignmentParticipant = z.infer<typeof participantSchema>
 export type UnassignedParticipant = z.infer<typeof unassignedSchema>
 export type AssignmentOtherTerm = z.infer<typeof otherTermSchema>
+export type RoomMoveOption = z.infer<typeof roomMoveOptionSchema>
 export type AssignmentRoom = z.infer<typeof assignmentRoomSchema>
 export type RoomAssignments = z.infer<typeof roomAssignmentsSchema>
 
@@ -119,6 +128,30 @@ export const roomAssignmentsQueryOptions = (eventId: string, termId: string) =>
     queryKey: organizerEventKeys.roomAssignments(eventId, termId),
     queryFn: async () => roomAssignmentsSchema.parse(await api.get(base(eventId, termId)).json()),
   })
+
+export const roomMoveOptionsQuery = (eventId: string, termId: string, applicationTermId: string) =>
+  queryOptions({
+    queryKey: organizerEventKeys.roomMoveOptions(eventId, termId, applicationTermId),
+    queryFn: async () =>
+      z
+        .array(roomMoveOptionSchema)
+        .parse(
+          await api
+            .get(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}/move-options`)
+            .json(),
+        ),
+  })
+
+export type RoomMove = {
+  sourceRoomId: string
+  otherTerms: {
+    termId: string
+    sourceRoomId: string | null
+    destinationRoomId: string
+    confirmExtraBed: boolean
+    confirmLocked: boolean
+  }[]
+}
 
 /**
  * Puts the participant into a room of the term, or moves them. `alsoTermIds` names other terms of
@@ -133,11 +166,12 @@ export async function assignRoom(
   isExtraBedConfirmed = false,
   isLockedChangeConfirmed = false,
   confirmedRoomIds: string[] = [],
+  move?: RoomMove,
 ): Promise<void> {
   await api.put(`${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`, {
     json: {
       roomId,
-      alsoTermIds,
+      ...(move ? { move } : { alsoTermIds }),
       ...(isExtraBedConfirmed ? { confirmExtraBed: true } : {}),
       ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
       ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
@@ -174,11 +208,10 @@ export async function unassignRoom(
   confirmedRoomIds: string[] = [],
 ): Promise<void> {
   const endpoint = `${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`
-  const confirmation = {
-    ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
-    ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
-  }
-  if (Object.keys(confirmation).length) await api.delete(endpoint, { json: confirmation })
+  const searchParams = new URLSearchParams()
+  if (isLockedChangeConfirmed) searchParams.set("confirmLocked", "true")
+  for (const id of confirmedRoomIds) searchParams.append("confirmedRoomIds", id)
+  if (searchParams.size) await api.delete(endpoint, { searchParams })
   else await api.delete(endpoint)
 }
 
