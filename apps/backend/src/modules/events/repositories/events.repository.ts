@@ -203,27 +203,30 @@ export class EventsRepository {
     if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 
-  async setPaymentPeriod(
+  async findPaymentPeriodDays(
+    tx: Transaction,
     id: string,
     organizationId: string,
-    paymentPeriodDays: number,
+  ): Promise<number | null> {
+    const event = await prismaTransaction(tx).event.findFirst({
+      where: { id, organizationId },
+      select: { paymentPeriodDays: true },
+    })
+    return event?.paymentPeriodDays ?? null
+  }
+
+  async savePaymentPeriod(
+    tx: Transaction,
+    id: string,
+    change: { previousDays: number; days: number },
+    changedAt: Date,
   ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      // Event lock: the value recorded as previous must be the one being replaced.
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
-      const event = await tx.event.findFirst({
-        where: { id, organizationId },
-        select: { paymentPeriodDays: true },
-      })
-      if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      if (event.paymentPeriodDays === paymentPeriodDays) return
-      await tx.event.update({
-        where: { id },
-        data: {
-          paymentPeriodDays,
-          paymentPeriodChanges: { create: { previousDays: event.paymentPeriodDays } },
-        },
-      })
+    await prismaTransaction(tx).event.update({
+      where: { id },
+      data: {
+        paymentPeriodDays: change.days,
+        paymentPeriodChanges: { create: { previousDays: change.previousDays, changedAt } },
+      },
     })
   }
 

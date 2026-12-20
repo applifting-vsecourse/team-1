@@ -20,6 +20,7 @@ import {
   sectionVisits,
 } from "@/modules/events/domain/module-sections"
 import { OrganizerEvent, toOrganizerEvent } from "@/modules/events/domain/organizer-event"
+import { planPaymentPeriodChange } from "@/modules/events/domain/payment-period"
 import {
   cleanFileName,
   detectPhotoType,
@@ -182,7 +183,13 @@ export class EventsService {
 
   async setPaymentPeriod(user: Identity, eventId: string, days: number): Promise<OrganizerEvent> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    await this.repository.setPaymentPeriod(eventId, organizationId, days)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.repository.findPaymentPeriodDays(tx, eventId, organizationId)
+      if (current === null) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      const change = planPaymentPeriodChange(current, days)
+      // Taken under the lock: a confirmation that committed while we waited keeps the old period.
+      if (change) await this.repository.savePaymentPeriod(tx, eventId, change, new Date())
+    })
     return this.get(user, eventId)
   }
 

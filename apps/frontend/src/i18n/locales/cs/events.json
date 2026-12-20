@@ -304,8 +304,8 @@
   },
   "paymentPeriod": {
     "description": "Kolik dní má přihlašovatel po potvrzení na zaplacení.",
-    "hint": "Zadejte celé číslo od 1 do 60 dní. Výchozí lhůta je 10 dní od potvrzení.",
-    "invalid": "Zadejte celé číslo dní od 1 do 60.",
+    "hint": "Povolený rozsah (dny): 1–60. Výchozí lhůta (dny): 10.",
+    "invalid": "Zadejte celé číslo. Povolený rozsah (dny): 1–60.",
     "label": "Lhůta na zaplacení (dny)",
     "revert": "Vrátit změny",
     "save": "Uložit změny",

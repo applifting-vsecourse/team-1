@@ -34,7 +34,7 @@ describe("PaymentPeriodForm", () => {
     if (value) await userEvent.type(input, value)
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
 
-    expect(screen.getByText("Enter a whole number of days from 1 to 60.")).toBeVisible()
+    expect(screen.getByText("Enter a whole number. Allowed range (days): 1–60.")).toBeVisible()
     expect(input).toBeInvalid()
     expect(put).not.toHaveBeenCalled()
   })
