@@ -238,8 +238,7 @@ describe("EventResultPage", () => {
       participantCount: 0,
       estimate: { averagePrice: 4900, priceSource: "TERMS", capacity: 120 },
     })
-    expect(screen.getByText("94")).toBeInTheDocument()
-    expect(screen.getByText("Participants needed")).toBeInTheDocument()
+    expect(screen.getByText("94").closest("p")).toHaveTextContent(/^Participants needed: 94$/)
     expect(screen.queryByText(/Margin|Short by/)).not.toBeInTheDocument()
     expect(await openHelp()).toContain("\n\nEstimate from the average term price")
   })

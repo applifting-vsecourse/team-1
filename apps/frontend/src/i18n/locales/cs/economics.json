@@ -18,7 +18,7 @@
     "costs": "Náklady při tomto počtu: {{costs}}",
     "help": "Informace o bodu zvratu",
     "needed": "Potřebný počet účastníků: {{total}}",
-    "neededLabel": "Potřebný počet účastníků",
+    "neededLabel": "Potřebný počet účastníků:",
     "neededOfCapacity": "Potřebný počet účastníků: {{total}} · Kapacita: {{capacity}}",
     "never": "Nezaplatí se při žádném počtu",
     "otherIncome": "Další příjmy: {{amount}}",

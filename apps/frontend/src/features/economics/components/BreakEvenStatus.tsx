@@ -47,9 +47,9 @@ export function BreakEvenStatus({
   // Before applications, or with no honest reserve to show, the count itself is the message.
   if (participantCount === 0 || (reserve >= 0 && !isCovered)) {
     return (
-      <p className="flex flex-wrap items-baseline gap-x-2">
+      <p>
+        <span className="text-sm text-muted-foreground">{t("breakEven.neededLabel")}</span>{" "}
         <span className="text-2xl font-semibold tracking-[-0.015em] tabular-nums">{count}</span>
-        <span className="text-sm text-muted-foreground">{t("breakEven.neededLabel")}</span>
       </p>
     )
   }

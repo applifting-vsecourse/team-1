@@ -18,7 +18,7 @@
     "costs": "Costs at this count: {{costs}}",
     "help": "About the break-even point",
     "needed": "Participants needed: {{total}}",
-    "neededLabel": "Participants needed",
+    "neededLabel": "Participants needed:",
     "neededOfCapacity": "Participants needed: {{total}} · Capacity: {{capacity}}",
     "never": "Never pays off, whatever the number",
     "otherIncome": "Other income: {{amount}}",
