@@ -708,7 +708,6 @@
       "addConfirm_one": "Add {{count}} room",
       "addConfirm_other": "Add {{count}} rooms",
       "addHeading": "Add the copied rooms?",
-      "back": "Back",
       "collisionBody": "The target term already has rooms named {{names}}. Rename or delete them first, or replace the existing rooms instead.",
       "copiedBody": "Room name, capacity and gender",
       "copiedBodyShared": "Room name and capacity",
