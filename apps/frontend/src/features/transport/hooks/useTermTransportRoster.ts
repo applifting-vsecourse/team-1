@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useMutationState, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
@@ -34,11 +34,16 @@ export function useTermTransportRoster(eventId: string, term: TermTransport) {
     setHighlighted([])
     setIsAssigning(false)
   }
+  // A ref: once a second write starts, the first one keeps the callback from the render before it.
+  const openTermId = useRef(term.termId)
+  useLayoutEffect(() => {
+    openTermId.current = term.termId
+  }, [term.termId])
   const mutation = useAssignTermTransport(
     eventId,
     ({ termId, applicationIds, isBulk }) => {
       // The term may have been switched before the answer came: the new table is not this write's.
-      if (termId !== term.termId) return
+      if (termId !== openTermId.current) return
       setHighlighted(isBulk ? [] : applicationIds)
       if (isBulk) {
         setSelection([])

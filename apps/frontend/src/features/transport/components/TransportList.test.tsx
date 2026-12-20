@@ -661,6 +661,29 @@ describe("TransportList term participants", () => {
     expect(screen.queryByRole("option", { name: /Autobus z Prahy/ })).not.toBeInTheDocument()
   })
 
+  it("offers no retry on a rejected save", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    fetchTransport.mockImplementation(async (request, init) =>
+      request instanceof Request && request.method === "PUT"
+        ? Response.json({ code: "FORBIDDEN" }, { status: 403 })
+        : respond(request, init),
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    expect(await dialog.findByText("Couldn't save the transport")).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+  })
+
   it("keeps the focus on the term select and drops the choice after a term change", async () => {
     renderList()
     const user = userEvent.setup()
@@ -754,14 +777,15 @@ describe("TransportList term participants", () => {
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked()
   })
 
-  it("keeps a term locked while its save runs, although another term saved in between", async () => {
+  it("keeps a term locked while its save runs and highlights it, although another term saves too", async () => {
     const fetchTransport = renderList()
     const respond = fetchTransport.getMockImplementation()!
     const { promise: saving, resolve: finishSave } = Promise.withResolvers<void>()
+    const { promise: unanswered } = Promise.withResolvers<void>()
     fetchTransport.mockImplementation(async (request, init) => {
       const url = request instanceof Request ? request.url : String(request)
       if (url.endsWith("/term2/participants") && request instanceof Request) {
-        if (request.method === "PUT") await saving
+        if (request.method === "PUT") await unanswered
         return Response.json({
           participants: [{ ...rosterParticipants[0]!, transportId: null }],
           isEditable: true,
@@ -792,5 +816,8 @@ describe("TransportList term participants", () => {
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Transport for Jana Nováková" })).toBeEnabled(),
     )
+    expect(
+      screen.getByRole("combobox", { name: "Transport for Jana Nováková" }).closest("tr"),
+    ).toHaveAttribute("data-state")
   })
 })

@@ -100,11 +100,11 @@ export function AssignTransportDialog({
             onRetry={onReload}
           />
         ) : null}
+        {/* No retry: a failed write refetches by itself and the submit button sends it again. */}
         {error ? (
           <ErrorState
             title={t("saveFailed")}
             error={error}
-            onRetry={onReload}
           />
         ) : null}
         <DialogFooter>
