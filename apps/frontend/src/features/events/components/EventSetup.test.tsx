@@ -28,6 +28,7 @@ const base = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
