@@ -23,6 +23,13 @@ export class AccountRepository {
     }))
   }
 
+  async wasRemovedFromOrganization(userId: string): Promise<boolean> {
+    const count = await this.prisma.user.count({
+      where: { id: userId, accessRemovedAt: { not: null } },
+    })
+    return count > 0
+  }
+
   async updateProfile(userId: string, change: ProfileChange): Promise<SavedProfile> {
     const user = await this.prisma.user.update({
       where: { id: userId },

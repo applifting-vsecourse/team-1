@@ -136,8 +136,12 @@ model User {
   // Preferred language of the user (UI and e-mails, D-069). Null = never chosen: e-mails about
   // an application change then follow the language of the first application (D-078).
   locale          Locale?
+  // Set when another organizer removed the account from its organization: tells that account
+  // from one that never had an organization, so it gets an explanation instead of onboarding.
+  accessRemovedAt DateTime?
 
   memberships      OrganizationMember[]
+  sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -172,6 +176,7 @@ model Organization {
   updatedAt   DateTime @default(now()) @updatedAt
 
   members          OrganizationMember[]
+  invitations      OrganizationInvitation[]
   events           Event[]
   terms            Term[]
   rooms            Room[]
@@ -342,6 +347,28 @@ model OrganizationMember {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("organization_member")
+}
+
+/// Invitation of another organizer to an organization. Pending while neither accepted,
+/// cancelled nor expired; only the hash of the token from the link is stored.
+model OrganizationInvitation {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  // Lower-cased, like the e-mail of an account.
+  email          String
+  tokenHash      String       @unique
+  invitedBy      User?        @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedById    String?
+  createdAt      DateTime     @default(now())
+  // Null = no expiry.
+  expiresAt      DateTime?
+  acceptedAt     DateTime?
+  cancelledAt    DateTime?
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("organization_invitation")
 }
 
 enum EvaluationMode {
