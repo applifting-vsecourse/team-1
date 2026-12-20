@@ -366,6 +366,21 @@ describe("accommodation by term", () => {
     expect(screen.queryByText(/Room Bulk 22 was kept/)).not.toBeInTheDocument()
   })
 
+  it("hides the term-wide selection action when all rooms are occupied", async () => {
+    renderRooms("t1", "overview", {
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: { rooms: [{ ...gardenRoom, participants: [barbora] }] },
+    })
+
+    expect(await screen.findByRole("checkbox", { name: "Select room Garden room" })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "Select empty rooms on this page" })).toBeDisabled()
+    expect(screen.getByText("Has assigned participants and can’t be deleted.")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("checkbox", { name: /Select all empty rooms/ }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Select all empty rooms/ })).not.toBeInTheDocument()
+  })
+
   it("shows only the rooms of the selected term, with the gender with the room name", async () => {
     renderRooms("t1")
     const table = await screen.findByRole("table")

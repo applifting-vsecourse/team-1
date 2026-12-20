@@ -211,7 +211,7 @@ export function RoomsOverview({
       </div>
       {hasRooms ? (
         <>
-          {canSelect ? (
+          {canSelect && bulk.selectable.length > 0 ? (
             <SelectEmptyRooms
               count={bulk.selectable.length}
               selectedCount={bulk.selected.length}
