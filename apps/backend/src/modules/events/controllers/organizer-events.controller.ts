@@ -5,6 +5,7 @@ import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evalu
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
 import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -71,6 +72,40 @@ export class OrganizerEventsController {
     @Param("eventId") eventId: string,
   ): Promise<OrganizerEventResponseDto> {
     return OrganizerEventResponseDto.fromDomain(await this.events.get(user, eventId))
+  }
+
+  @Post(":eventId/registration-launch")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Launch registration now when the event meets all requirements" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({
+    status: 409,
+    description: "Registration already launched or the event is not ready.",
+  })
+  async launchRegistration(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.changeRegistration(user, eventId, { launchNow: true }),
+    )
+  }
+
+  @Put(":eventId/registration-schedule")
+  @ApiOperation({ summary: "Set a launch time in Europe/Prague, or cancel the schedule with null" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "Invalid or past time." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  @ApiResponse({ status: 409, description: "Registration already launched." })
+  async setRegistrationSchedule(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() { scheduledFor }: RegistrationScheduleDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.changeRegistration(user, eventId, { scheduledFor }),
+    )
   }
 
   @Post(":eventId/sections/:section/read")
@@ -187,7 +222,7 @@ export class OrganizerEventsController {
   @ApiResponse({
     status: 409,
     description:
-      "The event has an application, so a module cannot be switched off (EVENT_MODULE_LOCKED).",
+      "A module cannot be switched off: the event has an application (EVENT_MODULE_LOCKED) or is the free one (FREE_EVENT_MODULE_LOCKED).",
   })
   async setModules(
     @User() user: Identity,

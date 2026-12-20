@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -121,6 +121,36 @@ export const paymentQueryOptions = (id: string) =>
   queryOptions({
     queryKey: overviewKeys.paymentsOf(id),
     queryFn: async () => paymentApplicationSchema.parse(await api.get(path(id)).json()),
+  })
+
+const paymentPreviewSchema = z.object({
+  paidCzk: z.number().int(),
+  debtCzk: z.number().int(),
+  overpaymentCzk: z.number().int(),
+  isOverpaymentIncrease: z.boolean(),
+})
+
+export type PaymentPreview = z.infer<typeof paymentPreviewSchema>
+
+/** The previous result keeps the preview in place while typing; its amounts must not be shown. */
+export const paymentPreviewQueryOptions = (
+  applicationId: string,
+  amountCzk: number | undefined,
+  termId?: string,
+) =>
+  queryOptions({
+    queryKey: overviewKeys.paymentPreview(applicationId, amountCzk, termId),
+    placeholderData: keepPreviousData,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      paymentPreviewSchema.parse(
+        await api
+          .get(`${path(applicationId)}/preview`, {
+            signal,
+            searchParams: { amountCzk: amountCzk ?? 0, ...(termId ? { termId } : {}) },
+          })
+          .json(),
+      ),
   })
 
 const paymentBankCandidatesSchema = z.object({

@@ -73,11 +73,7 @@ export type AssignmentParticipant = {
   wishes: RoomWishStatus[]
 }
 
-/**
- * Another term of the participant's application the same room can be assigned in (AC3): the
- * participant is assignable there and has no room yet. The client offers it when one of `rooms`
- * has the same name as the room being picked.
- */
+/** Another assignable term of the same application and the rooms of that term. */
 export type AssignmentOtherTerm = {
   termId: string
   name: string | null
@@ -93,6 +89,39 @@ export type AssignmentOtherTerm = {
     beds: number
     freeBeds: number
   }[]
+}
+
+export type RoomMoveOption = AssignmentOtherTerm & {
+  currentAssignment: {
+    isLocked: boolean
+    room: { id: string; name: string; isLocked: boolean }
+  } | null
+}
+
+type OtherTermMove = {
+  termId: string
+  sourceRoomId: string | null
+  destinationRoomId: string
+  confirmExtraBed?: boolean
+  confirmLocked?: boolean
+}
+
+export type RoomAssignmentCommand = {
+  roomId: string
+  alsoTermIds?: string[]
+  confirmExtraBed?: boolean
+  confirmLocked?: boolean
+  confirmedRoomIds?: string[]
+  move?: { sourceRoomId: string; otherTerms: OtherTermMove[] }
+}
+
+/** A retry after the move already succeeded may leave the participant where they are. */
+export function isRoomMoveOutdated(
+  actualRoomId: string | null,
+  expectedRoomId: string | null,
+  destinationRoomId: string,
+): boolean {
+  return actualRoomId !== expectedRoomId && actualRoomId !== destinationRoomId
 }
 
 export type UnassignedParticipant = AssignmentParticipant & { alsoInTerms: AssignmentOtherTerm[] }

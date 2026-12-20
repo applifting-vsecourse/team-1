@@ -1,20 +1,27 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { joinList } from "@/features/events/components/room-assignment-terms"
+import {
+  hasOfferLock,
+  joinList,
+  type OtherTermOffer,
+} from "@/features/events/components/room-assignment-terms"
 import { RoomAssignmentConfirmation } from "@/features/events/components/RoomAssignmentConfirmation"
+import { RoomMoveLockDetails } from "@/features/events/components/RoomMoveLockDetails"
 
 type LockableRoom = { id: string; name: string; isLocked?: boolean }
 
 type Confirmation = {
   rooms: readonly (LockableRoom | null | undefined)[]
   name: string
+  otherTerms?: OtherTermOffer[]
   destination?: string
   kind: "assign" | "move" | "remove"
 }
 
 type PendingConfirmation = Confirmation & {
-  locked: LockableRoom[]
+  localLocks: LockableRoom[]
+  otherLocks: OtherTermOffer[]
   proceed: (roomIds: string[]) => void
 }
 
@@ -24,38 +31,60 @@ export function useRoomLockConfirmation() {
   const { t } = useTranslation("events")
   const [pending, setPending] = useState<PendingConfirmation | null>(null)
   const confirm = (change: Confirmation, proceed: PendingConfirmation["proceed"]) => {
-    const locked = change.rooms.filter((room): room is LockableRoom => room?.isLocked === true)
-    if (locked.length === 0) {
+    const localLocks = change.rooms.filter((room): room is LockableRoom => room?.isLocked === true)
+    const otherLocks = change.otherTerms?.filter(hasOfferLock) ?? []
+    if (localLocks.length === 0 && otherLocks.length === 0) {
       proceed([])
       return
     }
-    setPending({ ...change, locked, proceed })
+    setPending({ ...change, localLocks, otherLocks, proceed })
   }
-  const names = pending ? [...new Set(pending.locked.map(({ name }) => name))] : []
+  const locked = pending
+    ? [...pending.localLocks, ...pending.otherLocks.flatMap(({ lockedRooms }) => lockedRooms)]
+    : []
+  const names = [...new Set(locked.map(({ name }) => name))]
   const room = joinList(names, t("roomAssignments.and"))
   const titleKey = names.length > 1 ? "roomLock.multipleTitle" : "roomLock.title"
-  const retainedKey = names.length > 1 ? "roomLock.multipleRetained" : "roomLock.retained"
+  const localNames = [...new Set(pending?.localLocks.map(({ name }) => name))]
+  const retainedKey = localNames.length > 1 ? "roomLock.multipleRetained" : "roomLock.retained"
   return {
     confirm,
     dialog: pending ? (
       <RoomAssignmentConfirmation
         isRoomLock
-        title={t(titleKey, { room })}
+        isCrossTermMove={pending.otherLocks.length > 0}
+        title={names.length ? t(titleKey, { room }) : t("roomAssignmentLock.moveTitle")}
         description={
           <>
-            {t(`roomLock.${pending.kind}Description`, {
-              name: pending.name,
-              destination: pending.destination,
-            })}
-            <br />
-            {t(retainedKey, { room })}
+            {pending.localLocks.length > 0 ? (
+              <>
+                {t(`roomLock.${pending.kind}Description`, {
+                  name: pending.name,
+                  destination: pending.destination,
+                })}
+                <br />
+                {t(retainedKey, { room: joinList(localNames, t("roomAssignments.and")) })}
+              </>
+            ) : null}
+            {pending.otherLocks.map((offer, index) => (
+              <span
+                className={index > 0 || pending.localLocks.length > 0 ? "mt-2 block" : "block"}
+                key={offer.other.termId}
+              >
+                <RoomMoveLockDetails
+                  offer={offer}
+                  name={pending.name}
+                  destination={pending.destination ?? ""}
+                />
+              </span>
+            ))}
           </>
         }
         action={t(`roomLock.${pending.kind}Confirm`)}
         onClose={() => setPending(null)}
         onConfirm={() => {
           setPending(null)
-          pending.proceed(pending.locked.map(({ id }) => id))
+          pending.proceed([...new Set(locked.map(({ id }) => id))])
         }}
       />
     ) : null,

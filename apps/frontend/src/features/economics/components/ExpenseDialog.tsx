@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useBlockStrayFileDrop } from "@/hooks/useBlockStrayFileDrop"
 import { currentLanguage } from "@/i18n"
 import { apiErrorCode } from "@/lib/api-client"
 import { isIsoDate, todayIsoInAppZone } from "@/lib/date-input"
@@ -87,6 +88,7 @@ export function ExpenseDialog({
   onCloseAutoFocus: (event: Event) => void
 }) {
   const { t } = useTranslation("economics")
+  useBlockStrayFileDrop()
   const language = currentLanguage()
   const client = useQueryClient()
   const [receipt, setReceipt] = useState<File | null>()
@@ -170,14 +172,6 @@ export function ExpenseDialog({
         className="gap-4 sm:max-w-120"
         {...(itemOptions && { "aria-describedby": undefined })}
         onCloseAutoFocus={onCloseAutoFocus}
-        onDragOver={(event) => {
-          if (event.defaultPrevented || !event.dataTransfer.types.includes("Files")) return
-          event.preventDefault()
-          event.dataTransfer.dropEffect = "none"
-        }}
-        onDrop={(event) => {
-          if (event.dataTransfer.files.length > 0) event.preventDefault()
-        }}
       >
         <DialogTitle className="text-xl/7">
           {t(expense ? "expense.editTitle" : "expense.record")}

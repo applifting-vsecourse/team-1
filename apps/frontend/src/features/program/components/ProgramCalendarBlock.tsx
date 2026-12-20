@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react"
+import { useId, type KeyboardEvent } from "react"
 import { useDraggable } from "@dnd-kit/core"
 import { GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -46,7 +46,8 @@ export function ProgramCalendarBlock({
   const minutes = toMinutes(block.endTime) - toMinutes(block.startTime)
   const lanes = Math.min(columns, 2)
   const width = columns > 2 ? "(100% - 2rem)" : "100%"
-  const time = timeRange(block)
+  const details = [timeRange(block), block.place].filter(Boolean).join(" · ")
+  const detailsId = useId()
   return (
     <article
       ref={setNodeRef}
@@ -71,6 +72,7 @@ export function ProgramCalendarBlock({
               if (event.pointerType === "mouse") listeners?.onPointerDown?.(event)
             }}
             aria-label={t("info", { name: block.name })}
+            aria-describedby={detailsId}
             className="absolute inset-0 size-full rounded-checkbox p-0 hover:bg-foreground/5 focus-visible:-outline-offset-2"
             onClick={(event) => onSelect(block, event.currentTarget)}
           />
@@ -81,11 +83,17 @@ export function ProgramCalendarBlock({
             sideOffset={4}
             className="max-w-72 wrap-anywhere"
           >
-            {block.name} · {time}
-            {block.place && ` · ${block.place}`}
+            {block.name} · {details}
           </TooltipContent>
         )}
       </Tooltip>
+      {/* The visible text is cut to fit the tile and hidden from screen readers. */}
+      <span
+        id={detailsId}
+        className="sr-only"
+      >
+        {details}
+      </span>
       <div
         aria-hidden
         className={cn(
@@ -96,7 +104,7 @@ export function ProgramCalendarBlock({
       >
         <span className="block truncate text-sm leading-tight font-medium">{block.name}</span>
         {minutes >= 60 && (
-          <span className="block truncate text-xs text-muted-foreground">{time}</span>
+          <span className="block truncate text-xs text-muted-foreground">{timeRange(block)}</span>
         )}
         {minutes >= 90 && block.place && (
           <span className="block truncate text-xs text-muted-foreground">{block.place}</span>

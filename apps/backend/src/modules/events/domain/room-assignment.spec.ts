@@ -4,6 +4,7 @@ import {
   findSameNamedRoom,
   hasUnconfirmedRoomLock,
   isAssignmentChangeBlocked,
+  isRoomMoveOutdated,
   rejectAssignment,
 } from "@/modules/events/domain/room-assignment"
 
@@ -115,5 +116,18 @@ describe("hasUnconfirmedRoomLock", () => {
     expect(hasUnconfirmedRoomLock(source, destination, [source.id])).toBe(true)
     expect(hasUnconfirmedRoomLock(source, destination, [source.id, destination.id])).toBe(false)
     expect(hasUnconfirmedRoomLock(source, source, [])).toBe(false)
+  })
+})
+
+describe("isRoomMoveOutdated", () => {
+  it.each([
+    [null, null, false],
+    ["old", "old", false],
+    ["new", "old", false],
+    [null, "old", true],
+    ["another", null, true],
+    ["another", "old", true],
+  ])("validates current room %s against the expected room %s", (actual, expected, rejected) => {
+    expect(isRoomMoveOutdated(actual, expected, "new")).toBe(rejected)
   })
 })

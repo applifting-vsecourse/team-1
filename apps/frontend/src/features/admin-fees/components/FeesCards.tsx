@@ -2,11 +2,11 @@ import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
 import { formatDate } from "@/lib/date"
+import { modulesLabel } from "@/lib/modules-label"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { AdminFees } from "@/features/admin-fees/api/adminFees"
-import { modulesLabel } from "@/features/admin-fees/lib/modules-label"
 import { FEES_BOX } from "@/features/admin-fees/lib/table-style"
 
 /** The same on a phone: a header per organization, a card per event. */
