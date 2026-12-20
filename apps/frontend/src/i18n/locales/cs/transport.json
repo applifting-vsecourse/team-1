@@ -80,6 +80,7 @@
   "noParticipants": "Tuto dopravu zatím nikdo nevybral.",
   "noSearchResults": "Hledání neodpovídá žádný účastník.",
   "noTerms": "Akce zatím nemá žádný termín, takže není pro co zadat dopravu.",
+  "overCapacity": "Nad kapacitu: {{count}}",
   "own": "Vlastní doprava",
   "participantCount": "Účastníci: {{count}}",
   "participantTermColumn": "Účastník / termín",
