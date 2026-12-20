@@ -21,10 +21,14 @@ export const ROUTES = {
     // Redirects to the overview of the last opened event, or to the events list.
     home: "/organizer",
     login: "/organizer/login",
+    // Public: accepting an invitation with `?token=` from the link.
+    invitation: "/organizer/invitation",
     forgotPassword: "/organizer/forgot-password",
     register: "/organizer/register",
     verifyEmail: "/organizer/verify-email",
     onboarding: "/organizer/onboarding",
+    // An invited organizer who was removed from the organization.
+    noOrganization: "/organizer/no-organization",
     events: "/organizer/events",
     newEvent: "/organizer/events/new",
     event: "/organizer/events/$eventId",
@@ -53,6 +57,7 @@ export const ROUTES = {
     applicationHealth: "/organizer/events/$eventId/applications/$applicationId/health",
     applicationTransport: "/organizer/events/$eventId/applications/$applicationId/transport",
     applicationArrangements: "/organizer/events/$eventId/applications/$applicationId/arrangements",
+    organizers: "/organizer/organizers",
     account: "/organizer/account",
   },
 

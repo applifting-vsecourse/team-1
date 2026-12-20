@@ -58,6 +58,7 @@ export function ProgramCalendarOverflow({
           type="button"
           variant="outline"
           data-highlighted={isHighlighted}
+          data-program-hidden={hidden.map(({ id }) => id).join(" ")}
           className={cn(
             "col-start-1 my-px mr-0.5 h-auto min-h-8 w-8 items-start justify-self-end rounded-checkbox px-0 pt-1.5 text-xs focus-visible:-outline-offset-2",
             isHighlighted && "bg-accent ring-1 ring-primary ring-inset",
