@@ -197,6 +197,18 @@ function renderPage(
     )
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new Request(input, init).url
+    if (url.includes("/payments/preview?"))
+      {return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            paidCzk: 4900,
+            debtCzk: 0,
+            overpaymentCzk: 0,
+            isOverpaymentIncrease: false,
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        ),
+      )}
     const applicationId = /applications\/(\w+)\/payments$/.exec(url)?.[1]
     if (!applicationId) return Promise.resolve(overview())
     const owed = applicationId === "a4" ? -500 : 2900
@@ -426,7 +438,7 @@ describe("PaymentsOverviewPage", () => {
     )
     expect(within(dialog).queryByRole("radio", { name: "Refund" })).not.toBeInTheDocument()
     expect(within(dialog).getByText(/^Debt: CZK\s2,900$/)).toBeVisible()
-    expect(within(dialog).getByText(/^After saving, debt CZK\s0$/)).toBeVisible()
+    expect(await within(dialog).findByText(/^After saving, debt CZK\s0$/)).toBeVisible()
   })
 
   it("records a refund of the row's term from an overpaid row", async () => {

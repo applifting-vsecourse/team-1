@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -27,7 +28,11 @@ import { formatCzk } from "@/lib/money"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import {
+  paymentPreviewQueryOptions,
+  type PaymentApplication,
+  type PaymentTerm,
+} from "@/features/event-overview/api/payments"
 import { PaymentBankMatches } from "@/features/event-overview/components/PaymentBankMatches"
 import {
   hasUncertainOutcome,
@@ -130,23 +135,6 @@ export function PaymentEditor({
         : "payment.invalidAmount",
     { amount: formatCzk(overpayment) },
   )
-  const projectedBalance = isValid && receipt !== undefined ? scope.owed - receipt : undefined
-  const hasOverpayment = !isRefund && projectedBalance !== undefined && projectedBalance < 0
-  // A summary payment puts its surplus on the last confirmed term, which may already hold an
-  // overpayment, so only the increase is certain; one term's overpayment is its own total.
-  const isIncrease = hasOverpayment && !term
-  const preview = isRefund
-    ? isValid && receipt !== undefined
-      ? formatCzk(overpayment - receipt)
-      : "—"
-    : projectedBalance !== undefined
-      ? formatCzk(
-          isIncrease && receipt !== undefined ? receipt - remaining : Math.abs(projectedBalance),
-        )
-      : "—"
-  const overpaidPreviewKey = isIncrease
-    ? "payment.overpaidIncreasePreview"
-    : "payment.overpaidPreview"
   const bankMatches = usePaymentBankCandidates(
     application.id,
     isValid && !isRefund ? receipt : undefined,
@@ -162,6 +150,24 @@ export function PaymentEditor({
       onClose()
     },
   })
+
+  // Not while saving: the refetch after the write would preview the payment a second time.
+  const previewAmount = isValid && !isRefund ? receipt : undefined
+  const previewQuery = useQuery({
+    ...paymentPreviewQueryOptions(application.id, previewAmount, term?.termId),
+    enabled: previewAmount !== undefined && !mutation.isPending,
+  })
+  const preview = previewAmount !== undefined ? previewQuery.data : undefined
+  const previewCzk = (value: number) => (previewQuery.isPlaceholderData ? "…" : formatCzk(value))
+  const hasOverpayment = preview !== undefined && preview.overpaymentCzk > 0
+  const previewValue = preview
+    ? previewCzk(hasOverpayment ? preview.overpaymentCzk : preview.debtCzk)
+    : ""
+  const previewLabelKey = !hasOverpayment
+    ? "payment.preview"
+    : preview.isOverpaymentIncrease
+      ? "payment.overpaidIncreasePreview"
+      : "payment.overpaidPreview"
 
   const name = `${application.firstName} ${application.lastName}`
   const title = isFromPayments
@@ -437,10 +443,10 @@ export function PaymentEditor({
               <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
               <AlertDescription className="text-base">
                 {t(
-                  isIncrease
+                  preview.isOverpaymentIncrease
                     ? "payment.overpaymentIncreaseWarningDescription"
                     : "payment.overpaymentWarningDescription",
-                  { amount: preview },
+                  { amount: previewValue },
                 )}
               </AlertDescription>
             </Alert>
@@ -451,27 +457,25 @@ export function PaymentEditor({
                 {t("payment.refundResult", {
                   paid: formatCzk(scope.paid),
                   newPaid: formatCzk(scope.paid - receipt),
-                  overpayment: preview,
+                  overpayment: formatCzk(overpayment - receipt),
                 })}
               </DetailItem>
-            ) : isValid && isFromPayments ? (
+            ) : preview && isFromPayments ? (
               <p className="text-sm">
-                {t(hasOverpayment ? overpaidPreviewKey : "payment.preview")} {preview}
+                {t(previewLabelKey)} {previewValue}
               </p>
-            ) : isValid && term && receipt !== undefined && !hasOverpayment ? (
+            ) : preview && term && !hasOverpayment ? (
               <DetailItem label={t("payment.afterCorrection")}>
                 {t("payment.paymentResult", {
                   paid: formatCzk(scope.paid),
-                  newPaid: formatCzk(scope.paid + receipt),
-                  owed: preview,
+                  newPaid: previewCzk(preview.paidCzk),
+                  owed: previewValue,
                 })}
               </DetailItem>
-            ) : isValid ? (
+            ) : preview ? (
               <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                <span className="text-sm text-muted-foreground">
-                  {t(hasOverpayment ? overpaidPreviewKey : "payment.preview")}
-                </span>
-                <span className="text-lg font-semibold tabular-nums">{preview}</span>
+                <span className="text-sm text-muted-foreground">{t(previewLabelKey)}</span>
+                <span className="text-lg font-semibold tabular-nums">{previewValue}</span>
               </div>
             ) : null}
           </div>
