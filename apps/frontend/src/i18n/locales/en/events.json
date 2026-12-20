@@ -114,7 +114,6 @@
       "moduleColumn": "Enabled module",
       "modulesCaption": "Enabled modules and their price per participant",
       "participants": "Participants",
-      "participantsHint": "Confirmed in a term",
       "price": "Price per participant",
       "priceColumn": "Price per participant",
       "priceHint": "Based on the enabled modules",
@@ -561,6 +560,10 @@
     "proposedCount_many": "+{{count}}",
     "proposedCount_one": "+{{count}}",
     "proposedCount_other": "+{{count}}",
+    "publishedBack": "Back",
+    "publishedDescription": "Applicants will see the change as soon as you save.",
+    "publishedSummary": "New assignments: {{assigned}} · Moves: {{moves}} · Without a bed: {{unplaced}}",
+    "publishedTitle": "The distribution is already published",
     "repeatDescription": "Locked participants stay in their rooms. Others may move.",
     "repeatTitle": "Propose distribution?",
     "save": "Save distribution",
@@ -596,6 +599,18 @@
     "violations_other": "{{count}} rule violations",
     "wishLine": "{{name}} wishes to room with \"{{wish}}\".",
     "wishesTitle": "Unfulfilled wishes · {{count}}"
+  },
+  "roomRequirementsWarning": {
+    "acknowledge": "Acknowledge",
+    "acknowledgeFailed": "The warning could not be acknowledged",
+    "bothChanged": "{{name}} changed their roommate wishes and individual accommodation request.",
+    "bothChanged_female": "{{name}} changed their roommate wishes and individual accommodation request.",
+    "individualAccommodationChanged": "{{name}} changed their individual accommodation request.",
+    "individualAccommodationChanged_female": "{{name}} changed their individual accommodation request.",
+    "locksRemain": "The assignments in {{room}} remain locked.",
+    "oneLockRemains": "The assignment in {{room}} remains locked.",
+    "roommateWishesChanged": "{{name}} changed their roommate wishes.",
+    "roommateWishesChanged_female": "{{name}} changed their roommate wishes."
   },
   "roomWarnings": {
     "acknowledge": "Confirm with a note",

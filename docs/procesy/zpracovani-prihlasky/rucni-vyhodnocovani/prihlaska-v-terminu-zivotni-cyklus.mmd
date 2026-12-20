@@ -15,7 +15,7 @@ stateDiagram-v2
   n_k_vyhodnoceni --> n_nahradnik : Organizátor vyhodnotí<br/>přihlášku v termínu -<br/>zařadí jako náhradníka /<br/>putOnWaitlist()
   n_k_vyhodnoceni --> n_zrusena : Organizátor vyhodnotí<br/>přihlášku v termínu -<br/>zamítne / cancel()
   n_k_vyhodnoceni --> n_zrusena : Účastník se odhlásí (nebo<br/>odhlášku zadá organizátor)<br/>/ cancel()
-  n_nahradnik --> n_potvrzena_dluh : Uvolní se místo a<br/>organizátor ručně potvrdí<br/>(návrh náhradníka dostane<br/>organizátor jako banner).<br/>Potvrzení v okně „začátek<br/>termínu minus lhůta“ je<br/>rovnou po splatnosti<br/>(D-099) / confirm()
+  n_nahradnik --> n_potvrzena_dluh : Uvolní se místo a<br/>organizátor ručně potvrdí<br/>(návrh náhradníka dostane<br/>organizátor jako banner).<br/>Potvrzení den před<br/>začátkem termínu nebo<br/>později je rovnou po<br/>splatnosti (D-363) /<br/>confirm()
   n_nahradnik --> n_zrusena : Nastala půlnoc<br/>(Europe/Prague) prvního<br/>dne termínu akce /<br/>cancel()
   n_nahradnik --> n_zrusena : Organizátor zruší<br/>náhradníka / cancel()
   n_nahradnik --> n_zrusena : Účastník se odhlásí (nebo<br/>odhlášku zadá organizátor)<br/>/ cancel()
