@@ -201,6 +201,7 @@ export class RoomsService {
         )
       }
       await this.repository.saveCopy(scope, plan, tx)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
     })
   }
 }

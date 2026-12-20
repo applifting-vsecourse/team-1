@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
@@ -65,15 +66,11 @@ export function CopyProgramDayOverview({
               <div className="flex shrink-0 flex-wrap items-center gap-2 text-muted-foreground">
                 <span>{t("copy.overviewBlocks", { count })}</span>
                 {overlaps.length > 0 && (
-                  <span className="rounded-full bg-status-warning-bg px-2 py-1 text-foreground">
+                  <Badge variant="warning">
                     {t("copy.overviewOverlaps", { count: overlaps.length })}
-                  </span>
+                  </Badge>
                 )}
-                {isSkipped && (
-                  <span className="rounded-full bg-wash px-2 py-1 text-foreground">
-                    {t("copy.overviewSkipped")}
-                  </span>
-                )}
+                {isSkipped && <Badge variant="neutral">{t("copy.overviewSkipped")}</Badge>}
               </div>
             </li>
           ))}

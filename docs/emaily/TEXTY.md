@@ -215,11 +215,13 @@ Příjemce je organizátor po registraci. Cíl `{verifyUrl}`, auth patička a n�
 
 ## ORGANIZER_INVITE
 
-Schváleno PM 19. 12. 2026 (D-370), anglické znění podle českého.
+Schváleno PM 19. 12. 2026 (D-370), nadpis a preheader 20. 12. 2026 (D-375), anglické znění podle českého.
 
 | Pole       | CS                                                                                                                           | EN                                                                                                                                                             |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Předmět    | Pozvánka do organizace {organizationName}                                                                                    | Invitation to the organisation {organizationName}                                                                                                              |
+| Preheader  | stejný text jako Tělo                                                                                                        | same text as the body                                                                                                                                          |
+| Nadpis     | Pozvánka do organizace {organizationName}                                                                                    | Invitation to the organisation {organizationName}                                                                                                              |
 | Tělo       | {inviterName} vás zve ke správě akcí organizace {organizationName} v Togeně. Po přijetí pozvánky si nastavíte jméno a heslo. | {inviterName} has invited you to help manage the events of {organizationName} in Togena. After you accept the invitation, you will set your name and password. |
 | Bezpečnost | Pokud pozvánku nečekáte, e-mail ignorujte.                                                                                   | If you were not expecting this invitation, ignore this e-mail.                                                                                                 |
 | CTA        | Přijmout pozvánku                                                                                                            | Accept invitation                                                                                                                                              |

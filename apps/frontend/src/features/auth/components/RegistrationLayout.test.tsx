@@ -14,6 +14,7 @@ const { signOut, navigate } = vi.hoisted(() => ({
 vi.mock("@/features/auth/lib/auth-client", () => ({ authClient: { signOut } }))
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
+  useRouter: () => ({ history: { location: {}, _getBlockers: () => [] } }),
   Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) => (
     <a
       href={to}

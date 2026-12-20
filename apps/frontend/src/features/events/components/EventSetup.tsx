@@ -1,31 +1,30 @@
-import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowUpRight, CircleCheck, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
-import { CopyButton } from "@/components/atoms/CopyButton"
-import { CARD_GRID_WIDE, CardGrid } from "@/components/molecules/CardGrid"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { TaskCard } from "@/components/molecules/TaskCard"
-import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { eventQueryOptions, type OrganizerEvent } from "@/features/events/api/events"
+import { EventSetupStep } from "@/features/events/components/EventSetupStep"
+import { RegistrationOverviewStatus } from "@/features/events/components/RegistrationOverviewStatus"
+import { RegistrationSetupActions } from "@/features/events/components/RegistrationSetupActions"
+import { RegistrationShareLink } from "@/features/events/components/RegistrationShareLink"
 import { applicationLink } from "@/features/events/lib/application-link"
+import {
+  canLaunchNow,
+  registrationDate,
+  registrationDateTime,
+} from "@/features/events/lib/registration-launch"
 
-/**
- * The event overview under the event header: either the steps still missing before the application
- * link works (the „Příprava přihlášky“ card) or the link itself with its copy button; a toast
- * confirms the copy. Once every term has started there is neither, only the line saying so (D-271).
- */
-// Figma (Design system v2): #916 / Přehled · přihlašování uzavřeno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-17742 (mobile 28040-18321)
-// Figma v2: US-13 Přehled akce · Termíny, ceny a sdílení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15409-10508 (mobile 15409-10575)
+// Figma: Přehled · připraveno 28047-19217 / 28047-19963, naplánováno před splněním
+// 28122-25513 / 28122-26102, příprava bez naplánovaného času 28129-29501 / 28129-30098,
+// přihlášky spuštěné, odkaz 28129-28488 / 28129-29239.
+// https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-19217
 export function EventSetup({ eventId }: { eventId: string }) {
   const { t } = useTranslation("events")
   const { data: event, isPending, error, refetch } = useQuery(eventQueryOptions(eventId))
@@ -41,96 +40,54 @@ export function EventSetup({ eventId }: { eventId: string }) {
     )
   }
 
-  if (event.allTermsStarted) {
-    return (
-      <Alert role="status">
-        <TriangleAlert aria-hidden />
-        <AlertTitle>{t("overview.allTermsStarted")}</AlertTitle>
-      </Alert>
-    )
-  }
-
-  const link = applicationLink(event.publicToken)
+  const shouldShowChecklist =
+    !event.applicationsOpen &&
+    !(event.registrationLaunchedAt && event.allTermsStarted) &&
+    !(event.scheduledRegistrationAt && canLaunchNow(event))
 
   return (
-    <CardGrid>
+    <div className="flex flex-col gap-6">
+      <RegistrationOverviewStatus event={event} />
       {event.applicationsOpen ? (
-        <ShareLink
-          key={link}
-          link={link}
+        <RegistrationShareLink
+          key={event.id}
+          link={applicationLink(event.publicToken)}
         />
-      ) : (
-        <MissingSteps event={event} />
-      )}
-    </CardGrid>
+      ) : null}
+      {shouldShowChecklist ? <MissingSteps event={event} /> : null}
+    </div>
   )
 }
 
-function ShareLink({ link }: { link: string }) {
-  const { t } = useTranslation("events")
-  const headingId = useId()
-  const [isCopied, setIsCopied] = useState(false)
-
-  return (
-    <Card className={`${CARD_GRID_WIDE} gap-3 p-6`}>
-      <h2
-        id={headingId}
-        className="text-xl font-semibold tracking-tight"
-      >
-        {t("overview.ready.title")}
-      </h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          readOnly
-          aria-labelledby={headingId}
-          value={link.replace(/^https?:\/\//, "")}
-          className="min-w-0 flex-1 basis-60"
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <CopyButton
-          value={link}
-          label={t("overview.copyLink")}
-          successMessage={t("overview.copied")}
-          errorMessage={t("overview.copyFailed")}
-          onCopyResult={setIsCopied}
-        />
-        <Button
-          asChild
-          variant="ghost"
-        >
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t("overview.openPage")}
-            <ArrowUpRight aria-hidden />
-          </a>
-        </Button>
-      </div>
-      {isCopied && <p className="text-sm text-primary">{t("overview.copiedHint")}</p>}
-    </Card>
-  )
-}
-
-const STEPS = ["TERM", "ROOM", "EVALUATION_MODE"] as const
-type Step = (typeof STEPS)[number]
+const STEPS = ["TERM", "ROOM", "EVALUATION_MODE", "LAUNCH"] as const
 
 // The evaluation mode is configured in event settings and still gates sharing the application link.
 function MissingSteps({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation("events")
-  // `missing` names ROOM only for a term without a room, so without a term the rooms are not done yet.
-  const isStepDone = (step: Step) => {
-    if (step === "EVALUATION_MODE") return !event.evaluationModePending
-    return !event.missing.includes(step) && (step !== "ROOM" || event.termCount > 0)
+  const completed = {
+    TERM: !event.missing.includes("TERM") && !event.allTermsStarted,
+    // Without a term, the rooms step stays open even though no term is missing rooms.
+    ROOM: !event.missing.includes("ROOM") && event.termCount > 0,
+    EVALUATION_MODE: !event.evaluationModePending,
+    LAUNCH: Boolean(event.registrationLaunchedAt ?? event.scheduledRegistrationAt),
   }
-  const current = STEPS.find((step) => !isStepDone(step))
-  const done = STEPS.filter(isStepDone).length
+  const current = STEPS.find((step) => !completed[step])
+  const launched = event.registrationLaunchedAt
+  const scheduled = event.scheduledRegistrationAt
+  const launchLabel = launched
+    ? t("registration.launchedOn", { date: registrationDate(launched) })
+    : scheduled &&
+      (event.registrationOverdue ? t("registration.scheduled") : registrationDateTime(scheduled))
+  const done = STEPS.filter((step) => completed[step]).length
   const steps = {
     TERM: {
       title: t("overview.setup.termStep"),
-      hint: t("overview.setup.termNow"),
-      action: isStepDone("TERM") ? t("publicPage.editTerms") : t("overview.setup.addTerm"),
+      hint: t(event.allTermsStarted ? "registration.addUpcomingTerm" : "overview.setup.termNow"),
+      action: event.allTermsStarted
+        ? t("terms.add")
+        : completed.TERM
+          ? t("publicPage.editTerms")
+          : t("overview.setup.addTerm"),
       to: ROUTES.organizer.eventTerms,
     },
     ROOM: {
@@ -145,10 +102,16 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
       action: t("overview.setup.openSettings"),
       to: ROUTES.organizer.eventSettings,
     },
-  } as const satisfies Record<Step, unknown>
+    LAUNCH: {
+      title: t("registration.title"),
+      hint: t("registration.setupHint"),
+      action: "",
+      to: ROUTES.organizer.eventSettings,
+    },
+  } as const
 
   return (
-    <TaskCard className={`${CARD_GRID_WIDE} gap-4 p-4 pt-5 md:p-6 md:pt-8`}>
+    <TaskCard className="gap-4 p-4 pt-5 md:p-6 md:pt-8">
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-xl font-bold tracking-tight">{t("overview.setup.title")}</h2>
         <span className="text-sm font-medium text-muted-foreground">
@@ -160,48 +123,30 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
         className="flex flex-col gap-1"
       >
         {STEPS.map((step, index) => {
-          const isDone = isStepDone(step)
+          const isDone = completed[step]
           const isCurrent = step === current
-          // Completed steps stay editable while the section tabs are locked.
-          const hasAction = isCurrent || isDone || step === "EVALUATION_MODE"
+          // Keep completed terms and rooms editable from the checklist during preparation.
+          const canEdit = isDone && (step === "TERM" || step === "ROOM")
+          const hasAction = isCurrent || canEdit || (step === "EVALUATION_MODE" && !isDone)
+          const isLaunchStep = step === "LAUNCH"
+          const isModeChosen = step === "EVALUATION_MODE" && isDone
           const { title, hint, action, to } = steps[step]
           return (
-            <li
+            <EventSetupStep
               key={step}
-              aria-current={isCurrent ? "step" : undefined}
-              className={cn(
-                "relative flex gap-3 rounded-control px-4 py-3",
-                isCurrent ? "items-start bg-nav-active" : "items-center",
-                // With its button at the right (desktop) the current step centres like the others.
-                isCurrent && "md:items-center",
-              )}
+              number={index + 1}
+              isCurrent={isCurrent}
+              isDone={isDone}
+              label={isLaunchStep ? launchLabel : t("overview.setup.done")}
             >
-              {isCurrent ? (
-                <span
-                  aria-hidden="true"
-                  data-slot="step-indicator"
-                  className="absolute top-3 left-0 h-6 w-1 rounded-r-xs bg-nav-indicator"
-                />
-              ) : null}
-              {isDone ? (
-                <span className="flex size-6 shrink-0 items-center justify-center">
-                  <CircleCheck
-                    aria-hidden
-                    className="size-5 text-muted-foreground"
-                  />
-                </span>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] text-xs font-medium",
-                    isCurrent ? "border-foreground" : "border-border text-muted-foreground",
-                  )}
-                >
-                  {index + 1}
-                </span>
-              )}
-              <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-row md:items-center md:gap-4">
+              <div
+                className={cn(
+                  "flex min-w-0 flex-1 gap-1",
+                  isCurrent && "flex-col",
+                  canEdit && "flex-col sm:flex-row sm:items-center",
+                  !isCurrent && !canEdit && "items-center",
+                )}
+              >
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <h3
                     className={cn(
@@ -212,13 +157,39 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                     {title}
                   </h3>
                   {isCurrent ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+                  {isModeChosen && (
+                    <p className="text-sm text-muted-foreground">
+                      {t(
+                        event.evaluationMode === "AUTOMATIC"
+                          ? "evaluationMode.automatic"
+                          : "evaluationMode.manual",
+                      )}{" "}
+                      ·{" "}
+                      {event.evaluationModeLocked ? (
+                        t("evaluationMode.locked")
+                      ) : (
+                        <Link
+                          className="text-link hover:underline"
+                          to={to}
+                          params={{ eventId: event.id }}
+                        >
+                          {t("registration.changeMode")}
+                        </Link>
+                      )}
+                    </p>
+                  )}
                 </div>
-                {hasAction ? (
+                {isLaunchStep && !isDone ? (
+                  <RegistrationSetupActions
+                    eventId={event.id}
+                    isCurrent={isCurrent}
+                  />
+                ) : !isLaunchStep && hasAction ? (
                   <Button
                     asChild
                     variant={isCurrent ? "default" : "outline"}
                     size="lg"
-                    className="w-full md:w-auto"
+                    className="w-full self-end sm:w-auto"
                   >
                     <Link
                       to={to}
@@ -229,10 +200,7 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
                   </Button>
                 ) : null}
               </div>
-              {isDone ? (
-                <span className="text-sm text-muted-foreground">{t("overview.setup.done")}</span>
-              ) : null}
-            </li>
+            </EventSetupStep>
           )
         })}
       </ol>
