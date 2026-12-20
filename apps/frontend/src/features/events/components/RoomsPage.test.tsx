@@ -448,8 +448,10 @@ describe("accommodation by term", () => {
     expect(
       screen.getByRole("link", { name: "Open the application detail: Barbora Šimková" }),
     ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
-    // The room views are not shown, and the print button belongs to them only.
-    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    const requestsTable = screen.getByRole("table", { name: "Individual accommodation requests" })
+    expect(screen.getAllByRole("table")).toEqual([requestsTable])
+    expect(within(requestsTable).getByRole("columnheader", { name: "Participant" })).toBeVisible()
+    expect(within(requestsTable).getByRole("columnheader", { name: "Room" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
   })
 
