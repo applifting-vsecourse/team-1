@@ -201,21 +201,29 @@ export type AdminFees = {
   organizations: AdminFeeOrganization[]
 }
 
+type FeeTotals = Pick<EventFee, "participants" | "feeCzk">
+
+/** Adds the billable participant counts and fees already calculated for each event. */
+export function sumEventFees(events: readonly FeeTotals[]): FeeTotals {
+  const totals = { participants: 0, feeCzk: 0 }
+  for (const event of events) {
+    totals.participants += event.participants
+    totals.feeCzk += event.feeCzk
+  }
+  return totals
+}
+
 /** Groups events by organization (by name) and events by the start of their first term. */
 export function groupAdminFees(
   events: (AdminFeeEvent & { organizationId: string; organizationName: string })[],
 ): AdminFees {
-  const byOrganization = new Map<string, AdminFeeOrganization>()
+  const byOrganization = new Map<string, Omit<AdminFeeOrganization, keyof FeeTotals>>()
   for (const { organizationId, organizationName, ...event } of events) {
     const group = byOrganization.get(organizationId) ?? {
       organizationId,
       name: organizationName,
-      participants: 0,
-      feeCzk: 0,
       events: [],
     }
-    group.participants += event.participants
-    group.feeCzk += event.feeCzk
     group.events.push(event)
     byOrganization.set(organizationId, group)
   }
@@ -223,6 +231,7 @@ export function groupAdminFees(
   const organizations = [...byOrganization.values()]
     .map((group) => ({
       ...group,
+      ...sumEventFees(group.events),
       events: [...group.events].sort(
         (a, b) =>
           a.firstTermStartsOn.localeCompare(b.firstTermStartsOn) || a.name.localeCompare(b.name),
@@ -234,8 +243,7 @@ export function groupAdminFees(
     organizationCount: organizations.length,
     eventCount: events.length,
     freeEventCount: events.filter((event) => event.isFree).length,
-    participants: organizations.reduce((sum, group) => sum + group.participants, 0),
-    feeCzk: organizations.reduce((sum, group) => sum + group.feeCzk, 0),
+    ...sumEventFees(events),
     organizations,
   }
 }
