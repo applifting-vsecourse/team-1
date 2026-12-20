@@ -82,10 +82,13 @@ test.describe("Payments", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Payments" })
       .click()
+    // The row leads to the application; its name is the keyboard path.
     await page
-      .getByRole("link", { name: /^(Record payment|Application detail) / })
+      .getByRole("list", { name: "Payments by application and term" })
+      .getByRole("link")
       .first()
-      .click()
+      .press("Enter")
+    await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeInViewport()
     await page.getByRole("link", { name: "Roommate wishes and stay" }).click()
     await page.getByRole("link", { name: "Back to the application" }).click()
     await expect(page.getByRole("link", { name: "Back to payments" })).toBeVisible()

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, ChevronRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -14,7 +14,7 @@ import { transportParticipantsQueryOptions } from "@/features/transport/api/tran
 const MOBILE_PREVIEW_SIZE = 4
 const DESKTOP_PREVIEW_SIZE = 8
 
-// Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114)
+// Figma (Design system v2): Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
 export function TransportParticipantsPreview({
   eventId,
   transportId,
@@ -45,22 +45,21 @@ export function TransportParticipantsPreview({
 
   return (
     <>
-      <ul className="grid gap-2 lg:grid-cols-2 lg:gap-x-4">
+      <ul className="grid lg:grid-cols-2 lg:gap-x-12">
         {participants.slice(0, DESKTOP_PREVIEW_SIZE).map(({ applicationId, name }, index) => (
           <li
             key={applicationId}
-            className={cn("min-w-0", index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden")}
+            className={cn(
+              "flex min-h-12 min-w-0 items-center border-t first:border-t-0 lg:nth-2:border-t-0",
+              index >= MOBILE_PREVIEW_SIZE && "max-lg:hidden",
+            )}
           >
             <Link
               to={ROUTES.organizer.application}
               params={{ eventId, applicationId }}
-              className="flex h-full min-h-control items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm font-medium text-link hover:bg-action-subtle focus-visible:outline-2 focus-visible:outline-ring"
+              className="max-w-full rounded-sm p-1 wrap-anywhere text-link underline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <span className="wrap-anywhere">{name}</span>
-              <ChevronRight
-                aria-hidden
-                className="size-4 shrink-0"
-              />
+              {name}
             </Link>
           </li>
         ))}

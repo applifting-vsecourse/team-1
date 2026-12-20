@@ -10,11 +10,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatDate } from "@/lib/date"
+import { modulesLabel } from "@/lib/modules-label"
 import { formatCzk } from "@/lib/money"
 import { cn } from "@/lib/utils"
 
 import type { AdminFees } from "@/features/admin-fees/api/adminFees"
-import { modulesLabel } from "@/features/admin-fees/lib/modules-label"
 import { AMOUNT_CELL as amountCell, FEES_BOX } from "@/features/admin-fees/lib/table-style"
 
 /** Organizations with their events where there is room for the columns. */

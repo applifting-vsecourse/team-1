@@ -1,12 +1,18 @@
-import { Ellipsis } from "lucide-react"
+import { Ellipsis, Pencil, Printer, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { sectionMenuItemClassName } from "@/components/molecules/SectionActions"
+import {
+  rowMenuDeleteClassName,
+  rowMenuItemClassName,
+  rowMenuLabelClassName,
+} from "@/components/molecules/rowMenuClassNames"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
@@ -49,26 +55,35 @@ export function TransportCardMenu({
         align="end"
         className="w-60"
       >
-        <DropdownMenuItem
-          className={sectionMenuItemClassName}
-          onSelect={onEdit}
-        >
-          {t("editAction")}
-        </DropdownMenuItem>
+        <DropdownMenuLabel className={cn(rowMenuLabelClassName, "wrap-anywhere")}>
+          {name}
+        </DropdownMenuLabel>
         {canPrint && (
-          <DropdownMenuItem
-            className={sectionMenuItemClassName}
-            disabled={isPrintPreparing}
-            onSelect={onPrint}
-          >
-            {t("printChecklist.action")}
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem
+              className={rowMenuItemClassName}
+              disabled={isPrintPreparing}
+              onSelect={onPrint}
+            >
+              <Printer aria-hidden />
+              {t("printChecklist.action")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
         )}
         <DropdownMenuItem
-          className={sectionMenuItemClassName}
+          className={rowMenuItemClassName}
+          onSelect={onEdit}
+        >
+          <Pencil aria-hidden />
+          {t("editAction")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={rowMenuDeleteClassName}
           variant="destructive"
           onSelect={onDelete}
         >
+          <Trash2 aria-hidden />
           {t("deleteAction")}
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -79,6 +79,11 @@ export class OrganizerEventResponseDto {
   @ApiProperty()
   createdAt!: string
 
+  @ApiProperty({
+    description: "The organization's first event: free of charge, with every module (D-322).",
+  })
+  isFree!: boolean
+
   @ApiProperty()
   termCount!: number
 
@@ -141,7 +146,7 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({
     description:
-      "The event has an application, so a switched-on module can no longer be switched off (D-320).",
+      "A switched-on module can no longer be switched off: the event has an application (D-320) or is the free one (D-322).",
   })
   modulesLocked!: boolean
 
@@ -205,6 +210,7 @@ export class OrganizerEventResponseDto {
       photoFileName: event.photoFileName,
       publicToken: event.publicToken,
       createdAt: event.createdAt.toISOString(),
+      isFree: event.isFree,
       termCount: event.termCount,
       startsOn: event.startsOn,
       endsOn: event.endsOn,

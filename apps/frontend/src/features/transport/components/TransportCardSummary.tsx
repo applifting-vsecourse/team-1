@@ -13,7 +13,7 @@ export function TransportCardSummary({
   return (
     <div
       data-transport-summary
-      className="relative z-10 col-start-1 row-start-1 flex min-w-0 cursor-pointer items-start gap-4"
+      className="relative z-10 col-start-1 row-start-1 flex min-w-0 cursor-pointer items-start gap-3 lg:gap-4"
     >
       {departureAt ? (
         <DateTile date={departureAt} />

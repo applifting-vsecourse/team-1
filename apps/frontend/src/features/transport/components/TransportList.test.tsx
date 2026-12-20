@@ -228,10 +228,11 @@ describe("TransportList", () => {
     expect(await screen.findByText("Capacity: 45")).toBeVisible()
     // Only the ride has a capacity, own transport has neither it nor the list.
     expect(screen.getAllByText(/^Capacity:/)).toHaveLength(1)
-    const absent = screen.getByRole("button", { name: /^Not taking this ride: 2.*Autobus z Prahy/ })
-    expect(absent).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("link", { name: "Tereza Test" })).not.toBeInTheDocument()
-    await userEvent.setup().click(absent)
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ }))
+    expect(screen.getByRole("heading", { name: "Not taking this ride: 2" })).toBeVisible()
     expect(screen.getByRole("link", { name: "Tereza Test" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a3",
@@ -244,8 +245,13 @@ describe("TransportList", () => {
     const over = { ...bus, participantsCount: 47, exceededBy: 2 }
     renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over, own] }] })
 
-    expect(await screen.findByText("Excess: 2")).toBeVisible()
-    expect(screen.getAllByText(/^Excess:/)).toHaveLength(1)
+    const warning = await screen.findByRole("button", { name: "Over capacity: 2" })
+    expect(screen.getAllByRole("button", { name: /^Over capacity:/ })).toHaveLength(1)
+    await userEvent.setup().click(warning)
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Over capacity: 2")
+    expect(
+      screen.getByRole("button", { name: /^Participants: 47.*Autobus z Prahy/ }),
+    ).toHaveAttribute("aria-expanded", "false")
   })
 
   it("leaves no empty capacity column on a card without capacity", async () => {
@@ -256,7 +262,7 @@ describe("TransportList", () => {
 
     await screen.findByText("Autobus z Prahy")
     expect(screen.queryByText(/^Capacity:/)).not.toBeInTheDocument()
-    expect(document.querySelector("[class*='12.5rem']")).toBeNull()
+    expect(document.querySelector("[class*='_auto_auto_auto']")).toBeNull()
   })
 
   it("shows each application once with its late arrival and early departure", async () => {
@@ -355,17 +361,20 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("moves keyboard focus from the top-right menu to the participant count on mobile", async () => {
+  it("moves keyboard focus from the menu through the warning to the participants on mobile", async () => {
     const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
     vi.stubGlobal("matchMedia", () => media)
     try {
-      renderList()
+      const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+      renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over] }] })
       const user = userEvent.setup()
       const menu = await screen.findByRole("button", {
         name: "Actions for transport Autobus z Prahy",
       })
-      const count = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
+      const count = screen.getByRole("button", { name: /^Participants: 47.*Autobus z Prahy/ })
       menu.focus()
+      await user.tab()
+      expect(screen.getByRole("button", { name: "Over capacity: 2" })).toHaveFocus()
       await user.tab()
       expect(count).toHaveFocus()
     } finally {
@@ -391,6 +400,20 @@ describe("TransportList", () => {
     expect(
       names.filter((link) => !link.closest("li")?.classList.contains("max-lg:hidden")),
     ).toHaveLength(4)
+  })
+
+  it("names the ride in its menu and separates printing from editing", async () => {
+    renderList()
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Actions for transport Autobus z Prahy" }))
+    const menu = await screen.findByRole("menu")
+    expect(within(menu).getByText("Autobus z Prahy")).toBeVisible()
+    expect(
+      [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(["Print list", "", "Edit", "Delete"])
   })
 
   it("opens the edit form for the transport selected in the actions menu", async () => {

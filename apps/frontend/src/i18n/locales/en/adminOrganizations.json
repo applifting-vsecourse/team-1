@@ -1,0 +1,16 @@
+{
+  "back": "Back to organizations",
+  "confirmed": "Confirmed in a term",
+  "created": "Founded",
+  "createdOn": "Founded {{date}}",
+  "emptyEvents": "This organization has no events yet.",
+  "emptyOrganizations": "No organizations have registered yet.",
+  "eventCount": "Events: {{count}}",
+  "loadFailed": "Organizations could not be loaded",
+  "loadFailedMessage": "The server is not responding. Please try again in a moment.",
+  "organization": "Organization",
+  "organizationCount": "Organizations: {{count}}",
+  "organizerCount": "Organizers: {{count}}",
+  "organizers": "Organizers",
+  "title": "Organizations"
+}
