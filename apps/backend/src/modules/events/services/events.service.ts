@@ -1,4 +1,4 @@
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { firstEventId } from "@/modules/applications/domain/event-fee"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
@@ -142,13 +142,7 @@ export class EventsService {
       if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
         throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
       }
-      await this.repository.saveModules(tx, eventId, modules)
-      const sections = addedSections(state.modules, modules)
-      if (sections.length) {
-        const members = await this.sectionNotifications.findMembers(tx, organizationId)
-        const markers = newSectionMarkers(members, sections)
-        await this.sectionNotifications.insertMarkers(tx, eventId, markers)
-      }
+      await this.switchModules(tx, { organizationId, eventId }, state.modules, modules)
     })
     return this.get(user, eventId)
   }
@@ -263,13 +257,32 @@ export class EventsService {
       const nextFreeId = firstEventId(
         await this.repository.findOrganizationEvents(tx, organizationId),
       )
-      if (nextFreeId) await this.repository.saveModules(tx, nextFreeId, ALL_MODULES_ON)
+      const state = nextFreeId && (await this.repository.findModulesState(tx, nextFreeId))
+      if (state) {
+        const scope = { organizationId, eventId: nextFreeId }
+        await this.switchModules(tx, scope, state.modules, ALL_MODULES_ON)
+      }
       return true
     })
     if (deleted) return
     if (!(await this.repository.findById(eventId)))
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     throw new AppException(HttpStatus.CONFLICT, "EVENT_HAS_APPLICATIONS")
+  }
+
+  /** Saves the modules and marks the menu items they add as new for the organizers. */
+  private async switchModules(
+    tx: Transaction,
+    { organizationId, eventId }: { organizationId: string; eventId: string },
+    current: EventModules,
+    next: EventModules,
+  ): Promise<void> {
+    await this.repository.saveModules(tx, eventId, next)
+    const sections = addedSections(current, next)
+    if (!sections.length) return
+    const members = await this.sectionNotifications.findMembers(tx, organizationId)
+    const markers = newSectionMarkers(members, sections)
+    await this.sectionNotifications.insertMarkers(tx, eventId, markers)
   }
 
   private async resolveOrganizationId(user: Identity, requested?: string): Promise<string> {

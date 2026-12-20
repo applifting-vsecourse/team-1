@@ -145,6 +145,29 @@ describe("event modules (integration)", () => {
     expect((await send(`/organizer/events/${second.id}/payments`, organizer)).status).toBe(200)
   })
 
+  it("marks only the menu items the deletion added to the next free event as new", async () => {
+    const organizationId = await newOrganization()
+    const first = await (await freshOrganization(organizationId))("První")
+    const second = (await (
+      await send("/organizer/events", organizer, "POST", {
+        organizationId,
+        name: "Druhá",
+        modules: { ...none, payments: true },
+      })
+    ).json()) as EventBody
+
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+
+    const event = await (await send(`/organizer/events/${second.id}`, organizer)).json()
+    expect((event as SectionVisits).newSections).toEqual([
+      "economics",
+      "meals",
+      "transport",
+      "program",
+      "board",
+    ])
+  })
+
   it("gives every module to only one of the events created at the same moment", async () => {
     const create = await freshOrganization()
 
