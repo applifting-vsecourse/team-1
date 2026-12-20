@@ -285,6 +285,7 @@ export class TermStatusService {
       if (decision.rejection) throw new AppException(HttpStatus.CONFLICT, decision.rejection)
       await this.eventSetup.preserveCompletedSetup(tx, eventId, organizationId)
       await this.repository.saveTermCancellation(tx, organizationId, decision.cancellation)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
       return decision.cancellation.statusChanges.length
     })
     this.emailQueue.kick()

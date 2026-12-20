@@ -383,6 +383,52 @@
       "uploading": "Nahrávám fotografii…"
     }
   },
+  "registration": {
+    "addUpcomingTerm": "Přidejte termín, který ještě nezačal.",
+    "back": "Zpět",
+    "cancelSchedule": "Zrušit naplánování",
+    "changeMode": "Změnit",
+    "confirmAction": "Spustit přihlášky",
+    "confirmBody": "Přihlášky půjde hned podávat přes veřejný odkaz. Spuštění nejde vrátit zpět.",
+    "confirmTitle": "Spustit přihlášky?",
+    "dateLabel": "Datum spuštění *",
+    "dateTime": "{{date}} v {{time}}",
+    "editTime": "Změnit čas",
+    "launchNow": "Spustit nyní",
+    "launched": "Přihlášky se spustily",
+    "launchedOn": "Spuštěno {{date}}",
+    "linkAtLaunch": "Veřejný odkaz vznikne při spuštění.",
+    "linkUnavailable": "Odkaz na přihlášku nefunguje.",
+    "linkWillRecover": "Odkaz se po doplnění obnoví sám.",
+    "overviewScheduled": "Přihlášky se spustí {{dateTime}} (Praha).",
+    "pragueDateTime": "{{dateTime}} (Praha)",
+    "reason": {
+      "EVALUATION_MODE": "Akci chybí režim vyhodnocování.",
+      "ROOM": "Některé termíny nemají pokoje.",
+      "TERM": "Akci chybí termín s cenou.",
+      "UPCOMING_TERM": "Všechny termíny už začaly."
+    },
+    "saveChanges": "Uložit změny",
+    "saveFailed": "Spuštění přihlášek se nepodařilo uložit.",
+    "schedule": "Naplánovat spuštění",
+    "scheduleShort": "Naplánovat",
+    "scheduled": "Naplánováno",
+    "setupHint": "Spusťte přihlášky hned, nebo nastavte datum.",
+    "termMissingRoom": "{{term}} nemá pokoje.",
+    "timeLabel": "Čas spuštění *",
+    "timePassed": "Čas {{dateTime}} uplynul.",
+    "timePlaceholder": "hh:mm",
+    "timeZone": "Časové pásmo Praha (Europe/Prague).",
+    "title": "Spuštění přihlášek",
+    "waiting": {
+      "EVALUATION_MODE": "Přihlášky se spustí, jakmile zvolíte režim vyhodnocování.",
+      "ROOM": "Přihlášky se spustí, jakmile doplníte kapacitu.",
+      "TERM": "Přihlášky se spustí, jakmile přidáte termín s cenou.",
+      "UPCOMING_TERM": "Přihlášky se spustí, jakmile přidáte termín, který ještě nezačal."
+    },
+    "whenReady": "Jakmile akce splní požadavky",
+    "willLaunch": "Přihlášky se spustí"
+  },
   "roomAssignmentLock": {
     "back": "Zpět",
     "lock": "Zamknout v pokoji",

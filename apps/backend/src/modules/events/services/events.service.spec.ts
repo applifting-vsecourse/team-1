@@ -1,4 +1,5 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
 import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
@@ -29,6 +30,8 @@ const stored: StoredEvent = {
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: null,
   modules: { payments: true, documentsLogistics: true, economics: true },
   cancellationStartsOn: null,
   cancellationTerms: null,
@@ -57,7 +60,13 @@ describe("EventsService", () => {
     sections = mock<SectionNotificationsRepository>()
     sections.findMembers.mockResolvedValue([organizer])
     sections.history.mockResolvedValue(new Map())
-    service = new EventsService(repository, access, unitOfWork, sections)
+    service = new EventsService(
+      repository,
+      access,
+      unitOfWork,
+      mock<RegistrationLaunchService>(),
+      sections,
+    )
   })
 
   it("creates an event in the only organization of the organizer with a fresh token", async () => {
@@ -129,6 +138,23 @@ describe("EventsService", () => {
     await expect(service.get(organizer, "e9")).rejects.toBeInstanceOf(ForbiddenException)
     expect(repository.findById).not.toHaveBeenCalled()
   })
+
+  it("reports an overdue scheduled launch later on the same Prague day", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-01T11:00:00Z") })
+    try {
+      repository.findById.mockResolvedValue({
+        ...stored,
+        scheduledRegistrationAt: new Date("2027-01-01T10:00:00Z"),
+      })
+
+      await expect(service.get(organizer, "e1")).resolves.toMatchObject({
+        registrationOverdue: true,
+      })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   describe("public page (US-122)", () => {
     const page = {
       name: "Letní kemp Lipno 2027",

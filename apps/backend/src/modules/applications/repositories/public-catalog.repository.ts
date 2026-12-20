@@ -11,7 +11,8 @@ import { isoDate } from "@/shared/utils/iso-date"
 import { Injectable } from "@nestjs/common"
 
 /** Catalog entries must be published by the organizer (US-122). */
-const published = { publishedInCatalog: true }
+const launched = { registrationLaunchedAt: { not: null } }
+const published = { publishedInCatalog: true, ...launched }
 
 const termsInclude = {
   where: { cancelledAt: null },
@@ -94,7 +95,7 @@ export class PublicCatalogRepository {
    */
   async findAccessible(publicToken: string): Promise<CatalogEventDetail | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken },
+      where: { publicToken, ...launched },
       select: {
         publicToken: true,
         evaluationModePending: true,
@@ -136,7 +137,7 @@ export class PublicCatalogRepository {
     publicToken: string,
   ): Promise<{ contentType: string; data: Uint8Array; updatedAt: Date } | null> {
     const event = await this.prisma.event.findUnique({
-      where: { publicToken },
+      where: { publicToken, ...launched },
       select: {
         evaluationModePending: true,
         photo: { select: { contentType: true, data: true, updatedAt: true } },
