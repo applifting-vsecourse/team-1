@@ -1,0 +1,16 @@
+{
+  "back": "Zpět na organizace",
+  "confirmed": "Potvrzení v termínu",
+  "created": "Založeno",
+  "createdOn": "Založeno {{date}}",
+  "emptyEvents": "Organizace zatím nemá žádnou akci.",
+  "emptyOrganizations": "Zatím se nezaregistrovala žádná organizace.",
+  "eventCount": "Akce: {{count}}",
+  "loadFailed": "Organizace se nepodařilo načíst",
+  "loadFailedMessage": "Server teď neodpovídá. Zkuste to za chvíli znovu.",
+  "organization": "Organizace",
+  "organizationCount": "Organizace: {{count}}",
+  "organizerCount": "Organizátoři: {{count}}",
+  "organizers": "Organizátoři",
+  "title": "Organizace"
+}
