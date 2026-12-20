@@ -1,6 +1,10 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
 import { computeVisibleRoomBeds } from "@/modules/applications/domain/capacity"
+import {
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { MyApplicationRecord, RoomOccupancy } from "@/modules/participants/domain/my-application"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
 import { Injectable } from "@nestjs/common"
@@ -13,7 +17,7 @@ const include = {
       name: true,
       contactEmail: true,
       contactPhone: true,
-      paymentPeriodDays: true,
+      ...PAYMENT_PERIOD_SELECT,
       paymentsEnabled: true,
       documentsLogisticsEnabled: true,
       economicsEnabled: true,
@@ -142,7 +146,7 @@ function toRecord(row: Row | DetailRow): MyApplicationRecord {
     birthDate: row.birthDate.toISOString().slice(0, 10),
     gender: row.gender,
     bankAccount: row.organization.bankAccount,
-    paymentPeriodDays: row.event.paymentPeriodDays,
+    paymentPeriod: toPaymentPeriod(row.event),
     modules: {
       payments: row.event.paymentsEnabled,
       documentsLogistics: row.event.documentsLogisticsEnabled,

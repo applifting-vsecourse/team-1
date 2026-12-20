@@ -215,7 +215,7 @@ describe("participant applications (integration)", () => {
     },
   )
 
-  it("counts the due date of a term confirmed after the change with the new payment period (US-139)", async () => {
+  it("applies a changed payment period only to terms confirmed after the change (US-139)", async () => {
     const event = await prisma.event.findFirstOrThrow({
       where: { publicToken: "demo-letni-kemp-2027" },
     })
@@ -229,18 +229,25 @@ describe("participant applications (integration)", () => {
         })
       ).status
 
-    expect(await setPeriod(21)).toBe(200)
-    try {
-      const { id } = await addApplication("dl-period@example.com", [])
-      const terms = await prisma.applicationTerm.findMany({ where: { applicationId: id } })
-      const [application] = await listOf(await sessionCookie("dl-period@example.com"))
-
-      for (const detail of application.paymentDetails!.terms) {
+    const periodsOf = async (email: string, applicationId: string): Promise<number[]> => {
+      const terms = await prisma.applicationTerm.findMany({ where: { applicationId } })
+      const [application] = await listOf(await sessionCookie(email))
+      return application.paymentDetails!.terms.map((detail) => {
         const term = terms.find((t) => t.termId === detail.termId)!
-        expect(Date.parse(detail.paymentDeadline!) - term.evaluatedAt.getTime()).toBe(
-          21 * 86_400_000,
-        )
-      }
+        const deadline = Date.parse(detail.paymentDeadline!)
+        return (deadline - term.evaluatedAt.getTime()) / 86_400_000
+      })
+    }
+    const before = await addApplication("dl-before@example.com", [])
+
+    try {
+      expect(await setPeriod(21)).toBe(200)
+      const after = await addApplication("dl-period@example.com", [])
+
+      expect(new Set(await periodsOf("dl-before@example.com", before.id))).toEqual(
+        new Set([event.paymentPeriodDays]),
+      )
+      expect(new Set(await periodsOf("dl-period@example.com", after.id))).toEqual(new Set([21]))
     } finally {
       await setPeriod(event.paymentPeriodDays)
     }

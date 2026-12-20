@@ -12,7 +12,7 @@ const record = (overrides: Partial<MyApplicationRecord> = {}): MyApplicationReco
   individualAccommodation: false,
   eventName: "Letní kemp 2027",
   bankAccount: "2900123456/2010",
-  paymentPeriodDays: 10,
+  paymentPeriod: { days: 10, changes: [] },
   modules: { payments: true, documentsLogistics: true, economics: true },
   organizationName: "Letní kemp z. s.",
   contactEmail: "info@letni-kemp.example",

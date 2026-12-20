@@ -1,4 +1,9 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import type { PaymentPeriod } from "@/modules/applications/domain/payment-deadline"
+import {
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import {
   OutstandingOverpaymentTerm,
   PaymentOverviewTerm,
@@ -48,11 +53,11 @@ export class PaymentOverviewRepository {
   async find(
     eventId: string,
     organizationId: string,
-  ): Promise<{ paymentPeriodDays: number; terms: PaymentOverviewTerm[] }> {
+  ): Promise<{ paymentPeriod: PaymentPeriod; terms: PaymentOverviewTerm[] }> {
     const [event, rows] = await Promise.all([
       this.prisma.event.findFirst({
         where: { id: eventId, organizationId },
-        select: { paymentPeriodDays: true },
+        select: PAYMENT_PERIOD_SELECT,
       }),
       this.prisma.applicationTerm.findMany({
         where: { organizationId, status: "CONFIRMED", application: { eventId } },
@@ -87,7 +92,7 @@ export class PaymentOverviewRepository {
     ])
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
-      paymentPeriodDays: event.paymentPeriodDays,
+      paymentPeriod: toPaymentPeriod(event),
       terms: rows.map((row) => ({
         applicationTermId: row.id,
         applicationId: row.application.id,

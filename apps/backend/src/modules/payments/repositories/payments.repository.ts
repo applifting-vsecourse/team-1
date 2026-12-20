@@ -4,7 +4,10 @@ import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.re
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { computePaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computePaymentDeadline,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import { planPaymentDebtRenewal } from "@/modules/applications/domain/payment-debt-renewal"
 import {
   allocatePayment,
@@ -16,6 +19,10 @@ import {
   computeTermPaid,
   resolvePaymentAmount,
 } from "@/modules/applications/domain/pricing"
+import {
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { NotificationsRepository } from "@/modules/notifications/repositories/notifications.repository"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
@@ -30,7 +37,7 @@ import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 const include = {
-  event: { select: { name: true, paymentPeriodDays: true } },
+  event: { select: { name: true, ...PAYMENT_PERIOD_SELECT } },
   organization: { select: { bankAccount: true } },
   paymentReminderDisabledBy: { select: { name: true } },
   terms: {
@@ -50,7 +57,7 @@ const toDomain = (row: Row): PaymentApplication => ({
   id: row.id,
   eventId: row.eventId,
   eventName: row.event.name,
-  paymentPeriodDays: row.event.paymentPeriodDays,
+  paymentPeriod: toPaymentPeriod(row.event),
   bankAccount: row.organization.bankAccount,
   number: row.number,
   firstName: row.firstName,
@@ -388,7 +395,7 @@ export class PaymentsRepository {
       termNumber: number
       owedCzk: number
       paymentPeriodStartedAt: Date | null
-      paymentPeriodDays: number
+      paymentPeriod: PaymentPeriod
       name: string | null
       startsOn: Date
       endsOn: Date
@@ -398,7 +405,7 @@ export class PaymentsRepository {
       where: { applicationId, status: "CONFIRMED" },
       include: {
         term: { select: { number: true, name: true, startsOn: true, endsOn: true } },
-        application: { select: { event: { select: { paymentPeriodDays: true } } } },
+        application: { select: { event: { select: PAYMENT_PERIOD_SELECT } } },
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
       },
     })
@@ -407,7 +414,7 @@ export class PaymentsRepository {
       termNumber: term.term.number,
       owedCzk: computeTermOwed(term, term.payments),
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
-      paymentPeriodDays: term.application.event.paymentPeriodDays,
+      paymentPeriod: toPaymentPeriod(term.application.event),
       name: term.term.name,
       startsOn: term.term.startsOn,
       endsOn: term.term.endsOn,

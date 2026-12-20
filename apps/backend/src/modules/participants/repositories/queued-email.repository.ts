@@ -8,6 +8,10 @@ import {
   computeTermOwed,
   termHasDebt,
 } from "@/modules/applications/domain/pricing"
+import {
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { QueuedEmail } from "@/modules/participants/domain/queued-email"
 import { SubmittedApplication } from "@/modules/participants/domain/submission-confirmation"
 import { Injectable } from "@nestjs/common"
@@ -68,7 +72,7 @@ export class QueuedEmailRepository {
               select: {
                 paymentsEnabled: true,
                 automaticPaymentReminder: true,
-                paymentPeriodDays: true,
+                ...PAYMENT_PERIOD_SELECT,
               },
             },
           },
@@ -93,7 +97,7 @@ export class QueuedEmailRepository {
           confirmedAt: term.statusChanges[0]?.createdAt ?? term.evaluatedAt,
           paymentPeriodStartedAt: term.paymentPeriodStartedAt,
           startsOn: term.term.startsOn,
-          paymentPeriodDays: event.paymentPeriodDays,
+          paymentPeriod: toPaymentPeriod(event),
         }).getTime() <= now,
     )
   }

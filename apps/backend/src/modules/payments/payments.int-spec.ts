@@ -439,8 +439,20 @@ describe("organizer payments (US-44)", () => {
     expect(allEmailsTo(applicantEmail).map((mail) => mail.subject)).toEqual([
       expect.stringMatching(/^Payment received: .+$/),
     ])
+    // D-376: the period set on the event at the moment of the correction applies, not later ones.
+    const setPeriod = async (paymentPeriodDays: number): Promise<number> =>
+      (
+        await fetch(api(`/organizer/events/${eventId}/payment-period`), {
+          method: "PUT",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentPeriodDays }),
+        })
+      ).status
+    expect(await setPeriod(21)).toBe(200)
     expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    expect(await setPeriod(5)).toBe(200)
     const after = await summary()
+    await setPeriod(10)
     expect(after).toMatchObject({ amountPaidCzk: 5000, amountOwedCzk: 1900 })
     expect(after.amountOwedCzk).toBe(preview.amountOwedCzk)
     expect(after.terms[0].paymentStatus).toBe("PARTIALLY_PAID")
@@ -448,7 +460,7 @@ describe("organizer payments (US-44)", () => {
       where: { applicationId, termId: firstTermId() },
     })
     expect(new Date(after.terms[0].paymentDueAt!).getTime()).toBe(
-      restartedTerm.paymentPeriodStartedAt!.getTime() + 10 * 24 * 60 * 60 * 1000,
+      restartedTerm.paymentPeriodStartedAt!.getTime() + 21 * 24 * 60 * 60 * 1000,
     )
     expect(
       (

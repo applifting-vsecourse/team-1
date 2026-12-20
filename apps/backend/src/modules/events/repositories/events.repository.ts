@@ -208,11 +208,23 @@ export class EventsRepository {
     organizationId: string,
     paymentPeriodDays: number,
   ): Promise<void> {
-    const { count } = await this.prisma.event.updateMany({
-      where: { id, organizationId },
-      data: { paymentPeriodDays },
+    await this.prisma.$transaction(async (tx) => {
+      // Event lock: the value recorded as previous must be the one being replaced.
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+      const event = await tx.event.findFirst({
+        where: { id, organizationId },
+        select: { paymentPeriodDays: true },
+      })
+      if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if (event.paymentPeriodDays === paymentPeriodDays) return
+      await tx.event.update({
+        where: { id },
+        data: {
+          paymentPeriodDays,
+          paymentPeriodChanges: { create: { previousDays: event.paymentPeriodDays } },
+        },
+      })
     })
-    if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 
   async setCancellationTerms(
