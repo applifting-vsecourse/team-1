@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { termDates, termName } from "@/lib/term-label"
+import { cn } from "@/lib/utils"
 
 import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
 import type { RecordType } from "@/features/event-overview/components/PaymentEditor"
@@ -37,8 +38,10 @@ export function OrganizerTermPaymentCard({
   // A waitlisted term that holds money keeps its payment status (D-088).
   const status = isUnpaidWaitlist ? "WAITLISTED" : term.paymentStatus
   const canRefund = term.refundableCzk > 0
+  // Reserve enough room for three unbroken currency amounts, including large overpayments.
+  const hasLargeAmount = Math.max(term.dueCzk, term.paidCzk, Math.abs(term.owedCzk)) >= 100_000
   return (
-    <Card className="min-w-0 gap-4 p-4 shadow-none">
+    <Card className="@container min-w-0 gap-4 p-4 shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold wrap-anywhere">{name ?? termDates(term)}</h3>
@@ -46,7 +49,14 @@ export function OrganizerTermPaymentCard({
         </div>
         <Badge variant={paymentBadge[status]}>{t(`common:termPayment.status.${status}`)}</Badge>
       </div>
-      <dl className="flex flex-wrap gap-2 *:min-w-min *:flex-1">
+      <dl
+        className={cn(
+          "grid gap-2",
+          hasLargeAmount
+            ? "@max-lg:*:flex-row @max-lg:*:justify-between @lg:grid-cols-3"
+            : "@max-2xs:*:flex-row @max-2xs:*:justify-between @2xs:grid-cols-3",
+        )}
+      >
         <SummaryItem label={t("payment.editorDue")}>
           <MoneyAmount amountCzk={term.dueCzk} />
         </SummaryItem>

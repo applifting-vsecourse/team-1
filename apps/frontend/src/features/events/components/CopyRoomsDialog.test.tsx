@@ -121,6 +121,15 @@ describe("copying rooms into a term", () => {
     expect(names.indexOf("Back")).toBeLessThan(names.indexOf("Copy rooms"))
   })
 
+  it("stays open on the source step after a double click on Back", async () => {
+    const { user, onClose } = renderDialog(termRooms("t1", []))
+    await pickSource(user)
+    await reviewCopy(user)
+    await user.dblClick(screen.getByRole("button", { name: "Back" }))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole("combobox", { name: "Source term" })).toBeInTheDocument()
+  })
+
   it("explains when all compatible source terms have no rooms", () => {
     renderDialog(
       termRooms("t1", []),

@@ -1,7 +1,7 @@
-import { useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronDown, Copy } from "lucide-react"
+import { Copy } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -12,10 +12,8 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { notify } from "@/lib/notify"
@@ -31,13 +29,15 @@ import {
 import { CopyProgramBlockDialog } from "@/features/program/components/CopyProgramBlockDialog"
 import { CopyProgramDayDialog } from "@/features/program/components/CopyProgramDayDialog"
 import { CopyProgramDialog } from "@/features/program/components/CopyProgramDialog"
+import { CopyProgramOverlaps } from "@/features/program/components/CopyProgramOverlaps"
 import { DeleteProgramBlockDialog } from "@/features/program/components/DeleteProgramBlockDialog"
 import { ProgramBlockDetailDialog } from "@/features/program/components/ProgramBlockDetailDialog"
 import { ProgramBlockDialog } from "@/features/program/components/ProgramBlockDialog"
 import { ProgramCalendar } from "@/features/program/components/ProgramCalendar"
+import { useMovedBlockFocus } from "@/features/program/hooks/useMovedBlockFocus"
 import type { ProgramRange } from "@/features/program/hooks/useProgramRange"
 import { trackedOverlaps } from "@/features/program/lib/calendar"
-import { formatDay, formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
+import { formatDayHeader, resolveDay, timeRange } from "@/features/program/lib/days"
 
 type BlockActionTarget = { block: ProgramBlock; trigger?: HTMLButtonElement }
 type Editor = {
@@ -64,7 +64,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [deleting, setDeleting] = useState<BlockActionTarget | null>(null)
-  const [copyHighlight, setCopyHighlight] = useState<{ date: string; id: string } | null>(null)
+  const [copyHighlight, setCopyHighlight] = useState<{ date?: string; id: string } | null>(null)
   const [copyingBlock, setCopyingBlock] = useState<BlockActionTarget | null>(null)
   const [sourceDay, setSourceDay] = useState<{ date: string; trigger: HTMLButtonElement } | null>(
     null,
@@ -80,6 +80,20 @@ export function ProgramPage({ eventId }: { eventId: string }) {
   } | null>(null)
   const queryClient = useQueryClient()
   const termSelector = useRef<HTMLButtonElement>(null)
+  // The highlight when the latest move started: only one set after that (a newer copy) wins over
+  // the "+N" tile the moved block ends up in.
+  const highlightAtMove = useRef<typeof copyHighlight>(null)
+  const focusMovedBlock = useMovedBlockFocus(
+    query.data?.terms,
+    // Only the "+N" tile, not the day header: that one marks where a copy landed.
+    useCallback(
+      (id: string) =>
+        setCopyHighlight((current) =>
+          current === null || current === highlightAtMove.current ? { id } : current,
+        ),
+      [],
+    ),
+  )
 
   const returnFocusToBlockMenu = (event: Event, trigger?: HTMLButtonElement) => {
     if (!trigger) return
@@ -242,39 +256,7 @@ export function ProgramPage({ eventId }: { eventId: string }) {
               ? ` · ${t("copy.resultSkipped", { count: copied.result.skipped })}`
               : ""}
           </p>
-          {copiedOverlaps.length > 0 ? (
-            <Alert variant="warning">
-              <Collapsible className="col-start-2 min-w-0">
-                <CollapsibleTrigger className="group flex min-h-control w-full items-center justify-between gap-2 rounded-sm text-left font-semibold focus-visible:outline-2 focus-visible:outline-ring">
-                  {t("copy.overlapHeading", { count: copiedOverlaps.length })}
-                  <ChevronDown
-                    aria-hidden
-                    className="size-4 shrink-0 group-data-[state=open]:rotate-180"
-                  />
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <AlertDescription className="text-foreground">
-                    {copiedOverlaps
-                      .map((item) =>
-                        t(
-                          item.startTime && item.endTime
-                            ? "copy.overlapTimed"
-                            : "copy.overlapResultItem",
-                          {
-                            from: item.startTime,
-                            to: item.endTime,
-                            first: item.first,
-                            second: item.second,
-                            date: formatDay(item.date),
-                          },
-                        ),
-                      )
-                      .join(" ")}
-                  </AlertDescription>
-                </CollapsibleContent>
-              </Collapsible>
-            </Alert>
-          ) : null}
+          <CopyProgramOverlaps overlaps={copiedOverlaps} />
           {copied.result.blocks?.length ? (
             <ul
               aria-label={t("copy.copiedBlocks")}
@@ -334,15 +316,16 @@ export function ProgramPage({ eventId }: { eventId: string }) {
         }}
         onMove={(block) => {
           const handle = document.activeElement
-          const shouldRestoreFocus =
+          const isKeyboardMove =
             handle instanceof HTMLElement && handle.dataset.programMove === block.id
+          highlightAtMove.current = copyHighlight
           move.mutate(block, {
             onSuccess: () => {
-              if (shouldRestoreFocus && document.activeElement === document.body) {
-                document
-                  .querySelector<HTMLButtonElement>(`[data-program-move="${CSS.escape(block.id)}"]`)
-                  ?.focus()
-              }
+              // The highlighted day header would otherwise stay on the old day. A "+N" target is
+              // highlighted again once the moved block is rendered.
+              setCopyHighlight((current) => (current?.id === block.id ? null : current))
+              if (isKeyboardMove) focusMovedBlock(block)
+              else if (copyHighlight?.id === block.id) focusMovedBlock(block, false)
             },
           })
         }}

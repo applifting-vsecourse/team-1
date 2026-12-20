@@ -5,6 +5,10 @@ import { configureApp } from "../dist/app.setup.js"
 
 assert(process.send, "Launch the local API through benchmark:applications")
 
+// ConsoleMailerAdapter prints every one of the hundreds of e-mails with console.log and would bury
+// the server's errors, which the Nest logger writes past it.
+console.log = () => {}
+
 const app = await NestFactory.create(AppModule, { logger: ["error", "warn"] })
 app.enableShutdownHooks(["SIGTERM"])
 // Capture arrival before validations can reorder complete concurrent submissions.

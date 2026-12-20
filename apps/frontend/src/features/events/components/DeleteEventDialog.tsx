@@ -43,7 +43,8 @@ export function DeleteEventDialog({
       client.removeQueries({ queryKey: eventKeys.detail(event.id) })
       await client.invalidateQueries({ queryKey: eventKeys.all() })
       notify.success(t("delete.deleted", { name: event.name }))
-      await navigate({ to: ROUTES.organizer.events })
+      // The event is gone: unsaved settings must not ask to be kept.
+      await navigate({ to: ROUTES.organizer.events, ignoreBlocker: true })
     },
     onError: async (error) => {
       // An application arrived after the settings were loaded: bring the screen behind up to date.

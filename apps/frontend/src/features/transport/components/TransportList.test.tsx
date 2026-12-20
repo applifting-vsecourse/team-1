@@ -550,8 +550,11 @@ describe("TransportList add dialog", () => {
     expect(await dialog.findByText("Step 3 of 3 · Capacity and instructions")).toBeVisible()
     expect(dialog.getByText("Organized transport · Test ride")).toBeVisible()
     await user.type(dialog.getByLabelText("Transport capacity"), "40")
-    await user.click(dialog.getByRole("button", { name: "Back" }))
+    await user.dblClick(dialog.getByRole("button", { name: "Back" }))
     expect(dialog.getByLabelText("Name *")).toHaveValue("Test ride")
+    await user.dblClick(dialog.getByRole("button", { name: "Back" }))
+    expect(screen.getByRole("dialog")).toHaveTextContent("Step 1 of 3 · Type")
+    await user.click(dialog.getByRole("button", { name: "Next" }))
     await user.click(dialog.getByRole("button", { name: "Next" }))
     expect(await dialog.findByLabelText("Transport capacity")).toHaveValue("40")
     expect(
@@ -581,7 +584,20 @@ describe("TransportList add dialog", () => {
     await user.click(await screen.findByRole("button", { name: "Add transport" }))
     // Term 1 already has own transport: no choice of type.
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
-    expect(screen.queryByRole("radio", { name: "Own transport" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: "Copy from existing transport" })).toBeVisible()
+  })
+
+  it("skips the type step when there is nothing to choose", async () => {
+    renderList({ ...listing, terms: [listing.terms[0]] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole("button", { name: "Add transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+
+    expect(dialog.getByText("Step 1 of 2 · Departure")).toBeVisible()
+    expect(dialog.queryByRole("button", { name: "Back" })).not.toBeInTheDocument()
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible()
   })
 })
 

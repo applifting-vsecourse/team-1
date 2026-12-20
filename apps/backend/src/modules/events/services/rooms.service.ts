@@ -8,6 +8,7 @@ import {
   NightlyOccupancy,
 } from "@/modules/events/domain/nightly-occupancy"
 import { planRoomCopy } from "@/modules/events/domain/room-copy"
+import { planRoomRemoval, RoomRemovalResult } from "@/modules/events/domain/room-removal"
 import {
   RoomCopyStrategy,
   RoomGenderAssignment,
@@ -150,6 +151,29 @@ export class RoomsService {
     })
   }
 
+  async removeBulk(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    roomIds: string[],
+    confirmedLockedRoomIds: string[],
+  ): Promise<RoomRemovalResult> {
+    const scope = await this.scope(user, eventId, termId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const requestedIds = [...new Set(roomIds)]
+      const rooms = await this.repository.findRoomsForRemoval(tx, scope, requestedIds)
+      if (rooms?.length !== requestedIds.length) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+      const { deletable, deletedBeds, skipped } = planRoomRemoval(rooms, confirmedLockedRoomIds)
+      if (deletable.length > 0) {
+        await this.eventSetup.preserveCompletedSetup(tx, eventId, scope.organizationId)
+        await this.repository.removeMany(tx, scope, deletable)
+      }
+      return { deletedCount: deletable.length, deletedBeds, skipped }
+    })
+  }
+
   async copy(
     user: Identity,
     eventId: string,
@@ -177,6 +201,7 @@ export class RoomsService {
         )
       }
       await this.repository.saveCopy(scope, plan, tx)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
     })
   }
 }

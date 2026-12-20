@@ -1,6 +1,8 @@
 import { NightlyOccupancyResponseDto } from "@/modules/events/controllers/dto/nightly-occupancy.response.dto"
 import {
   ConfirmRoomDeletionDto,
+  RemoveRoomsRequestDto,
+  RemoveRoomsResponseDto,
   RoomCopyRequestDto,
   RoomExtraBedsRequestDto,
   RoomLockRequestDto,
@@ -205,6 +207,19 @@ export class RoomsController {
     @Body() body: RoomLockRequestDto,
   ): Promise<void> {
     await this.rooms.setLocked(user, eventId, termId, id, body.isLocked)
+  }
+
+  @Post("rooms/bulk-delete")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Remove selected unoccupied rooms from the term" })
+  @ApiResponse({ status: 200, type: RemoveRoomsResponseDto })
+  async removeBulk(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() body: RemoveRoomsRequestDto,
+  ): Promise<RemoveRoomsResponseDto> {
+    return this.rooms.removeBulk(user, eventId, termId, body.roomIds, body.confirmedLockedRoomIds)
   }
 
   @Delete("rooms/:id")
