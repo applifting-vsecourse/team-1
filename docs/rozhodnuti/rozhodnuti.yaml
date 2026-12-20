@@ -7609,3 +7609,38 @@ rozhodnuti:
   z_otazek: []
   dokumentace: []
   poznamka: 'Upřesňuje D-349.'
+- id: D-378
+  nazev: 'Po nocích na 360 px: u jména jen ikona'
+  text: 'V pohledu „Po nocích“ je na 360 px u jména jen ikona pozdějšího příjezdu nebo dřívějšího odjezdu, bez textu. Význam ikon vysvětluje legenda pod přehledem, zobrazená i na mobilu, a čtečka ho přečte u jména.'
+  typ: design
+  oblast: ubytování
+  datum: '2026-12-20'
+  zdroj:
+  - popis: 'rozhodnutí PM 20. 12. 2026, PR #1321'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1321
+  us:
+  - label: '#1275'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1275
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+- id: D-379
+  nazev: 'Odkaz na zásady i v patičce Ceníku'
+  text: 'Odkaz na zásady zpracování osobních údajů v plné patičce se ukazuje i v Ceníku.'
+  typ: design
+  oblast: přihlašování na akce
+  datum: '2026-12-20'
+  zdroj:
+  - popis: 'rozhodnutí PM 20. 12. 2026, PR #1318'
+    url: https://github.com/applifting-vsecourse/team-1/pull/1318
+  us:
+  - label: '#1209'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1209
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace: []
+  poznamka: 'Doplňuje D-355.'
