@@ -724,6 +724,17 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "PUT", { roomId: targetRoom, confirmLocked: true })).status).toBe(204)
     expect(await assignment()).toMatchObject({ roomId: targetRoom, isLocked: true })
     expect((await call(path, "DELETE")).status).toBe(409)
+    expect((await call(`${path}?confirmLocked=1`, "DELETE")).status).toBe(400)
+    expect(
+      (await call(`${path}?confirmLocked=false`, "DELETE", { confirmLocked: true })).status,
+    ).toBe(409)
+    expect(await assignment()).toMatchObject({ roomId: targetRoom, isLocked: true })
+    expect((await call(`${path}?confirmLocked=true`, "DELETE")).status).toBe(204)
+    expect(await assignment()).toBeNull()
+
+    // Old clients may still send confirmation in the DELETE body.
+    expect((await assign(applicationTermId, originalRoom)).status).toBe(204)
+    expect((await call(lockUrl, "PUT", lock)).status).toBe(204)
     expect((await call(path, "DELETE", { confirmLocked: true })).status).toBe(204)
     expect(await assignment()).toBeNull()
   })
@@ -772,7 +783,13 @@ describe("room assignments (integration)", () => {
     expect(occupied.status).toBe(409)
     expect(await occupied.json()).toMatchObject({ code: "ROOM_HAS_ASSIGNMENTS" })
     expect((await call(path, "DELETE")).status).toBe(409)
-    expect((await call(path, "DELETE", { confirmedRoomIds: [destination] })).status).toBe(204)
+    expect((await call(`${path}?confirmedRoomIds=`, "DELETE")).status).toBe(400)
+    expect((await call(`${path}?confirmedRoomIds=${source}`, "DELETE")).status).toBe(409)
+    expect(await roomOf(applicationTermId)).toBe(destination)
+    expect(
+      (await call(`${path}?confirmedRoomIds=${source}&confirmedRoomIds=${destination}`, "DELETE"))
+        .status,
+    ).toBe(204)
     expect(await roomOf(applicationTermId)).toBeUndefined()
     expect((await list()).rooms.find(({ id }) => id === destination)?.isLocked).toBe(true)
     expect((await call(roomUrl(destination), "DELETE")).status).toBe(409)

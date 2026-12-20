@@ -593,6 +593,13 @@ function PaymentOverviewRow({
   const { t } = useTranslation("eventOverview")
   const status = getDisplayedPaymentStatus(entry)
   const name = termName({ name: entry.termName })
+  const reminder = entry.lastReminderDeliveredAt
+    ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
+    : entry.lastReminderAt
+      ? t("paymentReminder.queued")
+      : entry.reminderDisabled
+        ? t("paymentReminder.disabled")
+        : null
   const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
   return (
     <TableRow
@@ -671,15 +678,7 @@ function PaymentOverviewRow({
           {formatDate(entry.paymentDueAt)}
         </span>
         <span className="md:block md:text-muted-foreground">
-          {entry.lastReminderDeliveredAt
-            ? t("paymentReminder.reminderSentOn", {
-                date: formatDate(entry.lastReminderDeliveredAt),
-              })
-            : entry.lastReminderAt
-              ? t("paymentReminder.queued")
-              : entry.reminderDisabled
-                ? t("paymentReminder.disabled")
-                : "—"}
+          {reminder ? `${t("paymentReminder.rowLabel")}: ${reminder}` : "—"}
         </span>
         <span className="md:hidden">
           {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}

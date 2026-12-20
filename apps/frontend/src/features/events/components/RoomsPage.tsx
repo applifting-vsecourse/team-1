@@ -250,7 +250,6 @@ export function RoomsPage({
     <RoomsOverview
       term={term}
       isPrintOnly
-      onShowAssignment={() => onSelectView("assignment")}
     />
   )
   const loadError = query.isError
@@ -414,7 +413,7 @@ export function RoomsPage({
                     openRoomIds={openRoomIds}
                     onToggleRoom={toggleBeds}
                     paging={paging}
-                    onShowAssignment={() => onSelectView("assignment")}
+                    onAddRoom={openNewRoom}
                     roomActions={roomActions}
                     isInRoomList
                     isReadOnly={isInspectingSavedRooms}

@@ -260,7 +260,7 @@ describe("room proposal (integration)", () => {
       expect((await call(`${path}/${candidate}`, "PUT", { roomId: room.id })).status).toBe(204)
     },
   )
-  it("previews a move around a locked occupant and only applies it on confirmation", async () => {
+  it("requires confirmation for a proposal saving moves after publication and retains a locked occupant", async () => {
     const term = await prisma.term.create({
       data: {
         organizationId,
@@ -320,8 +320,30 @@ describe("room proposal (integration)", () => {
     expect(
       (await call(`${base(term.id)}/${eva}/lock`, "PUT", { roomId: a.id, isLocked: false })).status,
     ).toBe(204)
+    const termPath = `/organizer/events/${eventId}/terms/${term.id}`
+    expect((await call(`${termPath}/rooms-published`, "PATCH", { published: true })).status).toBe(
+      204,
+    )
+    expect(await (await call(base(term.id))).json()).toMatchObject({ roomsPublished: true })
+    expect((await propose(term.id)).placements).toEqual(proposal.placements)
+
+    const unconfirmed = await call(`${base(term.id)}/bulk`, "POST", {
+      assignments: proposal.placements,
+    })
+    expect(unconfirmed.status).toBe(409)
+    expect(await unconfirmed.json()).toMatchObject({
+      code: "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED",
+    })
+    expect(await assignment(eva)).toMatchObject({ roomId: a.id })
+    expect(await assignment(lucie)).toBeNull()
+
     expect(
-      (await call(`${base(term.id)}/bulk`, "POST", { assignments: proposal.placements })).status,
+      (
+        await call(`${base(term.id)}/bulk`, "POST", {
+          assignments: proposal.placements,
+          confirmPublished: true,
+        })
+      ).status,
     ).toBe(204)
     expect(await assignment(eva)).toMatchObject({ roomId: b.id, isLocked: false })
     expect(await assignment(lucie)).toMatchObject({ roomId: a.id, isLocked: false })

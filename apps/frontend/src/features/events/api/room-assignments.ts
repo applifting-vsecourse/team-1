@@ -12,7 +12,14 @@ const roomWishSchema = z.object({
   roomName: z.string().nullable(),
 })
 
+const requirementsWarningSchema = z.object({
+  id: z.string(),
+  roommateWishesChanged: z.boolean(),
+  individualAccommodationChanged: z.boolean(),
+})
+
 const participantSchema = z.object({
+  requirementsWarning: requirementsWarningSchema.nullish(),
   isLocked: z.boolean().optional(),
   /** Application in the term — the id the assignment endpoints take. */
   applicationTermId: z.string(),
@@ -86,6 +93,7 @@ const roomWarningsSummarySchema = z.object({
 const roomAssignmentsSchema = z.object({
   eventId: z.string(),
   termId: z.string(),
+  roomsPublished: z.boolean().optional(),
   rooms: z.array(assignmentRoomSchema),
   unassigned: z.array(unassignedSchema),
   warnings: z.array(roomWarningSchema),
@@ -166,12 +174,21 @@ export async function unassignRoom(
   confirmedRoomIds: string[] = [],
 ): Promise<void> {
   const endpoint = `${base(eventId, termId)}/${encodeURIComponent(applicationTermId)}`
-  const confirmation = {
-    ...(isLockedChangeConfirmed ? { confirmLocked: true } : {}),
-    ...(confirmedRoomIds.length ? { confirmedRoomIds } : {}),
-  }
-  if (Object.keys(confirmation).length) await api.delete(endpoint, { json: confirmation })
+  const searchParams = new URLSearchParams()
+  if (isLockedChangeConfirmed) searchParams.set("confirmLocked", "true")
+  for (const id of confirmedRoomIds) searchParams.append("confirmedRoomIds", id)
+  if (searchParams.size) await api.delete(endpoint, { searchParams })
   else await api.delete(endpoint)
+}
+
+export async function acknowledgeRoomRequirementsWarnings(
+  eventId: string,
+  termId: string,
+  warnings: { applicationTermId: string; warningId: string }[],
+): Promise<void> {
+  await api.post(`${base(eventId, termId)}/acknowledge-requirements-warnings`, {
+    json: { warnings },
+  })
 }
 
 export async function setRoomAssignmentLock(
@@ -226,6 +243,9 @@ export async function saveRoomProposal(
   eventId: string,
   termId: string,
   placements: RoomProposal["placements"],
+  isPublishedConfirmed: boolean,
 ): Promise<void> {
-  await api.post(`${base(eventId, termId)}/bulk`, { json: { assignments: placements } })
+  await api.post(`${base(eventId, termId)}/bulk`, {
+    json: { assignments: placements, ...(isPublishedConfirmed ? { confirmPublished: true } : {}) },
+  })
 }

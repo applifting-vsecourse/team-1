@@ -111,7 +111,7 @@ const term: TermRooms = {
 } as unknown as TermRooms
 
 let data = base()
-const onShowAssignment = vi.fn()
+const onAddRoom = vi.fn()
 const roomActions = (roomId: string) => (
   <button
     type="button"
@@ -147,7 +147,7 @@ function renderOverview(isPrintOnly = false) {
       <Overview
         term={term}
         isPrintOnly={isPrintOnly}
-        onShowAssignment={onShowAssignment}
+        onAddRoom={onAddRoom}
         roomActions={roomActions}
       />
     </QueryClientProvider>,
@@ -166,7 +166,7 @@ const roomCard = async (name: string) =>
 beforeEach(() => {
   data = base()
   get.mockReset()
-  onShowAssignment.mockReset()
+  onAddRoom.mockReset()
   del.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
@@ -175,6 +175,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
+  it("shows a locked participant's warning even with the bed list collapsed", async () => {
+    data.rooms[0] = {
+      ...room("r1", "Room A", 4),
+      participants: [
+        {
+          ...person("p1", "Jana", "Nováková"),
+          isLocked: true,
+          requirementsWarning: {
+            id: "w1",
+            roommateWishesChanged: false,
+            individualAccommodationChanged: true,
+          },
+        },
+      ],
+    }
+    renderOverview()
+    const card = within(await roomCard("Room A"))
+    expect(card.getByRole("button", { name: /^Beds · Room A/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
+    expect(card.getByRole("alert")).toHaveTextContent(
+      "Jana Nováková changed their individual accommodation request.",
+    )
+    expect(card.getByRole("button", { name: "Acknowledge" })).toBeVisible()
+  })
+
   // The organizer sees where everybody sleeps, the individual room is marked.
   it("shows an individual room with its people and a label instead of a gender", async () => {
     data.rooms.push(
@@ -287,8 +314,9 @@ describe("RoomsOverview (US-36)", () => {
     data.unassigned = []
     const user = renderOverview()
     expect(await screen.findByText("Rooms of this term will appear here.")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Go to Assignment" }))
-    expect(onShowAssignment).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("button", { name: "Go to Assignment" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+    expect(onAddRoom).toHaveBeenCalledOnce()
   })
 
   it("shows an open room warning in the card with the confirm button of the assignment (#542)", async () => {

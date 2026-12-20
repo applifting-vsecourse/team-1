@@ -8,6 +8,7 @@ import { moduleOfEventPath } from "@/lib/event-modules"
 
 import { eventQueryOptions } from "@/features/events/api/events"
 import { EventHeader } from "@/features/events/components/EventHeader"
+import { useMarkEventSectionRead } from "@/features/events/hooks/useMarkEventSectionRead"
 import { isEventSetupIncomplete } from "@/features/events/lib/event-setup"
 
 const SETUP_ROUTES = [
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId")({
 
 function EventLayout() {
   const { eventId } = Route.useParams()
+  useMarkEventSectionRead(eventId)
 
   return (
     // `contents` keeps the shell's spacing; the group lets the header hide its back link when the
