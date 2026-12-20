@@ -76,6 +76,8 @@ export function InviteOrganizerDialog({
               id="invite-email"
               type="email"
               autoComplete="off"
+              // Not disabled: that would drop the focus. Editing mid-send would reset the request.
+              readOnly={mutation.isPending}
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)

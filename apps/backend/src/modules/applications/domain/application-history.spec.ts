@@ -147,6 +147,13 @@ describe("buildApplicationHistory", () => {
     )
   })
 
+  it("names the applicant as the author of the creation when the name is known", () => {
+    const history = buildApplicationHistory({ ...source, applicantName: "Jana Nováková" })
+    expect(history.find((entry) => entry.kind === "APPLICATION_CREATED")?.author).toBe(
+      "Jana Nováková",
+    )
+  })
+
   it("shows an edit with the changed fields, in a fixed order, before and after", () => {
     const history = buildApplicationHistory({
       ...source,

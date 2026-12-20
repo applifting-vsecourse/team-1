@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { EmailDeliveryError } from "@/core/email/interfaces/email-delivery.error"
 import type { Locale } from "@/core/email/locale"
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import {
@@ -78,9 +79,14 @@ export class OrganizersService {
         locale,
       })
     } catch (error) {
+      // The provider may have taken the message: the link then works and must stay valid.
+      if (error instanceof EmailDeliveryError && error.outcome === "UNKNOWN") {
+        this.logger.warn(`Invitation e-mail ${invitation.id} may have been sent: ${error.message}`)
+        return invitation
+      }
       // Nobody has the link, so a pending invitation would only block inviting the e-mail again.
       await this.repository.cancelInvitation(organizationId, invitation.id)
-      this.logger.error(`Invitation e-mail to ${invitation.id} was not sent: ${String(error)}`)
+      this.logger.error(`Invitation e-mail ${invitation.id} was not sent: ${String(error)}`)
       throw new AppException(HttpStatus.BAD_GATEWAY, "INVITATION_DELIVERY_FAILED")
     }
     return invitation
@@ -88,10 +94,13 @@ export class OrganizersService {
 
   async cancel(user: Identity, organizationId: string, invitationId: string): Promise<void> {
     await this.access.assertCanAccessOrganization(user, organizationId)
-    // Not an invitation of this organization (or not pending): not ours to cancel.
-    if (!(await this.repository.cancelInvitation(organizationId, invitationId))) {
-      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    }
+    await this.unitOfWork.run(async (tx) => {
+      await this.lockAsMember(tx, user, organizationId)
+      // Not an invitation of this organization (or not pending): not ours to cancel.
+      if (!(await this.repository.cancelInvitation(organizationId, invitationId, tx))) {
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      }
+    })
   }
 
   async remove(user: Identity, organizationId: string, memberId: string): Promise<void> {

@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
     <a href={to}>{children}</a>
   ),
   useNavigate: () => navigate,
+  useRouter: () => ({ history: { location: {}, _getBlockers: () => [] } }),
 }))
 
 describe("an organizer without an organization", () => {

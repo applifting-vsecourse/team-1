@@ -90,8 +90,9 @@ export class OrganizersRepository {
   }
 
   /** False when the organization has no such pending invitation. */
-  async cancelInvitation(organizationId: string, id: string): Promise<boolean> {
-    const { count } = await this.prisma.organizationInvitation.updateMany({
+  async cancelInvitation(organizationId: string, id: string, tx?: Transaction): Promise<boolean> {
+    const client = tx ? prismaTransaction(tx) : this.prisma
+    const { count } = await client.organizationInvitation.updateMany({
       where: { id, organizationId, acceptedAt: null, cancelledAt: null },
       data: { cancelledAt: new Date() },
     })

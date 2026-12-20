@@ -53,6 +53,7 @@ export function OrganizerList({
     })),
   ]
 
+  // Figma (Design system v2): #11 / Organizátoři · seznam / Mobil · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-226196
   return (
     <div className="overflow-hidden rounded-lg border border-border-strong bg-card">
       <div className="hidden md:block">
