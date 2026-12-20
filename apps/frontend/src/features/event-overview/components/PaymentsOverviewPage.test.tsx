@@ -281,17 +281,23 @@ describe("PaymentsOverviewPage", () => {
     ).toBeVisible()
   })
 
-  it("shows a queued reminder as waiting, not as sent", async () => {
-    renderPage([{ ...entries[0]!, lastReminderDeliveredAt: null }])
-    expect(await screen.findByText("Waiting to be sent")).toBeVisible()
-    expect(screen.queryByText(/^Payment reminder sent /)).not.toBeInTheDocument()
-  })
-
-  it("shows when the reminder went out, or that it is switched off", async () => {
-    renderPage([entries[0]!, { ...entries[1]!, reminderDisabled: true }])
-    expect(await screen.findByText("Payment reminder sent 3 Nov 2026")).toBeVisible()
-    expect(screen.getByText("Switched off")).toBeVisible()
-  })
+  it.each([
+    ["en", "Payment reminder", "Sent 3 Nov 2026", "Waiting to be sent", "Switched off"],
+    ["cs", "Výzva k zaplacení", "Odeslána 3. 11. 2026", "Čeká na odeslání", "Vypnuta"],
+  ])(
+    "labels sent, queued and disabled reminders in %s",
+    async (locale, label, sent, queued, disabled) => {
+      await i18n.changeLanguage(locale)
+      renderPage([
+        entries[0]!,
+        { ...entries[1]!, reminderDisabled: true },
+        { ...entries[2]!, lastReminderDeliveredAt: null },
+      ])
+      expect(await screen.findByText(`${label}: ${sent}`)).toBeVisible()
+      expect(screen.getByText(`${label}: ${disabled}`)).toBeVisible()
+      expect(screen.getByText(`${label}: ${queued}`)).toBeVisible()
+    },
+  )
 
   it("shows the unfiltered debt total and opens the existing payment history", async () => {
     renderPage()
@@ -320,7 +326,7 @@ describe("PaymentsOverviewPage", () => {
     // Critical states are full fills, like Přihlášky: partly paid amber, past due red, on desktop too.
     expect(within(row).getByText("Partly paid")).toHaveClass("bg-status-attention")
     expect(within(row).getByText("Past due")).toHaveClass("bg-status-critical")
-    expect(row).toHaveTextContent("Payment reminder sent 3 Nov 2026")
+    expect(row).toHaveTextContent("Payment reminder: Sent 3 Nov 2026")
     expect(screen.getByRole("columnheader", { name: /Participant/ })).toBeVisible()
     expect(screen.getByRole("link", { name: "Cancellation terms" })).toBeVisible()
   })

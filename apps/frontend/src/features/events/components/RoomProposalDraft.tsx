@@ -2,6 +2,7 @@ import { useState, type Ref } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
+import { apiErrorCode } from "@/lib/api-client"
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
@@ -39,8 +40,8 @@ export function RoomProposalDraft({
   const [editing, setEditing] = useState<string | null>(null)
   const [dialog, setDialog] = useState<"save" | "discard" | null>(null)
   const save = useMutation({
-    mutationFn: (placements: RoomProposal["placements"]) =>
-      saveRoomProposal(data.eventId, data.termId, placements),
+    mutationFn: (input: { placements: RoomProposal["placements"]; confirmPublished: boolean }) =>
+      saveRoomProposal(data.eventId, data.termId, input.placements, input.confirmPublished),
   })
   const unfulfilled = unfulfilledWishes(data.rooms, draft).length
   const people = [...data.unassigned, ...data.rooms.flatMap((room) => room.participants)]
@@ -48,9 +49,12 @@ export function RoomProposalDraft({
   const placements = changedPlacements(draft)
   const moves = placements.filter((placement) => placement.previousRoomId).length
   const newAssignments = placements.length - moves
+  const hasPublicationConflict =
+    apiErrorCode(save.error) === "ROOM_PROPOSAL_PUBLISHED_CONFIRMATION_REQUIRED"
+  const isPublished = data.roomsPublished === true || hasPublicationConflict
   const confirmSave = async () => {
     try {
-      await save.mutateAsync(placements)
+      await save.mutateAsync({ placements, confirmPublished: isPublished })
     } catch {
       return
     }
@@ -107,7 +111,8 @@ export function RoomProposalDraft({
             wishes: unfulfilled,
           }}
           isPending={save.isPending}
-          error={save.error}
+          isPublished={isPublished}
+          error={hasPublicationConflict ? null : save.error}
           onClose={() => setDialog(null)}
           onConfirm={() => void confirmSave()}
         />

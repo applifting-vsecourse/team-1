@@ -48,6 +48,10 @@ import {
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
+import {
   RoomWarningMark,
   RoomWarningStrip,
   warningsOfRoom,
@@ -67,7 +71,7 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
 export function RoomsOverview({
   term,
-  onShowAssignment,
+  onAddRoom,
   roomActions,
   isPrintOnly = false,
   isInRoomList = false,
@@ -78,8 +82,8 @@ export function RoomsOverview({
   isReadOnly = false,
 }: {
   term: TermRooms
-  /** To the room assignment (Rozřazování): from a term without rooms. */
-  onShowAssignment: () => void
+  /** From a term without rooms; the print-only sheet has no controls. */
+  onAddRoom?: (trigger: HTMLButtonElement) => void
   /** Room settings actions, owned by the rooms page. */
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
@@ -239,6 +243,7 @@ export function RoomsOverview({
                     isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
+                          term,
                           highlightedParticipant,
                           canEdit,
                           isEligible: dnd.isEligible(room),
@@ -286,9 +291,9 @@ export function RoomsOverview({
             action={
               <Button
                 size="lg"
-                onClick={onShowAssignment}
+                onClick={(event) => onAddRoom?.(event.currentTarget)}
               >
-                {t("roomOverview.emptyAction")}
+                {t("rooms.add")}
               </Button>
             }
           />
@@ -341,6 +346,7 @@ type RoomControls = {
   highlightedParticipant?: string
   isBedListOpen: boolean
   onToggleBedList: () => void
+  term: { eventId: string; termId: string }
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
@@ -567,6 +573,15 @@ function RoomOverviewCard({
               />
             ))}
           </ul>
+          {controls && chunkIndex === chunks.length - 1 && hasRoomRequirementsWarning(room) ? (
+            <div className="px-4 py-2 print:hidden">
+              <RoomRequirementsWarning
+                term={controls.term}
+                room={room}
+                canAcknowledge={controls.canEdit}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
     </RoomShell>
