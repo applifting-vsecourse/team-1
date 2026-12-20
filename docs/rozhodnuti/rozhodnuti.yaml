@@ -7570,7 +7570,8 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/emaily/TEXTY.md
     popis: 'nadpis a preheader ORGANIZER_INVITE'
-    stav: ceka
+    stav: hotovo
+    commit: 'f57df92f'
   poznamka: 'Upřesňuje D-324 a D-370.'
 - id: D-376
   nazev: 'Lhůta na zaplacení po opravě platby'

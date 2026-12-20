@@ -32,7 +32,6 @@
 | [D-345](#d-345) | Vypnuté Platby: e-maily a text v Moje přihlášce | `docs/emaily/KATALOG.md` | které e-maily se při vypnutých Platbách neposílají nebo jdou bez platebních údajů |
 | [D-358](#d-358) | Jednotné zobrazení překročení hodnoty | `DESIGN.md` | vzor zobrazení překročení |
 | [D-359](#d-359) | Ikony a text na tlačítkách | `DESIGN.md` | pravidlo pro ikony a text na tlačítkách |
-| [D-375](#d-375) | Odebraný organizátor: jeho pozvánky a návrat | `docs/emaily/TEXTY.md` | nadpis a preheader ORGANIZER_INVITE |
 
 ## Změny dřívějších rozhodnutí
 
@@ -4629,7 +4628,7 @@
 - **Text:** Pozvánky, které odebraný organizátor poslal dřív, platí dál, dokud je někdo nezruší. Odebraného nejde znovu pozvat na stejný e-mail, protože jeho účet v Togeně dál existuje; návrat do organizace řeší samostatný ticket #1324. Vysvětlení, že účet nepatří do žádné organizace, vidí po přihlášení každý odebraný organizátor, i zakladatel organizace.
 - **Dotčené US:** [#11](https://github.com/applifting-vsecourse/team-1/issues/11)
 - **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1305](https://github.com/applifting-vsecourse/team-1/pull/1305#issuecomment-7886125619)
-- **Dokumentace:** `docs/emaily/TEXTY.md`: ceka, nadpis a preheader ORGANIZER_INVITE
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (f57df92f), nadpis a preheader ORGANIZER_INVITE
 - **Poznámka:** Upřesňuje D-324 a D-370.
 
 <a id="d-376"></a>
