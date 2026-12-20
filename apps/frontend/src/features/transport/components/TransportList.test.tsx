@@ -361,17 +361,20 @@ describe("TransportList", () => {
     expect(details).toHaveAttribute("aria-expanded", "false")
   })
 
-  it("moves keyboard focus from the top-right menu to the participant count on mobile", async () => {
+  it("moves keyboard focus from the menu through the warning to the participants on mobile", async () => {
     const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
     vi.stubGlobal("matchMedia", () => media)
     try {
-      renderList()
+      const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+      renderList({ ...listing, terms: [{ ...listing.terms[0]!, transports: [over] }] })
       const user = userEvent.setup()
       const menu = await screen.findByRole("button", {
         name: "Actions for transport Autobus z Prahy",
       })
-      const count = screen.getByRole("button", { name: /^Participants: 24.*Autobus z Prahy/ })
+      const count = screen.getByRole("button", { name: /^Participants: 47.*Autobus z Prahy/ })
       menu.focus()
+      await user.tab()
+      expect(screen.getByRole("button", { name: "Over capacity: 2" })).toHaveFocus()
       await user.tab()
       expect(count).toHaveFocus()
     } finally {

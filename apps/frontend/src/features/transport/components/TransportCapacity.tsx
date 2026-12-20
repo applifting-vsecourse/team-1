@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { WarningTooltip } from "@/components/molecules/WarningTooltip"
 
-// Figma (Design system v2): #1205 Nad kapacitu · tooltip · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-122684 (360 px: 28377-126047)
+// Figma (Design system v2): Nad kapacitu · tooltip · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-122684 (360 px: 28377-126047)
 export function TransportCapacity({
   capacity,
   exceededBy,

@@ -14,7 +14,7 @@ import { transportParticipantsQueryOptions } from "@/features/transport/api/tran
 const MOBILE_PREVIEW_SIZE = 4
 const DESKTOP_PREVIEW_SIZE = 8
 
-// Figma (Design system v2): #1205 Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
+// Figma (Design system v2): Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
 export function TransportParticipantsPreview({
   eventId,
   transportId,

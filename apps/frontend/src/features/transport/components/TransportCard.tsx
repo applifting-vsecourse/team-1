@@ -23,10 +23,10 @@ function subscribeToLayout(onChange: () => void) {
   return () => media?.removeEventListener("change", onChange)
 }
 
-// Figma (Design system v2): #1205 Karty spojů · sbalené, nad kapacitu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-121794 (360 px: 28377-125365)
-// Figma (Design system v2): #1205 Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
-// Figma (Design system v2): #1205 Menu spoje otevřené · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-124475 (360 px: 28377-127422)
-// Figma (Design system v2): #1205 Menu spoje · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-128168
+// Figma (Design system v2): Karty spojů · sbalené, nad kapacitu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-121794 (360 px: 28377-125365)
+// Figma (Design system v2): Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
+// Figma (Design system v2): Menu spoje otevřené · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-124475 (360 px: 28377-127422)
+// Figma (Design system v2): Menu spoje · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-128168
 export function TransportCard({
   eventId,
   transport,
@@ -83,15 +83,20 @@ export function TransportCard({
           departureAt={departureAt}
           departurePlace={departurePlace}
         />
-        {hasCapacity ? (
-          <TransportCapacity
-            capacity={capacity}
-            exceededBy={exceededBy}
-          />
-        ) : null}
         {/* Match focus order to the visual layout with one instance per control. */}
-        {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
-          control === "menu" ? (
+        {(isDesktop
+          ? ["capacity", "participants", "menu"]
+          : ["menu", "capacity", "participants"]
+        ).map((control) =>
+          control === "capacity" ? (
+            hasCapacity && (
+              <TransportCapacity
+                key={control}
+                capacity={capacity}
+                exceededBy={exceededBy}
+              />
+            )
+          ) : control === "menu" ? (
             <TransportCardMenu
               key={control}
               name={name}
