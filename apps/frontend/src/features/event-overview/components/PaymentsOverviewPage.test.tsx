@@ -197,8 +197,8 @@ function renderPage(
     )
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url = new Request(input, init).url
-    if (url.includes("/payments/preview?"))
-      {return Promise.resolve(
+    if (url.includes("/payments/preview?")) {
+      return Promise.resolve(
         new Response(
           JSON.stringify({
             paidCzk: 4900,
@@ -208,7 +208,8 @@ function renderPage(
           }),
           { headers: { "Content-Type": "application/json" } },
         ),
-      )}
+      )
+    }
     const applicationId = /applications\/(\w+)\/payments$/.exec(url)?.[1]
     if (!applicationId) return Promise.resolve(overview())
     const owed = applicationId === "a4" ? -500 : 2900
