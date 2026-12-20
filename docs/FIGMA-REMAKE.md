@@ -68,6 +68,15 @@ Příklady z nástěnky akce v Design system v2
 - **Upravit příspěvek** má předvyplněný nadpis a text, „Vybrat všechny termíny“, rolovací seznam termínů a tlačítka Zrušit a Uložit. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66319) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66514)
 - **Smazat příspěvek?** vysvětluje, komu příspěvek zmizí, a nabízí tlačítka Zrušit a Smazat. [Desktop](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66692) · [Mobil 360 px](https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27824-66764)
 
+## Umístění sekcí na plátně
+
+Sekce daleko od počátku plátna (0, 0) rozbíjí navigaci: po otevření odkazu na rámec pohled při posunu nebo zoomu odskočí jinam. Stalo se to u #1206 a #1207 na Y kolem 500 000 a u #186 na Y = 689 000; přesun k počátku pomohl.
+
+- **Nová sekce** patří do 100 000 px od počátku na ose X i Y (opatrná hranice, přesný limit Figmy neznáme). Polohu počítej ze sekcí na téže stránce: vedle nich nebo pod ně s mezerou aspoň 2 000 px. Neodvozuj ji z čísla ticketu ani z pořadí návrhu.
+- **Stránka je plná?** Založ novou a začni u počátku.
+- **Vzdálenou sekci přesuň celou** v rámci její stránky: změň jen její X / Y, nic nekopíruj ani nevytvářej znovu. ID rámců zůstanou stejná a odkazy v ticketech a PR fungují dál.
+- **Před předáním odkazů** přečti X / Y a velikost sekce a ověř, že je v limitu a s ničím se nepřekrývá.
+
 ## Postup práce
 
 1. Načti aktuální rámec v2 z podkladů issue (u staršího `// Figma:` odkazu nejdřív ověř soubor a cílový rámec) a jeho texty read-only skriptem.
