@@ -17,6 +17,7 @@ vi.mock("@/features/auth/lib/auth-client", () => ({
 }))
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
+  useRouter: () => ({ history: { location: {}, _getBlockers: () => [] } }),
   // Radix passes the menu item role and handlers down to the link.
   Link: ({
     children,

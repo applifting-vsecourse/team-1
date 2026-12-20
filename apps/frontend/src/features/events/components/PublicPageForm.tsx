@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link, useBlocker } from "@tanstack/react-router"
 import { ArrowRight, Globe } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -59,6 +59,9 @@ const valuesOf = (event: OrganizerEvent): PublicPageInput => ({
   publishedInCatalog: event.publishedInCatalog,
 })
 
+const isSame = (a: PublicPageInput, b: PublicPageInput): boolean =>
+  (Object.keys(a) as (keyof PublicPageInput)[]).every((key) => a[key] === b[key])
+
 const isAcceptedType = (file: File): boolean =>
   (EVENT_PHOTO.types as readonly string[]).includes(file.type)
 
@@ -75,13 +78,28 @@ const isAcceptedType = (file: File): boolean =>
 export function PublicPageForm({ event }: { event: OrganizerEvent }) {
   const { t } = useTranslation(["events", "common"])
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const [openSection, setOpenSection] = useState("")
   const [values, setValues] = useState<PublicPageInput>(() => valuesOf(event))
+  // What `values` started from and is compared with. The save sets it from its own response, not
+  // from the refetched event, which arrives later and would leave the form dirty until then.
+  const [baseline, setBaseline] = useState<PublicPageInput>(values)
+  const [seen, setSeen] = useState(baseline)
+  // The event changed while something was typed here, and that change is not taken over yet.
+  const [isBehind, setIsBehind] = useState(false)
+  const eventValues = valuesOf(event)
+  // The event changed (edited elsewhere, refetched): take it over once nothing is typed here, which
+  // is never overwritten. Set during render so `values` never lags behind the baseline.
+  if (!isSame(eventValues, seen)) {
+    setSeen(eventValues)
+    setIsBehind(true)
+  } else if (isBehind && isSame(values, baseline)) {
+    setValues(eventValues)
+    setBaseline(eventValues)
+    setIsBehind(false)
+  }
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [uploadFraction, setUploadFraction] = useState<number | undefined>(undefined)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const [isDiscardOpen, setDiscardOpen] = useState(false)
   const { data: photo } = useQuery(eventPhotoQueryOptions(event.id, event.photoFileName !== null))
   const photoUrl = event.photoFileName ? (photo ?? null) : null
   // The catalog lists a published event only while its registration works.
@@ -116,6 +134,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
         notify.success(t("publicPage.saved"))
       }
       setValues(valuesOf(saved))
+      setBaseline(valuesOf(saved))
+      // The save is newer than anything that arrived while typing.
+      setIsBehind(false)
       setHasSubmitted(false)
       setOpenSection("")
       await refresh()
@@ -157,10 +178,13 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
     />
   )
 
-  const termsLocation = { to: ROUTES.organizer.eventTerms, params: { eventId: event.id } } as const
-  const isDirty = Object.entries(valuesOf(event)).some(
-    ([fieldName, savedValue]) => values[fieldName as keyof PublicPageInput] !== savedValue,
-  )
+  const isDirty = !isSame(values, baseline)
+  // A search or hash change keeps the form mounted, so only leaving the page asks.
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
+    disabled: !isDirty,
+    withResolver: true,
+  })
 
   return (
     <Accordion
@@ -327,20 +351,8 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 className="w-fit px-0 text-link underline sm:col-start-2 sm:row-start-1"
               >
                 <Link
-                  {...termsLocation}
-                  onClick={(event) => {
-                    if (
-                      isDirty &&
-                      event.button === 0 &&
-                      !event.metaKey &&
-                      !event.altKey &&
-                      !event.ctrlKey &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault()
-                      setDiscardOpen(true)
-                    }
-                  }}
+                  to={ROUTES.organizer.eventTerms}
+                  params={{ eventId: event.id }}
                 >
                   {t("publicPage.editTerms")}
                   <ArrowRight
@@ -409,7 +421,9 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
                 size="lg"
                 className="md:flex-1"
                 onClick={() => {
-                  setValues(valuesOf(event))
+                  // The event as it is now, not the baseline, which is older when it changed while typing.
+                  setValues(eventValues)
+                  setBaseline(eventValues)
                   setHasSubmitted(false)
                   setPhotoError(null)
                   save.reset()
@@ -420,17 +434,14 @@ export function PublicPageForm({ event }: { event: OrganizerEvent }) {
               </Button>
             </div>
           </form>
-          {isDiscardOpen ? (
-            <DiscardChangesDialog
-              onKeepEditing={() => setDiscardOpen(false)}
-              onDiscard={() => {
-                setDiscardOpen(false)
-                void navigate(termsLocation)
-              }}
-            />
-          ) : null}
         </AccordionContent>
       </AccordionItem>
+      {blocker.status === "blocked" ? (
+        <DiscardChangesDialog
+          onKeepEditing={blocker.reset}
+          onDiscard={blocker.proceed}
+        />
+      ) : null}
     </Accordion>
   )
 }
