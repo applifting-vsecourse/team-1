@@ -65,6 +65,19 @@ class OtherTermDto {
   @ApiProperty({ example: "2027-07-10" }) endsOn!: string
   @ApiProperty({ type: [OtherTermRoomDto] }) rooms!: OtherTermRoomDto[]
 }
+class CurrentRoomDto {
+  @ApiProperty() id!: string
+  @ApiProperty() name!: string
+  @ApiProperty() isLocked!: boolean
+}
+class CurrentAssignmentDto {
+  @ApiProperty() isLocked!: boolean
+  @ApiProperty({ type: CurrentRoomDto }) room!: CurrentRoomDto
+}
+export class RoomMoveOptionDto extends OtherTermDto {
+  @ApiProperty({ type: CurrentAssignmentDto, nullable: true })
+  currentAssignment!: CurrentAssignmentDto | null
+}
 class UnassignedDto extends ParticipantDto {
   @ApiProperty({
     type: [OtherTermDto],

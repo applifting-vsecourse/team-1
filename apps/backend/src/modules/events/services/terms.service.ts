@@ -90,13 +90,15 @@ export class TermsService {
       if ("error" in plan) throw this.selectionException(plan.error)
 
       const number = await this.nextNumber(tx, organizationId, eventId, 1)
-      return this.repository.create(
+      const created = await this.repository.create(
         tx,
         organizationId,
         eventId,
         { ...term, number },
         plan.roomSetup,
       )
+      await this.eventSetup.launchDueRegistration(tx, eventId)
+      return created
     })
   }
 
@@ -136,7 +138,13 @@ export class TermsService {
       if (term.startsOn !== current.startsOn || term.endsOn !== current.endsOn) {
         await this.stays.clearOutsideTerm(tx, organizationId, termId, term, editorOf(user))
       }
-      return this.repository.update(tx, organizationId, eventId, termId, term)
+      if (term.startsOn === current.startsOn) {
+        return this.repository.update(tx, organizationId, eventId, termId, term)
+      }
+      await this.eventSetup.launchDueRegistration(tx, eventId)
+      const updated = await this.repository.update(tx, organizationId, eventId, termId, term)
+      await this.eventSetup.launchDueRegistration(tx, eventId)
+      return updated
     })
   }
 

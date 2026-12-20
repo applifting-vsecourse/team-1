@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**355 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**359 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -248,6 +248,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-377](#d-377) | Značka „Nové“ u automaticky zapnutých modulů | 2026-12-20 | `pm` | produkt |
 | [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | `pm` | produkt |
 | [D-354](#d-354) | Rozsah kopie akce | 2026-12-14 | `pm` | produkt |
 | [D-349](#d-349) | První akce zdarma: moduly a přechod na další akci | 2026-12-14 | `pm` | byznys |
@@ -283,6 +284,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
 | [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | 2026-12-16 | `pm` | produkt |
 | [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | 2026-12-16 | `pm` | produkt |
 | [D-362](#d-362) | Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | 2026-12-16 | `pm` | produkt |
@@ -335,6 +337,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | `pm` | byznys |
 | [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | 2026-12-16 | `pm` | byznys |
@@ -524,6 +527,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-375](#d-375) | Odebraný organizátor: jeho pozvánky a návrat | 2026-12-20 | `pm` | produkt |
 | [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | 2026-12-19 | `pm` | produkt |
 | [D-336](#d-336) | Organizační tým zabírá lůžka a za účast neplatí | 2026-12-10 | `pm` | byznys |
 | [D-324](#d-324) | Další organizátoři: stejná oprávnění | 2026-12-10 | `pm` | produkt |
@@ -4602,3 +4606,49 @@
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), vyúčtování poplatku
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Vyúčtování poplatku
 - **Poznámka:** PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.
+
+<a id="d-374"></a>
+
+### D-374 – Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Fakturu vystavuje fiktivní Togena Systems s.r.o. jako plátce DPH, k poplatku se přičte 21 %. Číslo faktury je rok a pořadí v jedné řadě pro celou platformu a je zároveň variabilním symbolem. Číslo i splatnost 30 dní vznikají označením „Vyúčtováno“. Vyúčtovat jde i organizaci bez fakturačních údajů; fakturu stáhne po vyplnění názvu a úplné adresy, IČO a DIČ jsou nepovinné. Údaje se do faktury uloží, jakmile jsou poprvé úplné, a pozdější změna platí jen pro další faktury. Stav vyúčtování nejde vrátit zpět. Po vyúčtování jsou moduly akce zamčené. Akce zdarma stav vyúčtování nemá.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d12a9d3a), pravidla faktury za poplatek
+- **Poznámka:** Upřesňuje D-373.
+
+<a id="d-375"></a>
+
+### D-375 – Odebraný organizátor: jeho pozvánky a návrat
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** účty
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Pozvánky, které odebraný organizátor poslal dřív, platí dál, dokud je někdo nezruší. Odebraného nejde znovu pozvat na stejný e-mail, protože jeho účet v Togeně dál existuje; návrat do organizace řeší samostatný ticket #1324. Vysvětlení, že účet nepatří do žádné organizace, vidí po přihlášení každý odebraný organizátor, i zakladatel organizace.
+- **Dotčené US:** [#11](https://github.com/applifting-vsecourse/team-1/issues/11)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1305](https://github.com/applifting-vsecourse/team-1/pull/1305#issuecomment-7886125619)
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (f57df92f), nadpis a preheader ORGANIZER_INVITE
+- **Poznámka:** Upřesňuje D-324 a D-370.
+
+<a id="d-376"></a>
+
+### D-376 – Lhůta na zaplacení po opravě platby
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Když se po opravě platby lhůta na zaplacení rozběhne znovu (D-101), platí lhůta nastavená na akci v okamžiku opravy, i když byla přihláška v termínu potvrzená ještě před změnou lhůty.
+- **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1317](https://github.com/applifting-vsecourse/team-1/pull/1317#issuecomment-7886125867)
+- **Poznámka:** Upřesňuje D-101 a D-156.
+
+<a id="d-377"></a>
+
+### D-377 – Značka „Nové“ u automaticky zapnutých modulů
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Moduly, které se po smazání první akce samy zapnou u další bezplatné akce, mají v menu značku „Nové“ stejně jako moduly zapnuté v Nastavení.
+- **Dotčené US:** [#1144](https://github.com/applifting-vsecourse/team-1/issues/1144)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1238](https://github.com/applifting-vsecourse/team-1/pull/1238#issuecomment-7886126111)
+- **Poznámka:** Upřesňuje D-349.
