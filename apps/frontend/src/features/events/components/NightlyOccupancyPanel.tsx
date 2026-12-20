@@ -104,7 +104,7 @@ export function NightlyOccupancyPanel({
             </ul>
           </div>
           <p className="mt-6 text-sm text-muted-foreground">{t("nightlyOccupancy.hint")}</p>
-          <ul className="mt-6 hidden flex-wrap gap-x-6 gap-y-2 text-sm md:flex print:hidden">
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm print:hidden">
             <li className="flex items-center gap-2">
               <NightlyStayMarker kind="arrival" />
               {t("nightlyOccupancy.arrival")}

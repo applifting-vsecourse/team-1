@@ -54,7 +54,7 @@ describe("NightlyOccupancyCards", () => {
     expect(room.getAllByRole("listitem")).toHaveLength(2)
     expect(room.getAllByRole("listitem")[1]).toHaveTextContent("Tue 13 Jul – Fri 23 Jul")
     expect(room.getByText("Eva Horáková")).toBeVisible()
-    expect(room.getByText("late arrival")).toBeVisible()
+    expect(room.queryByText("late arrival")).not.toBeInTheDocument()
     expect(room.getByText("Late arrival: Eva Horáková")).toHaveClass("sr-only")
     expect(constant.getByText("All nights")).toBeVisible()
     expect(constant.getByText("1 / 5")).toBeVisible()

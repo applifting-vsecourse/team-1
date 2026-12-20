@@ -40,22 +40,12 @@ export function NightlyOccupancyPeriod({
       {changes.map((change) => (
         <div
           key={change.id}
-          className="flex flex-wrap items-center gap-x-2 gap-y-1"
+          className="flex"
         >
           <NightlyStayBadge
             kind={change.kind}
             fullName={`${change.firstName} ${change.lastName}`.trim()}
           />
-          <span
-            aria-hidden
-            className="text-sm text-muted-foreground"
-          >
-            {t(
-              change.kind === "arrival"
-                ? "nightlyOccupancy.lateArrival"
-                : "nightlyOccupancy.earlyDeparture",
-            )}
-          </span>
         </div>
       ))}
     </li>
