@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
-// Figma (Design system v2): Zamčené záložky nedokončené akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-155496 (360 px: 28384-156326)
+// Figma (Design system v2): Zamčené záložky · Přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-155496 (360 px: 28384-156326)
+// Figma (Design system v2): Zamčené záložky · Termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-156739 (360 px: 28384-157580)
 export function LockedEventSection({
   eventId,
   icon: Icon,
