@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { ProgramCopyResult } from "@/features/program/api/program"
 import { formatDay } from "@/features/program/lib/days"
 
+// Figma: Zkopírováno s překryvem · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24910-17225 (360 px: 24910-20575)
 export function CopyProgramOverlaps({ overlaps }: { overlaps: ProgramCopyResult["overlaps"] }) {
   const { t } = useTranslation("program")
   if (overlaps.length === 0) return null
