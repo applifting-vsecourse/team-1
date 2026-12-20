@@ -157,9 +157,12 @@ export function PaymentEditor({
     ...paymentPreviewQueryOptions(application.id, previewAmount, term?.termId),
     enabled: previewAmount !== undefined && !mutation.isPending,
   })
-  const preview = previewAmount !== undefined ? previewQuery.data : undefined
-  const previewCzk = (value: number) => (previewQuery.isPlaceholderData ? "…" : formatCzk(value))
-  const hasOverpayment = preview !== undefined && preview.overpaymentCzk > 0
+  // A failed refetch keeps its data: an outdated preview must not be shown.
+  const preview =
+    previewAmount !== undefined && !previewQuery.isError ? previewQuery.data : undefined
+  const isPreviewStale = previewQuery.isPlaceholderData || previewQuery.isFetching
+  const previewCzk = (value: number) => (isPreviewStale ? "…" : formatCzk(value))
+  const hasOverpayment = preview !== undefined && !isPreviewStale && preview.overpaymentCzk > 0
   const previewValue = preview
     ? previewCzk(hasOverpayment ? preview.overpaymentCzk : preview.debtCzk)
     : ""

@@ -111,6 +111,10 @@ describe("BankStatementImportPage", () => {
     const cell = label.closest("td")!
     expect(label).not.toHaveAttribute("aria-hidden")
     expect(within(cell).getByText("–")).toHaveClass("md:hidden")
+    // The name from the application is not the payer: it sits in its own labelled column.
+    const link = within(row).getByRole("link", { name: "Jana Nováková" })
+    expect(link.closest("td")).not.toBe(cell)
+    expect(within(link.closest("td")!).getByText("Application")).toHaveClass("md:hidden")
   })
 
   it("shows the summary after the upload: matched, unmatched, overpayments, skipped duplicates", async () => {

@@ -253,14 +253,6 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
                         {!row.counterpartyName && !row.message ? (
                           <span className="md:hidden">–</span>
                         ) : null}
-                        {row.applicationId && row.applicantName ? (
-                          <Link
-                            {...applicationPaymentsLink(eventId, row.applicationId, "import")}
-                            className="flex min-h-control items-center font-medium text-link hover:underline"
-                          >
-                            {row.applicantName}
-                          </Link>
-                        ) : null}
                       </TableCell>
                       <TableCell className="px-4 py-4 whitespace-normal">
                         <MobileTransactionLabel>
@@ -269,6 +261,19 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
                         {t(`bankStatement.unmatchedList.reasons.${row.reason}`)}
                       </TableCell>
                       <TableCell className="px-4 py-4">
+                        {row.applicationId && row.applicantName ? (
+                          <>
+                            <MobileTransactionLabel>
+                              {t("bankStatement.unmatchedList.application")}
+                            </MobileTransactionLabel>
+                            <Link
+                              {...applicationPaymentsLink(eventId, row.applicationId, "import")}
+                              className="flex min-h-control items-center font-medium text-link hover:underline"
+                            >
+                              {row.applicantName}
+                            </Link>
+                          </>
+                        ) : null}
                         {isAssignable && !isOpen ? (
                           <Button
                             variant="outline"

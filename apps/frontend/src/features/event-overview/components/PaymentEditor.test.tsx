@@ -1,5 +1,5 @@
 ﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { NetworkError } from "ky"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -176,7 +176,7 @@ function setup(paidCzk = 0, initialType?: "refund", hasPreselectedTerm = false) 
       />
     </QueryClientProvider>,
   )
-  return { user: userEvent.setup(), onClose, invalidate }
+  return { user: userEvent.setup(), onClose, invalidate, client }
 }
 beforeEach(() => {
   vi.stubGlobal(
@@ -689,6 +689,28 @@ describe("PaymentEditor server preview", () => {
     fetchPreview.mockReturnValue(new Promise(vi.fn()))
     await user.type(screen.getByLabelText(label), "0")
     expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent("…")
+  })
+
+  it("drops the overpayment warning while the preview of a changed amount is loading", async () => {
+    const { user } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "4000")
+    await screen.findByRole("alert")
+    fetchPreview.mockReturnValue(new Promise(vi.fn()))
+    await user.type(screen.getByLabelText(label), "{Backspace}")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByText("After saving, debt").nextSibling).toHaveTextContent("…")
+  })
+
+  it("hides the preview and the warning when refreshing the same amount fails", async () => {
+    const { user, client } = setup(3000)
+    await user.click(screen.getByRole("radio", { name: "Record another amount" }))
+    await user.type(screen.getByLabelText(label), "4000")
+    await screen.findByRole("alert")
+    fetchPreview.mockRejectedValue(new Error("preview down"))
+    await act(() => client.refetchQueries())
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+    expect(screen.queryByText(/After saving/)).not.toBeInTheDocument()
   })
 
   it("records the payment when the preview fails", async () => {
