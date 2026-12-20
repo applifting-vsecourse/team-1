@@ -1,8 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
+import { OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { mealsWrite } from "@/modules/health-access/domain/health-access"
+import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import {
   MealScheduleTerm,
   orderedMeals,
@@ -319,6 +322,7 @@ export class MealsRepository {
     eventId: string,
     id: string,
     input: SelectionInput,
+    editor: OrganizerEditor,
   ): Promise<OrganizerMeals> {
     return this.prisma.$transaction(async (tx) => {
       // Match the lock order used by term changes and organizer edits.
@@ -337,6 +341,7 @@ export class MealsRepository {
       const decision = decideSelection(input, options)
       if (decision.kind === "invalid")
         throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
+      const before = organizerRecord(row, options)
       const saved = await tx.application.update({
         where,
         select: organizerSelect,
@@ -347,7 +352,35 @@ export class MealsRepository {
           mealOptions: { set: decision.optionIds.map((optionId) => ({ id: optionId })) },
         },
       })
-      return organizerRecord(saved, options)
+      const record = organizerRecord(saved, options)
+      const write = mealsWrite(
+        {
+          optionIds: before.selectedOptionIds,
+          allergies: before.allergies,
+          specialRequest: before.specialRequest,
+          noRestrictions: before.noRestrictions,
+        },
+        {
+          optionIds: record.selectedOptionIds,
+          allergies: record.allergies,
+          specialRequest: record.specialRequest,
+          noRestrictions: record.noRestrictions,
+        },
+      )
+      // In the transaction of the write: the restrictions never change without their record.
+      if (write) {
+        await recordHealthAccess(tx, [
+          {
+            organizationId,
+            applicationId: id,
+            actor: editor,
+            kind: write,
+            subject: "MEALS",
+            termId: null,
+          },
+        ])
+      }
+      return record
     })
   }
 

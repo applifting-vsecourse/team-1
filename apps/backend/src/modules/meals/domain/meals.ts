@@ -167,6 +167,13 @@ export type KitchenTermSummary = {
 }
 
 /** Counts for the kitchen per term — the one place that computes them. */
+/** The applications a term of the summary names with their restrictions: the ones its viewing, printing or export concerns. */
+export function namedApplicationIds(term: KitchenTermSummary): string[] {
+  return [
+    ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
+  ]
+}
+
 export function kitchenSummary(
   terms: KitchenTermInput[],
   options: MealOption[],

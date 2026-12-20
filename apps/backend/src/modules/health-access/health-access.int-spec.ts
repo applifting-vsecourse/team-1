@@ -1,0 +1,254 @@
+// D-326: who viewed, printed, exported, entered or changed the health and meal restrictions of an application.
+import { PrismaService } from "@/core/prisma/prisma.service"
+import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+
+const NOTE = "Astma · inhalátor u sebe."
+const ALLERGIES = "Ořechy, laktóza"
+
+describe("access log of health and meal restrictions (integration)", () => {
+  let prisma: PrismaService
+  let applicationId: string
+  let eventId: string
+  let termId: string
+  let organizer: string
+  let foreignOrganizer: string
+
+  const request = (
+    path: string,
+    cookie: string,
+    init: { method?: string; body?: unknown } = {},
+  ): Promise<Response> =>
+    fetch(api(path), {
+      method: init.method ?? "GET",
+      headers: {
+        Cookie: cookie,
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    })
+
+  const log = () =>
+    prisma.healthAccessLog.findMany({
+      where: { applicationId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    })
+  const kinds = async () => (await log()).map((row) => `${row.kind}:${row.subject}`)
+  const clear = () => prisma.healthAccessLog.deleteMany({})
+  const meals = `/organizer/events/${"EVENT"}/meals`
+  const mealsOf = (path: string) => meals.replace("EVENT", eventId) + path
+
+  beforeAll(async () => {
+    prisma = await connectTestPrisma()
+    await resetAndSeed(prisma)
+    await fetch(api("/health")).catch(() => fetch(api("/health")))
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
+    const application = await prisma.application.findFirstOrThrow({
+      where: { userId: user.id, event: { name: "Letní kemp 2027" } },
+      include: { terms: true },
+    })
+    applicationId = application.id
+    eventId = application.eventId
+    termId = application.terms[0]!.termId
+    await prisma.applicationTerm.updateMany({
+      where: { applicationId },
+      data: { status: "CONFIRMED" },
+    })
+    organizer = await signIn("organizator@example.com", "password1")
+    foreignOrganizer = await signIn("organizator2@example.com", "password2")
+  })
+
+  afterAll(async () => {
+    await prisma.$disconnect()
+  })
+
+  beforeEach(async () => {
+    await clear()
+    await prisma.applicationHealth.deleteMany({ where: { applicationId } })
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: null, specialRequest: null, noHealthRestriction: false },
+    })
+  })
+
+  it("records nothing when there is nothing to view", async () => {
+    await request(`/organizer/applications/${applicationId}/health`, organizer)
+    await request(mealsOf(`/applications/${applicationId}`), organizer)
+    expect(await log()).toEqual([])
+  })
+
+  it("records the viewing of a health note with who, never what", async () => {
+    await prisma.applicationHealth.create({
+      data: {
+        organizationId: (
+          await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+        ).organizationId,
+        applicationId,
+        note: NOTE,
+        consentAt: new Date(),
+      },
+    })
+    const response = await request(`/organizer/applications/${applicationId}/health`, organizer)
+    expect(response.status).toBe(200)
+
+    const [entry] = await log()
+    expect(entry).toMatchObject({ kind: "VIEWED", subject: "HEALTH", termId: null })
+    expect(entry!.actorName).toBeTruthy()
+    expect(JSON.stringify(entry)).not.toContain("Astma")
+  })
+
+  it("records entering the health restriction, and withdrawing 'none' as a change", async () => {
+    const put = (body: unknown) =>
+      request(`/organizer/applications/${applicationId}/health`, organizer, {
+        method: "PUT",
+        body,
+      })
+    expect((await put({ note: NOTE, consentConfirmed: true })).status).toBe(200)
+    expect(await kinds()).toEqual(["ENTERED:HEALTH"])
+
+    await prisma.applicationHealth.deleteMany({ where: { applicationId } })
+    await clear()
+    expect((await put({ note: "", noRestriction: true, consentConfirmed: true })).status).toBe(200)
+    expect((await put({ note: "", noRestriction: false, consentConfirmed: true })).status).toBe(200)
+    expect(await kinds()).toEqual(["ENTERED:HEALTH", "CHANGED:HEALTH"])
+  })
+
+  it("records a rejected health write nowhere", async () => {
+    const response = await request(`/organizer/applications/${applicationId}/health`, organizer, {
+      method: "PUT",
+      body: { note: NOTE, consentConfirmed: false },
+    })
+    expect(response.status).toBe(400)
+    expect(await log()).toEqual([])
+  })
+
+  it("records meals: first fill entered, later change changed, no change nothing", async () => {
+    const put = (body: unknown) =>
+      request(mealsOf(`/applications/${applicationId}`), organizer, { method: "PUT", body })
+    const body = { optionIds: [], allergies: ALLERGIES, specialRequest: "", noRestrictions: false }
+    expect((await put(body)).status).toBe(200)
+    expect((await put(body)).status).toBe(200)
+    expect((await put({ ...body, allergies: "Ořechy" })).status).toBe(200)
+    expect(await kinds()).toEqual(["ENTERED:MEALS", "CHANGED:MEALS"])
+    expect(JSON.stringify(await log())).not.toContain("Ořechy")
+  })
+
+  it("records the viewing of meal restrictions, of one application and of the roster", async () => {
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: ALLERGIES },
+    })
+    await request(mealsOf(`/applications/${applicationId}`), organizer)
+    await request(mealsOf(`/terms/${termId}/participants`), organizer)
+    expect(await kinds()).toEqual(["VIEWED:MEALS", "VIEWED:MEALS"])
+  })
+
+  it("records the kitchen summary of the named term only, then its printing and export", async () => {
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: ALLERGIES },
+    })
+    const summary = await request(mealsOf("/summary"), organizer)
+    expect(summary.status).toBe(200)
+    expect((await log()).map((row) => [row.kind, row.subject, row.termId])).toEqual([
+      ["VIEWED", "KITCHEN_SUMMARY", termId],
+    ])
+
+    for (const action of ["PRINT", "EXPORT"]) {
+      const response = await request(mealsOf("/summary/access"), organizer, {
+        method: "POST",
+        body: { action, termId },
+      })
+      expect(response.status).toBe(204)
+    }
+    expect(await kinds()).toEqual([
+      "VIEWED:KITCHEN_SUMMARY",
+      "PRINTED:KITCHEN_SUMMARY",
+      "EXPORTED:KITCHEN_SUMMARY",
+    ])
+  })
+
+  it("refuses to record a print of an unknown term or of a foreign event", async () => {
+    const unknown = await request(mealsOf("/summary/access"), organizer, {
+      method: "POST",
+      body: { action: "PRINT", termId: "missing" },
+    })
+    expect(unknown.status).toBe(404)
+    const foreign = await request(mealsOf("/summary/access"), foreignOrganizer, {
+      method: "POST",
+      body: { action: "PRINT", termId },
+    })
+    expect(foreign.status).toBe(403)
+  })
+
+  it("shows the notes of a health request only in its detail, records the viewing and the approval", async () => {
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+    await prisma.applicationHealth.create({
+      data: {
+        organizationId: application.organizationId,
+        applicationId,
+        note: NOTE,
+        consentAt: new Date(),
+      },
+    })
+    const created = await prisma.changeRequest.create({
+      data: {
+        organizationId: application.organizationId,
+        eventId,
+        applicationId,
+        applicantId: application.userId!,
+        currentTermIds: [],
+        requestedTermIds: [],
+        kind: "HEALTH",
+        healthNote: "Astma, alergie",
+      },
+    })
+    const base = `/organizer/events/${eventId}/change-requests`
+
+    const list = await (await request(base, organizer)).json()
+    expect(list[0]).toMatchObject({ currentHealthNote: null, requestedHealthNote: null })
+    expect(await log()).toEqual([])
+
+    const detail = await (await request(`${base}/${created.id}`, organizer)).json()
+    expect(detail).toMatchObject({ currentHealthNote: NOTE, requestedHealthNote: "Astma, alergie" })
+    expect(await kinds()).toEqual(["VIEWED:HEALTH"])
+
+    expect(
+      (await request(`${base}/${created.id}/approve`, organizer, { method: "PATCH" })).status,
+    ).toBe(204)
+    expect(await kinds()).toEqual(["VIEWED:HEALTH", "CHANGED:HEALTH"])
+    expect(JSON.stringify(await log())).not.toContain("alergie")
+  })
+
+  it("lists newest first, ten per page by cursor, with the total", async () => {
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+    const base = Date.now() - 60_000
+    await prisma.healthAccessLog.createMany({
+      data: Array.from({ length: 12 }, (_, index) => ({
+        organizationId: application.organizationId,
+        applicationId,
+        actorName: `Org ${index}`,
+        kind: "VIEWED" as const,
+        subject: "HEALTH" as const,
+        createdAt: new Date(base + index * 1000),
+      })),
+    })
+    const path = `/organizer/applications/${applicationId}/health-access-log`
+    const first = await (await request(path, organizer)).json()
+    expect(first.total).toBe(12)
+    expect(first.items).toHaveLength(10)
+    expect(first.items[0].author).toBe("Org 11")
+    expect(first.nextCursor).toBeTruthy()
+
+    const second = await (await request(`${path}?cursor=${first.nextCursor}`, organizer)).json()
+    expect(second.items.map((item: { author: string }) => item.author)).toEqual(["Org 1", "Org 0"])
+    expect(second.nextCursor).toBeNull()
+  })
+
+  it("keeps the log of another organization out", async () => {
+    const response = await request(
+      `/organizer/applications/${applicationId}/health-access-log`,
+      foreignOrganizer,
+    )
+    expect(response.status).toBe(403)
+  })
+})

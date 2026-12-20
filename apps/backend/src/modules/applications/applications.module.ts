@@ -1,5 +1,6 @@
 import { EmailQueueModule } from "@/core/email/queue/email-queue.module"
 import { PrismaModule } from "@/core/prisma/prisma.module"
+import { HealthAccessModule } from "@/modules/health-access/health-access.module"
 import { NotificationsModule } from "@/modules/notifications/notifications.module"
 import { ParticipantsModule } from "@/modules/participants/participants.module"
 import { AuthModule } from "@/shared/auth/auth.module"
@@ -71,6 +72,7 @@ import { WaitlistExpiryService } from "./services/waitlist-expiry.service"
     OrganizationAccessModule,
     AuthModule,
     RateLimitModule,
+    HealthAccessModule,
   ],
   controllers: [
     PublicEventsController,

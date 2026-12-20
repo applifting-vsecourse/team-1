@@ -14,6 +14,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   Length,
@@ -22,6 +23,16 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator"
+
+export class SummaryActionRequestDto {
+  @ApiProperty({ enum: ["PRINT", "EXPORT"] })
+  @IsIn(["PRINT", "EXPORT"])
+  action!: "PRINT" | "EXPORT"
+
+  @ApiProperty({ description: "The term whose summary is printed or exported." })
+  @IsString()
+  termId!: string
+}
 
 export class MealOptionInputDto {
   @ApiProperty({ required: false, description: "Id of an existing option; omitted for a new one." })

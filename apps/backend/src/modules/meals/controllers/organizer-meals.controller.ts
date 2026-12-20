@@ -7,6 +7,7 @@ import {
   SaveMealsRequestDto,
   SaveScheduledMealDto,
   SaveTermMealBoundsDto,
+  SummaryActionRequestDto,
 } from "@/modules/meals/controllers/dto/meals.dto"
 import { MealsService } from "@/modules/meals/services/meals.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -172,5 +173,21 @@ export class OrganizerMealsController {
   ): Promise<KitchenTermSummaryDto[]> {
     const summary = await this.meals.kitchenSummary(user, eventId, termId)
     return summary.map((term) => KitchenTermSummaryDto.fromDomain(term))
+  }
+
+  @Post("summary/access")
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      "Record that the kitchen summary of a term was printed or exported (done by the client)",
+  })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async recordSummaryAction(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() body: SummaryActionRequestDto,
+  ): Promise<void> {
+    await this.meals.recordSummaryAction(user, eventId, body.termId, body.action)
   }
 }

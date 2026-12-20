@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto"
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
+import { editorOf } from "@/modules/applications/domain/application-scope"
+import {
+  hasMealRestriction,
+  SummaryAction,
+  summaryActionKind,
+} from "@/modules/health-access/domain/health-access"
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
   defaultTermMeal,
   isValidMealInterval,
@@ -15,6 +22,7 @@ import {
   KitchenTermSummary,
   MealOption,
   MealOptionInput,
+  namedApplicationIds,
   OrganizerMeals,
   OwnMeals,
   SelectionInput,
@@ -36,6 +44,7 @@ export class MealsService {
     private readonly meals: MealsRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly access: HealthAccessService,
   ) {}
 
   async listOptions(user: Identity, eventId: string): Promise<MealOption[]> {
@@ -124,20 +133,84 @@ export class MealsService {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const data = await this.meals.kitchenData(organizationId, eventId)
     if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    return kitchenSummary(data.terms, data.options, data.meals, termId)
+    const summary = kitchenSummary(data.terms, data.options, data.meals, termId)
+    // Recorded before the names leave the server: when the record fails, they are not shown.
+    await this.recordSummary(user, organizationId, summary, termId, "VIEWED")
+    return summary
+  }
+
+  /** The client prints and exports; the server records it and decides whose restrictions the summary named. */
+  async recordSummaryAction(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    action: SummaryAction,
+  ): Promise<void> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const data = await this.meals.kitchenData(organizationId, eventId)
+    if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const summary = kitchenSummary(data.terms, data.options, data.meals, termId)
+    if (!summary.some((term) => term.termId === termId)) {
+      throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+    }
+    await this.recordSummary(user, organizationId, summary, termId, summaryActionKind(action))
+  }
+
+  private async recordSummary(
+    user: Identity,
+    organizationId: string,
+    summary: KitchenTermSummary[],
+    termId: string | undefined,
+    kind: "VIEWED" | "PRINTED" | "EXPORTED",
+  ): Promise<void> {
+    const named = summary.find((term) => term.termId === (termId ?? summary[0]?.termId))
+    if (!named) return
+    await this.access.record(
+      user,
+      kind,
+      "KITCHEN_SUMMARY",
+      namedApplicationIds(named).map((applicationId) => ({
+        organizationId,
+        applicationId,
+        termId: named.termId,
+      })),
+    )
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const record = await this.meals.organizerMeals(organizationId, eventId, id)
     if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    await this.recordMealsViewed(user, organizationId, [record])
     return record
+  }
+
+  private async recordMealsViewed(
+    user: Identity,
+    organizationId: string,
+    records: OrganizerMeals[],
+  ): Promise<void> {
+    await this.access.record(
+      user,
+      "VIEWED",
+      "MEALS",
+      records
+        .filter((record) =>
+          hasMealRestriction({
+            optionIds: record.selectedOptionIds,
+            allergies: record.allergies,
+            specialRequest: record.specialRequest,
+          }),
+        )
+        .map(({ applicationId }) => ({ organizationId, applicationId })),
+    )
   }
 
   async termRoster(user: Identity, eventId: string, termId: string): Promise<OrganizerMeals[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const roster = await this.meals.termRoster(organizationId, eventId, termId)
     if (!roster) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    await this.recordMealsViewed(user, organizationId, roster)
     return roster
   }
 
@@ -148,7 +221,7 @@ export class MealsService {
     input: SelectionInput,
   ): Promise<OrganizerMeals> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.saveOrganizerSelection(organizationId, eventId, id, input)
+    return this.meals.saveOrganizerSelection(organizationId, eventId, id, input, editorOf(user))
   }
 
   /** Someone else's application and a missing one look the same: 403 with no content. */

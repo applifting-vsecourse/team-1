@@ -4,6 +4,7 @@ import { OrganizerEditor } from "@/modules/applications/domain/application-scope
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { logOrganizerEdit } from "@/modules/applications/repositories/application-edit-log"
+import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import { HealthRecord } from "@/modules/health/domain/health"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -138,6 +139,7 @@ export class HealthRepository {
         from: HEALTH_NO_RESTRICTION,
         to: HEALTH_UNSET,
       })
+      await recordHealth(tx, organizationId, applicationId, editor, "CHANGED")
     })
   }
 
@@ -172,14 +174,14 @@ export class HealthRepository {
   }
 
   /** The history says that the organizer wrote it, never what (the note is sensitive, D-122). */
-  private logWritten(
+  private async logWritten(
     tx: Prisma.TransactionClient,
     organizationId: string,
     applicationId: string,
     editor: OrganizerEditor,
     to: string,
-  ) {
-    return logOrganizerEdit(tx, {
+  ): Promise<void> {
+    await logOrganizerEdit(tx, {
       organizationId,
       applicationId,
       editor,
@@ -188,6 +190,7 @@ export class HealthRepository {
       from: null,
       to,
     })
+    await recordHealth(tx, organizationId, applicationId, editor, "ENTERED")
   }
 
   async findOrganizationId(userId: string, applicationId: string): Promise<string | null> {
@@ -197,6 +200,19 @@ export class HealthRepository {
     })
     return row?.organizationId ?? null
   }
+}
+
+/** The access log of the health restriction, in the transaction of the write it records. */
+function recordHealth(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  applicationId: string,
+  actor: OrganizerEditor,
+  kind: "ENTERED" | "CHANGED",
+): Promise<void> {
+  return recordHealthAccess(tx, [
+    { organizationId, applicationId, actor, kind, subject: "HEALTH", termId: null },
+  ])
 }
 
 /** `SELECT … FOR UPDATE` on the application row: concurrent health writes of it queue up. */

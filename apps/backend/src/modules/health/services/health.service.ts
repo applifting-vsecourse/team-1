@@ -1,3 +1,4 @@
+import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
   decideHealth,
   HealthInput,
@@ -20,6 +21,7 @@ export class HealthService {
   constructor(
     private readonly health: HealthRepository,
     private readonly organizationAccess: OrganizationAccessService,
+    private readonly access: HealthAccessService,
   ) {}
 
   /** Someone else's application and a missing one look the same: 403 with no content. */
@@ -79,7 +81,7 @@ export class HealthService {
     if (decision.kind === "clear" && input.noRestriction === false) {
       const editor = { id: user.id, name: user.name?.trim() || user.email }
       await this.health.clearOrganizerConfirmation(organizationId, applicationId, editor)
-      return this.getForOrganizer(user, applicationId)
+      return this.readForOrganizer(organizationId, applicationId)
     }
     if (!input.consentConfirmed) {
       throw new AppException(
@@ -103,7 +105,7 @@ export class HealthService {
     } else if (decision.kind === "save") {
       await this.health.save(organizationId, applicationId, decision.note, new Date(), editor)
     }
-    return this.getForOrganizer(user, applicationId)
+    return this.readForOrganizer(organizationId, applicationId)
   }
 
   /** No first entry once every term is over or cancelled; the change request stays open. */
@@ -111,11 +113,24 @@ export class HealthService {
     return new AppException(HttpStatus.CONFLICT, "HEALTH_EDIT_CLOSED")
   }
 
+  /** Opening the restriction is recorded (D-326) when there is a note or a request to read, before it is returned. */
   async getForOrganizer(user: Identity, applicationId: string): Promise<HealthRecord> {
     const { organizationId } = await this.organizationAccess.assertCanAccessApplication(
       user,
       applicationId,
     )
+    const record = await this.readForOrganizer(organizationId, applicationId)
+    if (record.note !== null || record.pendingRequest !== null) {
+      await this.access.record(user, "VIEWED", "HEALTH", [{ organizationId, applicationId }])
+    }
+    return record
+  }
+
+  /** Returns what a write has just stored: the organizer wrote it, so it is not a view. */
+  private async readForOrganizer(
+    organizationId: string,
+    applicationId: string,
+  ): Promise<HealthRecord> {
     const record = await this.health.findOfOrganization(organizationId, applicationId)
     if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return record
