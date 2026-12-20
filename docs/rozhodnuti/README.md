@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**359 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**361 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -376,6 +376,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-379](#d-379) | Odkaz na zásady i v patičce Ceníku | 2026-12-20 | `pm` | design |
 | [D-355](#d-355) | Odkaz na zásady v textu souhlasu a v patičce | 2026-12-14 | `pm` | design |
 | [D-332](#d-332) | Detail přihlášky ukazuje dopravu a pokoj účastníka | 2026-12-10 | `pm` | produkt |
 | [D-292](#d-292) | Hromadné vyhodnocení: volba „Nedělat nic“ | 2026-12-03 | `pm` | produkt |
@@ -477,6 +478,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
 | [D-369](#d-369) | Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává | 2026-12-16 | `pm` | produkt |
 | [D-348](#d-348) | Individuální požadavky ukazují pokoj i před vyhodnocením | 2026-12-12 | `pm` | produkt |
@@ -4652,3 +4654,24 @@
 - **Dotčené US:** [#1144](https://github.com/applifting-vsecourse/team-1/issues/1144)
 - **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1238](https://github.com/applifting-vsecourse/team-1/pull/1238#issuecomment-7886126111)
 - **Poznámka:** Upřesňuje D-349.
+
+<a id="d-378"></a>
+
+### D-378 – Po nocích na 360 px: u jména jen ikona
+
+- **Stav:** platné · **Typ:** design · **Oblast:** ubytování
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** V pohledu „Po nocích“ je na 360 px u jména jen ikona pozdějšího příjezdu nebo dřívějšího odjezdu, bez textu. Význam ikon vysvětluje legenda pod přehledem, zobrazená i na mobilu, a čtečka ho přečte u jména.
+- **Dotčené US:** [#1275](https://github.com/applifting-vsecourse/team-1/issues/1275)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1321](https://github.com/applifting-vsecourse/team-1/pull/1321)
+
+<a id="d-379"></a>
+
+### D-379 – Odkaz na zásady i v patičce Ceníku
+
+- **Stav:** platné · **Typ:** design · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Odkaz na zásady zpracování osobních údajů v plné patičce se ukazuje i v Ceníku.
+- **Dotčené US:** [#1209](https://github.com/applifting-vsecourse/team-1/issues/1209)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1318](https://github.com/applifting-vsecourse/team-1/pull/1318)
+- **Poznámka:** Doplňuje D-355.
