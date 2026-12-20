@@ -125,10 +125,9 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
         {STEPS.map((step, index) => {
           const isDone = completed[step]
           const isCurrent = step === current
-          const hasAction =
-            isCurrent ||
-            (step === "EVALUATION_MODE" && !isDone) ||
-            (event.evaluationModePending && isDone)
+          // Keep completed terms and rooms editable from the checklist during preparation.
+          const canEdit = isDone && (step === "TERM" || step === "ROOM")
+          const hasAction = isCurrent || canEdit || (step === "EVALUATION_MODE" && !isDone)
           const isLaunchStep = step === "LAUNCH"
           const isModeChosen = step === "EVALUATION_MODE" && isDone
           const { title, hint, action, to } = steps[step]
@@ -141,7 +140,12 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
               label={isLaunchStep ? launchLabel : t("overview.setup.done")}
             >
               <div
-                className={cn("flex min-w-0 flex-1 gap-1", isCurrent ? "flex-col" : "items-center")}
+                className={cn(
+                  "flex min-w-0 flex-1 gap-1",
+                  isCurrent && "flex-col",
+                  canEdit && "flex-col sm:flex-row sm:items-center",
+                  !isCurrent && !canEdit && "items-center",
+                )}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <h3

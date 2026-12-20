@@ -84,6 +84,11 @@ test.describe("Event setup", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Overview" })
       .click()
+    await expect(page.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      /\/terms$/,
+    )
+    await expect(page.getByRole("link", { name: "Set capacity" })).toHaveAttribute("href", /\/rooms$/)
     await launchRegistration(page)
     const link = await page.getByRole("link", { name: "Open page" }).getAttribute("href")
     await expect(page.getByRole("button", { name: /Copy/ })).toHaveCount(1)

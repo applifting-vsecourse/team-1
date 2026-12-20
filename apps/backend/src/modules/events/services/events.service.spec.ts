@@ -138,6 +138,23 @@ describe("EventsService", () => {
     await expect(service.get(organizer, "e9")).rejects.toBeInstanceOf(ForbiddenException)
     expect(repository.findById).not.toHaveBeenCalled()
   })
+
+  it("reports an overdue scheduled launch later on the same Prague day", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-01T11:00:00Z") })
+    try {
+      repository.findById.mockResolvedValue({
+        ...stored,
+        scheduledRegistrationAt: new Date("2027-01-01T10:00:00Z"),
+      })
+
+      await expect(service.get(organizer, "e1")).resolves.toMatchObject({
+        registrationOverdue: true,
+      })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   describe("public page (US-122)", () => {
     const page = {
       name: "Letní kemp Lipno 2027",

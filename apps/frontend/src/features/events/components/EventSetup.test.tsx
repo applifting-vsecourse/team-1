@@ -168,9 +168,9 @@ describe("EventSetup", () => {
       missing: ["ROOM"],
     })
 
-    expect(
-      (await screen.findByText("Registration closed")).closest('[data-slot="alert"]'),
-    ).toHaveAttribute("role", "status")
+    const title = await screen.findByText("Registration closed")
+    const status = title.closest('[role="status"]')
+    expect(status).toHaveTextContent("All terms of this event have already started.")
     expect(screen.queryByRole("heading")).not.toBeInTheDocument()
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
@@ -254,6 +254,20 @@ describe("EventSetup", () => {
       "/organizer/events/e1/settings",
     )
     expect(screen.getByRole("link", { name: /^Schedule$/ })).toBeVisible()
+  })
+
+  it("keeps the completed term and room steps editable while waiting for launch", async () => {
+    renderSetup({ ...base, termCount: 1, missing: [], evaluationModePending: false })
+
+    await screen.findByRole("list", { name: "Application setup steps" })
+    expect(screen.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/terms",
+    )
+    expect(screen.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/rooms",
+    )
   })
 
   it("offers a confirmation at the launch step and keeps the link hidden until launch completes", async () => {

@@ -34,6 +34,7 @@ export function RegistrationOverviewStatus({ event }: { event: OrganizerEvent })
     return (
       <Alert role="status">
         <AlertTitle>{t("list.statusRegistrationClosed")}</AlertTitle>
+        <AlertDescription>{t("overview.allTermsStarted")}</AlertDescription>
       </Alert>
     )
   }
