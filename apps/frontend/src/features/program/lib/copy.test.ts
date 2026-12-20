@@ -85,4 +85,22 @@ describe("copyDayOverview", () => {
       },
     ])
   })
+
+  it("does not mark a day without blocks as skipped, even when the target lacks it", () => {
+    const source = {
+      startsOn: "2027-07-19",
+      endsOn: "2027-07-20",
+      blocks: [
+        block("2027-07-19", "10:00", "11:00", "A"),
+        block("2027-07-25", "10:00", "11:00", "Late"),
+      ],
+    }
+    const target = { startsOn: "2027-08-01", endsOn: "2027-08-01" }
+    const days = copyDayOverview(source, target, previewCopy(source, target, []))
+    expect(days.map(({ sourceDate, isSkipped }) => [sourceDate, isSkipped])).toEqual([
+      ["2027-07-19", false],
+      ["2027-07-20", false],
+      ["2027-07-25", true],
+    ])
+  })
 })

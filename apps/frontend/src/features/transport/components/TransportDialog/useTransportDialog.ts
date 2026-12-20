@@ -37,6 +37,7 @@ type TransportDialogInput = {
   term: TermTransport
   initialKind: TransportKind
   transport?: TransportSummary
+  canAddOwn: boolean
   copyable: TransportSummary[]
   onClose: () => void
 }
@@ -46,6 +47,7 @@ export function useTransportDialog({
   term,
   initialKind,
   transport,
+  canAddOwn,
   copyable,
   onClose,
 }: TransportDialogInput) {
@@ -57,9 +59,15 @@ export function useTransportDialog({
   const [step, setStep] = useState(1)
   const isAdding = !transport
   const isRideEdit = Boolean(transport) && isRide
-  const total = isAdding && isRide ? 3 : 2
-  const isTypeStep = isAdding && step === 1
-  const isDepartureStep = isRide && step === (isAdding ? 2 : 1)
+  // Without a second type or a ride to copy there is nothing to choose. Dropped only while the
+  // wizard is on that step (the data refreshed under it), never from a later step: the step
+  // numbers would shift under the user, and saving own transport also changes `canAddOwn`.
+  const hasChoice = isAdding && (canAddOwn || copyable.length > 0)
+  const [hasTypeStep, setHasTypeStep] = useState(hasChoice)
+  if (hasTypeStep && !hasChoice && step === 1) setHasTypeStep(false)
+  const total = hasTypeStep && isRide ? 3 : 2
+  const isTypeStep = hasTypeStep && step === 1
+  const isDepartureStep = isRide && step === (hasTypeStep ? 2 : 1)
   const isAddConfirmation = isAdding && step === total
   const canSubmit = !isAdding || isAddConfirmation
   const hasOptions = isAddConfirmation || (isRideEdit && !isDepartureStep) || (!isAdding && !isRide)
@@ -114,6 +122,11 @@ export function useTransportDialog({
     },
     onSuccess: () => client.invalidateQueries({ queryKey: transportKeys.event(eventId) }),
   })
+  // Another organizer can add own transport while the dialog is open. Not during our own save,
+  // whose refresh takes the offer away too.
+  if (isAdding && kind === "OWN" && !canAddOwn && !mutation.isPending && !mutation.isSuccess) {
+    setKind("SCHEDULED")
+  }
   const advance = async () => {
     if (
       isDepartureStep &&

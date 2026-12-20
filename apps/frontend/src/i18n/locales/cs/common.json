@@ -91,6 +91,7 @@
     "terms": "Termíny",
     "transport": "Doprava"
   },
+  "feeParticipantsHint": "Účastníka potvrzeného aspoň v jednom termínu počítáme za akci jen jednou.",
   "language": {
     "cs": "Čeština",
     "en": "English",
@@ -106,8 +107,10 @@
     "eventSectionsTitle": "Sekce akce",
     "events": "Akce",
     "fees": "Poplatky",
+    "hasNewSections": "Jsou tu nové sekce",
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
+    "newSection": "Nové",
     "overview": "Přehled"
   },
   "navigationPreferences": "Jazyk a vzhled",
