@@ -29,6 +29,7 @@ const event = {
   photoFileName: null,
   publicToken: "tok",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 2,
   startsOn: "2027-07-12",
   endsOn: "2027-08-08",

@@ -11,7 +11,7 @@ const LINK = "text-muted-foreground hover:text-foreground"
 /**
  * The full public footer has the brand and two link groups; the minimal footer has the signature.
  */
-// Figma (Design system v2): Patička (veřejná) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27427-16472 (minimal: US-02 / Přihlášení přihlašovatele / Mobil 15315-52)
+// Figma (Design system v2): Patička (veřejná) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27427-16472 (minimal: US-02 / Přihlášení přihlašovatele / Mobil 15315-52; policy link: #1209 Landing · patička se zásadami, node-id=28377-96734, mobile 28377-96749)
 export function PublicFooter({
   isMinimal = false,
   hasMobilePreferences = false,
@@ -46,6 +46,12 @@ export function PublicFooter({
         <div className="flex flex-col gap-2">
           <Logo isSmall />
           <p className="text-sm text-muted-foreground">{t("publicFooter.tagline")}</p>
+          <Link
+            to={ROUTES.privacyPolicy}
+            className={cn("self-start text-sm", LINK)}
+          >
+            {t("publicFooter.privacyPolicy")}
+          </Link>
         </div>
         <div className="grid grid-cols-2 gap-4 text-sm md:flex md:gap-16">
           <FooterGroup

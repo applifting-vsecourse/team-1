@@ -26,6 +26,7 @@ const event = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 2,
   startsOn: "2027-07-12",
   endsOn: "2027-07-25",
@@ -111,6 +112,16 @@ function renderList(events: object[], createdEventId?: string) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("EventList", () => {
+  // D-322: the badge stands by the name, not in the status column.
+  it("marks the free first event of an organization by its name", async () => {
+    renderList([{ ...event, isFree: true }, draft])
+
+    const free = (await screen.findByRole("heading", { name: "Letní kemp Lipno 2027" }))
+      .parentElement!
+    expect(within(free).getByText("Free")).toBeInTheDocument()
+    expect(screen.getAllByText("Free")).toHaveLength(1)
+  })
+
   // Figma F5 (15376:2): date tile, name, „organization · dates · place“, tonal badge, occupancy with a bar.
   it("shows each event as a row with its terms, status and occupancy", async () => {
     renderList([{ ...event, location: "Lipno nad Vltavou" }])

@@ -97,6 +97,29 @@ describe("ApplicationForm", () => {
     expect(participants?.[1]?.pronouns).toBeUndefined()
   })
 
+  it("links the policy inside the consent, without ticking it or changing its name", async () => {
+    render(
+      <ApplicationForm
+        event={event}
+        onSubmit={submitSpy()}
+      />,
+    )
+    const consent = screen.getByRole("checkbox", {
+      name: "I agree to the processing of personal data for the purpose of the application. *",
+    })
+    const link = screen.getByRole("link", { name: "processing of personal data" })
+    expect(link).toHaveAttribute("href", "/privacy-policy")
+    expect(link).toHaveAttribute("target", "_blank")
+    expect(link).toHaveAccessibleDescription("opens in a new tab")
+
+    // Not userEvent: it forwards a click on a link inside a label to the control, browsers don't.
+    fireEvent.click(link)
+    expect(consent).not.toBeChecked()
+    await userEvent.click(screen.getByText(/for the purpose of the application/))
+    expect(consent).toBeChecked()
+    expect(screen.getAllByRole("link")).toEqual([link])
+  })
+
   it("supports typing a date and links the error when the date is out of range", async () => {
     render(
       <ApplicationForm

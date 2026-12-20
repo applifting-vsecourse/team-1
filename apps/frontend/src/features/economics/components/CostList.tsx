@@ -2,6 +2,11 @@ import { Fragment, useId, type MouseEvent } from "react"
 import { ChevronDown, Ellipsis, Lock, Pencil, Plus, Trash2, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import {
+  rowMenuDeleteClassName,
+  rowMenuItemClassName,
+  rowMenuLabelClassName,
+} from "@/components/molecules/rowMenuClassNames"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -464,13 +469,11 @@ function ItemMenu({
       <DropdownMenuContent align="end">
         {/* The frames name the item above its actions; the closed one's desktop menu has no header. */}
         {item.closed && !hasRecord ? null : (
-          <DropdownMenuLabel className="px-3 py-1.5 text-xs/4.5 font-medium text-muted-foreground">
-            {item.name}
-          </DropdownMenuLabel>
+          <DropdownMenuLabel className={rowMenuLabelClassName}>{item.name}</DropdownMenuLabel>
         )}
         {item.closed ? (
           <DropdownMenuItem
-            className="gap-3 px-3 py-2"
+            className={rowMenuItemClassName}
             onSelect={() => {
               actions.onSetClosed(item, false)
             }}
@@ -483,7 +486,7 @@ function ItemMenu({
             {hasRecord ? (
               <DropdownMenuItem
                 data-cost-record={item.id}
-                className="gap-3 px-3 py-2"
+                className={rowMenuItemClassName}
                 onSelect={() => {
                   actions.onRecord(item)
                 }}
@@ -493,7 +496,7 @@ function ItemMenu({
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem
-              className="gap-3 px-3 py-2"
+              className={rowMenuItemClassName}
               onSelect={() => {
                 actions.onEdit(item)
               }}
@@ -503,7 +506,7 @@ function ItemMenu({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className="gap-3 px-3 py-2"
+              className={rowMenuItemClassName}
               onSelect={() => {
                 actions.onSetClosed(item, true)
               }}
@@ -513,8 +516,7 @@ function ItemMenu({
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              // The frames' „danger“ red, as the other delete controls.
-              className="gap-3 px-3 py-2 data-[variant=destructive]:text-field-error data-[variant=destructive]:focus:text-field-error"
+              className={rowMenuDeleteClassName}
               onSelect={() => {
                 actions.onDelete(item)
               }}

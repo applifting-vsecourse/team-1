@@ -1,9 +1,12 @@
+import { useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
@@ -30,11 +33,11 @@ import { ApplicationLogistics } from "./-ApplicationLogistics"
 export function ApplicationDetailPage({
   eventId,
   applicationId,
-  isFromPayments = false,
+  from,
 }: {
   eventId: string
   applicationId: string
-  isFromPayments?: boolean
+  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation("eventOverview")
   const modules = useEventModules(eventId)
@@ -50,22 +53,27 @@ export function ApplicationDetailPage({
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
   // Wait for the first result of each section. Later retries belong to the individual cards.
-  if (
-    [
-      payment,
-      ...(modules.documentsLogistics ? [meals, transport] : []),
-      termStatuses,
-      history,
-    ].some((query) => query.isPending && !query.isFetched)
-  ) {
+  const isLoading = [
+    payment,
+    ...(modules.documentsLogistics ? [meals, transport] : []),
+    termStatuses,
+    history,
+  ].some((query) => query.isPending && !query.isFetched)
+  // A link to a section (#payments) arrives before the section is on the page.
+  const hash = useLocation({ select: (location) => location.hash })
+  useEffect(() => {
+    if (!isLoading && hash) document.getElementById(hash)?.scrollIntoView()
+  }, [isLoading, hash])
+  if (isLoading) {
     return <LoadingState />
   }
   const application = payment.data
   return (
-    <div className="flex flex-col gap-8">
+    // Below lg the anchored sections must clear the sticky header and section switcher.
+    <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
       <ApplicationHeader
         query={payment}
-        isFromPayments={isFromPayments}
+        from={from}
       />
       {application && termStatuses.data ? (
         <ApplicationSummary
@@ -106,7 +114,7 @@ export function ApplicationDetailPage({
         meals={meals}
         terms={termStatuses.data}
         transport={transport}
-        isFromPayments={isFromPayments}
+        from={from}
         modules={modules}
       />
       {application ? (

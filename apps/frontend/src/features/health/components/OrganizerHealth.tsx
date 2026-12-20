@@ -11,6 +11,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { formatDateTime } from "@/lib/date"
 
 import { organizerHealthQueryOptions } from "@/features/health/api/health"
@@ -25,7 +26,7 @@ export function OrganizerHealth({
 }: {
   eventId: string
   applicationId: string
-  from?: "payments"
+  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(organizerHealthQueryOptions(applicationId))

@@ -31,6 +31,7 @@ import { PAGE_SIZE } from "@/hooks/usePagination"
 import { formatDateRange } from "@/lib/date"
 import { useEventModules } from "@/lib/event-modules"
 import { notify } from "@/lib/notify"
+import { opensDetail } from "@/lib/row-click"
 
 import {
   applicationsQueryOptions,
@@ -60,7 +61,6 @@ import { SubstituteTaken } from "@/features/event-overview/components/Substitute
 import { UnfinishedEvent } from "@/features/event-overview/components/UnfinishedEvent"
 import { useApplicationPrint } from "@/features/event-overview/hooks/useApplicationPrint"
 import { useApplicationsSpreadsheetExport } from "@/features/event-overview/hooks/useApplicationsSpreadsheetExport"
-import { opensDetail } from "@/features/event-overview/lib/application-row-click"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 const mobileLayout = () => window.matchMedia?.("(width < 48rem)")

@@ -41,6 +41,8 @@ export function AssignTransportDialog({
 }) {
   const { t } = useTranslation("transport")
   const [transportId, setTransportId] = useState("")
+  // The failed write belongs to the ride it was sent for: choosing another one hides it.
+  const [dismissedError, setDismissedError] = useState<Error | null>(null)
   const option = options.find((item) => item.id === transportId)
   const added = participants.filter((participant) => participant.transportId !== transportId).length
   const preview = useQuery(
@@ -82,7 +84,10 @@ export function AssignTransportDialog({
             options={options}
             isDisabled={isPending}
             placeholder={t("choicePlaceholder")}
-            onChange={setTransportId}
+            onChange={(id) => {
+              setTransportId(id)
+              setDismissedError(error)
+            }}
           />
         </div>
         {option && preview.data ? (
@@ -101,7 +106,7 @@ export function AssignTransportDialog({
           />
         ) : null}
         {/* No retry: a failed write refetches by itself and the submit button sends it again. */}
-        {error ? (
+        {error && error !== dismissedError ? (
           <ErrorState
             title={t("saveFailed")}
             error={error}

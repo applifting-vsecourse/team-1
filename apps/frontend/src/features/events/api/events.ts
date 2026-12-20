@@ -51,6 +51,8 @@ export const organizerEventSchema = z.object({
   /** Token of the application link `/apply/<publicToken>`. */
   publicToken: z.string(),
   createdAt: z.string(),
+  /** The organization's first event: free of charge, with every module. */
+  isFree: z.boolean(),
   termCount: z.number().int(),
   /** ISO dates of the first term start and the last term end; `null` without terms. */
   startsOn: z.string().nullable(),
@@ -79,7 +81,7 @@ export const organizerEventSchema = z.object({
   modules: eventModulesSchema,
   newSections: z.array(newEventSectionSchema).optional(),
   unvisitedSections: z.array(newEventSectionSchema).optional(),
-  /** The event has an application, so a switched-on module can no longer be switched off. */
+  /** A switched-on module can no longer be switched off (an application, or the free event). */
   modulesLocked: z.boolean(),
   missing: z.array(z.enum(["TERM", "ROOM", "EVALUATION_MODE"])),
   /** Terms that are still offered, in chronological order. */
@@ -118,7 +120,8 @@ export type NewEventInput = {
   name: string
   description?: string
   location?: string
-  modules: EventModules
+  /** Left out for the organization's free first event: the server gives it every module. */
+  modules?: EventModules
 }
 
 /** `POST /api/organizer/events`. */
@@ -145,7 +148,7 @@ export async function setEvaluationMode(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/modules` — 409 `EVENT_MODULE_LOCKED` when switching one off once applications exist. */
+/** `PUT /api/organizer/events/:eventId/modules` — 409 when switching one off once applications exist or in the free event. */
 export async function setEventModules(
   eventId: string,
   modules: EventModules,

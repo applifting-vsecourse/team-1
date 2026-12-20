@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowRight, Clock, ListChecks, Plus, Search } from "lucide-react"
+import { ArrowRight, ListChecks, Plus, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -12,9 +12,7 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionActions, sectionMenuItemClassName } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -25,40 +23,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { usePagination } from "@/hooks/usePagination"
-import { formatDate } from "@/lib/date"
-import { paymentStatusBadge } from "@/lib/payment-status-badge"
-import { termDates, termName, termTitle } from "@/lib/term-label"
-import { cn } from "@/lib/utils"
+import { useRememberedView } from "@/hooks/useRememberedView"
+import { termTitle } from "@/lib/term-label"
 
 import {
   paymentOverviewQueryOptions,
   type PaymentOverviewEntry,
 } from "@/features/event-overview/api/paymentOverview"
 import { PaymentFiltersSheet } from "@/features/event-overview/components/PaymentFiltersSheet"
-import { PaymentListPagination } from "@/features/event-overview/components/PaymentListPagination"
+import { PaymentOverviewList } from "@/features/event-overview/components/PaymentOverviewList"
 import { PaymentReminderBar } from "@/features/event-overview/components/PaymentReminderBar"
-import { PaymentReminderCheckbox } from "@/features/event-overview/components/PaymentReminderCheckbox"
 import { PaymentReminderDialog } from "@/features/event-overview/components/PaymentReminderDialog"
 import { PaymentsViewNavigation } from "@/features/event-overview/components/PaymentsViewNavigation"
+import { RowPaymentEditor } from "@/features/event-overview/components/RowPaymentEditor"
 import {
   MAX_REMINDER_SELECTION,
   usePaymentReminderSelection,
 } from "@/features/event-overview/hooks/usePaymentReminderSelection"
 import { usePaymentsSpreadsheetExport } from "@/features/event-overview/hooks/usePaymentsSpreadsheetExport"
-import { getDisplayedPaymentStatus } from "@/features/event-overview/lib/payment-overview-status"
 import { paymentSearch } from "@/features/event-overview/lib/payment-search"
 
 type StatusFilter = "ALL" | "DEBT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERDUE"
 type ReminderFilter = "ALL" | "SENT" | "NOT_SENT"
+type ListView = {
+  status: StatusFilter
+  reminder: ReminderFilter
+  search: string
+  termId: string
+  page: number
+}
 
 function matches(entry: PaymentOverviewEntry, status: StatusFilter, reminder: ReminderFilter) {
   const isPaymentMatch =
@@ -77,6 +70,7 @@ function matches(entry: PaymentOverviewEntry, status: StatusFilter, reminder: Re
   return isPaymentMatch && isReminderMatch
 }
 
+// Figma (Design system v2): #800 / Platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16842 (360 px: node-id=28045-17214)
 // Figma (Design system v2): Payments export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254586 (360 px: 28024-24620)
 // Figma v2: US-45 Všechny platby · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=20544-42470 (360 px: node-id=20544-42849)
 export function PaymentsOverviewPage({
@@ -84,15 +78,26 @@ export function PaymentsOverviewPage({
   terms,
 }: {
   eventId: string
-  terms: { id: string; name: string | null; startsOn: string; endsOn: string }[]
+  /** `undefined` until the event is loaded. */
+  terms: { id: string; name: string | null; startsOn: string; endsOn: string }[] | undefined
 }) {
   const { t } = useTranslation("eventOverview")
   const { data, isPending, error, refetch } = useQuery(paymentOverviewQueryOptions(eventId))
-  const [status, setStatus] = useState<StatusFilter>("ALL")
-  const [reminder, setReminder] = useState<ReminderFilter>("ALL")
-
-  const [search, setSearch] = useState("")
-  const [termId, setTermId] = useState("ALL")
+  const [{ status, reminder, search, termId, page }, setView] = useRememberedView<ListView>(
+    `${eventId}:payments`,
+    { status: "ALL", reminder: "ALL", search: "", termId: "ALL", page: 0 },
+  )
+  const setStatus = (status: StatusFilter) => setView({ status, page: 0 })
+  const setReminder = (reminder: ReminderFilter) => setView({ reminder, page: 0 })
+  const setSearch = (search: string) => setView({ search, page: 0 })
+  const setTermId = (termId: string) => setView({ termId, page: 0 })
+  // A remembered term can be deleted meanwhile: it would hide every row, with no chip on a phone.
+  if (termId !== "ALL" && terms && !terms.some((term) => term.id === termId)) setTermId("ALL")
+  const [editor, setEditor] = useState<PaymentOverviewEntry | null>(null)
+  // The dialog has no trigger element, so focus goes back to the row's button by hand.
+  const recordTrigger = useRef<HTMLElement | null>(null)
+  const listCard = useRef<HTMLDivElement>(null)
+  const isEditorOpen = useRef(false)
   const allEntries = data?.entries ?? []
   const searchFilter = paymentSearch(search, allEntries)
   const entries = allEntries.filter(
@@ -165,7 +170,7 @@ export function PaymentsOverviewPage({
     },
   ]
   // Below lg what is applied shows as removable chips under the search (DESIGN.md, list filters on a phone).
-  const selectedTerm = terms.find((term) => term.id === termId)
+  const selectedTerm = terms?.find((term) => term.id === termId)
   const chips = [
     ...(selectedTerm
       ? [{ key: "term", name: termTitle(selectedTerm), clear: () => setTermId("ALL") }]
@@ -234,7 +239,7 @@ export function PaymentsOverviewPage({
           {trigger}
           <SelectContent>
             <SelectItem value="ALL">{t("applications.allTerms")}</SelectItem>
-            {terms.map((term) => (
+            {terms?.map((term) => (
               <SelectItem
                 key={term.id}
                 value={term.id}
@@ -415,8 +420,12 @@ export function PaymentsOverviewPage({
           onDone={selection.finish}
         />
       ) : null}
-      <div className="flex flex-col gap-4 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border-strong md:bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:px-6 md:py-5">
+      <div
+        ref={listCard}
+        tabIndex={-1}
+        className="overflow-hidden rounded-lg border border-border-strong bg-card outline-none"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3">
             <h2
               aria-live="polite"
@@ -459,7 +468,7 @@ export function PaymentsOverviewPage({
           </div>
         </div>
         {entries.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground md:border-t md:px-6">
+          <p className="border-t px-4 py-8 text-center text-muted-foreground">
             {t(
               data.entries.length === 0
                 ? "paymentsOverview.noApplications"
@@ -467,237 +476,41 @@ export function PaymentsOverviewPage({
             )}
           </p>
         ) : (
-          <PaymentEntries
+          <PaymentOverviewList
             entries={entries}
             eventId={eventId}
             selection={selection}
-            resetKey={JSON.stringify([search, termId, status, reminder])}
+            page={page}
+            onPageChange={(next) => setView({ page: next })}
+            onRecord={(entry, trigger) => {
+              recordTrigger.current = trigger
+              isEditorOpen.current = true
+              setEditor(entry)
+            }}
           />
         )}
       </div>
+      {editor ? (
+        <RowPaymentEditor
+          applicationId={editor.applicationId}
+          termId={editor.termId}
+          type={editor.amountOwedCzk < 0 ? "refund" : "payment"}
+          isFromPayments
+          onClose={() => {
+            isEditorOpen.current = false
+            setEditor(null)
+          }}
+          onStale={refetch}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            // The loading dialog hands over to the form: only a real close returns focus. A row that
+            // left the list after saving falls back to the list.
+            if (isEditorOpen.current) return
+            const trigger = recordTrigger.current
+            ;(trigger?.isConnected ? trigger : listCard.current)?.focus()
+          }}
+        />
+      ) : null}
     </section>
-  )
-}
-
-function PaymentEntries({
-  entries,
-  eventId,
-  resetKey,
-  selection,
-}: {
-  entries: PaymentOverviewEntry[]
-  eventId: string
-  resetKey: string
-  selection: ReturnType<typeof usePaymentReminderSelection>
-}) {
-  const { pending, isSelecting, selectedIds, select: onSelect } = selection
-  // "Select all" picks only terms never reminded, so the next batch is the rest, not a repeat;
-  // a repeat is chosen row by row.
-  const unsent = pending.filter((entry) => !entry.lastReminderAt)
-  const { t } = useTranslation("eventOverview")
-  const { pageItems, ...pagination } = usePagination(entries, resetKey)
-  return (
-    <>
-      <Table className="block w-full md:table">
-        <caption className="sr-only">{t("paymentsOverview.list")}</caption>
-        <TableHeader className="sr-only md:not-sr-only md:table-header-group">
-          <TableRow>
-            <TableHead className="h-12 px-4 md:pl-6">
-              <div className="flex items-center gap-4">
-                {isSelecting && unsent.length > 0 ? (
-                  <Checkbox
-                    aria-label={t("paymentReminder.selectAll")}
-                    checked={
-                      unsent.every((entry) => selectedIds.has(entry.applicationTermId))
-                        ? true
-                        : unsent.some((entry) => selectedIds.has(entry.applicationTermId))
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={(checked) =>
-                      onSelect(
-                        checked === true
-                          ? new Set(
-                              unsent
-                                .slice(0, MAX_REMINDER_SELECTION)
-                                .map((entry) => entry.applicationTermId),
-                            )
-                          : new Set(),
-                      )
-                    }
-                  />
-                ) : null}
-                {t("paymentsOverview.participant")}
-              </div>
-            </TableHead>
-            <TableHead className="px-3 xl:px-4">{t("paymentsOverview.term")}</TableHead>
-            <TableHead className="px-3 xl:px-4">{t("paymentsOverview.statusFilter")}</TableHead>
-            <TableHead className="px-3 text-right xl:px-4">{t("paymentsOverview.debt")}</TableHead>
-            <TableHead className="px-3 whitespace-normal xl:px-4">
-              {t("paymentsOverview.dueAndReminders")}
-            </TableHead>
-            <TableHead className="px-3 xl:px-4">
-              <span className="sr-only">{t("paymentsOverview.detail")}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="grid gap-4 md:table-row-group">
-          {pageItems.map((entry) => (
-            <PaymentOverviewRow
-              key={entry.termId + entry.applicationId}
-              entry={entry}
-              eventId={eventId}
-              isSelecting={isSelecting}
-              isSelected={selectedIds.has(entry.applicationTermId)}
-              isLimitReached={selectedIds.size >= MAX_REMINDER_SELECTION}
-              onToggle={(isSelected) => {
-                const next = new Set(selectedIds)
-                if (isSelected && next.size >= MAX_REMINDER_SELECTION) return
-                if (isSelected) next.add(entry.applicationTermId)
-                else next.delete(entry.applicationTermId)
-                onSelect(next)
-              }}
-            />
-          ))}
-        </TableBody>
-      </Table>
-      <PaymentListPagination
-        {...pagination}
-        onPageChange={pagination.setPage}
-      />
-    </>
-  )
-}
-
-function PaymentOverviewRow({
-  entry,
-  eventId,
-  isSelecting,
-  isSelected,
-  isLimitReached,
-  onToggle,
-}: {
-  entry: PaymentOverviewEntry
-  eventId: string
-  isSelecting: boolean
-  isSelected: boolean
-  /** The pick holds what one send takes; only unticking is left. */
-  isLimitReached: boolean
-  onToggle: (isSelected: boolean) => void
-}) {
-  const { t } = useTranslation("eventOverview")
-  const status = getDisplayedPaymentStatus(entry)
-  const name = termName({ name: entry.termName })
-  const reminder = entry.lastReminderDeliveredAt
-    ? t("paymentReminder.sentOn", { date: formatDate(entry.lastReminderDeliveredAt) })
-    : entry.lastReminderAt
-      ? t("paymentReminder.queued")
-      : entry.reminderDisabled
-        ? t("paymentReminder.disabled")
-        : null
-  const action = t(entry.amountOwedCzk > 0 ? "payment.record" : "applications.applicationDetail")
-  return (
-    <TableRow
-      className={cn(
-        "grid gap-4 rounded-lg border bg-card p-4 max-md:last:border-b md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:p-0",
-        isSelected && "bg-accent",
-      )}
-    >
-      <TableCell className="p-0 whitespace-normal md:py-4 md:pr-3 md:pl-6 xl:pr-4">
-        <div className="flex items-start gap-4">
-          {isSelecting ? (
-            <PaymentReminderCheckbox
-              entry={entry}
-              isSelected={isSelected}
-              isLimitReached={isLimitReached}
-              onToggle={onToggle}
-            />
-          ) : null}
-          <div>
-            <span className="text-2xl font-bold md:text-sm md:font-semibold">
-              {entry.firstName} {entry.lastName}
-            </span>
-            {entry.applicationNumber !== undefined && (
-              <span className="hidden text-sm font-normal text-muted-foreground md:block">
-                #{entry.applicationNumber}
-              </span>
-            )}
-            <span className="block text-sm font-normal text-muted-foreground md:hidden">
-              {t("paymentsOverview.symbol", { value: entry.variableSymbol })}
-            </span>
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 md:text-sm md:text-muted-foreground xl:px-4">
-        {name ? (
-          <>
-            <span className="md:block">{name}</span>
-            <span className="md:hidden"> · </span>
-          </>
-        ) : null}
-        <span className="md:block">
-          {termDates({ startsOn: entry.startsOn, endsOn: entry.endsOn })}
-        </span>
-      </TableCell>
-      <TableCell className="p-0 whitespace-normal md:px-3 md:py-4 xl:px-4">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant={paymentStatusBadge[status]}>
-            {t(`paymentsOverview.statuses.${status}`)}
-          </Badge>
-          {entry.overdue ? (
-            <Badge variant="critical">
-              <Clock aria-hidden />
-              {t("paymentsOverview.statuses.OVERDUE")}
-            </Badge>
-          ) : null}
-        </div>
-      </TableCell>
-      <TableCell className="flex items-center justify-between gap-2 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 md:text-right md:text-sm xl:px-4">
-        {entry.amountOwedCzk >= 0 && (
-          <span className="text-sm font-medium text-foreground md:hidden">
-            {t("paymentsOverview.toPay")}
-          </span>
-        )}
-        {entry.amountOwedCzk < 0 ? (
-          <span>
-            {t("paymentsOverview.overpayment")} <MoneyAmount amountCzk={-entry.amountOwedCzk} />
-          </span>
-        ) : (
-          <MoneyAmount
-            amountCzk={entry.amountOwedCzk}
-            className="text-2xl font-medium md:text-sm md:font-normal"
-          />
-        )}
-      </TableCell>
-      <TableCell className="flex flex-col gap-4 p-0 whitespace-normal md:table-cell md:px-3 md:py-4 md:text-sm xl:px-4">
-        <span>
-          <span className="md:hidden">{t("paymentsOverview.dueOn")} </span>
-          {formatDate(entry.paymentDueAt)}
-        </span>
-        <span className="md:block md:text-muted-foreground">
-          {reminder ? `${t("paymentReminder.rowLabel")}: ${reminder}` : "—"}
-        </span>
-        <span className="md:hidden">
-          {t("termPayment.variableSymbol", { ns: "common" })} {entry.variableSymbol}
-        </span>
-      </TableCell>
-      <TableCell className="p-0 md:py-2 md:pr-6 md:pl-3 md:text-right xl:pl-4">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="max-md:w-full"
-        >
-          <Link
-            to={ROUTES.organizer.application}
-            params={{ eventId, applicationId: entry.applicationId }}
-            search={{ from: "payments" }}
-            aria-label={`${action} ${entry.firstName} ${entry.lastName}`}
-          >
-            {action}
-          </Link>
-        </Button>
-      </TableCell>
-    </TableRow>
   )
 }
