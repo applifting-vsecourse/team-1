@@ -151,6 +151,58 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "DELETE")).status).toBe(204)
   })
 
+  it("bulk deletes the selected empty rooms and reports newly occupied or locked rooms", async () => {
+    const path = `/organizer/events/${eventId}/terms/${term1}/rooms/bulk-delete`
+    const empty = await makeRoom(term1, "Empty to delete", 3)
+    const occupied = await makeRoom(term1, "Occupied in the meantime", 4)
+    const locked = await makeRoom(term1, "Locked in the meantime", 4)
+    const otherTerm = await makeRoom(term2, "Room in another term", 2)
+    await prisma.room.update({ where: { id: empty }, data: { extraBeds: 2 } })
+    const body = {
+      roomIds: [empty, empty, occupied, locked],
+      confirmedLockedRoomIds: [],
+    }
+    expect((await call(path, "POST", body, "")).status).toBe(401)
+    expect((await call(path, "POST", body, participantCookie)).status).toBe(403)
+    expect((await call(path, "POST", body, foreignCookie)).status).toBe(403)
+    expect((await call(path, "POST", { ...body, roomIds: [] })).status).toBe(400)
+    expect((await call(path, "POST", { ...body, roomIds: [empty, otherTerm] })).status).toBe(403)
+    expect(await prisma.room.findUnique({ where: { id: empty } })).not.toBeNull()
+
+    const { rows } = await makeApplication("Assigned between preview and deletion", [
+      { termId: term1, status: "CONFIRMED" },
+    ])
+    expect((await assign(rows[term1], occupied)).status).toBe(204)
+    const lockPath = `/organizer/events/${eventId}/terms/${term1}/rooms/${locked}/lock`
+    expect((await call(lockPath, "PUT", { isLocked: true })).status).toBe(204)
+    const result = await call(path, "POST", body)
+    expect(result.status).toBe(200)
+    expect(await result.json()).toEqual({
+      deletedCount: 1,
+      deletedBeds: 5,
+      skipped: [
+        { id: occupied, name: "Occupied in the meantime", reason: "OCCUPIED" },
+        { id: locked, name: "Locked in the meantime", reason: "LOCKED" },
+      ],
+    })
+    expect(await roomOf(rows[term1])).toBe(occupied)
+    expect(await prisma.room.findUnique({ where: { id: otherTerm } })).not.toBeNull()
+    expect(await prisma.room.findUnique({ where: { id: empty } })).toBeNull()
+
+    expect(
+      (await call(path, "POST", { roomIds: [empty], confirmedLockedRoomIds: [] })).status,
+    ).toBe(403)
+    const retry = await call(path, "POST", {
+      roomIds: [locked],
+      confirmedLockedRoomIds: [locked],
+    })
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual({ deletedCount: 1, deletedBeds: 4, skipped: [] })
+    expect(await prisma.room.findUnique({ where: { id: locked } })).toBeNull()
+    expect((await call(`${base()}/${rows[term1]}`, "DELETE")).status).toBe(204)
+    await prisma.room.deleteMany({ where: { id: { in: [occupied, otherTerm] } } })
+  })
+
   it("protects every endpoint by session, role and organization", async () => {
     const { rows } = await makeApplication("Auth", [{ termId: term1, status: "CONFIRMED" }])
     const id = rows[term1]
