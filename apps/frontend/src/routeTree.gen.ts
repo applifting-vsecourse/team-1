@@ -38,6 +38,8 @@ import { Route as OrganizerAppOrganizersRouteImport } from './routes/organizer/_
 import { Route as ParticipantAppIndexRouteImport } from './routes/participant/_app/index'
 import { Route as ParticipantAppAccountRouteImport } from './routes/participant/_app/account'
 import { Route as ParticipantAppBoardRouteImport } from './routes/participant/_app/board'
+import { Route as AdminAppOrganizationsIndexRouteImport } from './routes/admin/_app/organizations/index'
+import { Route as AdminAppOrganizationsOrganizationIdRouteImport } from './routes/admin/_app/organizations/$organizationId'
 import { Route as OrganizerAppEventsIndexRouteImport } from './routes/organizer/_app/events/index'
 import { Route as OrganizerAppEventsEventIdRouteRouteImport } from './routes/organizer/_app/events/$eventId/route'
 import { Route as OrganizerAppEventsNewRouteImport } from './routes/organizer/_app/events/new'
@@ -221,6 +223,18 @@ const ParticipantAppBoardRoute = ParticipantAppBoardRouteImport.update({
   path: '/board',
   getParentRoute: () => ParticipantAppRoute,
 } as any)
+const AdminAppOrganizationsIndexRoute =
+  AdminAppOrganizationsIndexRouteImport.update({
+    id: '/organizations/',
+    path: '/organizations/',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
+const AdminAppOrganizationsOrganizationIdRoute =
+  AdminAppOrganizationsOrganizationIdRouteImport.update({
+    id: '/organizations/$organizationId',
+    path: '/organizations/$organizationId',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
 const OrganizerAppEventsIndexRoute = OrganizerAppEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -471,9 +485,11 @@ export interface FileRoutesByFullPath {
   '/organizer/': typeof OrganizerAppIndexRoute
   '/participant/': typeof ParticipantAppIndexRoute
   '/organizer/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -535,9 +551,11 @@ export interface FileRoutesByTo {
   '/participant/board': typeof ParticipantAppBoardRoute
   '/organizer': typeof OrganizerAppIndexRoute
   '/participant': typeof ParticipantAppIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -603,9 +621,11 @@ export interface FileRoutesById {
   '/organizer/_app/': typeof OrganizerAppIndexRoute
   '/participant/_app/': typeof ParticipantAppIndexRoute
   '/organizer/_app/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/_app/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/_app/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/_app/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/_app/board_/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/_app/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/_app/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/_app/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/_app/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -672,9 +692,11 @@ export interface FileRouteTypes {
     | '/organizer/'
     | '/participant/'
     | '/organizer/events/$eventId'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations/'
     | '/organizer/events/'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -736,9 +758,11 @@ export interface FileRouteTypes {
     | '/participant/board'
     | '/organizer'
     | '/participant'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations'
     | '/organizer/events'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -803,9 +827,11 @@ export interface FileRouteTypes {
     | '/organizer/_app/'
     | '/participant/_app/'
     | '/organizer/_app/events/$eventId'
+    | '/admin/_app/organizations/$organizationId'
     | '/organizer/_app/events/new'
     | '/participant/_app/applications/$applicationId'
     | '/participant/_app/board_/$postId'
+    | '/admin/_app/organizations/'
     | '/organizer/_app/events/'
     | '/organizer/_app/events/$eventId/applications'
     | '/organizer/_app/events/$eventId/board'
@@ -1070,6 +1096,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParticipantAppBoardRouteImport
       parentRoute: typeof ParticipantAppRoute
     }
+    '/admin/_app/organizations/': {
+      id: '/admin/_app/organizations/'
+      path: '/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AdminAppOrganizationsIndexRouteImport
+      parentRoute: typeof AdminAppRoute
+    }
+    '/admin/_app/organizations/$organizationId': {
+      id: '/admin/_app/organizations/$organizationId'
+      path: '/organizations/$organizationId'
+      fullPath: '/admin/organizations/$organizationId'
+      preLoaderRoute: typeof AdminAppOrganizationsOrganizationIdRouteImport
+      parentRoute: typeof AdminAppRoute
+    }
     '/organizer/_app/events/': {
       id: '/organizer/_app/events/'
       path: '/events'
@@ -1327,10 +1367,15 @@ declare module '@tanstack/react-router' {
 
 interface AdminAppRouteChildren {
   AdminAppFeesRoute: typeof AdminAppFeesRoute
+  AdminAppOrganizationsOrganizationIdRoute: typeof AdminAppOrganizationsOrganizationIdRoute
+  AdminAppOrganizationsIndexRoute: typeof AdminAppOrganizationsIndexRoute
 }
 
 const AdminAppRouteChildren: AdminAppRouteChildren = {
   AdminAppFeesRoute: AdminAppFeesRoute,
+  AdminAppOrganizationsOrganizationIdRoute:
+    AdminAppOrganizationsOrganizationIdRoute,
+  AdminAppOrganizationsIndexRoute: AdminAppOrganizationsIndexRoute,
 }
 
 const AdminAppRouteWithChildren = AdminAppRoute._addFileChildren(

@@ -8,6 +8,7 @@ import {
   groupAdminFees,
   isFeeParticipant,
   pricePerParticipantCzk,
+  sumEventFees,
 } from "@/modules/applications/domain/event-fee"
 import { NO_OPTIONAL_MODULES } from "@/modules/events/domain/event-modules"
 
@@ -284,6 +285,26 @@ describe("firstEventId", () => {
       ]),
     ).toBe("a")
     expect(firstEventId([])).toBeNull()
+  })
+})
+
+describe("sumEventFees", () => {
+  it("counts participants on free events and adds the individual fees", () => {
+    const free = computeEventFee({
+      modules: ALL,
+      participants: 5,
+      isFirstEventOfOrganization: true,
+    })
+    const paid = computeEventFee({
+      modules: NO_OPTIONAL_MODULES,
+      participants: 3,
+      isFirstEventOfOrganization: false,
+    })
+    expect(sumEventFees([free, paid])).toEqual({ participants: 8, feeCzk: 90 })
+  })
+
+  it("returns zero participants and zero fees without events", () => {
+    expect(sumEventFees([])).toEqual({ participants: 0, feeCzk: 0 })
   })
 })
 
