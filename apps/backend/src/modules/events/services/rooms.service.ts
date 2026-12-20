@@ -75,7 +75,13 @@ export class RoomsService {
     termId: string,
     published: boolean,
   ): Promise<void> {
-    await this.repository.setPublished(await this.scope(user, eventId, termId), published)
+    const scope = await this.scope(user, eventId, termId)
+    await this.unitOfWork.forEvent(eventId, async (tx) => {
+      const term = await this.repository.findPublication(tx, scope)
+      if (!term) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      if ((term.roomsPublishedAt !== null) === published) return
+      await this.repository.setPublished(tx, scope, published ? new Date() : null)
+    })
   }
 
   async save(

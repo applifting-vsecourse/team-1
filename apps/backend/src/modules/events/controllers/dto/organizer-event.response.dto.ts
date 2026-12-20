@@ -1,8 +1,9 @@
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { MissingForApplications } from "@/modules/applications/domain/public-event"
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
+import { MODULE_SECTIONS, ModuleSection } from "@/modules/events/domain/module-sections"
 import { EventTermSummary, OrganizerEvent } from "@/modules/events/domain/organizer-event"
-import { ApiProperty } from "@nestjs/swagger"
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 
 export class EventTermSummaryDto {
   @ApiProperty()
@@ -124,6 +125,20 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: EventModulesDto, description: "Paid modules switched on (D-320)." })
   modules!: EventModulesDto
 
+  @ApiPropertyOptional({
+    enum: MODULE_SECTIONS,
+    isArray: true,
+    description: "Unread menu markers on the current organizer's event detail.",
+  })
+  newSections?: ModuleSection[]
+
+  @ApiPropertyOptional({
+    enum: MODULE_SECTIONS,
+    isArray: true,
+    description: "Enabled sections not yet opened, including those enabled at creation.",
+  })
+  unvisitedSections?: ModuleSection[]
+
   @ApiProperty({
     description:
       "The event has an application, so a switched-on module can no longer be switched off (D-320).",
@@ -208,6 +223,8 @@ export class OrganizerEventResponseDto {
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },
       modulesLocked: event.modulesLocked,
+      newSections: event.newSections,
+      unvisitedSections: event.unvisitedSections,
       hasApplications: event.applicationCount > 0,
       terms: event.terms.map((term) => EventTermSummaryDto.fromDomain(term)),
     }

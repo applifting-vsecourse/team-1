@@ -1,3 +1,5 @@
+import type { EventModules } from "@/lib/event-modules"
+
 /**
  * Query keys that more than one feature reads or invalidates. Features may not import each other,
  * so the shared roots live here and each feature's own factory (`features/<feature>/api/`) builds on
@@ -32,6 +34,9 @@ export const applicationsKeyOf = (role: "participant" | "organizer") =>
 export const eventKeys = {
   all: () => [...organizerKeys.all(), "events"] as const,
   detail: (eventId: string) => [...eventKeys.all(), eventId] as const,
+  fee: (eventId: string) => [...eventKeys.detail(eventId), "fee"] as const,
+  feePreview: (eventId: string, modules: EventModules) =>
+    [...eventKeys.detail(eventId), "fee-preview", modules] as const,
 }
 
 /** The platform admin's fee overview, per period. */

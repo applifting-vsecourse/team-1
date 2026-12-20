@@ -171,6 +171,19 @@ describe("EventSidebarNav", () => {
     expect(within(nav).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
   })
 
+  it("announces only marked sections as new", async () => {
+    renderSidebar("/organizer/events/e1", { ...event, newSections: ["meals", "board"] })
+
+    const nav = await screen.findByRole("navigation", { name: "Event sections" })
+    expect(
+      await within(nav).findByRole("link", { name: "Meals", description: "New" }),
+    ).toHaveAttribute("title", "Meals")
+    expect(within(nav).getByRole("link", { name: "Board", description: "New" })).toBeVisible()
+    expect(within(nav).getByRole("link", { name: "Program" })).not.toHaveAttribute(
+      "aria-describedby",
+    )
+  })
+
   // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left
   // without sections goes with its separator.
   it("leaves out the sections of switched-off modules and the groups they empty", async () => {

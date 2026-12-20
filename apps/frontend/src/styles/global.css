@@ -1051,6 +1051,9 @@ body:has([data-price-bar]) {
 }
 
 @keyframes participant-highlight {
+  0% {
+    background-color: transparent;
+  }
   40% {
     background-color: var(--nav-active);
   }

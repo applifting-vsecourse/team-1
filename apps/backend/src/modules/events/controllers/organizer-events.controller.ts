@@ -108,6 +108,20 @@ export class OrganizerEventsController {
     )
   }
 
+  @Post(":eventId/sections/:section/read")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Mark an enabled event section as visited by this organizer" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 400, description: "Unknown or disabled section." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async readSection(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("section") section: string,
+  ): Promise<void> {
+    await this.events.readSection(user, eventId, section)
+  }
+
   @Put(":eventId/public-page")
   @ApiOperation({ summary: "Content of the event's public page and catalog listing (US-122)" })
   @ApiResponse({ status: 200, type: OrganizerEventResponseDto })

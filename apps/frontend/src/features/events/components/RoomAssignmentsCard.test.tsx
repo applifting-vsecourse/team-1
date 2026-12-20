@@ -182,6 +182,72 @@ describe("room assignment", () => {
     del.mockResolvedValue(undefined)
   })
 
+  it("acknowledges the current room warnings together and shows a later change", async () => {
+    const target = room("r1", "Room A", 4)
+    const jana = {
+      ...person("p1", "Jana", "Nováková"),
+      isLocked: true,
+      requirementsWarning: {
+        id: "wish-1",
+        roommateWishesChanged: true,
+        individualAccommodationChanged: false,
+      },
+    }
+    const klara = {
+      ...person("p5", "Klára", "Novotná"),
+      isLocked: true,
+      requirementsWarning: {
+        id: "accommodation-1",
+        roommateWishesChanged: false,
+        individualAccommodationChanged: true,
+      },
+    }
+    data.rooms[0] = { ...target, participants: [jana, klara] }
+    post.mockImplementationOnce(() => {
+      data.rooms[0] = {
+        ...target,
+        participants: [jana, klara].map((participant) => ({
+          ...participant,
+          requirementsWarning: null,
+        })),
+      }
+      return Promise.resolve()
+    })
+    const user = renderCard()
+    const table = within(await screen.findByRole("table"))
+    const acknowledgeButton = { name: "Acknowledge" }
+    expect(table.getByRole("alert")).toHaveTextContent(
+      "Jana Nováková changed their roommate wishes.",
+    )
+    expect(table.getByRole("alert")).toHaveTextContent(
+      "Klára Novotná changed their individual accommodation request.",
+    )
+    await user.click(table.getByRole("button", acknowledgeButton))
+
+    expect(post).toHaveBeenCalledWith(
+      "organizer/events/e1/terms/t1/room-assignments/acknowledge-requirements-warnings",
+      {
+        json: {
+          warnings: [
+            { applicationTermId: "p1", warningId: "wish-1" },
+            { applicationTermId: "p5", warningId: "accommodation-1" },
+          ],
+        },
+      },
+    )
+    await waitFor(() => expect(table.queryByRole("button", acknowledgeButton)).toBeNull())
+    data.rooms[0] = {
+      ...target,
+      participants: [
+        { ...jana, requirementsWarning: { ...jana.requirementsWarning, id: "wish-2" } },
+      ],
+    }
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: organizerEventKeys.roomAssignments("e1", "t1") })
+    })
+    expect(await table.findByRole("button", acknowledgeButton)).toBeVisible()
+  })
+
   it("offers rooms of the participant's gender with the most free beds first in the dialog", async () => {
     data = {
       ...base(),
@@ -974,6 +1040,33 @@ describe("room assignment", () => {
     )
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith("Participant has no room again", "Jana Nováková"),
+    )
+  })
+
+  it("sends both removal confirmations in the query without a DELETE body", async () => {
+    data.rooms[0]!.isLocked = true
+    data.rooms[0]!.participants[0]!.isLocked = true
+    const user = renderCard()
+    await screen.findByText("Barbora Šimková")
+    const from = dragFrom("p1", "Jana Nováková", "r1")
+    act(() => dnd.props?.onDragStart(from))
+    act(() =>
+      dnd.props?.onDragEnd({ ...from, over: { data: { current: { isUnassigned: true } } } }),
+    )
+
+    const participantWarning = await screen.findByRole("dialog", {
+      name: "Remove locked assignment?",
+    })
+    expect(del).not.toHaveBeenCalled()
+    await user.click(within(participantWarning).getByRole("button", { name: "Remove from room" }))
+    const roomWarning = await screen.findByRole("dialog", { name: "Room A is locked" })
+    expect(del).not.toHaveBeenCalled()
+    await user.click(within(roomWarning).getByRole("button", { name: "Remove from room" }))
+
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
+        searchParams: new URLSearchParams({ confirmLocked: "true", confirmedRoomIds: "r1" }),
+      }),
     )
   })
 
