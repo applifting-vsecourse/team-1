@@ -12,7 +12,14 @@ const roomWishSchema = z.object({
   roomName: z.string().nullable(),
 })
 
+const requirementsWarningSchema = z.object({
+  id: z.string(),
+  roommateWishesChanged: z.boolean(),
+  individualAccommodationChanged: z.boolean(),
+})
+
 const participantSchema = z.object({
+  requirementsWarning: requirementsWarningSchema.nullish(),
   isLocked: z.boolean().optional(),
   /** Application in the term — the id the assignment endpoints take. */
   applicationTermId: z.string(),
@@ -86,6 +93,7 @@ const roomWarningsSummarySchema = z.object({
 const roomAssignmentsSchema = z.object({
   eventId: z.string(),
   termId: z.string(),
+  roomsPublished: z.boolean().optional(),
   rooms: z.array(assignmentRoomSchema),
   unassigned: z.array(unassignedSchema),
   warnings: z.array(roomWarningSchema),
@@ -173,6 +181,16 @@ export async function unassignRoom(
   else await api.delete(endpoint)
 }
 
+export async function acknowledgeRoomRequirementsWarnings(
+  eventId: string,
+  termId: string,
+  warnings: { applicationTermId: string; warningId: string }[],
+): Promise<void> {
+  await api.post(`${base(eventId, termId)}/acknowledge-requirements-warnings`, {
+    json: { warnings },
+  })
+}
+
 export async function setRoomAssignmentLock(
   eventId: string,
   termId: string,
@@ -225,6 +243,9 @@ export async function saveRoomProposal(
   eventId: string,
   termId: string,
   placements: RoomProposal["placements"],
+  isPublishedConfirmed: boolean,
 ): Promise<void> {
-  await api.post(`${base(eventId, termId)}/bulk`, { json: { assignments: placements } })
+  await api.post(`${base(eventId, termId)}/bulk`, {
+    json: { assignments: placements, ...(isPublishedConfirmed ? { confirmPublished: true } : {}) },
+  })
 }

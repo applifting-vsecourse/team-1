@@ -167,11 +167,23 @@ async function confirmRepeatIfOffered(page: Page) {
   }
 }
 
-async function confirmRoomProposal(page: Page, width: number, title: string, action: string) {
+async function confirmRoomProposal(
+  page: Page,
+  width: number,
+  title: string,
+  action: string,
+  published = false,
+) {
   const launch = page.getByRole("button", { name: action, exact: true })
   await launch.click()
   const dialog = page.getByRole("dialog", { name: title })
-  const back = dialog.getByRole("button", { name: "Back to the proposal" })
+  if (published) {
+    await expect(dialog.getByRole("alert")).toContainText("The distribution is already published")
+  }
+  const back = dialog.getByRole("button", {
+    name: published ? "Back" : "Back to the proposal",
+    exact: true,
+  })
   const confirm = dialog.getByRole("button", { name: action, exact: true })
   await expectDialogToFit(dialog, width, 480)
   await expectActionOrder(back, confirm, width === 360 ? "column" : "row")
@@ -344,6 +356,16 @@ for (const [index, width] of [360, 1280].entries()) {
         .click()
       return page.getByRole("dialog", { name: "Extra beds in room A" })
     }
+    const target = index === 0 ? /První týden/ : /Druhý týden/
+    // A retry finds the extra beds the first attempt copied here; the preview below counts without.
+    await selectTerm(page, target)
+    const targetExtraBeds = await editExtraBeds()
+    await expect(targetExtraBeds).toBeVisible()
+    const removeCopied = targetExtraBeds.getByRole("button", { name: "Remove extra beds" })
+    if (await removeCopied.isVisible()) await removeCopied.click()
+    else await targetExtraBeds.getByRole("button", { name: "Cancel", exact: true }).click()
+    await expect(targetExtraBeds).toBeHidden()
+
     await selectTerm(page, /Třetí týden/)
     const sourceExtraBeds = await editExtraBeds()
     await expectCenteredDialog(sourceExtraBeds, width, 480)
@@ -356,8 +378,10 @@ for (const [index, width] of [360, 1280].entries()) {
     await sourceExtraBeds.getByRole("button", { name: "Save", exact: true }).click()
     await expect(sourceExtraBeds).toBeHidden()
 
-    await selectTerm(page, index === 0 ? /První týden/ : /Druhý týden/)
+    await selectTerm(page, target)
     const launch = async () => {
+      // A menu still animating out would close the one opened now.
+      await expect(page.getByRole("menu")).toHaveCount(0)
       await page.getByRole("button", { name: "More actions" }).click()
       await page.getByRole("menuitem", { name: "Copy rooms from term…" }).click()
     }
@@ -500,14 +524,19 @@ for (const [index, width] of [360, 1280].entries()) {
 
     await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
     await expect(rooms).toBeChecked()
+    await publication.click()
+    await expect(publication).toBeChecked()
     await assignment.click()
     await launch.press("Enter")
     await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await rooms.click()
-    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution")
+    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution", true)
     await expect(page.getByText("Distribution saved", { exact: true })).toBeVisible()
+    await expect(publication).toBeChecked()
+    await publication.click()
+    await expect(publication).not.toBeChecked()
 
     await launch.click()
     const repeatDialog = page.getByRole("dialog", { name: "Propose distribution?" })

@@ -1,4 +1,5 @@
 import {
+  AcknowledgeRequirementsWarningsDto,
   ConfirmLockedAssignmentDto,
   RoomAssignmentLockDto,
   RoomAssignmentRequestDto,
@@ -73,7 +74,7 @@ export class RoomAssignmentsController {
   @ApiResponse({
     status: 409,
     description:
-      "Proposal out of date (somebody already has a room, wrong gender), room full, participant not assignable, room of another term, cancelled term",
+      "Proposal out of date (somebody already has a room, wrong gender), room full, participant not assignable, room of another term, cancelled term, published distribution without confirmPublished",
   })
   async assignMany(
     @User() user: Identity,
@@ -81,7 +82,26 @@ export class RoomAssignmentsController {
     @Param("termId") termId: string,
     @Body() body: RoomAssignmentsBulkRequestDto,
   ): Promise<void> {
-    await this.assignments.assignMany(user, eventId, termId, body.assignments)
+    await this.assignments.assignMany(
+      user,
+      eventId,
+      termId,
+      body.assignments,
+      body.confirmPublished ?? false,
+    )
+  }
+
+  @Post("acknowledge-requirements-warnings")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Acknowledges the displayed requirements warnings for all organizers" })
+  @ApiResponse({ status: 204 })
+  async acknowledgeRequirementsWarnings(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() body: AcknowledgeRequirementsWarningsDto,
+  ): Promise<void> {
+    await this.assignments.acknowledgeRequirementsWarnings(user, eventId, termId, body.warnings)
   }
 
   @Put(":applicationTermId")

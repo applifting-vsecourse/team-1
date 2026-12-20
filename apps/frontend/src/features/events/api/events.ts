@@ -24,6 +24,16 @@ export type EventTermSummary = z.infer<typeof eventTermSummarySchema>
 export const evaluationModeSchema = z.enum(["AUTOMATIC", "MANUAL"])
 export type EvaluationMode = z.infer<typeof evaluationModeSchema>
 
+const newEventSectionSchema = z.enum([
+  "payments",
+  "economics",
+  "meals",
+  "transport",
+  "program",
+  "board",
+])
+export type NewEventSection = z.infer<typeof newEventSectionSchema>
+
 export const organizerEventSchema = z.object({
   id: z.string(),
   organizationId: z.string(),
@@ -64,6 +74,8 @@ export const organizerEventSchema = z.object({
   /** At least one application exists; the event can no longer be deleted. */
   hasApplications: z.boolean(),
   modules: eventModulesSchema,
+  newSections: z.array(newEventSectionSchema).optional(),
+  unvisitedSections: z.array(newEventSectionSchema).optional(),
   /** The event has an application, so a switched-on module can no longer be switched off. */
   modulesLocked: z.boolean(),
   missing: z.array(z.enum(["TERM", "ROOM", "EVALUATION_MODE"])),
@@ -89,6 +101,13 @@ export const eventQueryOptions = (eventId: string) =>
         await api.get(`organizer/events/${encodeURIComponent(eventId)}`).json(),
       ),
   })
+
+export async function markEventSectionRead(
+  eventId: string,
+  section: NewEventSection,
+): Promise<void> {
+  await api.post(`organizer/events/${encodeURIComponent(eventId)}/sections/${section}/read`)
+}
 
 export type NewEventInput = {
   organizationId: string
