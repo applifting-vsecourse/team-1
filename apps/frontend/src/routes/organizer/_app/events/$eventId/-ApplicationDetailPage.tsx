@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -10,6 +10,7 @@ import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
+import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
@@ -52,6 +53,11 @@ export function ApplicationDetailPage({
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
+  // After the meals: reading them is logged, and the list should already show it.
+  const healthAccess = useInfiniteQuery({
+    ...healthAccessLogQueryOptions(applicationId),
+    enabled: modules.documentsLogistics && meals.isFetched,
+  })
   // Wait for the first result of each section. Later retries belong to the individual cards.
   const isLoading = [
     payment,
@@ -121,6 +127,7 @@ export function ApplicationDetailPage({
         <ApplicationParticipant
           application={application}
           history={history}
+          healthAccess={modules.documentsLogistics ? healthAccess : undefined}
         />
       ) : null}
       <ApplicationSubstituteRecords

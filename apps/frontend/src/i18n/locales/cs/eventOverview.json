@@ -464,6 +464,27 @@
     "proposalMale": "{{name}} je první vhodný náhradník na {{bed}}.",
     "title": "Uvolnilo se nebo přibylo lůžko v termínu {{range}}"
   },
+  "healthAccess": {
+    "count": "Záznamy: {{count}}",
+    "empty": "Zdravotní ani stravovací omezení zatím nikdo nezadal ani nezobrazil.",
+    "entry": "{{kind}}: {{subject}}",
+    "errorTitle": "Přístupy se nepodařilo načíst",
+    "kind": {
+      "CHANGED": "Změněno",
+      "ENTERED": "Zadáno",
+      "EXPORTED": "Export",
+      "PRINTED": "Tisk",
+      "VIEWED": "Zobrazeno"
+    },
+    "more": "Zobrazit další",
+    "subject": {
+      "HEALTH": "zdravotní omezení",
+      "KITCHEN_SUMMARY": "Souhrn pro kuchyni",
+      "KITCHEN_SUMMARY_TERM": "Souhrn pro kuchyni ({{term}})",
+      "MEALS": "stravovací omezení"
+    },
+    "title": "Přístupy ke zdravotním údajům"
+  },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Záznamy: {{count}}",

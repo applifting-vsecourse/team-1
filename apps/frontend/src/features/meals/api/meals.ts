@@ -190,11 +190,13 @@ export type MealSelection = Parameters<typeof saveOwnMeals>[1]
 const applicationPath = (eventId: string, id: string) =>
   `${eventPath(eventId)}/applications/${encodeURIComponent(id)}`
 
+// Every load of the restrictions is logged: a refetch on focus would add an entry per window switch.
 export const organizerMealsQueryOptions = (eventId: string, id: string) =>
   queryOptions({
     queryKey: mealKeys.application(eventId, id),
     queryFn: async () =>
       organizerMealsSchema.parse(await api.get(applicationPath(eventId, id)).json()),
+    refetchOnWindowFocus: false,
   })
 
 export const mealRosterQueryOptions = (eventId: string, termId: string) =>
@@ -208,7 +210,20 @@ export const mealRosterQueryOptions = (eventId: string, termId: string) =>
             .get(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/participants`)
             .json(),
         ),
+    refetchOnWindowFocus: false,
   })
+
+/**
+ * `POST /api/organizer/events/:id/meals/summary/access` — the summary is printed or exported in the browser, so the
+ * client tells the server. Wait for it before printing or exporting: the action that was not recorded does not happen.
+ */
+export async function recordKitchenSummaryAction(
+  eventId: string,
+  termId: string,
+  action: "PRINT" | "EXPORT",
+): Promise<void> {
+  await api.post(`${eventPath(eventId)}/summary/access`, { json: { action, termId } })
+}
 
 export async function saveOrganizerMeals(eventId: string, id: string, values: MealSelection) {
   return organizerMealsSchema.parse(

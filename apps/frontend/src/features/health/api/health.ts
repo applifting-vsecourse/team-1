@@ -69,6 +69,8 @@ export const organizerHealthQueryOptions = (applicationId: string) =>
       healthSchema.parse(
         await api.get(`organizer/applications/${encodeURIComponent(applicationId)}/health`).json(),
       ),
+    // Every load of the note is logged: a refetch on focus would add an entry per window switch.
+    refetchOnWindowFocus: false,
   })
 
 /**

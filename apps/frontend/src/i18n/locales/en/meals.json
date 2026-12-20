@@ -49,6 +49,7 @@
     "personDiet": "Participant / diet",
     "print": "Print summary",
     "printDetails": "Term: {{dates}} · {{participants}}",
+    "printNotRecorded": "The print could not be recorded, so the summary was not printed.",
     "regularCombination": "Regular",
     "requestColumn": "Request",
     "sectionTitle": "{{title}} · {{count}}",

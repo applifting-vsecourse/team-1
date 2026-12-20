@@ -33,6 +33,7 @@ import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
 import { kitchenSummaryQueryOptions, type KitchenTerm } from "@/features/meals/api/meals"
+import { useKitchenPrint } from "@/features/meals/hooks/useKitchenPrint"
 import { useKitchenSpreadsheetExport } from "@/features/meals/hooks/useKitchenSpreadsheetExport"
 import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 
@@ -174,7 +175,8 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
-  const spreadsheet = useKitchenSpreadsheetExport(term)
+  const spreadsheet = useKitchenSpreadsheetExport(eventId, term)
+  const print = useKitchenPrint(eventId, term?.termId)
 
   return (
     <section
@@ -239,7 +241,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                 <Button
                   size="lg"
                   variant="outline"
-                  onClick={() => window.print()}
+                  onClick={print}
                 >
                   {t("kitchen.print")}
                 </Button>

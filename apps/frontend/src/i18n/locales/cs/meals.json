@@ -49,6 +49,7 @@
     "personDiet": "Účastník / strava",
     "print": "Vytisknout souhrn",
     "printDetails": "Termín: {{dates}} · {{participants}}",
+    "printNotRecorded": "Tisk se nepodařilo zaznamenat, souhrn proto nebyl vytištěn.",
     "regularCombination": "Běžná",
     "requestColumn": "Požadavek",
     "sectionTitle": "{{title}} · {{count}}",

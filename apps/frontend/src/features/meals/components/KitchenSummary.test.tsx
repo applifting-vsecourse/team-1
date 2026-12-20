@@ -24,6 +24,9 @@ const { writeXlsxFile, toFile } = vi.hoisted(() => {
   return { writeXlsxFile, toFile }
 })
 vi.mock("write-excel-file/browser", () => ({ default: writeXlsxFile }))
+const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }))
+vi.mock("@/lib/notify", () => ({ notify: { success: vi.fn(), error: notifyError } }))
+const posts: { url: string; body: unknown }[] = []
 
 const terms: KitchenTerm[] = [
   {
@@ -142,14 +145,17 @@ const terms: KitchenTerm[] = [
 
 function renderPage(data: KitchenTerm[] = terms) {
   // A response body can be read once, and a term switch requests the summary again.
-  vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-    Promise.resolve(
-      new Response(JSON.stringify(data), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    ),
-  )
+  posts.length = 0
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request
+    if (request.method === "POST") {
+      posts.push({ url: request.url, body: JSON.parse(await request.clone().text()) as unknown })
+    }
+    return new Response(JSON.stringify(data), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })
+  })
   const root = createRootRoute()
   const page = createRoute({
     getParentRoute: () => root,
@@ -557,12 +563,70 @@ describe("KitchenSummary", () => {
     ).not.toBeInTheDocument()
   })
 
+  describe("access log of the summary", () => {
+    const posted = () => posts
+
+    it("records the print before printing, once", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => {
+        // The browser fires it right before the dialog; the button's print is already recorded.
+        window.dispatchEvent(new Event("beforeprint"))
+      })
+      renderPage()
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+
+      expect(posted()).toHaveLength(1)
+      expect(posted()[0]!.url).toMatch(/\/meals\/summary\/access$/)
+      expect(posted()[0]!.body).toEqual({ action: "PRINT", termId: terms[0]!.termId })
+    })
+
+    it("does not print when the print could not be recorded", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      renderPage()
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      print.mockClear()
+      vi.mocked(globalThis.fetch).mockImplementation(() =>
+        Promise.resolve(new Response("{}", { status: 500 })),
+      )
+
+      await user.click(screen.getByRole("button", { name: "Print summary" }))
+
+      await waitFor(() =>
+        expect(notifyError).toHaveBeenCalledWith(
+          "The print could not be recorded, so the summary was not printed.",
+        ),
+      )
+      expect(print).not.toHaveBeenCalled()
+    })
+
+    it("records a print from the browser menu", async () => {
+      renderPage()
+      await screen.findByRole("button", { name: "Print summary" })
+
+      window.dispatchEvent(new Event("beforeprint"))
+
+      await waitFor(() => expect(posted()).toHaveLength(1))
+      expect(posted()[0]!.body).toEqual({ action: "PRINT", termId: terms[0]!.termId })
+    })
+
+    it("records the export before the file is made", async () => {
+      writeXlsxFile.mockClear()
+      renderPage()
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Export" }))
+
+      await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
+      expect(posted()[0]!.body).toEqual({ action: "EXPORT", termId: terms[0]!.termId })
+    })
+  })
+
   it("prints the summary and links to the options", async () => {
     const user = userEvent.setup()
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
     renderPage()
     await user.click(await screen.findByRole("button", { name: "Print summary" }))
-    expect(print).toHaveBeenCalledOnce()
+    await waitFor(() => expect(print).toHaveBeenCalledOnce())
     const printArea = document.querySelector<HTMLElement>("[data-print-area]")!
     expect(within(printArea).getByText("Summer camp")).toBeInTheDocument()
     expect(

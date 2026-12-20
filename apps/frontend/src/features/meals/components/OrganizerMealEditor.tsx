@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { notify } from "@/lib/notify"
-import { participantKeys } from "@/lib/queryKeys"
+import { eventOverviewKeys, participantKeys } from "@/lib/queryKeys"
 
 import {
   mealKeys,
@@ -103,6 +103,9 @@ function EditorForm({
       void client.invalidateQueries({ queryKey: mealKeys.event(eventId) })
       void client.invalidateQueries({
         queryKey: participantKeys.application(meals.applicationId),
+      })
+      void client.invalidateQueries({
+        queryKey: eventOverviewKeys.healthAccessLog(meals.applicationId),
       })
       notify.success(t("own.saved"))
       onClose()

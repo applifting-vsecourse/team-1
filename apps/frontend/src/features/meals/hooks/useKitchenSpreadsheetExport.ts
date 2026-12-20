@@ -4,19 +4,21 @@ import { useSpreadsheetExport } from "@/components/molecules/SpreadsheetExportAc
 import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 import { termDatesLine } from "@/lib/term-label"
 
-import type { KitchenTerm } from "@/features/meals/api/meals"
+import { recordKitchenSummaryAction, type KitchenTerm } from "@/features/meals/api/meals"
 import { getKitchenCombinationName } from "@/features/meals/lib/kitchen-combination-name"
 import { getKitchenParticipantNotes } from "@/features/meals/lib/kitchen-participant-notes"
 import { useMealLabel } from "@/features/meals/lib/meal-label"
 
-export function useKitchenSpreadsheetExport(term: KitchenTerm | undefined) {
+export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm | undefined) {
   const { t } = useTranslation(["meals", "common"])
   const mealLabel = useMealLabel()
 
   return useSpreadsheetExport(
     t("kitchen.summaryView"),
-    () => {
+    async () => {
       if (!term) return []
+      // Recorded first: when it fails there is no file.
+      await recordKitchenSummaryAction(eventId, term.termId, "EXPORT")
       const termLabel = termDatesLine(term)
       const termHeader = t("kitchen.termLabel")
       const dayTotal = t("kitchen.exportDayTotal")

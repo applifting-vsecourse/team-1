@@ -464,6 +464,27 @@
     "proposalMale": "{{name}} is the first suitable substitute for the {{bed}}.",
     "title": "A bed was freed or added in the term {{range}}"
   },
+  "healthAccess": {
+    "count": "Entries: {{count}}",
+    "empty": "Nobody has entered or viewed a health or meal restriction yet.",
+    "entry": "{{kind}}: {{subject}}",
+    "errorTitle": "Could not load the access records",
+    "kind": {
+      "CHANGED": "Changed",
+      "ENTERED": "Entered",
+      "EXPORTED": "Exported",
+      "PRINTED": "Printed",
+      "VIEWED": "Viewed"
+    },
+    "more": "Show more",
+    "subject": {
+      "HEALTH": "health restriction",
+      "KITCHEN_SUMMARY": "Kitchen summary",
+      "KITCHEN_SUMMARY_TERM": "Kitchen summary ({{term}})",
+      "MEALS": "meal restriction"
+    },
+    "title": "Access to health data"
+  },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",
     "count": "Entries: {{count}}",
