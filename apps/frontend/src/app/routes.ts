@@ -58,6 +58,8 @@ export const ROUTES = {
 
   admin: {
     fees: "/admin/fees",
+    organizations: "/admin/organizations",
+    organization: "/admin/organizations/$organizationId",
   },
 
   participant: {
