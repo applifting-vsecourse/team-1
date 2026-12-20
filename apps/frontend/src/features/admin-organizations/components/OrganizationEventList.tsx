@@ -29,7 +29,7 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
         <h2 className="px-6 py-5 text-lg/6 font-semibold">{heading}</h2>
         <Table>
           <TableHeader>
-            <TableRow className="*:px-3 hover:bg-transparent">
+            <TableRow className="*:px-3 *:first:pl-6 *:last:pr-6 hover:bg-transparent">
               <TableHead className="w-[24%]">{t("event")}</TableHead>
               <TableHead className="whitespace-normal">{t("firstTermStart")}</TableHead>
               <TableHead className="w-[24%]">{t("modules")}</TableHead>
@@ -44,9 +44,9 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
             {events.map((event) => (
               <TableRow
                 key={event.eventId}
-                className="text-base *:px-3 *:py-4 *:first:pl-6 hover:bg-transparent"
+                className="text-base *:px-3 *:py-4 *:first:pl-6 *:last:pr-6 hover:bg-transparent"
               >
-                <TableCell className="pl-6 wrap-anywhere whitespace-normal">{event.name}</TableCell>
+                <TableCell className="wrap-anywhere whitespace-normal">{event.name}</TableCell>
                 <TableCell>
                   {event.firstTermStartsOn ? formatDate(event.firstTermStartsOn) : "—"}
                 </TableCell>

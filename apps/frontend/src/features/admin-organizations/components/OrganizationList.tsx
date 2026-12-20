@@ -28,7 +28,7 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
         <h2 className="px-6 py-5 text-lg/6 font-semibold">{heading}</h2>
         <Table>
           <TableHeader>
-            <TableRow className="*:px-3 hover:bg-transparent">
+            <TableRow className="*:px-3 *:first:pl-6 hover:bg-transparent">
               <TableHead className="w-[30%]">{t("organization")}</TableHead>
               <TableHead>{t("created")}</TableHead>
               <TableHead className="text-right">{t("organizers")}</TableHead>
