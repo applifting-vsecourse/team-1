@@ -657,7 +657,9 @@ describe("room assignment", () => {
     await screen.findByRole("table")
     const cards = screen.getAllByRole("list").find((list) => list.classList.contains("lg:hidden"))!
     const openMove = async (roomId: string) => {
-      const card = within(cards).getByRole("button", { name: `Actions ${roomId}` }).closest("li")!
+      const card = within(cards)
+        .getByRole("button", { name: `Actions ${roomId}` })
+        .closest("li")!
       await user.click(within(card).getByRole("button", { name: /^Participants · / }))
       await user.click(within(card).getByRole("button", { name: "Actions for Jana Nováková" }))
       const sheet = await screen.findByRole("dialog", { name: "Jana Nováková" })
