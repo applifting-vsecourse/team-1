@@ -889,6 +889,7 @@
       "termColumn": "Term",
       "total": "Terms: {{count}}"
     },
+    "bedsLabel": "Beds:",
     "cancel": "Cancel term",
     "cancelDialog": {
       "back": "Back",

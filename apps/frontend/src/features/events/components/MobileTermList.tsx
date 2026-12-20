@@ -50,6 +50,7 @@ export function MobileTermList({
           >
             {onSelectTerm ? (
               <Checkbox
+                className="relative after:absolute after:-inset-2.5"
                 aria-label={t("terms.batch.selectTerm", { name: termLine(term) })}
                 checked={isSelected}
                 disabled={Boolean(term.cancelledAt)}

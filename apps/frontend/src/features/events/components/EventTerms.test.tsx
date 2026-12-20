@@ -152,7 +152,7 @@ describe("EventTerms", () => {
       removeEventListener: vi.fn(),
     }))
     const longName = "Letní týden s angličtinou pro mladší děti"
-    renderTerms([term({ name: longName }), terms[1], terms[2]])
+    renderTerms([term({ name: longName }), term({ id: "t2", capacity: 0 }), terms[2]])
 
     const list = await screen.findByRole("list", { name: "Terms" })
     const [active, second, cancelled] = within(list).getAllByRole("listitem")
@@ -162,6 +162,11 @@ describe("EventTerms", () => {
     expect(within(active).getByText("Price:")).toBeInTheDocument()
     expect(within(active).getByText("CZK 6,900")).toBeInTheDocument()
     expect(within(active).getByRole("progressbar", { name: "Beds: 0 / 60" })).toBeInTheDocument()
+    expect(within(active).getByText("Beds:")).toHaveClass("text-muted-foreground")
+    expect(within(active).getByText("0 / 60")).toHaveClass("font-medium", "text-foreground")
+    // No rooms yet: the label stays, the dash stands for the numbers.
+    expect(within(second).getByText("Beds:")).toBeInTheDocument()
+    expect(within(second).getByText("—")).toBeInTheDocument()
     expect(within(cancelled).getByText("Cancelled")).toBeInTheDocument()
     expect(within(cancelled).getByText("CZK 6,900")).toBeInTheDocument()
     expect(within(cancelled).queryByRole("progressbar")).not.toBeInTheDocument()
