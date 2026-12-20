@@ -46,14 +46,28 @@ const term = {
 
 function renderPage(
   data: unknown,
-  { onPost, onPut }: { onPost?: (body: unknown) => void; onPut?: (body: unknown) => void } = {},
+  {
+    onPost,
+    onPut,
+    gatePut,
+    createdIds = [],
+  }: {
+    onPost?: (body: unknown) => void
+    onPut?: (body: unknown) => void
+    // Holds every PUT back until it resolves, so a test can act while a move is still saving.
+    gatePut?: Promise<unknown>
+    createdIds?: string[]
+  } = {},
 ) {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const method = input instanceof Request ? input.method : (init?.method ?? "GET")
     if (method === "PUT" && input instanceof Request && onPut) void input.clone().json().then(onPut)
+    if (method === "PUT" && gatePut) await gatePut
     if (method === "POST") {
       if (input instanceof Request && onPost) onPost(await input.clone().json())
-      return Promise.resolve(Response.json({ id: "created-block" }, { status: 201 }))
+      return Promise.resolve(
+        Response.json({ id: createdIds.shift() ?? "created-block" }, { status: 201 }),
+      )
     }
     return Promise.resolve(
       method === "GET"
@@ -441,9 +455,198 @@ describe("ProgramPage", () => {
     )
   })
 
+  it("moves the focus to the +N tile when a keyboard move hides the block behind it", async () => {
+    const moved = term.blocks[0]!
+    const earlier = ["a", "b"].map((id) => ({
+      ...moved,
+      id,
+      name: id,
+      date: "2027-07-14",
+      startTime: "09:00",
+    }))
+    const data = program([{ ...term, blocks: [moved, ...earlier] }])
+    renderPage(data)
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    // What the server returns once the move is saved.
+    data.terms = [{ ...term, blocks: [{ ...moved, date: "2027-07-14" }, ...earlier] }]
+    await userEvent.keyboard("[Space]")
+
+    const overflow = await screen.findByRole("button", { name: /^More blocks: 1 / })
+    await waitFor(() => expect(overflow).toHaveFocus())
+    expect(overflow).toHaveAttribute("data-highlighted", "true")
+    // The day header marks where a copy landed, not where a block was moved.
+    const calendar = screen.getByRole("region", { name: "Program calendar" })
+    expect(calendar.querySelectorAll('[data-highlighted="true"]')).toHaveLength(1)
+  })
+
+  it("drops the copy highlight from its day when the highlighted block is moved to another day", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const copied = { ...original, id: "created-block", date: "2027-07-13" }
+    const target = { ...term, termId: "t2", termName: "Autumn", blocks: [] as unknown[] }
+    const data = program([term, target])
+    renderPage(data, { onPost: () => (target.blocks = [copied]) })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    const highlighted = () => calendar.querySelectorAll('[data-highlighted="true"]')
+    await waitFor(() => expect(highlighted().length).toBeGreaterThan(0))
+
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    data.terms = [term, { ...target, blocks: [{ ...copied, date: "2027-07-14" }] }]
+    await userEvent.keyboard("[Space]")
+    await waitFor(() => expect(highlighted()).toHaveLength(0))
+  })
+
+  it("keeps the highlight of a block copied while an earlier highlighted block is still being moved", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const first = { ...original, id: "copy-1", date: "2027-07-13" }
+    const other = {
+      ...original,
+      id: "other",
+      name: "Večerka",
+      startTime: "18:00",
+      endTime: "19:00",
+    }
+    const second = { ...other, id: "copy-2", date: "2027-07-13" }
+    const target = { ...term, termId: "t2", termName: "Autumn", blocks: [other] as unknown[] }
+    const data = program([term, target])
+    let release!: () => void
+    const gatePut = new Promise<void>((resolve) => (release = resolve))
+    let posts = 0
+    renderPage(data, {
+      createdIds: ["copy-1", "copy-2"],
+      gatePut,
+      onPost: () => (target.blocks = posts++ ? [other, first, second] : [other, first]),
+    })
+    const copyBlock = async (name: string) => {
+      await userEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }))
+      await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+      const dialog = within(await screen.findByRole("dialog"))
+      await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+      await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+      await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+      await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+      await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    }
+    await copyBlock("Dílny")
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    await waitFor(() => expect(calendar.querySelector('[data-highlighted="true"]')).not.toBeNull())
+
+    // Move the highlighted copy and, while it saves, copy another block.
+    const handle = await screen.findByRole("button", { name: "Move block Dílny" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}[Space]")
+    await copyBlock("Večerka")
+    const highlightedBlock = () =>
+      calendar.querySelector('article[data-highlighted="true"]')?.textContent ?? ""
+    await waitFor(() => expect(highlightedBlock()).toContain("Večerka"))
+    // The saved move of the first copy lands after the second copy was highlighted.
+    data.terms = [term, { ...target, blocks: [other, { ...first, date: "2027-07-14" }, second] }]
+    release()
+    await waitFor(() => expect(highlightedBlock()).not.toBe(""))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(highlightedBlock()).toContain("Večerka")
+  })
+
+  it("highlights the +N tile of a moved block although an older copy highlight is still active", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const copied = { ...original, id: "created-block", date: "2027-07-13" }
+    const other = {
+      ...original,
+      id: "other",
+      name: "Večerka",
+      startTime: "18:00",
+      endTime: "19:00",
+    }
+    const earlier = ["a", "b"].map((id) => ({
+      ...other,
+      id,
+      name: `Block ${id}`,
+      date: "2027-07-14",
+    }))
+    const target = {
+      ...term,
+      termId: "t2",
+      termName: "Autumn",
+      blocks: [other, ...earlier] as unknown[],
+    }
+    const data = program([term, target])
+    renderPage(data, { onPost: () => (target.blocks = [other, ...earlier, copied]) })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    await waitFor(() =>
+      expect(calendar.querySelector('article[data-highlighted="true"]')).not.toBeNull(),
+    )
+
+    const handle = await screen.findByRole("button", { name: "Move block Večerka" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    data.terms = [
+      term,
+      { ...target, blocks: [...earlier, { ...other, date: "2027-07-14" }, copied] },
+    ]
+    await userEvent.keyboard("[Space]")
+    const overflow = await screen.findByRole("button", { name: /^More blocks: 1 / })
+    await waitFor(() => expect(overflow).toHaveAttribute("data-highlighted", "true"))
+  })
+
+  it("keeps the copy highlight when another block is moved", async () => {
+    const { id: _id, ...original } = term.blocks[0]!
+    const copied = { ...original, id: "created-block", date: "2027-07-13" }
+    const other = {
+      ...original,
+      id: "other",
+      name: "Večerka",
+      startTime: "18:00",
+      endTime: "19:00",
+    }
+    const target = { ...term, termId: "t2", termName: "Autumn", blocks: [other] as unknown[] }
+    const data = program([term, target])
+    renderPage(data, { onPost: () => (target.blocks = [other, copied]) })
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Dílny" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy block" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target term" }))
+    await userEvent.click(screen.getByRole("option", { name: /Autumn/ }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "Target day" }))
+    await userEvent.click(screen.getByRole("option", { name: /Tue/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Copy" }))
+    const calendar = await screen.findByRole("region", { name: "Program calendar" })
+    const highlighted = () => calendar.querySelectorAll('[data-highlighted="true"]').length
+    await waitFor(() => expect(highlighted()).toBeGreaterThan(0))
+    const before = highlighted()
+
+    const handle = await screen.findByRole("button", { name: "Move block Večerka" })
+    handle.focus()
+    await userEvent.keyboard("[Space]{ArrowRight}")
+    data.terms = [term, { ...target, blocks: [{ ...other, date: "2027-07-13" }, copied] }]
+    await userEvent.keyboard("[Space]")
+    await screen.findByRole("button", { name: "Move block Večerka" })
+    expect(highlighted()).toBe(before)
+  })
+
   it("opens all about a block on a click, with edit and delete for the organizer", async () => {
     renderPage(program([term]))
-    await userEvent.click(await screen.findByRole("button", { name: "Show details of Dílny" }))
+    const tile = await screen.findByRole("button", { name: "Show details of Dílny" })
+    expect(tile).toHaveAccessibleDescription("10:00–12:00 · Chata A–C")
+    await userEvent.click(tile)
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Výroba suvenýrů")).toBeInTheDocument()
     expect(within(dialog).getByText("Chata A–C")).toBeInTheDocument()

@@ -1,6 +1,8 @@
 import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
+import { RegistrationLaunchCommand } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
 import {
   isCancellationStartAllowed,
   isValidCancellationStart,
@@ -54,6 +56,7 @@ export class EventsService {
     private readonly repository: EventsRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly registration: RegistrationLaunchService,
     private readonly sectionNotifications: SectionNotificationsRepository,
   ) {}
 
@@ -73,25 +76,37 @@ export class EventsService {
       publicToken: generateToken(),
       modules: input.modules ?? NO_OPTIONAL_MODULES,
     })
-    return toOrganizerEvent(event, todayInPrague(new Date()))
+    return toOrganizerEvent(event, new Date())
   }
 
   async list(user: Identity): Promise<OrganizerEvent[]> {
     const organizationIds = await this.organizationAccess.getOrganizationIds(user)
+    await this.registration.launchDue({ organizationId: { in: organizationIds } })
     const events = await this.repository.findByOrganizations(organizationIds)
-    const today = todayInPrague(new Date())
-    return events.map((event) => toOrganizerEvent(event, today))
+    const now = new Date()
+    return events.map((event) => toOrganizerEvent(event, now))
   }
 
   async get(user: Identity, eventId: string): Promise<OrganizerEvent> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.registration.launchDue({ id: eventId })
     const event = await this.repository.findById(eventId)
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const history = await this.sectionNotifications.history(eventId, user.id)
     return {
-      ...toOrganizerEvent(event, todayInPrague(new Date())),
+      ...toOrganizerEvent(event, new Date()),
       ...sectionVisits(event.modules, history),
     }
+  }
+
+  async changeRegistration(
+    user: Identity,
+    eventId: string,
+    command: RegistrationLaunchCommand,
+  ): Promise<OrganizerEvent> {
+    await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.registration.change(eventId, command)
+    return this.get(user, eventId)
   }
 
   async readSection(user: Identity, eventId: string, section: string): Promise<void> {

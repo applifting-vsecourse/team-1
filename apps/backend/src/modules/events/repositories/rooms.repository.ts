@@ -6,6 +6,7 @@ import { ROOM_CAPACITY_SELECT } from "@/modules/applications/repositories/room-c
 import { BulkRoomsPlan, BulkRoomsResult, planBulkRooms } from "@/modules/events/domain/bulk-rooms"
 import { NightlyOccupancyInputs } from "@/modules/events/domain/nightly-occupancy"
 import { RoomCopyPlan, RoomCopyTerm } from "@/modules/events/domain/room-copy"
+import { RoomForRemoval } from "@/modules/events/domain/room-removal"
 import { RoomGenderAssignment, RoomInput, RoomMode, TermRooms } from "@/modules/events/domain/rooms"
 import { pruneAcknowledgements } from "@/modules/events/repositories/room-warnings.queries"
 import { AppException } from "@/shared/errors/app.exception"
@@ -279,6 +280,46 @@ export class RoomsRepository {
   ): Promise<void> {
     const tx = prismaTransaction(transaction)
     await tx.room.delete({ where: { id, termId, organizationId } })
+    await pruneAcknowledgements(tx, { termId, organizationId })
+  }
+
+  async findRoomsForRemoval(
+    transaction: Transaction,
+    { eventId, termId, organizationId }: TermScope,
+    roomIds: string[],
+  ): Promise<RoomForRemoval[] | null> {
+    const term = await prismaTransaction(transaction).term.findFirst({
+      where: { id: termId, eventId, organizationId },
+      select: {
+        rooms: {
+          where: { id: { in: roomIds }, organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            name: true,
+            capacity: true,
+            extraBeds: true,
+            isLocked: true,
+            _count: { select: { assignments: true } },
+          },
+        },
+      },
+    })
+    return (
+      term?.rooms.map(({ _count, ...room }) => ({
+        ...room,
+        assignmentCount: _count.assignments,
+      })) ?? null
+    )
+  }
+
+  async removeMany(
+    transaction: Transaction,
+    { termId, organizationId }: TermScope,
+    ids: string[],
+  ): Promise<void> {
+    const tx = prismaTransaction(transaction)
+    await tx.room.deleteMany({ where: { id: { in: ids }, termId, organizationId } })
     await pruneAcknowledgements(tx, { termId, organizationId })
   }
 
