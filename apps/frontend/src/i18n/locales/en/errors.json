@@ -47,6 +47,7 @@
   "EVENT_HAS_APPLICATIONS": "An event with applications cannot be deleted.",
   "EVENT_MODULE_LOCKED": "This event already has an application, so a module can no longer be switched off.",
   "FORBIDDEN": "You don't have access to this.",
+  "FREE_EVENT_MODULE_LOCKED": "This event is free and includes every module, so none can be switched off.",
   "HEALTH_CHANGE_REQUEST_REQUIRED": "The health restriction has already been filled in. Send a change request to the organiser instead.",
   "HEALTH_CONSENT_REQUIRED": "Tick the explicit consent with processing of the data before saving.",
   "HEALTH_EDIT_CLOSED": "The health restriction can no longer be entered: all terms of the application are over or cancelled.",

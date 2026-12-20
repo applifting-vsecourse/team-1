@@ -223,7 +223,7 @@ export class OrganizerEventsController {
   @ApiResponse({
     status: 409,
     description:
-      "The event has an application, so a module cannot be switched off (EVENT_MODULE_LOCKED).",
+      "A module cannot be switched off: the event has an application (EVENT_MODULE_LOCKED) or is the free one (FREE_EVENT_MODULE_LOCKED).",
   })
   async setModules(
     @User() user: Identity,

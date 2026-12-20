@@ -48,6 +48,15 @@ describe("PublicFooter", () => {
     )
   })
 
+  it("links the privacy policy under the tagline", async () => {
+    renderInRouter(<PublicFooter />)
+
+    expect(await screen.findByRole("link", { name: "Privacy policy" })).toHaveAttribute(
+      "href",
+      "/privacy-policy",
+    )
+  })
+
   it("offers language and appearance in the mobile footer when requested", async () => {
     renderInRouter(<PublicFooter hasMobilePreferences />)
     const footer = within(await screen.findByRole("contentinfo"))
@@ -61,5 +70,6 @@ describe("PublicFooter", () => {
     expect(await screen.findByText("Togena · Managing multi-term events")).toBeInTheDocument()
     expect(screen.queryByRole("group", { name: "Language and appearance" })).not.toBeInTheDocument()
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
   })
 })

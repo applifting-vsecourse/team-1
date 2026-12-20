@@ -918,6 +918,29 @@ describe("organizer payments (US-44)", () => {
     expect((await request("POST", "", { amountCzk: 3000, recordedById: "other" })).status).toBe(400)
   })
 
+  it("previews a payment without saving it, only to the organization of the application", async () => {
+    const preview = (query: string, auth = cookie) =>
+      request("GET", `/preview?${query}`, undefined, auth)
+    const response = await preview("amountCzk=7000")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      paidCzk: 7000,
+      debtCzk: 0,
+      overpaymentCzk: 100,
+      isOverpaymentIncrease: true,
+    })
+    expect(await (await preview(`amountCzk=900&termId=${firstTermId()}`)).json()).toMatchObject({
+      debtCzk: 6000,
+      overpaymentCzk: 0,
+    })
+    expect((await preview("amountCzk=900&termId=missing")).status).toBe(400)
+    expect((await preview("amountCzk=0")).status).toBe(400)
+    expect((await preview("amountCzk=900", foreignCookie)).status).toBe(403)
+    expect((await preview("amountCzk=900", participantCookie)).status).toBe(403)
+    expect((await preview("amountCzk=900", "")).status).toBe(401)
+    expect((await summary()).payments).toEqual([])
+  })
+
   it("protects reads and mutations from anonymous users, participants and foreign organizers", async () => {
     await request("POST", "", {})
     const payment = (await summary()).payments[0]

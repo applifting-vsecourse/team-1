@@ -80,6 +80,7 @@
   "noParticipants": "Nobody has chosen this transport yet.",
   "noSearchResults": "No participant matches the search.",
   "noTerms": "The event has no term yet, so there is nothing to set transport for.",
+  "overCapacity": "Over capacity: {{count}}",
   "own": "Own transport",
   "participantCount": "Participants: {{count}}",
   "participantTermColumn": "Participant / term",

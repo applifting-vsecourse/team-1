@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LoadingState } from "@/components/molecules/LoadingState"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Card } from "@/components/ui/card"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 
 import { organizerArrangementsQueryOptions } from "@/features/participant/api/organizerArrangements"
 import { RoomWishesSection } from "@/features/participant/components/RoomWishes"
@@ -27,7 +28,7 @@ export function OrganizerArrangements({
 }: {
   eventId: string
   applicationId: string
-  from?: "payments"
+  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation("participant")
   const { data, isPending, error, refetch } = useQuery(

@@ -1,9 +1,7 @@
-import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { TouchHelpTooltip } from "@/components/molecules/TouchHelpTooltip"
+import { WarningTooltip } from "@/components/molecules/WarningTooltip"
 import { formatCzk } from "@/lib/money"
-import { cn } from "@/lib/utils"
 
 export function OverPlanTooltip({
   amount,
@@ -15,16 +13,12 @@ export function OverPlanTooltip({
   id?: string
 }) {
   const { t } = useTranslation("economics")
-  const warning = t("consumption.overPlan", { amount: formatCzk(amount) })
 
   return (
-    <TouchHelpTooltip
+    <WarningTooltip
       id={id}
-      icon={<TriangleAlert aria-hidden />}
-      label={warning}
-      text={warning}
-      className={cn("text-field-error", className)}
-      contentClassName="w-max"
+      text={t("consumption.overPlan", { amount: formatCzk(amount) })}
+      className={className}
     />
   )
 }

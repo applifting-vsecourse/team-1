@@ -31,6 +31,18 @@ describe("UnitOfWork", () => {
     expect(calls).toEqual(["SELECT id FROM event WHERE id = ? FOR UPDATE [event-1]", "work"])
   })
 
+  it("locks the organization before the work runs", async () => {
+    await unitOfWork.forOrganization("org-1", () => {
+      calls.push("work")
+      return Promise.resolve()
+    })
+
+    expect(calls).toEqual([
+      "SELECT id FROM organization WHERE id = ? FOR NO KEY UPDATE [org-1]",
+      "work",
+    ])
+  })
+
   it("passes a failure of the work on, so the transaction rolls back", async () => {
     await expect(
       unitOfWork.forEvent("event-1", () => Promise.reject(new Error("rejected"))),

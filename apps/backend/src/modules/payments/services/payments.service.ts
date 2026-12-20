@@ -4,6 +4,10 @@ import {
   computePaymentCorrectionPreview,
   PaymentCorrectionPreview,
 } from "@/modules/applications/domain/payment-correction-preview"
+import {
+  computePaymentPreview,
+  PaymentPreview,
+} from "@/modules/applications/domain/payment-preview"
 import { QueuedEmailDispatcher } from "@/modules/participants/services/queued-email.dispatcher"
 import { paymentSummary, PaymentSummary } from "@/modules/payments/domain/payment"
 import {
@@ -41,6 +45,27 @@ export class PaymentsService {
     const application = await this.repository.find(applicationId, organizationId)
     if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return paymentSummary(application)
+  }
+
+  async previewPayment(
+    user: Identity,
+    applicationId: string,
+    amountCzk: number,
+    termId?: string,
+  ): Promise<PaymentPreview> {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    const application = await this.repository.find(applicationId, organizationId)
+    if (!application) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const result = computePaymentPreview(
+      application.terms.map((term) => ({
+        ...term,
+        payments: term.payments.filter((row) => row.cancelledAt === null),
+      })),
+      amountCzk,
+      termId,
+    )
+    if (typeof result === "string") throw new AppException(HttpStatus.BAD_REQUEST, result)
+    return result
   }
 
   async previewCorrection(

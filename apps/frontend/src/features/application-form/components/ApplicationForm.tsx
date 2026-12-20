@@ -30,10 +30,10 @@ import {
 } from "@/features/application-form/components/ApplicationReview"
 import { ApplicationSteps } from "@/features/application-form/components/ApplicationSteps"
 import { ClearFormDialog } from "@/features/application-form/components/ClearFormDialog"
+import { ConsentText } from "@/features/application-form/components/ConsentText"
 import { EventSummary } from "@/features/application-form/components/EventSummary"
 import { ParticipantFields } from "@/features/application-form/components/ParticipantFields"
 import { PriceBar, PriceSummary } from "@/features/application-form/components/PriceSummary"
-import { PrivacyPolicyLink } from "@/features/application-form/components/PrivacyPolicyLink"
 import { useIsWideLayout } from "@/features/application-form/hooks/useIsWideLayout"
 import {
   canKeepApplicationDrafts,
@@ -431,15 +431,13 @@ export function ApplicationForm({
                           />
                         </FormControl>
                         <FormLabel className="flex-1 cursor-pointer self-stretch text-base leading-6 font-normal">
-                          {t("form.consent")}
+                          <ConsentText />
                         </FormLabel>
                       </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                {/* Figma (Design system v2): consent policy link · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15507-914 (mobile 15507-1033) */}
-                <PrivacyPolicyLink />
               </Card>
 
               {/* Figma (Design system v2): Přihláška · Začít znovu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28461 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28679 */}

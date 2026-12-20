@@ -1,5 +1,6 @@
-import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
+import { firstEventId } from "@/modules/applications/domain/event-fee"
 import { RegistrationLaunchCommand } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
@@ -9,9 +10,10 @@ import {
 } from "@/modules/events/domain/cancellation-start"
 import { normalizeCancellationTerms } from "@/modules/events/domain/cancellation-terms"
 import {
+  ALL_MODULES_ON,
   EventModules,
   isModuleChangeAllowed,
-  NO_OPTIONAL_MODULES,
+  newEventModules,
 } from "@/modules/events/domain/event-modules"
 import {
   addedSections,
@@ -42,7 +44,7 @@ export type CreateEventInput = {
   name: string
   description?: string
   location?: string
-  /** Left out means the base only: paid modules are never preselected. */
+  /** Left out means the base only; the organization's first event gets all of them anyway. */
   modules?: EventModules
 }
 
@@ -69,13 +71,17 @@ export class EventsService {
     if (!(await this.repository.hasBankAccount(organizationId))) {
       throw new AppException(HttpStatus.FORBIDDEN, "ORGANIZATION_PROFILE_INCOMPLETE")
     }
-    const event = await this.repository.create({
-      organizationId,
-      name,
-      description: blankToNull(input.description),
-      location: blankToNull(input.location),
-      publicToken: generateToken(),
-      modules: input.modules ?? NO_OPTIONAL_MODULES,
+    // Under the organization lock: two first events created at once must not both get every module.
+    const event = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
+      const isFirstEvent = !(await this.repository.hasEvent(tx, organizationId))
+      return this.repository.create(tx, {
+        organizationId,
+        name,
+        description: blankToNull(input.description),
+        location: blankToNull(input.location),
+        publicToken: generateToken(),
+        modules: newEventModules(isFirstEvent, input.modules),
+      })
     })
     return toOrganizerEvent(event, new Date())
   }
@@ -134,8 +140,9 @@ export class EventsService {
 
   /**
    * Turning a module on works at any time; turning one off only while the event has no
-   * application (D-320). Decided under the event lock the submission takes too, so an application
-   * arriving meanwhile either comes first (409 here) or after the module is already off.
+   * application (D-320) and is not the free one (D-322). Decided under the event lock the
+   * submission takes too, so an application arriving meanwhile either comes first (409 here) or
+   * after the module is already off.
    */
   async setModules(
     user: Identity,
@@ -146,16 +153,15 @@ export class EventsService {
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const state = await this.repository.findModulesState(tx, eventId)
       if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-      if (!isModuleChangeAllowed(state.modules, modules, state)) {
-        throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
+      const isFree = firstEventId(state.organizationEvents) === eventId
+      const { applicationCount } = state
+      if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          isFree ? "FREE_EVENT_MODULE_LOCKED" : "EVENT_MODULE_LOCKED",
+        )
       }
-      await this.repository.saveModules(tx, eventId, modules)
-      const sections = addedSections(state.modules, modules)
-      if (sections.length) {
-        const members = await this.sectionNotifications.findMembers(tx, organizationId)
-        const markers = newSectionMarkers(members, sections)
-        await this.sectionNotifications.insertMarkers(tx, eventId, markers)
-      }
+      await this.switchModules(tx, { organizationId, eventId }, state.modules, modules)
     })
     return this.get(user, eventId)
   }
@@ -270,18 +276,46 @@ export class EventsService {
     return photo
   }
 
-  /** Only an event nobody has applied to can be deleted (issue #153); otherwise 409. */
+  /**
+   * Only an event nobody has applied to can be deleted (issue #153); otherwise 409. The next
+   * oldest event becomes the free one (D-322), so it gets every module in the same transaction.
+   */
   async delete(user: Identity, eventId: string): Promise<void> {
-    await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const deleted = await this.unitOfWork.forEvent(eventId, async (tx) => {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const deleted = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
       if (!(await this.repository.deleteWithoutApplications(tx, eventId))) return false
       await this.sectionNotifications.removeForEvent(tx, eventId)
+      const nextFreeId = firstEventId(
+        await this.repository.findOrganizationEvents(tx, organizationId),
+      )
+      // `setModules` locks only the event: its change must be committed before the state is read.
+      if (nextFreeId) await this.repository.lock(tx, nextFreeId)
+      const state = nextFreeId && (await this.repository.findModulesState(tx, nextFreeId))
+      if (state) {
+        const scope = { organizationId, eventId: nextFreeId }
+        await this.switchModules(tx, scope, state.modules, ALL_MODULES_ON)
+      }
       return true
     })
     if (deleted) return
     if (!(await this.repository.findById(eventId)))
       throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     throw new AppException(HttpStatus.CONFLICT, "EVENT_HAS_APPLICATIONS")
+  }
+
+  /** Saves the modules and marks the menu items they add as new for the organizers. */
+  private async switchModules(
+    tx: Transaction,
+    { organizationId, eventId }: { organizationId: string; eventId: string },
+    current: EventModules,
+    next: EventModules,
+  ): Promise<void> {
+    await this.repository.saveModules(tx, eventId, next)
+    const sections = addedSections(current, next)
+    if (!sections.length) return
+    const members = await this.sectionNotifications.findMembers(tx, organizationId)
+    const markers = newSectionMarkers(members, sections)
+    await this.sectionNotifications.insertMarkers(tx, eventId, markers)
   }
 
   private async resolveOrganizationId(user: Identity, requested?: string): Promise<string> {
