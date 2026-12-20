@@ -5,6 +5,7 @@ import { formatCzk } from "@/lib/money"
 
 import type { OrganizationDetail } from "@/features/admin-organizations/api/adminOrganizations"
 
+// Figma (Design system v2): Detail organizace · akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-71981 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-72291)
 export function OrganizationSummary({ organization }: { organization: OrganizationDetail }) {
   const { t } = useTranslation("adminFees")
   const { t: organizationText } = useTranslation("adminOrganizations")

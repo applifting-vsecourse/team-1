@@ -16,6 +16,7 @@ import { formatCzk } from "@/lib/money"
 
 import type { OrganizationEvent } from "@/features/admin-organizations/api/adminOrganizations"
 
+// Figma (Design system v2): Detail organizace · akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-71981 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-72291)
 export function OrganizationEventList({ events }: { events: OrganizationEvent[] }) {
   const { t } = useTranslation("adminFees")
   const { t: organizationText } = useTranslation("adminOrganizations")
@@ -29,21 +30,21 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
         <Table>
           <TableHeader>
             <TableRow className="*:px-3 hover:bg-transparent">
-              <TableHead className="w-[24%] pl-6">{t("event")}</TableHead>
+              <TableHead className="w-[24%]">{t("event")}</TableHead>
               <TableHead className="whitespace-normal">{t("firstTermStart")}</TableHead>
               <TableHead className="w-[24%]">{t("modules")}</TableHead>
               <TableHead className="text-right">{t("participants")}</TableHead>
               <TableHead className="text-right whitespace-normal">
                 {t("pricePerParticipant")}
               </TableHead>
-              <TableHead className="pr-6 text-right">{t("fee")}</TableHead>
+              <TableHead className="text-right">{t("fee")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {events.map((event) => (
               <TableRow
                 key={event.eventId}
-                className="text-base *:px-3 *:py-4 hover:bg-transparent"
+                className="text-base *:px-3 *:py-4 *:first:pl-6 hover:bg-transparent"
               >
                 <TableCell className="pl-6 wrap-anywhere whitespace-normal">{event.name}</TableCell>
                 <TableCell>
@@ -56,7 +57,7 @@ export function OrganizationEventList({ events }: { events: OrganizationEvent[] 
                 <TableCell className="text-right tabular-nums">
                   {formatCzk(event.pricePerParticipantCzk)}
                 </TableCell>
-                <TableCell className="pr-6 text-right tabular-nums">
+                <TableCell className="text-right tabular-nums">
                   <span className="inline-flex items-center gap-2">
                     {event.isFree ? <Badge className="bg-wash">{t("free")}</Badge> : null}
                     {formatCzk(event.feeCzk)}

@@ -17,6 +17,7 @@ import { formatCzk } from "@/lib/money"
 
 import type { Organization } from "@/features/admin-organizations/api/adminOrganizations"
 
+// Figma (Design system v2): Organizace · seznam · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-70081 (360 px: https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-70391)
 export function OrganizationList({ organizations }: { organizations: Organization[] }) {
   const { t } = useTranslation(["adminOrganizations", "adminFees"])
   const heading = t("organizationCount", { count: organizations.length })
@@ -28,7 +29,7 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
         <Table>
           <TableHeader>
             <TableRow className="*:px-3 hover:bg-transparent">
-              <TableHead className="w-[30%] pl-6">{t("organization")}</TableHead>
+              <TableHead className="w-[30%]">{t("organization")}</TableHead>
               <TableHead>{t("created")}</TableHead>
               <TableHead className="text-right">{t("organizers")}</TableHead>
               <TableHead className="text-right">{t("event", { ns: "adminFees" })}</TableHead>
@@ -44,9 +45,9 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
             {organizations.map((organization) => (
               <TableRow
                 key={organization.organizationId}
-                className="relative text-base *:px-3 *:py-4 *:tabular-nums focus-within:bg-muted"
+                className="relative text-base *:px-3 *:py-4 *:tabular-nums *:first:pl-6 focus-within:bg-muted"
               >
-                <TableCell className="pl-6 font-semibold whitespace-normal">
+                <TableCell className="font-semibold whitespace-normal">
                   <Link
                     to={ROUTES.admin.organization}
                     params={{ organizationId: organization.organizationId }}
