@@ -504,6 +504,55 @@ describe("organizer payments (US-44)", () => {
     expect((await summary()).terms[0].paymentDueAt).toBe(after.terms[0].paymentDueAt)
   })
 
+  it("shows the same due date in the correction e-mail and in the app when the period changes meanwhile", async () => {
+    await request("POST", "", { amountCzk: 6900, termId: firstTermId() })
+    const [original] = (await summary()).payments
+    const { paymentPeriodDays: previousDays } = await prisma.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: { paymentPeriodDays: true },
+    })
+    const days = previousDays + 10
+    const repository = new PaymentsRepository(
+      prisma,
+      new NotificationsRepository(prisma),
+      new PrismaEmailJobRepository(prisma),
+    )
+    let correction!: ReturnType<typeof repository.correct>
+    // A period change holding the event lock, still uncommitted while the correction starts.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      await tx.event.update({
+        where: { id: eventId },
+        data: {
+          paymentPeriodDays: days,
+          paymentPeriodChanges: { create: { previousDays, changedAt: new Date() } },
+        },
+      })
+      correction = new UnitOfWork(prisma).run((transaction) =>
+        repository.correct(transaction, {
+          requestId: randomUUID(),
+          receiptId: original.id,
+          applicationId,
+          organizationId,
+          recordedById: organizerId,
+          amountCzk: 5000,
+          termId: firstTermId(),
+        }),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 700))
+    })
+    const result = await correction
+    const appDueAt = (await summary()).terms[0].paymentDueAt
+    expect(result?.debt?.terms[0]?.paymentDueAt?.toISOString()).toBe(appDueAt)
+    const restarted = await prisma.applicationTerm.findFirstOrThrow({
+      where: { applicationId, termId: firstTermId() },
+    })
+    expect(new Date(appDueAt!).getTime()).toBe(
+      restarted.paymentPeriodStartedAt!.getTime() + days * 24 * 60 * 60 * 1000,
+    )
+    await prisma.event.update({ where: { id: eventId }, data: { paymentPeriodDays: previousDays } })
+  })
+
   it("does not send a correction e-mail while the application already owed money", async () => {
     const previousStart = new Date("2026-01-01T12:00:00Z")
     await prisma.applicationTerm.updateMany({
