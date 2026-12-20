@@ -80,7 +80,10 @@ export function NightlyOccupancyPanel({
         <>
           <TooltipProvider>
             <NightlyOccupancyTable {...query.data} />
-            <NightlyOccupancyCards {...query.data} />
+            <NightlyOccupancyCards
+              key={termId}
+              {...query.data}
+            />
           </TooltipProvider>
           <div className="hidden overflow-visible rounded-lg border border-border-strong bg-card print:block">
             <ul className="divide-y divide-border">
