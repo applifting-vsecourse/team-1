@@ -7529,3 +7529,25 @@ rozhodnuti:
     stav: hotovo
     commit: 9ec856d3
   poznamka: 'PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.'
+- id: D-374
+  nazev: 'Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje'
+  text: 'Fakturu vystavuje fiktivní Togena Systems s.r.o. jako plátce DPH, k poplatku se přičte 21 %. Číslo faktury je rok a pořadí v jedné řadě pro celou platformu a je zároveň variabilním symbolem. Číslo i splatnost 30 dní vznikají označením „Vyúčtováno“. Vyúčtovat jde i organizaci bez fakturačních údajů; fakturu stáhne po vyplnění názvu a úplné adresy, IČO a DIČ jsou nepovinné. Údaje se do faktury uloží, jakmile jsou poprvé úplné, a pozdější změna platí jen pro další faktury. Stav vyúčtování nejde vrátit zpět. Po vyúčtování jsou moduly akce zamčené. Akce zdarma stav vyúčtování nemá.'
+  typ: byznys
+  oblast: platforma
+  datum: '2026-12-19'
+  zdroj:
+  - popis: 'rozhodnutí PM 19. 12. 2026, #1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  us:
+  - label: '#1297'
+    url: https://github.com/applifting-vsecourse/team-1/issues/1297
+  rozhodl:
+  - pm
+  stav: platne
+  z_otazek: []
+  dokumentace:
+  - soubor: docs/PROJEKT.md
+    popis: 'pravidla faktury za poplatek'
+    stav: hotovo
+    commit: d12a9d3a
+  poznamka: 'Upřesňuje D-373.'
