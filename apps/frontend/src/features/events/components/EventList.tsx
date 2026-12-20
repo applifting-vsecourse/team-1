@@ -321,7 +321,7 @@ function EventRow({ event, hasOrganization }: { event: OrganizerEvent; hasOrgani
           <p className="text-sm text-muted-foreground">{meta}</p>
         </div>
         <div className="pt-1 lg:w-50 lg:shrink-0 lg:pt-0">
-          {event.allTermsStarted ? (
+          {event.registrationLaunchedAt && event.allTermsStarted ? (
             <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
           ) : (
             <Badge variant={event.applicationsOpen ? "success" : "warning"}>

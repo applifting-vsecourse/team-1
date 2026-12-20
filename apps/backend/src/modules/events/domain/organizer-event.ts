@@ -8,7 +8,12 @@ import {
   missingForApplications,
   MissingForApplications,
 } from "@/modules/applications/domain/public-event"
+import {
+  isRegistrationOverdue,
+  type RegistrationLaunch,
+} from "@/modules/applications/domain/registration-launch"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
 import { SectionVisits } from "@/modules/events/domain/module-sections"
 
@@ -27,7 +32,7 @@ export type EventTermSummary = {
 }
 
 /** What the repository returns: the event plus the counts the readiness check needs. */
-export type StoredEvent = {
+export type StoredEvent = RegistrationLaunch & {
   id: string
   organizationId: string
   organizationName: string
@@ -79,6 +84,7 @@ export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
     isFree: boolean
     /** Every offered term has started, so nobody can apply any more (D-271). */
     allTermsStarted: boolean
+    registrationOverdue: boolean
     /** The application link works (public page answers 200). */
     applicationsOpen: boolean
     /** What the organizer still has to add before it does. */
@@ -99,7 +105,8 @@ export type NewEvent = {
 }
 
 /** Readiness comes only from `applications/domain/public-event` — never recomputed here. */
-export function toOrganizerEvent(stored: StoredEvent, today: Date): OrganizerEvent {
+export function toOrganizerEvent(stored: StoredEvent, now: Date): OrganizerEvent {
+  const today = todayInPrague(now)
   const { organizationEvents, ...event } = stored
   const isFree = firstEventId(organizationEvents) === event.id
   const setup = {
@@ -117,11 +124,13 @@ export function toOrganizerEvent(stored: StoredEvent, today: Date): OrganizerEve
           false,
         ),
     )
+  const canOpen = !allTermsStarted && isOpenForApplications(setup)
   return {
     ...event,
     isFree,
     allTermsStarted,
-    applicationsOpen: !allTermsStarted && isOpenForApplications(setup),
+    registrationOverdue: !canOpen && isRegistrationOverdue(event, now),
+    applicationsOpen: event.registrationLaunchedAt !== null && canOpen,
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
     modulesLocked: areModulesLocked({ applicationCount: event.applicationCount, isFree }),

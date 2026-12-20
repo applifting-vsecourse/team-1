@@ -1,3 +1,4 @@
+import { RoomMoveDto } from "@/modules/events/controllers/dto/room-move.request.dto"
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
@@ -5,6 +6,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsInstance,
   IsOptional,
   IsString,
   IsUUID,
@@ -38,7 +40,7 @@ export class ConfirmLockedAssignmentDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(1001)
+  @ArrayMaxSize(1998)
   @IsString({ each: true })
   @MaxLength(100, { each: true })
   confirmedRoomIds?: string[]
@@ -71,6 +73,13 @@ export class RoomAssignmentRequestDto extends ConfirmLockedAssignmentDto {
   @IsOptional()
   @IsBoolean()
   confirmExtraBed?: boolean
+
+  @ApiProperty({ required: false, description: "Expected assignments and consent for a room move" })
+  @IsOptional()
+  @IsInstance(RoomMoveDto)
+  @ValidateNested()
+  @Type(() => RoomMoveDto)
+  move?: RoomMoveDto
 }
 
 class RoomAssignmentItemDto {

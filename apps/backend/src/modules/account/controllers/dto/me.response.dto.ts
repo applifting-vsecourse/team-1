@@ -39,6 +39,12 @@ export class MeResponseDto {
   @ApiProperty({ type: [OrganizationSummaryDto] })
   organizations!: OrganizationSummaryDto[]
 
+  @ApiProperty({
+    description:
+      "An invited organizer whose access was removed: the app explains it instead of onboarding.",
+  })
+  hasLostAccess!: boolean
+
   static fromDomain(account: Account): MeResponseDto {
     return {
       id: account.id,
@@ -47,6 +53,7 @@ export class MeResponseDto {
       accountType: account.accountType,
       mustSetPassword: account.mustSetPassword,
       locale: account.locale,
+      hasLostAccess: account.hasLostAccess,
       organizations: account.organizations.map((organization) => ({
         id: organization.id,
         name: organization.name,

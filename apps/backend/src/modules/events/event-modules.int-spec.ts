@@ -121,7 +121,9 @@ describe("event modules (integration)", () => {
 
     const first = await create("První")
     expect(first).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
-    expect((await setModules(first.id, none)).status).toBe(409)
+    const off = await setModules(first.id, none)
+    expect(off.status).toBe(409)
+    expect(((await off.json()) as { code: string }).code).toBe("FREE_EVENT_MODULE_LOCKED")
     expect(await create("Druhá")).toMatchObject({
       isFree: false,
       modules: none,
@@ -166,6 +168,26 @@ describe("event modules (integration)", () => {
       "program",
       "board",
     ])
+  })
+
+  it("marks a module switched off while the deletion waited for the next free event", async () => {
+    const organizationId = await newOrganization()
+    const create = await freshOrganization(organizationId)
+    const first = await create("První")
+    const second = await create("Druhá")
+    await prisma.event.update({ where: { id: second.id }, data: { paymentsEnabled: true } })
+    let deletion: Promise<Response> | undefined
+
+    // What `setModules` does: holds the event lock while it writes.
+    await new UnitOfWork(prisma).forEvent(second.id, async (tx) => {
+      await new EventsRepository(prisma).saveModules(tx, second.id, none)
+      deletion = send(`/organizer/events/${first.id}`, organizer, "DELETE")
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+
+    expect((await deletion)?.status).toBe(204)
+    const event = await (await send(`/organizer/events/${second.id}`, organizer)).json()
+    expect((event as SectionVisits).newSections).toContain("payments")
   })
 
   it("gives every module to only one of the events created at the same moment", async () => {

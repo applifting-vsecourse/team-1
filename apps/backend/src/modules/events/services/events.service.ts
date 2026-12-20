@@ -1,7 +1,9 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { firstEventId } from "@/modules/applications/domain/event-fee"
+import { RegistrationLaunchCommand } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
 import {
   isCancellationStartAllowed,
   isValidCancellationStart,
@@ -56,6 +58,7 @@ export class EventsService {
     private readonly repository: EventsRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly registration: RegistrationLaunchService,
     private readonly sectionNotifications: SectionNotificationsRepository,
   ) {}
 
@@ -79,25 +82,37 @@ export class EventsService {
         modules: newEventModules(isFirstEvent, input.modules),
       })
     })
-    return toOrganizerEvent(event, todayInPrague(new Date()))
+    return toOrganizerEvent(event, new Date())
   }
 
   async list(user: Identity): Promise<OrganizerEvent[]> {
     const organizationIds = await this.organizationAccess.getOrganizationIds(user)
+    await this.registration.launchDue({ organizationId: { in: organizationIds } })
     const events = await this.repository.findByOrganizations(organizationIds)
-    const today = todayInPrague(new Date())
-    return events.map((event) => toOrganizerEvent(event, today))
+    const now = new Date()
+    return events.map((event) => toOrganizerEvent(event, now))
   }
 
   async get(user: Identity, eventId: string): Promise<OrganizerEvent> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.registration.launchDue({ id: eventId })
     const event = await this.repository.findById(eventId)
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const history = await this.sectionNotifications.history(eventId, user.id)
     return {
-      ...toOrganizerEvent(event, todayInPrague(new Date())),
+      ...toOrganizerEvent(event, new Date()),
       ...sectionVisits(event.modules, history),
     }
+  }
+
+  async changeRegistration(
+    user: Identity,
+    eventId: string,
+    command: RegistrationLaunchCommand,
+  ): Promise<OrganizerEvent> {
+    await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    await this.registration.change(eventId, command)
+    return this.get(user, eventId)
   }
 
   async readSection(user: Identity, eventId: string, section: string): Promise<void> {
@@ -140,7 +155,10 @@ export class EventsService {
       const isFree = firstEventId(state.organizationEvents) === eventId
       const { applicationCount } = state
       if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
-        throw new AppException(HttpStatus.CONFLICT, "EVENT_MODULE_LOCKED")
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          isFree ? "FREE_EVENT_MODULE_LOCKED" : "EVENT_MODULE_LOCKED",
+        )
       }
       await this.switchModules(tx, { organizationId, eventId }, state.modules, modules)
     })
@@ -257,6 +275,8 @@ export class EventsService {
       const nextFreeId = firstEventId(
         await this.repository.findOrganizationEvents(tx, organizationId),
       )
+      // `setModules` locks only the event: its change must be committed before the state is read.
+      if (nextFreeId) await this.repository.lock(tx, nextFreeId)
       const state = nextFreeId && (await this.repository.findModulesState(tx, nextFreeId))
       if (state) {
         const scope = { organizationId, eventId: nextFreeId }

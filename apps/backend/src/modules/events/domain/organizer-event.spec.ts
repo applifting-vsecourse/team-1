@@ -21,6 +21,8 @@ const stored: StoredEvent = {
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   setupCompleted: false,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: new Date("2027-01-01T10:00:00Z"),
   modules: { payments: true, documentsLogistics: true, economics: true },
   cancellationStartsOn: null,
   cancellationTerms: null,
@@ -65,9 +67,16 @@ describe("toOrganizerEvent", () => {
     })
   })
 
-  it("opens the application link once every term has a room", () => {
+  it("keeps a launched application link available while every term has a room", () => {
     expect(toView({ ...stored, termCount: 2, termsWithoutRooms: 0 })).toMatchObject({
       applicationsOpen: true,
+      missing: [],
+    })
+  })
+
+  it("keeps a ready event unavailable until registration launches", () => {
+    expect(toView({ ...stored, registrationLaunchedAt: null, termCount: 1 })).toMatchObject({
+      applicationsOpen: false,
       missing: [],
     })
   })

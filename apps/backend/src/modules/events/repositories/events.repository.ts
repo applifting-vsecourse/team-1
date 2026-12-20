@@ -75,6 +75,8 @@ function toStored(row: EventRow): StoredEvent {
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
+    scheduledRegistrationAt: row.scheduledRegistrationAt,
+    registrationLaunchedAt: row.registrationLaunchedAt,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,
@@ -249,6 +251,11 @@ export class EventsRepository {
     })
   }
 
+  /** The event lock of `UnitOfWork.forEvent`, for a transaction that decides about another one. */
+  async lock(tx: Transaction, id: string): Promise<void> {
+    await prismaTransaction(tx).$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+  }
+
   /**
    * Deletes the event with its terms and rooms, but only while it has no application;
    * the condition is part of the delete, so an application arriving meanwhile wins.
@@ -256,7 +263,7 @@ export class EventsRepository {
   async deleteWithoutApplications(tx: Transaction, id: string): Promise<boolean> {
     const client = prismaTransaction(tx)
     // The lock a submission holds: its application must be committed before the delete checks.
-    await client.$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+    await this.lock(tx, id)
     const { count } = await client.event.deleteMany({
       where: { id, applications: { none: {} } },
     })
