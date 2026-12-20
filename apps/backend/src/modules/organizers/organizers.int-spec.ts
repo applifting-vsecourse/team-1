@@ -221,6 +221,25 @@ describe("organizers of an organization (integration)", () => {
     expect((await invite("someone@example.com", foreignCookie)).status).toBe(403)
     const removal = await request(`${base}/members/${ownerId}`, "DELETE", undefined, foreignCookie)
     expect(removal.status).toBe(403)
+    expect(await codeOf(removal)).toBe("FORBIDDEN")
+  })
+
+  it("refuses to cancel an invitation of another organization", async () => {
+    const created = await invite("foreign-cancel@example.com")
+    const { id } = (await created.json()) as { id: string }
+    const foreign = await prisma.organizationMember.findFirstOrThrow({
+      where: { user: { email: "organizator2@example.com" } },
+    })
+    const response = await request(
+      `/organizer/organizations/${foreign.organizationId}/invitations/${id}`,
+      "DELETE",
+      undefined,
+      foreignCookie,
+    )
+    expect(response.status).toBe(403)
+    expect(await codeOf(response)).toBe("FORBIDDEN")
+    expect((await list()).invitations.map((item) => item.id)).toContain(id)
+    expect((await request(`${base}/invitations/${randomUUID()}`, "DELETE")).status).toBe(403)
   })
 
   it("refuses to remove someone who is not a member of the organization", async () => {
@@ -233,5 +252,15 @@ describe("organizers of an organization (integration)", () => {
     expect(
       await prisma.organizationMember.count({ where: { userId: stranger.id } }),
     ).toBeGreaterThan(0)
+  })
+  it("tells the founder as well when an invited colleague removes them", async () => {
+    await invite("successor@example.com")
+    await accept(await invitationToken("successor@example.com"))
+    const successor = await signIn("successor@example.com", "password123")
+    expect(
+      (await request(`${base}/members/${ownerId}`, "DELETE", undefined, successor)).status,
+    ).toBe(204)
+    const founder = await (await request("/me")).json()
+    expect(founder).toMatchObject({ organizations: [], hasLostAccess: true })
   })
 })

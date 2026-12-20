@@ -16,7 +16,7 @@ import { Identity } from "@/shared/auth/domain/identity"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { generateToken } from "@/shared/utils/token"
-import { ForbiddenException, HttpStatus, Injectable, Logger } from "@nestjs/common"
+import { HttpStatus, Injectable, Logger } from "@nestjs/common"
 
 export const hashInvitationToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex")
@@ -88,7 +88,10 @@ export class OrganizersService {
 
   async cancel(user: Identity, organizationId: string, invitationId: string): Promise<void> {
     await this.access.assertCanAccessOrganization(user, organizationId)
-    await this.repository.cancelInvitation(organizationId, invitationId)
+    // Not an invitation of this organization (or not pending): not ours to cancel.
+    if (!(await this.repository.cancelInvitation(organizationId, invitationId))) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
   }
 
   async remove(user: Identity, organizationId: string, memberId: string): Promise<void> {
@@ -100,7 +103,7 @@ export class OrganizersService {
       await this.lockAsMember(tx, user, organizationId)
       // Not a member of this organization (or not at all): nothing to remove, and it is not ours.
       if (!(await this.repository.removeMember(tx, organizationId, memberId))) {
-        throw new ForbiddenException()
+        throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
       }
     })
   }
@@ -116,7 +119,7 @@ export class OrganizersService {
   ): Promise<void> {
     await this.repository.lockOrganization(tx, organizationId)
     if (!(await this.repository.isMember(tx, organizationId, user.id))) {
-      throw new ForbiddenException()
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
   }
 }

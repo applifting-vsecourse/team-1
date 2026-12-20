@@ -136,10 +136,12 @@ model User {
   // Preferred language of the user (UI and e-mails, D-069). Null = never chosen: e-mails about
   // an application change then follow the language of the first application (D-078).
   locale          Locale?
+  // Set when another organizer removed the account from its organization: tells that account
+  // from one that never had an organization, so it gets an explanation instead of onboarding.
+  accessRemovedAt DateTime?
 
   memberships      OrganizationMember[]
   sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
-  acceptedInvitations OrganizationInvitation[] @relation("AcceptedInvitations")
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -362,14 +364,10 @@ model OrganizationInvitation {
   // Null = no expiry.
   expiresAt      DateTime?
   acceptedAt     DateTime?
-  // The account the invitation created: what ties a removed organizer to it, whatever e-mail it has later.
-  acceptedBy     User?        @relation("AcceptedInvitations", fields: [acceptedById], references: [id], onDelete: SetNull)
-  acceptedById   String?
   cancelledAt    DateTime?
 
   @@index([organizationId])
   @@index([email])
-  @@index([acceptedById])
   @@map("organization_invitation")
 }
 

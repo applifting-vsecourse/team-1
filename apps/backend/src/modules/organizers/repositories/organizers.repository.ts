@@ -89,11 +89,13 @@ export class OrganizersRepository {
     return prismaTransaction(tx).organizationInvitation.create({ data, select: invitationFields })
   }
 
-  async cancelInvitation(organizationId: string, id: string): Promise<void> {
-    await this.prisma.organizationInvitation.updateMany({
+  /** False when the organization has no such pending invitation. */
+  async cancelInvitation(organizationId: string, id: string): Promise<boolean> {
+    const { count } = await this.prisma.organizationInvitation.updateMany({
       where: { id, organizationId, acceptedAt: null, cancelledAt: null },
       data: { cancelledAt: new Date() },
     })
+    return count > 0
   }
 
   async isMember(tx: Transaction, organizationId: string, userId: string): Promise<boolean> {
@@ -114,6 +116,7 @@ export class OrganizersRepository {
       where: { organizationId, userId },
     })
     if (count === 0) return false
+    await client.user.update({ where: { id: userId }, data: { accessRemovedAt: new Date() } })
     await client.notification.deleteMany({
       where: {
         userId,
@@ -186,14 +189,6 @@ export class OrganizersRepository {
       },
     })
     return id
-  }
-
-  /** Remembers which account the invitation created. */
-  async setAcceptedBy(tx: Transaction, invitationId: string, userId: string): Promise<void> {
-    await prismaTransaction(tx).organizationInvitation.update({
-      where: { id: invitationId },
-      data: { acceptedById: userId },
-    })
   }
 
   isDuplicateEmail(error: unknown): boolean {
