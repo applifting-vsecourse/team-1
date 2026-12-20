@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -27,7 +28,11 @@ import { formatCzk } from "@/lib/money"
 import { termDates, termLine, termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
-import type { PaymentApplication, PaymentTerm } from "@/features/event-overview/api/payments"
+import {
+  paymentPreviewQueryOptions,
+  type PaymentApplication,
+  type PaymentTerm,
+} from "@/features/event-overview/api/payments"
 import { PaymentBankMatches } from "@/features/event-overview/components/PaymentBankMatches"
 import {
   hasUncertainOutcome,
@@ -44,6 +49,10 @@ type Props = {
   term?: PaymentTerm
   /** Opens the dialog on the refund of the overpayment instead of on a payment. */
   initialType?: RecordType
+  /** Opened from a Payments row: the row decides the type and the title names the person. */
+  isFromPayments?: boolean
+  /** Where focus goes after the dialog closes; the dialog has no trigger of its own to return to. */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 export type RecordType = "payment" | "refund"
@@ -62,6 +71,8 @@ export function PaymentEditor({
   onRecorded,
   term: initialTerm,
   initialType = "payment",
+  isFromPayments = false,
+  onCloseAutoFocus,
 }: Props) {
   const { t } = useTranslation("eventOverview")
   // Opened on a refund: the preselected term, else the one the backend names, is chosen.
@@ -92,7 +103,8 @@ export function PaymentEditor({
     : {
         due: application.amountDueCzk,
         paid: application.amountPaidCzk,
-        owed: application.amountOwedCzk,
+        // The net balance would let an overpayment of one term reduce the debt of another.
+        owed: application.payableCzk > 0 ? application.payableCzk : application.amountOwedCzk,
         payable: application.payableCzk,
       }
   const [amount, setAmount] = useState(String(initialRefundTerm?.refundableCzk ?? ""))
@@ -123,15 +135,6 @@ export function PaymentEditor({
         : "payment.invalidAmount",
     { amount: formatCzk(overpayment) },
   )
-  const projectedBalance = isValid && receipt !== undefined ? scope.owed - receipt : undefined
-  const hasOverpayment = !isRefund && projectedBalance !== undefined && projectedBalance < 0
-  const preview = isRefund
-    ? isValid && receipt !== undefined
-      ? formatCzk(overpayment - receipt)
-      : "—"
-    : projectedBalance !== undefined
-      ? formatCzk(Math.abs(projectedBalance))
-      : "—"
   const bankMatches = usePaymentBankCandidates(
     application.id,
     isValid && !isRefund ? receipt : undefined,
@@ -148,6 +151,50 @@ export function PaymentEditor({
     },
   })
 
+  // Not while saving: the refetch after the write would preview the payment a second time.
+  const previewAmount = isValid && !isRefund ? receipt : undefined
+  const previewQuery = useQuery({
+    ...paymentPreviewQueryOptions(application.id, previewAmount, term?.termId),
+    enabled: previewAmount !== undefined && !mutation.isPending,
+  })
+  // A failed refetch keeps its data: an outdated preview must not be shown.
+  const preview =
+    previewAmount !== undefined && !previewQuery.isError ? previewQuery.data : undefined
+  const isPreviewStale = previewQuery.isPlaceholderData || previewQuery.isFetching
+  const previewCzk = (value: number) => (isPreviewStale ? "…" : formatCzk(value))
+  const hasOverpayment = preview !== undefined && !isPreviewStale && preview.overpaymentCzk > 0
+  const previewValue = preview
+    ? previewCzk(hasOverpayment ? preview.overpaymentCzk : preview.debtCzk)
+    : ""
+  const previewLabelKey = !hasOverpayment
+    ? "payment.preview"
+    : preview.isOverpaymentIncrease
+      ? "payment.overpaidIncreasePreview"
+      : "payment.overpaidPreview"
+
+  const name = `${application.firstName} ${application.lastName}`
+  const title = isFromPayments
+    ? t(isRefund ? "payment.refundFor" : "payment.recordFor", { name })
+    : t(isRefund ? "payment.refundTitle" : "payment.record")
+  const summaryRows: [string, string][] = [
+    [t("payment.editorDue"), formatCzk(scope.due)],
+    [t("payment.paidSoFar"), formatCzk(scope.paid)],
+    [
+      t(
+        scope.owed < 0
+          ? "payment.overpaid"
+          : isFromPayments
+            ? "paymentsOverview.debt"
+            : "payment.remainingToPay",
+      ),
+      formatCzk(Math.abs(scope.owed)),
+    ],
+  ]
+  const optionClass = cn(
+    "flex min-h-control items-center py-2",
+    isFromPayments ? "gap-3" : "gap-2 px-2",
+  )
+  const radioClass = isFromPayments ? "size-6" : "size-5"
   const isUncertain = hasUncertainOutcome(mutation.error)
   const shouldShowRefundUnavailable =
     isRefundUnavailable && !mutation.isPending && !mutation.isSuccess && !isUncertain
@@ -162,16 +209,22 @@ export function PaymentEditor({
         className={cn(
           "max-h-[calc(100dvh-2rem)] grid-cols-1 gap-4 overflow-y-auto p-6 sm:max-w-160",
           shouldShowRefundUnavailable && "sm:gap-6",
+          isFromPayments && "gap-5",
         )}
+        onCloseAutoFocus={onCloseAutoFocus}
+        {...(isFromPayments && { "aria-describedby": undefined })}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg tracking-tight">
-            {t(isRefund ? "payment.refundTitle" : "payment.record")}
+          <DialogTitle
+            className={cn("tracking-tight", isFromPayments ? "text-2xl font-bold" : "text-lg")}
+          >
+            {title}
           </DialogTitle>
-          <DialogDescription>
-            {application.firstName} {application.lastName} ·{" "}
-            {t("payment.applicationCode", { code: application.code })}
-          </DialogDescription>
+          {isFromPayments ? null : (
+            <DialogDescription>
+              {name} · {t("payment.applicationCode", { code: application.code })}
+            </DialogDescription>
+          )}
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -193,45 +246,47 @@ export function PaymentEditor({
             mutation.mutate({ amountCzk: receipt, bankMatch: bankMatches.selected })
           }}
         >
-          <RadioGroup
-            value={type}
-            disabled={mutation.isPending}
-            aria-label={t("payment.typeChoice")}
-            className="grid grid-cols-2 gap-4"
-            onValueChange={(value) => {
-              const next = value as RecordType
-              setType(next)
-              setIsInvalid(false)
-              if (next === "refund") {
-                const first = application.terms.find(
-                  (candidate) => candidate.termId === application.refundableTermId,
-                )
-                setTermChoice(first?.termId ?? WHOLE_APPLICATION)
-                setAmount(String(first?.refundableCzk ?? ""))
-              } else {
-                setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
-                setAmount("")
-                setAmountMode(scope.payable > 0 ? "remaining" : "custom")
-              }
-            }}
-          >
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="payment"
-                id="payment-type-payment"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
-            </div>
-            <div className="flex min-h-control items-center gap-2 p-2">
-              <RadioGroupItem
-                value="refund"
-                id="payment-type-refund"
-                className="size-5"
-              />
-              <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
-            </div>
-          </RadioGroup>
+          {isFromPayments ? null : (
+            <RadioGroup
+              value={type}
+              disabled={mutation.isPending}
+              aria-label={t("payment.typeChoice")}
+              className="grid grid-cols-2 gap-4"
+              onValueChange={(value) => {
+                const next = value as RecordType
+                setType(next)
+                setIsInvalid(false)
+                if (next === "refund") {
+                  const first = application.terms.find(
+                    (candidate) => candidate.termId === application.refundableTermId,
+                  )
+                  setTermChoice(first?.termId ?? WHOLE_APPLICATION)
+                  setAmount(String(first?.refundableCzk ?? ""))
+                } else {
+                  setTermChoice(initialTerm?.termId ?? WHOLE_APPLICATION)
+                  setAmount("")
+                  setAmountMode(scope.payable > 0 ? "remaining" : "custom")
+                }
+              }}
+            >
+              <div className="flex min-h-control items-center gap-2 p-2">
+                <RadioGroupItem
+                  value="payment"
+                  id="payment-type-payment"
+                  className="size-5"
+                />
+                <Label htmlFor="payment-type-payment">{t("payment.typePayment")}</Label>
+              </div>
+              <div className="flex min-h-control items-center gap-2 p-2">
+                <RadioGroupItem
+                  value="refund"
+                  id="payment-type-refund"
+                  className="size-5"
+                />
+                <Label htmlFor="payment-type-refund">{t("payment.typeRefund")}</Label>
+              </div>
+            </RadioGroup>
+          )}
           {shouldShowRefundUnavailable && (
             <p
               role="status"
@@ -295,17 +350,16 @@ export function PaymentEditor({
                 {t("payment.refundTermLimit", { amount: formatCzk(overpayment) })}
               </p>
             ) : null
+          ) : isFromPayments ? (
+            <div className="flex flex-col gap-1 text-sm">
+              {summaryRows.map(([label, value]) => (
+                <p key={label}>
+                  {label}: {value}
+                </p>
+              ))}
+            </div>
           ) : (
-            <SummaryBox
-              rows={[
-                [t("payment.editorDue"), formatCzk(scope.due)],
-                [t("payment.paidSoFar"), formatCzk(scope.paid)],
-                [
-                  t(scope.owed < 0 ? "payment.overpaid" : "payment.remainingToPay"),
-                  formatCzk(Math.abs(scope.owed)),
-                ],
-              ]}
-            />
+            <SummaryBox rows={summaryRows} />
           )}
           {!isRefund ? (
             <RadioGroup
@@ -319,22 +373,22 @@ export function PaymentEditor({
               }}
             >
               {remaining > 0 ? (
-                <div className="flex min-h-control items-center gap-2 p-2">
+                <div className={optionClass}>
                   <RadioGroupItem
                     value="remaining"
                     id="payment-remaining"
-                    className="size-5"
+                    className={radioClass}
                   />
                   <Label htmlFor="payment-remaining">
                     {t("payment.payRemaining", { amount: formatCzk(remaining) })}
                   </Label>
                 </div>
               ) : null}
-              <div className="flex min-h-control items-center gap-2 p-2">
+              <div className={optionClass}>
                 <RadioGroupItem
                   value="custom"
                   id="payment-custom"
-                  className="size-5"
+                  className={radioClass}
                 />
                 <Label htmlFor="payment-custom">{t("payment.customAmount")}</Label>
               </div>
@@ -391,7 +445,12 @@ export function PaymentEditor({
             <Alert className="border-status-warning bg-status-warning-bg">
               <AlertTitle className="line-clamp-none">{t("payment.overpaymentWarning")}</AlertTitle>
               <AlertDescription className="text-base">
-                {t("payment.overpaymentWarningDescription", { amount: preview })}
+                {t(
+                  preview.isOverpaymentIncrease
+                    ? "payment.overpaymentIncreaseWarningDescription"
+                    : "payment.overpaymentWarningDescription",
+                  { amount: previewValue },
+                )}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -401,23 +460,25 @@ export function PaymentEditor({
                 {t("payment.refundResult", {
                   paid: formatCzk(scope.paid),
                   newPaid: formatCzk(scope.paid - receipt),
-                  overpayment: preview,
+                  overpayment: formatCzk(overpayment - receipt),
                 })}
               </DetailItem>
-            ) : isValid && term && receipt !== undefined && !hasOverpayment ? (
+            ) : preview && isFromPayments ? (
+              <p className="text-sm">
+                {t(previewLabelKey)} {previewValue}
+              </p>
+            ) : preview && term && !hasOverpayment ? (
               <DetailItem label={t("payment.afterCorrection")}>
                 {t("payment.paymentResult", {
                   paid: formatCzk(scope.paid),
-                  newPaid: formatCzk(scope.paid + receipt),
-                  owed: preview,
+                  newPaid: previewCzk(preview.paidCzk),
+                  owed: previewValue,
                 })}
               </DetailItem>
-            ) : isValid ? (
+            ) : preview ? (
               <div className="flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                <span className="text-sm text-muted-foreground">
-                  {t(hasOverpayment ? "payment.overpaidPreview" : "payment.preview")}
-                </span>
-                <span className="text-lg font-semibold tabular-nums">{preview}</span>
+                <span className="text-sm text-muted-foreground">{t(previewLabelKey)}</span>
+                <span className="text-lg font-semibold tabular-nums">{previewValue}</span>
               </div>
             ) : null}
           </div>

@@ -21,13 +21,13 @@ function OrganizerApplicationTransportPage() {
       <ApplicationDetailPage
         eventId={eventId}
         applicationId={applicationId}
-        isFromPayments={from === "payments"}
+        from={from}
       />
       <ApplicationTransport
         applicationId={applicationId}
         eventId={eventId}
         writer="organizer"
-        shouldReturnToPayments={from === "payments"}
+        from={from}
       />
     </>
   )
