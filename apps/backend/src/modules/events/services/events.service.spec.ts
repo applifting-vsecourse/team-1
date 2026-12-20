@@ -301,6 +301,11 @@ describe("EventsService", () => {
         { id: "e3", createdAt: new Date("2026-03-01") },
         { id: "e2", createdAt: new Date("2026-02-01") },
       ])
+      repository.findModulesState.mockResolvedValue({
+        modules: NO_OPTIONAL_MODULES,
+        applicationCount: 0,
+        organizationEvents: [],
+      })
 
       await service.delete(organizer, "e1")
 
