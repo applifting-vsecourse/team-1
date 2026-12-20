@@ -61,7 +61,8 @@ export class HealthRepository {
     applicationId: string,
     note: string,
     consentAt: Date,
-    editor?: OrganizerEditor,
+    actor: OrganizerEditor,
+    isOrganizer: boolean,
   ): Promise<void> {
     // The unique `applicationId` makes the first fill atomic: a concurrent second write fails
     // instead of overwriting data that is already filled in. The application row is locked first,
@@ -77,7 +78,11 @@ export class HealthRepository {
           where: { id: applicationId },
           data: { noHealthRestriction: false },
         })
-        if (editor) await this.logWritten(tx, organizationId, applicationId, editor, HEALTH_WRITTEN)
+        // The history shows only what an organizer wrote for the participant; the access log shows every writer.
+        if (isOrganizer) {
+          await this.logWritten(tx, organizationId, applicationId, actor, HEALTH_WRITTEN)
+        }
+        await recordHealth(tx, organizationId, applicationId, actor, "ENTERED")
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -91,7 +96,11 @@ export class HealthRepository {
    * The participant withdraws the "no restriction" confirmation, only while no note exists: under
    * the application row lock, so a note saved meanwhile by the organizer survives (D-122).
    */
-  async clearOwnConfirmation(applicationId: string): Promise<void> {
+  async clearOwnConfirmation(
+    organizationId: string,
+    applicationId: string,
+    actor: OrganizerEditor,
+  ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockApplication(tx, applicationId)
       if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
@@ -101,6 +110,7 @@ export class HealthRepository {
         where: { id: applicationId },
         data: { noHealthRestriction: false },
       })
+      await recordHealth(tx, organizationId, applicationId, actor, "CHANGED")
     })
   }
 
@@ -149,8 +159,10 @@ export class HealthRepository {
    * next to a note.
    */
   async confirmNoRestriction(
+    organizationId: string,
     applicationId: string,
-    editor?: { organizationId: string; editor: OrganizerEditor },
+    actor: OrganizerEditor,
+    isOrganizer: boolean,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await lockApplication(tx, applicationId)
@@ -161,15 +173,10 @@ export class HealthRepository {
         where: { id: applicationId },
         data: { noHealthRestriction: true },
       })
-      if (editor) {
-        await this.logWritten(
-          tx,
-          editor.organizationId,
-          applicationId,
-          editor.editor,
-          HEALTH_NO_RESTRICTION,
-        )
+      if (isOrganizer) {
+        await this.logWritten(tx, organizationId, applicationId, actor, HEALTH_NO_RESTRICTION)
       }
+      await recordHealth(tx, organizationId, applicationId, actor, "ENTERED")
     })
   }
 
@@ -190,7 +197,6 @@ export class HealthRepository {
       from: null,
       to,
     })
-    await recordHealth(tx, organizationId, applicationId, editor, "ENTERED")
   }
 
   async findOrganizationId(userId: string, applicationId: string): Promise<string | null> {

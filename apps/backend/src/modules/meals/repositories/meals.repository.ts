@@ -398,15 +398,50 @@ export class MealsRepository {
     allergies: string | null,
     specialRequest: string | null,
     noRestrictions: boolean,
+    actor: OrganizerEditor,
   ): Promise<void> {
-    await this.prisma.application.update({
-      where: { id: applicationId },
-      data: {
-        allergies,
-        specialRequest,
-        noMealRestrictions: noRestrictions,
-        mealOptions: { set: optionIds.map((id) => ({ id })) },
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const before = await tx.application.findUniqueOrThrow({
+        where: { id: applicationId },
+        select: {
+          organizationId: true,
+          allergies: true,
+          specialRequest: true,
+          noMealRestrictions: true,
+          mealOptions: { select: { id: true } },
+        },
+      })
+      await tx.application.update({
+        where: { id: applicationId },
+        data: {
+          allergies,
+          specialRequest,
+          noMealRestrictions: noRestrictions,
+          mealOptions: { set: optionIds.map((id) => ({ id })) },
+        },
+      })
+      // The applicant's writes are recorded like the organizer's (D-326).
+      const write = mealsWrite(
+        {
+          optionIds: before.mealOptions.map((option) => option.id),
+          allergies: before.allergies,
+          specialRequest: before.specialRequest,
+          noRestrictions: before.noMealRestrictions,
+        },
+        { optionIds, allergies, specialRequest, noRestrictions },
+      )
+      if (write) {
+        await recordHealthAccess(tx, [
+          {
+            organizationId: before.organizationId,
+            applicationId,
+            actor,
+            kind: write,
+            subject: "MEALS",
+            termId: null,
+          },
+        ])
+      }
     })
   }
 

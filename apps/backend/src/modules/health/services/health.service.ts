@@ -1,3 +1,4 @@
+import { editorOf } from "@/modules/applications/domain/application-scope"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
   decideHealth,
@@ -56,10 +57,15 @@ export class HealthService {
         "The health restriction needs the explicit consent with its processing",
       )
     }
+    // The access log records the applicant's writes too: who entered or changed the data (D-326).
+    const actor = editorOf(user)
     if (decision.kind === "clear") {
-      await this.health.clearOwnConfirmation(applicationId)
-    } else if (decision.kind === "none") await this.health.confirmNoRestriction(applicationId)
-    else await this.health.save(organizationId, applicationId, decision.note, new Date())
+      await this.health.clearOwnConfirmation(organizationId, applicationId, actor)
+    } else if (decision.kind === "none") {
+      await this.health.confirmNoRestriction(organizationId, applicationId, actor, false)
+    } else {
+      await this.health.save(organizationId, applicationId, decision.note, new Date(), actor, false)
+    }
     return this.getOwn(user, applicationId)
   }
 
@@ -79,7 +85,7 @@ export class HealthService {
     )
     const decision = decideHealth({ ...input, consent: true })
     if (decision.kind === "clear" && input.noRestriction === false) {
-      const editor = { id: user.id, name: user.name?.trim() || user.email }
+      const editor = editorOf(user)
       await this.health.clearOrganizerConfirmation(organizationId, applicationId, editor)
       return this.readForOrganizer(organizationId, applicationId)
     }
@@ -99,11 +105,11 @@ export class HealthService {
     if (decision.kind === "invalid" || decision.kind === "clear") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid health input")
     }
-    const editor = { id: user.id, name: user.name?.trim() || user.email }
+    const editor = editorOf(user)
     if (decision.kind === "none") {
-      await this.health.confirmNoRestriction(applicationId, { organizationId, editor })
+      await this.health.confirmNoRestriction(organizationId, applicationId, editor, true)
     } else if (decision.kind === "save") {
-      await this.health.save(organizationId, applicationId, decision.note, new Date(), editor)
+      await this.health.save(organizationId, applicationId, decision.note, new Date(), editor, true)
     }
     return this.readForOrganizer(organizationId, applicationId)
   }

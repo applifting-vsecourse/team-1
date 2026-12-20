@@ -12,6 +12,7 @@ describe("access log of health and meal restrictions (integration)", () => {
   let termId: string
   let organizer: string
   let foreignOrganizer: string
+  let participant: string
 
   const request = (
     path: string,
@@ -55,6 +56,7 @@ describe("access log of health and meal restrictions (integration)", () => {
     })
     organizer = await signIn("organizator@example.com", "password1")
     foreignOrganizer = await signIn("organizator2@example.com", "password2")
+    participant = await signIn("ucastnik@example.com", "password4")
   })
 
   afterAll(async () => {
@@ -110,6 +112,26 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect((await put({ note: "", noRestriction: true, consentConfirmed: true })).status).toBe(200)
     expect((await put({ note: "", noRestriction: false, consentConfirmed: true })).status).toBe(200)
     expect(await kinds()).toEqual(["ENTERED:HEALTH", "CHANGED:HEALTH"])
+  })
+
+  it("records the applicant's entering and changing, not their viewing", async () => {
+    const put = (path: string, body: unknown) =>
+      request(`/participant/applications/${applicationId}/${path}`, participant, {
+        method: "PUT",
+        body,
+      })
+    expect((await put("health", { note: NOTE, consent: true })).status).toBe(200)
+    const meals = { optionIds: [], allergies: ALLERGIES, specialRequest: "", noRestrictions: false }
+    expect((await put("meals", meals)).status).toBe(200)
+    expect((await put("meals", { ...meals, allergies: "Ořechy" })).status).toBe(200)
+    // Reading their own data adds nothing.
+    await request(`/participant/applications/${applicationId}/health`, participant)
+    await request(`/participant/applications/${applicationId}/meals`, participant)
+
+    expect(await kinds()).toEqual(["ENTERED:HEALTH", "ENTERED:MEALS", "CHANGED:MEALS"])
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: "ucastnik@example.com" } })
+    expect((await log()).every((row) => row.actorId === user.id)).toBe(true)
+    expect(JSON.stringify(await log())).not.toContain("Astma")
   })
 
   it("records a rejected health write nowhere", async () => {

@@ -244,6 +244,7 @@ export class MealsService {
       decision.allergies,
       decision.specialRequest,
       decision.noRestrictions,
+      editorOf(user),
     )
     return this.getOwn(user, applicationId)
   }
