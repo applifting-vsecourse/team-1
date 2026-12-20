@@ -15,13 +15,10 @@ export const Route = createFileRoute("/organizer/_app/events/$eventId/")({
   component: EventOverviewPage,
 })
 
-// While the event still needs setup before its link can be shared, the setup steps come first
-// (product manager's decision); otherwise they stay below the overview.
 function EventOverviewPage() {
   const { eventId } = Route.useParams()
   const { t } = useTranslation("eventOverview")
   const { data: event } = useQuery(eventQueryOptions(eventId))
-  const isSetupPending = event !== undefined && !event.applicationsOpen
 
   // Opening the overview makes this the event login lands on next time.
   useEffect(() => {
@@ -34,9 +31,8 @@ function EventOverviewPage() {
       <EventOverview
         eventId={eventId}
         isSetupIncomplete={event !== undefined && isEventSetupIncomplete(event)}
-        setup={isSetupPending ? <EventSetup eventId={eventId} /> : undefined}
+        setup={<EventSetup eventId={eventId} />}
       />
-      {isSetupPending ? null : <EventSetup eventId={eventId} />}
     </div>
   )
 }

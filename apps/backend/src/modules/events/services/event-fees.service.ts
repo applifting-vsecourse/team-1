@@ -1,8 +1,10 @@
 import {
+  AdminFeeEvent,
   AdminFees,
   computeEventFee,
   countFeeParticipants,
   EventFee,
+  FeeApplication,
   firstBilledCancelledTermStart,
   firstEventId,
   groupAdminFees,
@@ -23,13 +25,41 @@ const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 function firstEventIds(heads: FeeEventHead[]): Set<string> {
   const byOrganization = new Map<string, FeeEventHead[]>()
   for (const head of heads) {
-    byOrganization.set(head.organizationId, [
-      ...(byOrganization.get(head.organizationId) ?? []),
-      head,
-    ])
+    const events = byOrganization.get(head.organizationId) ?? []
+    events.push(head)
+    byOrganization.set(head.organizationId, events)
   }
   const ids = [...byOrganization.values()].map((events) => firstEventId(events))
   return new Set(ids.filter((id): id is string => id !== null))
+}
+
+export type OrganizationFeeEvent = Omit<AdminFeeEvent, "firstTermStartsOn"> & {
+  firstTermStartsOn: string | null
+}
+
+function firstFeeTerm(head: FeeEventHead, applications: FeeApplication[]): string | null {
+  const billed = head.hasCancelledTerm ? firstBilledCancelledTermStart(applications) : null
+  const start =
+    billed && (!head.firstTermStartsOn || billed < head.firstTermStartsOn)
+      ? billed
+      : head.firstTermStartsOn
+  return start ? isoDate(start) : null
+}
+
+function feeEvent(
+  head: FeeEventHead,
+  applications: FeeApplication[],
+  firstIds: Set<string>,
+): Omit<OrganizationFeeEvent, "firstTermStartsOn"> {
+  return {
+    eventId: head.id,
+    name: head.name,
+    ...computeEventFee({
+      modules: head.modules,
+      participants: countFeeParticipants(applications),
+      isFirstEventOfOrganization: firstIds.has(head.id),
+    }),
+  }
 }
 
 @Injectable()
@@ -78,36 +108,42 @@ export class EventFeesService {
     const applications = await this.repository.findApplicationTerms(
       heads.filter((head) => head.hasCancelledTerm).map((head) => head.id),
     )
-    const startOf = (head: FeeEventHead): Date | null => {
-      const billed = firstBilledCancelledTermStart(applications.get(head.id) ?? [])
-      if (!head.firstTermStartsOn) return billed
-      return billed && billed < head.firstTermStartsOn ? billed : head.firstTermStartsOn
-    }
-    const inPeriod = heads.filter((head) => {
-      const start = startOf(head)
-      return start !== null && isoDate(start) >= from && isoDate(start) <= to
+    const inPeriod = heads.flatMap((head) => {
+      const firstTermStartsOn = firstFeeTerm(head, applications.get(head.id) ?? [])
+      return firstTermStartsOn !== null && firstTermStartsOn >= from && firstTermStartsOn <= to
+        ? [{ head, firstTermStartsOn }]
+        : []
     })
-    const missing = inPeriod.filter((head) => !applications.has(head.id)).map((head) => head.id)
+    const missing = inPeriod
+      .filter(({ head }) => !applications.has(head.id))
+      .map(({ head }) => head.id)
     for (const [eventId, list] of await this.repository.findApplicationTerms(missing)) {
       applications.set(eventId, list)
     }
-    const events = inPeriod.map((head) => ({
-      head,
-      participants: countFeeParticipants(applications.get(head.id) ?? []),
-    }))
     return groupAdminFees(
-      events.map(({ head, participants }) => ({
+      inPeriod.map(({ head, firstTermStartsOn }) => ({
+        ...feeEvent(head, applications.get(head.id) ?? [], firstIds),
         organizationId: head.organizationId,
         organizationName: head.organizationName,
-        eventId: head.id,
-        name: head.name,
-        firstTermStartsOn: isoDate(startOf(head) as Date),
-        ...computeEventFee({
-          modules: head.modules,
-          participants,
-          isFirstEventOfOrganization: firstIds.has(head.id),
-        }),
+        firstTermStartsOn,
       })),
     )
+  }
+
+  async byOrganization(organizationId?: string): Promise<Map<string, OrganizationFeeEvent[]>> {
+    const heads = await this.repository.findHeads(organizationId)
+    const firstIds = firstEventIds(heads)
+    const applications = await this.repository.findApplicationTerms(heads.map((head) => head.id))
+    const eventsByOrganization = new Map<string, OrganizationFeeEvent[]>()
+    for (const head of heads) {
+      const events = eventsByOrganization.get(head.organizationId) ?? []
+      const terms = applications.get(head.id) ?? []
+      events.push({
+        ...feeEvent(head, terms, firstIds),
+        firstTermStartsOn: firstFeeTerm(head, terms),
+      })
+      eventsByOrganization.set(head.organizationId, events)
+    }
+    return eventsByOrganization
   }
 }
