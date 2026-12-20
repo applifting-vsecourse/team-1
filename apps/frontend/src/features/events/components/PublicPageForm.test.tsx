@@ -382,6 +382,11 @@ describe("PublicPageForm", () => {
       const card = screen.getByRole("button", { name: "Public details" })
       expect(card).toHaveAttribute("aria-expanded", "false")
       expect(card).toHaveTextContent(badge)
+      const descriptionIds = card.getAttribute("aria-describedby")?.split(/\s+/)
+      expect(descriptionIds).toHaveLength(reason ? 2 : 1)
+      for (const id of descriptionIds ?? []) {
+        expect(document.getElementById(id)).toBeInTheDocument()
+      }
       if (reason) {
         expect(card).toHaveAccessibleDescription(expect.stringContaining(reason) as string)
         expect(screen.getByText(reason)).toBeVisible()
