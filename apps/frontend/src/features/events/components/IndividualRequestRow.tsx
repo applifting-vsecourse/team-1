@@ -27,8 +27,14 @@ export function IndividualRequestRow({
   const name = participantName(item)
   return (
     <Collapsible asChild>
-      <li className="grid items-start gap-2 border-b px-4 py-3 last:border-b-0 lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:gap-4">
-        <div className="min-w-0 wrap-anywhere">
+      <div
+        role="row"
+        className="grid items-start gap-2 border-b px-4 py-3 last:border-b-0 lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:gap-4"
+      >
+        <div
+          role="cell"
+          className="min-w-0 wrap-anywhere"
+        >
           {item.request ? (
             <>
               <CollapsibleTrigger asChild>
@@ -55,19 +61,24 @@ export function IndividualRequestRow({
             <p className="text-sm font-medium">{name}</p>
           )}
         </div>
-        {item.status === "WAITLISTED" ? (
-          <Badge variant="waitlist">{t("individualRequests.waitlisted")}</Badge>
-        ) : item.status === "TO_EVALUATE" && !room ? (
-          <Badge variant="secondary">{t("roomAssignments.statusToEvaluate")}</Badge>
-        ) : room ? (
-          <IndividualRequestRoom
-            room={room}
-            participantId={item.applicationTermId}
-          />
-        ) : (
-          <Badge variant="secondary">{t("individualRequests.noRoom")}</Badge>
-        )}
-        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+        <div role="cell">
+          {item.status === "WAITLISTED" ? (
+            <Badge variant="waitlist">{t("individualRequests.waitlisted")}</Badge>
+          ) : item.status === "TO_EVALUATE" && !room ? (
+            <Badge variant="secondary">{t("roomAssignments.statusToEvaluate")}</Badge>
+          ) : room ? (
+            <IndividualRequestRoom
+              room={room}
+              participantId={item.applicationTermId}
+            />
+          ) : (
+            <Badge variant="secondary">{t("individualRequests.noRoom")}</Badge>
+          )}
+        </div>
+        <div
+          role="cell"
+          className="flex flex-wrap items-center gap-2 lg:justify-end"
+        >
           <Button
             asChild
             size="sm"
@@ -94,7 +105,7 @@ export function IndividualRequestRow({
             </Button>
           ) : null}
         </div>
-      </li>
+      </div>
     </Collapsible>
   )
 }
