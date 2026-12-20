@@ -17,7 +17,7 @@ export function OrganizationsError({
   return (
     <Alert
       variant="destructive"
-      className="rounded-xl md:grid-cols-[1.25rem_1fr_auto] md:items-center md:has-[>svg]:grid-cols-[1.25rem_1fr_auto]"
+      className="max-md:has-[>svg]:grid-cols-[1.5rem_1fr] md:items-center md:has-[>svg]:grid-cols-[1.25rem_1fr_auto] max-md:[&>svg]:size-6"
     >
       <TriangleAlert aria-hidden />
       <div className="flex flex-col gap-1">
@@ -25,7 +25,7 @@ export function OrganizationsError({
         <AlertDescription>{t("loadFailedMessage")}</AlertDescription>
       </div>
       <Button
-        className="col-start-2 justify-self-center md:col-start-3"
+        className="col-start-2 justify-self-center font-medium md:col-start-3"
         type="button"
         variant="ghost"
         disabled={isRetrying}
