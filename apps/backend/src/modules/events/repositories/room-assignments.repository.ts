@@ -7,6 +7,7 @@ import {
   AssignmentOtherTerm,
   AssignmentParticipant,
   AssignmentRoom,
+  RoomMoveOption,
   TermAssignments,
 } from "@/modules/events/domain/room-assignment"
 import {
@@ -29,6 +30,30 @@ import { HttpStatus, Injectable } from "@nestjs/common"
 export type TermScope = { eventId: string; termId: string; organizationId: string }
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
+
+const otherTermInclude = {
+  rooms: { include: { _count: { select: { assignments: true } } } },
+} satisfies Prisma.TermInclude
+
+function toOtherTerm(
+  other: Prisma.TermGetPayload<{ include: typeof otherTermInclude }>,
+): AssignmentOtherTerm {
+  return {
+    termId: other.id,
+    name: other.name,
+    startsOn: isoDate(other.startsOn),
+    endsOn: isoDate(other.endsOn),
+    rooms: other.rooms.map((room) => ({
+      id: room.id,
+      name: room.name,
+      gender: room.gender,
+      individual: room.individual,
+      isLocked: room.isLocked,
+      beds: computeRoomBeds(room),
+      freeBeds: computeFreeRoomBeds(room, room._count.assignments),
+    })),
+  }
+}
 
 @Injectable()
 export class RoomAssignmentsRepository {
@@ -75,13 +100,7 @@ export class RoomAssignmentsRepository {
         roomAssignment: null,
         term: { eventId, cancelledAt: null },
       },
-      include: {
-        term: {
-          include: {
-            rooms: { include: { _count: { select: { assignments: true } } } },
-          },
-        },
-      },
+      include: { term: { include: otherTermInclude } },
     })
 
     const roster = [
@@ -148,21 +167,7 @@ export class RoomAssignmentsRepository {
       ...toParticipant(row, null),
       alsoInTerms: others
         .filter((other) => other.applicationId === row.applicationId)
-        .map(({ term: other }): AssignmentOtherTerm => ({
-          termId: other.id,
-          name: other.name,
-          startsOn: isoDate(other.startsOn),
-          endsOn: isoDate(other.endsOn),
-          rooms: other.rooms.map((room) => ({
-            id: room.id,
-            name: room.name,
-            gender: room.gender,
-            individual: room.individual,
-            isLocked: room.isLocked,
-            beds: computeRoomBeds(room),
-            freeBeds: computeFreeRoomBeds(room, room._count.assignments),
-          })),
-        })),
+        .map(({ term: other }) => toOtherTerm(other)),
     }))
 
     const { warnings, summary } = await loadRoomWarnings(this.prisma, { termId, organizationId })
@@ -176,6 +181,55 @@ export class RoomAssignmentsRepository {
       summary,
       roomsPublished: term.roomsPublishedAt !== null,
     }
+  }
+
+  async findMoveOptions(
+    { eventId, termId, organizationId }: TermScope,
+    applicationTermId: string,
+  ): Promise<RoomMoveOption[] | null> {
+    const source = await this.prisma.applicationTerm.findFirst({
+      where: {
+        id: applicationTermId,
+        termId,
+        organizationId,
+        term: { eventId, organizationId },
+        application: { eventId, organizationId },
+      },
+      select: {
+        application: {
+          select: {
+            terms: {
+              where: {
+                organizationId,
+                termId: { not: termId },
+                status: { in: [...ASSIGNABLE_STATUSES] },
+                term: { eventId, organizationId, cancelledAt: null },
+              },
+              orderBy: [{ term: { startsOn: "asc" } }, { termId: "asc" }],
+              select: {
+                term: {
+                  include: {
+                    rooms: { ...otherTermInclude.rooms, where: { organizationId } },
+                  },
+                },
+                roomAssignment: {
+                  select: {
+                    isLocked: true,
+                    room: { select: { id: true, name: true, isLocked: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    return (
+      source?.application.terms.map(({ term, roomAssignment }) => ({
+        ...toOtherTerm(term),
+        currentAssignment: roomAssignment,
+      })) ?? null
+    )
   }
 
   /** All writes share the event lock with rooms and evaluation, so two organizers never overfill a room. */
