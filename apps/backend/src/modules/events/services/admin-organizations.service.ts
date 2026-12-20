@@ -1,3 +1,4 @@
+import { sumEventFees } from "@/modules/applications/domain/event-fee"
 import {
   AdminOrganizationsRepository,
   OrganizationHead,
@@ -25,8 +26,7 @@ function summarize(
     ...organization,
     createdAt: organization.createdAt.toISOString(),
     eventCount: events.length,
-    participants: events.reduce((sum, event) => sum + event.participants, 0),
-    feeCzk: events.reduce((sum, event) => sum + event.feeCzk, 0),
+    ...sumEventFees(events),
   }
 }
 
