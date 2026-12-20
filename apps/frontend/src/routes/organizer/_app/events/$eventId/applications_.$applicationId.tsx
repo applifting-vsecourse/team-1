@@ -20,7 +20,7 @@ function PaymentPage() {
     <ApplicationDetailPage
       eventId={eventId}
       applicationId={applicationId}
-      isFromPayments={from === "payments"}
+      from={from}
     />
   )
 }

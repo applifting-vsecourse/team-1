@@ -43,7 +43,10 @@ const { get, post, patch, success } = vi.hoisted(() => ({
   patch: vi.fn(),
   success: vi.fn(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, post, patch }, apiErrorCode: () => undefined }))
+vi.mock("@/lib/api-client", () => ({
+  api: { get, post, patch },
+  apiErrorCode: () => undefined,
+}))
 vi.mock("@/lib/notify", () => ({ notify: { success } }))
 
 const terms: AccommodationTerm[] = [
@@ -299,6 +302,85 @@ describe("accommodation by term", () => {
     success.mockReset()
   })
 
+  it("selects only empty rooms across pages and confirms their combined capacity", async () => {
+    const roomList = Array.from({ length: PAGE_SIZE + 2 }, (_, index) => ({
+      ...gardenRoom,
+      id: `bulk-${index + 1}`,
+      name: `Bulk ${index + 1}`,
+      ...(index === PAGE_SIZE ? { isLocked: true, gender: "MALE" as const } : {}),
+    }))
+    const { user } = renderRooms("t1", "overview", {
+      termRooms: termRooms("t1", roomList, "GENDERED"),
+      assignments: {
+        rooms: roomList.map((room, index) => ({
+          ...room,
+          participants: index === 0 ? [barbora] : [],
+        })),
+      },
+    })
+    const roomCheckbox = (n: number) =>
+      screen.getByRole("checkbox", { name: `Select room Bulk ${n}` })
+    expect(await screen.findByRole("checkbox", { name: "Select room Bulk 1" })).toBeDisabled()
+    await user.click(roomCheckbox(2))
+    await user.click(screen.getByRole("button", { name: "Page 2" }))
+    await user.click(roomCheckbox(PAGE_SIZE + 1))
+    expect(screen.getByText("Selected: 2 · 1 on another page")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Select all empty rooms (21)" }))
+    expect(screen.getByText("Selected: 21 · all empty rooms in the term")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Delete selected (21)" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Delete 21 rooms?" }))
+    expect(dialog.getByText("84", { exact: true })).toBeVisible()
+    expect(dialog.getByText("20 rooms · 80 beds")).toBeVisible()
+    expect(dialog.getByText("1 room · 4 beds")).toBeVisible()
+    expect(
+      dialog.getByText(/confirming will also delete these locked rooms: Bulk 21/i),
+    ).toBeVisible()
+    await user.click(dialog.getByRole("button", { name: "Keep rooms" }))
+    expect(post).not.toHaveBeenCalled()
+
+    post.mockReturnValueOnce({
+      json: () =>
+        Promise.resolve({
+          deletedCount: 20,
+          deletedBeds: 80,
+          skipped: [{ id: "bulk-22", name: "Bulk 22", reason: "OCCUPIED" }],
+        }),
+    })
+    await user.click(screen.getByRole("button", { name: "Delete selected (21)" }))
+    await user.click(screen.getByRole("button", { name: "Delete 21 rooms" }))
+    expect(post).toHaveBeenCalledWith("organizer/events/e1/terms/t1/rooms/bulk-delete", {
+      json: {
+        roomIds: roomList.slice(1).map((room) => room.id),
+        confirmedLockedRoomIds: ["bulk-21"],
+      },
+    })
+    expect(
+      await screen.findByText(/Deleted 20 rooms \(80 beds\). Room Bulk 22 was kept./),
+    ).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Delete selected (21)" })).not.toBeInTheDocument()
+    await user.click(roomCheckbox(PAGE_SIZE + 1))
+    await user.click(screen.getByRole("combobox", { name: "Term" }))
+    await user.click(await screen.findByRole("option", { name: /Week 2/ }))
+    expect(await screen.findByRole("checkbox", { name: "Select room Bulk 2" })).not.toBeChecked()
+    expect(screen.queryByRole("button", { name: "Delete selected (1)" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Room Bulk 22 was kept/)).not.toBeInTheDocument()
+  })
+
+  it("hides the term-wide selection action when all rooms are occupied", async () => {
+    renderRooms("t1", "overview", {
+      termRooms: termRooms("t1", [gardenRoom], "GENDERED"),
+      assignments: { rooms: [{ ...gardenRoom, participants: [barbora] }] },
+    })
+
+    expect(await screen.findByRole("checkbox", { name: "Select room Garden room" })).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "Select empty rooms on this page" })).toBeDisabled()
+    expect(screen.getByText("Has assigned participants and can’t be deleted.")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("checkbox", { name: /Select all empty rooms/ }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Select all empty rooms/ })).not.toBeInTheDocument()
+  })
+
   it("shows only the rooms of the selected term, with the gender with the room name", async () => {
     renderRooms("t1")
     const table = await screen.findByRole("table")
@@ -397,7 +479,14 @@ describe("accommodation by term", () => {
     expect(within(room).getByText("Late arrival: Eva Horáková")).toBeInTheDocument()
     expect(within(room).getByText("Petr M.")).toBeVisible()
     expect(within(room).getByText("Early departure: Petr Malý")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Night room" })).toBeVisible()
+    const card = within(screen.getByRole("region", { name: "Night room" }))
+    expect(card.getByText("Eva Horáková")).toBeVisible()
+    expect(card.getByText("Petr Malý")).toBeVisible()
+    expect(card.getByText("Late arrival: Eva Horáková")).toHaveClass("sr-only")
+    expect(card.getByText("Early departure: Petr Malý")).toHaveClass("sr-only")
+    expect(card.queryByText(/^(late arrival|early departure)$/i)).not.toBeInTheDocument()
+    expect(screen.getByText("Late arrival: first night in the room")).toBeVisible()
+    expect(screen.getByText("Early departure: first vacant night")).toBeVisible()
     const printReport = screen.getByText("Mon 26 Jul → Tue 27 Jul").closest("ul")!
     expect(within(printReport).getByText("2 / 5")).toBeInTheDocument()
     expect(within(printReport).queryByText("Eva H.")).not.toBeInTheDocument()
@@ -448,8 +537,10 @@ describe("accommodation by term", () => {
     expect(
       screen.getByRole("link", { name: "Open the application detail: Barbora Šimková" }),
     ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
-    // The room views are not shown, and the print button belongs to them only.
-    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    const requestsTable = screen.getByRole("table", { name: "Individual accommodation requests" })
+    expect(screen.getAllByRole("table")).toEqual([requestsTable])
+    expect(within(requestsTable).getByRole("columnheader", { name: "Participant" })).toBeVisible()
+    expect(within(requestsTable).getByRole("columnheader", { name: "Room" })).toBeVisible()
     expect(screen.queryByRole("button", { name: "Print overview" })).not.toBeInTheDocument()
   })
 

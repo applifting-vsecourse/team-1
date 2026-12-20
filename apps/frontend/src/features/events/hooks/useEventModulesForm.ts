@@ -6,7 +6,7 @@ import { ALL_MODULES_ON, EVENT_MODULE_LIST, modulesEqual } from "@/lib/event-mod
 import { notify } from "@/lib/notify"
 import { eventKeys } from "@/lib/queryKeys"
 
-import { eventFeePreviewQueryOptions, eventFeeQueryOptions } from "@/features/events/api/event-fee"
+import { eventFeePreviewQueryOptions } from "@/features/events/api/event-fee"
 import { setEventModules, type OrganizerEvent } from "@/features/events/api/events"
 
 export function useEventModulesForm(event: OrganizerEvent) {
@@ -17,7 +17,6 @@ export function useEventModulesForm(event: OrganizerEvent) {
   const newModules = EVENT_MODULE_LIST.filter((module) => draft[module] && !event.modules[module])
   const isFrozen = event.modulesLocked && modulesEqual(event.modules, ALL_MODULES_ON)
   const isChanged = !modulesEqual(draft, event.modules)
-  const feeQuery = useQuery({ ...eventFeeQueryOptions(event.id), enabled: isFrozen })
   const preview = useQuery({
     ...eventFeePreviewQueryOptions(event.id, draft),
     enabled: isConfirming && newModules.length > 0,
@@ -50,7 +49,7 @@ export function useEventModulesForm(event: OrganizerEvent) {
     setDraft,
     isChanged,
     isFrozen,
-    isFreeLocked: isFrozen && feeQuery.data?.isFree === true,
+    isFreeLocked: isFrozen && event.isFree,
     isConfirming,
     newModules,
     preview,

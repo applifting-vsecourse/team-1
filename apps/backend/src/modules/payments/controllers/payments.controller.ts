@@ -4,6 +4,7 @@ import {
   PaymentCorrectionPreviewRequestDto,
   PaymentCorrectionPreviewResponseDto,
 } from "@/modules/payments/controllers/dto/payment-correction-preview.dto"
+import { PaymentPreviewResponseDto } from "@/modules/payments/controllers/dto/payment-preview.response.dto"
 import {
   PaymentReconciliationQueryDto,
   PaymentReconciliationResponseDto,
@@ -61,6 +62,18 @@ export class PaymentsController {
     @Param("applicationId") id: string,
   ): Promise<PaymentApplicationResponseDto> {
     return PaymentApplicationResponseDto.fromDomain(await this.payments.get(user, id))
+  }
+
+  @RequiresModule("payments")
+  @Get("preview")
+  @ApiOperation({ summary: "What recording a payment of this amount would do, without saving it" })
+  @ApiResponse({ status: 200, type: PaymentPreviewResponseDto })
+  async previewPayment(
+    @User() user: Identity,
+    @Param("applicationId") id: string,
+    @Query() query: PaymentReconciliationQueryDto,
+  ): Promise<PaymentPreviewResponseDto> {
+    return this.payments.previewPayment(user, id, query.amountCzk, query.termId)
   }
 
   @RequiresModule("payments")

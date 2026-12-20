@@ -17,12 +17,20 @@ export type OrganizationProfile = z.infer<typeof organizationSchema>
 
 const myOrganizationsSchema = z.object({
   organizations: z.array(z.object({ id: z.string(), name: z.string() })),
+  hasLostAccess: z.boolean().default(false),
 })
 
 export const myOnboardingOrganizationsQueryOptions = () =>
   queryOptions({
     queryKey: accountKeys.onboardingOrganizations(),
     queryFn: async () => myOrganizationsSchema.parse(await api.get("me").json()).organizations,
+  })
+
+/** An invited organizer who was removed: the app explains it instead of offering onboarding. */
+export const lostAccessQueryOptions = () =>
+  queryOptions({
+    queryKey: accountKeys.lostAccess(),
+    queryFn: async () => myOrganizationsSchema.parse(await api.get("me").json()).hasLostAccess,
   })
 
 export const organizationProfileQueryOptions = (id: string) =>

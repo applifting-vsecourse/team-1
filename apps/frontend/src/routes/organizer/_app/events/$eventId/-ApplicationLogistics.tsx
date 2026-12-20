@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { LinkRow } from "@/components/molecules/LinkRow"
 import { PageSection } from "@/components/molecules/PageSection"
 import { RowList } from "@/components/molecules/RowList"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import type { EventModules } from "@/lib/event-modules"
 import { termLine } from "@/lib/term-label"
 
@@ -23,7 +24,7 @@ export function ApplicationLogistics({
   meals,
   terms,
   transport,
-  isFromPayments,
+  from,
   modules,
 }: {
   eventId: string
@@ -31,7 +32,7 @@ export function ApplicationLogistics({
   meals: UseQueryResult<OrganizerMeals>
   terms?: TermStatusDetail[]
   transport: UseQueryResult<ApplicationTransport>
-  isFromPayments: boolean
+  from?: ApplicationOrigin
   modules: EventModules
 }) {
   const { t } = useTranslation(["eventOverview", "transport"])
@@ -54,7 +55,7 @@ export function ApplicationLogistics({
             link={{
               to: ROUTES.organizer.applicationHealth,
               params: { eventId, applicationId },
-              search: isFromPayments ? { from: "payments" } : undefined,
+              search: { from },
             }}
           />
         ) : null}
@@ -97,7 +98,7 @@ export function ApplicationLogistics({
         />
       ) : null}
       <OnBehalfLinks
-        isFromPayments={isFromPayments}
+        from={from}
         eventId={eventId}
         applicationId={applicationId}
         hasTransport={modules.documentsLogistics}

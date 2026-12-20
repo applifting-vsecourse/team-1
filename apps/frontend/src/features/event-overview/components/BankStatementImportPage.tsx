@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -21,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { applicationPaymentsLink } from "@/lib/application-detail-link"
 import { formatDate } from "@/lib/date"
 import { formatCurrencyAmount } from "@/lib/money"
 import { notify } from "@/lib/notify"
@@ -259,6 +261,19 @@ function UnmatchedTransactions({ eventId }: { eventId: string }) {
                         {t(`bankStatement.unmatchedList.reasons.${row.reason}`)}
                       </TableCell>
                       <TableCell className="px-4 py-4">
+                        {row.applicationId && row.applicantName ? (
+                          <>
+                            <MobileTransactionLabel>
+                              {t("bankStatement.unmatchedList.application")}
+                            </MobileTransactionLabel>
+                            <Link
+                              {...applicationPaymentsLink(eventId, row.applicationId, "import")}
+                              className="flex min-h-control items-center font-medium text-link hover:underline"
+                            >
+                              {row.applicantName}
+                            </Link>
+                          </>
+                        ) : null}
                         {isAssignable && !isOpen ? (
                           <Button
                             variant="outline"
