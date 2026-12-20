@@ -331,6 +331,25 @@ export function RoomsPage({
     event.preventDefault()
     if (!document.activeElement?.closest('[role="dialog"][data-state="open"]')) trigger.focus()
   }
+  const listHeader = (
+    <RoomListHeader
+      eventId={eventId}
+      roomMode={term.roomMode}
+      isReadOnly={isInspectingSavedRooms}
+      isAnyBedListOpen={isAnyBedListOpen}
+      canCopy={terms.length > 1}
+      onToggleBeds={canToggleBeds ? toggleAllBeds : undefined}
+      onAddRoom={openNewRoom}
+      onCopyRooms={(trigger) => {
+        roomMenuTrigger.current = trigger
+        setIsCopying(true)
+      }}
+      onChangeMode={(trigger) => {
+        roomMenuTrigger.current = trigger
+        setPendingMode(term.roomMode === "GENDERED" ? "SHARED" : "GENDERED")
+      }}
+    />
+  )
   return (
     <RoomsPageLayout
       view={view}
@@ -388,38 +407,25 @@ export function RoomsPage({
                 <AlertDescription>{t("rooms.unavailableHint")}</AlertDescription>
               </Alert>
             ) : null}
-            {(isInspectingSavedRooms ? null : draftView) ?? (
-              <Card className="gap-0 pt-0 print:contents">
-                <RoomListHeader
-                  eventId={eventId}
-                  roomMode={term.roomMode}
-                  isReadOnly={isInspectingSavedRooms}
-                  isAnyBedListOpen={isAnyBedListOpen}
-                  canCopy={terms.length > 1}
-                  onToggleBeds={canToggleBeds ? toggleAllBeds : undefined}
+            {(isInspectingSavedRooms ? null : draftView) ??
+              (view === "overview" ? (
+                <RoomsOverview
+                  key={term.termId}
+                  term={term}
+                  listHeader={listHeader}
+                  onRoomsDeleted={refresh}
+                  openRoomIds={openRoomIds}
+                  onToggleRoom={toggleBeds}
+                  paging={paging}
                   onAddRoom={openNewRoom}
-                  onCopyRooms={(trigger) => {
-                    roomMenuTrigger.current = trigger
-                    setIsCopying(true)
-                  }}
-                  onChangeMode={(trigger) => {
-                    roomMenuTrigger.current = trigger
-                    setPendingMode(term.roomMode === "GENDERED" ? "SHARED" : "GENDERED")
-                  }}
+                  roomActions={roomActions}
+                  isInRoomList
+                  isReadOnly={isInspectingSavedRooms}
+                  highlightedParticipant={highlightedParticipant}
                 />
-                {view === "overview" ? (
-                  <RoomsOverview
-                    term={term}
-                    openRoomIds={openRoomIds}
-                    onToggleRoom={toggleBeds}
-                    paging={paging}
-                    onAddRoom={openNewRoom}
-                    roomActions={roomActions}
-                    isInRoomList
-                    isReadOnly={isInspectingSavedRooms}
-                    highlightedParticipant={highlightedParticipant}
-                  />
-                ) : (
+              ) : (
+                <Card className="gap-0 pt-0 print:contents">
+                  {listHeader}
                   <CardContent className="border-t border-border pt-4 print:hidden">
                     <RoomAssignmentsCard
                       term={term}
@@ -430,9 +436,8 @@ export function RoomsPage({
                       roomActions={roomActions}
                     />
                   </CardContent>
-                )}
-              </Card>
-            )}
+                </Card>
+              ))}
           </>
         )}
       </RoomProposal>
