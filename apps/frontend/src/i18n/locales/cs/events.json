@@ -252,6 +252,7 @@
     "title": "Vytvořit akci"
   },
   "nightlyOccupancy": {
+    "allNights": "Všechny noci",
     "arrival": "Pozdější příjezd: první noc v pokoji",
     "arrivalName": "Pozdější příjezd: {{name}}",
     "bedDots": "Obsazené a volné lůžko",
@@ -259,15 +260,19 @@
     "counts": "Obsazeno / lůžek",
     "departure": "Dřívější odjezd: první volná noc",
     "departureName": "Dřívější odjezd: {{name}}",
+    "earlyDeparture": "dřívější odjezd",
     "empty": "Zatím nikdo není přiřazen",
     "hint": "Počítají se účastníci přiřazení do pokoje podle příjezdu a odjezdu.",
+    "lateArrival": "pozdější příjezd",
     "loadFailed": "Obsazenost po nocích se nepodařilo načíst",
     "markerName": "Jméno",
-    "night": "Noc",
+    "nights": "Noci",
     "noCurrentTerms": "Žádný probíhající ani budoucí termín",
     "noNights": "Termín je bez noclehu",
     "occupied": "Obsazená lůžka",
     "room": "Pokoj",
+    "showAllNights": "Zobrazit všechny noci ({{count}})",
+    "showChanges": "Zobrazit jen změny",
     "title": "Obsazenost po nocích"
   },
   "overview": {

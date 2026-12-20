@@ -252,6 +252,7 @@
     "title": "Create event"
   },
   "nightlyOccupancy": {
+    "allNights": "All nights",
     "arrival": "Late arrival: first night in the room",
     "arrivalName": "Late arrival: {{name}}",
     "bedDots": "Occupied and vacant bed",
@@ -259,15 +260,19 @@
     "counts": "Occupied / beds",
     "departure": "Early departure: first vacant night",
     "departureName": "Early departure: {{name}}",
+    "earlyDeparture": "early departure",
     "empty": "Nobody is assigned yet",
     "hint": "Counts participants assigned to rooms according to their arrival and departure.",
+    "lateArrival": "late arrival",
     "loadFailed": "Could not load nightly occupancy",
     "markerName": "Name",
-    "night": "Night",
+    "nights": "Nights",
     "noCurrentTerms": "No ongoing or upcoming term",
     "noNights": "This term has no overnight stays",
     "occupied": "Occupied beds",
     "room": "Room",
+    "showAllNights": "Show all nights ({{count}})",
+    "showChanges": "Show changes only",
     "title": "Nightly occupancy"
   },
   "overview": {
