@@ -125,6 +125,7 @@ const paymentApplication = (refundableCzk: number): PaymentApplication => ({
 afterEach(() => {
   focusManager.setFocused(undefined)
   vi.restoreAllMocks()
+  sessionStorage.clear()
 })
 
 describe("OverpaymentsPage", () => {
@@ -149,9 +150,10 @@ describe("OverpaymentsPage", () => {
     await userEvent.clear(search)
     const row = within(table).getByRole("row", { name: /\b23001\b/ })
     expect(within(row).getByText("Cancelled")).toBeInTheDocument()
-    expect(
-      within(row).getByRole("link", { name: "Application details: Adam Dvořák" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a1?from=payments")
+    expect(within(row).getByRole("link", { name: "Adam Dvořák" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a1?from=overpayments#payments",
+    )
     await userEvent.type(search, "23001")
     expect(within(table).queryByRole("row", { name: /123001/ })).not.toBeInTheDocument()
     await userEvent.clear(search)
@@ -190,6 +192,17 @@ describe("OverpaymentsPage", () => {
     expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
     await user.click(screen.getByRole("button", { name: "Clear filters" }))
     expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+  })
+
+  it("returns to all terms when the remembered term is gone", async () => {
+    const key = "togena:list-view:e1:overpayments"
+    sessionStorage.setItem(key, JSON.stringify({ termId: "deleted", page: 1 }))
+    setup([first, second])
+
+    const table = await screen.findByRole("table")
+    expect(within(table).getByRole("row", { name: /23001/ })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument()
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toMatchObject({ termId: "all", page: 0 })
   })
 
   it("applies and clears the term directly from the toolbar", async () => {

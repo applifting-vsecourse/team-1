@@ -9,11 +9,11 @@ import type { OrganizerEvent } from "@/features/events/api/events"
 export function EventStatusBadge({
   event,
 }: {
-  event: Pick<OrganizerEvent, "applicationsOpen" | "allTermsStarted">
+  event: Pick<OrganizerEvent, "applicationsOpen" | "allTermsStarted" | "registrationLaunchedAt">
 }) {
   const { t } = useTranslation("events")
 
-  if (event.allTermsStarted) {
+  if (event.registrationLaunchedAt && event.allTermsStarted) {
     return <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
   }
   return (

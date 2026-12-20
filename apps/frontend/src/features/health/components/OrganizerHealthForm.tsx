@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import type { ApplicationOrigin } from "@/lib/application-detail-link"
 import { notify } from "@/lib/notify"
 import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
@@ -34,7 +35,7 @@ export function OrganizerHealthForm({
 }: {
   eventId: string
   applicationId: string
-  from?: "payments"
+  from?: ApplicationOrigin
   /** „No restriction“ is already stored: the organizer may withdraw it or enter a note. */
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */

@@ -54,10 +54,14 @@ const event: OrganizerEvent = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 2,
   startsOn: "2027-07-12",
   endsOn: "2027-07-25",
   applicationsOpen: false,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: null,
+  registrationOverdue: false,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
@@ -379,6 +383,11 @@ describe("PublicPageForm", () => {
       const card = screen.getByRole("button", { name: "Public details" })
       expect(card).toHaveAttribute("aria-expanded", "false")
       expect(card).toHaveTextContent(badge)
+      const descriptionIds = card.getAttribute("aria-describedby")?.split(/\s+/)
+      expect(descriptionIds).toHaveLength(reason ? 2 : 1)
+      for (const id of descriptionIds ?? []) {
+        expect(document.getElementById(id)).toBeInTheDocument()
+      }
       if (reason) {
         expect(card).toHaveAccessibleDescription(expect.stringContaining(reason) as string)
         expect(screen.getByText(reason)).toBeVisible()

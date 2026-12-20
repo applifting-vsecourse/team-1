@@ -60,6 +60,15 @@ test.describe("Payments", () => {
     for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => amounts.count()).toBeGreaterThanOrEqual(2)
+      const termSummary = page.locator("#payments section dl").filter({ hasText: /CZK\s7,654,321/ })
+      await expect
+        .poll(() =>
+          termSummary.evaluate((list) => {
+            const rows = Array.from(list.children, (item) => item.getBoundingClientRect().top)
+            return new Set(rows).size
+          }),
+        )
+        .not.toBe(2)
       await expect
         .poll(() =>
           amounts.evaluateAll((items) =>
@@ -73,10 +82,13 @@ test.describe("Payments", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Payments" })
       .click()
+    // The row leads to the application; its name is the keyboard path.
     await page
-      .getByRole("link", { name: /^(Record payment|Application detail) / })
+      .getByRole("list", { name: "Payments by application and term" })
+      .getByRole("link")
       .first()
-      .click()
+      .press("Enter")
+    await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeInViewport()
     await page.getByRole("link", { name: "Roommate wishes and stay" }).click()
     await page.getByRole("link", { name: "Back to the application" }).click()
     await expect(page.getByRole("link", { name: "Back to payments" })).toBeVisible()

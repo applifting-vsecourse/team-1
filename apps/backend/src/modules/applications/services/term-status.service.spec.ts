@@ -490,7 +490,10 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
     },
     applications: [],
   }
-  const eventSetup = { preserveCompletedSetup: jest.fn().mockResolvedValue(undefined) }
+  const eventSetup = {
+    preserveCompletedSetup: jest.fn().mockResolvedValue(undefined),
+    launchDueRegistration: jest.fn().mockResolvedValue(undefined),
+  }
   let repository: { findTermCancellationState: jest.Mock; saveTermCancellation: jest.Mock }
   let emailQueue: { kick: jest.Mock }
   let service: TermStatusService
@@ -528,6 +531,7 @@ describe("TermStatusService.cancelTerm (US-131)", () => {
       termId: "t1",
     })
     expect(eventSetup.preserveCompletedSetup).toHaveBeenCalledWith(tx, "e1", "org")
+    expect(eventSetup.launchDueRegistration).toHaveBeenCalledWith(tx, "e1")
     expect(repository.saveTermCancellation).toHaveBeenCalledWith(
       tx,
       "org",

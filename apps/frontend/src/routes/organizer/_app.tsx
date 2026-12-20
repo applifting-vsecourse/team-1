@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, useMatchRoute } from "@tanstack/react-router"
-import { Calendar } from "lucide-react"
+import { Calendar, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -8,6 +8,7 @@ import { SidebarLink } from "@/components/atoms/SidebarLink"
 import { AreaLayout } from "@/components/templates/AreaLayout"
 
 import {
+  lostAccessQueryOptions,
   myOnboardingOrganizationsQueryOptions,
   organizationProfileQueryOptions,
 } from "@/features/auth/api/organizationOnboarding"
@@ -31,7 +32,12 @@ export const Route = createFileRoute("/organizer/_app")({
       myOnboardingOrganizationsQueryOptions(),
     )
     const first = organizations[0]
-    if (!first) throw redirect({ to: ROUTES.organizer.onboarding })
+    if (!first) {
+      const hasLostAccess = await context.queryClient.ensureQueryData(lostAccessQueryOptions())
+      throw redirect({
+        to: hasLostAccess ? ROUTES.organizer.noOrganization : ROUTES.organizer.onboarding,
+      })
+    }
     const profile = await context.queryClient.ensureQueryData(
       organizationProfileQueryOptions(first.id),
     )
@@ -44,10 +50,11 @@ export const Route = createFileRoute("/organizer/_app")({
 function OrganizerLayout() {
   const { t } = useTranslation()
   const matchRoute = useMatchRoute()
-  // Figma F5: the sidebar has only „Akce“; creating an event is the page's primary button, and the
-  // „Přehled“ item stays out. „Akce“ stays marked in the phone's account menu on an event's pages.
+  // Figma F5: creating an event is the page's primary button, and the „Přehled“ item stays out.
+  // „Akce“ stays marked in the phone's account menu on an event's pages.
   const nav: AccountMenuItem[] = [
     { to: ROUTES.organizer.events, icon: Calendar, label: t("nav.events") },
+    { to: ROUTES.organizer.organizers, icon: Users, label: t("nav.organizers") },
   ]
   // Navigation A (D-038): inside an event the sidebar switches to the event's sections.
   const isNewEvent = Boolean(matchRoute({ to: ROUTES.organizer.newEvent }))

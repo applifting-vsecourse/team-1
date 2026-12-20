@@ -68,6 +68,8 @@ export type HistoryFieldChange =
 export type ApplicationHistorySource = {
   /** E-mail of the applicant who submitted the application. */
   applicantEmail: string
+  /** Name on the applicant's account; null while the application has none. */
+  applicantName: string | null
   createdAt: Date
   statusChanges: HistoryStatusChange[]
   paymentRows: HistoryPaymentRow[]
@@ -128,7 +130,9 @@ export function buildApplicationHistory(source: ApplicationHistorySource): Histo
       kind: "APPLICATION_CREATED",
       id: "created",
       at: manualCreation?.changedAt ?? source.createdAt,
-      author: manualCreation ? manualCreation.changedByName : source.applicantEmail,
+      author: manualCreation
+        ? manualCreation.changedByName
+        : (source.applicantName ?? source.applicantEmail),
       ...(manualCreation && { createdByOrganizer: true }),
     },
   ]

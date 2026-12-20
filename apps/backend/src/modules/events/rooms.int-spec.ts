@@ -43,6 +43,7 @@ describe("term rooms (integration)", () => {
         organizationId: member.organizationId,
         name: "Room test",
         publicToken: "rooms-integration-test",
+        registrationLaunchedAt: new Date(),
       },
     })
     eventId = event.id
