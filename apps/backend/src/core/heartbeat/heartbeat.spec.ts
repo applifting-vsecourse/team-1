@@ -38,7 +38,17 @@ describe("sendHeartbeat", () => {
     await sendHeartbeat(target, true)
 
     expect(Logger.prototype.warn).toHaveBeenCalledTimes(1)
-    expect(Logger.prototype.warn).toHaveBeenCalledWith("Heartbeat failed")
+    expect(Logger.prototype.warn).toHaveBeenCalledWith("Heartbeat failed: TypeError")
+  })
+
+  it("names a timeout, so it can be told from other failures", async () => {
+    // What `AbortSignal.timeout` rejects with (a DOMException, an `Error` outside Jest's realm).
+    const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" })
+    fetchMock.mockRejectedValueOnce(timeout)
+
+    await sendHeartbeat(url, true)
+
+    expect(Logger.prototype.warn).toHaveBeenCalledWith("Heartbeat failed: TimeoutError")
   })
 
   it("doesn't throw when the monitor is unreachable or answers an error", async () => {

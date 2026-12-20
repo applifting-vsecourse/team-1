@@ -60,6 +60,15 @@ test.describe("Payments", () => {
     for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => amounts.count()).toBeGreaterThanOrEqual(2)
+      const termSummary = page.locator("#payments section dl").filter({ hasText: /CZK\s7,654,321/ })
+      await expect
+        .poll(() =>
+          termSummary.evaluate((list) => {
+            const rows = Array.from(list.children, (item) => item.getBoundingClientRect().top)
+            return new Set(rows).size
+          }),
+        )
+        .not.toBe(2)
       await expect
         .poll(() =>
           amounts.evaluateAll((items) =>
