@@ -1,4 +1,26 @@
 {
+  "applicationDecision": {
+    "actions": "Actions for {{name}}",
+    "amountDue": "Amount due: {{amount}}",
+    "approveCapacity": "I knowingly confirm the application beyond capacity.",
+    "confirm": "Confirm",
+    "confirmDescription": "The applicant will receive an email.",
+    "confirmTitle": "Confirm attendance: {{name}}",
+    "freeWaitlist": "Waitlisted, free bed available",
+    "hideDetails": "Hide details · {{name}}",
+    "noTerms": "There are no longer any terms available for this action.",
+    "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+    "received": "received {{date}}",
+    "reject": "Reject",
+    "rejectOneDescription": "The application will be rejected for this term and the applicant will receive an email.",
+    "rejectSeveralDescription": "The application will be rejected for the selected terms and the applicant will receive an email.",
+    "rejectSubmit": "Reject application",
+    "rejectTitle": "Reject application: {{name}}",
+    "showDetails": "Show details · {{name}}",
+    "waitlist": "Put on the waitlist",
+    "waitlistDescription": "The application will be put on the waitlist for the selected terms and the applicant will receive an email.",
+    "waitlistTitle": "Put on the waitlist: {{name}}"
+  },
   "applications": {
     "accommodation": "Accommodation",
     "accommodationIndividual": "Individual",

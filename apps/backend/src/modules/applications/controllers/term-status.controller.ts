@@ -1,4 +1,5 @@
 import {
+  ApplyApplicationDecisionDto,
   ChangeTermStatusRequestDto,
   TermStatusResponseDto,
 } from "@/modules/applications/controllers/dto/term-status.dto"
@@ -36,6 +37,25 @@ export class TermStatusController {
     return (await this.statuses.getTerms(user, applicationId)).map((term) =>
       TermStatusResponseDto.fromDomain(term),
     )
+  }
+
+  @Patch("decision")
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Apply one manual list decision to the selected terms of an application",
+  })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 403, description: "Wrong account type or foreign application" })
+  @ApiResponse({
+    status: 409,
+    description: "The decision is no longer available for a selected term",
+  })
+  async decide(
+    @User() user: Identity,
+    @Param("applicationId") applicationId: string,
+    @Body() body: ApplyApplicationDecisionDto,
+  ): Promise<void> {
+    await this.statuses.decideApplication(user, applicationId, body.status, body.terms)
   }
 
   @Patch(":termId/status")

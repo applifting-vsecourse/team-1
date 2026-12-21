@@ -1,4 +1,26 @@
 {
+  "applicationDecision": {
+    "actions": "Akce pro {{name}}",
+    "amountDue": "K úhradě: {{amount}}",
+    "approveCapacity": "Vědomě potvrzuji přihlášku nad kapacitu.",
+    "confirm": "Potvrdit",
+    "confirmDescription": "Přihlašovateli odejde e-mail.",
+    "confirmTitle": "Potvrdit účast: {{name}}",
+    "freeWaitlist": "Náhradník, volné lůžko",
+    "hideDetails": "Skrýt údaje · {{name}}",
+    "noTerms": "U přihlášky už není žádný termín pro tuto akci.",
+    "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
+    "received": "přijato {{date}}",
+    "reject": "Zamítnout",
+    "rejectOneDescription": "Přihláška bude v tomto termínu zamítnuta a přihlašovatel dostane e-mail.",
+    "rejectSeveralDescription": "Přihláška bude ve vybraných termínech zamítnuta a přihlašovatel dostane e-mail.",
+    "rejectSubmit": "Zamítnout přihlášku",
+    "rejectTitle": "Zamítnout přihlášku: {{name}}",
+    "showDetails": "Zobrazit údaje · {{name}}",
+    "waitlist": "Zařadit mezi náhradníky",
+    "waitlistDescription": "Přihláška bude ve vybraných termínech zařazena mezi náhradníky a přihlašovatel dostane e-mail.",
+    "waitlistTitle": "Zařadit mezi náhradníky: {{name}}"
+  },
   "applications": {
     "accommodation": "Ubytování",
     "accommodationIndividual": "Individuální",
