@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -18,8 +18,8 @@ export const mealKeys = {
     [...mealKeys.application(eventId, applicationId), "editor", editorId] as const,
   applicationState: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application-state", applicationId] as const,
-  roster: (eventId: string, termId: string) =>
-    [...mealKeys.event(eventId), "roster", termId] as const,
+  roster: (eventId: string, termId: string, search: string, filter: MealRosterFilter) =>
+    [...mealKeys.event(eventId), "roster", termId, search, filter] as const,
 }
 
 const optionSchema = z.object({ id: z.string(), name: z.string() })
@@ -234,17 +234,40 @@ export const organizerMealsQueryOptions = (eventId: string, id: string, editorId
     refetchOnWindowFocus: false,
   })
 
-export const mealRosterQueryOptions = (eventId: string, termId: string) =>
+export const mealRosterFilters = ["all", "missing", "none", "restricted"] as const
+type MealRosterFilter = (typeof mealRosterFilters)[number]
+
+const mealRosterSchema = z.object({
+  rows: z.array(
+    z.object({
+      applicationId: z.string(),
+      firstName: z.string(),
+      lastName: z.string(),
+      state: z.enum(["missing", "none", "restricted"]),
+      restrictions: z.array(z.string()),
+    }),
+  ),
+  counts: z.record(z.enum(mealRosterFilters), z.number().int().nonnegative()),
+})
+
+export const mealRosterQueryOptions = (
+  eventId: string,
+  termId: string,
+  search: string,
+  filter: MealRosterFilter,
+) =>
   queryOptions({
-    queryKey: mealKeys.roster(eventId, termId),
-    queryFn: async () =>
-      z
-        .array(organizerMealsSchema)
-        .parse(
-          await api
-            .get(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/participants`)
-            .json(),
-        ),
+    queryKey: mealKeys.roster(eventId, termId, search, filter),
+    queryFn: async ({ signal }) =>
+      mealRosterSchema.parse(
+        await api
+          .get(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/participants`, {
+            signal,
+            searchParams: { q: search, diet: filter },
+          })
+          .json(),
+      ),
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   })
 

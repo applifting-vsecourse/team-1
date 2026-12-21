@@ -150,18 +150,37 @@ describe("organizer meal editor", () => {
 
 describe("organizer meal roster", () => {
   it("filters the participant rows and links to their meal details", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json([
-        person,
-        {
-          ...person,
-          applicationId: "b",
-          firstName: "Eva",
-          lastName: "Malá",
-          selectedOptionIds: ["veg"],
-        },
-      ]),
-    )
+    const rows = [
+      {
+        applicationId: "a",
+        firstName: "Adam",
+        lastName: "Dvořák",
+        state: "missing",
+        restrictions: [],
+      },
+      {
+        applicationId: "b",
+        firstName: "Eva",
+        lastName: "Malá",
+        state: "restricted",
+        restrictions: ["Vegetarian"],
+      },
+    ]
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const search = new URL((input as Request).url).searchParams
+      const diet = search.get("diet")
+      const q = search.get("q")?.toLowerCase() ?? ""
+      return Promise.resolve(
+        Response.json({
+          counts: { all: 2, missing: 1, none: 0, restricted: 1 },
+          rows: rows.filter(
+            (person) =>
+              (diet === "all" || person.state === diet) &&
+              `${person.firstName} ${person.lastName}`.toLowerCase().includes(q),
+          ),
+        }),
+      )
+    })
     const user = userEvent.setup()
     renderTestRoute(
       <QueryClientProvider
@@ -174,14 +193,17 @@ describe("organizer meal roster", () => {
       </QueryClientProvider>,
     )
     const filters = await screen.findByRole("radiogroup", { name: "Meal preferences status" })
-    expect(within(filters).getByRole("radio", { name: "All · 2" })).toBeChecked()
+    expect(await within(filters).findByRole("radio", { name: "All · 2" })).toBeChecked()
     // On a phone the four filters wrap into a grid, none is cut off at the edge (jsdom has no layout).
     expect(filters).toHaveClass("max-lg:grid", "max-lg:grid-cols-2", "max-lg:*:whitespace-normal")
     const restricted = within(filters).getByRole("radio", { name: "With restrictions · 1" })
     await user.click(restricted)
     expect(restricted).toBeChecked()
+    expect(await screen.findByText("Vegetarian")).toBeVisible()
     expect(screen.queryByText("Adam Dvořák")).not.toBeInTheDocument()
-    expect(screen.getByText("Vegetarian")).toBeVisible()
+    expect(new URL((fetch.mock.calls.at(-1)?.[0] as Request).url).searchParams.get("diet")).toBe(
+      "restricted",
+    )
     await user.click(restricted)
     expect(restricted).toBeChecked()
     const detail = screen.getByRole("link", { name: /Eva Malá/ })
@@ -192,5 +214,11 @@ describe("organizer meal roster", () => {
     expect(detail).toHaveAttribute("href", expect.stringContaining("diet%3Drestricted"))
     expect(detail).toHaveAttribute("href", expect.stringContaining("#meals"))
     expect(screen.queryByRole("button", { name: /Edit meals for/ })).not.toBeInTheDocument()
+
+    const search = screen.getByRole("searchbox", { name: "Search participants" })
+    await user.type(search, "zzz")
+    await screen.findByText("No participants match your selection.")
+    expect(search).toHaveValue("zzz")
+    expect(new URL((fetch.mock.calls.at(-1)?.[0] as Request).url).searchParams.get("q")).toBe("zzz")
   })
 })

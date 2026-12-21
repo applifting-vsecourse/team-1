@@ -1,6 +1,8 @@
 import {
   KitchenTermSummaryDto,
   MealOptionDto,
+  MealRosterQueryDto,
+  MealRosterResponseDto,
   MealScheduleDto,
   OrganizerMealsResponseDto,
   OrganizerMealStateResponseDto,
@@ -127,13 +129,14 @@ export class OrganizerMealsController {
 
   @Get("terms/:termId/participants")
   @ApiOperation({ summary: "Confirmed participants and meal preferences for the organizer" })
-  @ApiResponse({ status: 200, type: [OrganizerMealsResponseDto] })
+  @ApiResponse({ status: 200, type: MealRosterResponseDto })
   roster(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
-  ): Promise<OrganizerMealsResponseDto[]> {
-    return this.meals.termRoster(user, eventId, termId)
+    @Query() query: MealRosterQueryDto,
+  ): Promise<MealRosterResponseDto> {
+    return this.meals.termRoster(user, eventId, termId, query.q ?? "", query.diet ?? "all")
   }
 
   @Get("applications/:applicationId/state")

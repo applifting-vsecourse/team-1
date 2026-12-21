@@ -5,6 +5,9 @@ import {
   isMealsDecided,
   KitchenPerson,
   MEAL_OPTIONS_MAX,
+  mealRoster,
+  namedApplicationIds,
+  OrganizerMeals,
 } from "@/modules/meals/domain/meals"
 
 const veg = { id: "veg", name: "Vegetarian" }
@@ -159,6 +162,23 @@ describe("kitchenSummary", () => {
       ["t1", 0, 0, 1],
       ["t2", 1, 1, 1],
     ])
+  })
+
+  it("audits each person named in allergies or special requests once", () => {
+    const [populated] = kitchenSummary(
+      [
+        term([
+          person({ applicationId: "a", allergies: "Milk", specialRequest: "Early" }),
+          person({ applicationId: "b", allergies: "Peanuts" }),
+          person({ applicationId: "c", specialRequest: "Later" }),
+          person({ applicationId: "unlisted" }),
+        ]),
+      ],
+      [],
+    )
+    const [empty] = kitchenSummary([term([])], [])
+    expect(namedApplicationIds(populated!)).toEqual(["a", "b", "c"])
+    expect(namedApplicationIds(empty!)).toEqual([])
   })
 
   it("counts participants who confirmed having no restriction or did not answer as regular meal", () => {
@@ -392,5 +412,49 @@ describe("isMealsDecided", () => {
     ["a special request", { specialRequest: "Early dinner" }],
   ])("is true with %s", (_name, over) => {
     expect(isMealsDecided({ ...base, ...over })).toBe(true)
+  })
+})
+
+describe("meal roster", () => {
+  const guest: OrganizerMeals = {
+    applicationId: "a",
+    eventName: "Camp",
+    firstName: "Adam",
+    lastName: "Dvořák",
+    options: [veg],
+    selectedOptionIds: [veg.id],
+    allergies: "Milk",
+    specialRequest: "Early",
+    noRestrictions: false,
+    editable: true,
+  }
+  const people = [
+    guest,
+    {
+      ...guest,
+      applicationId: "b",
+      firstName: "Eva",
+      selectedOptionIds: [],
+      allergies: null,
+      specialRequest: null,
+      noRestrictions: true,
+    },
+  ]
+
+  it("selects named rows by search and state while keeping counts for the term", () => {
+    const filtered = mealRoster(people, " ADAM ", "restricted")
+    expect(filtered).toEqual({
+      counts: { all: 2, restricted: 1, missing: 0, none: 1 },
+      rows: [
+        {
+          applicationId: "a",
+          firstName: "Adam",
+          lastName: "Dvořák",
+          state: "restricted",
+          restrictions: ["Vegetarian"],
+        },
+      ],
+    })
+    expect(mealRoster(people, "Adam", "none").rows).toEqual([])
   })
 })

@@ -155,6 +155,9 @@ function renderPage(data: KitchenTerm[] = terms, beforeRecord?: Promise<void>) {
       await beforeRecord
       return new Response(null, { status: 204 })
     }
+    if (new URL(request.url).pathname.endsWith("/participants")) {
+      return Response.json({ rows: [], counts: { all: 0, missing: 0, none: 0, restricted: 0 } })
+    }
     return new Response(JSON.stringify(data), {
       status: 200,
       headers: { "Content-Type": "application/json" },

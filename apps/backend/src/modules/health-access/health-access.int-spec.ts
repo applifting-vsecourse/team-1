@@ -162,14 +162,37 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect(JSON.stringify(await log())).not.toContain("Ořechy")
   })
 
-  it("records the viewing of meal restrictions, of one application and of the roster", async () => {
-    await prisma.application.update({
+  it("audits the restrictions on the application and only visible restrictions in the filtered roster", async () => {
+    const { organizationId } = await prisma.application.findUniqueOrThrow({
       where: { id: applicationId },
-      data: { allergies: ALLERGIES },
     })
-    await request(mealsOf(`/applications/${applicationId}`), organizer)
-    await request(mealsOf(`/terms/${termId}/participants`), organizer)
-    expect(await kinds()).toEqual(["VIEWED:MEALS", "VIEWED:MEALS"])
+    const option = await prisma.mealOption.create({
+      data: { organizationId, eventId, name: "Vegetarian", position: 100 },
+    })
+    try {
+      await prisma.application.update({
+        where: { id: applicationId },
+        data: { allergies: ALLERGIES, mealOptions: { connect: { id: option.id } } },
+      })
+      const roster = mealsOf(`/terms/${termId}/participants`)
+      expect((await request(mealsOf(`/applications/${applicationId}`), organizer)).status).toBe(200)
+      expect((await request(`${roster}?q=no-matching-participant`, organizer)).status).toBe(200)
+      expect((await request(`${roster}?diet=none`, organizer)).status).toBe(200)
+      expect(await kinds()).toEqual(["VIEWED:MEALS"])
+
+      const visible = await request(`${roster}?diet=restricted`, organizer)
+      expect(visible.status).toBe(200)
+      const body = await visible.text()
+      expect(JSON.parse(body)).toMatchObject({
+        rows: expect.arrayContaining([
+          expect.objectContaining({ applicationId, restrictions: ["Vegetarian"] }),
+        ]),
+      })
+      expect(body).not.toContain(ALLERGIES)
+      expect(await kinds()).toEqual(["VIEWED:MEALS", "VIEWED:MEALS"])
+    } finally {
+      await prisma.mealOption.delete({ where: { id: option.id } })
+    }
   })
 
   it("tells the state of the meals without the restrictions and without a record", async () => {

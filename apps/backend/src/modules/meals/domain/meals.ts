@@ -96,6 +96,49 @@ export type OwnMeals = {
 
 export type OrganizerMeals = OwnMeals
 
+export const MEAL_ROSTER_FILTERS = ["all", "missing", "none", "restricted"] as const
+export type MealRosterFilter = (typeof MEAL_ROSTER_FILTERS)[number]
+export type MealState = Exclude<MealRosterFilter, "all">
+
+export function mealState(person: OwnMeals): MealState {
+  if (person.noRestrictions) return "none"
+  return person.selectedOptionIds.length || person.allergies || person.specialRequest
+    ? "restricted"
+    : "missing"
+}
+
+export type MealRosterRow = Pick<OrganizerMeals, "applicationId" | "firstName" | "lastName"> & {
+  state: MealState
+  restrictions: string[]
+}
+
+export type MealRoster = {
+  rows: MealRosterRow[]
+  counts: Record<MealRosterFilter, number>
+}
+
+export function mealRoster(
+  people: OrganizerMeals[],
+  query: string,
+  filter: MealRosterFilter,
+): MealRoster {
+  const search = query.trim().toLowerCase()
+  const counts = { all: people.length, none: 0, missing: 0, restricted: 0 }
+  const rows: MealRosterRow[] = []
+  for (const person of people) {
+    const state = mealState(person)
+    counts[state]++
+    const { applicationId, firstName, lastName } = person
+    if (filter !== "all" && state !== filter) continue
+    if (!`${firstName} ${lastName}`.toLowerCase().includes(search)) continue
+    const restrictions = person.options
+      .filter(({ id }) => person.selectedOptionIds.includes(id))
+      .map(({ name }) => name)
+    rows.push({ applicationId, firstName, lastName, state, restrictions })
+  }
+  return { rows, counts }
+}
+
 type KitchenContact = {
   applicationId: string
   firstName: string

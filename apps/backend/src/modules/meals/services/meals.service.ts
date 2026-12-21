@@ -22,6 +22,9 @@ import {
   KitchenTermSummary,
   MealOption,
   MealOptionInput,
+  mealRoster,
+  MealRoster,
+  MealRosterFilter,
   MealSelectionScope,
   namedApplicationIds,
   OrganizerMeals,
@@ -276,12 +279,26 @@ export class MealsService {
     )
   }
 
-  async termRoster(user: Identity, eventId: string, termId: string): Promise<OrganizerMeals[]> {
+  async termRoster(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    query: string,
+    filter: MealRosterFilter,
+  ): Promise<MealRoster> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const roster = await this.meals.termRoster(organizationId, eventId, termId)
     if (!roster) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    await this.recordMealsViewed(user, organizationId, roster)
-    return roster
+    const result = mealRoster(roster, query, filter)
+    await this.access.record(
+      user,
+      "VIEWED",
+      "MEALS",
+      result.rows
+        .filter(({ restrictions }) => restrictions.length > 0)
+        .map(({ applicationId }) => ({ organizationId, applicationId })),
+    )
+    return result
   }
 
   async saveOrganizerMeals(

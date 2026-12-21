@@ -4,7 +4,12 @@ import {
   KitchenTermSummary,
   MEAL_OPTION_NAME_MAX_LENGTH,
   MEAL_OPTIONS_MAX,
+  MEAL_ROSTER_FILTERS,
   MealOption,
+  MealRoster,
+  MealRosterFilter,
+  MealRosterRow,
+  MealState,
   OwnMeals,
   SPECIAL_REQUEST_MAX_LENGTH,
 } from "@/modules/meals/domain/meals"
@@ -23,6 +28,36 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator"
+
+export class MealRosterQueryDto {
+  @IsOptional()
+  @IsString()
+  q?: string
+
+  @IsOptional()
+  @IsIn(MEAL_ROSTER_FILTERS)
+  diet?: MealRosterFilter
+}
+
+class MealRosterRowDto implements MealRosterRow {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+  @ApiProperty({ enum: ["missing", "none", "restricted"] }) state!: MealState
+  @ApiProperty({ type: [String] }) restrictions!: string[]
+}
+
+class MealRosterCountsDto implements Record<MealRosterFilter, number> {
+  @ApiProperty() all!: number
+  @ApiProperty() missing!: number
+  @ApiProperty() none!: number
+  @ApiProperty() restricted!: number
+}
+
+export class MealRosterResponseDto implements MealRoster {
+  @ApiProperty({ type: [MealRosterRowDto] }) rows!: MealRosterRowDto[]
+  @ApiProperty({ type: MealRosterCountsDto }) counts!: MealRosterCountsDto
+}
 
 export class SummaryActionRequestDto {
   @ApiProperty({ enum: ["PRINT", "EXPORT"] })
