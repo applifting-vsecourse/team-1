@@ -311,13 +311,13 @@
     "description": "How many days applicants have to pay after confirmation.",
     "hint": "Default period (days): 10.",
     "invalid": "Enter a whole number of days, at least 1.",
-    "tooLarge": "Enter a period of at most 2,147,483,647 days.",
     "label": "Payment period (days)",
     "revert": "Discard changes",
     "save": "Save changes",
     "saveFailed": "The payment period could not be saved",
     "saved": "Payment period saved.",
-    "title": "Payment period"
+    "title": "Payment period",
+    "tooLarge": "Enter a period of at most 2,147,483,647 days."
   },
   "paymentReminder": {
     "cancel": "Cancel",
