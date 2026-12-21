@@ -294,6 +294,41 @@ describe("TransportList", () => {
     await waitFor(() => expect(client.getQueryData(transportKeys.event("e1"))).toBeUndefined())
   })
 
+  it("abandons a load still running when left, so a return asks for fresh rides", async () => {
+    const client = new QueryClient()
+    const fetchTransport = renderList(listing, ownParticipants, true, undefined, client)
+    fetchTransport.mockReturnValue(new Promise(vi.fn()))
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    cleanup()
+    renderList(listing, ownParticipants, true, undefined, client)
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+  })
+
+  it("drops a first load answered after midnight with yesterday's excess", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const fetchTransport = renderList()
+    const fresh = fetchTransport.getMockImplementation()!
+    const { promise: stale, resolve } = Promise.withResolvers<Response>()
+    fetchTransport.mockReturnValueOnce(stale)
+    await waitFor(() => expect(fetchTransport).toHaveBeenCalledTimes(1))
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(fresh)
+    fireEvent.focus(window)
+    resolve(
+      Response.json({
+        ...listing,
+        terms: [{ ...listing.terms[0]!, transports: [{ ...bus, name: "Yesterday's ride" }] }],
+      }),
+    )
+
+    expect(await screen.findByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByText("Yesterday's ride")).not.toBeInTheDocument()
+  })
+
   it("leaves the term switcher unmarked while no ride is over capacity", async () => {
     renderList()
 

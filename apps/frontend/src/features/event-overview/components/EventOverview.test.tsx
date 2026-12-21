@@ -7,8 +7,8 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
 
@@ -237,6 +237,35 @@ describe("EventOverview", () => {
     const card = await screen.findByRole("link", { name: /Transport over capacity: 2/ })
     expect(card).toHaveAttribute("href", "/organizer/events/e1/transport?term=t2")
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
+
+  it("drops a first load answered after midnight with yesterday's excess", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    renderOverview(overCapacity)
+    const fetchOverview = vi.mocked(globalThis.fetch)
+    const respond = fetchOverview.getMockImplementation()!
+    const { promise: midnight, resolve: answerStale } = Promise.withResolvers<void>()
+    let attentionCalls = 0
+    fetchOverview.mockImplementation(async (input, init) => {
+      if (!(input instanceof Request) || !input.url.endsWith("/attention")) {
+        return respond(input, init)
+      }
+      attentionCalls += 1
+      if (attentionCalls === 1) {
+        await midnight
+        return respond(input, init)
+      }
+      return Response.json({ ...overCapacity, transportOverCapacity: { count: 1, termId: "t2" } })
+    })
+    await waitFor(() => expect(attentionCalls).toBe(1))
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fireEvent.focus(window)
+    answerStale()
+
+    expect(await screen.findByRole("link", { name: /Transport over capacity: 1/ })).toBeVisible()
+    expect(attentionCalls).toBe(2)
   })
 
   it("has no transport card when the event has the transport module off", async () => {

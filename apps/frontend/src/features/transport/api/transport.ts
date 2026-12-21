@@ -159,7 +159,8 @@ export const eventTransportQueryOptions = (eventId: string) =>
     queryKey: transportKeys.event(eventId),
     // The overview card counts fresh `exceededBy`: a return here must not show the cached one first.
     gcTime: 0,
-    queryFn: async () => eventTransportSchema.parse(await api.get(base(eventId)).json()),
+    queryFn: async ({ signal }) =>
+      eventTransportSchema.parse(await api.get(base(eventId), { signal }).json()),
   })
 
 const termParticipantsPath = (eventId: string, termId: string) =>

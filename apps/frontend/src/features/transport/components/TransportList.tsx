@@ -52,8 +52,11 @@ export function TransportList({
   const { checklist, isPreparing, print } = usePrintChecklist()
   const query = useQuery(eventTransportQueryOptions(eventId))
   // `exceededBy` stops counting after the last day of the term, the server decides by the day.
-  useOnPragueDayChange(() => {
-    void client.invalidateQueries({ queryKey: transportKeys.event(eventId) })
+  useOnPragueDayChange(async () => {
+    const filters = { queryKey: transportKeys.event(eventId) }
+    // Invalidating joins a first load already on its way, which may carry yesterday's answer.
+    await client.cancelQueries(filters)
+    await client.invalidateQueries(filters)
   })
   const [view, setView] = useState("connections")
   const [termId, setTermId] = useState<string | null>(initialTermId ?? null)

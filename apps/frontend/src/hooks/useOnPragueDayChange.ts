@@ -8,7 +8,7 @@ import { todayIsoInAppZone } from "@/lib/date-input"
  * midnight: a timer set across a DST change or a sleeping laptop would fire at the wrong time, and
  * focus / visibility catch up right after the wake.
  */
-export function useOnPragueDayChange(onChange: () => void) {
+export function useOnPragueDayChange(onChange: () => void | Promise<void>) {
   const latest = useRef(onChange)
   useEffect(() => {
     latest.current = onChange
@@ -19,7 +19,7 @@ export function useOnPragueDayChange(onChange: () => void) {
       const today = todayIsoInAppZone()
       if (today === day) return
       day = today
-      latest.current()
+      void latest.current()
     }
     let timer: number
     const tick = () => {
