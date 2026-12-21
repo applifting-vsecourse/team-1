@@ -13,12 +13,12 @@ export const Route = createFileRoute(
 
 function OrganizerArrangementsPage() {
   const { eventId, applicationId } = Route.useParams()
-  const { from } = Route.useSearch()
+  const returnSearch = Route.useSearch()
   return (
     <OrganizerArrangements
       eventId={eventId}
       applicationId={applicationId}
-      from={from}
+      {...returnSearch}
     />
   )
 }

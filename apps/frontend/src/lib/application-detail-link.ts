@@ -16,6 +16,12 @@ export const APPLICATION_ORIGINS = [
 ] as const
 export type ApplicationOrigin = (typeof APPLICATION_ORIGINS)[number]
 
+export type ApplicationReturnSearch = {
+  from?: ApplicationOrigin
+  listSearch?: string
+  transportId?: string
+}
+
 /** Link props of a payment list row: the application's detail, on its Payments section. */
 export const applicationPaymentsLink = (
   eventId: string,

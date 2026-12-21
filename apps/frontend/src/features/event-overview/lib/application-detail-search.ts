@@ -1,10 +1,6 @@
-import { APPLICATION_ORIGINS, type ApplicationOrigin } from "@/lib/application-detail-link"
+import { APPLICATION_ORIGINS, type ApplicationReturnSearch } from "@/lib/application-detail-link"
 
-export function applicationDetailSearch(search: Record<string, unknown>): {
-  from?: ApplicationOrigin
-  listSearch?: string
-  transportId?: string
-} {
+export function applicationDetailSearch(search: Record<string, unknown>): ApplicationReturnSearch {
   const from = APPLICATION_ORIGINS.find((origin) => origin === search.from)
   if (!from) return {}
   return {

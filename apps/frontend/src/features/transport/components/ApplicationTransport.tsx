@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { notify } from "@/lib/notify"
 import { organizerKeys, participantKeys } from "@/lib/queryKeys"
 import { termTitle } from "@/lib/term-label"
@@ -44,13 +44,12 @@ export function ApplicationTransport({
   applicationId,
   writer = "participant",
   eventId,
-  from,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   applicationId: string
   /** The organizer chooses for the participant with the same dialog (D-191); needs the event to go back. */
   writer?: TransportRole
   eventId?: string
-  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation(["transport", "common"])
   const query = useQuery(applicationTransportQueryOptions(applicationId, writer))
@@ -68,7 +67,7 @@ export function ApplicationTransport({
       await navigate({
         to: ROUTES.organizer.application,
         params: { eventId: eventId ?? "", applicationId },
-        search: { from },
+        search: returnSearch,
         ...back,
       })
     } else {

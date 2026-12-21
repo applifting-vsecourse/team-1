@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/molecules/ErrorState"
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { notify } from "@/lib/notify"
 import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
@@ -29,13 +29,12 @@ const NOTE_MAX_LENGTH = 2000
 export function OrganizerHealthForm({
   eventId,
   applicationId,
-  from,
   hasConfirmedNone,
   isClosed = false,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: ApplicationOrigin
   /** „No restriction“ is already stored: the organizer may withdraw it or enter a note. */
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */
@@ -65,7 +64,7 @@ export function OrganizerHealthForm({
       await navigate({
         to: ROUTES.organizer.application,
         params: { eventId, applicationId },
-        search: { from },
+        search: returnSearch,
       })
     },
   })
