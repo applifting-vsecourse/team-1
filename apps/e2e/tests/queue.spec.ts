@@ -29,10 +29,12 @@ test.describe("Queue to evaluate", () => {
       .click()
     await page.getByRole("radio", { name: "Awaiting evaluation" }).click()
 
-    const row = page.getByRole("row", { name: new RegExp(`Lenka Fronta ${unique}`) })
+    const row = page.getByRole("listitem").filter({
+      has: page.getByRole("link", { name: `Lenka Fronta ${unique}`, exact: true }),
+    })
     await expect(row).toBeVisible()
     await expect(row).toContainText("Awaiting evaluation")
-    const details = row.getByRole("button", { name: `Lenka Fronta ${unique}` })
+    const details = row.getByRole("button", { name: `Show details · Lenka Fronta ${unique}` })
     await expect(details).toHaveAttribute("aria-expanded", "false")
     await details.press("Enter")
     await expect(row).toContainText(`lenka-fronta-${unique}@example.com`)
@@ -100,10 +102,11 @@ async function evaluateOnPhone(page: Page, unique: string) {
 }
 
 async function previewAndEvaluate(page: Page, applicants: string[]) {
-  await expect(page.getByRole("button", { name: "Reject", exact: true })).toBeEnabled()
-  await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0)
-  await expect(page.getByRole("button", { name: "Move to waitlist", exact: true })).toHaveCount(0)
-  await page.getByRole("button", { name: "Evaluate", exact: true }).click()
+  const bulk = page.getByRole("group", { name: "Selected", exact: true })
+  await expect(bulk.getByRole("button", { name: "Reject", exact: true })).toBeEnabled()
+  await expect(bulk.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0)
+  await expect(bulk.getByRole("button", { name: "Move to waitlist", exact: true })).toHaveCount(0)
+  await bulk.getByRole("button", { name: "Evaluate", exact: true }).click()
   const preview = page.getByRole("dialog", { name: "Evaluate" })
   await expect(
     preview.getByText(`To confirm: ${applicants.length} (by order received)`),
@@ -117,7 +120,7 @@ async function previewAndEvaluate(page: Page, applicants: string[]) {
       page.getByRole("checkbox", { name: `Select application: ${applicant}` }),
     ).toBeChecked()
   }
-  await page.getByRole("button", { name: "Evaluate", exact: true }).click()
+  await bulk.getByRole("button", { name: "Evaluate", exact: true }).click()
   await expect(preview.getByText("Will be confirmed", { exact: true })).toBeVisible()
   await preview.getByRole("button", { name: "Evaluate", exact: true }).click()
   const noun = applicants.length === 1 ? "application" : "applications"

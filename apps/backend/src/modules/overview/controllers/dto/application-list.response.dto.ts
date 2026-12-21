@@ -9,6 +9,7 @@ class ApplicationListTermDto {
   @ApiProperty({ enum: ["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"] })
   status!: string
   @ApiProperty() priceCzk!: number
+  @ApiProperty() confirmationExceedsCapacity!: boolean
   @ApiProperty({
     nullable: true,
     type: Number,

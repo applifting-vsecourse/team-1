@@ -550,7 +550,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await page.getByRole("searchbox", { name: "Search applications" }).fill("Tomáš Dvořák")
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
     // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
-    await page.getByRole("link", { name: /^(Record payment|Application detail)/ }).click()
+    await page.getByRole("link", { name: /^Application detail · / }).click()
     const cancelRecord = page
       .getByRole("list", { name: "Payment history" })
       .getByRole("button", { name: "Cancel record", exact: true })

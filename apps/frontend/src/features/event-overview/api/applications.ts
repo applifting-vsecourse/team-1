@@ -29,6 +29,8 @@ const applicationSchema = z.object({
       endsOn: z.string(),
       status: z.enum(["TO_EVALUATE", "CONFIRMED", "WAITLISTED", "CANCELLED", "ARCHIVED"]),
       priceCzk: z.number().int(),
+      // Older list responses do not include the capacity preview.
+      confirmationExceedsCapacity: z.boolean().optional(),
       waitlistPosition: z.number().int().nullable().default(null),
     }),
   ),

@@ -71,19 +71,23 @@ for (const viewport of [
       await expect(page.getByRole("progressbar", { name: "Occupied" }).first()).toBeVisible()
 
       await page.goto(`${eventPath}/applications?q=${encodeURIComponent(participant)}`)
-      const trigger = page.getByRole("button", { name: participant, exact: true })
-      const row = page.getByRole(touch ? "listitem" : "row").filter({ has: trigger })
+      const row = page.getByRole("listitem").filter({
+        has: page.getByRole("link", { name: participant, exact: true }),
+      })
+      const trigger = row.getByRole("button", { name: /(?:Show|Hide) details/ })
       await expectFitsViewport(page, row, trigger)
       await expect(row.getByText("Confirmed", { exact: true }).first()).toBeVisible()
-      await expect(row.getByText(firstTermDates)).toBeVisible()
+      await expect(row.getByText(/1\. týden/)).toBeVisible()
       await expect(row.getByText(PARTICIPANT.email)).toBeHidden()
-      const action = row.getByRole("link", { name: /Record payment|Application detail/ })
-      // Behind the disclosure on desktop; the phone card shows the date received on its own line.
-      const received = row.getByText(touch ? /^Received \d/ : /^Received ·/)
-      if (touch) await expect(received).toBeVisible()
-      else await expect(received).toBeHidden()
+      const action = row.getByRole("link", { name: participant, exact: true })
+      const received = row.getByText(/received \d/)
+      await expect(received).toBeVisible()
       await expectFitsViewport(page, action)
-      await disclose(trigger, touch)
+      if (touch) await disclose(trigger, true)
+      else {
+        await trigger.press("Enter")
+        await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      }
       const email = row.getByText(PARTICIPANT.email)
       await expectFitsViewport(page, received, email, action)
       await email.click()

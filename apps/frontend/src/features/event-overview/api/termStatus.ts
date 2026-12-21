@@ -66,3 +66,15 @@ export async function changeTermStatus(
     json: { status, ...(isOverCapacityConfirmed ? { confirmOverCapacity: true } : {}) },
   })
 }
+
+export async function decideApplication(
+  applicationId: string,
+  status: TermStatus,
+  terms: {
+    termId: string
+    expectedFrom: "TO_EVALUATE" | "WAITLISTED"
+    confirmOverCapacity?: boolean
+  }[],
+) {
+  await api.patch(`${path(applicationId)}/decision`, { json: { status, terms } })
+}
