@@ -38,6 +38,7 @@ import {
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
 
 import { ParticipantChipMenu } from "./ParticipantChipMenu"
+import { RoomDragHandle } from "./RoomDragHandle"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
 export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
@@ -58,7 +59,7 @@ export function ParticipantGhost({ name }: { name: string }) {
   )
 }
 
-/** The name opens the application; the surrounding chip is the drag target. */
+/** The name opens the application and the grip starts a drag. */
 // Figma (Design system v2): Ubytování · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-23431 (360 px: 28222-23905)
 export function ParticipantChip({
   participant,
@@ -84,25 +85,25 @@ export function ParticipantChip({
     name,
     fromRoomId: room.id,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `chip:${scope}:${participant.applicationTermId}`,
     data,
   })
   return (
     <div
-      {...attributes}
-      {...listeners}
       ref={setNodeRef}
       className={cn(
         chipClass,
         isBlock && "min-h-control w-full justify-start",
-        "cursor-grab touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         isDragging && "opacity-40",
       )}
     >
-      <GripVertical
-        className="size-3 shrink-0 text-muted-foreground"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={name}
+        onClick={onMove}
       />
       <RoomApplicationName
         applicationId={participant.applicationId}
@@ -153,7 +154,7 @@ export function UnassignedRow({
     name,
     fromRoomId: null,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `row:${participant.applicationTermId}`,
     data,
     disabled: isDisabled || !onAssign,
@@ -171,18 +172,17 @@ export function UnassignedRow({
       )}
     >
       <div
-        {...(onAssign ? attributes : undefined)}
-        {...listeners}
         ref={setNodeRef}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-2",
-          onAssign && !isDisabled && "cursor-grab",
-        )}
+        className="flex min-w-0 flex-1 items-center gap-2"
       >
         {onAssign ? (
-          <GripVertical
-            className="size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
+          <RoomDragHandle
+            attributes={attributes}
+            listeners={listeners}
+            setActivatorNodeRef={setActivatorNodeRef}
+            name={name}
+            isDisabled={isDisabled}
+            onClick={onAssign}
           />
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

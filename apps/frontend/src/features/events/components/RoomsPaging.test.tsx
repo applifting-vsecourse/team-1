@@ -206,6 +206,20 @@ beforeEach(() => {
 })
 
 describe("paged rooms in the view Rooms (#728)", () => {
+  it("clears view-specific filters when switching views", () => {
+    const search = {
+      termId: "t1",
+      roomQ: "Room A",
+      personQ: "Jana",
+      personPage: 2,
+      wishesFilter: "unfulfilled",
+      wishesOpen: true,
+    } satisfies RoomsSearch
+
+    expect(withView(search, "assignment")).toEqual(search)
+    expect(withView(search, "overview")).toEqual({ termId: "t1", view: "overview" })
+  })
+
   it("shows 20 of 300 rooms, keeps the page in the URL and prints them all", async () => {
     const { user, search, history } = renderAt("/rooms?termId=t1&view=overview")
     await screen.findByRole("navigation", { name: "Pagination" })

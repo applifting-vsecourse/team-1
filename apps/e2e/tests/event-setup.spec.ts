@@ -254,10 +254,8 @@ assignmentTest(
     await page.getByRole("button", { name: "Expand all" }).press("Enter")
     const actions = originalRoom.getByRole("button", { name: "Actions for " + person, exact: true })
     await expect(actions).toBeVisible()
-    const draggable = originalRoom.getByRole("button").filter({
-      has: page.getByRole("link", { name: person, exact: true }),
-    })
-    await dragToRoom(page, draggable.locator(":scope > svg").first(), FULL_ROOM, "E2E Room 1")
+    const draggable = originalRoom.getByRole("button", { name: "Drag " + person, exact: true })
+    await dragToRoom(page, draggable, FULL_ROOM, "E2E Room 1")
     const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
     await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
     await fullDialog.getByRole("button", { name: "Cancel" }).click()

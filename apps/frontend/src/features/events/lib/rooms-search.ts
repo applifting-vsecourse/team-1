@@ -31,10 +31,21 @@ export const withTerm = (search: RoomsSearch, termId: string): RoomsSearch => ({
   page: undefined,
 })
 
-export const withView = (search: RoomsSearch, view: RoomsView, termId?: string): RoomsSearch => ({
-  ...(termId !== undefined && termId !== search.termId ? withTerm(search, termId) : search),
-  view: view === "assignment" ? undefined : view,
-})
+export const withView = (search: RoomsSearch, view: RoomsView, termId?: string): RoomsSearch => {
+  const nextSearch =
+    termId !== undefined && termId !== search.termId ? withTerm(search, termId) : search
+  const nextView = view === "assignment" ? undefined : view
+  if (nextView === search.view) return nextSearch
+  return {
+    ...nextSearch,
+    view: nextView,
+    roomQ: undefined,
+    personQ: undefined,
+    personPage: undefined,
+    wishesFilter: undefined,
+    wishesOpen: undefined,
+  }
+}
 
 /** `index` is 0-based, as the lists count pages. */
 export const withPage = (search: RoomsSearch, index: number): RoomsSearch => ({

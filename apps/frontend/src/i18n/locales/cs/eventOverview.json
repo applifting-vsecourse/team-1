@@ -343,12 +343,10 @@
     "cancelNote": "Před schválením zkontrolujte storno a výslednou vratku. Výsledek odešleme přihlašovateli.",
     "cancelSummary": "Odhlášení z termínu {{current}}",
     "cancelType": "Odhlášení",
-    "cancelValue": "Odhlásit z {{current}}",
     "capacity": "Kapacita nového termínu {{term}}",
     "changeNote": "Po schválení se původní termín uvolní. Platby zůstávají u původního termínu, dokud neprovedete jejich opravu. Výsledek odešleme přihlašovateli.",
     "changeSummary": "Změna termínu {{current}} → {{requested}}",
     "changeType": "Změna termínu",
-    "changeValue": "{{current}} → {{requested}}",
     "checkAtApproval": "ověření při schválení",
     "createdDate": "Podáno {{date}}",
     "current": "Aktuální účast",
@@ -367,7 +365,6 @@
     "healthSummary": "Změna zdravotního omezení",
     "loadError": "Žádosti se nepodařilo načíst",
     "newTerms": "Nový termín",
-    "participant": "Účastník",
     "paymentNotice": "Schválení nepřesouvá evidované platby mezi termíny. Finanční vypořádání provedete samostatně v Platbách.",
     "pending": "Čeká na schválení",
     "previousTerms": "Původní termín",
@@ -383,7 +380,6 @@
     "review": "Posoudit žádost",
     "reviewTitle": "Posoudit žádost: {{name}}",
     "reviewedDate": "Vyřízeno {{date}}",
-    "submitted": "Podáno {{date}} · účast zatím beze změny",
     "submittedCompact": "podáno {{date}}"
   },
   "detail": {
@@ -610,7 +606,8 @@
     "backToRequests": "Zpět na žádosti ke schválení",
     "backToRooms": "Zpět na ubytování",
     "backToSubstitutes": "Zpět na náhradníky",
-    "backToTransport": "Zpět na účastníky spoje",
+    "backToTransport": "Zpět na dopravu",
+    "backToTransportParticipants": "Zpět na účastníky spoje",
     "backToUnmatched": "Zpět na nespárované platby",
     "bankMatch": {
       "close": "Uzavřít ji jako vyřízenou",
@@ -869,9 +866,7 @@
     "views": "Pohledy přihlášek"
   },
   "substituteRecord": {
-    "detail": "Detail",
     "history": "Historie obsazení",
-    "openDetail": "Otevřít detail: {{name}}",
     "skippedAmong_few": "Přeskočení náhradníci",
     "skippedAmong_many": "Přeskočených náhradníků",
     "skippedAmong_one": "Přeskočený náhradník",

@@ -822,7 +822,7 @@ describe("room assignment", () => {
 
   it("lets a touch swipe scroll and cancels a long press drag without changing assignment", async () => {
     renderCard()
-    const participant = await screen.findByText("Barbora Šimková")
+    const participant = await screen.findByRole("button", { name: "Drag Barbora Šimková" })
     const roomRow = screen.getByRole("cell", { name: "Room C" }).closest("tr")
     expect(dnd.props?.sensors).toEqual([
       { sensor: Dnd.MouseSensor, options: { activationConstraint: { distance: 6 } } },

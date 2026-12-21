@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, GripVertical, MoreHorizontal } from "lucide-react"
+import { ChevronDown, MoreHorizontal } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -49,6 +49,7 @@ import {
 import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
+import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
@@ -756,7 +757,7 @@ function BedRow({
       <NameCell
         participant={participant}
         roomId={roomId}
-        isDraggable={controls?.canEdit ?? false}
+        onMove={controls?.canEdit ? () => controls.onMove(participant) : undefined}
       >
         {controls ? (
           <RoomApplicationName
@@ -938,20 +939,21 @@ function DropShell({
 function NameCell({
   participant,
   roomId,
-  isDraggable,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
-  isDraggable: boolean
+  onMove?: () => void
   children: ReactNode
 }) {
   const className = "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
-  return isDraggable ? (
+  return onMove ? (
     <DraggableName
       participant={participant}
       roomId={roomId}
       className={className}
+      onMove={onMove}
     >
       {children}
     </DraggableName>
@@ -964,11 +966,13 @@ function DraggableName({
   participant,
   roomId,
   className,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
   className: string
+  onMove: () => void
   children: ReactNode
 }) {
   const data: DragData = {
@@ -976,20 +980,21 @@ function DraggableName({
     name: participantName(participant),
     fromRoomId: roomId,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `bed:${participant.applicationTermId}`,
     data,
   })
   return (
     <span
-      {...attributes}
-      {...listeners}
       ref={setNodeRef}
-      className={cn(className, "cursor-grab touch-manipulation", isDragging && "opacity-40")}
+      className={cn(className, isDragging && "opacity-40")}
     >
-      <GripVertical
-        className="size-3.5 shrink-0 text-muted-foreground print:hidden"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={data.name}
+        onClick={onMove}
       />
       {children}
     </span>

@@ -234,6 +234,16 @@ describe("organizer application detail (one page in sections)", () => {
     ).toEqual(["#terms", "#payments", "#logistics", "#participant"])
   })
 
+  it("links back to the transport overview when there is no trip ID", async () => {
+    respond(1)
+    setup({ from: "transport" })
+
+    expect(await screen.findByRole("link", { name: "Back to transport" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/transport",
+    )
+  })
+
   it("passes the transport participants list context to every organizer subpage", async () => {
     respond(3)
     const returnSearch = {

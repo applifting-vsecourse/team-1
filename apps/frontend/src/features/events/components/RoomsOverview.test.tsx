@@ -449,11 +449,20 @@ describe("RoomsOverview (US-36)", () => {
       await waitFor(() => expect(del).toHaveBeenCalledOnce())
     })
 
-    it("gives every person in a room a handle to drag", async () => {
-      renderOverview()
+    it("keeps the drag handle separate from the application link", async () => {
+      const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      const handle = card.getByText("Jana Nováková").closest("[aria-roledescription=draggable]")
-      expect(handle).not.toBeNull()
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
+      const handle = card.getByRole("button", { name: "Drag Jana Nováková" })
+      const link = card.getByRole("link", { name: "Jana Nováková" })
+      expect(link.closest('[role="button"], button')).toBeNull()
+      expect(handle).toHaveAttribute("aria-roledescription", "draggable")
+
+      handle.focus()
+      await user.keyboard("{Enter}")
+      expect(
+        await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+      ).toBeVisible()
     })
 
     it("lists all the unassigned people in a full-width section with search, like the assignment", async () => {

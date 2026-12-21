@@ -45,15 +45,17 @@ export function ApplicationHeader({
   if (!application) return null
   const hasConfirmedTerm =
     hasPayments && application.terms.some((term) => term.status === "CONFIRMED")
-  const back = BACK[from ?? "applications"]
+  const back =
+    from === "transport" && transportId
+      ? {
+          to: ROUTES.organizer.eventTransportParticipants,
+          label: "payment.backToTransportParticipants" as const,
+        }
+      : BACK[from ?? "applications"]
   return (
     <div className="flex flex-col gap-3">
       <BackLink
-        to={
-          from === "transport" && transportId
-            ? ROUTES.organizer.eventTransportParticipants
-            : back.to
-        }
+        to={back.to}
         params={{ eventId: application.eventId, transportId }}
         search={listSearch ? defaultParseSearch(listSearch) : undefined}
       >
