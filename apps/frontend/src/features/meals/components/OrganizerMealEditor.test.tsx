@@ -34,6 +34,38 @@ function renderEditor(isEditable = true) {
 afterEach(() => vi.restoreAllMocks())
 
 describe("organizer meal editor", () => {
+  it("reads the restrictions again, and so logs them again, each time it is opened from the state", async () => {
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => Promise.resolve(Response.json(person)))
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <OrganizerMealEditor
+          eventId="camp"
+          meals={{
+            applicationId: "a",
+            firstName: "Adam",
+            lastName: "Dvořák",
+            state: "restricted",
+            editable: true,
+          }}
+        />
+      </QueryClientProvider>,
+    )
+    const edit = screen.getByRole("button", { name: /Edit meals for Adam/ })
+
+    await user.click(edit)
+    await screen.findByRole("checkbox", { name: "Vegetarian" })
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(edit)
+    await screen.findByRole("checkbox", { name: "Vegetarian" })
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+  })
+
   it("discards the draft on cancel and saves only on explicit submit", async () => {
     const writes: Request[] = []
     const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
