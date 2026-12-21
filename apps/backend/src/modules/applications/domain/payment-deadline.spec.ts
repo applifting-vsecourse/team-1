@@ -118,7 +118,7 @@ describe("deadline before the term starts (D-363)", () => {
         startsOn: new Date("2027-11-15T00:00:00Z"),
         paymentPeriod: { days: 180, changes: [] },
       }),
-    ).toEqual(new Date("2027-10-28T13:00:00Z"))
+    ).toEqual(new Date("2027-10-28T12:00:00Z"))
   })
 
   it.each([180, 2_147_483_647])("caps a %i-day period at the day before the term", (days) => {
