@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import { OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
@@ -92,30 +93,6 @@ export class HealthRepository {
     }
   }
 
-  /**
-   * The participant withdraws the "no restriction" confirmation, only while no note exists: under
-   * the application row lock, so a note saved meanwhile by the organizer survives (D-122).
-   */
-  async clearOwnConfirmation(
-    organizationId: string,
-    applicationId: string,
-    actor: OrganizerEditor,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await lockApplication(tx, applicationId)
-      if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
-        throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
-      }
-      const changed = await tx.application.updateMany({
-        where: { id: applicationId, organizationId, noHealthRestriction: true },
-        data: { noHealthRestriction: false },
-      })
-      if (changed.count > 0) {
-        await recordHealth(tx, organizationId, applicationId, actor, "CHANGED")
-      }
-    })
-  }
-
   /** D-227: withdraws the confirmation while the last open term still allows editing. */
   async clearOrganizerConfirmation(
     organizationId: string,
@@ -155,32 +132,38 @@ export class HealthRepository {
     })
   }
 
-  /**
-   * Confirms "no restriction" (US-150) only while no note exists. Under the application row lock,
-   * so a note saved meanwhile (another tab) wins and the confirmation is refused, never kept
-   * next to a note.
-   */
-  async confirmNoRestriction(
+  /** Changes the confirmation under the application lock while no note exists (D-122). */
+  async setConfirmation(
+    tx: Transaction,
     organizationId: string,
     applicationId: string,
-    actor: OrganizerEditor,
-    isOrganizer: boolean,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await lockApplication(tx, applicationId)
-      if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
-        throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
-      }
-      const changed = await tx.application.updateMany({
-        where: { id: applicationId, organizationId, noHealthRestriction: false },
-        data: { noHealthRestriction: true },
-      })
-      if (changed.count === 0) return
-      if (isOrganizer) {
-        await this.logWritten(tx, organizationId, applicationId, actor, HEALTH_NO_RESTRICTION)
-      }
-      await recordHealth(tx, organizationId, applicationId, actor, "ENTERED")
+    isConfirmed: boolean,
+  ): Promise<boolean> {
+    const client = prismaTransaction(tx)
+    await lockApplication(client, applicationId)
+    if ((await client.applicationHealth.count({ where: { applicationId, organizationId } })) > 0) {
+      throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
+    }
+    const changed = await client.application.updateMany({
+      where: { id: applicationId, organizationId, noHealthRestriction: !isConfirmed },
+      data: { noHealthRestriction: isConfirmed },
     })
+    return changed.count > 0
+  }
+
+  async recordOrganizerConfirmation(
+    tx: Transaction,
+    organizationId: string,
+    applicationId: string,
+    editor: OrganizerEditor,
+  ): Promise<void> {
+    await this.logWritten(
+      prismaTransaction(tx),
+      organizationId,
+      applicationId,
+      editor,
+      HEALTH_NO_RESTRICTION,
+    )
   }
 
   /** The history says that the organizer wrote it, never what (the note is sensitive, D-122). */

@@ -1,3 +1,4 @@
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
 import { HealthAccessService } from "@/modules/health-access/services/health-access.service"
 import {
@@ -23,6 +24,7 @@ export class HealthService {
     private readonly health: HealthRepository,
     private readonly organizationAccess: OrganizationAccessService,
     private readonly access: HealthAccessService,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   /** Someone else's application and a missing one look the same: 403 with no content. */
@@ -58,13 +60,19 @@ export class HealthService {
       )
     }
     // The access log records the applicant's writes too: who entered or changed the data (D-326).
-    const actor = editorOf(user)
     if (decision.kind === "clear") {
-      await this.health.clearOwnConfirmation(organizationId, applicationId, actor)
+      await this.changeConfirmation(user, organizationId, applicationId, false)
     } else if (decision.kind === "none") {
-      await this.health.confirmNoRestriction(organizationId, applicationId, actor, false)
+      await this.changeConfirmation(user, organizationId, applicationId, true)
     } else {
-      await this.health.save(organizationId, applicationId, decision.note, new Date(), actor, false)
+      await this.health.save(
+        organizationId,
+        applicationId,
+        decision.note,
+        new Date(),
+        editorOf(user),
+        false,
+      )
     }
     return this.getOwn(user, applicationId)
   }
@@ -107,11 +115,44 @@ export class HealthService {
     }
     const editor = editorOf(user)
     if (decision.kind === "none") {
-      await this.health.confirmNoRestriction(organizationId, applicationId, editor, true)
+      await this.changeConfirmation(user, organizationId, applicationId, true, true)
     } else if (decision.kind === "save") {
       await this.health.save(organizationId, applicationId, decision.note, new Date(), editor, true)
     }
     return this.readForOrganizer(organizationId, applicationId)
+  }
+
+  private async changeConfirmation(
+    user: Identity,
+    organizationId: string,
+    applicationId: string,
+    isConfirmed: boolean,
+    isOrganizer = false,
+  ): Promise<void> {
+    await this.unitOfWork.run(async (tx) => {
+      const changed = await this.health.setConfirmation(
+        tx,
+        organizationId,
+        applicationId,
+        isConfirmed,
+      )
+      if (!changed) return
+      if (isOrganizer) {
+        await this.health.recordOrganizerConfirmation(
+          tx,
+          organizationId,
+          applicationId,
+          editorOf(user),
+        )
+      }
+      await this.access.record(
+        user,
+        isConfirmed ? "ENTERED" : "CHANGED",
+        "HEALTH",
+        [{ organizationId, applicationId }],
+        tx,
+      )
+    })
   }
 
   /** No first entry once every term is over or cancelled; the change request stays open. */
