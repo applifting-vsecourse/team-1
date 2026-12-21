@@ -35,10 +35,13 @@ import { MealSelectionFields, useMealDraft } from "./MealSelectionFields"
 export function OrganizerMealEditor({
   eventId,
   meals,
+  isRevealedByRow = false,
 }: {
   eventId: string
   /** With the restrictions (a list of people), or only the state: then they are read when the dialog opens. */
   meals: OrganizerMeals | OrganizerMealState
+  /** The row above the editor shows the restrictions it has just read; the editor reuses them. */
+  isRevealedByRow?: boolean
 }) {
   const { t } = useTranslation("meals")
   const [isOpen, setIsOpen] = useState(false)
@@ -85,6 +88,7 @@ export function OrganizerMealEditor({
             <LoadedEditorForm
               eventId={eventId}
               applicationId={meals.applicationId}
+              shouldReuse={isRevealedByRow}
               onClose={() => setIsOpen(false)}
               onSaving={setIsSaving}
             />
@@ -95,22 +99,24 @@ export function OrganizerMealEditor({
   )
 }
 
-/** Reads the restrictions for the form; an opened row has just read them, so those are reused. */
+/** Reads the restrictions for the form; an opened row has just read them, so those are reused, otherwise it reads (and logs) again. */
 function LoadedEditorForm({
   eventId,
   applicationId,
+  shouldReuse,
   onClose,
   onSaving,
 }: {
   eventId: string
   applicationId: string
+  shouldReuse: boolean
   onClose: () => void
   onSaving: (isSaving: boolean) => void
 }) {
   const { t } = useTranslation("meals")
   const { data, error, refetch } = useRevealedMeals(eventId, applicationId, {
     isEnabled: true,
-    shouldReuse: true,
+    shouldReuse,
   })
   if (error) {
     return (

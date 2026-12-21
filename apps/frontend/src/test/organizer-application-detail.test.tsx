@@ -219,6 +219,23 @@ it("reads the meal restrictions only when the row is opened, and then reloads th
   await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
 })
 
+it("reads the restrictions again each time the editor is opened from a closed row", async () => {
+  renderDetail(() => Promise.resolve([]), undefined, {
+    state: { ...mealState, state: "restricted" },
+    restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
+  })
+  const user = userEvent.setup()
+  const edit = await screen.findByRole("button", { name: "Edit meals for Eva Nováková" })
+
+  await user.click(edit)
+  await screen.findByRole("dialog")
+  await user.click(screen.getByRole("button", { name: "Cancel" }))
+  await user.click(edit)
+  await screen.findByRole("dialog")
+
+  await waitFor(() => expect(requestCount(restrictionsPath)).toBe(2))
+})
+
 it("keeps the other sections usable when history fails and retries only on request", async () => {
   const retry = Promise.withResolvers<unknown>()
   const loadHistory = vi

@@ -20,8 +20,6 @@ export function useRevealedMeals(
     ...organizerMealsQueryOptions(eventId, applicationId),
     enabled: isEnabled,
     refetchOnMount: !shouldReuse,
-    // The editor alone keeps nothing once closed: opening it again reads, and so logs, again.
-    gcTime: shouldReuse ? 0 : undefined,
   })
   const { dataUpdatedAt } = query
   useEffect(() => {

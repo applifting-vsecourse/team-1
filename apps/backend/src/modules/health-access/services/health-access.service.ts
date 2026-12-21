@@ -1,11 +1,9 @@
-import { PrismaService } from "@/core/prisma/prisma.service"
 import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
   HealthAccessEntry,
   HealthAccessKind,
   HealthAccessSubject,
 } from "@/modules/health-access/domain/health-access"
-import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import {
   HealthAccessPage,
   HealthAccessRepository,
@@ -28,7 +26,6 @@ export type AccessTarget = {
 @Injectable()
 export class HealthAccessService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly log: HealthAccessRepository,
     private readonly organizationAccess: OrganizationAccessService,
   ) {}
@@ -52,7 +49,7 @@ export class HealthAccessService {
       subject,
       termId: target.termId ?? null,
     }))
-    await recordHealthAccess(this.prisma, entries)
+    await this.log.record(entries)
   }
 
   async list(

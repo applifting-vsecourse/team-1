@@ -238,10 +238,16 @@ export const mealRosterQueryOptions = (eventId: string, termId: string) =>
  */
 export async function recordKitchenSummaryAction(
   eventId: string,
-  termId: string,
+  term: Pick<KitchenTerm, "termId" | "allergies" | "specialRequests">,
   action: "PRINT" | "EXPORT",
 ): Promise<void> {
-  await api.post(`${eventPath(eventId)}/summary/access`, { json: { action, termId } })
+  // The applications this version of the summary names: what is printed is what is recorded.
+  const applicationIds = [
+    ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
+  ]
+  await api.post(`${eventPath(eventId)}/summary/access`, {
+    json: { action, termId: term.termId, applicationIds },
+  })
 }
 
 export async function saveOrganizerMeals(eventId: string, id: string, values: MealSelection) {

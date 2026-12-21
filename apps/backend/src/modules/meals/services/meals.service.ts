@@ -139,21 +139,34 @@ export class MealsService {
     return summary
   }
 
-  /** The client prints and exports; the server records it and decides whose restrictions the summary named. */
+  /**
+   * The client prints and exports; the server records it for the applications of the summary it printed, which can
+   * differ from the current one when a restriction changed meanwhile.
+   */
   async recordSummaryAction(
     user: Identity,
     eventId: string,
     termId: string,
     action: SummaryAction,
+    applicationIds: string[],
   ): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const data = await this.meals.kitchenData(organizationId, eventId)
     if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     const summary = kitchenSummary(data.terms, data.options, data.meals, termId)
     if (!summary.some((term) => term.termId === termId)) {
-      throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
-    await this.recordSummary(user, organizationId, summary, termId, summaryActionKind(action))
+    const known = await this.meals.applicationIdsOfEvent(organizationId, eventId, applicationIds)
+    if (known.length !== new Set(applicationIds).size) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    await this.access.record(
+      user,
+      summaryActionKind(action),
+      "KITCHEN_SUMMARY",
+      known.map((applicationId) => ({ organizationId, applicationId, termId })),
+    )
   }
 
   private async recordSummary(

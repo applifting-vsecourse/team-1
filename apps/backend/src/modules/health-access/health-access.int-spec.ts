@@ -65,6 +65,7 @@ describe("access log of health and meal restrictions (integration)", () => {
 
   beforeEach(async () => {
     await clear()
+    await prisma.changeRequest.deleteMany({ where: { applicationId } })
     await prisma.applicationHealth.deleteMany({ where: { applicationId } })
     await prisma.application.update({
       where: { id: applicationId },
@@ -191,7 +192,7 @@ describe("access log of health and meal restrictions (integration)", () => {
     for (const action of ["PRINT", "EXPORT"]) {
       const response = await request(mealsOf("/summary/access"), organizer, {
         method: "POST",
-        body: { action, termId },
+        body: { action, termId, applicationIds: [applicationId] },
       })
       expect(response.status).toBe(204)
     }
@@ -205,14 +206,47 @@ describe("access log of health and meal restrictions (integration)", () => {
   it("refuses to record a print of an unknown term or of a foreign event", async () => {
     const unknown = await request(mealsOf("/summary/access"), organizer, {
       method: "POST",
-      body: { action: "PRINT", termId: "missing" },
+      body: { action: "PRINT", termId: "missing", applicationIds: [] },
     })
-    expect(unknown.status).toBe(404)
+    expect(unknown.status).toBe(403)
     const foreign = await request(mealsOf("/summary/access"), foreignOrganizer, {
       method: "POST",
-      body: { action: "PRINT", termId },
+      body: { action: "PRINT", termId, applicationIds: [applicationId] },
     })
     expect(foreign.status).toBe(403)
+  })
+
+  it("records the printing for the applications the client printed, not for today's state", async () => {
+    // The restriction was deleted after the summary was loaded: the printout still names the person.
+    const print = (applicationIds: string[]) =>
+      request(mealsOf("/summary/access"), organizer, {
+        method: "POST",
+        body: { action: "PRINT", termId, applicationIds },
+      })
+    expect((await print([applicationId])).status).toBe(204)
+    expect(await kinds()).toEqual(["PRINTED:KITCHEN_SUMMARY"])
+    expect((await print(["not-an-application"])).status).toBe(403)
+    expect(await kinds()).toEqual(["PRINTED:KITCHEN_SUMMARY"])
+  })
+
+  it("records the applicant's request to change a filled-in health restriction", async () => {
+    const application = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } })
+    await prisma.applicationHealth.create({
+      data: {
+        organizationId: application.organizationId,
+        applicationId,
+        note: NOTE,
+        consentAt: new Date(),
+      },
+    })
+    const response = await request(
+      `/participant/applications/${applicationId}/health-change-requests`,
+      participant,
+      { method: "POST", body: { note: "Jiná poznámka", consent: true } },
+    )
+    expect(response.status).toBe(201)
+    expect(await kinds()).toEqual(["ENTERED:HEALTH"])
+    expect(JSON.stringify(await log())).not.toContain("Jiná poznámka")
   })
 
   it("shows the notes of a health request only in its detail, records the viewing and the approval", async () => {

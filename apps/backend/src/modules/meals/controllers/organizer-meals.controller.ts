@@ -204,6 +204,12 @@ export class OrganizerMealsController {
     @Param("eventId") eventId: string,
     @Body() body: SummaryActionRequestDto,
   ): Promise<void> {
-    await this.meals.recordSummaryAction(user, eventId, body.termId, body.action)
+    await this.meals.recordSummaryAction(
+      user,
+      eventId,
+      body.termId,
+      body.action,
+      body.applicationIds,
+    )
   }
 }

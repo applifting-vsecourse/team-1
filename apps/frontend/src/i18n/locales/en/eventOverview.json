@@ -360,6 +360,7 @@
     "freeBeds_other": "{{count}} free beds",
     "goToPayments": "Go to application payments",
     "healthCurrent": "Current health restriction",
+    "healthLoadFailed": "Could not load the request details",
     "healthNote": "Approval replaces the stored health restriction with the requested one. The applicant is informed in the app.",
     "healthRemoved": "Remove the health restriction",
     "healthRequested": "Requested health restriction",

@@ -121,6 +121,7 @@ export function OrganizerMealRow({
           <OrganizerMealEditor
             eventId={eventId}
             meals={data}
+            isRevealedByRow={isOpen && data.state === "restricted"}
           />
         ) : undefined
       }

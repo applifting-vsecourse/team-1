@@ -18,7 +18,7 @@ export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm |
     async () => {
       if (!term) return []
       // Recorded first: when it fails there is no file.
-      await recordKitchenSummaryAction(eventId, term.termId, "EXPORT")
+      await recordKitchenSummaryAction(eventId, term, "EXPORT")
       const termLabel = termDatesLine(term)
       const termHeader = t("kitchen.termLabel")
       const dayTotal = t("kitchen.exportDayTotal")

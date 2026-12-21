@@ -317,6 +317,19 @@ export class MealsRepository {
     return term.applicationTerms.map(({ application }) => organizerRecord(application, options))
   }
 
+  /** Those of `ids` that are applications of this event of this organization. */
+  async applicationIdsOfEvent(
+    organizationId: string,
+    eventId: string,
+    ids: string[],
+  ): Promise<string[]> {
+    const rows = await this.prisma.application.findMany({
+      where: { id: { in: ids }, organizationId, eventId },
+      select: { id: true },
+    })
+    return rows.map(({ id }) => id)
+  }
+
   async saveOrganizerSelection(
     organizationId: string,
     eventId: string,
@@ -401,6 +414,8 @@ export class MealsRepository {
     actor: OrganizerEditor,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Locked before the old values are read: two writes in a row compare against each other, not both against the first.
+      await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} FOR UPDATE`
       const before = await tx.application.findUniqueOrThrow({
         where: { id: applicationId },
         select: {

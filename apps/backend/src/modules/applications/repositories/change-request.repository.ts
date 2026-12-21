@@ -168,6 +168,7 @@ export class ChangeRequestRepository {
     applicantId: string,
     applicationId: string,
     decision: HealthDecision,
+    applicant: OrganizerEditor,
   ): Promise<ChangeRequest> {
     return this.prisma.$transaction(async (tx) => {
       const application = await tx.application.findFirst({
@@ -209,6 +210,17 @@ export class ChangeRequestRepository {
         },
         include,
       })
+      // The new value is written down with the request; the approval is a record of its own.
+      await recordHealthAccess(tx, [
+        {
+          organizationId: application.organizationId,
+          applicationId,
+          actor: applicant,
+          kind: "ENTERED",
+          subject: "HEALTH",
+          termId: null,
+        },
+      ])
       return this.toDomain(created)
     })
   }

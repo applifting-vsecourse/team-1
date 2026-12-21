@@ -32,6 +32,16 @@ export class SummaryActionRequestDto {
   @ApiProperty({ description: "The term whose summary is printed or exported." })
   @IsString()
   termId!: string
+
+  @ApiProperty({
+    type: [String],
+    description:
+      "The applications whose restrictions the printed or exported summary names: the version the client holds.",
+  })
+  @IsArray()
+  @ArrayMaxSize(5000)
+  @IsString({ each: true })
+  applicationIds!: string[]
 }
 
 export class MealOptionInputDto {

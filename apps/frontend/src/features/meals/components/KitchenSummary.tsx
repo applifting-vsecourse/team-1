@@ -82,17 +82,21 @@ function KitchenSection({
   title,
   count,
   className,
+  isSensitive = false,
   children,
 }: {
   title: string
   count?: number
   className?: string
+  /** Names restrictions: left out of a print that was not recorded. */
+  isSensitive?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation("meals")
 
   return (
     <Card
+      data-sensitive={isSensitive ? "" : undefined}
       className={cn(
         "gap-0 p-0 [&_[data-slot=accordion-content][data-state=closed]]:hidden print:[&_[data-slot=accordion-content][data-state=closed]]:block print:[&_[data-slot=accordion-trigger]>svg]:hidden [&:has([data-slot=accordion-content][data-state=closed])]:self-start print:[&:has([data-slot=accordion-content][data-state=closed])]:self-stretch",
         className,
@@ -128,6 +132,7 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
+      isSensitive
       className={cn(CARD_GRID_WIDE, people.length === 0 && "print:hidden")}
     >
       {people.length > 0 && (
@@ -176,11 +181,15 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
   const spreadsheet = useKitchenSpreadsheetExport(eventId, term)
-  const print = useKitchenPrint(eventId, term?.termId)
+  const { print, isPrintRecorded } = useKitchenPrint(eventId, term)
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-6"
+      className={cn(
+        "flex min-w-0 flex-col gap-6",
+        // A print the browser menu starts cannot wait for the record: it leaves the restrictions out.
+        !isPrintRecorded && "print:[&_[data-sensitive]]:hidden",
+      )}
       data-print-area
     >
       <div className="contents print:hidden">
@@ -331,6 +340,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               <>
                 <KitchenSection
                   title={t("kitchen.allergiesTitle")}
+                  isSensitive
                   count={term.allergies.length}
                 >
                   {term.allergies.length > 0 ? (
@@ -351,6 +361,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                 {term.specialRequests.length > 0 ? (
                   <KitchenSection
                     title={t("kitchen.specialRequestsTitle")}
+                    isSensitive
                     count={term.specialRequests.length}
                   >
                     <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.requestColumn")]}>

@@ -180,6 +180,35 @@ describe("ChangeRequestsPanel", () => {
       json: {},
     })
   })
+  it("lets nobody decide a health request before its notes are read", async () => {
+    const detail = Promise.withResolvers<unknown>()
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/r2")
+          ? detail.promise
+          : Promise.resolve([
+              { ...healthRequest, currentHealthNote: null, requestedHealthNote: null },
+            ]),
+    }))
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Review request" }))
+    const dialog = screen.getByRole("dialog", { name: "Review request" })
+
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+    expect(within(dialog).getByRole("button", { name: "Decline request" })).toBeDisabled()
+
+    detail.reject(new Error("down"))
+    expect(await within(dialog).findByText("Could not load the request details")).toBeVisible()
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+  })
+
   describe.each([
     ["TERMS", request],
     ["HEALTH", healthRequest],

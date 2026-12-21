@@ -1,48 +1,51 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import { notify } from "@/lib/notify"
 
-import { recordKitchenSummaryAction } from "@/features/meals/api/meals"
+import { recordKitchenSummaryAction, type KitchenTerm } from "@/features/meals/api/meals"
 
 /**
- * Printing the kitchen summary is recorded by the server. The button records first and prints only when that
- * worked; printing from the browser menu or Ctrl/Cmd+P cannot wait, so the `beforeprint` event records it on the
- * side. A print started by the button is recorded once, not twice.
+ * Printing the kitchen summary names restrictions, so it is recorded by the server first and printed only when that
+ * worked. The button and Ctrl/Cmd+P (taken over for the page) do that. A print the browser starts on its own (its
+ * menu) cannot wait for the server: `isPrintRecorded` stays false and the page leaves the restrictions out of it.
  */
-export function useKitchenPrint(eventId: string, termId: string | undefined): () => void {
+export function useKitchenPrint(
+  eventId: string,
+  term: Pick<KitchenTerm, "termId" | "allergies" | "specialRequests"> | undefined,
+): { print: () => void; isPrintRecorded: boolean } {
   const { t } = useTranslation("meals")
   const isBusy = useRef(false)
-  const isRecorded = useRef(false)
+  const [isPrintRecorded, setPrintRecorded] = useState(false)
 
-  useEffect(() => {
-    if (!termId) return
-    const onBeforePrint = () => {
-      if (isRecorded.current) {
-        isRecorded.current = false
-        return
-      }
-      void recordKitchenSummaryAction(eventId, termId, "PRINT").catch(() => {
-        notify.error(t("kitchen.printNotRecorded"))
-      })
-    }
-    window.addEventListener("beforeprint", onBeforePrint)
-    return () => window.removeEventListener("beforeprint", onBeforePrint)
-  }, [eventId, termId, t])
-
-  return useCallback(() => {
-    if (!termId || isBusy.current) return
+  const print = useCallback(() => {
+    if (!term || isBusy.current) return
     isBusy.current = true
-    recordKitchenSummaryAction(eventId, termId, "PRINT")
+    recordKitchenSummaryAction(eventId, term, "PRINT")
       .then(() => {
-        isRecorded.current = true
+        // Rendered with the restrictions before the browser takes the page.
+        flushSync(() => setPrintRecorded(true))
         window.print()
-        // `beforeprint` has fired by now; a print the browser refused must not swallow the next one.
-        isRecorded.current = false
       })
       .catch(() => notify.error(t("kitchen.printNotRecorded")))
       .finally(() => {
         isBusy.current = false
+        setPrintRecorded(false)
       })
-  }, [eventId, termId, t])
+  }, [eventId, term, t])
+
+  useEffect(() => {
+    if (!term) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "p") {
+        event.preventDefault()
+        print()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [term, print])
+
+  return { print, isPrintRecorded }
 }

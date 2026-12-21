@@ -360,6 +360,7 @@
     "freeBeds_other": "{{count}} volných míst",
     "goToPayments": "Přejít na platby přihlášky",
     "healthCurrent": "Současné zdravotní omezení",
+    "healthLoadFailed": "Podrobnosti žádosti se nepodařilo načíst",
     "healthNote": "Schválením se uložené zdravotní omezení nahradí požadovaným. Žadatel se o výsledku dozví v aplikaci.",
     "healthRemoved": "Odstranit zdravotní omezení",
     "healthRequested": "Požadované zdravotní omezení",

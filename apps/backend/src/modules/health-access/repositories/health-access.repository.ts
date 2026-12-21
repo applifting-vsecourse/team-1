@@ -1,9 +1,11 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import {
   HEALTH_ACCESS_PAGE_SIZE,
+  HealthAccessEntry,
   HealthAccessKind,
   HealthAccessSubject,
 } from "@/modules/health-access/domain/health-access"
+import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import { Injectable } from "@nestjs/common"
 
 export type HealthAccessRow = {
@@ -24,6 +26,11 @@ export type HealthAccessPage = {
 @Injectable()
 export class HealthAccessRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Writes the entries outside the transaction of any data: for what the organizer only reads. */
+  async record(entries: HealthAccessEntry[]): Promise<void> {
+    await recordHealthAccess(this.prisma, entries)
+  }
 
   /** Newest first; the cursor is the id of the last row seen, so rows added meanwhile do not repeat. */
   async page(

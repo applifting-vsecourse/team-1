@@ -567,17 +567,17 @@ describe("KitchenSummary", () => {
     const posted = () => posts
 
     it("records the print before printing, once", async () => {
-      const print = vi.spyOn(window, "print").mockImplementation(() => {
-        // The browser fires it right before the dialog; the button's print is already recorded.
-        window.dispatchEvent(new Event("beforeprint"))
-      })
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
       renderPage()
       await userEvent.setup().click(await screen.findByRole("button", { name: "Print summary" }))
       await waitFor(() => expect(print).toHaveBeenCalledOnce())
 
       expect(posted()).toHaveLength(1)
       expect(posted()[0]!.url).toMatch(/\/meals\/summary\/access$/)
-      expect(posted()[0]!.body).toEqual({ action: "PRINT", termId: terms[0]!.termId })
+      expect(posted()[0]!.body).toMatchObject({ action: "PRINT", termId: terms[0]!.termId })
+      expect(
+        (posted()[0]!.body as { applicationIds: string[] }).applicationIds.length,
+      ).toBeGreaterThan(0)
     })
 
     it("does not print when the print could not be recorded", async () => {
@@ -601,14 +601,33 @@ describe("KitchenSummary", () => {
       expect(print).not.toHaveBeenCalled()
     })
 
-    it("records a print from the browser menu", async () => {
+    it("takes Ctrl+P over: it records, then prints with the restrictions", async () => {
+      let isSensitiveHidden: boolean | undefined
+      const print = vi.spyOn(window, "print").mockImplementation(() => {
+        isSensitiveHidden = document
+          .querySelector("[data-print-area]")
+          ?.classList.contains("print:[&_[data-sensitive]]:hidden")
+      })
       renderPage()
       await screen.findByRole("button", { name: "Print summary" })
 
-      window.dispatchEvent(new Event("beforeprint"))
+      const event = new KeyboardEvent("keydown", { key: "p", ctrlKey: true, cancelable: true })
+      window.dispatchEvent(event)
 
-      await waitFor(() => expect(posted()).toHaveLength(1))
-      expect(posted()[0]!.body).toEqual({ action: "PRINT", termId: terms[0]!.termId })
+      expect(event.defaultPrevented).toBe(true)
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      expect(posted()).toHaveLength(1)
+      expect(isSensitiveHidden).toBe(false)
+    })
+
+    it("leaves the restrictions out of a print the browser menu starts", async () => {
+      renderPage()
+      await screen.findByRole("button", { name: "Print summary" })
+
+      expect(document.querySelector("[data-print-area]")).toHaveClass(
+        "print:[&_[data-sensitive]]:hidden",
+      )
+      expect(posted()).toHaveLength(0)
     })
 
     it("records the export before the file is made", async () => {
@@ -617,7 +636,7 @@ describe("KitchenSummary", () => {
       await userEvent.setup().click(await screen.findByRole("button", { name: "Export" }))
 
       await waitFor(() => expect(writeXlsxFile).toHaveBeenCalledOnce())
-      expect(posted()[0]!.body).toEqual({ action: "EXPORT", termId: terms[0]!.termId })
+      expect(posted()[0]!.body).toMatchObject({ action: "EXPORT", termId: terms[0]!.termId })
     })
   })
 

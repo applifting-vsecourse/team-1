@@ -58,6 +58,8 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
     enabled: selectedKind === "HEALTH",
     refetchOnWindowFocus: false,
   })
+  // The decision is made on what is read: not while the notes are loading or failed to load.
+  const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
@@ -213,7 +215,17 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
               <p className="text-sm text-muted-foreground">{t("changeRequests.participant")}</p>
               <p>{request.participantName}</p>
             </div>
-            {request.kind === "HEALTH" ? (
+            {request.kind === "HEALTH" && !healthDetail.data ? (
+              healthDetail.error ? (
+                <ErrorState
+                  title={t("changeRequests.healthLoadFailed")}
+                  error={healthDetail.error}
+                  onRetry={() => void healthDetail.refetch()}
+                />
+              ) : (
+                <LoadingState />
+              )
+            ) : request.kind === "HEALTH" ? (
               <>
                 <div>
                   <p className="text-sm text-muted-foreground">
@@ -295,7 +307,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       mutation.variables?.request.id === request.id &&
                       mutation.variables.decision === "approve"
                     }
-                    disabled={mutation.isPending || hasCapacityChanged}
+                    disabled={mutation.isPending || hasCapacityChanged || isHealthUnread}
                     onClick={() => mutation.mutate({ request, decision: "approve" })}
                   >
                     {t("changeRequests.approve")}
@@ -307,7 +319,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       mutation.variables.decision === "reject"
                     }
                     variant="destructive"
-                    disabled={mutation.isPending}
+                    disabled={mutation.isPending || isHealthUnread}
                     onClick={() =>
                       request.kind === "HEALTH"
                         ? mutation.mutate({ request, decision: "reject", reason })

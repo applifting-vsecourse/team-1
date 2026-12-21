@@ -80,7 +80,7 @@ export class ChangeRequestService {
     applicationId: string,
     input: HealthInput,
   ): Promise<ChangeRequest> {
-    return this.requests.createHealth(user.id, applicationId, decideHealth(input))
+    return this.requests.createHealth(user.id, applicationId, decideHealth(input), editorOf(user))
   }
 
   async approve(user: Identity, eventId: string, requestId: string): Promise<void> {
