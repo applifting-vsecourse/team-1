@@ -55,7 +55,7 @@ describe("payment period history (D-156, D-376)", () => {
 })
 
 describe("deadline before the term starts (D-363)", () => {
-  // Term from 20 December, 10 days: the examples of #501; days are Prague days.
+  // Term from 20 December, 10 days; days are Prague days.
   it.each([
     ["within the period", "2027-12-01T12:00:00Z", "2027-12-11T12:00:00Z"],
     ["capped at the day before", "2027-12-15T12:00:00Z", "2027-12-19T22:59:00Z"],
@@ -85,6 +85,27 @@ describe("deadline before the term starts (D-363)", () => {
     expect(computePaymentDeadline(input)).toEqual(new Date(expected))
     expect(
       computeOverviewPaymentDeadline({ ...input, confirmedAt: new Date("2027-12-01T12:00:00Z") }),
+    ).toEqual(new Date(expected))
+  })
+
+  // Late evening and just after midnight, where 24 hours over a clock change land on another day.
+  it.each([
+    ["to summer time", "2027-03-27T22:30:15Z", "2027-03-28T21:30:15Z"],
+    ["to winter time", "2027-10-30T22:30:15Z", "2027-10-31T23:30:15Z"],
+  ])("adds Prague calendar days over the change %s", (_name, startedAt, expected) => {
+    const input = {
+      startsOn: new Date("2027-12-20T00:00:00Z"),
+      paymentPeriod: { days: 1, changes: [] },
+    }
+    expect(
+      computeOverviewPaymentDeadline({
+        ...input,
+        confirmedAt: new Date(startedAt),
+        paymentPeriodStartedAt: null,
+      }),
+    ).toEqual(new Date(expected))
+    expect(
+      computePaymentDeadline({ ...input, paymentPeriodStartedAt: new Date(startedAt) }),
     ).toEqual(new Date(expected))
   })
 

@@ -16,6 +16,17 @@ export function paymentPeriodDaysAt({ days, changes }: PaymentPeriod, at: Date):
   return next?.previousDays ?? days
 }
 
+/** The same wall time in Prague that many calendar days later, also across a clock change. */
+function addPragueDays(instant: Date, days: number): Date {
+  const shifted = new Date(instant.getTime() + days * DAY_MS)
+  return new Date(shifted.getTime() + pragueOffsetMs(instant) - pragueOffsetMs(shifted))
+}
+
+function pragueOffsetMs(instant: Date): number {
+  const minute = Math.floor(instant.getTime() / 60_000) * 60_000
+  return Date.parse(`${toPragueWallTime(instant)}:00Z`) - minute
+}
+
 /**
  * D-363: the period runs from its start, at most to the day before the term. A start on that day or
  * later is already overdue. The same holds for a period restarted by a correction (D-380).
@@ -30,7 +41,7 @@ export function computePaymentDeadline(input: {
   const lastDay = new Date(startsOn.getTime() - DAY_MS).toISOString().slice(0, 10)
   if (toPragueWallTime(startedAt).slice(0, 10) >= lastDay) return startedAt
   const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
-  const deadline = new Date(startedAt.getTime() + days * DAY_MS)
+  const deadline = addPragueDays(startedAt, days)
   const latest = fromPragueWallTime(`${lastDay}T23:59`)!
   return deadline > latest ? latest : deadline
 }

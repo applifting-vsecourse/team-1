@@ -103,6 +103,12 @@ function roomOccupancy(room: DetailRoom, ownApplicationTermId: string): RoomOccu
   }
 }
 
+/**
+ * One snapshot: relations are read by separate queries, so a payment period read before a change
+ * would misdate a confirmation read after it.
+ */
+const SNAPSHOT = { isolationLevel: "RepeatableRead" } as const
+
 /** The only place of the participant's application overview that touches the database. */
 @Injectable()
 export class MyApplicationsRepository {
@@ -110,11 +116,16 @@ export class MyApplicationsRepository {
 
   /** Newest first. Only applications attached to this account. */
   async findAllOfUser(userId: string): Promise<MyApplicationRecord[]> {
-    const rows = await this.prisma.application.findMany({
-      where: { userId },
-      include,
-      orderBy: { submittedAt: "desc" },
-    })
+    const [rows] = await this.prisma.$transaction(
+      [
+        this.prisma.application.findMany({
+          where: { userId },
+          include,
+          orderBy: { submittedAt: "desc" },
+        }),
+      ],
+      SNAPSHOT,
+    )
     return rows.map(toRecord)
   }
 
@@ -124,11 +135,17 @@ export class MyApplicationsRepository {
     return row ? toRecord(row) : null
   }
 
-  private findRow(userId: string, applicationId: string): Promise<DetailRow | null> {
-    return this.prisma.application.findFirst({
-      where: { id: applicationId, userId },
-      include: detailInclude(applicationId),
-    })
+  private async findRow(userId: string, applicationId: string): Promise<DetailRow | null> {
+    const [row] = await this.prisma.$transaction(
+      [
+        this.prisma.application.findFirst({
+          where: { id: applicationId, userId },
+          include: detailInclude(applicationId),
+        }),
+      ],
+      SNAPSHOT,
+    )
+    return row
   }
 }
 
