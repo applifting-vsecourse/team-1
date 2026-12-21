@@ -13,6 +13,7 @@ export const eventTermSummarySchema = z.object({
   name: z.string().nullable(),
   startsOn: z.string(),
   endsOn: z.string(),
+  paymentDueOn: z.iso.date().nullable(),
   roomMode: z.enum(["GENDERED", "SHARED"]),
   roomCount: z.number().int(),
   /** All beds of the term's own rooms. */
@@ -75,6 +76,7 @@ export const organizerEventSchema = z.object({
   cancellationTerms: z.string().nullable(),
   /** Days from confirmation within which the price is to be paid. */
   paymentPeriodDays: z.number().int(),
+  isPaymentDateFixed: z.boolean(),
   automaticPaymentReminder: z.boolean(),
   /** The event has received an application (cancelled ones too), so the mode can no longer change. */
   evaluationModeLocked: z.boolean(),
@@ -176,15 +178,18 @@ export async function setCancellationStart(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/payment-period` — whole days, 1 to 60. */
+export type PaymentPeriodInput =
+  { paymentPeriodDays: number } | { paymentDates: { termId: string; paymentDueOn: string }[] }
+
+/** `PUT /api/organizer/events/:eventId/payment-period`. */
 export async function setPaymentPeriod(
   eventId: string,
-  paymentPeriodDays: number,
+  input: PaymentPeriodInput,
 ): Promise<OrganizerEvent> {
   return organizerEventSchema.parse(
     await api
       .put(`organizer/events/${encodeURIComponent(eventId)}/payment-period`, {
-        json: { paymentPeriodDays },
+        json: input,
       })
       .json(),
   )

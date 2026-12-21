@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { format } from "date-fns"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -40,6 +40,7 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: true,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -98,7 +99,11 @@ const sourceRooms = {
 
 const sentBodies: unknown[] = []
 
-function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
+function renderTerms(
+  list: unknown[] = terms,
+  created: unknown = firstTerm,
+  isPaymentDateFixed = false,
+) {
   sentBodies.length = 0
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -114,7 +119,7 @@ function renderTerms(list: unknown[] = terms, created: unknown = firstTerm) {
         ? sourceRooms
         : isTerms
           ? list
-          : event
+          : { ...event, isPaymentDateFixed }
     return Promise.resolve(
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }),
     )
@@ -274,55 +279,66 @@ describe("EventTerms", () => {
     expect(posts(fetchMock)).toHaveLength(0)
   })
 
-  it("reviews the weekly dates before creating a series and keeps values when going back", async () => {
-    const fetchMock = renderTerms()
-    const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Add series" }))
-    const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
-    await user.click(dialog.getByRole("button", { name: "Next" }))
-    expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
-    expect(posts(fetchMock)).toHaveLength(0)
+  it.each([false, true])(
+    "reviews the weekly dates and preserves inputs before creating a series (fixed date: %s)",
+    async (isPaymentDateFixed) => {
+      const fetchMock = renderTerms(terms, firstTerm, isPaymentDateFixed)
+      const paymentDueOn = "2099-03-31"
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Add series" }))
+      const dialog = within(screen.getByRole("dialog", { name: "Add series" }))
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+      expect(dialog.getByText("Step 1 of 2 · Terms")).toBeInTheDocument()
+      expect(posts(fetchMock)).toHaveLength(0)
 
-    await user.click(dialog.getByRole("button", { name: /First term/ }))
-    const calendar = within(await screen.findByRole("grid"))
-    await user.click(calendar.getByText("10"))
-    await user.click(calendar.getByText("14"))
-    await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
-    await user.type(dialog.getByLabelText("Term name"), "Summer")
-    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
-    await user.click(dialog.getByRole("button", { name: "Next" }))
+      await user.click(dialog.getByRole("button", { name: /First term/ }))
+      const calendar = within(await screen.findByRole("grid"))
+      await user.click(calendar.getByText("10"))
+      await user.click(calendar.getByText("14"))
+      await user.click(dialog.getByRole("button", { name: "Increase the term count" }))
+      await user.type(dialog.getByLabelText("Term name"), "Summer")
+      await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+      if (isPaymentDateFixed) {
+        fireEvent.change(dialog.getByLabelText("Payment due date *"), {
+          target: { value: paymentDueOn },
+        })
+      }
+      await user.click(dialog.getByRole("button", { name: "Next" }))
 
-    expect(dialog.getByText("Step 2 of 2 · Review")).toBeInTheDocument()
-    expect(dialog.getByText("Terms: 2 (weekly)")).toBeInTheDocument()
-    expect(dialog.getAllByRole("listitem")).toHaveLength(2)
-    expect(posts(fetchMock)).toHaveLength(0)
+      expect(dialog.getByText("Step 2 of 2 · Review")).toBeInTheDocument()
+      expect(dialog.getByText("Terms: 2 (weekly)")).toBeInTheDocument()
+      expect(dialog.getAllByRole("listitem")).toHaveLength(2)
+      expect(posts(fetchMock)).toHaveLength(0)
 
-    await user.dblClick(dialog.getByRole("button", { name: "Back" }))
-    expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
-    expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
-    await user.click(dialog.getByRole("button", { name: "Next" }))
-    await user.click(dialog.getByRole("button", { name: "Create series" }))
-    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
-    const month = format(new Date(), "yyyy-MM")
-    expect(sentBodies).toEqual([
-      {
-        terms: [
-          {
-            name: "Summer",
-            priceCzk: 5600,
-            startsOn: `${month}-10`,
-            endsOn: `${month}-14`,
-          },
-          {
-            name: "Summer",
-            priceCzk: 5600,
-            startsOn: `${month}-17`,
-            endsOn: `${month}-21`,
-          },
-        ],
-      },
-    ])
-  })
+      await user.dblClick(dialog.getByRole("button", { name: "Back" }))
+      expect(dialog.getByLabelText("Term name")).toHaveValue("Summer")
+      expect(dialog.getByLabelText("Number of terms (weekly) *")).toHaveValue("2")
+      await user.click(dialog.getByRole("button", { name: "Next" }))
+      await user.click(dialog.getByRole("button", { name: "Create series" }))
+      await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+      const month = format(new Date(), "yyyy-MM")
+      expect(sentBodies).toEqual([
+        {
+          terms: [
+            {
+              name: "Summer",
+              ...(isPaymentDateFixed && { paymentDueOn }),
+              priceCzk: 5600,
+              startsOn: `${month}-10`,
+              endsOn: `${month}-14`,
+            },
+            {
+              name: "Summer",
+              ...(isPaymentDateFixed && { paymentDueOn }),
+              priceCzk: 5600,
+              startsOn: `${month}-17`,
+              endsOn: `${month}-21`,
+            },
+          ],
+        },
+      ])
+    },
+  )
 
   it("shows a price alert without highlighting the term after an individual edit", async () => {
     renderTerms(terms, { ...terms[0], priceCzk: 5500 })
@@ -379,6 +395,24 @@ describe("EventTerms", () => {
     },
   )
 
+  it("requires and sends a payment due date when duplicating a term in fixed-date mode", async () => {
+    renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Actions for Letní turnus 1" }))
+    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }))
+    const dialog = within(screen.getByRole("dialog", { name: "Duplicate term" }))
+    const save = dialog.getByRole("button", { name: "Duplicate" })
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    await user.click(save)
+    expect(dueDate).toHaveAccessibleDescription("Enter the payment due date.")
+    expect(sentBodies).toHaveLength(0)
+    fireEvent.change(dueDate, { target: { value: "2099-03-31" } })
+    await user.click(save)
+    await waitFor(() =>
+      expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2099-03-31" })]),
+    )
+  })
+
   it("highlights a term with more confirmed than beds in red, and leaves a normal one alone", async () => {
     renderTerms([term({ id: "t1", confirmedCount: 63 }), terms[1]])
 
@@ -423,6 +457,31 @@ describe("EventTerms", () => {
       endsOn: "2027-07-18",
       priceCzk: 6900,
     })
+  })
+
+  it("requires and sends a payment due date when adding a term in fixed-date mode", async () => {
+    const fetchMock = renderTerms(terms, firstTerm, true)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: "Add term" }))
+    const dialog = within(screen.getByRole("dialog"))
+    await user.click(dialog.getByRole("button", { name: /Term dates/ }))
+    const calendar = within(await screen.findByRole("grid"))
+    await user.click(calendar.getByText("10"))
+    await user.click(calendar.getByText("14"))
+    await user.type(dialog.getByLabelText("Term price (CZK) *"), "5600")
+    const dueDate = dialog.getByLabelText("Payment due date *")
+    const save = dialog.getByRole("button", { name: "Add term" })
+
+    await user.click(save)
+    expect(dueDate).toHaveAccessibleDescription("Enter the payment due date.")
+    fireEvent.change(dueDate, { target: { value: "2000-03-31" } })
+    expect(await dialog.findByText("The date cannot be in the past.")).toBeVisible()
+    expect(posts(fetchMock)).toHaveLength(0)
+
+    fireEvent.change(dueDate, { target: { value: "2099-03-31" } })
+    await user.click(save)
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1))
+    expect(sentBodies).toEqual([expect.objectContaining({ paymentDueOn: "2099-03-31" })])
   })
 
   it("reflects typed dates in the range and submits the days picked in the calendar", async () => {

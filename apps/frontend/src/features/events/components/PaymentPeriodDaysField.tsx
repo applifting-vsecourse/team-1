@@ -1,0 +1,80 @@
+import { Minus, Plus } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
+import { isPaymentPeriod, MAX_DAYS, MIN_DAYS } from "@/features/events/lib/payment-period-days"
+
+export function PaymentPeriodDaysField({
+  days,
+  isPending,
+  isInvalid,
+  onChange,
+}: {
+  days: string
+  isPending: boolean
+  isInvalid: boolean
+  onChange: (value: string) => void
+}) {
+  const { t } = useTranslation("events")
+  const count = Number(days)
+  const isValid = isPaymentPeriod(days)
+  return (
+    <div className="ml-8 flex w-auto max-w-xs flex-col gap-2">
+      <Label htmlFor="payment-period">{t("paymentPeriod.label")}</Label>
+      <div className="relative">
+        <Input
+          id="payment-period"
+          // Chromium drops the letter in "2a5" with type="number" and would save 25.
+          inputMode="numeric"
+          value={days}
+          disabled={isPending}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={isInvalid || undefined}
+          aria-describedby={isInvalid ? "payment-period-error" : undefined}
+          className="peer pr-16"
+        />
+        {isValid ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-4 ml-px flex items-center text-base whitespace-pre peer-focus:hidden"
+          >
+            <span className="invisible">{days}</span> {t("paymentPeriod.days", { count })}
+          </span>
+        ) : null}
+        <div className="absolute inset-y-0 right-1 flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={isPending || !isValid || count <= MIN_DAYS}
+            aria-label={t("paymentPeriod.decrease")}
+            onClick={() => onChange(String(count - 1))}
+          >
+            <Minus aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={isPending || !isValid || count >= MAX_DAYS}
+            aria-label={t("paymentPeriod.increase")}
+            onClick={() => onChange(String(count + 1))}
+          >
+            <Plus aria-hidden />
+          </Button>
+        </div>
+      </div>
+      {isInvalid ? (
+        <p
+          id="payment-period-error"
+          className="text-sm text-destructive"
+        >
+          {t("paymentPeriod.invalid")}
+        </p>
+      ) : null}
+    </div>
+  )
+}
