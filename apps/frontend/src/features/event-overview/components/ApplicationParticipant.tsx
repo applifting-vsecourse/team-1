@@ -32,7 +32,12 @@ export function ApplicationParticipant({
       <RowList>
         <ParticipantDetails application={application} />
         <ApplicationHistory query={history} />
-        {healthAccess ? <HealthAccessLog query={healthAccess} /> : null}
+        {healthAccess ? (
+          <HealthAccessLog
+            applicationId={application.id}
+            query={healthAccess}
+          />
+        ) : null}
       </RowList>
     </PageSection>
   )

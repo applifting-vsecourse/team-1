@@ -113,6 +113,16 @@ export class OwnMealsResponseDto {
 
 export class OrganizerMealsResponseDto extends OwnMealsResponseDto {}
 
+/** What the application's meals are in, without the restrictions themselves: reading those is logged. */
+export class OrganizerMealStateResponseDto {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+  @ApiProperty({ enum: ["none", "restricted", "missing"] }) state!:
+    "none" | "restricted" | "missing"
+  @ApiProperty() editable!: boolean
+}
+
 class KitchenOptionCountDto extends MealOptionDto {
   @ApiProperty() count!: number
 }

@@ -24,7 +24,12 @@ const entry = (id: string, over: Record<string, unknown> = {}) => ({
 
 function Row() {
   const query = useInfiniteQuery(healthAccessLogQueryOptions("a1"))
-  return <HealthAccessLog query={query} />
+  return (
+    <HealthAccessLog
+      applicationId="a1"
+      query={query}
+    />
+  )
 }
 
 function setup() {
@@ -78,7 +83,7 @@ describe("HealthAccessLog", () => {
     expect(items[3]).toHaveTextContent(/^Exported: Kitchen summary(?! \()/)
     expect(items[4]).toHaveTextContent("Entered: health restriction")
     expect(items[4]).toHaveTextContent("Jana Svobodová")
-    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show more/ })).not.toBeInTheDocument()
   })
 
   it("loads the next ten with the cursor of the last page", async () => {
@@ -98,13 +103,36 @@ describe("HealthAccessLog", () => {
     await open()
     expect(within(await screen.findByRole("list")).getAllByRole("listitem")).toHaveLength(10)
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Show more" }))
+    await userEvent.setup().click(screen.getByRole("button", { name: /Show more/ }))
 
     expect(await screen.findAllByRole("listitem")).toHaveLength(11)
     expect(get).toHaveBeenLastCalledWith("organizer/applications/a1/health-access-log", {
       searchParams: { cursor: "c10" },
     })
-    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Show more/ })).not.toBeInTheDocument()
+  })
+
+  it("starts over with the newest ten and the button when the row is closed and opened again", async () => {
+    const page = (cursor: string | null, from: number, count: number) => ({
+      json: () =>
+        Promise.resolve({
+          total: 12,
+          nextCursor: cursor,
+          items: Array.from({ length: count }, (_, index) => entry(`e${from + index}`)),
+        }),
+    })
+    get.mockReturnValueOnce(page("c10", 0, 10)).mockReturnValueOnce(page(null, 10, 2))
+    setup()
+    await open()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("button", { name: /Show more \(2 more\)/ }))
+    expect(await screen.findAllByRole("listitem")).toHaveLength(12)
+
+    await open()
+    await open()
+
+    expect(await screen.findAllByRole("listitem")).toHaveLength(10)
+    expect(screen.getByRole("button", { name: /Show more/ })).toBeInTheDocument()
   })
 
   it("says that nobody has entered or viewed anything yet", async () => {

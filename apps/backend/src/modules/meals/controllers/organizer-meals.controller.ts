@@ -3,6 +3,7 @@ import {
   MealOptionDto,
   MealScheduleDto,
   OrganizerMealsResponseDto,
+  OrganizerMealStateResponseDto,
   SaveMealOptionsRequestDto,
   SaveMealsRequestDto,
   SaveScheduledMealDto,
@@ -133,8 +134,23 @@ export class OrganizerMealsController {
     return this.meals.termRoster(user, eventId, termId)
   }
 
+  @Get("applications/:applicationId/state")
+  @ApiOperation({
+    summary: "Whether the application has meal restrictions, without them; nothing is logged",
+  })
+  @ApiResponse({ status: 200, type: OrganizerMealStateResponseDto })
+  applicationState(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("applicationId") id: string,
+  ): Promise<OrganizerMealStateResponseDto> {
+    return this.meals.organizerMealState(user, eventId, id)
+  }
+
   @Get("applications/:applicationId")
-  @ApiOperation({ summary: "Meal preferences on an application in this event" })
+  @ApiOperation({
+    summary: "Meal restrictions of an application in this event; the read is logged",
+  })
   @ApiResponse({ status: 200, type: OrganizerMealsResponseDto })
   application(
     @User() user: Identity,

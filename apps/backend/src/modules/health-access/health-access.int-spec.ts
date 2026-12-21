@@ -164,6 +164,19 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect(await kinds()).toEqual(["VIEWED:MEALS", "VIEWED:MEALS"])
   })
 
+  it("tells the state of the meals without the restrictions and without a record", async () => {
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: ALLERGIES },
+    })
+    const response = await request(mealsOf(`/applications/${applicationId}/state`), organizer)
+    const text = await response.text()
+    expect(response.status).toBe(200)
+    expect(JSON.parse(text)).toMatchObject({ applicationId, state: "restricted", editable: true })
+    expect(text).not.toContain(ALLERGIES)
+    expect(await kinds()).toEqual([])
+  })
+
   it("records the kitchen summary of the named term only, then its printing and export", async () => {
     await prisma.application.update({
       where: { id: applicationId },

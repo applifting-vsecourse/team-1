@@ -4,6 +4,8 @@ import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
+import { ErrorState } from "@/components/molecules/ErrorState"
+import { LoadingState } from "@/components/molecules/LoadingState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,7 +25,9 @@ import {
   organizerMealsQueryOptions,
   saveOrganizerMeals,
   type OrganizerMeals,
+  type OrganizerMealState,
 } from "@/features/meals/api/meals"
+import { useRevealedMeals } from "@/features/meals/hooks/useRevealedMeals"
 
 import { MealSelectionFields, useMealDraft } from "./MealSelectionFields"
 
@@ -33,7 +37,8 @@ export function OrganizerMealEditor({
   meals,
 }: {
   eventId: string
-  meals: OrganizerMeals
+  /** With the restrictions (a list of people), or only the state: then they are read when the dialog opens. */
+  meals: OrganizerMeals | OrganizerMealState
 }) {
   const { t } = useTranslation("meals")
   const [isOpen, setIsOpen] = useState(false)
@@ -69,15 +74,61 @@ export function OrganizerMealEditor({
               {meals.firstName} {meals.lastName}
             </DialogDescription>
           </DialogHeader>
-          <EditorForm
-            eventId={eventId}
-            meals={meals}
-            onClose={() => setIsOpen(false)}
-            onSaving={setIsSaving}
-          />
+          {"options" in meals ? (
+            <EditorForm
+              eventId={eventId}
+              meals={meals}
+              onClose={() => setIsOpen(false)}
+              onSaving={setIsSaving}
+            />
+          ) : (
+            <LoadedEditorForm
+              eventId={eventId}
+              applicationId={meals.applicationId}
+              onClose={() => setIsOpen(false)}
+              onSaving={setIsSaving}
+            />
+          )}
         </DialogContent>
       )}
     </Dialog>
+  )
+}
+
+/** Reads the restrictions for the form; an opened row has just read them, so those are reused. */
+function LoadedEditorForm({
+  eventId,
+  applicationId,
+  onClose,
+  onSaving,
+}: {
+  eventId: string
+  applicationId: string
+  onClose: () => void
+  onSaving: (isSaving: boolean) => void
+}) {
+  const { t } = useTranslation("meals")
+  const { data, error, refetch } = useRevealedMeals(eventId, applicationId, {
+    isEnabled: true,
+    shouldReuse: true,
+  })
+  if (error) {
+    return (
+      <ErrorState
+        title={t("own.pageTitle")}
+        error={error}
+        onRetry={() => void refetch()}
+      />
+    )
+  }
+  if (!data) return <LoadingState />
+  return (
+    <EditorForm
+      eventId={eventId}
+      meals={data}
+      onClose={onClose}
+      onSaving={onSaving}
+    />
   )
 }
 
@@ -100,7 +151,11 @@ function EditorForm({
     onMutate: () => onSaving(true),
     onSuccess: (saved) => {
       client.setQueryData(organizerMealsQueryOptions(eventId, meals.applicationId).queryKey, saved)
-      void client.invalidateQueries({ queryKey: mealKeys.event(eventId) })
+      // Not the restrictions just saved: refetching them would log a view of what the organizer wrote.
+      void client.invalidateQueries({
+        queryKey: mealKeys.event(eventId),
+        predicate: (query) => query.queryKey[query.queryKey.length - 2] !== "application",
+      })
       void client.invalidateQueries({
         queryKey: participantKeys.application(meals.applicationId),
       })

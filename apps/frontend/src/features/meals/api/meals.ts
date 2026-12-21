@@ -12,6 +12,8 @@ export const mealKeys = {
   schedule: (eventId: string) => [...mealKeys.event(eventId), "schedule"] as const,
   application: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application", applicationId] as const,
+  applicationState: (eventId: string, applicationId: string) =>
+    [...mealKeys.event(eventId), "application-state", applicationId] as const,
   roster: (eventId: string, termId: string) =>
     [...mealKeys.event(eventId), "roster", termId] as const,
 }
@@ -189,6 +191,23 @@ export type MealSelection = Parameters<typeof saveOwnMeals>[1]
 
 const applicationPath = (eventId: string, id: string) =>
   `${eventPath(eventId)}/applications/${encodeURIComponent(id)}`
+
+const organizerMealStateSchema = z.object({
+  applicationId: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  state: z.enum(["none", "restricted", "missing"]),
+  editable: z.boolean(),
+})
+export type OrganizerMealState = z.infer<typeof organizerMealStateSchema>
+
+/** `GET …/applications/:id/state` — whether there are restrictions, not what they are; the read is not logged. */
+export const organizerMealStateQueryOptions = (eventId: string, id: string) =>
+  queryOptions({
+    queryKey: mealKeys.applicationState(eventId, id),
+    queryFn: async () =>
+      organizerMealStateSchema.parse(await api.get(`${applicationPath(eventId, id)}/state`).json()),
+  })
 
 // Every load of the restrictions is logged: a refetch on focus would add an entry per window switch.
 export const organizerMealsQueryOptions = (eventId: string, id: string) =>

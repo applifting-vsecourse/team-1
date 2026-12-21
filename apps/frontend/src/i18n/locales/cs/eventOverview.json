@@ -477,6 +477,7 @@
       "VIEWED": "Zobrazeno"
     },
     "more": "Zobrazit další",
+    "remaining": "(zbývá {{count}})",
     "subject": {
       "HEALTH": "zdravotní omezení",
       "KITCHEN_SUMMARY": "Souhrn pro kuchyni",

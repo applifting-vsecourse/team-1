@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { ErrorState } from "@/components/molecules/ErrorState"
@@ -18,7 +18,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-import { mealRosterQueryOptions, type OrganizerMeals } from "@/features/meals/api/meals"
+import {
+  mealKeys,
+  mealRosterQueryOptions,
+  type OrganizerMeals,
+  type OrganizerMealState,
+} from "@/features/meals/api/meals"
+import { useRevealedMeals } from "@/features/meals/hooks/useRevealedMeals"
 
 import { OrganizerMealEditor } from "./OrganizerMealEditor"
 
@@ -37,15 +43,23 @@ function restrictions(meals: OrganizerMeals) {
 }
 
 // Figma (Design system v2): Detail přihlášky · Logistika · Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
-/** The application's meals as a row of the Logistika section: the state at the right, the restrictions and the editor when opened. */
+/**
+ * The application's meals as a row of the Logistika section: the state at the right, the restrictions and the editor
+ * when opened. The restrictions are read, and so logged, only when the row is opened.
+ */
 export function OrganizerMealRow({
   eventId,
   query: { data, isPending, error, refetch },
 }: {
   eventId: string
-  query: UseQueryResult<OrganizerMeals>
+  query: UseQueryResult<OrganizerMealState>
 }) {
   const { t } = useTranslation("meals")
+  const client = useQueryClient()
+  const [isOpen, setIsOpen] = useState(false)
+  const revealed = useRevealedMeals(eventId, data?.applicationId ?? "", {
+    isEnabled: isOpen && data?.state === "restricted",
+  })
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -56,13 +70,51 @@ export function OrganizerMealRow({
       />
     )
   }
-  const state = status(data)
-  const selectedRestrictions = restrictions(data)
+  const meals = revealed.data
+  const selectedRestrictions = meals ? restrictions(meals) : ""
+  const detail =
+    data.state === "missing" ? (
+      <p>{t("edit.missingHint")}</p>
+    ) : data.state === "restricted" ? (
+      revealed.error ? (
+        <ErrorState
+          title={t("own.pageTitle")}
+          error={revealed.error}
+          onRetry={() => void revealed.refetch()}
+        />
+      ) : meals ? (
+        <div className="flex flex-col gap-3">
+          {selectedRestrictions && <p>{selectedRestrictions}</p>}
+          {meals.allergies && (
+            <p className="break-words whitespace-pre-line">
+              <strong>{t("kitchen.allergiesColumn")}</strong> · {meals.allergies}
+            </p>
+          )}
+          {meals.specialRequest && (
+            <p className="break-words whitespace-pre-line">
+              <strong>{t("own.specialRequestLabel")}</strong> · {meals.specialRequest}
+            </p>
+          )}
+        </div>
+      ) : (
+        <LoadingState />
+      )
+    ) : null
   return (
     <ExpandableRow
       title={t("own.pageTitle")}
+      isOpen={isOpen}
+      onOpenChange={(isNextOpen) => {
+        setIsOpen(isNextOpen)
+        // Not kept in the browser once hidden; the next opening reads (and logs) them again.
+        if (!isNextOpen) {
+          client.removeQueries({ queryKey: mealKeys.application(eventId, data.applicationId) })
+        }
+      }}
       status={
-        <Badge variant={state === "missing" ? "warning" : "secondary"}>{t(`edit.${state}`)}</Badge>
+        <Badge variant={data.state === "missing" ? "warning" : "secondary"}>
+          {t(`edit.${data.state}`)}
+        </Badge>
       }
       action={
         data.editable ? (
@@ -73,22 +125,7 @@ export function OrganizerMealRow({
         ) : undefined
       }
     >
-      {state === "missing" || selectedRestrictions || data.allergies || data.specialRequest ? (
-        <div className="flex flex-col gap-3">
-          {state === "missing" && <p>{t("edit.missingHint")}</p>}
-          {selectedRestrictions && <p>{selectedRestrictions}</p>}
-          {data.allergies && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
-            </p>
-          )}
-          {data.specialRequest && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
-            </p>
-          )}
-        </div>
-      ) : null}
+      {detail}
     </ExpandableRow>
   )
 }

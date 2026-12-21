@@ -20,7 +20,7 @@ import { ApplicationSummary } from "@/features/event-overview/components/Applica
 import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
-import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
+import { organizerMealStateQueryOptions } from "@/features/meals/api/meals"
 import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
 
 import { ApplicationLogistics } from "./-ApplicationLogistics"
@@ -48,15 +48,14 @@ export function ApplicationDetailPage({
     enabled: modules.documentsLogistics,
   })
   const meals = useQuery({
-    ...organizerMealsQueryOptions(eventId, applicationId),
+    ...organizerMealStateQueryOptions(eventId, applicationId),
     enabled: modules.documentsLogistics,
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
-  // After the meals: reading them is logged, and the list should already show it.
   const healthAccess = useInfiniteQuery({
     ...healthAccessLogQueryOptions(applicationId),
-    enabled: modules.documentsLogistics && meals.isFetched,
+    enabled: modules.documentsLogistics,
   })
   // Wait for the first result of each section. Later retries belong to the individual cards.
   const isLoading = [

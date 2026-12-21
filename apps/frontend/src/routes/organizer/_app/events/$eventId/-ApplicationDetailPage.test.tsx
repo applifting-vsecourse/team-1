@@ -109,6 +109,8 @@ const meals = {
   allergies: null,
   specialRequest: null,
   noRestrictions: false,
+  // The state of the row, which the page reads instead of the restrictions.
+  state: "missing",
   editable: true,
 }
 

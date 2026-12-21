@@ -185,6 +185,35 @@ export class MealsService {
     return record
   }
 
+  /** The state for the row of the detail: no restriction text leaves, so nothing is logged. */
+  async organizerMealState(
+    user: Identity,
+    eventId: string,
+    id: string,
+  ): Promise<{
+    applicationId: string
+    firstName: string
+    lastName: string
+    state: "none" | "restricted" | "missing"
+    editable: boolean
+  }> {
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    const record = await this.meals.organizerMeals(organizationId, eventId, id)
+    if (!record) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const restricted = hasMealRestriction({
+      optionIds: record.selectedOptionIds,
+      allergies: record.allergies,
+      specialRequest: record.specialRequest,
+    })
+    return {
+      applicationId: record.applicationId,
+      firstName: record.firstName,
+      lastName: record.lastName,
+      state: record.noRestrictions ? "none" : restricted ? "restricted" : "missing",
+      editable: record.editable,
+    }
+  }
+
   private async recordMealsViewed(
     user: Identity,
     organizationId: string,

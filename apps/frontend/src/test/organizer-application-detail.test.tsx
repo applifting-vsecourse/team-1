@@ -17,7 +17,7 @@ import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$ap
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import type { OrganizerMeals } from "@/features/meals/api/meals"
+import type { OrganizerMeals, OrganizerMealState } from "@/features/meals/api/meals"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -105,19 +105,33 @@ const meals: OrganizerMeals = {
   editable: true,
 }
 
+const mealState: OrganizerMealState = {
+  applicationId,
+  firstName: participant.firstName,
+  lastName: participant.lastName,
+  state: "none",
+  editable: true,
+}
+const restrictionsPath = "organizer/events/e1/meals/applications/a1"
+
 const paths = {
   payment: "organizer/applications/a1/payments",
-  meals: "organizer/events/e1/meals/applications/a1",
+  mealState: "organizer/events/e1/meals/applications/a1/state",
   terms: "organizer/applications/a1/terms",
   history: "organizer/applications/a1/history",
   transport: "organizer/applications/a1/transport",
   healthAccess: "organizer/applications/a1/health-access-log",
 }
 
-function renderDetail(loadHistory: () => Promise<unknown>, from?: ApplicationOrigin) {
+function renderDetail(
+  loadHistory: () => Promise<unknown>,
+  from?: ApplicationOrigin,
+  mealsOverride?: { state: OrganizerMealState; restrictions: OrganizerMeals },
+) {
   const dataByPath = new Map<string, unknown>([
     [paths.payment, application],
-    [paths.meals, meals],
+    [paths.mealState, mealsOverride?.state ?? mealState],
+    [restrictionsPath, mealsOverride?.restrictions ?? meals],
     [paths.terms, [term]],
     [
       paths.transport,
@@ -180,11 +194,29 @@ it("shows one loading state and requests each section once on the first visit", 
 
   expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
-  // The access log loads after the meals, so it still shows its own loading state for a moment.
+  // The access log has its own loading state for a moment.
   await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument())
   for (const path of Object.values(paths)) {
     expect(requestCount(path)).toBe(1)
   }
+})
+
+it("reads the meal restrictions only when the row is opened, and then reloads the access log", async () => {
+  renderDetail(() => Promise.resolve([]), undefined, {
+    state: { ...mealState, state: "restricted" },
+    restrictions: { ...meals, noRestrictions: false, allergies: "Peanuts" },
+  })
+
+  const row = await screen.findByRole("button", { name: /Meals/ })
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
+  expect(requestCount(restrictionsPath)).toBe(0)
+  expect(screen.queryByText(/Peanuts/)).not.toBeInTheDocument()
+
+  await userEvent.setup().click(row)
+
+  expect(await screen.findByText(/Peanuts/)).toBeVisible()
+  expect(requestCount(restrictionsPath)).toBe(1)
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
 })
 
 it("keeps the other sections usable when history fails and retries only on request", async () => {
@@ -218,7 +250,7 @@ it("keeps the other sections usable when history fails and retries only on reque
   expectOtherSections()
   expect(loadHistory).toHaveBeenCalledTimes(3)
   expect(requestCount(paths.payment)).toBe(1)
-  expect(requestCount(paths.meals)).toBe(1)
+  expect(requestCount(paths.mealState)).toBe(1)
   expect(requestCount(paths.terms)).toBe(1)
 })
 

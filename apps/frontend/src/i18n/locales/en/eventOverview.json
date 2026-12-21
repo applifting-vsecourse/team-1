@@ -477,6 +477,7 @@
       "VIEWED": "Viewed"
     },
     "more": "Show more",
+    "remaining": "({{count}} more)",
     "subject": {
       "HEALTH": "health restriction",
       "KITCHEN_SUMMARY": "Kitchen summary",
