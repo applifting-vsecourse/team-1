@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { screen, waitFor, within } from "@testing-library/react"
+import { renderHook, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -11,6 +11,7 @@ import {
   type SubstituteTaken,
 } from "@/features/event-overview/components/SubstitutesPanel"
 import { SubstituteTaken as SubstituteTakenScreen } from "@/features/event-overview/components/SubstituteTaken"
+import { useWaitlistOffers } from "@/features/event-overview/hooks/useWaitlistOffers"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock("@/lib/api-client", () => ({
@@ -100,6 +101,32 @@ function setup(data: unknown = list(), hasWaitlistedParticipants = false) {
   )
 }
 beforeEach(() => vi.clearAllMocks())
+
+it("offers a bed in one group even when the other group is over capacity", async () => {
+  const available = list()
+  get.mockReturnValue({ json: () => Promise.resolve(available) })
+  const overbooked = {
+    ...term,
+    confirmed: term.capacity,
+    free: 0,
+    byGender: {
+      ...term.byGender,
+      FEMALE: { ...term.byGender.FEMALE, confirmed: 4, free: -1 },
+    },
+  }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const { result } = renderHook(() => useWaitlistOffers("e1", [overbooked]), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+
+  await waitFor(() => {
+    expect(result.current.get("a1")).toEqual([
+      { term: overbooked, list: available, substitute: available.items[0] },
+    ])
+  })
+})
 
 describe("proposed substitute of a freed bed (US-31)", () => {
   it("is shown in the automatic evaluation mode too, for a bed a bigger capacity made", async () => {

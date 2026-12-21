@@ -14,7 +14,12 @@ export type WaitlistOffer = {
 }
 
 export function useWaitlistOffers(eventId: string, terms: TermOccupancy[], termId?: string) {
-  const availableTerms = terms.filter((term) => term.free > 0 && (!termId || term.id === termId))
+  const availableTerms = terms.filter((term) => {
+    if (termId && term.id !== termId) return false
+    return term.byGender
+      ? term.byGender.FEMALE.free > 0 || term.byGender.MALE.free > 0
+      : term.free > 0
+  })
   const lists = useQueries({
     queries: availableTerms.map((term) => substitutesQueryOptions(eventId, term.id)),
   })
