@@ -15,13 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SheetData } from "write-excel-file/browser"
 
 import { i18n } from "@/i18n"
-import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
+import { formatDate, formatDateRange } from "@/lib/date"
 import { notify } from "@/lib/notify"
 
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-const { get } = vi.hoisted(() => ({
+const { get, patch } = vi.hoisted(() => ({
+  patch: vi.fn(),
   get: vi.fn<
     (
       path: string,
@@ -31,7 +32,7 @@ const { get } = vi.hoisted(() => ({
     }
   >(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get } }))
+vi.mock("@/lib/api-client", () => ({ api: { get, patch }, apiErrorCode: () => undefined }))
 const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
   writeXlsxFile:
     vi.fn<(sheets: { data: SheetData }[]) => { toFile: (name: string) => Promise<void> }>(),
@@ -102,6 +103,7 @@ function setup(
   occupancy: { terms: unknown[] } | null = null,
   initial?: ApplicationsSearch,
   isAutomatic = false,
+  statuses: unknown = [],
 ) {
   get.mockImplementation((path: string) => ({
     json: () =>
@@ -113,7 +115,7 @@ function setup(
           })
         : isError
           ? Promise.reject(new Error("Failed"))
-          : Promise.resolve(rows),
+          : Promise.resolve(path.endsWith("/terms") ? statuses : rows),
   }))
   const onFiltersChange = vi.fn()
   function Page() {
@@ -457,9 +459,11 @@ describe("ApplicationsPage", () => {
       }
       setup([application, older], false, undefined, { terms: [shared] }, { term: "t1" }, true)
       expect(await screen.findByText("Shared capacity: 2/2 beds")).toBeVisible()
-      const rows = within(screen.getByRole("table")).getAllByRole("row")
-      expect(rows[1]).toHaveTextContent("Eva Test")
-      expect(rows[2]).toHaveTextContent("Jana Test")
+      const rows = within(screen.getByRole("list", { name: "Applications" })).getAllByRole(
+        "listitem",
+      )
+      expect(rows[0]).toHaveTextContent("Eva Test")
+      expect(rows[1]).toHaveTextContent("Jana Test")
     })
 
     it("keeps separate pools for women and men", async () => {
@@ -500,14 +504,13 @@ describe("ApplicationsPage", () => {
     })
   })
   describe("individual accommodation (US-38)", () => {
-    it("marks who asked for it in the table and the mobile cards, and nobody else", async () => {
+    it("marks the application that asked for individual accommodation", async () => {
       setup([
         { ...application, individualAccommodation: true },
         { ...application, id: "a2", firstName: "Eva", email: "eva@example.com" },
       ])
       await screen.findAllByText("Jana Test")
-      // One badge in the table and one in the cards, for the one application with the request.
-      expect(screen.getAllByText("Individual accommodation")).toHaveLength(2)
+      expect(screen.getAllByText("Individual accommodation")).toHaveLength(1)
     })
 
     it("filters the list by individual accommodation, keeping the other filters", async () => {
@@ -706,11 +709,11 @@ describe("ApplicationsPage", () => {
       await waitFor(() => expect(change).toHaveBeenCalledWith({ page: 3 }, { isPush: false }))
     })
   })
-  it("passes combined filters, displays all terms and links to payment", async () => {
+  it("passes combined filters, displays all terms and links to the application", async () => {
     setup()
-    expect(await screen.findAllByRole("button", { name: "Jana Test" })).toHaveLength(2)
+    expect(await screen.findByRole("link", { name: "Jana Test" })).toBeVisible()
     expect(screen.getAllByText("Waitlisted").length).toBeGreaterThan(0)
-    expect(screen.getByRole("link", { name: "Record payment" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Jana Test" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1",
     )
@@ -719,6 +722,118 @@ describe("ApplicationsPage", () => {
       "termId=t1&status=CONFIRMED&gender=FEMALE&payment=UNPAID",
     )
   })
+  describe("application decisions", () => {
+    const term = (index: number, status: string, isFull = false) => ({
+      ...application.terms[index]!,
+      termId: application.terms[index]!.id,
+      status,
+      startsOn: "2099-07-12",
+      endsOn: "2099-07-18",
+      owedCzk: 0,
+      debtCzk: 0,
+      confirmationExceedsCapacity: isFull,
+      confirmationNextOccupied: isFull ? 11 : 9,
+      capacity: 10,
+      occupied: isFull ? 10 : 8,
+      confirmationCapacity: 10,
+      confirmationOccupied: isFull ? 10 : 8,
+      confirmationDueCzk: 1000,
+      allowedStatuses: ["CONFIRMED", "WAITLISTED", "CANCELLED"],
+      history: [],
+      substituteRecords: [],
+    })
+    const prepare = (views: ReturnType<typeof term>[], isAutomatic = false) =>
+      setup(
+        [{ ...application, terms: views }],
+        false,
+        undefined,
+        { terms: occupancyTerms },
+        {},
+        isAutomatic,
+        views,
+      )
+
+    it("preselects only the terms awaiting evaluation and requires consent for each selected full term", async () => {
+      const user = userEvent.setup()
+      patch.mockResolvedValue(undefined)
+      prepare([term(0, "TO_EVALUATE", true), term(1, "WAITLISTED")])
+      await user.click(await screen.findByRole("button", { name: "Confirm" }))
+      const dialog = within(
+        await screen.findByRole("dialog", { name: "Confirm attendance: Jana Test" }),
+      )
+      const first = await dialog.findByRole("checkbox", { name: /^First / })
+      const second = dialog.getByRole("checkbox", { name: /^Second / })
+      const confirm = dialog.getByRole("button", { name: "Confirm" })
+      expect(first).toBeChecked()
+      expect(second).not.toBeChecked()
+      expect(confirm).toBeDisabled()
+      await user.click(second)
+      await user.click(
+        dialog.getByRole("checkbox", {
+          name: "I knowingly confirm the application beyond capacity.",
+        }),
+      )
+      expect(confirm).toBeEnabled()
+      await user.click(confirm)
+      await waitFor(() =>
+        expect(patch).toHaveBeenLastCalledWith("organizer/applications/a1/terms/decision", {
+          json: {
+            status: "CONFIRMED",
+            terms: [
+              { termId: "t1", expectedFrom: "TO_EVALUATE", confirmOverCapacity: true },
+              { termId: "t2", expectedFrom: "WAITLISTED" },
+            ],
+          },
+        }),
+      )
+    })
+
+    it.each([1, 2])(
+      "requires a term choice only when there are multiple waitlisted terms (%s)",
+      async (count) => {
+        prepare([term(0, "WAITLISTED"), term(1, "WAITLISTED")].slice(0, count))
+        await userEvent.click(await screen.findByRole("button", { name: "Confirm" }))
+        const dialog = within(
+          await screen.findByRole("dialog", { name: "Confirm attendance: Jana Test" }),
+        )
+        const ready = await dialog.findByRole("button", { name: "Confirm" })
+        if (count === 1) expect(ready).toBeEnabled()
+        else {
+          for (const option of dialog.getAllByRole("checkbox")) expect(option).not.toBeChecked()
+          expect(ready).toBeDisabled()
+        }
+      },
+    )
+
+    it("hides decisions in automatic mode, including a waitlisted term with a free bed", async () => {
+      prepare([term(0, "WAITLISTED"), term(1, "TO_EVALUATE")], true)
+      await screen.findByRole("link", { name: "Jana Test" })
+      expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: "Actions for Jana Test" }),
+      ).not.toBeInTheDocument()
+    })
+
+    it.each([
+      [
+        "Put on the waitlist",
+        "Put on the waitlist: Jana Test",
+        /put on the waitlist for the selected terms/,
+      ],
+      ["Reject", "Reject application: Jana Test", /rejected for the selected terms/],
+    ] as const)("opens a term selection dialog for %s", async (action, title, copy) => {
+      prepare([term(0, "TO_EVALUATE"), term(1, "TO_EVALUATE")])
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Actions for Jana Test" }))
+      await user.click(await screen.findByRole("menuitem", { name: action }))
+      const dialog = within(await screen.findByRole("dialog", { name: title }))
+      expect(await dialog.findByText(copy)).toBeVisible()
+      const options = dialog.getAllByRole("checkbox")
+      expect(options).toHaveLength(2)
+      for (const option of options) expect(option).toBeChecked()
+    })
+  })
+
   it("shows the place in the waitlist, by gender, and explains the waitlist view", async () => {
     const waiting = (id: string, gender: string, position: number) => ({
       ...application,
@@ -780,16 +895,15 @@ describe("ApplicationsPage", () => {
       },
     ])
     const user = userEvent.setup()
-    const table = await screen.findByRole("table")
-    const [, first, second] = within(table).getAllByRole("row")
-    const firstTrigger = within(first!).getByRole("button", { name: "Jana Test" })
-    const secondTrigger = within(second!).getByRole("button", { name: "Jana Test" })
+    const list = await screen.findByRole("list", { name: "Applications" })
+    const [first, second] = within(list).getAllByRole("listitem")
+    const firstTrigger = within(first!).getByRole("button", { name: "Show details · Jana Test" })
+    const secondTrigger = within(second!).getByRole("button", { name: "Show details · Jana Test" })
 
-    const received = formatDateTime(application.submittedAt)
-    expect(within(table).queryByRole("columnheader", { name: "Received" })).toBeNull()
-    expect(within(first!).queryByText(received, { exact: false })).toBeNull()
+    const received = formatDate(application.submittedAt)
+    expect(within(first!).getByText(received, { exact: false })).toBeVisible()
     expect(firstTrigger).toHaveAttribute("aria-expanded", "false")
-    expect(within(first!).queryByText("jana@example.com")).not.toBeInTheDocument()
+    expect(within(first!).getByText("jana@example.com")).not.toBeVisible()
 
     firstTrigger.focus()
     await user.keyboard("{Enter}")
@@ -799,7 +913,7 @@ describe("ApplicationsPage", () => {
     expect(firstTrigger).toHaveAttribute("aria-expanded", "true")
     expect(screen.queryByText("Application detail page")).not.toBeInTheDocument()
     expect(within(first!).getByText(formatDate("2000-01-01"), { exact: false })).toBeVisible()
-    expect(within(first!).getByRole("link", { name: "Record payment" })).toHaveAttribute(
+    expect(within(first!).getByRole("link", { name: "Jana Test" })).toHaveAttribute(
       "href",
       "/organizer/events/e1/applications/a1",
     )
@@ -831,7 +945,7 @@ describe("ApplicationsPage", () => {
   it("offers the five payment states and sends the chosen one to the API", async () => {
     const change = setup([application], false, undefined, null, {})
     const user = userEvent.setup()
-    await screen.findByRole("row", { name: /Jana Test/ })
+    await screen.findByRole("link", { name: "Jana Test" })
     await user.click(screen.getAllByRole("combobox", { name: "Payment" })[0]!)
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "All payments",
@@ -849,34 +963,28 @@ describe("ApplicationsPage", () => {
       expect.objectContaining({ searchParams: new URLSearchParams("payment=PARTIALLY_PAID") }),
     )
   })
-  it.each([
-    [600, "Record payment"],
-    [0, "Application detail"],
-    [-100, "Application detail"],
-  ])("labels the row action for an amount owed of %s as %s", async (amountOwedCzk, label) => {
-    setup([{ ...application, amountOwedCzk }])
-    expect(await screen.findByRole("link", { name: label })).toHaveAttribute(
-      "href",
-      "/organizer/events/e1/applications/a1",
-    )
-  })
-  it("shows one debt column and no amount-to-pay column", async () => {
-    setup([application])
-    await screen.findByRole("link", { name: "Record payment" })
-    expect(screen.getByRole("columnheader", { name: "Due / debt" })).toBeInTheDocument()
-    expect(screen.queryByRole("columnheader", { name: "Amount due" })).not.toBeInTheDocument()
-  })
+  it.each([600, 0, -100])(
+    "offers detail without a payment action when the balance is %s",
+    async (amountOwedCzk) => {
+      setup([{ ...application, amountOwedCzk }])
+      expect(
+        await screen.findByRole("link", { name: "Application detail · Jana Test" }),
+      ).toHaveAttribute("href", "/organizer/events/e1/applications/a1")
+      expect(screen.queryByRole("link", { name: "Record payment" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument()
+    },
+  )
   describe("clickable row", () => {
     it("opens the detail when the row is clicked", async () => {
       setup([application], false, undefined, null, {})
-      const row = await screen.findByRole("row", { name: /Jana Test/ })
+      const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
       await userEvent.setup().click(within(row).getByText("Confirmed", { exact: true }))
       expect(await screen.findByText("Application detail page")).toBeInTheDocument()
     })
     it("keeps the detail link as the keyboard path", async () => {
       setup([application], false, undefined, null, {})
       const user = userEvent.setup()
-      const link = await screen.findByRole("link", { name: "Record payment" })
+      const link = await screen.findByRole("link", { name: "Jana Test" })
       await user.tab()
       link.focus()
       await user.keyboard("{Enter}")
@@ -885,7 +993,7 @@ describe("ApplicationsPage", () => {
     it("does not open the detail when a row is selected", async () => {
       setup([application], false, undefined, null, { status: "TO_EVALUATE" })
       const user = userEvent.setup()
-      await screen.findByRole("row", { name: /Jana Test/ })
+      await screen.findByRole("link", { name: "Jana Test" })
       const checkbox = screen.getAllByRole("checkbox", {
         name: /Select application: Jana Test/,
       })[0]!
@@ -931,10 +1039,10 @@ describe("ApplicationsPage", () => {
       ],
     }
 
-    it("lists who is waiting in the common table, oldest first", async () => {
+    it("lists who is waiting, oldest first", async () => {
       setup([waiting], false, undefined, null, { status: "TO_EVALUATE" })
-      const row = await screen.findByRole("row", { name: /Jana Test/ })
-      expect(within(row).getByRole("button", { name: "Jana Test" })).toBeVisible()
+      const row = (await screen.findByRole("link", { name: "Jana Test" })).closest("li")!
+      expect(within(row).getByRole("link", { name: "Jana Test" })).toBeVisible()
       expect(within(row).getByText("Awaiting evaluation")).toBeInTheDocument()
       expect(screen.getByText("Sorted: in order of receipt, oldest first")).toBeInTheDocument()
       expect(screen.getByRole("heading", { name: "Applications", level: 2 })).toHaveClass("sr-only")
@@ -1034,9 +1142,8 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
       {},
     )
     const trigger = (await screen.findAllByRole("button", { name: new RegExp(longName) }))[0]!
-    const cell = trigger.closest("td")!
-    expect(cell).toHaveClass("whitespace-normal", "max-w-72")
-    expect(trigger.querySelector(".wrap-anywhere")).not.toBeNull()
+    const name = screen.getByRole("link", { name: `${longName} Novák` })
+    expect(name).toHaveClass("wrap-anywhere")
     await userEvent.setup().click(trigger)
     const email = screen.getAllByText(longEmail)[0]!
     expect(email.closest(".wrap-anywhere")).not.toBeNull()
@@ -1061,7 +1168,7 @@ describe("ApplicationsPage with a lot of content (#726, #727)", () => {
 
   it("keeps a row with up to three terms as it was, without a summary (#727)", async () => {
     setup([{ ...application, terms: manyTerms(3) }], false, undefined, null, {})
-    await screen.findAllByRole("button", { name: "Jana Test" })
+    await screen.findByRole("link", { name: "Jana Test" })
     expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
   })
 

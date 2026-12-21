@@ -1081,6 +1081,14 @@ export class TermStatusRepository {
     return rows
   }
 
+  changeStatusFromList(
+    tx: Transaction,
+    command: StatusChangeCommand,
+    decide: (snapshot: StatusChangeSnapshot) => void,
+  ): Promise<StatusChangeResult | null> {
+    return this.changeStatus(command, decide, { tx: prismaTransaction(tx), isListDecision: true })
+  }
+
   /**
    * The one place that writes a status change and its system log entry, in one
    * transaction. Locks the event like the submission does (docs/PROJEKT.md,
@@ -1093,7 +1101,11 @@ export class TermStatusRepository {
   async changeStatus(
     command: StatusChangeCommand,
     decide: (snapshot: StatusChangeSnapshot) => void,
-    options: { fillFreedBeds?: FillFreedBeds; tx?: Prisma.TransactionClient } = {},
+    options: {
+      fillFreedBeds?: FillFreedBeds
+      tx?: Prisma.TransactionClient
+      isListDecision?: boolean
+    } = {},
   ): Promise<StatusChangeResult | null> {
     const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
       options.tx ? work(options.tx) : this.prisma.$transaction(work)
@@ -1109,16 +1121,27 @@ export class TermStatusRepository {
       // Payment writes take the application lock; read debt only after their commit (D-077).
       await tx.$queryRaw`SELECT id FROM application WHERE id = ${application.id} AND "organizationId" = ${command.organizationId} FOR UPDATE`
 
+      if (options.isListDecision && application.event.evaluationMode !== "MANUAL") {
+        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+      }
       const current = await tx.applicationTerm.findUnique({
         where: {
           applicationId_termId: { applicationId: application.id, termId: command.termId },
         },
         include: {
-          term: { select: { name: true, startsOn: true, endsOn: true } },
+          term: { select: { name: true, startsOn: true, endsOn: true, cancelledAt: true } },
           payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
         },
       })
       if (!current) return null
+
+      if (
+        options.isListDecision &&
+        (current.term.cancelledAt ||
+          (current.status === "WAITLISTED" && current.term.startsOn <= todayInPrague(new Date())))
+      ) {
+        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+      }
 
       const [rooms, confirmed] = await Promise.all([
         tx.room.findMany({

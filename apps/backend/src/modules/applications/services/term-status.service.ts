@@ -6,7 +6,10 @@ import {
   ParticipantTermChangeResult,
   ParticipantTermOption,
 } from "@/modules/applications/domain/participant-term-change"
-import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
+import {
+  applicationDecisionEmail,
+  statusChangeEmail,
+} from "@/modules/applications/domain/status-change-email"
 import {
   rejectStatusChange,
   StatusChangeSnapshot,
@@ -18,6 +21,7 @@ import {
 } from "@/modules/applications/domain/substitutes"
 import { decideTermCancellation } from "@/modules/applications/domain/term-cancellation"
 import {
+  ApplicationDecisionTerm,
   StatusChangeCommand,
   StatusChangeResult,
   SubstituteRecord,
@@ -326,6 +330,41 @@ export class TermStatusService {
       actorId: user.id,
       isOverCapacityConfirmed,
     })
+  }
+
+  async decideApplication(
+    user: Identity,
+    applicationId: string,
+    to: Exclude<StatusChangeCommand["to"], "TO_EVALUATE" | "ARCHIVED">,
+    terms: ApplicationDecisionTerm[],
+  ): Promise<void> {
+    const { organizationId } = await this.access.assertCanAccessApplication(user, applicationId)
+    const email = await this.unitOfWork.run(async (tx) => {
+      const results: StatusChangeResult[] = []
+      for (const { termId, expectedFrom, confirmOverCapacity } of terms) {
+        if (to !== "CONFIRMED" && expectedFrom === "WAITLISTED") {
+          throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
+        }
+        const command = {
+          organizationId,
+          applicationId,
+          termId,
+          to,
+          actorId: user.id,
+          expectedFrom,
+          isOverCapacityConfirmed: expectedFrom === "TO_EVALUATE" && confirmOverCapacity === true,
+        }
+        const result = await this.repository.changeStatusFromList(
+          tx,
+          command,
+          decideStatusChange(command),
+        )
+        if (!result) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+        results.push(result)
+      }
+      return applicationDecisionEmail(results, user.id)
+    })
+    await this.mailer.sendApplicationChange(email)
   }
 
   /** Stores the change with its log entry and tells the applicant. */

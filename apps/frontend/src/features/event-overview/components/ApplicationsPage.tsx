@@ -43,6 +43,7 @@ import { overviewKeys } from "@/features/event-overview/api/queryKeys"
 import { ApplicationCards } from "@/features/event-overview/components/ApplicationCards"
 import { ApplicationFilters } from "@/features/event-overview/components/ApplicationFilters"
 import { ApplicationIdentity } from "@/features/event-overview/components/ApplicationIdentity"
+import { ApplicationListRow } from "@/features/event-overview/components/ApplicationListRow"
 import { ApplicationPaymentStatus } from "@/features/event-overview/components/ApplicationPaymentStatus"
 import { ApplicationPrintTermDialog } from "@/features/event-overview/components/ApplicationPrintTermDialog"
 import { ApplicationSelectRow } from "@/features/event-overview/components/ApplicationSelectRow"
@@ -72,7 +73,7 @@ function subscribeToLayout(onChange: () => void) {
 const isMobileLayout = () => mobileLayout()?.matches ?? false
 
 // Figma (Design system v2): Applications export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-249309 (360 px: 27789-249557)
-// Figma v2: US-52 Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15628-3232 (mobile 15628-3407); empty 15628-3783 (mobile 15628-3874)
+// Figma v2: Přihlášky · Seznam přihlášek · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16217 (360 px: 28045-16614)
 // Figma v2: US-30 Pořadník · Dámská skupina · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=19316-26503 (mobile 19316-26798)
 // Figma v2: US-103 view chips + queue (ApplicationViews, ApplicationQueue) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15765-4897 (mobile 15765-5018)
 // Figma (Design system v2): #55 Přihlášky · Vytisknout seznam termínu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-250131 (360 px: 27789-250379)
@@ -556,102 +557,130 @@ export function ApplicationsPage({
               </div>
             ) : (
               <>
-                <div className="hidden md:-mx-6 md:block">
-                  <Table>
-                    <TableHeader className="[&_th]:h-10 [&_th]:px-4">
-                      <TableRow>
-                        {bulkTerm && (
-                          <TableHead className="w-10">
-                            <span className="sr-only">{t("bulk.selected")}</span>
-                          </TableHead>
-                        )}
-                        {(["participant", "terms", "payment", "dueAndOwed", "detail"] as const)
-                          .filter((key) => hasPayments || key !== "payment")
-                          .map((key) => (
-                            <TableHead key={key}>{t(`applications.${key}`)}</TableHead>
-                          ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleRows.map((row) => (
-                        <TableRow
-                          key={row.id}
-                          data-state={selectedIds.has(row.id) ? "selected" : undefined}
-                          className="cursor-pointer data-[state=selected]:bg-accent [&>td]:px-4 [&>td]:py-2"
-                          onClick={(event) => {
-                            if (!opensDetail(event)) return
-                            void navigate({
-                              to: ROUTES.organizer.application,
-                              params: { eventId, applicationId: row.id },
-                            })
-                          }}
-                        >
-                          {bulkTerm && (
-                            <TableCell onClick={(event) => event.stopPropagation()}>
-                              <ApplicationSelectRow
-                                row={row}
-                                selectedIds={selectedIds}
-                                onChange={setSelectedIds}
-                              />
-                            </TableCell>
-                          )}
-                          <TableCell className="max-w-72 min-w-0 whitespace-normal">
-                            <ApplicationIdentity application={row} />
-                          </TableCell>
-                          <TableCell className="whitespace-normal">
-                            <ApplicationTerms
-                              application={row}
-                              filters={filters}
-                            />
-                          </TableCell>
-                          {hasPayments && (
-                            <TableCell>
-                              <ApplicationPaymentStatus application={row} />
-                            </TableCell>
-                          )}
-                          <TableCell>
-                            <p className="tabular-nums">
-                              <MoneyAmount amountCzk={row.amountDueCzk} />
-                            </p>
-                            {hasPayments && (
-                              <p className="text-sm text-muted-foreground tabular-nums">
-                                {t("applications.owed")}{" "}
-                                <MoneyAmount amountCzk={row.amountOwedCzk} />
-                              </p>
+                {isWaitlist ? (
+                  <>
+                    <div className="hidden md:-mx-6 md:block">
+                      <Table>
+                        <TableHeader className="[&_th]:h-10 [&_th]:px-4">
+                          <TableRow>
+                            {bulkTerm && (
+                              <TableHead className="w-10">
+                                <span className="sr-only">{t("bulk.selected")}</span>
+                              </TableHead>
                             )}
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              asChild
-                              variant="outline"
-                              size="sm"
+                            {(["participant", "terms", "payment", "dueAndOwed", "detail"] as const)
+                              .filter((key) => hasPayments || key !== "payment")
+                              .map((key) => (
+                                <TableHead key={key}>{t(`applications.${key}`)}</TableHead>
+                              ))}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {visibleRows.map((row) => (
+                            <TableRow
+                              key={row.id}
+                              data-state={selectedIds.has(row.id) ? "selected" : undefined}
+                              className="cursor-pointer data-[state=selected]:bg-accent [&>td]:px-4 [&>td]:py-2"
+                              onClick={(event) => {
+                                if (!opensDetail(event)) return
+                                void navigate({
+                                  to: ROUTES.organizer.application,
+                                  params: { eventId, applicationId: row.id },
+                                })
+                              }}
                             >
-                              <Link
-                                to={ROUTES.organizer.application}
-                                params={{ eventId, applicationId: row.id }}
-                              >
-                                {t(
-                                  hasPayments && row.amountOwedCzk > 0
-                                    ? "payment.record"
-                                    : "applications.applicationDetail",
+                              {bulkTerm && (
+                                <TableCell onClick={(event) => event.stopPropagation()}>
+                                  <ApplicationSelectRow
+                                    row={row}
+                                    selectedIds={selectedIds}
+                                    onChange={setSelectedIds}
+                                  />
+                                </TableCell>
+                              )}
+                              <TableCell className="max-w-72 min-w-0 whitespace-normal">
+                                <ApplicationIdentity application={row} />
+                              </TableCell>
+                              <TableCell className="whitespace-normal">
+                                <ApplicationTerms
+                                  application={row}
+                                  filters={filters}
+                                />
+                              </TableCell>
+                              {hasPayments && (
+                                <TableCell>
+                                  <ApplicationPaymentStatus application={row} />
+                                </TableCell>
+                              )}
+                              <TableCell>
+                                <p className="tabular-nums">
+                                  <MoneyAmount amountCzk={row.amountDueCzk} />
+                                </p>
+                                {hasPayments && (
+                                  <p className="text-sm text-muted-foreground tabular-nums">
+                                    {t("applications.owed")}{" "}
+                                    <MoneyAmount amountCzk={row.amountOwedCzk} />
+                                  </p>
                                 )}
-                              </Link>
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <ApplicationCards
-                  rows={visibleRows}
-                  eventId={eventId}
-                  filters={filters}
-                  hasPayments={hasPayments}
-                  isSelectable={Boolean(bulkTerm)}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setSelectedIds}
-                />
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  asChild
+                                  variant="outline"
+                                  size="sm"
+                                >
+                                  <Link
+                                    to={ROUTES.organizer.application}
+                                    params={{ eventId, applicationId: row.id }}
+                                  >
+                                    {t("applications.applicationDetail")}
+                                  </Link>
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <ApplicationCards
+                      rows={visibleRows}
+                      eventId={eventId}
+                      filters={filters}
+                      hasPayments={hasPayments}
+                      isSelectable={Boolean(bulkTerm)}
+                      selectedIds={selectedIds}
+                      onSelectedChange={setSelectedIds}
+                    />
+                  </>
+                ) : (
+                  <ul
+                    aria-label={t("applications.title")}
+                    className="list-none divide-y rounded-xl border border-border-strong bg-card"
+                  >
+                    {visibleRows.map((application) => (
+                      <ApplicationListRow
+                        key={application.id}
+                        application={application}
+                        eventId={eventId}
+                        filters={filters}
+                        occupancy={terms}
+                        isAutomatic={isAutomatic}
+                        hasPayments={hasPayments}
+                        selection={
+                          bulkTerm && (
+                            <ApplicationSelectRow
+                              row={application}
+                              selectedIds={selectedIds}
+                              onChange={setSelectedIds}
+                            />
+                          )
+                        }
+                        isSelected={selectedIds.has(application.id)}
+                        hasCurrentApplications={!query.isPlaceholderData}
+                      />
+                    ))}
+                  </ul>
+                )}
                 <Pagination
                   page={currentPage}
                   pageCount={pageCount}

@@ -6,20 +6,14 @@ import { Button } from "@/components/ui/button"
 import { formatDateRange } from "@/lib/date"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
-import { APPLICATION_STATUS_LABEL } from "@/features/event-overview/lib/application-status-labels"
+import {
+  APPLICATION_STATUS_BADGE,
+  APPLICATION_STATUS_LABEL,
+} from "@/features/event-overview/lib/application-status-labels"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-// Each status has its own colour; the waitlist and the cancelled ones use tokens the badge has no variant for.
-const STATUS_BADGE = {
-  TO_EVALUATE: { variant: "neutral", className: undefined },
-  CONFIRMED: { variant: "success", className: undefined },
-  WAITLISTED: { variant: "waitlist", className: undefined },
-  ARCHIVED: { variant: "secondary", className: undefined },
-  CANCELLED: { variant: "inactive", className: undefined },
-} as const
-
 /** More terms than this collapse to a summary, so a row does not grow with the number of terms. */
-const VISIBLE_TERMS = 3
+export const VISIBLE_APPLICATION_TERMS = 3
 
 export function ApplicationTerms({
   application,
@@ -36,12 +30,12 @@ export function ApplicationTerms({
     (filters.term && term.id === filters.term ? 0 : 2) +
     (filters.status && term.status === filters.status ? 0 : 1)
   const sorted =
-    application.terms.length > VISIBLE_TERMS
+    application.terms.length > VISIBLE_APPLICATION_TERMS
       ? [...application.terms].sort((a, b) => rank(a) - rank(b))
       : application.terms
-  const isCollapsible = sorted.length > VISIBLE_TERMS
-  const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_TERMS) : sorted
-  const hidden = sorted.slice(VISIBLE_TERMS)
+  const isCollapsible = sorted.length > VISIBLE_APPLICATION_TERMS
+  const shown = isCollapsible && !isExpanded ? sorted.slice(0, VISIBLE_APPLICATION_TERMS) : sorted
+  const hidden = sorted.slice(VISIBLE_APPLICATION_TERMS)
   const summary = (
     Object.keys(APPLICATION_STATUS_LABEL) as (keyof typeof APPLICATION_STATUS_LABEL)[]
   )
@@ -62,8 +56,8 @@ export function ApplicationTerms({
           >
             <span>{formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true })}</span>
             <Badge
-              variant={STATUS_BADGE[term.status].variant}
-              className={STATUS_BADGE[term.status].className}
+              variant={APPLICATION_STATUS_BADGE[term.status].variant}
+              className={APPLICATION_STATUS_BADGE[term.status].className}
             >
               {term.status === "WAITLISTED" && term.waitlistPosition !== null
                 ? t("applications.waitlistedPosition", { position: term.waitlistPosition })

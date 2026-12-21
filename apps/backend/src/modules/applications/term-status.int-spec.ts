@@ -1,6 +1,12 @@
 // US-28: an organizer changes the status of an application in a term by hand.
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import {
+  allEmailsTo,
+  api,
+  connectTestPrisma,
+  resetAndSeed,
+  signIn,
+} from "@/test/integration/test-api"
 
 type Status = "CONFIRMED" | "WAITLISTED" | "CANCELLED"
 type TermView = {
@@ -105,6 +111,103 @@ describe("manual status change of an application in a term (integration)", () =>
   })
   afterAll(async () => {
     await prisma?.$disconnect()
+  })
+
+  it("applies a list decision atomically and sends one email for all selected terms", async () => {
+    const event = await prisma.event.create({
+      data: {
+        organizationId,
+        name: "List decisions",
+        publicToken: "list-decisions",
+        evaluationMode: "MANUAL",
+      },
+    })
+    const terms = await Promise.all(
+      ["Eligible term", "Full term", "Unselected term"].map((name, index) =>
+        prisma.term.create({
+          data: {
+            organizationId,
+            eventId: event.id,
+            number: index + 1,
+            name,
+            startsOn: new Date("2099-07-01"),
+            endsOn: new Date("2099-07-08"),
+            priceCzk: 1000,
+            ...(index === 0 && {
+              rooms: {
+                create: { organizationId, name: "Free bed", capacity: 1, gender: "FEMALE" },
+              },
+            }),
+          },
+        }),
+      ),
+    )
+    const email = "list-decisions@example.com"
+    const applicant = await prisma.application.create({
+      data: {
+        organizationId,
+        eventId: event.id,
+        accessToken: "list-decision-test",
+        firstName: "List",
+        lastName: "Applicant",
+        birthDate: new Date("2010-01-01"),
+        gender: "FEMALE",
+        email,
+        consentAt: new Date(),
+        terms: {
+          create: terms.map((term, index) => ({
+            organizationId,
+            termId: term.id,
+            status: index === 0 ? "WAITLISTED" : "TO_EVALUATE",
+            priceCzk: 1000,
+          })),
+        },
+      },
+    })
+    const selection = [
+      { termId: terms[0].id, expectedFrom: "WAITLISTED" },
+      { termId: terms[1].id, expectedFrom: "TO_EVALUATE" },
+    ]
+    const decide = (selected: Record<string, unknown>[], auth = cookie) =>
+      fetch(api(`/organizer/applications/${applicant.id}/terms/decision`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Cookie: auth },
+        body: JSON.stringify({ status: "CONFIRMED", terms: selected }),
+      })
+    const state = () =>
+      prisma.applicationTerm.findMany({
+        where: { applicationId: applicant.id },
+        orderBy: { term: { number: "asc" } },
+        include: { statusChanges: true },
+      })
+
+    expect((await decide(selection, foreignCookie)).status).toBe(403)
+    expect((await decide(selection, participantCookie)).status).toBe(403)
+    expect((await decide([selection[0], selection[0]])).status).toBe(400)
+
+    const rejected = await decide(selection)
+    expect(rejected.status).toBe(409)
+    await expect(rejected.json()).resolves.toMatchObject({ code: "CAPACITY_EXCEEDED" })
+    expect((await state()).map((term) => term.status)).toEqual([
+      "WAITLISTED",
+      "TO_EVALUATE",
+      "TO_EVALUATE",
+    ])
+    expect((await state()).flatMap((term) => term.statusChanges)).toHaveLength(0)
+    expect(allEmailsTo(email)).toHaveLength(0)
+
+    const consent = [selection[0], { ...selection[1], confirmOverCapacity: true }]
+    await prisma.event.update({ where: { id: event.id }, data: { evaluationMode: "AUTOMATIC" } })
+    expect((await decide(consent)).status).toBe(409)
+    await prisma.event.update({ where: { id: event.id }, data: { evaluationMode: "MANUAL" } })
+    expect((await decide(consent)).status).toBe(204)
+    const changed = await state()
+    expect(changed.map((term) => term.status)).toEqual(["CONFIRMED", "CONFIRMED", "TO_EVALUATE"])
+    expect(changed.flatMap((term) => term.statusChanges.map((entry) => entry.changedById))).toEqual(
+      [organizerId, organizerId],
+    )
+    expect((await decide(consent)).status).toBe(409)
+    expect(allEmailsTo(email)).toHaveLength(1)
   })
 
   it("uses the same positions as the list for gendered and shared term queues", async () => {
