@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
+import { defaultParseSearch } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -15,6 +16,11 @@ const BACK = {
   payments: { to: ROUTES.organizer.eventPayments, label: "payment.backToPayments" },
   overpayments: { to: ROUTES.organizer.eventOverpayments, label: "payment.backToOverpayments" },
   import: { to: ROUTES.organizer.eventPaymentsImport, label: "payment.backToUnmatched" },
+  substitutes: { to: ROUTES.organizer.eventApplications, label: "payment.backToSubstitutes" },
+  requests: { to: ROUTES.organizer.eventApplications, label: "payment.backToRequests" },
+  rooms: { to: ROUTES.organizer.eventRooms, label: "payment.backToRooms" },
+  meals: { to: ROUTES.organizer.eventMeals, label: "payment.backToMeals" },
+  transport: { to: ROUTES.organizer.eventTransport, label: "payment.backToTransport" },
   applications: { to: ROUTES.organizer.eventApplications, label: "payment.back" },
 } as const
 
@@ -24,9 +30,13 @@ const BACK = {
 export function ApplicationHeader({
   query,
   from,
+  listSearch,
+  transportId,
 }: {
   query: UseQueryResult<PaymentApplication>
   from?: ApplicationOrigin
+  listSearch?: string
+  transportId?: string
 }) {
   const { t } = useTranslation("eventOverview")
   const [isRecording, setIsRecording] = useState(false)
@@ -39,8 +49,13 @@ export function ApplicationHeader({
   return (
     <div className="flex flex-col gap-3">
       <BackLink
-        to={back.to}
-        params={{ eventId: application.eventId }}
+        to={
+          from === "transport" && transportId
+            ? ROUTES.organizer.eventTransportParticipants
+            : back.to
+        }
+        params={{ eventId: application.eventId, transportId }}
+        search={listSearch ? defaultParseSearch(listSearch) : undefined}
       >
         {t(back.label)}
       </BackLink>

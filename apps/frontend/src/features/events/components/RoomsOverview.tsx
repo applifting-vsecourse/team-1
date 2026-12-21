@@ -46,6 +46,7 @@ import {
   overviewTotals,
   type OverviewBed,
 } from "@/features/events/components/room-overview"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import {
@@ -76,6 +77,7 @@ import { SelectEmptyRooms } from "./RoomsOverview/SelectEmptyRooms"
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
 // Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
+// Figma (Design system v2): Ubytování · Pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-24289 (360 px: 28222-24661)
 export function RoomsOverview({
   term,
   onAddRoom,
@@ -351,6 +353,7 @@ export function RoomsOverview({
       )}
       {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
         <UnassignedPanel
+          eventId={term.eventId}
           className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
           highlightedParticipant={highlightedParticipant}
           isFullWidth
@@ -755,7 +758,15 @@ function BedRow({
         roomId={roomId}
         isDraggable={controls?.canEdit ?? false}
       >
-        <span className="break-words">{participantName(participant)}</span>
+        {controls ? (
+          <RoomApplicationName
+            eventId={controls.term.eventId}
+            applicationId={participant.applicationId}
+            name={participantName(participant)}
+          />
+        ) : (
+          <span className="break-words">{participantName(participant)}</span>
+        )}
         {participant.isLocked ? (
           <Badge
             variant="secondary"
@@ -923,7 +934,7 @@ function DropShell({
   )
 }
 
-/** The name of a person in a room; on screen it is the handle to drag them to another room. */
+/** The participant cell surrounds the name with space for dragging to another room. */
 function NameCell({
   participant,
   roomId,

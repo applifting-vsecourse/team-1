@@ -146,6 +146,7 @@
     "showInRooms": "Zobrazit v pokojích",
     "showParticipantInRooms": "Zobrazit v pokojích: {{name}}",
     "title": "Individuální požadavky na ubytování",
+    "toggleNote": "Rozbalit nebo sbalit požadavek · {{name}}",
     "waitlisted": "Náhradník"
   },
   "list": {

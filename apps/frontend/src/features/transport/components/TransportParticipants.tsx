@@ -1,5 +1,5 @@
-import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import { Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -18,7 +18,7 @@ import { transportParticipantsQueryOptions } from "@/features/transport/api/tran
 import { TransportParticipantTable } from "./TransportParticipantTable"
 
 // Participants of one way of transport.
-// Figma v2: US-65 Účastníci · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64991 (360 px: node-id=21206-65212)
+// Figma (Design system v2): Účastníci spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-19008 (360 px: 28045-19362)
 export function TransportParticipants({
   eventId,
   transportId,
@@ -28,7 +28,15 @@ export function TransportParticipants({
 }) {
   const { t } = useTranslation("transport")
   const query = useQuery(transportParticipantsQueryOptions(eventId, transportId))
-  const [search, setSearch] = useState("")
+  const { q: search = "", page = 1 } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const setSearch = (q: string) => {
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, q: q || undefined, page: undefined }),
+      replace: true,
+    })
+  }
 
   if (!query.data) {
     return query.isError ? (
@@ -89,9 +97,18 @@ export function TransportParticipants({
           </div>
           <TransportParticipantTable
             key={transportId}
+            eventId={eventId}
+            transportId={transportId}
+            transportName={name}
             participants={shown}
             summary={t("termParticipants", { term: termTitle(termValue), count: shown.length })}
-            resetKey={search}
+            page={page - 1}
+            onPageChange={(index) => {
+              void navigate({
+                to: ".",
+                search: (previous) => ({ ...previous, page: index > 0 ? index + 1 : undefined }),
+              })
+            }}
           />
         </>
       )}

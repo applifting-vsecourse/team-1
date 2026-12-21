@@ -41,6 +41,7 @@
     "paid": "Zaplaceno",
     "partial": "Částečně zaplaceno",
     "participant": "Účastník",
+    "participantInfo": "Údaje účastníka · {{name}}",
     "payment": "Platba",
     "paymentFilter": "Úhrada",
     "receivedOn": "Přijato {{date}}",
@@ -380,8 +381,10 @@
     "rejected": "Žádost byla zamítnuta",
     "requested": "Požadavek",
     "review": "Posoudit žádost",
+    "reviewTitle": "Posoudit žádost: {{name}}",
     "reviewedDate": "Vyřízeno {{date}}",
-    "submitted": "Podáno {{date}} · účast zatím beze změny"
+    "submitted": "Podáno {{date}} · účast zatím beze změny",
+    "submittedCompact": "podáno {{date}}"
   },
   "detail": {
     "anchors": "Na této stránce",
@@ -601,8 +604,13 @@
     "applicationCode": "přihláška {{code}}",
     "arrangementsLink": "Přání spolubydlení a pobyt",
     "back": "Zpět na přihlášky",
+    "backToMeals": "Zpět na stravování",
     "backToOverpayments": "Zpět na přeplatky",
     "backToPayments": "Zpět na platby",
+    "backToRequests": "Zpět na žádosti ke schválení",
+    "backToRooms": "Zpět na ubytování",
+    "backToSubstitutes": "Zpět na náhradníky",
+    "backToTransport": "Zpět na účastníky spoje",
     "backToUnmatched": "Zpět na nespárované platby",
     "bankMatch": {
       "close": "Uzavřít ji jako vyřízenou",

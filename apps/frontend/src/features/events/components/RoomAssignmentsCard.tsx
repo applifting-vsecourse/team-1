@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import { Search, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -74,7 +75,8 @@ export function RoomAssignmentsCard({
       sequence: (previous?.sequence ?? 0) + 1,
     })),
   )
-  const [search, setSearch] = useState("")
+  const { roomQ: search = "" } = useSearch({ strict: false })
+  const navigate = useNavigate()
   // The panel renders only once the data is there, so it is tracked as state, not as a ref object.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
   const isPanelScrolledOut = useScrolledOut(panel)
@@ -93,8 +95,11 @@ export function RoomAssignmentsCard({
     resetKey: search,
   })
   const changeSearch = (next: string) => {
-    setSearch(next)
-    if (paging && paging.page > 0) paging.onPageChange(0, { isReplace: true })
+    void navigate({
+      to: ".",
+      search: (previous) => ({ ...previous, roomQ: next || undefined, page: undefined }),
+      replace: true,
+    })
   }
   if (!data) {
     return query.isError ? (
@@ -178,6 +183,7 @@ export function RoomAssignmentsCard({
         ) : null}
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <UnassignedPanel
+            eventId={term.eventId}
             panelRef={setPanel}
             unassigned={unassigned}
             isAllDone={isAllDone}

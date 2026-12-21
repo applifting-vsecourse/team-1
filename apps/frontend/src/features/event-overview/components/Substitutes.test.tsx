@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderTestRoute } from "@/test/render-test-route"
 
 import {
   SubstitutesPanel,
@@ -89,7 +91,7 @@ function Harness({ hasWaitlistedParticipants = false }: { hasWaitlistedParticipa
 }
 function setup(data: unknown = list(), hasWaitlistedParticipants = false) {
   get.mockReturnValue({ json: () => Promise.resolve(data) })
-  render(
+  renderTestRoute(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >

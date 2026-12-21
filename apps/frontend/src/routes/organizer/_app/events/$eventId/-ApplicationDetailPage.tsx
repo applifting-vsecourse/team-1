@@ -34,10 +34,14 @@ export function ApplicationDetailPage({
   eventId,
   applicationId,
   from,
+  listSearch,
+  transportId,
 }: {
   eventId: string
   applicationId: string
   from?: ApplicationOrigin
+  listSearch?: string
+  transportId?: string
 }) {
   const { t } = useTranslation("eventOverview")
   const modules = useEventModules(eventId)
@@ -74,6 +78,8 @@ export function ApplicationDetailPage({
       <ApplicationHeader
         query={payment}
         from={from}
+        listSearch={listSearch}
+        transportId={transportId}
       />
       {application && termStatuses.data ? (
         <ApplicationSummary
@@ -112,6 +118,7 @@ export function ApplicationDetailPage({
         eventId={eventId}
         applicationId={applicationId}
         meals={meals}
+        isMealsOrigin={hash === "meals"}
         terms={termStatuses.data}
         transport={transport}
         from={from}

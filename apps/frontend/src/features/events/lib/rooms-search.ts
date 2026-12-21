@@ -5,6 +5,14 @@ export type RoomsView = (typeof roomsViews)[number]
 
 /** The search params of the accommodation page. */
 export const roomsSearchSchema = z.object({
+  roomQ: z.string().optional().catch(undefined),
+  personQ: z.string().optional().catch(undefined),
+  personPage: z.number().int().min(1).optional().catch(undefined),
+  wishesFilter: z
+    .enum(["all", "unfulfilled", "impossible", "fulfilled"])
+    .optional()
+    .catch(undefined),
+  wishesOpen: z.boolean().optional().catch(undefined),
   termId: z.string().optional().catch(undefined),
   /** The room assignment is the page itself; only the other views are named in the link. */
   view: z.enum(roomsViews).exclude(["assignment"]).optional().catch(undefined),

@@ -22,6 +22,7 @@ export function ApplicationLogistics({
   eventId,
   applicationId,
   meals,
+  isMealsOrigin,
   terms,
   transport,
   from,
@@ -30,6 +31,7 @@ export function ApplicationLogistics({
   eventId: string
   applicationId: string
   meals: UseQueryResult<OrganizerMeals>
+  isMealsOrigin?: boolean
   terms?: TermStatusDetail[]
   transport: UseQueryResult<ApplicationTransport>
   from?: ApplicationOrigin
@@ -44,10 +46,17 @@ export function ApplicationLogistics({
     >
       <RowList>
         {modules.documentsLogistics ? (
-          <OrganizerMealRow
-            eventId={eventId}
-            query={meals}
-          />
+          <div
+            id="meals"
+            className="scroll-mt-24"
+          >
+            <OrganizerMealRow
+              key={String(isMealsOrigin)}
+              eventId={eventId}
+              query={meals}
+              isInitiallyOpen={isMealsOrigin}
+            />
+          </div>
         ) : null}
         {modules.documentsLogistics ? (
           <LinkRow

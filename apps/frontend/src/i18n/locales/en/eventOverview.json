@@ -41,6 +41,7 @@
     "paid": "Paid",
     "partial": "Partly paid",
     "participant": "Participant",
+    "participantInfo": "Participant information · {{name}}",
     "payment": "Payment",
     "paymentFilter": "Payment",
     "receivedOn": "Received {{date}}",
@@ -380,8 +381,10 @@
     "rejected": "Request declined",
     "requested": "Request",
     "review": "Review request",
+    "reviewTitle": "Review request: {{name}}",
     "reviewedDate": "Reviewed {{date}}",
-    "submitted": "Submitted {{date}} · participation unchanged so far"
+    "submitted": "Submitted {{date}} · participation unchanged so far",
+    "submittedCompact": "submitted {{date}}"
   },
   "detail": {
     "anchors": "On this page",
@@ -601,8 +604,13 @@
     "applicationCode": "application {{code}}",
     "arrangementsLink": "Roommate wishes and stay",
     "back": "Back to applications",
+    "backToMeals": "Back to meals",
     "backToOverpayments": "Back to overpayments",
     "backToPayments": "Back to payments",
+    "backToRequests": "Back to requests for approval",
+    "backToRooms": "Back to accommodation",
+    "backToSubstitutes": "Back to substitutes",
+    "backToTransport": "Back to transport participants",
     "backToUnmatched": "Back to unmatched payments",
     "bankMatch": {
       "close": "Mark as resolved",

@@ -146,6 +146,7 @@
     "showInRooms": "Show in rooms",
     "showParticipantInRooms": "Show in rooms: {{name}}",
     "title": "Individual accommodation requests",
+    "toggleNote": "Expand or collapse request · {{name}}",
     "waitlisted": "Waitlisted"
   },
   "list": {

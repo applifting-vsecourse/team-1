@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -15,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { apiErrorCode } from "@/lib/api-client"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 import { formatDate, formatDateRange, formatDateTime } from "@/lib/date"
 import { useEventModules } from "@/lib/event-modules"
 import { formatCzk } from "@/lib/money"
@@ -161,6 +163,7 @@ export function SubstitutesPanel({
         {groups.map((group) => (
           <SubstituteGroup
             key={group.key}
+            eventId={eventId}
             title={group.title}
             freeBeds={group.freeBeds}
             items={group.items}
@@ -261,12 +264,14 @@ const label = (item: Substitute) => `${item.firstName} ${item.lastName}`
 
 /** One queue of substitutes: a table on desktop, a list on mobile, in order of receipt. */
 function SubstituteGroup({
+  eventId,
   title,
   freeBeds,
   items,
   range,
   onChoose,
 }: {
+  eventId: string
   title: string
   freeBeds: string
   items: Substitute[]
@@ -274,6 +279,7 @@ function SubstituteGroup({
   onChoose: (item: Substitute) => void
 }) {
   const { t } = useTranslation("eventOverview")
+  const detailLink = useApplicationListLink(eventId, "substitutes", "terms")
   return (
     <section
       aria-label={title}
@@ -306,10 +312,15 @@ function SubstituteGroup({
             {items.map((item) => (
               <TableRow
                 key={item.applicationId}
-                className="h-16 focus-within:bg-muted"
+                className="relative h-16 focus-within:bg-muted"
               >
                 <TableCell>
-                  <p className="font-medium">{label(item)}</p>
+                  <Link
+                    {...detailLink(item.applicationId)}
+                    className="font-medium underline after:absolute after:inset-0"
+                  >
+                    {label(item)}
+                  </Link>
                   <Person item={item} />
                 </TableCell>
                 <TableCell>
@@ -334,9 +345,14 @@ function SubstituteGroup({
         {items.map((item) => (
           <li
             key={item.applicationId}
-            className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0"
+            className="relative flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0"
           >
-            <span className="font-medium">{label(item)}</span>
+            <Link
+              {...detailLink(item.applicationId)}
+              className="font-medium underline after:absolute after:inset-0"
+            >
+              {label(item)}
+            </Link>
             <Person item={item} />
             <TermStatus
               item={item}
@@ -364,7 +380,7 @@ function ConfirmButton({
   return (
     <Button
       variant="outline"
-      className="w-full md:w-auto md:min-w-48"
+      className="relative w-full md:w-auto md:min-w-48"
       aria-label={`${t("substitutes.confirm")}: ${label(item)}`}
       onClick={() => onChoose(item)}
     >
@@ -396,7 +412,7 @@ function TermStatus({ item, range }: { item: Substitute; range: string }) {
   )
 }
 
-function ConfirmSubstituteDialog({
+export function ConfirmSubstituteDialog({
   eventId,
   term,
   list,
