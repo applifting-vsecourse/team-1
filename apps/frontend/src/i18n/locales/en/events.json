@@ -309,8 +309,9 @@
   },
   "paymentPeriod": {
     "description": "How many days applicants have to pay after confirmation.",
-    "hint": "Allowed range (days): 1–60. Default period (days): 10.",
-    "invalid": "Enter a whole number. Allowed range (days): 1–60.",
+    "hint": "Default period (days): 10.",
+    "invalid": "Enter a whole number of days, at least 1.",
+    "tooLarge": "Enter a period of at most 2,147,483,647 days.",
     "label": "Payment period (days)",
     "revert": "Discard changes",
     "save": "Save changes",

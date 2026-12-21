@@ -309,8 +309,9 @@
   },
   "paymentPeriod": {
     "description": "Kolik dní má přihlašovatel po potvrzení na zaplacení.",
-    "hint": "Povolený rozsah (dny): 1–60. Výchozí lhůta (dny): 10.",
-    "invalid": "Zadejte celé číslo. Povolený rozsah (dny): 1–60.",
+    "hint": "Výchozí lhůta (dny): 10.",
+    "invalid": "Zadejte celý počet dní, nejméně 1.",
+    "tooLarge": "Zadejte lhůtu nejvýše 2 147 483 647 dní.",
     "label": "Lhůta na zaplacení (dny)",
     "revert": "Vrátit změny",
     "save": "Uložit změny",

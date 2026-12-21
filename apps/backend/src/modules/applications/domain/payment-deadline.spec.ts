@@ -32,7 +32,9 @@ describe("payment period history (D-156, D-376)", () => {
   }
 
   it("keeps the deadline of an earlier confirmation", () => {
-    expect(computeOverviewPaymentDeadline(confirmed)).toEqual(new Date("2027-03-11T00:00:00Z"))
+    expect(
+      computeOverviewPaymentDeadline({ ...confirmed, paymentPeriod: { ...period, days: 180 } }),
+    ).toEqual(new Date("2027-03-11T00:00:00Z"))
   })
 
   it("uses the period valid when a correction restarted it", () => {
@@ -109,13 +111,23 @@ describe("deadline before the term starts (D-363)", () => {
     ).toEqual(new Date(expected))
   })
 
-  it("leaves a fresh confirmation time to pay with a period longer than the time to the term", () => {
+  it("uses the full 180-day period when it fits before the term", () => {
+    expect(
+      computePaymentDeadline({
+        paymentPeriodStartedAt: new Date("2027-05-01T12:00:00Z"),
+        startsOn: new Date("2027-11-15T00:00:00Z"),
+        paymentPeriod: { days: 180, changes: [] },
+      }),
+    ).toEqual(new Date("2027-10-28T13:00:00Z"))
+  })
+
+  it.each([180, 2_147_483_647])("caps a %i-day period at the day before the term", (days) => {
     expect(
       computeOverviewPaymentDeadline({
         confirmedAt: new Date("2027-05-01T12:00:00Z"),
         paymentPeriodStartedAt: null,
         startsOn: new Date("2027-06-15T00:00:00Z"),
-        paymentPeriod: { days: 60, changes: [] },
+        paymentPeriod: { days, changes: [] },
       }),
     ).toEqual(new Date("2027-06-14T21:59:00Z"))
   })
