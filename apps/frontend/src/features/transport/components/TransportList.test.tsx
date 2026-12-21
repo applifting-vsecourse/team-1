@@ -780,6 +780,42 @@ describe("TransportList term participants", () => {
     expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
   })
 
+  it("keeps the failed save when a refresh only reorders the people it was sent for", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    let isStale = false
+    let previewsAfterFailure = 0
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isStale = true
+        return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: rosterParticipants.toReversed(), isEditable: true })
+      }
+      if (isStale && url.endsWith("/assignment-preview")) previewsAfterFailure += 1
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    await waitFor(() =>
+      expect(dialog.getAllByRole("listitem")[0]).toHaveTextContent(rosterParticipants.at(-1)!.name),
+    )
+    await waitFor(() => expect(previewsAfterFailure).toBeGreaterThan(0))
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.getByText("Couldn't save the transport")).toBeVisible()
+  })
+
   it("keeps the focus on the term select and drops the choice after a term change", async () => {
     renderList()
     const user = userEvent.setup()

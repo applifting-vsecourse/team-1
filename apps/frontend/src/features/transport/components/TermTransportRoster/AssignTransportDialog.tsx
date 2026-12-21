@@ -1,5 +1,3 @@
-import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { PendingButton } from "@/components/atoms/PendingButton"
@@ -8,12 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 
-import {
-  transportAssignmentPreviewQueryOptions,
-  type TermTransportParticipant,
-  type TransportSummary,
-} from "@/features/transport/api/transport"
+import type { TermTransportParticipant, TransportSummary } from "@/features/transport/api/transport"
 import { ExceededWarning } from "@/features/transport/components/ExceededWarning"
+import { useAssignTransportChoice } from "@/features/transport/hooks/useAssignTransportChoice"
 
 import { TransportChoice } from "./TransportChoice"
 
@@ -40,19 +35,14 @@ export function AssignTransportDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation("transport")
-  const [transportId, setTransportId] = useState("")
-  // The failed write belongs to the ride it was sent for: choosing another one hides it.
-  const [dismissedError, setDismissedError] = useState<Error | null>(null)
-  // Nor does it concern the people left when a refresh drops someone it was sent for.
-  const applicationIds = participants.map(({ applicationId }) => applicationId)
-  const [sentIds, setSentIds] = useState<string[]>([])
-  const option = options.find((item) => item.id === transportId)
-  const added = participants.filter((participant) => participant.transportId !== transportId).length
-  const preview = useQuery(
-    transportAssignmentPreviewQueryOptions(eventId, termId, applicationIds, transportId),
-  )
-  const isErrorOutdated =
-    error === dismissedError || (preview.isSuccess && applicationIds.join() !== sentIds.join())
+  const { option, preview, saveError, canAssign, choose, assign } = useAssignTransportChoice({
+    eventId,
+    termId,
+    participants,
+    options,
+    error,
+    onAssign,
+  })
   return (
     <Dialog
       open
@@ -84,10 +74,7 @@ export function AssignTransportDialog({
             options={options}
             isDisabled={isPending}
             placeholder={t("choicePlaceholder")}
-            onChange={(id) => {
-              setTransportId(id)
-              setDismissedError(error)
-            }}
+            onChange={choose}
           />
         </div>
         {option && preview.data ? (
@@ -106,10 +93,10 @@ export function AssignTransportDialog({
           />
         ) : null}
         {/* No retry: a failed write refetches by itself and the submit button sends it again. */}
-        {error && !isErrorOutdated ? (
+        {saveError ? (
           <ErrorState
             title={t("saveFailed")}
-            error={error}
+            error={saveError}
           />
         ) : null}
         <DialogFooter>
@@ -124,18 +111,8 @@ export function AssignTransportDialog({
           <PendingButton
             size="lg"
             isPending={isPending}
-            disabled={
-              !option ||
-              !preview.data ||
-              preview.isError ||
-              preview.isFetching ||
-              added === 0 ||
-              isPending
-            }
-            onClick={() => {
-              setSentIds(applicationIds)
-              onAssign(transportId)
-            }}
+            disabled={!canAssign || isPending}
+            onClick={assign}
           >
             {t("termRoster.assign")}
           </PendingButton>
