@@ -32,6 +32,9 @@ export function PaymentPeriodDaysField({
           value={days}
           disabled={isPending}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={() => {
+            if (isValid && days !== String(count)) onChange(String(count))
+          }}
           aria-invalid={isInvalid || undefined}
           aria-describedby={isInvalid ? "payment-period-error" : undefined}
           className="peer pr-16"
@@ -39,9 +42,10 @@ export function PaymentPeriodDaysField({
         {isValid ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-4 ml-px flex items-center text-base whitespace-pre peer-focus:hidden"
+            className="pointer-events-none absolute inset-y-0 right-16 left-4 mr-2 ml-px flex items-center overflow-hidden text-base peer-focus:hidden"
           >
-            <span className="invisible">{days}</span> {t("paymentPeriod.days", { count })}
+            <span className="invisible shrink-0">{days}</span>
+            <span className="ms-1">{t("paymentPeriod.days", { count })}</span>
           </span>
         ) : null}
         <div className="absolute inset-y-0 right-1 flex items-center gap-1">

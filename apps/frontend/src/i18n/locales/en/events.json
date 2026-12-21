@@ -312,6 +312,8 @@
     "dateInPast": "The date cannot be in the past.",
     "dateRequired": "Enter the payment due date.",
     "daysMode": "Days from confirmation",
+    "days_few": "days",
+    "days_many": "days",
     "days_one": "day",
     "days_other": "days",
     "decrease": "Decrease by one day",

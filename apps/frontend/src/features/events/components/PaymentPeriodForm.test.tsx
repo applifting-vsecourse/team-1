@@ -45,6 +45,15 @@ describe("PaymentPeriodForm", () => {
     expect(screen.getByLabelText("Number of days")).toHaveValue("10")
   })
 
+  it("normalizes leading zeros when leaving the days field", async () => {
+    renderForm()
+    const input = screen.getByLabelText("Number of days")
+    await userEvent.clear(input)
+    await userEvent.type(input, "00000000000014")
+    await userEvent.tab()
+    expect(input).toHaveValue("14")
+  })
+
   it.each(["", "0", "61", "2.5", "1e1", "2a5"])("does not save %j and says why", async (value) => {
     renderForm()
     const input = screen.getByLabelText("Number of days")
