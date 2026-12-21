@@ -59,11 +59,8 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
           <Label htmlFor="payment-period">{t("paymentPeriod.label")}</Label>
           <Input
             id="payment-period"
-            type="number"
+            // Not type="number": Chromium drops the letter of "2a5" and would save 25.
             inputMode="numeric"
-            min={1}
-            max={60}
-            step={1}
             value={days}
             disabled={mutation.isPending}
             onChange={(e) => {

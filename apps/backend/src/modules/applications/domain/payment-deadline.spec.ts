@@ -47,14 +47,40 @@ describe("payment period history (D-156, D-376)", () => {
     ).toEqual(expected)
   })
 
-  it("does not move a late confirmation out of overdue when the period is shortened", () => {
-    const confirmedAt = new Date("2027-03-01T00:00:00Z")
+  it("caps the deadline at the day before the term with the period valid at the confirmation", () => {
+    expect(
+      computeOverviewPaymentDeadline({ ...confirmed, startsOn: new Date("2027-03-08T00:00:00Z") }),
+    ).toEqual(new Date("2027-03-07T22:59:00Z"))
+  })
+})
+
+describe("deadline before the term starts (D-363)", () => {
+  // Term from 20 December, 10 days: the examples of #501; days are Prague days.
+  it.each([
+    ["within the period", "2027-12-01T12:00:00Z", "2027-12-11T12:00:00Z"],
+    ["capped at the day before", "2027-12-15T12:00:00Z", "2027-12-19T22:59:00Z"],
+    ["the evening before the last day", "2027-12-18T22:59:00Z", "2027-12-19T22:59:00Z"],
+    ["the last day is overdue at once", "2027-12-18T23:00:00Z", "2027-12-18T23:00:00Z"],
+    ["after the start", "2027-12-21T12:00:00Z", "2027-12-21T12:00:00Z"],
+  ])("%s", (_name, confirmedAt, expected) => {
     expect(
       computeOverviewPaymentDeadline({
-        ...confirmed,
-        confirmedAt,
-        startsOn: new Date("2027-03-08T00:00:00Z"),
+        confirmedAt: new Date(confirmedAt),
+        paymentPeriodStartedAt: null,
+        startsOn: new Date("2027-12-20T00:00:00Z"),
+        paymentPeriod: { days: 10, changes: [] },
       }),
-    ).toEqual(confirmedAt)
+    ).toEqual(new Date(expected))
+  })
+
+  it("leaves a fresh confirmation time to pay with a period longer than the time to the term", () => {
+    expect(
+      computeOverviewPaymentDeadline({
+        confirmedAt: new Date("2027-05-01T12:00:00Z"),
+        paymentPeriodStartedAt: null,
+        startsOn: new Date("2027-06-15T00:00:00Z"),
+        paymentPeriod: { days: 60, changes: [] },
+      }),
+    ).toEqual(new Date("2027-06-14T21:59:00Z"))
   })
 })

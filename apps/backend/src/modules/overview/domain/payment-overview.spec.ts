@@ -95,7 +95,7 @@ describe("payment overview", () => {
   })
 
   it("starts the due period at a later confirmation and marks a last-minute confirmation overdue", () => {
-    const confirmation = new Date("2027-06-26T12:00:00Z")
+    const confirmation = new Date("2027-06-30T12:00:00Z")
     const result = paymentOverview(
       [
         {
@@ -131,7 +131,7 @@ describe("payment overview", () => {
   })
 
   it("uses a later reconfirmation instead of an older correction period", () => {
-    const reconfirmed = new Date("2027-06-26T12:00:00Z")
+    const reconfirmed = new Date("2027-06-30T12:00:00Z")
     const result = paymentOverview(
       [
         {

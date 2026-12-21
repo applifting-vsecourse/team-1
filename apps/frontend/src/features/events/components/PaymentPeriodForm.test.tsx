@@ -25,10 +25,10 @@ afterEach(() => vi.resetAllMocks())
 
 describe("PaymentPeriodForm", () => {
   it("shows the saved period", () => {
-    expect(renderForm()).toHaveValue(10)
+    expect(renderForm()).toHaveValue("10")
   })
 
-  it.each(["", "0", "61", "2.5", "1e1"])("does not save %j and says why", async (value) => {
+  it.each(["", "0", "61", "2.5", "1e1", "2a5"])("does not save %j and says why", async (value) => {
     const input = renderForm()
     await userEvent.clear(input)
     if (value) await userEvent.type(input, value)

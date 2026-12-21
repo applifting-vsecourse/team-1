@@ -48,7 +48,7 @@ export type TermPaymentDetail = {
   /** Negative is an overpayment of this term. */
   owedCzk: number
   paymentStatus: PaymentStatus
-  /** When the debt of this term falls due (D-099); `null` when nothing is owed or it is not known. */
+  /** When the debt of this term falls due (D-363); `null` when nothing is owed or it is not known. */
   paymentDeadline: Date | null
 }
 

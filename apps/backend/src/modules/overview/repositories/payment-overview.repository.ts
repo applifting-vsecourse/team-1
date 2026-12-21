@@ -54,42 +54,46 @@ export class PaymentOverviewRepository {
     eventId: string,
     organizationId: string,
   ): Promise<{ paymentPeriod: PaymentPeriod; terms: PaymentOverviewTerm[] }> {
-    const [event, rows] = await Promise.all([
-      this.prisma.event.findFirst({
-        where: { id: eventId, organizationId },
-        select: PAYMENT_PERIOD_SELECT,
-      }),
-      this.prisma.applicationTerm.findMany({
-        where: { organizationId, status: "CONFIRMED", application: { eventId } },
-        select: {
-          id: true,
-          application: {
-            select: {
-              id: true,
-              number: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              phone: true,
-              paymentReminderDisabledAt: true,
+    // One snapshot: a period read before a change would misdate a confirmation read after it.
+    const [event, rows] = await this.prisma.$transaction(
+      [
+        this.prisma.event.findFirst({
+          where: { id: eventId, organizationId },
+          select: PAYMENT_PERIOD_SELECT,
+        }),
+        this.prisma.applicationTerm.findMany({
+          where: { organizationId, status: "CONFIRMED", application: { eventId } },
+          select: {
+            id: true,
+            application: {
+              select: {
+                id: true,
+                number: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                paymentReminderDisabledAt: true,
+              },
+            },
+            term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
+            priceCzk: true,
+            evaluatedAt: true,
+            paymentPeriodStartedAt: true,
+            paymentReminderSentAt: true,
+            paymentReminderDeliveredAt: true,
+            payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
+            statusChanges: {
+              where: { toStatus: "CONFIRMED" },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { createdAt: true },
             },
           },
-          term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
-          priceCzk: true,
-          evaluatedAt: true,
-          paymentPeriodStartedAt: true,
-          paymentReminderSentAt: true,
-          paymentReminderDeliveredAt: true,
-          payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-          statusChanges: {
-            where: { toStatus: "CONFIRMED" },
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            select: { createdAt: true },
-          },
-        },
-      }),
-    ])
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    )
     if (!event) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     return {
       paymentPeriod: toPaymentPeriod(event),
