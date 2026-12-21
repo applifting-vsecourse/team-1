@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**361 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**362 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -284,6 +284,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-380](#d-380) | Splatnost po opravě platby nejpozději den před začátkem termínu | 2026-12-21 | `pm` | produkt |
 | [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
 | [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | 2026-12-16 | `pm` | produkt |
 | [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | 2026-12-16 | `pm` | produkt |
@@ -4675,3 +4676,14 @@
 - **Dotčené US:** [#1209](https://github.com/applifting-vsecourse/team-1/issues/1209)
 - **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1318](https://github.com/applifting-vsecourse/team-1/pull/1318)
 - **Poznámka:** Doplňuje D-355.
+
+<a id="d-380"></a>
+
+### D-380 – Splatnost po opravě platby nejpozději den před začátkem termínu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-21 · **Rozhodl:** `pm`
+- **Text:** Když se po opravě platby lhůta na zaplacení rozběhne znovu (D-101), je splatnost den opravy plus lhůta, nejpozději den před začátkem termínu. Při opravě den před začátkem termínu nebo později je dluh rovnou po splatnosti.
+- **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
+- **Zdroj:** [rozhodnutí PM 21. 12. 2026, PR #1317](https://github.com/applifting-vsecourse/team-1/pull/1317)
+- **Poznámka:** Doplňuje D-363 a D-376.
