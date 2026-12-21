@@ -14,7 +14,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
-  organizationEvents: [],
+  organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
@@ -43,18 +43,25 @@ const term = (startsOn: string, endsOn: string) => ({
   capacity: 10,
   confirmedCount: 0,
 })
-const toView = (event: StoredEvent) => toOrganizerEvent(event, today)
+const toView = (event: StoredEvent) => toOrganizerEvent(event, today, "2026-12-21T00:00:00Z")
 
 describe("toOrganizerEvent", () => {
   it("is free and locked only for the organization's first event (D-322)", () => {
     const earlier = { id: "older", createdAt: new Date("2026-01-01T00:00:00Z") }
     const own = { id: stored.id, createdAt: stored.createdAt }
 
-    expect(toView({ ...stored, organizationEvents: [own] })).toMatchObject({
+    expect(
+      toView({ ...stored, organizationEvents: { ...stored.organizationEvents, events: [own] } }),
+    ).toMatchObject({
       isFree: true,
       modulesLocked: true,
     })
-    expect(toView({ ...stored, organizationEvents: [own, earlier] })).toMatchObject({
+    expect(
+      toView({
+        ...stored,
+        organizationEvents: { ...stored.organizationEvents, events: [own, earlier] },
+      }),
+    ).toMatchObject({
       isFree: false,
       modulesLocked: false,
     })
