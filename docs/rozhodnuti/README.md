@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**362 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**363 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -106,6 +106,7 @@
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | mění [D-326](#d-326) |
 | [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | mění [D-336](#d-336) |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | mění [D-323](#d-323), mění [D-368](#d-368) |
+| [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | mění [D-371](#d-371) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -338,6 +339,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-381](#d-381) | Auditní log: stravování až při skutečném zobrazení | 2026-12-21 | `pm` | byznys |
 | [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
 | [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
 | [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | `pm` | byznys |
@@ -4581,6 +4583,7 @@
 - **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Mění:** [D-326](#d-326)
+- **Změněno v:** [D-381](#d-381)
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla auditního logu
 
 <a id="d-372"></a>
@@ -4687,3 +4690,14 @@
 - **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
 - **Zdroj:** [rozhodnutí PM 21. 12. 2026, PR #1317](https://github.com/applifting-vsecourse/team-1/pull/1317)
 - **Poznámka:** Doplňuje D-363 a D-376.
+
+<a id="d-381"></a>
+
+### D-381 – Auditní log: stravování až při skutečném zobrazení
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-21 · **Rozhodl:** `pm`
+- **Text:** Zobrazení stravovacích omezení se zaznamená až ve chvíli, kdy se organizátorovi skutečně ukážou, tedy při rozbalení řádku Stravování nebo otevření editoru. Pouhé otevření detailu přihlášky se sbaleným řádkem se nezaznamenává. V seznamu „Stravování › Upravit“ se zapíše „Zobrazeno“ u každé přihlášky, jejíž omezení je vidět, v detailu žádosti o změnu zdravotního omezení u přihlášky, ke které žádost patří. Zápisy přihlašovatele, doba uchování a viditelnost záznamů podle D-371 se nemění.
+- **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
+- **Zdroj:** [rozhodnutí PM 21. 12. 2026, PR #1336](https://github.com/applifting-vsecourse/team-1/pull/1336#issuecomment-7908968908)
+- **Mění:** [D-371](#d-371)
