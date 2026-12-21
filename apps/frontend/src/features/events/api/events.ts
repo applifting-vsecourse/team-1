@@ -176,7 +176,7 @@ export async function setCancellationStart(
   )
 }
 
-/** `PUT /api/organizer/events/:eventId/payment-period` — whole days, 1 to 60. */
+/** `PUT /api/organizer/events/:eventId/payment-period` — positive whole days. */
 export async function setPaymentPeriod(
   eventId: string,
   paymentPeriodDays: number,

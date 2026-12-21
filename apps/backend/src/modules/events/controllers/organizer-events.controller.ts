@@ -259,7 +259,7 @@ export class OrganizerEventsController {
   @Put(":eventId/payment-period")
   @ApiOperation({ summary: "Days from confirmation within which the price is to be paid (US-139)" })
   @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
-  @ApiResponse({ status: 400, description: "Not a whole number of days from 1 to 60." })
+  @ApiResponse({ status: 400, description: "Invalid number of days." })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async setPaymentPeriod(
     @User() user: Identity,

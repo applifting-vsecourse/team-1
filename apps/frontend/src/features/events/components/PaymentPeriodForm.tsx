@@ -14,8 +14,14 @@ import { eventKeys } from "@/lib/queryKeys"
 
 import { setPaymentPeriod, type OrganizerEvent } from "@/features/events/api/events"
 
-const isPaymentPeriod = (value: string) =>
-  /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 60
+const MAX_PAYMENT_PERIOD_DAYS = 2_147_483_647
+
+function paymentPeriodError(value: string) {
+  const days = Number(value)
+  if (!/^\d+$/.test(value) || days < 1) return "paymentPeriod.invalid"
+  if (days > MAX_PAYMENT_PERIOD_DAYS) return "paymentPeriod.tooLarge"
+  return null
+}
 
 // No Figma frame for this field; it follows the other cards of the event settings.
 export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
@@ -26,7 +32,8 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
   const [hasAttempted, setHasAttempted] = useState(false)
   const days = draft ?? String(event.paymentPeriodDays)
   const isDirty = days !== String(event.paymentPeriodDays)
-  const isInvalid = hasAttempted && !isPaymentPeriod(days)
+  const validationError = paymentPeriodError(days)
+  const fieldError = hasAttempted ? validationError : null
   const mutation = useMutation({
     mutationFn: (value: number) => setPaymentPeriod(event.id, value),
     onSuccess: async () => {
@@ -41,7 +48,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
     e.preventDefault()
     if (mutation.isPending) return
     setHasAttempted(true)
-    if (isPaymentPeriod(days) && isDirty) mutation.mutate(Number(days))
+    if (!validationError && isDirty) mutation.mutate(Number(days))
   }
 
   return (
@@ -67,15 +74,15 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
               setDraft(e.target.value)
               mutation.reset()
             }}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={isInvalid ? "payment-period-error" : undefined}
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "payment-period-error" : undefined}
           />
-          {isInvalid ? (
+          {fieldError ? (
             <p
               id="payment-period-error"
               className="text-sm text-destructive"
             >
-              {t("paymentPeriod.invalid")}
+              {t(fieldError)}
             </p>
           ) : null}
         </div>
@@ -86,7 +93,7 @@ export function PaymentPeriodForm({ event }: { event: OrganizerEvent }) {
             error={mutation.error}
           />
         ) : null}
-        {isDirty || isInvalid ? (
+        {isDirty || fieldError ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
             <Button
               type="button"
