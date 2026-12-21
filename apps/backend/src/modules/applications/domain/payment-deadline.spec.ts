@@ -42,9 +42,9 @@ describe("payment period history (D-156, D-376)", () => {
     expect(
       computeOverviewPaymentDeadline({ ...confirmed, paymentPeriodStartedAt: restartedAt }),
     ).toEqual(expected)
-    expect(
-      computePaymentDeadline({ paymentPeriodStartedAt: restartedAt, paymentPeriod: period }),
-    ).toEqual(expected)
+    expect(computePaymentDeadline({ ...confirmed, paymentPeriodStartedAt: restartedAt })).toEqual(
+      expected,
+    )
   })
 
   it("caps the deadline at the day before the term with the period valid at the confirmation", () => {
@@ -70,6 +70,21 @@ describe("deadline before the term starts (D-363)", () => {
         startsOn: new Date("2027-12-20T00:00:00Z"),
         paymentPeriod: { days: 10, changes: [] },
       }),
+    ).toEqual(new Date(expected))
+  })
+
+  it.each([
+    ["capped at the day before", "2027-12-15T12:00:00Z", "2027-12-19T22:59:00Z"],
+    ["the last day is overdue at once", "2027-12-19T12:00:00Z", "2027-12-19T12:00:00Z"],
+  ])("a period restarted by a correction (D-380): %s", (_name, restartedAt, expected) => {
+    const input = {
+      paymentPeriodStartedAt: new Date(restartedAt),
+      startsOn: new Date("2027-12-20T00:00:00Z"),
+      paymentPeriod: { days: 10, changes: [] },
+    }
+    expect(computePaymentDeadline(input)).toEqual(new Date(expected))
+    expect(
+      computeOverviewPaymentDeadline({ ...input, confirmedAt: new Date("2027-12-01T12:00:00Z") }),
     ).toEqual(new Date(expected))
   })
 
