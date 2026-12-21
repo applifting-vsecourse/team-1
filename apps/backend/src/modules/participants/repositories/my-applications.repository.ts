@@ -116,14 +116,13 @@ export class MyApplicationsRepository {
 
   /** Newest first. Only applications attached to this account. */
   async findAllOfUser(userId: string): Promise<MyApplicationRecord[]> {
-    const [rows] = await this.prisma.$transaction(
-      [
-        this.prisma.application.findMany({
+    const rows = await this.prisma.$transaction(
+      (tx) =>
+        tx.application.findMany({
           where: { userId },
           include,
           orderBy: { submittedAt: "desc" },
         }),
-      ],
       SNAPSHOT,
     )
     return rows.map(toRecord)
@@ -131,21 +130,15 @@ export class MyApplicationsRepository {
 
   /** `null` when the application does not exist or belongs to someone else. */
   async findOneOfUser(userId: string, applicationId: string): Promise<MyApplicationRecord | null> {
-    const row = await this.findRow(userId, applicationId)
-    return row ? toRecord(row) : null
-  }
-
-  private async findRow(userId: string, applicationId: string): Promise<DetailRow | null> {
-    const [row] = await this.prisma.$transaction(
-      [
-        this.prisma.application.findFirst({
+    const row = await this.prisma.$transaction(
+      (tx) =>
+        tx.application.findFirst({
           where: { id: applicationId, userId },
           include: detailInclude(applicationId),
         }),
-      ],
       SNAPSHOT,
     )
-    return row
+    return row ? toRecord(row) : null
   }
 }
 

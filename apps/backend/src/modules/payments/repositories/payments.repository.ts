@@ -152,10 +152,11 @@ export class PaymentsRepository {
   ) {}
 
   async find(applicationId: string, organizationId: string): Promise<PaymentApplication | null> {
-    const row = await this.prisma.application.findFirst({
-      where: { id: applicationId, organizationId },
-      include,
-    })
+    // Prisma reads relations separately. Read the period history and term balances in one snapshot.
+    const row = await this.prisma.$transaction(
+      (tx) => tx.application.findFirst({ where: { id: applicationId, organizationId }, include }),
+      { isolationLevel: "RepeatableRead" },
+    )
     return row ? toDomain(row) : null
   }
 
