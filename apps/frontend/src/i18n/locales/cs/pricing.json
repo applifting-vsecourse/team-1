@@ -4,7 +4,7 @@
   "hero": {
     "description": "Cena je za účastníka akce a skládá se z modulů, které u akce zapnete. Základ je vždy zapnutý, další moduly přikoupíte podle potřeby.",
     "firstEvent": "První akce zdarma",
-    "firstEventDetails": "Se všemi moduly, bez omezení počtu účastníků, termínů i doby používání.",
+    "firstEventDetails": "Pro nové organizace se všemi moduly, bez omezení počtu účastníků, termínů i doby používání.",
     "label": "Ceník",
     "register": "Založit účet",
     "title": "Platíte jen za moduly,",

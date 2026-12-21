@@ -1,6 +1,14 @@
 import { Env } from "@applifting-io/nestjs-decorated-config"
 import { Injectable } from "@nestjs/common"
-import { IsBoolean, IsNotEmpty, IsOptional, IsSemVer, IsUrl } from "class-validator"
+import {
+  IsBoolean,
+  IsISO8601,
+  IsNotEmpty,
+  IsOptional,
+  IsSemVer,
+  IsUrl,
+  Matches,
+} from "class-validator"
 
 /**
  * A config class that is populated from environment variables and enable the use of validation decorators.
@@ -18,6 +26,12 @@ export class Config {
   @Env<string>("CI_COMMIT_SHA", { expose: true })
   @IsOptional()
   readonly gitCommitSha?: string
+
+  // Pin to the original rollout across all replicas and later releases.
+  @Env("FREE_FIRST_EVENT_FROM", { defaultValue: "2026-12-21T07:50:00.000Z" })
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T.*Z$/)
+  readonly freeFirstEventFrom!: string
 
   @Env<string>("BETTER_AUTH_SECRET")
   @IsNotEmpty()

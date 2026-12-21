@@ -1,11 +1,16 @@
 import { Account, ProfileChange } from "@/modules/account/domain/account"
 import { AccountRepository } from "@/modules/account/repositories/account.repository"
+import { qualifiesForFreeEvent } from "@/modules/applications/domain/event-fee"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { Injectable } from "@nestjs/common"
 
 @Injectable()
 export class AccountService {
-  constructor(private readonly accountRepository: AccountRepository) {}
+  constructor(
+    private readonly accountRepository: AccountRepository,
+    private readonly config: Config,
+  ) {}
 
   /**
    * Name and preferred language of the signed-in user. `User.locale` is the
@@ -41,7 +46,11 @@ export class AccountService {
       accountType: user.accountType,
       mustSetPassword: user.mustSetPassword,
       locale: user.locale,
-      organizations,
+      organizations: organizations.map(({ id, name, createdAt }) => ({
+        id,
+        name,
+        firstEventEligible: qualifiesForFreeEvent(createdAt, this.config.freeFirstEventFrom),
+      })),
       hasLostAccess:
         user.accountType === "ORGANIZER" &&
         organizations.length === 0 &&

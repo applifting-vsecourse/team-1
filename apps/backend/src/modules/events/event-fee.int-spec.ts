@@ -226,6 +226,36 @@ describe("event fee (integration)", () => {
     expect((await previewFee(event.id, otherOrganizer)).status).toBe(403)
   })
 
+  it("charges an older organization's first event consistently across organizer and admin views", async () => {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    const organization = await prisma.organization.create({
+      data: {
+        name: "Před spuštěním",
+        bankAccount: "2900123456/2010",
+        createdAt: new Date("2020-01-01"),
+        members: { create: { userId: user.id } },
+      },
+    })
+    const event = await newEvent(organization.id, new Date())
+    const term = await newTerm(organization.id, event.id, "2078-07-10")
+    await apply(organization.id, event.id, [{ termId: term.id, status: "CONFIRMED" }])
+
+    const detail = await get(`/organizer/events/${event.id}`, organizer)
+    expect(await detail.json()).toMatchObject({ isFree: false })
+    expect(await organizerFee(event.id)).toMatchObject({ isFree: false, feeCzk: 80 })
+    expect(await (await previewFee(event.id)).json()).toMatchObject({
+      current: { isFree: false, feeCzk: 80 },
+      proposed: { isFree: false, feeCzk: 80 },
+    })
+    const fees = await adminFees("2078-01-01", "2078-12-31")
+    expect(fees.organizations.find((group) => group.name === organization.name)).toMatchObject({
+      feeCzk: 80,
+      events: [{ isFree: false, feeCzk: 80 }],
+    })
+  })
+
   it("makes the first event of the organization free but keeps the price", async () => {
     const event = await newEvent(organizationId, new Date("1990-01-01"), {
       economicsEnabled: false,
