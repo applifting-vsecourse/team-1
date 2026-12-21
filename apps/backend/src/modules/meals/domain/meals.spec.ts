@@ -72,7 +72,7 @@ describe("decideOptions", () => {
 })
 
 describe("planMealOptionReplacement", () => {
-  it("reports removed options and retains only identifiers already offered by the event", () => {
+  it("reports removed and renamed options and retains only identifiers offered by the event", () => {
     expect(
       planMealOptionReplacement(
         [veg, gf],
@@ -83,10 +83,18 @@ describe("planMealOptionReplacement", () => {
       ),
     ).toEqual({
       removedIds: [gf.id],
+      changedIds: [veg.id, gf.id],
       options: [
         { id: veg.id, name: "Vegetarian meals" },
         { id: undefined, name: "Halal" },
       ],
+    })
+  })
+
+  it("reports no affected selections for reorder and addition alone", () => {
+    expect(planMealOptionReplacement([veg, gf], [gf, { name: "Halal" }, veg])).toMatchObject({
+      removedIds: [],
+      changedIds: [],
     })
   })
 })

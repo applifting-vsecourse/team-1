@@ -24,6 +24,7 @@ function OrganizerHealthPage() {
     <>
       <Seo title={t("title")} />
       <OrganizerHealth
+        key={applicationId}
         eventId={eventId}
         applicationId={applicationId}
         {...returnSearch}

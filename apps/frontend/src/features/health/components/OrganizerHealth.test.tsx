@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { organizerHealthQueryOptions, type Health } from "@/features/health/api/health"
+import { healthKeys, organizerHealthQueryOptions, type Health } from "@/features/health/api/health"
 import { OrganizerHealth } from "@/features/health/components/OrganizerHealth"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -17,8 +18,8 @@ vi.mock("@/features/health/api/health", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/features/health/api/health")>()
   return {
     ...original,
-    organizerHealthQueryOptions: (id: string) => ({
-      ...original.organizerHealthQueryOptions(id),
+    organizerHealthQueryOptions: (id: string, viewId: string) => ({
+      ...original.organizerHealthQueryOptions(id, viewId),
       queryFn: getHealth,
     }),
   }
@@ -72,7 +73,7 @@ describe("OrganizerHealth", () => {
 
   it("waits for the audited read before revealing cached data", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData(organizerHealthQueryOptions("a1").queryKey, health)
+    client.setQueryData(organizerHealthQueryOptions("a1", "previous-opening").queryKey, health)
     const reading = Promise.withResolvers<Health>()
     getHealth.mockReturnValue(reading.promise)
     renderHealth(client)
@@ -83,6 +84,37 @@ describe("OrganizerHealth", () => {
     act(() => reading.reject(new Error("Audit unavailable")))
     expect(await screen.findByText("Audit unavailable")).toBeVisible()
     expect(screen.queryByText(health.note!)).not.toBeInTheDocument()
+  })
+
+  it("keeps the unfinished note and consent when the connection returns", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    getHealth.mockResolvedValue({ ...health, note: null, consentAt: null })
+    renderHealth(client)
+
+    const user = userEvent.setup()
+    const field = await screen.findByLabelText("Participant's health restriction")
+    const consent = screen.getByRole("checkbox", {
+      name: /I confirm that I have the applicant’s explicit consent/,
+    })
+    await user.type(field, "Draft health note")
+    await user.click(consent)
+
+    const isInitiallyOnline = onlineManager.isOnline()
+    try {
+      act(() => onlineManager.setOnline(false))
+      await act(async () => {
+        onlineManager.setOnline(true)
+        await client.invalidateQueries({ queryKey: healthKeys.organizer("a1") })
+      })
+
+      expect(screen.getByLabelText("Participant's health restriction")).toHaveValue(
+        "Draft health note",
+      )
+      expect(consent).toBeChecked()
+      expect(getHealth).toHaveBeenCalledTimes(1)
+    } finally {
+      act(() => onlineManager.setOnline(isInitiallyOnline))
+    }
   })
 
   it("links back to the application", async () => {

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
+import { useId } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -28,9 +29,10 @@ export function OrganizerHealth({
   applicationId: string
 }) {
   const { t } = useTranslation("health")
-  const { data, isPending, fetchStatus, error, refetch } = useQuery(
-    organizerHealthQueryOptions(applicationId),
-  )
+  const viewId = useId()
+  const client = useQueryClient()
+  const query = organizerHealthQueryOptions(applicationId, viewId)
+  const { data, isPending, error, refetch } = useQuery(query)
 
   if (error) {
     return (
@@ -42,7 +44,7 @@ export function OrganizerHealth({
     )
   }
 
-  if (isPending || fetchStatus !== "idle") return <LoadingState />
+  if (isPending) return <LoadingState />
 
   return (
     <div className="flex flex-col gap-6">
@@ -87,6 +89,7 @@ export function OrganizerHealth({
           {...returnSearch}
           hasConfirmedNone={data.noRestriction}
           isClosed={!data.editable}
+          onSaved={(saved) => client.setQueryData(query.queryKey, saved)}
         />
       ) : null}
       <Alert

@@ -77,9 +77,12 @@ export class MealsService {
     }
     return this.unitOfWork.forEvent(eventId, async (tx) => {
       const current = await this.meals.listOptions(organizationId, eventId, tx)
-      const { options, removedIds } = planMealOptionReplacement(current, decision.options)
-      const affected = removedIds.length
-        ? await this.meals.applicationsWithMealOptions(tx, organizationId, eventId, removedIds)
+      const { options, removedIds, changedIds } = planMealOptionReplacement(
+        current,
+        decision.options,
+      )
+      const affected = changedIds.length
+        ? await this.meals.applicationsWithMealOptions(tx, organizationId, eventId, changedIds)
         : []
       await this.meals.replaceOptions(tx, organizationId, eventId, options, removedIds)
       await this.access.record(

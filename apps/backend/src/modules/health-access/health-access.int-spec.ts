@@ -195,7 +195,7 @@ describe("access log of health and meal restrictions (integration)", () => {
     }
   })
 
-  it("records one change per application when offered meal options are withdrawn", async () => {
+  it("records one change per application when offered meal options are renamed or withdrawn", async () => {
     const { organizationId } = await prisma.application.findUniqueOrThrow({
       where: { id: applicationId },
     })
@@ -214,7 +214,7 @@ describe("access log of health and meal restrictions (integration)", () => {
         name,
         position: original.length + position,
       })),
-      select: { id: true },
+      select: { id: true, name: true },
     })
     try {
       await prisma.application.update({
@@ -222,13 +222,34 @@ describe("access log of health and meal restrictions (integration)", () => {
         data: { mealOptions: { connect: withdrawn } },
       })
 
-      const response = await request(mealsOf("/options"), organizer, {
-        method: "PUT",
-        body: { options: original },
-      })
+      const putOptions = (options: { id: string; name: string }[]): Promise<Response> =>
+        request(mealsOf("/options"), organizer, { method: "PUT", body: { options } })
+
+      const reordered = await putOptions([...original, ...[...withdrawn].reverse()])
+      expect(reordered.status).toBe(200)
+      expect(await kinds()).toEqual([])
+
+      const renamed = withdrawn.map(({ id, name }) => ({ id, name: `${name} renamed` }))
+      const renameResponse = await putOptions([...original, ...renamed])
+      expect(renameResponse.status).toBe(200)
+      expect(await renameResponse.json()).toEqual([...original, ...renamed])
+      expect(await log()).toMatchObject([{ kind: "CHANGED", subject: "MEALS", actorId: actor.id }])
+      expect(
+        await prisma.application.count({
+          where: {
+            id: applicationId,
+            AND: renamed.map(({ id }) => ({ mealOptions: { some: { id } } })),
+          },
+        }),
+      ).toBe(1)
+
+      const response = await putOptions(original)
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual(original)
-      expect(await log()).toMatchObject([{ kind: "CHANGED", subject: "MEALS", actorId: actor.id }])
+      expect(await log()).toMatchObject([
+        { kind: "CHANGED", subject: "MEALS", actorId: actor.id },
+        { kind: "CHANGED", subject: "MEALS", actorId: actor.id },
+      ])
       expect(
         await prisma.application.count({
           where: {
