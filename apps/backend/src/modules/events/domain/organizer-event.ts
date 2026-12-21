@@ -69,6 +69,8 @@ export type StoredEvent = RegistrationLaunch & {
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */
   cancellationTerms: string | null
+  /** Days from confirmation within which the price is to be paid (D-099). */
+  paymentPeriodDays: number
   /** Sends the payment reminder by itself after the deadline; off by default. */
   automaticPaymentReminder: boolean
   /** ISO dates, `2027-07-04`: first term start and last term end; null without terms. */

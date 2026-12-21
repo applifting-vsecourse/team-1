@@ -87,6 +87,7 @@ function toStored(row: EventRow): StoredEvent {
     },
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
+    paymentPeriodDays: row.paymentPeriodDays,
     automaticPaymentReminder: row.automaticPaymentReminder,
     startsOn: starts[0] ?? null,
     endsOn: ends[ends.length - 1] ?? null,
@@ -216,6 +217,33 @@ export class EventsRepository {
       },
     })
     if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+  }
+
+  async findPaymentPeriodDays(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+  ): Promise<number | null> {
+    const event = await prismaTransaction(tx).event.findFirst({
+      where: { id, organizationId },
+      select: { paymentPeriodDays: true },
+    })
+    return event?.paymentPeriodDays ?? null
+  }
+
+  async savePaymentPeriod(
+    tx: Transaction,
+    id: string,
+    change: { previousDays: number; days: number },
+    changedAt: Date,
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id },
+      data: {
+        paymentPeriodDays: change.days,
+        paymentPeriodChanges: { create: { previousDays: change.previousDays, changedAt } },
+      },
+    })
   }
 
   async setCancellationTerms(

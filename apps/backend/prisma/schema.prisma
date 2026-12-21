@@ -403,6 +403,8 @@ model Event {
   registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  // Past values of the period: a term keeps the one valid when its period started (D-156).
+  paymentPeriodChanges EventPaymentPeriodChange[]
   // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
   // switches this on; off by default, the organizer then sends it by hand.
   automaticPaymentReminder Boolean    @default(false)
@@ -1170,4 +1172,16 @@ model EmailJob {
   @@index([eventId])
   @@index([applicationId])
   @@map("email_job")
+}
+
+model EventPaymentPeriodChange {
+  id           String   @id @default(cuid())
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      String
+  // The period that was valid until `changedAt`.
+  previousDays Int
+  changedAt    DateTime @default(now())
+
+  @@index([eventId])
+  @@map("event_payment_period_change")
 }

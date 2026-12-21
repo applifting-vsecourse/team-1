@@ -215,6 +215,44 @@ describe("participant applications (integration)", () => {
     },
   )
 
+  it("applies a changed payment period only to terms confirmed after the change (US-139)", async () => {
+    const event = await prisma.event.findFirstOrThrow({
+      where: { publicToken: "demo-letni-kemp-2027" },
+    })
+    const organizer = await signIn("organizator@example.com", "password1")
+    const setPeriod = async (paymentPeriodDays: number): Promise<number> =>
+      (
+        await fetch(api(`/organizer/events/${event.id}/payment-period`), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Cookie: organizer },
+          body: JSON.stringify({ paymentPeriodDays }),
+        })
+      ).status
+
+    const periodsOf = async (email: string, applicationId: string): Promise<number[]> => {
+      const terms = await prisma.applicationTerm.findMany({ where: { applicationId } })
+      const [application] = await listOf(await sessionCookie(email))
+      return application.paymentDetails!.terms.map((detail) => {
+        const term = terms.find((t) => t.termId === detail.termId)!
+        const deadline = Date.parse(detail.paymentDeadline!)
+        return (deadline - term.evaluatedAt.getTime()) / 86_400_000
+      })
+    }
+    const before = await addApplication("dl-before@example.com", [])
+
+    try {
+      expect(await setPeriod(21)).toBe(200)
+      const after = await addApplication("dl-period@example.com", [])
+
+      expect(new Set(await periodsOf("dl-before@example.com", before.id))).toEqual(
+        new Set([event.paymentPeriodDays]),
+      )
+      expect(new Set(await periodsOf("dl-period@example.com", after.id))).toEqual(new Set([21]))
+    } finally {
+      await setPeriod(event.paymentPeriodDays)
+    }
+  })
+
   it("shows what is left to pay of a partly paid application", async () => {
     const applications = await listOf(await signIn("ucastnik@example.com", "password4"))
 

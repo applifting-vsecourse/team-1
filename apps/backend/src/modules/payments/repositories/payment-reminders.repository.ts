@@ -2,6 +2,10 @@ import { createHash } from "node:crypto"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { Prisma } from "@/generated/prisma/client"
+import {
+  PAYMENT_PERIOD_SELECT,
+  toPaymentPeriod,
+} from "@/modules/applications/repositories/payment-period.select"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
 import {
   isDueForAutomaticReminder,
@@ -34,7 +38,7 @@ const SELECT = {
       firstName: true,
       lastName: true,
       paymentReminderDisabledAt: true,
-      event: { select: { paymentPeriodDays: true, paymentsEnabled: true } },
+      event: { select: { ...PAYMENT_PERIOD_SELECT, paymentsEnabled: true } },
     },
   },
   term: { select: { number: true, name: true, startsOn: true, endsOn: true } },
@@ -70,7 +74,7 @@ function toReminderTerm(row: Row): ReminderTerm {
     paymentReminderSentAt: row.paymentReminderSentAt,
     reminderDisabled: row.application.paymentReminderDisabledAt !== null,
     paymentsModuleEnabled: row.application.event.paymentsEnabled,
-    paymentPeriodDays: row.application.event.paymentPeriodDays,
+    paymentPeriod: toPaymentPeriod(row.application.event),
     payments: row.payments,
   }
 }

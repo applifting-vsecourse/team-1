@@ -318,6 +318,30 @@ describe("organizer events (integration)", () => {
     ).toBeNull()
   })
 
+  it("saves the payment period of an event as whole days from 1 to 60 (US-139)", async () => {
+    const created = (await (await post(cookieA, { name: "Lhůta" })).json()) as EventBody
+    const save = (cookie: string | null, value: unknown): Promise<Response> =>
+      fetch(api(`/organizer/events/${created.id}/payment-period`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ paymentPeriodDays: value }),
+      })
+    const detail = async () =>
+      (await fetch(api(`/organizer/events/${created.id}`), { headers: { Cookie: cookieA } })).json()
+
+    expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
+    expect((await save(null, 14)).status).toBe(401)
+    expect((await save(cookieB, 14)).status).toBe(403)
+    for (const value of [0, 61, 2.5, "14", "", null, undefined]) {
+      expect((await save(cookieA, value)).status).toBe(400)
+    }
+    expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
+    for (const value of [1, 60]) {
+      expect((await save(cookieA, value)).status).toBe(200)
+      expect(await detail()).toMatchObject({ paymentPeriodDays: value })
+    }
+  })
+
   it("saves the cancellation terms of an event (US-47)", async () => {
     const created = (await (await post(cookieA, { name: "Storno podmínky" })).json()) as EventBody
     const url = api(`/organizer/events/${created.id}/cancellation-terms`)

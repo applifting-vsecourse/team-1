@@ -43,7 +43,7 @@ export class TermPaymentDetailDto {
     nullable: true,
     type: String,
     description:
-      "Due date of the debt (confirmation + the event's payment period, D-099); null when nothing is owed.",
+      "Due date of the debt (confirmation + the event's payment period, at most the day before the term, D-363); null when nothing is owed.",
   })
   paymentDeadline!: Date | null
 }

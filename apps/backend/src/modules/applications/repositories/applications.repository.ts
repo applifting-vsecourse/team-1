@@ -229,6 +229,8 @@ export class ApplicationsRepository {
                           fromStatus: term.status,
                           toStatus: term.status,
                           changedBy: { connect: { id: organizerId } },
+                          // Payment periods use the confirmation time taken under the event lock.
+                          createdAt: submittedAt,
                         },
                       },
                     }

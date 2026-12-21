@@ -26,6 +26,7 @@ const stored: StoredEvent = {
   modules: { payments: true, documentsLogistics: true, economics: true },
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
   automaticPaymentReminder: false,
   startsOn: null,
   endsOn: null,

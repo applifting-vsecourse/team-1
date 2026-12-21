@@ -4,6 +4,7 @@ import { CreateEventDto } from "@/modules/events/controllers/dto/create-event.dt
 import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evaluation-mode.request.dto"
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
+import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
 import { PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
@@ -252,6 +253,21 @@ export class OrganizerEventsController {
   ): Promise<OrganizerEventResponseDto> {
     return OrganizerEventResponseDto.fromDomain(
       await this.events.setCancellationStart(user, eventId, dto.cancellationStartsOn),
+    )
+  }
+
+  @Put(":eventId/payment-period")
+  @ApiOperation({ summary: "Days from confirmation within which the price is to be paid (US-139)" })
+  @ApiResponse({ status: 200, type: OrganizerEventResponseDto })
+  @ApiResponse({ status: 400, description: "Not a whole number of days from 1 to 60." })
+  @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
+  async setPaymentPeriod(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Body() dto: PaymentPeriodRequestDto,
+  ): Promise<OrganizerEventResponseDto> {
+    return OrganizerEventResponseDto.fromDomain(
+      await this.events.setPaymentPeriod(user, eventId, dto.paymentPeriodDays),
     )
   }
 

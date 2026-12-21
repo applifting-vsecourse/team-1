@@ -307,6 +307,17 @@
       "title": "Příprava přihlášky"
     }
   },
+  "paymentPeriod": {
+    "description": "Kolik dní má přihlašovatel po potvrzení na zaplacení.",
+    "hint": "Povolený rozsah (dny): 1–60. Výchozí lhůta (dny): 10.",
+    "invalid": "Zadejte celé číslo. Povolený rozsah (dny): 1–60.",
+    "label": "Lhůta na zaplacení (dny)",
+    "revert": "Vrátit změny",
+    "save": "Uložit změny",
+    "saveFailed": "Lhůtu na zaplacení se nepodařilo uložit",
+    "saved": "Lhůta na zaplacení je uložená.",
+    "title": "Lhůta na zaplacení"
+  },
   "paymentReminder": {
     "cancel": "Zrušit",
     "close": "Zavřít",

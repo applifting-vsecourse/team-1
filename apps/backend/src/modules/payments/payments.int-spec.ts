@@ -15,6 +15,7 @@ import {
   latestEmailTo,
   resetAndSeed,
   signIn,
+  waitForBlockedQuery,
 } from "@/test/integration/test-api"
 
 type Summary = {
@@ -439,8 +440,20 @@ describe("organizer payments (US-44)", () => {
     expect(allEmailsTo(applicantEmail).map((mail) => mail.subject)).toEqual([
       expect.stringMatching(/^Payment received: .+$/),
     ])
+    // D-376: the period set on the event at the moment of the correction applies, not later ones.
+    const setPeriod = async (paymentPeriodDays: number): Promise<number> =>
+      (
+        await fetch(api(`/organizer/events/${eventId}/payment-period`), {
+          method: "PUT",
+          headers: { Cookie: cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentPeriodDays }),
+        })
+      ).status
+    expect(await setPeriod(21)).toBe(200)
     expect((await request("PATCH", `/${original.id}`, correction)).status).toBe(204)
+    expect(await setPeriod(5)).toBe(200)
     const after = await summary()
+    await setPeriod(10)
     expect(after).toMatchObject({ amountPaidCzk: 5000, amountOwedCzk: 1900 })
     expect(after.amountOwedCzk).toBe(preview.amountOwedCzk)
     expect(after.terms[0].paymentStatus).toBe("PARTIALLY_PAID")
@@ -448,7 +461,7 @@ describe("organizer payments (US-44)", () => {
       where: { applicationId, termId: firstTermId() },
     })
     expect(new Date(after.terms[0].paymentDueAt!).getTime()).toBe(
-      restartedTerm.paymentPeriodStartedAt!.getTime() + 10 * 24 * 60 * 60 * 1000,
+      restartedTerm.paymentPeriodStartedAt!.getTime() + 21 * 24 * 60 * 60 * 1000,
     )
     expect(
       (
@@ -492,6 +505,55 @@ describe("organizer payments (US-44)", () => {
     expect((await summary()).terms[0].paymentDueAt).toBe(after.terms[0].paymentDueAt)
   })
 
+  it("shows the same due date in the correction e-mail and in the app when the period changes meanwhile", async () => {
+    await request("POST", "", { amountCzk: 6900, termId: firstTermId() })
+    const [original] = (await summary()).payments
+    const { paymentPeriodDays: previousDays } = await prisma.event.findUniqueOrThrow({
+      where: { id: eventId },
+      select: { paymentPeriodDays: true },
+    })
+    const days = previousDays + 10
+    const repository = new PaymentsRepository(
+      prisma,
+      new NotificationsRepository(prisma),
+      new PrismaEmailJobRepository(prisma),
+    )
+    let correction!: ReturnType<typeof repository.correct>
+    // A period change holding the event lock, still uncommitted while the correction starts.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+      await tx.event.update({
+        where: { id: eventId },
+        data: {
+          paymentPeriodDays: days,
+          paymentPeriodChanges: { create: { previousDays, changedAt: new Date() } },
+        },
+      })
+      correction = new UnitOfWork(prisma).run((transaction) =>
+        repository.correct(transaction, {
+          requestId: randomUUID(),
+          receiptId: original.id,
+          applicationId,
+          organizationId,
+          recordedById: organizerId,
+          amountCzk: 5000,
+          termId: firstTermId(),
+        }),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 700))
+    })
+    const result = await correction
+    const appDueAt = (await summary()).terms[0].paymentDueAt
+    expect(result?.debt?.terms[0]?.paymentDueAt?.toISOString()).toBe(appDueAt)
+    const restarted = await prisma.applicationTerm.findFirstOrThrow({
+      where: { applicationId, termId: firstTermId() },
+    })
+    expect(new Date(appDueAt!).getTime()).toBe(
+      restarted.paymentPeriodStartedAt!.getTime() + days * 24 * 60 * 60 * 1000,
+    )
+    await prisma.event.update({ where: { id: eventId }, data: { paymentPeriodDays: previousDays } })
+  })
+
   it("does not send a correction e-mail while the application already owed money", async () => {
     const previousStart = new Date("2026-01-01T12:00:00Z")
     await prisma.applicationTerm.updateMany({
@@ -513,6 +575,96 @@ describe("organizer payments (US-44)", () => {
     expect((await summary()).terms[0].paymentDueAt).toBe("2026-01-11T12:00:00.000Z")
     expect(await latestEmailTo(applicantEmail, 0)).toBeUndefined()
   })
+
+  const participantDeadline = async (detail: boolean): Promise<string | null | undefined> => {
+    type ParticipantApplication = {
+      id: string
+      paymentDetails: { terms: { termId: string; paymentDeadline: string | null }[] } | null
+    }
+    const suffix = detail ? `/${applicationId}` : ""
+    const response = await fetch(api(`/participant/applications${suffix}`), {
+      headers: { Cookie: participantCookie },
+    })
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as ParticipantApplication | ParticipantApplication[]
+    const application = Array.isArray(body) ? body.find((row) => row.id === applicationId) : body
+    return application?.paymentDetails?.terms.find((term) => term.termId === firstTermId())
+      ?.paymentDeadline
+  }
+
+  it.each([
+    ["organizer payment detail", async () => (await summary()).terms[0].paymentDueAt],
+    ["participant application list", () => participantDeadline(false)],
+    ["participant application detail", () => participantDeadline(true)],
+  ] as const)(
+    "reads the %s from one snapshot during a payment period change and restart",
+    async (_view, readDeadline) => {
+      const event = await prisma.event.create({
+        data: {
+          organizationId,
+          name: "Payment snapshot event",
+          publicToken: randomUUID(),
+          terms: {
+            create: {
+              organizationId,
+              number: 1,
+              startsOn: new Date("2027-07-01"),
+              endsOn: new Date("2027-07-02"),
+              priceCzk: 6900,
+            },
+          },
+        },
+        include: { terms: true },
+      })
+      const [term] = event.terms
+      termIds = [term.id]
+      await prisma.applicationTerm.deleteMany({ where: { applicationId } })
+      await prisma.application.update({
+        where: { id: applicationId },
+        data: {
+          event: { connect: { id: event.id } },
+          user: { connect: { email: "ucastnik@example.com" } },
+          terms: {
+            create: {
+              organizationId,
+              termId: term.id,
+              status: "CONFIRMED",
+              priceCzk: term.priceCzk,
+              evaluatedAt: new Date("2025-12-31T12:00:00Z"),
+              paymentPeriodStartedAt: new Date("2026-01-01T12:00:00Z"),
+            },
+          },
+        },
+      })
+      let concurrentRead!: ReturnType<typeof readDeadline>
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`LOCK TABLE application_term IN ACCESS EXCLUSIVE MODE`
+          const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+          concurrentRead = readDeadline()
+          await waitForBlockedQuery(prisma, pid, '"paymentReminderDeliveredAt"')
+
+          await tx.event.update({
+            where: { id: event.id },
+            data: {
+              paymentPeriodDays: 20,
+              paymentPeriodChanges: {
+                create: { previousDays: 10, changedAt: new Date("2026-01-02T11:00:00Z") },
+              },
+            },
+          })
+          await tx.applicationTerm.updateMany({
+            where: { applicationId, termId: term.id },
+            data: { paymentPeriodStartedAt: new Date("2026-01-02T12:00:00Z") },
+          })
+        },
+        { timeout: 10_000 },
+      )
+
+      expect(await concurrentRead).toBe("2026-01-11T12:00:00.000Z")
+      expect(await readDeadline()).toBe("2026-01-22T12:00:00.000Z")
+    },
+  )
 
   it("protects correction previews and rejects a missing receipt", async () => {
     await request("POST", "", { amountCzk: 500, termId: firstTermId() })

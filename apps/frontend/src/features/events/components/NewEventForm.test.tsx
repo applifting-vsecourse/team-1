@@ -53,6 +53,7 @@ const earlierEvent = {
   terms: [],
   modules: { payments: true, documentsLogistics: true, economics: true },
   modulesLocked: true,
+  paymentPeriodDays: 10,
 } satisfies OrganizerEvent
 
 function renderPage(
