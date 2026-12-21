@@ -4,6 +4,7 @@ import { AccountType } from "@/shared/auth/domain/identity"
 export type OrganizationSummary = {
   id: string
   name: string
+  firstEventEligible: boolean
 }
 
 export type Account = {

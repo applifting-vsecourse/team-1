@@ -56,7 +56,11 @@ const earlierEvent = {
   paymentPeriodDays: 10,
 } satisfies OrganizerEvent
 
-function renderPage(events: OrganizerEvent[] = [earlierEvent], created?: OrganizerEvent) {
+function renderPage(
+  events: OrganizerEvent[] = [earlierEvent],
+  created?: OrganizerEvent,
+  isFirstEventEligible = true,
+) {
   const bodies: unknown[] = []
   const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
@@ -65,7 +69,9 @@ function renderPage(events: OrganizerEvent[] = [earlierEvent], created?: Organiz
       if (created) return json(created)
     }
     if (request.url.endsWith("/organizer/events") && request.method === "GET") return json(events)
-    return json({ organizations: [{ id: "o1", name: "Kemp Lipno" }] })
+    return json({
+      organizations: [{ id: "o1", name: "Kemp Lipno", firstEventEligible: isFirstEventEligible }],
+    })
   })
   const root = createRootRoute()
   const page = createRoute({ getParentRoute: () => root, path: "/", component: NewEventPage })
@@ -132,11 +138,23 @@ describe("NewEventPage", () => {
     })
   })
 
+  it("keeps optional modules editable when an older organization has no events", async () => {
+    const { bodies } = renderPage([], undefined, false)
+    const economics = await screen.findByRole("checkbox", { name: "Economics" })
+    expect(economics).not.toBeChecked()
+    expect(screen.queryByText("Free")).not.toBeInTheDocument()
+    await userEvent.click(economics)
+    await userEvent.type(screen.getByLabelText("Event name *"), "Kemp")
+    await userEvent.click(screen.getByRole("button", { name: "Create event" }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({ modules: { economics: true } })
+  })
+
   // D-322: the first event of an organization is free and has every module.
   it("offers the first event of an organization free, with every module on", async () => {
     const { bodies } = renderPage([])
 
-    expect(await screen.findByText(/The first event of an organization is free/)).toBeVisible()
+    expect(await screen.findByText(/The first event of a new organization is free/)).toBeVisible()
     for (const checkbox of screen.getAllByRole("checkbox")) {
       expect(checkbox).toBeChecked()
     }

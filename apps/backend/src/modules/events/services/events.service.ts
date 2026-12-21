@@ -1,6 +1,6 @@
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
-import { firstEventId } from "@/modules/applications/domain/event-fee"
+import { freeEventId, isNextEventFree } from "@/modules/applications/domain/event-fee"
 import { RegistrationLaunchCommand } from "@/modules/applications/domain/registration-launch"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { RegistrationLaunchService } from "@/modules/applications/services/registration-launch.service"
@@ -33,6 +33,7 @@ import {
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { generateToken } from "@/shared/utils/token"
@@ -61,6 +62,7 @@ export class EventsService {
     private readonly unitOfWork: UnitOfWork,
     private readonly registration: RegistrationLaunchService,
     private readonly sectionNotifications: SectionNotificationsRepository,
+    private readonly config: Config,
   ) {}
 
   async create(user: Identity, input: CreateEventInput): Promise<OrganizerEvent> {
@@ -73,17 +75,18 @@ export class EventsService {
     }
     // Under the organization lock: two first events created at once must not both get every module.
     const event = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
-      const isFirstEvent = !(await this.repository.hasEvent(tx, organizationId))
+      const organization = await this.repository.findOrganizationEvents(tx, organizationId)
+      const isFree = isNextEventFree(organization, this.config.freeFirstEventFrom)
       return this.repository.create(tx, {
         organizationId,
         name,
         description: blankToNull(input.description),
         location: blankToNull(input.location),
         publicToken: generateToken(),
-        modules: newEventModules(isFirstEvent, input.modules),
+        modules: newEventModules(isFree, input.modules),
       })
     })
-    return toOrganizerEvent(event, new Date())
+    return toOrganizerEvent(event, new Date(), this.config.freeFirstEventFrom)
   }
 
   async list(user: Identity): Promise<OrganizerEvent[]> {
@@ -91,7 +94,7 @@ export class EventsService {
     await this.registration.launchDue({ organizationId: { in: organizationIds } })
     const events = await this.repository.findByOrganizations(organizationIds)
     const now = new Date()
-    return events.map((event) => toOrganizerEvent(event, now))
+    return events.map((event) => toOrganizerEvent(event, now, this.config.freeFirstEventFrom))
   }
 
   async get(user: Identity, eventId: string): Promise<OrganizerEvent> {
@@ -101,7 +104,7 @@ export class EventsService {
     if (!event) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     const history = await this.sectionNotifications.history(eventId, user.id)
     return {
-      ...toOrganizerEvent(event, new Date()),
+      ...toOrganizerEvent(event, new Date(), this.config.freeFirstEventFrom),
       ...sectionVisits(event.modules, history),
     }
   }
@@ -153,7 +156,8 @@ export class EventsService {
     await this.unitOfWork.forEvent(eventId, async (tx) => {
       const state = await this.repository.findModulesState(tx, eventId)
       if (!state) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-      const isFree = firstEventId(state.organizationEvents) === eventId
+      const isFree =
+        freeEventId(state.organizationEvents, this.config.freeFirstEventFrom) === eventId
       const { applicationCount } = state
       if (!isModuleChangeAllowed(state.modules, modules, { applicationCount, isFree })) {
         throw new AppException(
@@ -277,16 +281,17 @@ export class EventsService {
   }
 
   /**
-   * Only an event nobody has applied to can be deleted (issue #153); otherwise 409. The next
-   * oldest event becomes the free one (D-322), so it gets every module in the same transaction.
+   * Only an event without applications can be deleted. In eligible organizations the next
+   * oldest event becomes free (D-349), so it gets every module in the same transaction.
    */
   async delete(user: Identity, eventId: string): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const deleted = await this.unitOfWork.forOrganization(organizationId, async (tx) => {
       if (!(await this.repository.deleteWithoutApplications(tx, eventId))) return false
       await this.sectionNotifications.removeForEvent(tx, eventId)
-      const nextFreeId = firstEventId(
+      const nextFreeId = freeEventId(
         await this.repository.findOrganizationEvents(tx, organizationId),
+        this.config.freeFirstEventFrom,
       )
       // `setModules` locks only the event: its change must be committed before the state is read.
       if (nextFreeId) await this.repository.lock(tx, nextFreeId)

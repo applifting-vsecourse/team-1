@@ -17,10 +17,13 @@ import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 /** What the domain needs to tell which event of the organization is the free one. */
-const organizationEvents = { select: { id: true, createdAt: true } } as const
+const organizationEvents = {
+  createdAt: true,
+  events: { select: { id: true, createdAt: true } },
+} as const
 
 const include = {
-  organization: { select: { name: true, contactEmail: true, events: organizationEvents } },
+  organization: { select: { name: true, contactEmail: true, ...organizationEvents } },
   terms: {
     where: { cancelledAt: null },
     select: {
@@ -68,7 +71,7 @@ function toStored(row: EventRow): StoredEvent {
     photoFileName: row.photo?.fileName ?? null,
     publicToken: row.publicToken,
     createdAt: row.createdAt,
-    organizationEvents: row.organization.events,
+    organizationEvents: { createdAt: row.organization.createdAt, events: row.organization.events },
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
@@ -102,10 +105,6 @@ export class EventsRepository {
       select: { bankAccount: true },
     })
     return Boolean(organization?.bankAccount)
-  }
-
-  async hasEvent(tx: Transaction, organizationId: string): Promise<boolean> {
-    return (await prismaTransaction(tx).event.count({ where: { organizationId } })) > 0
   }
 
   async findById(id: string): Promise<StoredEvent | null> {
@@ -165,7 +164,7 @@ export class EventsRepository {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
-        organization: { select: { events: organizationEvents } },
+        organization: { select: organizationEvents },
         _count: { select: { applications: true } },
       },
     })
@@ -177,7 +176,10 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
-      organizationEvents: row.organization.events,
+      organizationEvents: {
+        createdAt: row.organization.createdAt,
+        events: row.organization.events,
+      },
     }
   }
 
@@ -302,9 +304,9 @@ export class EventsRepository {
     tx: Transaction,
     organizationId: string,
   ): Promise<StoredEvent["organizationEvents"]> {
-    return prismaTransaction(tx).event.findMany({
-      where: { organizationId },
-      ...organizationEvents,
+    return prismaTransaction(tx).organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: organizationEvents,
     })
   }
 
