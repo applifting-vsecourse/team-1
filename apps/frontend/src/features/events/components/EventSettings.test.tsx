@@ -1,4 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -32,6 +38,7 @@ const event = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
@@ -55,6 +62,9 @@ vi.mock("@/lib/notify", async (importOriginal) => {
   return { notify: { ...original.notify, success: vi.fn() } }
 })
 
+// The public details form guards navigation, which needs a router.
+const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory() })
+
 function renderSettings(current: object, patchResponse?: () => Response) {
   const json = { headers: { "Content-Type": "application/json" } }
   const patches: { url: string; body: unknown }[] = []
@@ -72,7 +82,9 @@ function renderSettings(current: object, patchResponse?: () => Response) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <EventSettings eventId="e1" />
+      <RouterContextProvider router={router}>
+        <EventSettings eventId="e1" />
+      </RouterContextProvider>
     </QueryClientProvider>,
   )
   return patches
@@ -98,7 +110,9 @@ function renderCancellation(start: string | null = null, isHeld = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <EventSettings eventId="e1" />
+      <RouterContextProvider router={router}>
+        <EventSettings eventId="e1" />
+      </RouterContextProvider>
     </QueryClientProvider>,
   )
   return {
@@ -122,6 +136,29 @@ afterEach(() => {
 })
 
 describe("EventSettings", () => {
+  it("shows a past registration time as a field error before sending any request", async () => {
+    renderSettings(event)
+    const user = userEvent.setup()
+    const date = await screen.findByLabelText(/Launch date/)
+    const time = screen.getByLabelText(/Launch time/)
+    expect(time).toHaveAttribute("placeholder", "hh:mm")
+    expect(time).toHaveValue("")
+    await user.type(date, "31/05/2027")
+    await user.type(time, "09:00")
+    await user.click(screen.getByRole("button", { name: "Schedule launch" }))
+    expect(screen.getByText("Enter a time in the future.")).toHaveAttribute("role", "alert")
+    expect(date).toHaveAttribute("aria-invalid", "true")
+    expect(time).toHaveAttribute("aria-invalid", "true")
+    await user.clear(date)
+    await user.type(date, "01/06/2099")
+    expect(screen.queryByText("Enter a time in the future.")).not.toBeInTheDocument()
+    expect(date).toHaveAttribute("aria-invalid", "false")
+    expect(time).toHaveAttribute("aria-invalid", "false")
+    expect(
+      vi.mocked(fetch).mock.calls.every(([input]) => (input as Request).method === "GET"),
+    ).toBe(true)
+  })
+
   it("offers both modes with automatic preselected", async () => {
     renderSettings(event)
 

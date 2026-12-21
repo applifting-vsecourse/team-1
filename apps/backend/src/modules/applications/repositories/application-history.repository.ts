@@ -17,6 +17,7 @@ export class ApplicationHistoryRepository {
       where: { id: applicationId, organizationId },
       select: {
         email: true,
+        user: { select: { name: true } },
         submittedAt: true,
         edits: {
           select: {
@@ -45,6 +46,7 @@ export class ApplicationHistoryRepository {
 
     return {
       applicantEmail: application.email,
+      applicantName: application.user?.name || null,
       createdAt: application.submittedAt,
       statusChanges: application.terms.flatMap(({ term, statusChanges }) =>
         statusChanges.map((change) => ({

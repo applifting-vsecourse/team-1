@@ -21,7 +21,14 @@ class RoomWishDto {
   })
   roomName!: string | null
 }
+class LockedRequirementsWarningDto {
+  @ApiProperty({ format: "uuid" }) id!: string
+  @ApiProperty() roommateWishesChanged!: boolean
+  @ApiProperty() individualAccommodationChanged!: boolean
+}
 class ParticipantDto {
+  @ApiProperty({ type: LockedRequirementsWarningDto, nullable: true })
+  requirementsWarning!: LockedRequirementsWarningDto | null
   @ApiProperty() isLocked!: boolean
   @ApiProperty({ description: "Application in the term; the id the assignment endpoints take" })
   applicationTermId!: string
@@ -57,6 +64,19 @@ class OtherTermDto {
   @ApiProperty({ example: "2027-07-04" }) startsOn!: string
   @ApiProperty({ example: "2027-07-10" }) endsOn!: string
   @ApiProperty({ type: [OtherTermRoomDto] }) rooms!: OtherTermRoomDto[]
+}
+class CurrentRoomDto {
+  @ApiProperty() id!: string
+  @ApiProperty() name!: string
+  @ApiProperty() isLocked!: boolean
+}
+class CurrentAssignmentDto {
+  @ApiProperty() isLocked!: boolean
+  @ApiProperty({ type: CurrentRoomDto }) room!: CurrentRoomDto
+}
+export class RoomMoveOptionDto extends OtherTermDto {
+  @ApiProperty({ type: CurrentAssignmentDto, nullable: true })
+  currentAssignment!: CurrentAssignmentDto | null
 }
 class UnassignedDto extends ParticipantDto {
   @ApiProperty({
@@ -102,6 +122,7 @@ class RoomWarningsSummaryDto {
 }
 
 export class RoomAssignmentsResponseDto {
+  @ApiProperty() roomsPublished!: boolean
   @ApiProperty() eventId!: string
   @ApiProperty() termId!: string
   @ApiProperty({ type: [AssignmentRoomDto] }) rooms!: AssignmentRoomDto[]

@@ -1,0 +1,122 @@
+import { useTranslation } from "react-i18next"
+
+import { PendingButton } from "@/components/atoms/PendingButton"
+import { Button } from "@/components/ui/button"
+import { DialogClose, DialogFooter } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
+
+import { type AssignmentRoom } from "@/features/events/api/room-assignments"
+import { AssignmentSaveError } from "@/features/events/components/AssignmentSaveError"
+import { useAssignmentLabels } from "@/features/events/components/room-assignment-labels"
+import {
+  hasOfferLock,
+  joinList,
+  singleLockedRoom,
+  termLine,
+  type OtherTermOffer,
+} from "@/features/events/components/room-assignment-terms"
+
+export function AssignmentDialogFooter({
+  selected,
+  checked,
+  isMove,
+  isExtraBedNeeded,
+  isPending,
+  isLoadingOptions,
+  error,
+}: {
+  selected: AssignmentRoom | undefined
+  checked: OtherTermOffer[]
+  isMove: boolean
+  isExtraBedNeeded: boolean
+  isPending: boolean
+  isLoadingOptions: boolean
+  error: Error | null
+}) {
+  const { t } = useTranslation("events")
+  const { freeBedsLabel } = useAssignmentLabels()
+  const full = checked.filter(({ state }) => state === "full")
+  const locked = isMove ? checked.filter(hasOfferLock) : []
+  const [firstLock] = locked
+  const and = t("roomAssignments.and")
+  const lockedRoom = firstLock && locked.length === 1 ? singleLockedRoom(firstLock) : undefined
+  const lockNote = !firstLock
+    ? null
+    : lockedRoom
+      ? t("roomLock.otherRoomSummary", { term: termLine(firstLock.other), room: lockedRoom.name })
+      : t("roomLock.otherTermsSummary", {
+          terms: joinList(
+            locked.map(({ other }) => termLine(other)),
+            and,
+          ),
+        })
+  return (
+    <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4">
+      {error ? (
+        <AssignmentSaveError
+          error={error}
+          hasMoreTerms={checked.length > 0}
+        />
+      ) : null}
+      {selected ? (
+        <div
+          className={cn(
+            "flex flex-col gap-1 rounded-lg bg-accent p-3 text-sm text-accent-foreground",
+            isMove && "rounded-md",
+            !full.length && !lockNote && "max-sm:hidden",
+          )}
+        >
+          <p className="hidden font-semibold sm:block">
+            {t("roomAssignments.pickedRoom", {
+              room: selected.name,
+              free: freeBedsLabel(selected),
+            })}
+          </p>
+          {full.length > 0 ? (
+            <p className="font-medium">
+              {t("roomAssignments.alsoExtraBed", {
+                count: full.length,
+                terms: joinList(
+                  full.map(({ other }) => termLine(other)),
+                  and,
+                ),
+              })}
+            </p>
+          ) : null}
+          {lockNote ? <p className="font-medium">{lockNote}</p> : null}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("roomAssignments.nothingPicked")}</p>
+      )}
+      <DialogFooter
+        className={isMove ? "[&>button[data-size=lg]]:min-h-12" : "flex-row justify-end gap-2"}
+      >
+        <DialogClose asChild>
+          <Button
+            type="button"
+            variant={isMove ? "outline" : "ghost"}
+            size="lg"
+            disabled={isPending}
+          >
+            {t("roomAssignments.cancel")}
+          </Button>
+        </DialogClose>
+        <PendingButton
+          isPending={isPending}
+          type="submit"
+          size="lg"
+          className={isMove ? undefined : "max-sm:flex-1 sm:w-55"}
+          disabled={isPending || !selected || isLoadingOptions}
+        >
+          {t(
+            isExtraBedNeeded || lockNote
+              ? "roomAssignments.continue"
+              : isMove
+                ? "roomAssignments.moveSave"
+                : "roomAssignments.save",
+          )}
+        </PendingButton>
+      </DialogFooter>
+    </div>
+  )
+}

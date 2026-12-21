@@ -91,6 +91,7 @@
     "terms": "Termíny",
     "transport": "Doprava"
   },
+  "feeParticipantsHint": "Účastníka potvrzeného aspoň v jednom termínu počítáme za akci jen jednou.",
   "language": {
     "cs": "Čeština",
     "en": "English",
@@ -106,8 +107,12 @@
     "eventSectionsTitle": "Sekce akce",
     "events": "Akce",
     "fees": "Poplatky",
+    "hasNewSections": "Jsou tu nové sekce",
     "main": "Hlavní navigace",
     "myApplications": "Moje přihlášky",
+    "newSection": "Nové",
+    "organizations": "Organizace",
+    "organizers": "Organizátoři",
     "overview": "Přehled"
   },
   "navigationPreferences": "Jazyk a vzhled",
@@ -148,6 +153,7 @@
     "login": "Přihlásit se",
     "organizers": "Pro organizátory",
     "participants": "Pro účastníky",
+    "privacyPolicy": "Zásady zpracování osobních údajů",
     "register": "Založit účet",
     "signature": "Togena · Správa vícetermínových akcí",
     "tagline": "Správa vícetermínových akcí"

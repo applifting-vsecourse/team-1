@@ -1,4 +1,5 @@
 import {
+  AcknowledgeRequirementsWarningsDto,
   ConfirmLockedAssignmentDto,
   RoomAssignmentLockDto,
   RoomAssignmentRequestDto,
@@ -6,8 +7,10 @@ import {
 } from "@/modules/events/controllers/dto/room-assignments.request.dto"
 import {
   RoomAssignmentsResponseDto,
+  RoomMoveOptionDto,
   RoomProposalResponseDto,
 } from "@/modules/events/controllers/dto/room-assignments.response.dto"
+import { UnassignRoomQueryDto } from "@/modules/events/controllers/dto/unassign-room.query.dto"
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
 import { User } from "@/shared/auth/decorators/user.decorator"
@@ -21,10 +24,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common"
-import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger"
 
 @ApiTags("room assignments")
 @Auth("ORGANIZER")
@@ -44,6 +48,18 @@ export class RoomAssignmentsController {
     @Param("termId") termId: string,
   ): Promise<RoomAssignmentsResponseDto> {
     return RoomAssignmentsResponseDto.fromDomain(await this.assignments.list(user, eventId, termId))
+  }
+
+  @Get(":applicationTermId/move-options")
+  @ApiOperation({ summary: "Other assignable terms of this participant and their rooms" })
+  @ApiResponse({ status: 200, type: [RoomMoveOptionDto] })
+  moveOptions(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Param("applicationTermId") applicationTermId: string,
+  ): Promise<RoomMoveOptionDto[]> {
+    return this.assignments.moveOptions(user, eventId, termId, applicationTermId)
   }
 
   @Post("proposal")
@@ -71,7 +87,7 @@ export class RoomAssignmentsController {
   @ApiResponse({
     status: 409,
     description:
-      "Proposal out of date (somebody already has a room, wrong gender), room full, participant not assignable, room of another term, cancelled term",
+      "Proposal out of date (somebody already has a room, wrong gender), room full, participant not assignable, room of another term, cancelled term, published distribution without confirmPublished",
   })
   async assignMany(
     @User() user: Identity,
@@ -79,7 +95,26 @@ export class RoomAssignmentsController {
     @Param("termId") termId: string,
     @Body() body: RoomAssignmentsBulkRequestDto,
   ): Promise<void> {
-    await this.assignments.assignMany(user, eventId, termId, body.assignments)
+    await this.assignments.assignMany(
+      user,
+      eventId,
+      termId,
+      body.assignments,
+      body.confirmPublished ?? false,
+    )
+  }
+
+  @Post("acknowledge-requirements-warnings")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Acknowledges the displayed requirements warnings for all organizers" })
+  @ApiResponse({ status: 204 })
+  async acknowledgeRequirementsWarnings(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Body() body: AcknowledgeRequirementsWarningsDto,
+  ): Promise<void> {
+    await this.assignments.acknowledgeRequirementsWarnings(user, eventId, termId, body.warnings)
   }
 
   @Put(":applicationTermId")
@@ -100,17 +135,7 @@ export class RoomAssignmentsController {
     @Param("applicationTermId") applicationTermId: string,
     @Body() body: RoomAssignmentRequestDto,
   ): Promise<void> {
-    await this.assignments.assign(
-      user,
-      eventId,
-      termId,
-      applicationTermId,
-      body.roomId,
-      body.alsoTermIds ?? [],
-      body.confirmExtraBed ?? false,
-      body?.confirmLocked ?? false,
-      body?.confirmedRoomIds ?? [],
-    )
+    await this.assignments.assign(user, eventId, termId, applicationTermId, body)
   }
 
   @Put(":applicationTermId/lock")
@@ -136,21 +161,30 @@ export class RoomAssignmentsController {
   @Delete(":applicationTermId")
   @HttpCode(204)
   @ApiOperation({ summary: "Take a participant out of their room" })
+  @ApiBody({
+    type: ConfirmLockedAssignmentDto,
+    required: false,
+    description: "Legacy confirmation. Send confirmation in query parameters.",
+  })
   @ApiResponse({ status: 204 })
   async unassign(
     @User() user: Identity,
     @Param("eventId") eventId: string,
     @Param("termId") termId: string,
     @Param("applicationTermId") applicationTermId: string,
-    @Body() body: ConfirmLockedAssignmentDto,
+    @Query() query: UnassignRoomQueryDto,
+    @Body() legacyBody: ConfirmLockedAssignmentDto,
   ): Promise<void> {
+    // Older clients send confirmation in the body. An explicit query takes precedence.
+    const hasQueryConfirmation =
+      query.confirmLocked !== undefined || query.confirmedRoomIds !== undefined
     await this.assignments.unassign(
       user,
       eventId,
       termId,
       applicationTermId,
-      body?.confirmLocked ?? false,
-      body?.confirmedRoomIds ?? [],
+      hasQueryConfirmation ? query.confirmLocked === "true" : (legacyBody?.confirmLocked ?? false),
+      (hasQueryConfirmation ? query.confirmedRoomIds : legacyBody?.confirmedRoomIds) ?? [],
     )
   }
 }

@@ -15,21 +15,34 @@ export function usePaymentBankCandidates(
 ) {
   const query = useQuery(paymentBankCandidatesQueryOptions(applicationId, amountCzk, termId))
   const candidates = query.isError ? NO_CANDIDATES : (query.data?.transactions ?? NO_CANDIDATES)
-  const selectionKey = JSON.stringify([
-    applicationId,
-    amountCzk,
-    termId,
-    ...candidates.map(({ id }) => id),
-  ])
-  const [choice, setChoice] = useState<{ key: string; id: string | null }>()
-  const hasCurrentChoice = choice?.key === selectionKey
-  const defaultId = candidates.length === 1 ? candidates[0]!.id : null
-  const selectedId = hasCurrentChoice ? choice.id : defaultId
+  const [choice, setChoice] = useState<{
+    applicationId: string
+    selectedId: string | null
+    declinedIds: string[]
+  }>()
+  const currentChoice = choice?.applicationId === applicationId ? choice : undefined
+  const explicitMatch = candidates.find(({ id }) => id === currentChoice?.selectedId)
+  const singleMatch = candidates.length === 1 ? candidates[0] : undefined
+  const defaultMatch =
+    singleMatch && !currentChoice?.declinedIds.includes(singleMatch.id) ? singleMatch : undefined
 
   return {
     candidates,
-    selected: candidates.find(({ id }) => id === selectedId),
-    select: (id: string | null) => setChoice({ key: selectionKey, id }),
+    selected: explicitMatch ?? defaultMatch,
+    select: (id: string | null) => {
+      setChoice((previous) => {
+        const declinedIds = previous?.applicationId === applicationId ? previous.declinedIds : []
+        // A refusal applies only to transactions already offered in the dialog.
+        return {
+          applicationId,
+          selectedId: id,
+          declinedIds:
+            id === null
+              ? [...new Set([...declinedIds, ...candidates.map((candidate) => candidate.id)])]
+              : declinedIds.filter((declinedId) => declinedId !== id),
+        }
+      })
+    },
     isChecking: query.isFetching,
     isError: query.isError,
     refresh: query.refetch,

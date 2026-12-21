@@ -1,3 +1,4 @@
+import { RoomMoveDto } from "@/modules/events/controllers/dto/room-move.request.dto"
 import { ApiProperty } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
@@ -5,8 +6,10 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsInstance,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -37,7 +40,7 @@ export class ConfirmLockedAssignmentDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(1001)
+  @ArrayMaxSize(1998)
   @IsString({ each: true })
   @MaxLength(100, { each: true })
   confirmedRoomIds?: string[]
@@ -70,6 +73,13 @@ export class RoomAssignmentRequestDto extends ConfirmLockedAssignmentDto {
   @IsOptional()
   @IsBoolean()
   confirmExtraBed?: boolean
+
+  @ApiProperty({ required: false, description: "Expected assignments and consent for a room move" })
+  @IsOptional()
+  @IsInstance(RoomMoveDto)
+  @ValidateNested()
+  @Type(() => RoomMoveDto)
+  move?: RoomMoveDto
 }
 
 class RoomAssignmentItemDto {
@@ -94,6 +104,11 @@ class RoomAssignmentItemDto {
 }
 
 export class RoomAssignmentsBulkRequestDto {
+  @ApiProperty({ required: false, description: "Confirmed saving changes to published rooms" })
+  @IsOptional()
+  @IsBoolean()
+  confirmPublished?: boolean
+
   @ApiProperty({ type: [RoomAssignmentItemDto], description: "A confirmed room proposal (US-147)" })
   @IsArray()
   @ArrayMinSize(1)
@@ -101,4 +116,26 @@ export class RoomAssignmentsBulkRequestDto {
   @ValidateNested({ each: true })
   @Type(() => RoomAssignmentItemDto)
   assignments!: RoomAssignmentItemDto[]
+}
+
+class RequirementsWarningReferenceDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  applicationTermId!: string
+
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  warningId!: string
+}
+
+export class AcknowledgeRequirementsWarningsDto {
+  @ApiProperty({ type: [RequirementsWarningReferenceDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(2000)
+  @ValidateNested({ each: true })
+  @Type(() => RequirementsWarningReferenceDto)
+  warnings!: RequirementsWarningReferenceDto[]
 }

@@ -2,6 +2,9 @@
 // are switched per event; a switched-off module is refused by the API.
 import { randomUUID } from "node:crypto"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { UnitOfWork } from "@/core/prisma/unit-of-work"
+import { SectionVisits } from "@/modules/events/domain/module-sections"
+import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
 
 type Modules = { payments: boolean; documentsLogistics: boolean; economics: boolean }
@@ -84,6 +87,209 @@ describe("event modules (integration)", () => {
       modules: { ...none, payments: true },
     })
     expect(((await paid.json()) as EventBody).modules).toEqual({ ...none, payments: true })
+  })
+
+  // An organization of the first organizer that has no event yet.
+  const newOrganization = async (): Promise<string> => {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    const fresh = await prisma.organization.create({
+      data: {
+        name: `Nová ${randomUUID()}`,
+        bankAccount: "2400000000/2010",
+        members: { create: { userId: user.id } },
+      },
+    })
+    return fresh.id
+  }
+  const freshOrganization = async (organizationId?: string) => {
+    const freshId = organizationId ?? (await newOrganization())
+    return async (name: string) => {
+      const response = await send("/organizer/events", organizer, "POST", {
+        organizationId: freshId,
+        name,
+      })
+      expect(response.status).toBe(201)
+      return (await response.json()) as EventBody & { isFree: boolean }
+    }
+  }
+
+  // D-322: the organization's first event is free and has every module.
+  it("creates the first event of an organization with every module, locked on", async () => {
+    const create = await freshOrganization()
+
+    const first = await create("První")
+    expect(first).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
+    const off = await setModules(first.id, none)
+    expect(off.status).toBe(409)
+    expect(((await off.json()) as { code: string }).code).toBe("FREE_EVENT_MODULE_LOCKED")
+    expect(await create("Druhá")).toMatchObject({
+      isFree: false,
+      modules: none,
+      modulesLocked: false,
+    })
+  })
+
+  it("makes the next oldest event free with every module when the first one is deleted", async () => {
+    const create = await freshOrganization()
+    const first = await create("První")
+    const second = await create("Druhá")
+    expect(second.modules).toEqual(none)
+    expect((await send(`/organizer/events/${second.id}/payments`, organizer)).status).toBe(403)
+
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+
+    const event = (await (
+      await send(`/organizer/events/${second.id}`, organizer)
+    ).json()) as EventBody & { isFree: boolean }
+    expect(event).toMatchObject({ isFree: true, modules: all, modulesLocked: true })
+    expect((await send(`/organizer/events/${second.id}/payments`, organizer)).status).toBe(200)
+  })
+
+  it("marks only the menu items the deletion added to the next free event as new", async () => {
+    const organizationId = await newOrganization()
+    const first = await (await freshOrganization(organizationId))("První")
+    const second = (await (
+      await send("/organizer/events", organizer, "POST", {
+        organizationId,
+        name: "Druhá",
+        modules: { ...none, payments: true },
+      })
+    ).json()) as EventBody
+
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+
+    const event = await (await send(`/organizer/events/${second.id}`, organizer)).json()
+    expect((event as SectionVisits).newSections).toEqual([
+      "economics",
+      "meals",
+      "transport",
+      "program",
+      "board",
+    ])
+  })
+
+  it("marks a module switched off while the deletion waited for the next free event", async () => {
+    const organizationId = await newOrganization()
+    const create = await freshOrganization(organizationId)
+    const first = await create("První")
+    const second = await create("Druhá")
+    await prisma.event.update({ where: { id: second.id }, data: { paymentsEnabled: true } })
+    let deletion: Promise<Response> | undefined
+
+    // What `setModules` does: holds the event lock while it writes.
+    await new UnitOfWork(prisma).forEvent(second.id, async (tx) => {
+      await new EventsRepository(prisma).saveModules(tx, second.id, none)
+      deletion = send(`/organizer/events/${first.id}`, organizer, "DELETE")
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+
+    expect((await deletion)?.status).toBe(204)
+    const event = await (await send(`/organizer/events/${second.id}`, organizer)).json()
+    expect((event as SectionVisits).newSections).toContain("payments")
+  })
+
+  it("gives every module to only one of the events created at the same moment", async () => {
+    const create = await freshOrganization()
+
+    const events = await Promise.all(["A", "B", "C", "D"].map(create))
+
+    expect(events.filter((event) => event.modules.payments)).toHaveLength(1)
+    const stored = await Promise.all(
+      events.map(async (event) =>
+        (await send(`/organizer/events/${event.id}`, organizer, "GET")).json(),
+      ),
+    )
+    expect((stored as { isFree: boolean; modules: Modules }[]).filter((e) => e.isFree)).toEqual([
+      expect.objectContaining({ modules: all }),
+    ])
+  })
+
+  // Prisma fills `createdAt` when it inserts, so after the lock. The database default would be the
+  // start of the transaction, which says nothing about who got the lock.
+  it("keeps the event that got the lock first free, even if its transaction started later", async () => {
+    const organizationId = await newOrganization()
+    const create = await freshOrganization(organizationId)
+    let second: (EventBody & { isFree: boolean }) | undefined
+
+    const late = await new UnitOfWork(prisma).run(async (tx) => {
+      second = await create("Zámek první")
+      return new EventsRepository(prisma).create(tx, {
+        organizationId,
+        name: "Transakce první",
+        description: null,
+        location: null,
+        publicToken: `mod-${randomUUID()}`,
+        modules: none,
+      })
+    })
+
+    expect(second).toMatchObject({ isFree: true, modules: all })
+    const stored = await (await send(`/organizer/events/${late.id}`, organizer)).json()
+    expect(stored).toMatchObject({ isFree: false, modules: none })
+  })
+
+  it("keeps menu markers separate for each organizer, section and event, including after reactivation", async () => {
+    const eventId = await newEvent()
+    const otherEvent = await newEvent()
+    const colleague = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator2@example.com" },
+    })
+    const membership = await prisma.organizationMember.create({
+      data: { organizationId, userId: colleague.id },
+    })
+    const detail = async (id: string, cookie = organizer): Promise<SectionVisits> =>
+      (await (await send(`/organizer/events/${id}`, cookie)).json()) as SectionVisits
+    const open = (key: string, cookie = organizer): Promise<Response> =>
+      send(`/organizer/events/${eventId}/sections/${key}/read`, cookie, "POST")
+    try {
+      expect((await detail(eventId)).newSections).toEqual([])
+      expect((await open("board")).status).toBe(204)
+      expect((await setModules(eventId, none)).status).toBe(200)
+      expect((await open("payments")).status).toBe(400)
+      expect((await open("overview")).status).toBe(400)
+      const enabled = await setModules(eventId, all)
+      expect(await enabled.json()).toMatchObject({
+        newSections: ["payments", "economics", "meals", "transport", "program"],
+      })
+      expect((await detail(otherEvent)).newSections).toEqual([])
+      expect((await detail(eventId, otherOrganizer)).newSections).toHaveLength(6)
+      const row = await prisma.notification.findFirstOrThrow({
+        where: { userId: colleague.id, kind: "CONTEXT_SECTION_ENABLED" },
+      })
+      expect(await (await send("/notifications", otherOrganizer)).json()).not.toContainEqual(
+        expect.objectContaining({ id: row.id }),
+      )
+      expect((await send(`/notifications/${row.id}/read`, otherOrganizer, "POST")).status).toBe(404)
+      expect((await send("/notifications/read-all", otherOrganizer, "POST")).status).toBe(204)
+      expect(await (await send("/notifications/unread-count", otherOrganizer)).json()).toEqual({
+        count: 0,
+      })
+      expect((await open("transport")).status).toBe(204)
+      expect((await open("transport")).status).toBe(204)
+      expect((await detail(eventId)).newSections).not.toContain("transport")
+      expect((await detail(eventId, otherOrganizer)).newSections).toHaveLength(6)
+      await setModules(eventId, none)
+      expect((await detail(eventId)).newSections).toEqual([])
+      await setModules(eventId, all)
+      expect((await detail(eventId)).newSections).toEqual([
+        "payments",
+        "economics",
+        "meals",
+        "program",
+      ])
+      expect((await send(`/organizer/events/${eventId}`, organizer, "DELETE")).status).toBe(204)
+      expect(await prisma.notification.findUnique({ where: { id: row.id } })).toBeNull()
+    } finally {
+      await prisma.organizationMember.delete({ where: { id: membership.id } })
+    }
+  })
+
+  it("refuses marking another organization's section or marking without a session", async () => {
+    const path = `/organizer/events/${await newEvent()}/sections/program/read`
+    expect((await send(path, otherOrganizer, "POST")).status).toBe(403)
+    expect((await send(path, "", "POST")).status).toBe(401)
   })
 
   it("rejects a field that is not a module, such as the base", async () => {

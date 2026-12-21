@@ -1,8 +1,8 @@
 import { useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 
-import { Accordion, AccordionContent, AccordionItem } from "@/components/ui/accordion"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 
 import type { TransportSummary } from "@/features/transport/api/transport"
@@ -23,9 +23,10 @@ function subscribeToLayout(onChange: () => void) {
   return () => media?.removeEventListener("change", onChange)
 }
 
-// Figma: #760 Spoj · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27803-6088 (360 px: 27803-6114; menu: 27803-6424 / 27803-6450)
-// Figma: #55 Doprava · Vytisknout seznam spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254901 (360 px: 27789-254932)
-// Figma (Design system v2): Spoje · kapacita · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28020-36101 (360 px: 28020-37055)
+// Figma (Design system v2): Karty spojů · sbalené, nad kapacitu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-121794 (360 px: 28377-125365)
+// Figma (Design system v2): Detail rozbalený · Účastníci a Nepojedou · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-123574 (360 px: 28377-126729)
+// Figma (Design system v2): Menu spoje otevřené · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-124475 (360 px: 28377-127422)
+// Figma (Design system v2): Menu spoje · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28377-128168
 export function TransportCard({
   eventId,
   transport,
@@ -42,7 +43,7 @@ export function TransportCard({
   onDelete: () => void
 }) {
   const { t } = useTranslation("transport")
-  const [expandedId, setExpandedId] = useState("")
+  const [isOpen, setIsOpen] = useState(false)
   const { absent, capacity, departureAt, departurePlace, exceededBy, id, participantsCount } =
     transport
   const hasCapacity = capacity !== null
@@ -51,11 +52,16 @@ export function TransportCard({
   const isDesktop = useSyncExternalStore(subscribeToLayout, isDesktopLayout)
   return (
     <Card className="relative isolate min-w-0 p-4 lg:px-5">
-      <Accordion
-        type="single"
-        collapsible
-        value={expandedId}
-        onValueChange={setExpandedId}
+      <Collapsible
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:items-center lg:gap-x-4",
+          // The capacity gets its own column only on a card that shows one.
+          hasCapacity
+            ? "lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+            : "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
+        )}
         onClick={(event) => {
           // The summary sits above the stretched trigger so its text can be selected.
           if (!(event.target instanceof Element)) return
@@ -69,73 +75,64 @@ export function TransportCard({
           ) {
             return
           }
-          setExpandedId((current) => (current === id ? "" : id))
+          setIsOpen((isCurrentlyOpen) => !isCurrentlyOpen)
         }}
       >
-        <AccordionItem
-          value={id}
-          className={cn(
-            "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 lg:items-center",
-            // The capacity gets its own column only on a card that shows one.
-            hasCapacity
-              ? "lg:grid-cols-[minmax(0,1fr)_12.5rem_auto_auto]"
-              : "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
-          )}
-        >
-          <TransportCardSummary
-            name={name}
-            departureAt={departureAt}
-            departurePlace={departurePlace}
-          />
-          {hasCapacity ? (
-            <TransportCapacity
-              capacity={capacity}
-              exceededBy={exceededBy}
+        <TransportCardSummary
+          name={name}
+          departureAt={departureAt}
+          departurePlace={departurePlace}
+        />
+        {/* Match focus order to the visual layout with one instance per control. */}
+        {(isDesktop
+          ? ["capacity", "participants", "menu"]
+          : ["menu", "capacity", "participants"]
+        ).map((control) =>
+          control === "capacity" ? (
+            hasCapacity && (
+              <TransportCapacity
+                key={control}
+                capacity={capacity}
+                exceededBy={exceededBy}
+              />
+            )
+          ) : control === "menu" ? (
+            <TransportCardMenu
+              key={control}
+              name={name}
+              hasCapacity={hasCapacity}
+              canPrint={transport.kind === "SCHEDULED"}
+              isPrintPreparing={isPrintPreparing}
+              onPrint={onPrint}
+              onEdit={onEdit}
+              onDelete={onDelete}
             />
-          ) : null}
-          {/* Match focus order to the visual layout with one instance per control. */}
-          {(isDesktop ? ["participants", "menu"] : ["menu", "participants"]).map((control) =>
-            control === "menu" ? (
-              <TransportCardMenu
-                key={control}
-                name={name}
-                hasCapacity={hasCapacity}
-                canPrint={transport.kind === "SCHEDULED"}
-                isPrintPreparing={isPrintPreparing}
-                onPrint={onPrint}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
-            ) : (
-              <TransportCardParticipantCount
-                key={control}
-                name={name}
-                hasCapacity={hasCapacity}
-                participantsCount={participantsCount}
-              />
-            ),
-          )}
+          ) : (
+            <TransportCardParticipantCount
+              key={control}
+              name={name}
+              hasCapacity={hasCapacity}
+              participantsCount={participantsCount}
+            />
+          ),
+        )}
 
-          <div className="relative z-10 col-span-full has-[[hidden]]:hidden">
-            <AccordionContent className="border-t pt-3 pb-0">
-              <TransportParticipantsPreview
-                eventId={eventId}
-                transportId={id}
-              />
-            </AccordionContent>
+        {/* Above the row's stretched trigger, so the names can be clicked. */}
+        <CollapsibleContent className="relative z-10 col-span-full flex flex-col gap-3">
+          <div className="border-t px-3 py-2 lg:px-4 lg:py-3">
+            <TransportParticipantsPreview
+              eventId={eventId}
+              transportId={id}
+            />
           </div>
           {absent.length > 0 && (
-            // Above the row's stretched trigger, so the names can be clicked.
-            <div className="relative z-10 col-span-full border-t">
-              <TransportAbsentList
-                eventId={eventId}
-                transportName={name}
-                absent={absent}
-              />
-            </div>
+            <TransportAbsentList
+              eventId={eventId}
+              absent={absent}
+            />
           )}
-        </AccordionItem>
-      </Accordion>
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   )
 }

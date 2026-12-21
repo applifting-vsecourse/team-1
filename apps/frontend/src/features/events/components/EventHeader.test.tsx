@@ -6,12 +6,15 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { eventKeys } from "@/lib/queryKeys"
+
 import type { OrganizerEvent } from "@/features/events/api/events"
 import { EventHeader } from "@/features/events/components/EventHeader"
+import { useMarkEventSectionRead } from "@/features/events/hooks/useMarkEventSectionRead"
 
 const event: OrganizerEvent = {
   id: "e1",
@@ -27,10 +30,14 @@ const event: OrganizerEvent = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
   applicationsOpen: true,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: null,
+  registrationOverdue: false,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
@@ -45,16 +52,44 @@ const event: OrganizerEvent = {
   terms: [],
 }
 
-function renderHeader(path: string, eventData = event) {
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify(eventData), { headers: { "Content-Type": "application/json" } }),
-  )
-  const root = createRootRoute({ component: () => <EventHeader eventId="e1" /> })
+function HeaderWithSectionTracking() {
+  useMarkEventSectionRead("e1")
+  return <EventHeader eventId="e1" />
+}
+
+function renderHeader(
+  path: string,
+  eventData = event,
+  markRead: (request: Request) => Promise<Response> = () =>
+    Promise.resolve(new Response(null, { status: 204 })),
+) {
+  let detail = eventData
+  const post = vi.fn(markRead)
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+    if (!(request instanceof Request) || request.method !== "POST") return Response.json(detail)
+
+    const response = await post(request)
+    if (response.ok) {
+      const section = new URL(request.url).pathname.split("/").at(-2)
+      detail = {
+        ...detail,
+        newSections: detail.newSections?.filter((key) => key !== section),
+        unvisitedSections: detail.unvisitedSections?.filter((key) => key !== section),
+      }
+    }
+    return response
+  })
+  const queryClient = new QueryClient()
+  const root = createRootRoute({ component: HeaderWithSectionTracking })
   const paths = [
     "/organizer/events",
     "/organizer/events/$eventId",
     "/organizer/events/$eventId/capacity",
     "/organizer/events/$eventId/settings",
+    "/organizer/events/$eventId/meals",
+    "/organizer/events/$eventId/board",
+    "/organizer/events/$eventId/payments",
+    "/organizer/events/$eventId/payments/overpayments",
   ]
   const routes = paths.map((routePath) =>
     createRoute({ getParentRoute: () => root, path: routePath }),
@@ -64,11 +99,11 @@ function renderHeader(path: string, eventData = event) {
     history: createMemoryHistory({ initialEntries: [path] }),
   })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return router
+  return { router, post, queryClient }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -76,7 +111,7 @@ afterEach(() => vi.restoreAllMocks())
 describe("EventHeader sections", () => {
   it("below lg returns to the event list with a quiet text link, not the round back control", async () => {
     const user = userEvent.setup()
-    const router = renderHeader("/organizer/events/e1/capacity")
+    const { router } = renderHeader("/organizer/events/e1/capacity")
     const back = await screen.findByRole("link", { name: "All events" })
 
     // From lg the sidebar's „All events“ is the way back, so the header's link is phone-only.
@@ -136,20 +171,27 @@ describe("EventHeader sections", () => {
   })
 
   it("keeps the mobile sheet open when the organizer taps a locked section", async () => {
-    renderHeader("/organizer/events/e1", {
+    const { post } = renderHeader("/organizer/events/e1", {
       ...event,
       applicationsOpen: false,
       missing: ["TERM", "EVALUATION_MODE"],
+      newSections: ["meals"],
     })
-    await userEvent.click(await screen.findByRole("button", { name: "Overview" }))
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Overview",
+        description: "There are new sections",
+      }),
+    )
 
     const dialog = await screen.findByRole("dialog", { name: "Event sections" })
-    const applications = within(dialog).getByRole("button", { name: "Applications" })
-    expect(applications).toHaveAttribute("aria-disabled", "true")
-    fireEvent.click(applications)
+    const meals = within(dialog).getByRole("button", { name: "Meals", description: "New" })
+    expect(meals).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(meals)
     const explanation = await screen.findByRole("dialog", { name: "The event is not ready yet." })
     expect(within(explanation).getByText("Complete the steps in Overview.")).toBeVisible()
     expect(dialog).toBeVisible()
+    expect(post).not.toHaveBeenCalled()
 
     await userEvent.click(within(explanation).getByRole("link", { name: "Go to Overview" }))
     await vi.waitFor(() => expect(dialog).not.toBeInTheDocument())
@@ -192,4 +234,143 @@ describe("EventHeader head", () => {
       expect(header.lastElementChild?.querySelector(".bg-brand-warm")).not.toBeNull()
     },
   )
+})
+
+describe("new event sections", () => {
+  it("announces new sections in the mobile switcher and clears each after keyboard navigation", async () => {
+    const { post } = renderHeader("/organizer/events/e1/settings", {
+      ...event,
+      newSections: ["meals", "board"],
+      unvisitedSections: ["meals", "board"],
+    })
+    const user = userEvent.setup()
+    const trigger = await screen.findByRole("button", {
+      name: "Settings",
+      description: "There are new sections",
+    })
+    expect(trigger.querySelector(".bg-brand-warm")).toHaveAttribute("aria-hidden", "true")
+    act(() => trigger.focus())
+    await user.keyboard("{Enter}")
+
+    const sheet = await screen.findByRole("dialog", { name: "Event sections" })
+    const meals = within(sheet).getByRole("link", { name: "Meals", description: "New" })
+    expect(post).not.toHaveBeenCalled()
+    act(() => meals.focus())
+    await user.keyboard("{Enter}")
+
+    expect(
+      await screen.findByRole("button", { name: "Meals", description: "There are new sections" }),
+    ).toHaveFocus()
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(new URL(post.mock.calls[0]![0].url).pathname).toMatch(
+      /\/events\/e1\/sections\/meals\/read$/,
+    )
+    await user.keyboard("{Enter}")
+    const reopened = await screen.findByRole("dialog", { name: "Event sections" })
+    const activeMeals = within(reopened).getByRole("link", { name: "Meals" })
+    expect(activeMeals).toHaveAttribute("aria-current", "page")
+    expect(activeMeals).not.toHaveAttribute("aria-describedby")
+    await user.click(within(reopened).getByRole("link", { name: "Board", description: "New" }))
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Board" })).not.toHaveAttribute("aria-describedby"),
+    )
+    expect(post).toHaveBeenCalledTimes(2)
+  })
+
+  it("records the first visit from a deep link even if the section has no mark", async () => {
+    const { post, queryClient } = renderHeader("/organizer/events/e1/payments/overpayments", {
+      ...event,
+      unvisitedSections: ["payments"],
+      newSections: [],
+    })
+
+    expect(await screen.findByRole("button", { name: "Payments" })).toBeVisible()
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(1)
+      expect(queryClient.getQueryData(eventKeys.detail("e1"))).toMatchObject({
+        unvisitedSections: [],
+        newSections: [],
+      })
+    })
+  })
+
+  it("shares the pending acknowledgement when revisiting a section before the write finishes", async () => {
+    const response = Promise.withResolvers<Response>()
+    const { post } = renderHeader(
+      "/organizer/events/e1/meals",
+      {
+        ...event,
+        newSections: ["meals"],
+        unvisitedSections: ["meals"],
+      },
+      () => response.promise,
+    )
+    const user = userEvent.setup()
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    expect(await post.mock.calls[0]![0].text()).toBe("")
+    await user.click(await screen.findByRole("button", { name: "Meals" }))
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("link", { name: "Settings" }),
+    )
+    await user.click(await screen.findByRole("button", { name: "Settings" }))
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("link", {
+        name: "Meals",
+        description: "New",
+      }),
+    )
+    expect(
+      await screen.findByRole("button", { name: "Meals", description: "There are new sections" }),
+    ).toBeVisible()
+
+    response.resolve(new Response(null, { status: 204 }))
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Meals" })).not.toHaveAttribute("aria-describedby"),
+    )
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it("retains a mark after a failed write and retries on a later visit", async () => {
+    const markRead = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    const { post } = renderHeader(
+      "/organizer/events/e1/meals",
+      {
+        ...event,
+        newSections: ["meals"],
+        unvisitedSections: ["meals"],
+      },
+      markRead,
+    )
+    const user = userEvent.setup()
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+    await user.click(
+      await screen.findByRole("button", { name: "Meals", description: "There are new sections" }),
+    )
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("link", { name: "Settings" }),
+    )
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Settings",
+        description: "There are new sections",
+      }),
+    )
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("link", {
+        name: "Meals",
+        description: "New",
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Meals" })).not.toHaveAttribute("aria-describedby"),
+    )
+    expect(post).toHaveBeenCalledTimes(2)
+  })
 })

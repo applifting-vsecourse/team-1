@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { i18n } from "@/i18n"
+
 import { AdminFeesPage } from "./-AdminFeesPage"
 
 const { writeXlsxFile } = vi.hoisted(() => ({
@@ -103,7 +105,33 @@ function renderPage(body: object) {
 }
 
 describe("AdminFeesPage", () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await i18n.changeLanguage("en")
+  })
+
+  it.each([
+    [
+      "cs",
+      "Účastníci",
+      "Účastníka potvrzeného aspoň v jednom termínu počítáme za akci jen jednou.",
+    ],
+    [
+      "en",
+      "Participants",
+      "Each participant confirmed for at least one term counts once per event.",
+    ],
+  ])(
+    "explains how participants count in the %s summary tooltip",
+    async (locale, label, explanation) => {
+      await i18n.changeLanguage(locale)
+      renderPage(fees)
+      const hint = await screen.findByRole("button", { name: label })
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+      await userEvent.click(hint)
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(explanation)
+    },
+  )
 
   it("asks for the current year and shows the summary and the organizations with their events", async () => {
     const requests = renderPage(fees)

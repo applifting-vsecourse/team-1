@@ -7,6 +7,7 @@ import {
   AssignmentOtherTerm,
   AssignmentParticipant,
   AssignmentRoom,
+  RoomMoveOption,
   TermAssignments,
 } from "@/modules/events/domain/room-assignment"
 import {
@@ -21,6 +22,7 @@ import {
   loadRoomWarnings,
   pruneAcknowledgements,
 } from "@/modules/events/repositories/room-warnings.queries"
+import { LockedRequirementsNotificationsRepository } from "@/modules/notifications/repositories/locked-requirements-notifications.repository"
 import { AppException } from "@/shared/errors/app.exception"
 import { releaseAssignments } from "@/shared/room-assignments/release-assignments"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -29,9 +31,36 @@ export type TermScope = { eventId: string; termId: string; organizationId: strin
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
+const otherTermInclude = {
+  rooms: { include: { _count: { select: { assignments: true } } } },
+} satisfies Prisma.TermInclude
+
+function toOtherTerm(
+  other: Prisma.TermGetPayload<{ include: typeof otherTermInclude }>,
+): AssignmentOtherTerm {
+  return {
+    termId: other.id,
+    name: other.name,
+    startsOn: isoDate(other.startsOn),
+    endsOn: isoDate(other.endsOn),
+    rooms: other.rooms.map((room) => ({
+      id: room.id,
+      name: room.name,
+      gender: room.gender,
+      individual: room.individual,
+      isLocked: room.isLocked,
+      beds: computeRoomBeds(room),
+      freeBeds: computeFreeRoomBeds(room, room._count.assignments),
+    })),
+  }
+}
+
 @Injectable()
 export class RoomAssignmentsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly requirementsNotifications: LockedRequirementsNotificationsRepository,
+  ) {}
 
   async find({ eventId, termId, organizationId }: TermScope): Promise<TermAssignments> {
     const term = await this.prisma.term.findFirst({
@@ -71,13 +100,7 @@ export class RoomAssignmentsRepository {
         roomAssignment: null,
         term: { eventId, cancelledAt: null },
       },
-      include: {
-        term: {
-          include: {
-            rooms: { include: { _count: { select: { assignments: true } } } },
-          },
-        },
-      },
+      include: { term: { include: otherTermInclude } },
     })
 
     const roster = [
@@ -95,16 +118,24 @@ export class RoomAssignmentsRepository {
       }))
     const evaluateWishes = createRoomWishEvaluator(roster)
 
+    const requirementsWarnings = await this.requirementsNotifications.list({
+      eventId,
+      termId,
+      organizationId,
+    })
     const toParticipant = (
       row: (typeof waiting)[number],
       room: { id: string; name: string } | null,
-      isLocked = false,
+      assignment?: { id: string; isLocked: boolean },
     ): AssignmentParticipant => ({
       applicationTermId: row.id,
       applicationId: row.applicationId,
       firstName: row.application.firstName,
       lastName: row.application.lastName,
-      isLocked,
+      isLocked: assignment?.isLocked ?? false,
+      requirementsWarning: assignment?.isLocked
+        ? (requirementsWarnings.get(assignment.id) ?? null)
+        : null,
       birthYear: row.application.birthDate.getUTCFullYear(),
       gender: row.application.gender,
       individualAccommodation: row.application.individualAccommodation,
@@ -128,7 +159,7 @@ export class RoomAssignmentsRepository {
       individual: room.individual,
       isLocked: room.isLocked,
       participants: room.assignments.map((assignment) =>
-        toParticipant(assignment.applicationTerm, room, assignment.isLocked),
+        toParticipant(assignment.applicationTerm, room, assignment),
       ),
     }))
 
@@ -136,26 +167,69 @@ export class RoomAssignmentsRepository {
       ...toParticipant(row, null),
       alsoInTerms: others
         .filter((other) => other.applicationId === row.applicationId)
-        .map(({ term: other }): AssignmentOtherTerm => ({
-          termId: other.id,
-          name: other.name,
-          startsOn: isoDate(other.startsOn),
-          endsOn: isoDate(other.endsOn),
-          rooms: other.rooms.map((room) => ({
-            id: room.id,
-            name: room.name,
-            gender: room.gender,
-            individual: room.individual,
-            isLocked: room.isLocked,
-            beds: computeRoomBeds(room),
-            freeBeds: computeFreeRoomBeds(room, room._count.assignments),
-          })),
-        })),
+        .map(({ term: other }) => toOtherTerm(other)),
     }))
 
     const { warnings, summary } = await loadRoomWarnings(this.prisma, { termId, organizationId })
 
-    return { eventId, termId, rooms, unassigned, warnings, summary }
+    return {
+      eventId,
+      termId,
+      rooms,
+      unassigned,
+      warnings,
+      summary,
+      roomsPublished: term.roomsPublishedAt !== null,
+    }
+  }
+
+  async findMoveOptions(
+    { eventId, termId, organizationId }: TermScope,
+    applicationTermId: string,
+  ): Promise<RoomMoveOption[] | null> {
+    const source = await this.prisma.applicationTerm.findFirst({
+      where: {
+        id: applicationTermId,
+        termId,
+        organizationId,
+        term: { eventId, organizationId },
+        application: { eventId, organizationId },
+      },
+      select: {
+        application: {
+          select: {
+            terms: {
+              where: {
+                organizationId,
+                termId: { not: termId },
+                status: { in: [...ASSIGNABLE_STATUSES] },
+                term: { eventId, organizationId, cancelledAt: null },
+              },
+              orderBy: [{ term: { startsOn: "asc" } }, { termId: "asc" }],
+              select: {
+                term: {
+                  include: {
+                    rooms: { ...otherTermInclude.rooms, where: { organizationId } },
+                  },
+                },
+                roomAssignment: {
+                  select: {
+                    isLocked: true,
+                    room: { select: { id: true, name: true, isLocked: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+    return (
+      source?.application.terms.map(({ term, roomAssignment }) => ({
+        ...toOtherTerm(term),
+        currentAssignment: roomAssignment,
+      })) ?? null
+    )
   }
 
   /** All writes share the event lock with rooms and evaluation, so two organizers never overfill a room. */
@@ -177,8 +251,19 @@ export class RoomAssignmentsRepository {
   async findTerm(scope: TermScope, tx: Transaction) {
     return prismaTransaction(tx).term.findFirst({
       where: { id: scope.termId, eventId: scope.eventId, organizationId: scope.organizationId },
-      select: { cancelledAt: true },
+      select: { cancelledAt: true, roomsPublishedAt: true },
     })
+  }
+
+  async containsApplications(scope: TermScope, ids: string[], tx: Transaction): Promise<boolean> {
+    const count = await prismaTransaction(tx).applicationTerm.count({
+      where: {
+        id: { in: ids },
+        organizationId: scope.organizationId,
+        termId: scope.termId,
+      },
+    })
+    return count === ids.length
   }
 
   async findApplication({ termId, organizationId }: TermScope, id: string, tx: Transaction) {

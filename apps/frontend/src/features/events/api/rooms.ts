@@ -198,3 +198,28 @@ export async function createRoomsBulk(
     await api.post(`${base(eventId, termId)}/rooms/bulk`, { json: input }).json(),
   )
 }
+
+const removedRoomsSchema = z.object({
+  deletedCount: z.number().int().nonnegative(),
+  deletedBeds: z.number().int().nonnegative(),
+  skipped: z.array(
+    z.object({ id: z.string(), name: z.string(), reason: z.enum(["OCCUPIED", "LOCKED"]) }),
+  ),
+})
+
+export type RemovedRooms = z.infer<typeof removedRoomsSchema>
+
+export async function deleteRooms(
+  eventId: string,
+  termId: string,
+  roomIds: string[],
+  confirmedLockedRoomIds: string[],
+): Promise<RemovedRooms> {
+  return removedRoomsSchema.parse(
+    await api
+      .post(`${base(eventId, termId)}/rooms/bulk-delete`, {
+        json: { roomIds, confirmedLockedRoomIds },
+      })
+      .json(),
+  )
+}

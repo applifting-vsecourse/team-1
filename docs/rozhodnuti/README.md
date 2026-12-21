@@ -2,7 +2,7 @@
 
 > Generováno z [`rozhodnuti.yaml`](rozhodnuti.yaml) (`python generate.py`). Needituj, měň YAML.
 
-**342 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
+**361 platných**, 1 návrhů, 6 nahrazených nebo zrušených.
 
 ## Návrhy čekající na PM
 
@@ -94,6 +94,18 @@
 | [D-327](#d-327) | Kapacita dopravy a seznam „Nepojedou tímto spojem“ | 2026-12-10 | mění [D-240](#d-240) |
 | [D-332](#d-332) | Detail přihlášky ukazuje dopravu a pokoj účastníka | 2026-12-10 | mění [D-270](#d-270) |
 | [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | mění [D-331](#d-331) |
+| [D-361](#d-361) | Změna termínu převede zaplacenou částku na nový termín | 2026-12-16 | mění [D-088](#d-088), mění [D-134](#d-134), mění [D-175](#d-175) |
+| [D-362](#d-362) | Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | 2026-12-16 | mění [D-088](#d-088) |
+| [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | 2026-12-16 | mění [D-099](#d-099), mění [D-156](#d-156) |
+| [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | 2026-12-16 | mění [D-125](#d-125) |
+| [D-365](#d-365) | Akce zdarma jen pro organizace založené od nasazení #1246 | 2026-12-16 | mění [D-322](#d-322), mění [D-349](#d-349) |
+| [D-366](#d-366) | Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“ | 2026-12-16 | mění [D-286](#d-286) |
+| [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | 2026-12-16 | mění [D-323](#d-323) |
+| [D-369](#d-369) | Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává | 2026-12-16 | mění [D-161](#d-161) |
+| [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | 2026-12-19 | mění [D-109](#d-109) |
+| [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | mění [D-326](#d-326) |
+| [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | mění [D-336](#d-336) |
+| [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | mění [D-323](#d-323), mění [D-368](#d-368) |
 
 ## Platná rozhodnutí podle oblasti
 
@@ -174,6 +186,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-366](#d-366) | Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“ | 2026-12-16 | `pm` | produkt |
 | [D-333](#d-333) | Hromadnou zprávu na nástěnce vidí jen adresáti | 2026-12-10 | `pm` | produkt |
 | [D-317](#d-317) | Nové znění e-mailů o žádosti o změnu | 2026-12-03 | `pm` | produkt |
 | [D-286](#d-286) | Nedoručené e-maily: 30 dní, upozornění samostatně | 2026-12-03 | `pm` | produkt |
@@ -235,6 +248,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-377](#d-377) | Značka „Nové“ u automaticky zapnutých modulů | 2026-12-20 | `pm` | produkt |
 | [D-360](#d-360) | Nedokončená akce: jednotné znění „Akce zatím není připravená“ | 2026-12-16 | `pm` | produkt |
 | [D-354](#d-354) | Rozsah kopie akce | 2026-12-14 | `pm` | produkt |
 | [D-349](#d-349) | První akce zdarma: moduly a přechod na další akci | 2026-12-14 | `pm` | byznys |
@@ -270,6 +284,11 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-376](#d-376) | Lhůta na zaplacení po opravě platby | 2026-12-20 | `pm` | produkt |
+| [D-364](#d-364) | Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců | 2026-12-16 | `pm` | produkt |
+| [D-363](#d-363) | Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu | 2026-12-16 | `pm` | produkt |
+| [D-362](#d-362) | Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného | 2026-12-16 | `pm` | produkt |
+| [D-361](#d-361) | Změna termínu převede zaplacenou částku na nový termín | 2026-12-16 | `pm` | produkt |
 | [D-353](#d-353) | Řádek Plateb a dialog zápisu platby | 2026-12-14 | `pm` | design |
 | [D-351](#d-351) | Karta platby organizátora bez kopírování částky | 2026-12-14 | `pm` | produkt |
 | [D-346](#d-346) | Výzva k zaplacení: vypnutí, začatý termín a opětovné zapnutí | 2026-12-11 | `pm` | produkt |
@@ -318,6 +337,12 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-374](#d-374) | Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje | 2026-12-19 | `pm` | byznys |
+| [D-373](#d-373) | Vyúčtování poplatku po akci s QR platbou a fakturou v PDF | 2026-12-19 | `pm` | byznys |
+| [D-371](#d-371) | Auditní log: každé otevření, i zápis přihlašovatele | 2026-12-19 | `pm` | byznys |
+| [D-368](#d-368) | Vyúčtování poplatku: fakturační údaje organizace a stav u akce | 2026-12-16 | `pm` | byznys |
+| [D-367](#d-367) | Správce platformy: seznam a detail organizací jen pro čtení | 2026-12-16 | `pm` | produkt |
+| [D-365](#d-365) | Akce zdarma jen pro organizace založené od nasazení #1246 | 2026-12-16 | `pm` | byznys |
 | [D-350](#d-350) | Zálohy až v produkci | 2026-12-14 | `pm` | technicke |
 | [D-344](#d-344) | Co patří do modulů: schvalování požadavků a zdravotní omezení | 2026-12-11 | `pm` | produkt |
 | [D-343](#d-343) | Vypnutí a pozdější zapnutí modulu | 2026-12-11 | `pm` | produkt |
@@ -351,6 +376,7 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-379](#d-379) | Odkaz na zásady i v patičce Ceníku | 2026-12-20 | `pm` | design |
 | [D-355](#d-355) | Odkaz na zásady v textu souhlasu a v patičce | 2026-12-14 | `pm` | design |
 | [D-332](#d-332) | Detail přihlášky ukazuje dopravu a pokoj účastníka | 2026-12-10 | `pm` | produkt |
 | [D-292](#d-292) | Hromadné vyhodnocení: volba „Nedělat nic“ | 2026-12-03 | `pm` | produkt |
@@ -452,6 +478,9 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-378](#d-378) | Po nocích na 360 px: u jména jen ikona | 2026-12-20 | `pm` | design |
+| [D-372](#d-372) | Organizační tým: lůžko až přiřazením, kontakt a stravování | 2026-12-19 | `pm` | produkt |
+| [D-369](#d-369) | Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává | 2026-12-16 | `pm` | produkt |
 | [D-348](#d-348) | Individuální požadavky ukazují pokoj i před vyhodnocením | 2026-12-12 | `pm` | produkt |
 | [D-347](#d-347) | Opakovaný návrh rozdělení přesouvá co nejméně lidí | 2026-12-12 | `pm` | produkt |
 | [D-337](#d-337) | Pozdější příjezdy a dřívější odjezdy po nocích jen v tabulce se jmény | 2026-12-10 | `pm` | produkt |
@@ -500,6 +529,8 @@
 
 | ID | Rozhodnutí | Datum | Rozhodl | Typ |
 | --- | --- | --- | --- | --- |
+| [D-375](#d-375) | Odebraný organizátor: jeho pozvánky a návrat | 2026-12-20 | `pm` | produkt |
+| [D-370](#d-370) | Pozvánka organizátora: e-mail, platnost a odebrání | 2026-12-19 | `pm` | produkt |
 | [D-336](#d-336) | Organizační tým zabírá lůžka a za účast neplatí | 2026-12-10 | `pm` | byznys |
 | [D-324](#d-324) | Další organizátoři: stejná oprávnění | 2026-12-10 | `pm` | produkt |
 | [D-253](#d-253) | Logo v onboardingu organizátora odhlašuje | 2026-11-29 | `pm` | produkt |
@@ -1476,7 +1507,7 @@
 - **Text:** Platba na VS přihlášky v termínu bez dluhu (náhradník, zrušená, již zaplacená) se zapíše jako přeplatek té přihlášky v termínu. Nic se neodmítá. Přeplatek se nepřevádí na jinou přihlášku v termínu a vrací se vratkou. Platba zrušeného termínu nebo náhradníka zůstává u své přihlášky v termínu.
 - **Dotčené US:** [US-137](https://github.com/applifting-vsecourse/team-1/issues/174)
 - **Zdroj:** [ticket US-137 (#174), rozhodnutí PM v konverzaci 2026-11-01](https://github.com/applifting-vsecourse/team-1/issues/174)
-- **Změněno v:** [D-266](#d-266)
+- **Změněno v:** [D-362](#d-362), [D-361](#d-361), [D-266](#d-266)
 - **Z otázek:** `Q-PLA-11`, `Q-PLA-17`
 - **Dokumentace:** `docs/SLOVNIK.md`: hotovo (991a0edd), Přeplatek patří přihlášce v termínu
 - **Poznámka:** Upřesňuje D-051. Dluh přihlášky = součet kladných dluhů jejích termínů, přeplatek jednoho termínu se neodečítá (PM 6. 11., PR #357); seznam přihlášek sjednotí #362.
@@ -1606,7 +1637,7 @@
 - **Text:** Organizátor si u akce nastaví lhůtu na zaplacení; výchozí je 10 dní od potvrzení. Když se místo uvolní v okně „začátek termínu minus lhůta“ (např. týden před akcí při lhůtě 10 dní), potvrzená přihláška se rovnou označí jako po splatnosti, aby se urgovala platba. PO potvrdil 4. 11. 2026; výhybku bez upomínky kryje ruční výzva (D-102).
 - **Dotčené US:** [US-31](https://github.com/applifting-vsecourse/team-1/issues/31)
 - **Zdroj:** [rozhodnutí PM při přípravě statusu s PO 2026-11-05](https://github.com/applifting-vsecourse/team-1/issues/31); [async status s PO 4. 11. (A2): lhůta na zaplacení](../../docs/zapisy/2026-11-04-async-status-s-po.md)
-- **Změněno v:** [D-243](#d-243)
+- **Změněno v:** [D-363](#d-363), [D-243](#d-243)
 - **Z otázek:** `Q-PRI-02`
 - **Dokumentace:** `docs/PROJEKT.md`: hotovo (991a0edd), lhůta na zaplacení jako nastavení akce; potvrzení v okně lhůty = po splatnosti
 - **Poznámka:** Rozhodl PM, PO potvrdil 4. 11. (A2). Lhůtu zatím nejde nastavit (výchozích 10 dní, Event.paymentPeriodDays); doporučeno číselné pole v Nastavení akce, ticket (N-047).
@@ -1720,6 +1751,7 @@
 - **Dotčené US:** [US-69](https://github.com/applifting-vsecourse/team-1/issues/69)
 - **Zdroj:** [akceptační kritéria US-69: registrace se dokončí ověřením e-mailu odkazem](https://github.com/applifting-vsecourse/team-1/issues/69); [PR #367 (US-69)](https://github.com/applifting-vsecourse/team-1/pull/367); [PR #347 vypíná ověřovací e-mail (sendOnSignUp: false)](https://github.com/applifting-vsecourse/team-1/pull/347)
 - **Mění:** [D-105](#d-105)
+- **Změněno v:** [D-370](#d-370)
 - **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (991a0edd), řádek AUTH_ORGANIZER_VERIFY: ověření e-mailu organizátora
 - **Poznámka:** Doporučení: schválit a merge #347 podmínit ponecháním ověřovacího e-mailu organizátora (potvrdí tech-lead).
 
@@ -1920,6 +1952,7 @@
 - **Text:** Pro Sprint 4 stačí nahrát výpis v CSV z jedné banky (Fio) nebo v jednoduchém generickém formátu; formáty všech českých bank se nepodporují. Jednoznačné platby se spárují podle variabilního symbolu, nespárované vyřeší organizátor ručně a vidí důvod. Přímé napojení na banku je mimo sprint.
 - **Dotčené US:** [US-42](https://github.com/applifting-vsecourse/team-1/issues/42), [US-43](https://github.com/applifting-vsecourse/team-1/issues/43)
 - **Zdroj:** [status s PO 11. 11., §5](../../docs/zapisy/2026-11-11-status-s-po.md)
+- **Změněno v:** [D-364](#d-364)
 - **Z otázek:** `Q-PLA-02`
 - **Poznámka:** Doporučení: schválit s rozhodl: po a upravit AC #42 („CSV nebo GPC, jakákoliv banka“).
 
@@ -2028,6 +2061,7 @@
 - **Text:** Organizátor přidá termín jako Potvrzená s dluhem (nad kapacitou jen vědomým potvrzením). Přihlašovatel před začátkem schvalování: nový termín se vyhodnotí podle režimu (ruční: K vyhodnocení; automatický: Potvrzená s dluhem, při plném termínu Náhradník). Po začátku schvalování vznikne žádost; schválení do plného termínu selže (409) a žádost zůstane otevřená. Platby se při změně termínu nepřevádějí (D-088).
 - **Dotčené US:** [US-33](https://github.com/applifting-vsecourse/team-1/issues/33), [US-84](https://github.com/applifting-vsecourse/team-1/issues/84), [US-114](https://github.com/applifting-vsecourse/team-1/issues/207)
 - **Zdroj:** [PR #350 (US-33)](https://github.com/applifting-vsecourse/team-1/pull/350); [PR #351 (US-84)](https://github.com/applifting-vsecourse/team-1/pull/351); [PR #337 (US-114)](https://github.com/applifting-vsecourse/team-1/pull/337)
+- **Změněno v:** [D-361](#d-361)
 - **Poznámka:** Doporučení: schválit podle kódu; change-options bez kapacity je follow-up ticket (N-084).
 
 <a id="d-135"></a>
@@ -2284,6 +2318,7 @@
 - **Text:** Organizátor nastaví lhůtu na zaplacení akce jako celý počet dní od 1 do 60 (výchozí 10, D-099). Změna lhůty platí jen pro přihlášky v termínu potvrzené po uložení; splatnost dříve potvrzených se nemění.
 - **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
 - **Zdroj:** [US-139, rozhodnutí PM 14. 11.](https://github.com/applifting-vsecourse/team-1/issues/483)
+- **Změněno v:** [D-363](#d-363)
 - **Poznámka:** Rozhodl PM za PO 14. 11. Delší lhůta a pevné datum jsou enhancement #501 a #500.
 
 <a id="d-157"></a>
@@ -2343,6 +2378,7 @@
 - **Text:** US-38 se staví podle Figmy (zaškrtnutí „Chci ubytování řešit individuálně“ + nepovinná poznámka); zda je zaškrtnutí potřeba, řeší navazující ticket. Účastník s požadavkem se nepočítá do varování „smíšený pokoj“. Organizátor má filtr v seznamu přihlášek a štítek u účastníka v rozdělení do pokojů. Organizátorské role zatím nejsou, požadavek vidí každý přihlášený pod organizátorským účtem; exporty a tištěné přehledy se zatím neřeší. Zájmena v přihlášce a seznam individuálních požadavků v kartě Ubytování jsou samostatné story.
 - **Dotčené US:** [US-38](https://github.com/applifting-vsecourse/team-1/issues/38)
 - **Zdroj:** [US-38, rozhodnutí PM 15. 11.](https://github.com/applifting-vsecourse/team-1/issues/38#issuecomment-6897230967)
+- **Změněno v:** [D-369](#d-369)
 - **Z otázek:** `Q-UBY-03`
 - **Poznámka:** Rozhodl PM 15. 11.
 
@@ -2500,6 +2536,7 @@
 - **Datum:** 2026-11-20 · **Rozhodl:** `pm`
 - **Text:** Vrácení zaplacených peněz při odhlášení a změně termínu text neslibuje, říká jen, že vrácení a případné storno řeší organizátor (kontakt je v detailu přihlášky). Text neuvádí lhůtu. Platba se na nový termín nepřevádí (D-088), design ani backend se kvůli tomu nemění; přelévání přeplatků je v plánu v #339. Věta „Před 1. 6. 2027 se změna provede ihned.“ se odstraňuje.
 - **Zdroj:** [odpověď PM v #551, 20. 11. 2026](https://github.com/applifting-vsecourse/team-1/issues/551#issuecomment-7042338174)
+- **Změněno v:** [D-361](#d-361)
 - **Poznámka:** Navazuje na D-051, D-088 a D-103.
 
 <a id="d-176"></a>
@@ -3713,6 +3750,7 @@
 - **Text:** Nedoručený e-mail je v kartě i seznamu vidět 30 dní od posledního pokusu o odeslání. Upozornění ve zvonku přidá samostatný ticket #1012.
 - **Dotčené US:** [#857](https://github.com/applifting-vsecourse/team-1/issues/857)
 - **Zdroj:** [rozhodnutí PM 3. 12. 2026, #857](https://github.com/applifting-vsecourse/team-1/issues/857#issuecomment-7377506921)
+- **Změněno v:** [D-366](#d-366)
 - **Poznámka:** Doplňuje D-219.
 
 <a id="d-287"></a>
@@ -3986,6 +4024,7 @@
 - **Text:** Každá organizace má právě jednu akci zdarma: první, kterou založí. Má všechny moduly a žádné omezení počtu účastníků, termínů ani doby používání. Časově omezená zkouška není.
 - **Dotčené US:** [#1144](https://github.com/applifting-vsecourse/team-1/issues/1144)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1144](https://github.com/applifting-vsecourse/team-1/issues/1144); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
+- **Změněno v:** [D-365](#d-365)
 
 <a id="d-323"></a>
 
@@ -3996,6 +4035,7 @@
 - **Text:** Poplatek se platí za účastníka potvrzeného aspoň v jednom termínu akce; v akci se počítá jednou, i když je na více termínech. Náhradníci, zamítnutí a nevyhodnocení se nepočítají. Účastník zrušený před začátkem svého prvního termínu se nepočítá, zrušení po začátku poplatek nemění. Poplatek vidí organizátor u své akce a správce platformy za všechny organizace. Fakturace a placení poplatku se v aplikaci neřeší.
 - **Dotčené US:** [#70](https://github.com/applifting-vsecourse/team-1/issues/70)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #70](https://github.com/applifting-vsecourse/team-1/issues/70); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
+- **Změněno v:** [D-368](#d-368), [D-373](#d-373)
 - **Poznámka:** PM vědomě přijal, že organizátor může poplatek obejít zrušením účastníků těsně před začátkem; přednost má jednoduchost.
 
 <a id="d-324"></a>
@@ -4028,6 +4068,7 @@
 - **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147); [plánování sprintu 6 s PO 9. 12. 2026](../../docs/zapisy/2026-12-09-sprint-6-planning.md)
 - **Mění:** [D-122](#d-122), [D-143](#d-143)
+- **Změněno v:** [D-371](#d-371)
 - **Dokumentace:** `docs/LEGAL.md`: ceka, záznam přístupů ke zdravotním údajům se nově dělá
 
 <a id="d-327"></a>
@@ -4135,6 +4176,7 @@
 - **Text:** Členové organizačního týmu zabírají lůžka v kapacitě akce a lze je přiřadit na lůžko. Za účast neplatí, žádná platba se po nich neeviduje.
 - **Dotčené US:** [US-93](https://github.com/applifting-vsecourse/team-1/issues/93)
 - **Zdroj:** [rozhodnutí PM 10. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Změněno v:** [D-372](#d-372)
 - **Z otázek:** `Q-UCT-06`
 
 <a id="d-337"></a>
@@ -4267,6 +4309,7 @@
 - **Text:** V bezplatné akci jsou moduly zapnuté a zamčené. Po smazání první akce přejde „zdarma“ na další nejstarší. Akce bez organizace se neřeší. Zatím platí i zpětně pro stávající organizace; cílový stav (jen nové organizace) řeší #1246.
 - **Dotčené US:** [#1238](https://github.com/applifting-vsecourse/team-1/pull/1238)
 - **Zdroj:** [rozhodnutí PM 14. 12. 2026, PR #1238](https://github.com/applifting-vsecourse/team-1/pull/1238)
+- **Změněno v:** [D-365](#d-365)
 
 <a id="d-350"></a>
 
@@ -4381,3 +4424,254 @@
 - **Dotčené US:** [#1257](https://github.com/applifting-vsecourse/team-1/issues/1257)
 - **Zdroj:** [rozhodnutí PM 16. 12. 2026, PR #1287](https://github.com/applifting-vsecourse/team-1/pull/1287#issuecomment-7768588701); [rozhodnutí PM 16. 12. 2026, PR #1290 (popis karty Poplatek za akci)](https://github.com/applifting-vsecourse/team-1/pull/1290#issuecomment-7768588204)
 - **Mění:** [D-331](#d-331)
+
+<a id="d-361"></a>
+
+### D-361 – Změna termínu převede zaplacenou částku na nový termín
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Při změně termínu se celá zaplacená částka automaticky převede na nový termín, hned a bez ohledu na jeho stav, při změně organizátorem, přihlašovatelem i při schválení žádosti. U původního termínu nezůstane nic. Co přesahuje cenu nového termínu, je jeho přeplatek; u nepotvrzené přihlášky v termínu je přeplatkem celá částka a po potvrzení se započte proti ceně. Při výměně za víc termínů se částka rozdělí od nejstaršího nového termínu do výše jeho ceny, zbytek dostane poslední. Dialog částku jen ukáže.
+- **Dotčené US:** [#1262](https://github.com/applifting-vsecourse/team-1/issues/1262)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1262](https://github.com/applifting-vsecourse/team-1/issues/1262)
+- **Mění:** [D-088](#d-088), [D-134](#d-134), [D-175](#d-175)
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Přeplatek
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (367bbb70), společná pravidla
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/zadost-o-zmenu.yaml`: hotovo (367bbb70), převod při schválení žádosti
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), převod platby při změně termínu
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), převod platby při změně termínu
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), převod platby při změně termínu
+- **Poznámka:** Rozdělení mezi víc termínů je obdoba D-087.
+
+<a id="d-362"></a>
+
+### D-362 – Přeplatek jednoho termínu může organizátor započíst proti dluhu jiného
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Když má přihláška u jednoho termínu přeplatek a u jiného dluh, organizátor v detailu přihlášky použije akci „Započíst přeplatek“ a potvrdí částku. Přeplatek se započte proti dluhu jiného termínu téže přihlášky bez zápisu vratky a nové platby. Samo se to nikdy neděje.
+- **Dotčené US:** [#1262](https://github.com/applifting-vsecourse/team-1/issues/1262), [#339](https://github.com/applifting-vsecourse/team-1/issues/339)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1262](https://github.com/applifting-vsecourse/team-1/issues/1262); [rozhodnutí PM 16. 12. 2026, #339](https://github.com/applifting-vsecourse/team-1/issues/339)
+- **Mění:** [D-088](#d-088)
+- **Z otázek:** `Q-PLA-18`
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka u Zrušené
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka u Zrušené
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), započtení přeplatku
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Přeplatek
+
+<a id="d-363"></a>
+
+### D-363 – Lhůta na zaplacení bez horní hranice, splatnost nejpozději den před začátkem termínu
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Lhůta na zaplacení je libovolné celé číslo dní od 1. Splatnost je den potvrzení plus lhůta, nejpozději den před začátkem termínu. Rovnou po splatnosti je jen přihláška v termínu potvrzená den před začátkem nebo později; okno „začátek termínu minus lhůta“ z D-099 přestává platit.
+- **Dotčené US:** [#501](https://github.com/applifting-vsecourse/team-1/issues/501)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #501](https://github.com/applifting-vsecourse/team-1/issues/501)
+- **Mění:** [D-099](#d-099), [D-156](#d-156)
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka o lhůtě
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/automaticke-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml`: hotovo (367bbb70), přechod Náhradník → Potvrzená s dluhem
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/zpracovani-prihlasky.yaml`: hotovo (367bbb70), poznámka o lhůtě
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/rucni-vyhodnocovani/prihlaska-v-terminu-zivotni-cyklus.yaml`: hotovo (367bbb70), přechod Náhradník → Potvrzená s dluhem
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), lhůta na zaplacení a nejzazší splatnost
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojem Lhůta na zaplacení
+- **Dokumentace:** `docs/procesy/zpracovani-prihlasky/README.md`: hotovo (367bbb70), poznámka o lhůtě v procesech obou režimů
+- **Poznámka:** Okno z D-099 potvrdil PO 4. 11. 2026, je potřeba ho o změně informovat. Do dodání #501 platí rozsah 1–60 dní (#483).
+
+<a id="d-364"></a>
+
+### D-364 – Import bankovního výpisu: CSV z jakékoli banky s přiřazením sloupců
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Výpis z Fio se pozná sám. U CSV s neznámým záhlavím organizátor přiřadí sloupce (povinné datum, částka a variabilní symbol; nepovinné plátce, zpráva a ID platby) a organizace si přiřazení pamatuje. Duplicita se pozná podle ID platby, jinak podle shody data, částky, variabilního symbolu, plátce a zprávy; dva stejné řádky v jednom souboru jsou dvě platby. Jiné formáty než CSV se nepodporují.
+- **Dotčené US:** [#527](https://github.com/applifting-vsecourse/team-1/issues/527)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #527](https://github.com/applifting-vsecourse/team-1/issues/527)
+- **Mění:** [D-125](#d-125)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), import výpisu s přiřazením sloupců
+
+<a id="d-365"></a>
+
+### D-365 – Akce zdarma jen pro organizace založené od nasazení #1246
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Akci zdarma mají jen organizace založené od nasazení #1246. Stávající organizace ji nemají a jejich nejstarší akce je běžná placená, bez migrace a výjimek. Štítek „Zdarma“ i výpočet poplatku používají stejné pravidlo.
+- **Dotčené US:** [#1246](https://github.com/applifting-vsecourse/team-1/issues/1246)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1246](https://github.com/applifting-vsecourse/team-1/issues/1246)
+- **Mění:** [D-322](#d-322), [D-349](#d-349)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), komu patří akce zdarma
+- **Poznámka:** Důvod: existují jen seed data, žádní reální uživatelé.
+
+<a id="d-366"></a>
+
+### D-366 – Nedoručené e-maily: upozornění ve zvonku a stav „Vráceno“
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** komunikace
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Upozornění ve zvonku je jedno za akci s počtem nedoručených e-mailů; dokud je nepřečtené, jen se zvyšuje počet. Dostanou ho všichni organizátoři organizace a týká se všech e-mailů z přehledu nedoručených e-mailů akce. E-mail, který se po přijetí poskytovatelem trvale vrátil, má v přehledu stav „Vráceno“ a je vidět 30 dní od vrácení. Dočasné problémy s doručením ani označení za spam se neukazují.
+- **Dotčené US:** [#1012](https://github.com/applifting-vsecourse/team-1/issues/1012), [#1021](https://github.com/applifting-vsecourse/team-1/issues/1021)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1012](https://github.com/applifting-vsecourse/team-1/issues/1012); [rozhodnutí PM 16. 12. 2026, #1021](https://github.com/applifting-vsecourse/team-1/issues/1021)
+- **Mění:** [D-286](#d-286)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), upozornění na nedoručené e-maily a stav „Vráceno“
+
+<a id="d-367"></a>
+
+### D-367 – Správce platformy: seznam a detail organizací jen pro čtení
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platforma
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Správce platformy vidí seznam organizací (název, datum založení, počet organizátorů, akcí a účastníků, poplatek) a po rozkliknutí jejich akce. Nic neupravuje a vidí jen souhrnné počty, žádné osobní údaje účastníků. Deaktivace organizace, audit log, statistiky a podpora se nedělají.
+- **Dotčené US:** [#186](https://github.com/applifting-vsecourse/team-1/issues/186)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #186](https://github.com/applifting-vsecourse/team-1/issues/186)
+- **Z otázek:** `Q-PLT-07`, `Q-PLT-12`
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), správcovská část: seznam a detail organizací
+- **Poznámka:** Čtení napříč organizacemi je záměrná výjimka z oddělení dat (#10).
+
+<a id="d-368"></a>
+
+### D-368 – Vyúčtování poplatku: fakturační údaje organizace a stav u akce
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** Správce platformy u každé akce eviduje stav Nevyúčtováno, Vyúčtováno nebo Uhrazeno; při označení „Vyúčtováno“ se částka poplatku uloží a dál se nemění. Organizátor stav vidí u své akce. Fakturační údaje (název, IČO, DIČ, adresa) nepovinně vyplňuje organizátor v nastavení organizace, správce je jen vidí. Faktury se vystavují a platí mimo aplikaci.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Mění:** [D-323](#d-323)
+- **Změněno v:** [D-373](#d-373)
+- **Z otázek:** `Q-PLT-08`, `Q-PLT-10`
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (367bbb70), vyúčtování poplatku a fakturační údaje organizace
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (367bbb70), pojmy vyúčtování a fakturační údaje
+
+<a id="d-369"></a>
+
+### D-369 – Individuální ubytování: zaškrtávátko s nepovinnou poznámkou zůstává
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-16 · **Rozhodl:** `pm`
+- **Text:** V přihlášce zůstává zaškrtávátko „Chci individuální ubytování“ s nepovinnou poznámkou. Je to jasný signál i pro toho, kdo nechce psát důvod, a stojí na něm filtr, štítek, seznam požadavků, varování u pokojů a návrh rozdělení.
+- **Dotčené US:** [#517](https://github.com/applifting-vsecourse/team-1/issues/517)
+- **Zdroj:** [rozhodnutí PM 16. 12. 2026, #517](https://github.com/applifting-vsecourse/team-1/issues/517)
+- **Mění:** [D-161](#d-161)
+- **Poznámka:** Uzavírá otázku z D-161.
+
+<a id="d-370"></a>
+
+### D-370 – Pozvánka organizátora: e-mail, platnost a odebrání
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** účty
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Pozvanému odejde e-mail ORGANIZER_INVITE s odkazem na přijetí. Pozvánka platí do zrušení nebo přijetí, jinak nevyprší. Přijetí odkazem ověřuje e-mail, samostatné ověření se neposílá. Druhá pozvánka na e-mail, kde už v téže organizaci jedna čeká, skončí chybou; pozvánka od jiné organizace se neprozradí. Kdo si mezitím založil účet, vidí stejné „Pozvánka už neplatí“ jako u zrušené. Odebraný organizátor po přihlášení uvidí vysvětlení, že jeho účet nepatří do žádné organizace.
+- **Dotčené US:** [#11](https://github.com/applifting-vsecourse/team-1/issues/11)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #11](https://github.com/applifting-vsecourse/team-1/issues/11)
+- **Mění:** [D-109](#d-109)
+- **Dokumentace:** `docs/emaily/KATALOG.md`: hotovo (9ec856d3), zpráva ORGANIZER_INVITE
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (9ec856d3), znění ORGANIZER_INVITE
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla pozvánky organizátora
+- **Poznámka:** Autor zrušení platby v historii se řeší samostatným ticketem.
+
+<a id="d-371"></a>
+
+### D-371 – Auditní log: každé otevření, i zápis přihlašovatele
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Za zobrazení se počítá každé otevření detailu přihlášky, i když řádek Stravování nikdo nerozbalí. Zaznamenává se i zadání a změna zdravotních údajů přihlašovatelem, jeho zobrazení ne. Záznamy se uchovávají po celou dobu existence přihlášky a vidí je jen organizátor.
+- **Dotčené US:** [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1147](https://github.com/applifting-vsecourse/team-1/issues/1147)
+- **Mění:** [D-326](#d-326)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla auditního logu
+
+<a id="d-372"></a>
+
+### D-372 – Organizační tým: lůžko až přiřazením, kontakt a stravování
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** ubytování
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Člen organizačního týmu ubírá volné lůžko až přiřazením na lůžko, ne zápisem do termínu. Když přiřazení přeplní kapacitu, organizátor potvrdí varování a nikdo se nepřesouvá. Když se v automatickém vyhodnocování lůžko po členovi uvolní, náhradník se jen nabídne, sám se nepotvrdí. Pohlaví je povinné a povinný je aspoň jeden kontakt (e-mail nebo telefon). Stravovací omezení se eviduje nepovinně jako u účastníka a tým se počítá do kuchyňského souhrnu. „Navrhnout rozdělení“ tým nepřesouvá a jeho lůžka bere jako obsazená. Tisky pokojů tým uvádějí se štítkem. Ekonomika se nemění. Spolubydlící jméno člena týmu nevidí.
+- **Dotčené US:** [#93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #93](https://github.com/applifting-vsecourse/team-1/issues/93)
+- **Mění:** [D-336](#d-336)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), pravidla organizačního týmu
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Člen organizačního týmu
+
+<a id="d-373"></a>
+
+### D-373 – Vyúčtování poplatku po akci s QR platbou a fakturou v PDF
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Poplatek se účtuje jednorázově po skončení akce, ne měsíčně. Organizátor v aplikaci vidí částku a stav, zaplatí převodem přes QR kód a stáhne si fakturu v PDF. Uhrazení označuje správce platformy.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Mění:** [D-323](#d-323), [D-368](#d-368)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (9ec856d3), vyúčtování poplatku
+- **Dokumentace:** `docs/SLOVNIK.md`: hotovo (9ec856d3), pojem Vyúčtování poplatku
+- **Poznámka:** PO 16. 12. 2026 upozornil na vysokou jednorázovou platbu u dlouhých akcí a na zrušení účtu před vyúčtováním; PM zvážil měsíční účtování a nechal účtování po akci.
+
+<a id="d-374"></a>
+
+### D-374 – Faktura za poplatek: DPH, číslování, splatnost a fakturační údaje
+
+- **Stav:** platné · **Typ:** byznys · **Oblast:** platforma
+- **Datum:** 2026-12-19 · **Rozhodl:** `pm`
+- **Text:** Fakturu vystavuje fiktivní Togena Systems s.r.o. jako plátce DPH, k poplatku se přičte 21 %. Číslo faktury je rok a pořadí v jedné řadě pro celou platformu a je zároveň variabilním symbolem. Číslo i splatnost 30 dní vznikají označením „Vyúčtováno“. Vyúčtovat jde i organizaci bez fakturačních údajů; fakturu stáhne po vyplnění názvu a úplné adresy, IČO a DIČ jsou nepovinné. Údaje se do faktury uloží, jakmile jsou poprvé úplné, a pozdější změna platí jen pro další faktury. Stav vyúčtování nejde vrátit zpět. Po vyúčtování jsou moduly akce zamčené. Akce zdarma stav vyúčtování nemá.
+- **Dotčené US:** [#1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Zdroj:** [rozhodnutí PM 19. 12. 2026, #1297](https://github.com/applifting-vsecourse/team-1/issues/1297)
+- **Dokumentace:** `docs/PROJEKT.md`: hotovo (d12a9d3a), pravidla faktury za poplatek
+- **Poznámka:** Upřesňuje D-373.
+
+<a id="d-375"></a>
+
+### D-375 – Odebraný organizátor: jeho pozvánky a návrat
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** účty
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Pozvánky, které odebraný organizátor poslal dřív, platí dál, dokud je někdo nezruší. Odebraného nejde znovu pozvat na stejný e-mail, protože jeho účet v Togeně dál existuje; návrat do organizace řeší samostatný ticket #1324. Vysvětlení, že účet nepatří do žádné organizace, vidí po přihlášení každý odebraný organizátor, i zakladatel organizace.
+- **Dotčené US:** [#11](https://github.com/applifting-vsecourse/team-1/issues/11)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1305](https://github.com/applifting-vsecourse/team-1/pull/1305#issuecomment-7886125619)
+- **Dokumentace:** `docs/emaily/TEXTY.md`: hotovo (f57df92f), nadpis a preheader ORGANIZER_INVITE
+- **Poznámka:** Upřesňuje D-324 a D-370.
+
+<a id="d-376"></a>
+
+### D-376 – Lhůta na zaplacení po opravě platby
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** platby
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Když se po opravě platby lhůta na zaplacení rozběhne znovu (D-101), platí lhůta nastavená na akci v okamžiku opravy, i když byla přihláška v termínu potvrzená ještě před změnou lhůty.
+- **Dotčené US:** [US-139](https://github.com/applifting-vsecourse/team-1/issues/483)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1317](https://github.com/applifting-vsecourse/team-1/pull/1317#issuecomment-7886125867)
+- **Poznámka:** Upřesňuje D-101 a D-156.
+
+<a id="d-377"></a>
+
+### D-377 – Značka „Nové“ u automaticky zapnutých modulů
+
+- **Stav:** platné · **Typ:** produkt · **Oblast:** nastavení akce
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Moduly, které se po smazání první akce samy zapnou u další bezplatné akce, mají v menu značku „Nové“ stejně jako moduly zapnuté v Nastavení.
+- **Dotčené US:** [#1144](https://github.com/applifting-vsecourse/team-1/issues/1144)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1238](https://github.com/applifting-vsecourse/team-1/pull/1238#issuecomment-7886126111)
+- **Poznámka:** Upřesňuje D-349.
+
+<a id="d-378"></a>
+
+### D-378 – Po nocích na 360 px: u jména jen ikona
+
+- **Stav:** platné · **Typ:** design · **Oblast:** ubytování
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** V pohledu „Po nocích“ je na 360 px u jména jen ikona pozdějšího příjezdu nebo dřívějšího odjezdu, bez textu. Význam ikon vysvětluje legenda pod přehledem, zobrazená i na mobilu, a čtečka ho přečte u jména.
+- **Dotčené US:** [#1275](https://github.com/applifting-vsecourse/team-1/issues/1275)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1321](https://github.com/applifting-vsecourse/team-1/pull/1321)
+
+<a id="d-379"></a>
+
+### D-379 – Odkaz na zásady i v patičce Ceníku
+
+- **Stav:** platné · **Typ:** design · **Oblast:** přihlašování na akce
+- **Datum:** 2026-12-20 · **Rozhodl:** `pm`
+- **Text:** Odkaz na zásady zpracování osobních údajů v plné patičce se ukazuje i v Ceníku.
+- **Dotčené US:** [#1209](https://github.com/applifting-vsecourse/team-1/issues/1209)
+- **Zdroj:** [rozhodnutí PM 20. 12. 2026, PR #1318](https://github.com/applifting-vsecourse/team-1/pull/1318)
+- **Poznámka:** Doplňuje D-355.

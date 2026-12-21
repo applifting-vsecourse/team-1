@@ -2,20 +2,10 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
+import { feeSchema } from "@/lib/fee-schema"
 import { feeKeys } from "@/lib/queryKeys"
 
-export const feeModuleSchema = z.enum(["base", "payments", "documentsLogistics", "economics"])
-export type FeeModule = z.infer<typeof feeModuleSchema>
-
-const feeSchema = z.object({
-  participants: z.number().int(),
-  pricePerParticipantCzk: z.number().int(),
-  feeCzk: z.number().int(),
-  /** The first event of the organization is free; price and modules stay. */
-  isFree: z.boolean(),
-  modules: z.array(z.object({ module: feeModuleSchema, priceCzk: z.number().int() })),
-})
-export type EventFee = z.infer<typeof feeSchema>
+export type { EventFee } from "@/lib/fee-schema"
 
 const adminEventSchema = feeSchema.extend({
   eventId: z.string(),

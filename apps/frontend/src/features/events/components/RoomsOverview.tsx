@@ -31,6 +31,7 @@ import {
 } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
 import type { DragData } from "@/features/events/components/AssignmentParts"
+import { BulkRoomDeleteDialog } from "@/features/events/components/BulkRoomDeleteDialog"
 import {
   focusHighlightedParticipant,
   participantHighlightClass,
@@ -48,12 +49,22 @@ import {
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
 import {
+  hasRoomRequirementsWarning,
+  RoomRequirementsWarning,
+} from "@/features/events/components/RoomRequirementsWarning"
+import {
   RoomWarningMark,
   RoomWarningStrip,
   warningsOfRoom,
 } from "@/features/events/components/RoomWarnings"
 import { UnassignedPanel } from "@/features/events/components/UnassignedPanel"
+import { useBulkRoomRemoval } from "@/features/events/hooks/useBulkRoomRemoval"
 import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomPaging"
+
+import { RoomRemovalResult } from "./RoomsOverview/RoomRemovalResult"
+import { RoomSelectionBar } from "./RoomsOverview/RoomSelectionBar"
+import { RoomSelectionCheckbox } from "./RoomsOverview/RoomSelectionCheckbox"
+import { SelectEmptyRooms } from "./RoomsOverview/SelectEmptyRooms"
 
 // Pokoje (dříve Přehled ubytování): who sleeps where in one term, printable on A4: the rooms as cards
 // like in the room assignment (name, gender, occupancy bar, extra beds) with their beds (people with
@@ -67,7 +78,7 @@ import { useRoomPaging, type RoomPaging } from "@/features/events/hooks/useRoomP
 // Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
 export function RoomsOverview({
   term,
-  onShowAssignment,
+  onAddRoom,
   roomActions,
   isPrintOnly = false,
   isInRoomList = false,
@@ -76,10 +87,12 @@ export function RoomsOverview({
   paging,
   highlightedParticipant,
   isReadOnly = false,
+  listHeader,
+  onRoomsDeleted,
 }: {
   term: TermRooms
-  /** To the room assignment (Rozřazování): from a term without rooms. */
-  onShowAssignment: () => void
+  /** From a term without rooms; the print-only sheet has no controls. */
+  onAddRoom?: (trigger: HTMLButtonElement) => void
   /** Room settings actions, owned by the rooms page. */
   roomActions?: (roomId: string) => ReactNode
   /** The sheet for the print button of the other view: invisible on screen, no controls. */
@@ -92,6 +105,8 @@ export function RoomsOverview({
   paging?: RoomPaging
   highlightedParticipant?: string
   isReadOnly?: boolean
+  listHeader?: ReactNode
+  onRoomsDeleted?: () => Promise<void>
 }) {
   const { t } = useTranslation("events")
   const query = useQuery(roomAssignmentsQueryOptions(term.eventId, term.termId))
@@ -100,13 +115,16 @@ export function RoomsOverview({
   const dnd = useRoomDnd(actions, data)
   const canEdit = !isPrintOnly && !isReadOnly
   const listRef = useRef<HTMLUListElement>(null)
+  const deleteTrigger = useRef<HTMLButtonElement>(null)
+  const canSelect = canEdit && Boolean(onRoomsDeleted)
+  const bulk = useBulkRoomRemoval(term, data?.rooms ?? [], onRoomsDeleted)
   const pages = useRoomPaging({
     rooms: data?.rooms ?? [],
     total: query.isFetching ? undefined : data?.rooms.length,
     paging: isPrintOnly ? undefined : paging,
   })
   if (!data) {
-    return query.isError ? (
+    const state = query.isError ? (
       <ErrorState
         title={t("rooms.loadFailed")}
         error={query.error}
@@ -116,6 +134,14 @@ export function RoomsOverview({
       />
     ) : (
       <LoadingState />
+    )
+    return listHeader ? (
+      <Card className="gap-0 pt-0 print:contents">
+        {listHeader}
+        {state}
+      </Card>
+    ) : (
+      state
     )
   }
   const totals = overviewTotals(data.rooms)
@@ -152,6 +178,9 @@ export function RoomsOverview({
       ? "border-t border-border"
       : "rounded-lg border border-border-strong nested:border-border",
   )
+  const selectableOnPage = bulk.selectable.filter((room) => roomsOnScreen.has(room.id))
+  const selectedOnPage = selectableOnPage.filter((room) => bulk.selectedIds.has(room.id)).length
+  const skipped = new Set(bulk.result?.skipped.map((room) => room.id))
   const body = (
     <section
       className={cn("flex flex-col gap-6 print:text-black", isPrintOnly && "hidden print:flex")}
@@ -182,6 +211,13 @@ export function RoomsOverview({
       </div>
       {hasRooms ? (
         <>
+          {canSelect && bulk.selectable.length > 0 ? (
+            <SelectEmptyRooms
+              count={bulk.selectable.length}
+              selectedCount={bulk.selected.length}
+              onChange={(isChecked) => bulk.update(bulk.selectable, isChecked)}
+            />
+          ) : null}
           {isInRoomList ? null : (
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4 print:hidden">
               {metrics.map((metric) => (
@@ -205,13 +241,24 @@ export function RoomsOverview({
                 ROOM_COLUMNS,
               )}
             >
-              <span>{t("roomAssignments.roomColumn")}</span>
+              <div className="flex items-center gap-3">
+                {canSelect ? (
+                  <SelectEmptyRooms
+                    isPage
+                    count={selectableOnPage.length}
+                    selectedCount={selectedOnPage}
+                    onChange={(isChecked) => bulk.update(selectableOnPage, isChecked)}
+                  />
+                ) : null}
+                <span>{t("roomAssignments.roomColumn")}</span>
+              </div>
               <span>{t("rooms.capacityColumn")}</span>
               <span>{t("roomAssignments.occupancyColumn")}</span>
             </div>
           ) : null}
           <ul
             ref={listRef}
+            tabIndex={-1}
             className={cn(
               "scroll-mt-32 md:scroll-mt-24 print:block print:columns-2 print:gap-4",
               isInRoomList
@@ -239,6 +286,14 @@ export function RoomsOverview({
                     isPrintOnly || !roomsOnScreen.has(room.id)
                       ? undefined
                       : {
+                          term,
+                          selection: canSelect
+                            ? {
+                                isSelected: bulk.selectedIds.has(room.id),
+                                isSkipped: skipped.has(room.id),
+                                onChange: (isChecked: boolean) => bulk.update([room], isChecked),
+                              }
+                            : undefined,
                           highlightedParticipant,
                           canEdit,
                           isEligible: dnd.isEligible(room),
@@ -286,9 +341,9 @@ export function RoomsOverview({
             action={
               <Button
                 size="lg"
-                onClick={onShowAssignment}
+                onClick={(event) => onAddRoom?.(event.currentTarget)}
               >
-                {t("roomOverview.emptyAction")}
+                {t("rooms.add")}
               </Button>
             }
           />
@@ -312,7 +367,48 @@ export function RoomsOverview({
       {canEdit ? actions.dialogs(data.rooms) : null}
     </section>
   )
-  return canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
+  const interactiveBody = canEdit ? <RoomDndLayer dnd={dnd}>{body}</RoomDndLayer> : body
+  if (!listHeader) return interactiveBody
+  return (
+    <div className="flex flex-col gap-6 print:contents">
+      {canSelect && bulk.result ? (
+        <RoomRemovalResult
+          result={bulk.result}
+          onClose={bulk.dismissResult}
+        />
+      ) : null}
+      {canSelect && bulk.selected.length > 0 ? (
+        <RoomSelectionBar
+          count={bulk.selected.length}
+          emptyCount={bulk.selectable.length}
+          otherPageCount={bulk.selected.length - selectedOnPage}
+          deleteTrigger={deleteTrigger}
+          onSelectAll={() => bulk.update(bulk.selectable, true)}
+          onClear={bulk.clear}
+          onDelete={bulk.open}
+        />
+      ) : null}
+      <Card className="gap-0 pt-0 print:contents">
+        {listHeader}
+        {interactiveBody}
+      </Card>
+      {canSelect && bulk.confirmation ? (
+        <BulkRoomDeleteDialog
+          term={term}
+          rooms={bulk.confirmation}
+          onConfirm={bulk.confirm}
+          onClose={bulk.close}
+          isPending={bulk.isPending}
+          error={bulk.error}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const target = deleteTrigger.current ?? listRef.current
+            target?.focus({ preventScroll: true })
+          }}
+        />
+      ) : null}
+    </div>
+  )
 }
 
 /**
@@ -339,8 +435,10 @@ type RoomControls = {
   isEligible: boolean
   isDragActive: boolean
   highlightedParticipant?: string
+  selection?: { isSelected: boolean; isSkipped: boolean; onChange: (isChecked: boolean) => void }
   isBedListOpen: boolean
   onToggleBedList: () => void
+  term: { eventId: string; termId: string }
   warnings: RoomWarning[]
   onAcknowledge: (warning: RoomWarning, room: AssignmentRoom) => void
   actions: ReactNode
@@ -375,6 +473,7 @@ function RoomOverviewCard({
   }
   const bedsId = useId()
   const isBedListOpen = controls?.isBedListOpen ?? false
+  const selection = controls?.selection
   return (
     <RoomShell
       roomId={room.id}
@@ -382,6 +481,9 @@ function RoomOverviewCard({
       className={cn(
         "flex flex-col overflow-hidden bg-card print:block print:h-auto print:overflow-visible print:rounded-none print:border-0",
         !isCompact && "rounded-xl border border-border",
+        selection &&
+          (selection.isSelected || selection.isSkipped) &&
+          "bg-accent print:bg-transparent",
       )}
     >
       {chunks.map((chunk, chunkIndex) => (
@@ -402,8 +504,18 @@ function RoomOverviewCard({
                 isCompact && ROOM_COLUMNS,
               )}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2 md:gap-3">
+                {selection ? (
+                  <span className="shrink-0 print:hidden">
+                    <RoomSelectionCheckbox
+                      name={room.name}
+                      isOccupied={count > 0}
+                      isSelected={selection.isSelected}
+                      onChange={selection.onChange}
+                    />
+                  </span>
+                ) : null}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <h3 className="font-semibold wrap-anywhere">{room.name}</h3>
                   <Badge
                     variant="secondary"
@@ -440,6 +552,7 @@ function RoomOverviewCard({
                   className={cn(
                     "text-sm print:hidden",
                     isCompact && "col-start-1 row-start-2 md:col-start-2 md:row-start-1",
+                    selection && "max-md:pl-8",
                   )}
                 >
                   {roomCapacityLabel(room)}
@@ -449,6 +562,7 @@ function RoomOverviewCard({
                 className={cn(
                   "flex items-center gap-3",
                   isCompact && "col-start-1 row-start-3 md:col-start-3 md:row-start-1",
+                  selection && "max-md:pl-8",
                 )}
               >
                 <span className="text-sm font-semibold whitespace-nowrap">
@@ -488,6 +602,11 @@ function RoomOverviewCard({
                   </Badge>
                 )}
               </div>
+              {selection && count > 0 ? (
+                <p className="col-span-2 pl-8 text-xs text-muted-foreground md:hidden print:hidden">
+                  {t("rooms.bulkRemove.occupied")}
+                </p>
+              ) : null}
               {isCompact ? (
                 <div className="col-start-2 row-start-1 md:col-start-4 print:hidden">
                   {controls?.actions}
@@ -567,6 +686,15 @@ function RoomOverviewCard({
               />
             ))}
           </ul>
+          {controls && chunkIndex === chunks.length - 1 && hasRoomRequirementsWarning(room) ? (
+            <div className="px-4 py-2 print:hidden">
+              <RoomRequirementsWarning
+                term={controls.term}
+                room={room}
+                canAcknowledge={controls.canEdit}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
     </RoomShell>
