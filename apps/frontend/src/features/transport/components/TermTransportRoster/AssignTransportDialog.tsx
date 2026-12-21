@@ -43,16 +43,16 @@ export function AssignTransportDialog({
   const [transportId, setTransportId] = useState("")
   // The failed write belongs to the ride it was sent for: choosing another one hides it.
   const [dismissedError, setDismissedError] = useState<Error | null>(null)
+  // Nor does it concern the people left when a refresh drops someone it was sent for.
+  const applicationIds = participants.map(({ applicationId }) => applicationId)
+  const [sentIds, setSentIds] = useState<string[]>([])
   const option = options.find((item) => item.id === transportId)
   const added = participants.filter((participant) => participant.transportId !== transportId).length
   const preview = useQuery(
-    transportAssignmentPreviewQueryOptions(
-      eventId,
-      termId,
-      participants.map(({ applicationId }) => applicationId),
-      transportId,
-    ),
+    transportAssignmentPreviewQueryOptions(eventId, termId, applicationIds, transportId),
   )
+  const isErrorOutdated =
+    error === dismissedError || (preview.isSuccess && applicationIds.join() !== sentIds.join())
   return (
     <Dialog
       open
@@ -106,7 +106,7 @@ export function AssignTransportDialog({
           />
         ) : null}
         {/* No retry: a failed write refetches by itself and the submit button sends it again. */}
-        {error && error !== dismissedError ? (
+        {error && !isErrorOutdated ? (
           <ErrorState
             title={t("saveFailed")}
             error={error}
@@ -132,7 +132,10 @@ export function AssignTransportDialog({
               added === 0 ||
               isPending
             }
-            onClick={() => onAssign(transportId)}
+            onClick={() => {
+              setSentIds(applicationIds)
+              onAssign(transportId)
+            }}
           >
             {t("termRoster.assign")}
           </PendingButton>

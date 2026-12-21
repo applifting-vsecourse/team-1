@@ -745,6 +745,41 @@ describe("TransportList term participants", () => {
     expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
   })
 
+  it("hides the failed save once the preview succeeds for the people left", async () => {
+    const fetchTransport = renderList()
+    const respond = fetchTransport.getMockImplementation()!
+    const { promise: previewing, resolve: finishPreview } = Promise.withResolvers<void>()
+    let isStale = false
+    fetchTransport.mockImplementation(async (request, init) => {
+      const url = request instanceof Request ? request.url : String(request)
+      if (request instanceof Request && request.method === "PUT") {
+        isStale = true
+        return Response.json({ code: "FORBIDDEN" }, { status: 403 })
+      }
+      if (isStale && url.endsWith("/term1/participants")) {
+        return Response.json({ participants: rosterParticipants.slice(0, 1), isEditable: true })
+      }
+      if (isStale && url.endsWith("/assignment-preview")) await previewing
+      return respond(request, init)
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole("radio", { name: "Participants" }))
+    await user.click(await screen.findByRole("checkbox", { name: /Select all in filter/ }))
+    await user.click(screen.getByRole("button", { name: "Assign transport" }))
+    const dialog = within(await screen.findByRole("dialog"))
+    await user.click(dialog.getByRole("combobox", { name: "Transport" }))
+    await user.click(await screen.findByRole("option", { name: /Autobus z Prahy/ }))
+    const submit = dialog.getByRole("button", { name: "Assign transport" })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await dialog.findByText("Couldn't save the transport")).toBeVisible()
+
+    finishPreview()
+
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(dialog.queryByText("Couldn't save the transport")).not.toBeInTheDocument()
+  })
+
   it("keeps the focus on the term select and drops the choice after a term change", async () => {
     renderList()
     const user = userEvent.setup()
