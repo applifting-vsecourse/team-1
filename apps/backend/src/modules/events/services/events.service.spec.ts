@@ -5,6 +5,7 @@ import { StoredEvent } from "@/modules/events/domain/organizer-event"
 import { EventsRepository } from "@/modules/events/repositories/events.repository"
 import { SectionNotificationsRepository } from "@/modules/events/repositories/section-notifications.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { ForbiddenException } from "@nestjs/common"
 import { mock, MockProxy } from "jest-mock-extended"
@@ -24,7 +25,7 @@ const stored: StoredEvent = {
   photoFileName: null,
   publicToken: "token",
   createdAt: new Date("2027-01-01T10:00:00Z"),
-  organizationEvents: [],
+  organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
   termCount: 0,
   termsWithoutRooms: 0,
   applicationCount: 0,
@@ -55,7 +56,10 @@ describe("EventsService", () => {
     access = mock<OrganizationAccessService>()
     repository.create.mockResolvedValue(stored)
     repository.hasBankAccount.mockResolvedValue(true)
-    repository.hasEvent.mockResolvedValue(true)
+    repository.findOrganizationEvents.mockResolvedValue({
+      ...stored.organizationEvents,
+      events: [stored],
+    })
     unitOfWork = mock<UnitOfWork>()
     unitOfWork.forEvent.mockImplementation((_eventId, work) => work({} as Transaction))
     unitOfWork.forOrganization.mockImplementation((_organizationId, work) =>
@@ -71,12 +75,13 @@ describe("EventsService", () => {
       unitOfWork,
       mock<RegistrationLaunchService>(),
       sections,
+      mock<Config>({ freeFirstEventFrom: "2026-12-21T00:00:00Z" }),
     )
   })
 
   it("gives the organization's first event every module (D-322)", async () => {
     access.getOrganizationIds.mockResolvedValue(["org-a"])
-    repository.hasEvent.mockResolvedValue(false)
+    repository.findOrganizationEvents.mockResolvedValue(stored.organizationEvents)
 
     await service.create(organizer, { name: "První" })
 
@@ -323,14 +328,17 @@ describe("EventsService", () => {
 
     it("turns every module on in the next oldest event when the first one is deleted (D-322)", async () => {
       repository.deleteWithoutApplications.mockResolvedValue(true)
-      repository.findOrganizationEvents.mockResolvedValue([
-        { id: "e3", createdAt: new Date("2026-03-01") },
-        { id: "e2", createdAt: new Date("2026-02-01") },
-      ])
+      repository.findOrganizationEvents.mockResolvedValue({
+        ...stored.organizationEvents,
+        events: [
+          { id: "e3", createdAt: new Date("2026-03-01") },
+          { id: "e2", createdAt: new Date("2026-02-01") },
+        ],
+      })
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 0,
-        organizationEvents: [],
+        organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
 
       await service.delete(organizer, "e1")
@@ -358,7 +366,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 0,
-        organizationEvents: [],
+        organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
       repository.findById.mockResolvedValue(stored)
 
@@ -371,7 +379,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 1,
-        organizationEvents: [],
+        organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
 
       await expect(
@@ -384,7 +392,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: allOn,
         applicationCount: 0,
-        organizationEvents: [{ id: "e1", createdAt: new Date("2027-01-01T10:00:00Z") }],
+        organizationEvents: { ...stored.organizationEvents, events: [stored] },
       })
 
       await expect(
@@ -397,7 +405,7 @@ describe("EventsService", () => {
       repository.findModulesState.mockResolvedValue({
         modules: NO_OPTIONAL_MODULES,
         applicationCount: 4,
-        organizationEvents: [],
+        organizationEvents: { createdAt: new Date("2027-01-01"), events: [] },
       })
       repository.findById.mockResolvedValue(stored)
 
