@@ -142,6 +142,62 @@ export const roomMoveOptionsQuery = (eventId: string, termId: string, applicatio
         ),
   })
 
+const roomGroupOptionsSchema = z.object({
+  participants: z.array(
+    participantSchema.pick({ applicationId: true, firstName: true, lastName: true }),
+  ),
+  terms: z.array(
+    otherTermSchema.omit({ rooms: true }).extend({
+      room: otherTermSchema.shape.rooms.element
+        .pick({ id: true, name: true, isLocked: true, freeBeds: true })
+        .nullable(),
+      applications: z.array(
+        z.object({
+          id: z.string(),
+          applicationId: z.string(),
+          roomAssignment: roomMoveOptionSchema.shape.currentAssignment,
+        }),
+      ),
+    }),
+  ),
+})
+
+export type RoomGroupOptions = z.infer<typeof roomGroupOptionsSchema>
+
+export const roomGroupOptionsQuery = (eventId: string, termId: string, roomId: string) =>
+  queryOptions({
+    queryKey: organizerEventKeys.roomGroupOptions(eventId, termId, roomId),
+    queryFn: async () =>
+      roomGroupOptionsSchema.parse(
+        await api
+          .get(`${base(eventId, termId)}/rooms/${encodeURIComponent(roomId)}/group-options`)
+          .json(),
+      ),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  })
+
+export type RoomGroupCommand = {
+  confirmedRoomIds: string[]
+  destinations: {
+    termId: string
+    roomId: string
+    extraBeds: number
+    placements: { applicationTermId: string; sourceRoomId: string | null; confirmLocked: boolean }[]
+  }[]
+}
+
+export async function saveRoomGroup(
+  eventId: string,
+  termId: string,
+  roomId: string,
+  command: RoomGroupCommand,
+): Promise<void> {
+  await api.post(`${base(eventId, termId)}/rooms/${encodeURIComponent(roomId)}/group-assignment`, {
+    json: command,
+  })
+}
+
 export type RoomMove = {
   sourceRoomId: string
   otherTerms: {

@@ -10,6 +10,7 @@ import {
   RoomMoveOptionDto,
   RoomProposalResponseDto,
 } from "@/modules/events/controllers/dto/room-assignments.response.dto"
+import { RoomGroupAssignmentDto } from "@/modules/events/controllers/dto/room-group-assignment.dto"
 import { UnassignRoomQueryDto } from "@/modules/events/controllers/dto/unassign-room.query.dto"
 import { RoomAssignmentsService } from "@/modules/events/services/room-assignments.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
@@ -60,6 +61,34 @@ export class RoomAssignmentsController {
     @Param("applicationTermId") applicationTermId: string,
   ): Promise<RoomMoveOptionDto[]> {
     return this.assignments.moveOptions(user, eventId, termId, applicationTermId)
+  }
+
+  @Get("rooms/:roomId/group-options")
+  @ApiOperation({
+    summary: "Other assignable terms of the room's participants and same-named rooms",
+  })
+  groupOptions(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Param("roomId") roomId: string,
+  ) {
+    return this.assignments.groupOptions(user, eventId, termId, roomId)
+  }
+
+  @Post("rooms/:roomId/group-assignment")
+  @HttpCode(204)
+  @ApiOperation({ summary: "Assign selected roommates across terms in one transaction" })
+  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 409, description: "Selection outdated or needs renewed confirmation" })
+  async assignGroup(
+    @User() user: Identity,
+    @Param("eventId") eventId: string,
+    @Param("termId") termId: string,
+    @Param("roomId") roomId: string,
+    @Body() body: RoomGroupAssignmentDto,
+  ): Promise<void> {
+    await this.assignments.assignGroup(user, eventId, termId, roomId, body)
   }
 
   @Post("proposal")

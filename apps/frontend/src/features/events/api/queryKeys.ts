@@ -20,6 +20,8 @@ export const organizerEventKeys = {
       "move-options",
       applicationTermId,
     ] as const,
+  roomGroupOptions: (eventId: string, termId: string, roomId: string) =>
+    [...organizerEventKeys.roomAssignments(eventId, termId), "group-options", roomId] as const,
   individualRequests: (eventId: string, termId: string) =>
     [...eventKeys.detail(eventId), "individual-requests", termId] as const,
   organizations: () => [...organizerKeys.all(), "organizations"] as const,
