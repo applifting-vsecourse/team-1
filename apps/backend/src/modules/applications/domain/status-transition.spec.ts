@@ -1,10 +1,12 @@
 import {
+  ApplicationListDecisionSnapshot,
   canChange,
   canChangeManually,
   changeEmailKind,
   exceedsCapacityWhenConfirmed,
   manualStatusTargets,
   manualTargets,
+  rejectApplicationListDecision,
   rejectStatusChange,
   StatusChangeSnapshot,
 } from "./status-transition"
@@ -197,4 +199,65 @@ it("keeps archived terms terminal and unavailable as a manual target (US-109)", 
     expect(canChangeManually("ARCHIVED", target)).toBe(false)
     expect(canChangeManually(target, "ARCHIVED")).toBe(false)
   }
+})
+
+describe("application list decisions", () => {
+  const snapshot: ApplicationListDecisionSnapshot = {
+    evaluationMode: "MANUAL",
+    cancelledAt: null,
+    startsOn: new Date("2028-07-19"),
+    status: "WAITLISTED",
+    owedCzk: 0,
+    gender: "FEMALE",
+    rooms: [{ capacity: 1, extraBeds: 0, gender: "FEMALE" }],
+    confirmedGenders: [],
+  }
+  const now = new Date("2028-07-18T21:59:59Z")
+  const confirm = {
+    to: "CONFIRMED",
+    expectedFrom: "WAITLISTED",
+    isOverCapacityConfirmed: false,
+  } as const
+
+  it("only confirms a substitute with an available bed before the first day in Prague", () => {
+    expect(rejectApplicationListDecision(snapshot, confirm, now)).toBeNull()
+    expect(rejectApplicationListDecision(snapshot, confirm, new Date("2028-07-18T22:00:00Z"))).toBe(
+      "INVALID_STATUS_TRANSITION",
+    )
+    expect(
+      rejectApplicationListDecision(
+        { ...snapshot, confirmedGenders: ["FEMALE"] },
+        { ...confirm, isOverCapacityConfirmed: true },
+        now,
+      ),
+    ).toBe("CAPACITY_EXCEEDED")
+  })
+
+  it("rejects automatic evaluation, cancelled terms and changes based on a stale status", () => {
+    for (const change of [
+      { evaluationMode: "AUTOMATIC" } as const,
+      { cancelledAt: now },
+      { status: "TO_EVALUATE" } as const,
+    ]) {
+      expect(rejectApplicationListDecision({ ...snapshot, ...change }, confirm, now)).toBe(
+        "INVALID_STATUS_TRANSITION",
+      )
+    }
+    expect(rejectApplicationListDecision(snapshot, { ...confirm, to: "CANCELLED" }, now)).toBe(
+      "INVALID_STATUS_TRANSITION",
+    )
+  })
+
+  it("requires explicit consent to confirm an unevaluated application beyond capacity", () => {
+    const pending: ApplicationListDecisionSnapshot = {
+      ...snapshot,
+      status: "TO_EVALUATE",
+      confirmedGenders: ["FEMALE"],
+    }
+    const command = { ...confirm, expectedFrom: "TO_EVALUATE" } as const
+    expect(rejectApplicationListDecision(pending, command, now)).toBe("CAPACITY_EXCEEDED")
+    expect(
+      rejectApplicationListDecision(pending, { ...command, isOverCapacityConfirmed: true }, now),
+    ).toBeNull()
+  })
 })

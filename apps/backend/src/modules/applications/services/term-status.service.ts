@@ -11,6 +11,7 @@ import {
   statusChangeEmail,
 } from "@/modules/applications/domain/status-change-email"
 import {
+  rejectApplicationListDecision,
   rejectStatusChange,
   StatusChangeSnapshot,
 } from "@/modules/applications/domain/status-transition"
@@ -342,9 +343,6 @@ export class TermStatusService {
     const email = await this.unitOfWork.run(async (tx) => {
       const results: StatusChangeResult[] = []
       for (const { termId, expectedFrom, confirmOverCapacity } of terms) {
-        if (to !== "CONFIRMED" && expectedFrom === "WAITLISTED") {
-          throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-        }
         const command = {
           organizationId,
           applicationId,
@@ -352,13 +350,12 @@ export class TermStatusService {
           to,
           actorId: user.id,
           expectedFrom,
-          isOverCapacityConfirmed: expectedFrom === "TO_EVALUATE" && confirmOverCapacity === true,
+          isOverCapacityConfirmed: confirmOverCapacity === true,
         }
-        const result = await this.repository.changeStatusFromList(
-          tx,
-          command,
-          decideStatusChange(command),
-        )
+        const result = await this.repository.changeStatusInTransaction(tx, command, (snapshot) => {
+          const rejection = rejectApplicationListDecision(snapshot, command, new Date())
+          if (rejection) throw new AppException(HttpStatus.CONFLICT, rejection)
+        })
         if (!result) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
         results.push(result)
       }

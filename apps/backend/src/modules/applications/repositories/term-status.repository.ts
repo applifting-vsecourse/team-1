@@ -45,6 +45,7 @@ import {
 } from "@/modules/applications/domain/pricing"
 import { statusChangeEmail } from "@/modules/applications/domain/status-change-email"
 import {
+  ApplicationListDecisionSnapshot,
   changeEmailKind,
   StatusChangeSnapshot,
 } from "@/modules/applications/domain/status-transition"
@@ -1081,12 +1082,12 @@ export class TermStatusRepository {
     return rows
   }
 
-  changeStatusFromList(
+  changeStatusInTransaction(
     tx: Transaction,
     command: StatusChangeCommand,
-    decide: (snapshot: StatusChangeSnapshot) => void,
+    decide: (snapshot: ApplicationListDecisionSnapshot) => void,
   ): Promise<StatusChangeResult | null> {
-    return this.changeStatus(command, decide, { tx: prismaTransaction(tx), isListDecision: true })
+    return this.changeStatus(command, decide, { tx: prismaTransaction(tx) })
   }
 
   /**
@@ -1100,11 +1101,10 @@ export class TermStatusRepository {
    */
   async changeStatus(
     command: StatusChangeCommand,
-    decide: (snapshot: StatusChangeSnapshot) => void,
+    decide: (snapshot: ApplicationListDecisionSnapshot) => void,
     options: {
       fillFreedBeds?: FillFreedBeds
       tx?: Prisma.TransactionClient
-      isListDecision?: boolean
     } = {},
   ): Promise<StatusChangeResult | null> {
     const run = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> =>
@@ -1121,9 +1121,6 @@ export class TermStatusRepository {
       // Payment writes take the application lock; read debt only after their commit (D-077).
       await tx.$queryRaw`SELECT id FROM application WHERE id = ${application.id} AND "organizationId" = ${command.organizationId} FOR UPDATE`
 
-      if (options.isListDecision && application.event.evaluationMode !== "MANUAL") {
-        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-      }
       const current = await tx.applicationTerm.findUnique({
         where: {
           applicationId_termId: { applicationId: application.id, termId: command.termId },
@@ -1134,14 +1131,6 @@ export class TermStatusRepository {
         },
       })
       if (!current) return null
-
-      if (
-        options.isListDecision &&
-        (current.term.cancelledAt ||
-          (current.status === "WAITLISTED" && current.term.startsOn <= todayInPrague(new Date())))
-      ) {
-        throw new AppException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION")
-      }
 
       const [rooms, confirmed] = await Promise.all([
         tx.room.findMany({
@@ -1159,6 +1148,9 @@ export class TermStatusRepository {
       ])
       decide({
         status: current.status,
+        evaluationMode: application.event.evaluationMode,
+        cancelledAt: current.term.cancelledAt,
+        startsOn: current.term.startsOn,
         owedCzk: computeTermOwed(current, current.payments),
         gender: application.gender,
         rooms,
