@@ -13,7 +13,11 @@ import type { SheetData } from "write-excel-file/browser"
 
 import { spreadsheetDate, spreadsheetDateTime } from "@/lib/spreadsheet-date"
 
-import type { KitchenTerm, TermMealBounds } from "@/features/meals/api/meals"
+import {
+  kitchenSummaryQueryOptions,
+  type KitchenTerm,
+  type TermMealBounds,
+} from "@/features/meals/api/meals"
 import { KitchenSummary } from "@/features/meals/components/KitchenSummary"
 
 const { writeXlsxFile, toFile } = vi.hoisted(() => {
@@ -145,7 +149,14 @@ const terms: KitchenTerm[] = [
   },
 ]
 
-function renderPage(data: KitchenTerm[] = terms, beforeRecord?: Promise<void>) {
+function renderPage(
+  data: KitchenTerm[] = terms,
+  beforeRecord?: Promise<void>,
+  {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+    beforeRead,
+  }: { client?: QueryClient; beforeRead?: Promise<void> } = {},
+) {
   // A response body can be read once, and a term switch requests the summary again.
   posts.length = 0
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -158,6 +169,7 @@ function renderPage(data: KitchenTerm[] = terms, beforeRecord?: Promise<void>) {
     if (new URL(request.url).pathname.endsWith("/participants")) {
       return Response.json({ rows: [], counts: { all: 0, missing: 0, none: 0, restricted: 0 } })
     }
+    await beforeRead
     return new Response(JSON.stringify(data), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -179,9 +191,7 @@ function renderPage(data: KitchenTerm[] = terms, beforeRecord?: Promise<void>) {
     history: createMemoryHistory({ initialEntries: ["/"] }),
   })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -572,6 +582,22 @@ describe("KitchenSummary", () => {
 
   describe("access log of the summary", () => {
     const posted = () => posts
+
+    it("waits for an audited read before displaying or outputting a cached summary", async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      client.setQueryData(kitchenSummaryQueryOptions("e1").queryKey, terms)
+      const pendingRead = Promise.withResolvers<void>()
+      renderPage(terms, undefined, { client, beforeRead: pendingRead.promise })
+
+      expect(await screen.findByText("Loading…")).toBeVisible()
+      expect(screen.queryByText("Peanuts")).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Print summary" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Export" })).not.toBeInTheDocument()
+
+      pendingRead.resolve()
+      expect(await screen.findByRole("button", { name: "Print summary" })).toBeVisible()
+      expect(screen.getAllByText("Peanuts").length).toBeGreaterThan(0)
+    })
 
     it("records the print before printing, once", async () => {
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined)

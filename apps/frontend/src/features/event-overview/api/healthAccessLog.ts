@@ -27,7 +27,7 @@ export type HealthAccessPage = z.infer<typeof pageSchema>
 
 /**
  * `GET /api/organizer/applications/:id/health-access-log` — who did what with the restrictions, newest first, ten
- * per page. Never refetched on focus on its own: the page that shows it already reads the data it logs.
+ * per page. Reading the audit trail is independent of reading the underlying restrictions.
  */
 export const healthAccessLogQueryOptions = (applicationId: string) =>
   infiniteQueryOptions({
@@ -42,5 +42,5 @@ export const healthAccessLogQueryOptions = (applicationId: string) =>
           .json(),
       ),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   })

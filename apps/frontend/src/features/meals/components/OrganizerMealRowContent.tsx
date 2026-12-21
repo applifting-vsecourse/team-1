@@ -9,7 +9,7 @@ import { formatMealRestrictions } from "@/features/meals/lib/meal-label"
 
 export function OrganizerMealRowContent({
   state,
-  query: { data, error, refetch },
+  query: { data, fetchStatus, error, refetch },
 }: {
   state: Exclude<OrganizerMealState["state"], "none">
   query: UseQueryResult<OrganizerMeals>
@@ -25,11 +25,11 @@ export function OrganizerMealRowContent({
       />
     )
   }
-  if (!data) return <LoadingState />
+  if (!data || fetchStatus !== "idle") return <LoadingState />
 
   const labels = formatMealRestrictions(data)
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 print:hidden">
       {labels && <p>{labels}</p>}
       {data.allergies && (
         <p className="break-words whitespace-pre-line">

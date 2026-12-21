@@ -67,9 +67,14 @@ export const organizerHealthQueryOptions = (applicationId: string) =>
     queryKey: healthKeys.organizer(applicationId),
     queryFn: async (): Promise<Health> =>
       healthSchema.parse(
-        await api.get(`organizer/applications/${encodeURIComponent(applicationId)}/health`).json(),
+        await api
+          .get(`organizer/applications/${encodeURIComponent(applicationId)}/health`, {
+            cache: "no-store",
+          })
+          .json(),
       ),
-    // Every load of the note is logged: a refetch on focus would add an entry per window switch.
+    // Opening the page starts a new audited read even if the previous result is still cached.
+    refetchOnMount: "always",
     refetchOnWindowFocus: false,
   })
 

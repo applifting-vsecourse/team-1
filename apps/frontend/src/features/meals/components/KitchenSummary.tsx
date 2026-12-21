@@ -182,7 +182,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   } = useSearch({ strict: false })
   const navigate = useNavigate()
   const detailLink = useApplicationListLink(eventId, "meals", "meals")
-  const { data, isPending, error, refetch } = useQuery({
+  const { data, isPending, fetchStatus, error, refetch } = useQuery({
     ...kitchenSummaryQueryOptions(
       eventId,
       view === "summary" ? (termId ?? undefined) : undefined,
@@ -194,7 +194,9 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
-  const outputTerm = view === "summary" && !error && term?.snapshotProof ? term : undefined
+  const isAwaitingSummary = view === "summary" && fetchStatus !== "idle"
+  const outputTerm =
+    view === "summary" && !isAwaitingSummary && !error && term?.snapshotProof ? term : undefined
   const spreadsheet = useKitchenSpreadsheetExport(eventId, outputTerm)
   const { print, isPrintRecorded } = useKitchenPrint(eventId, outputTerm)
 
@@ -286,14 +288,14 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
       </div>
       {view === "schedule" ? (
         <MealScheduleEditor eventId={eventId} />
-      ) : isPending ? (
-        <LoadingState />
       ) : error ? (
         <ErrorState
           title={t("kitchen.title")}
           error={error}
           onRetry={() => void refetch()}
         />
+      ) : isPending || isAwaitingSummary ? (
+        <LoadingState />
       ) : term && data ? (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">

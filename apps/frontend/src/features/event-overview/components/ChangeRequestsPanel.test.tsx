@@ -180,6 +180,7 @@ describe("ChangeRequestsPanel", () => {
     const dialog = screen.getByRole("dialog", { name: "Review request: Adam Test" })
     expect(await within(dialog).findByText("Astma")).toBeInTheDocument()
     expect(within(dialog).getByText("Astma, alergie")).toBeInTheDocument()
+    expect(dialog).toHaveClass("print:hidden")
     await user.click(within(dialog).getByRole("button", { name: "Approve request" }))
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/change-requests/r2/approve", {
       json: {},

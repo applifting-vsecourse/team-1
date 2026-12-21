@@ -8,6 +8,7 @@ import {
   mealRoster,
   namedApplicationIds,
   OrganizerMeals,
+  planMealOptionReplacement,
 } from "@/modules/meals/domain/meals"
 
 const veg = { id: "veg", name: "Vegetarian" }
@@ -67,6 +68,26 @@ describe("decideOptions", () => {
 
   it("accepts an empty list", () => {
     expect(decideOptions([])).toEqual({ kind: "ok", options: [] })
+  })
+})
+
+describe("planMealOptionReplacement", () => {
+  it("reports removed options and retains only identifiers already offered by the event", () => {
+    expect(
+      planMealOptionReplacement(
+        [veg, gf],
+        [
+          { id: veg.id, name: "Vegetarian meals" },
+          { id: "unknown", name: "Halal" },
+        ],
+      ),
+    ).toEqual({
+      removedIds: [gf.id],
+      options: [
+        { id: veg.id, name: "Vegetarian meals" },
+        { id: undefined, name: "Halal" },
+      ],
+    })
   })
 })
 

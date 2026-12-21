@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { Health } from "@/features/health/api/health"
+import { organizerHealthQueryOptions, type Health } from "@/features/health/api/health"
 import { OrganizerHealth } from "@/features/health/components/OrganizerHealth"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -18,7 +18,7 @@ vi.mock("@/features/health/api/health", async (importOriginal) => {
   return {
     ...original,
     organizerHealthQueryOptions: (id: string) => ({
-      queryKey: ["organizer", "applications", id, "health"],
+      ...original.organizerHealthQueryOptions(id),
       queryFn: getHealth,
     }),
   }
@@ -36,18 +36,20 @@ const health: Health = {
   pendingRequest: null,
 }
 
-function setup(value: Health) {
-  getHealth.mockResolvedValue(value)
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+function renderHealth(client: QueryClient) {
+  return render(
+    <QueryClientProvider client={client}>
       <OrganizerHealth
         eventId="e1"
         applicationId="a1"
       />
     </QueryClientProvider>,
   )
+}
+
+function setup(value: Health) {
+  getHealth.mockResolvedValue(value)
+  renderHealth(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
 }
 
 describe("OrganizerHealth", () => {
@@ -62,8 +64,25 @@ describe("OrganizerHealth", () => {
       "href",
       "/organizer/events/$eventId/meals",
     )
-    expect(screen.getByText("Astma · inhalátor u sebe.")).toBeInTheDocument()
+    expect(
+      screen.getByText("Astma · inhalátor u sebe.").closest('[class~="print:hidden"]'),
+    ).not.toBeNull()
     expect(screen.getByText("Explicit consent given")).toBeInTheDocument()
+  })
+
+  it("waits for the audited read before revealing cached data", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(organizerHealthQueryOptions("a1").queryKey, health)
+    const reading = Promise.withResolvers<Health>()
+    getHealth.mockReturnValue(reading.promise)
+    renderHealth(client)
+
+    expect(await screen.findByText("Loading…")).toBeVisible()
+    expect(screen.queryByText(health.note!)).not.toBeInTheDocument()
+
+    act(() => reading.reject(new Error("Audit unavailable")))
+    expect(await screen.findByText("Audit unavailable")).toBeVisible()
+    expect(screen.queryByText(health.note!)).not.toBeInTheDocument()
   })
 
   it("links back to the application", async () => {

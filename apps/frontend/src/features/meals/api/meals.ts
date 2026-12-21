@@ -188,6 +188,7 @@ export const kitchenSummaryQueryOptions = (
       kitchenSummarySchema.parse(
         await api
           .get(`${eventPath(eventId)}/summary`, {
+            cache: "no-store",
             searchParams: {
               ...(termId ? { termId } : {}),
               ...(!shouldIncludeRestrictions && { includeRestrictions: "false" }),
@@ -195,7 +196,8 @@ export const kitchenSummaryQueryOptions = (
           })
           .json(),
       ),
-    // Every load of the named restrictions is logged: a refetch on focus would add an entry per window switch.
+    // Reopening an audited summary starts a new read rather than reusing it for the view.
+    refetchOnMount: shouldIncludeRestrictions ? "always" : true,
     refetchOnWindowFocus: false,
   })
 
@@ -230,7 +232,9 @@ export const organizerMealsQueryOptions = (eventId: string, id: string, editorId
       ? mealKeys.applicationEditor(eventId, id, editorId)
       : mealKeys.application(eventId, id),
     queryFn: async ({ signal }) =>
-      organizerMealsSchema.parse(await api.get(applicationPath(eventId, id), { signal }).json()),
+      organizerMealsSchema.parse(
+        await api.get(applicationPath(eventId, id), { signal, cache: "no-store" }).json(),
+      ),
     refetchOnWindowFocus: false,
   })
 

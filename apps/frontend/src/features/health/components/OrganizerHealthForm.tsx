@@ -76,7 +76,7 @@ export function OrganizerHealthForm({
   const noteId = "organizer-health-note"
 
   return (
-    <Card className="gap-4 p-4 md:p-6">
+    <Card className="gap-4 p-4 md:p-6 print:hidden">
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

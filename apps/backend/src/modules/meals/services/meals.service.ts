@@ -29,6 +29,7 @@ import {
   namedApplicationIds,
   OrganizerMeals,
   OwnMeals,
+  planMealOptionReplacement,
   SelectionInput,
 } from "@/modules/meals/domain/meals"
 import { MealsRepository } from "@/modules/meals/repositories/meals.repository"
@@ -74,8 +75,22 @@ export class MealsService {
     if (decision.kind === "invalid") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid meal options")
     }
-    await this.meals.replaceOptions(organizationId, eventId, decision.options)
-    return this.meals.listOptions(organizationId, eventId)
+    return this.unitOfWork.forEvent(eventId, async (tx) => {
+      const current = await this.meals.listOptions(organizationId, eventId, tx)
+      const { options, removedIds } = planMealOptionReplacement(current, decision.options)
+      const affected = removedIds.length
+        ? await this.meals.applicationsWithMealOptions(tx, organizationId, eventId, removedIds)
+        : []
+      await this.meals.replaceOptions(tx, organizationId, eventId, options, removedIds)
+      await this.access.record(
+        user,
+        "CHANGED",
+        "MEALS",
+        affected.map((applicationId) => ({ organizationId, applicationId })),
+        tx,
+      )
+      return this.meals.listOptions(organizationId, eventId, tx)
+    })
   }
 
   async mealSchedule(user: Identity, eventId: string): Promise<MealSchedule> {
@@ -321,7 +336,9 @@ export class MealsService {
   }
 
   async saveOwn(user: Identity, applicationId: string, input: SelectionInput): Promise<OwnMeals> {
-    return this.unitOfWork.run((tx) =>
+    const eventId = await this.meals.findEventId(user.id, applicationId)
+    if (!eventId) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Not your application")
+    return this.unitOfWork.forEvent(eventId, (tx) =>
       this.saveSelection(tx, user, applicationId, { userId: user.id }, input),
     )
   }

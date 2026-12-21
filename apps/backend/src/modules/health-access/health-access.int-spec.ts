@@ -195,6 +195,53 @@ describe("access log of health and meal restrictions (integration)", () => {
     }
   })
 
+  it("records one change per application when offered meal options are withdrawn", async () => {
+    const { organizationId } = await prisma.application.findUniqueOrThrow({
+      where: { id: applicationId },
+    })
+    const actor = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    const original = await prisma.mealOption.findMany({
+      where: { organizationId, eventId },
+      orderBy: { position: "asc" },
+      select: { id: true, name: true },
+    })
+    const withdrawn = await prisma.mealOption.createManyAndReturn({
+      data: ["Test option A", "Test option B"].map((name, position) => ({
+        organizationId,
+        eventId,
+        name,
+        position: original.length + position,
+      })),
+      select: { id: true },
+    })
+    try {
+      await prisma.application.update({
+        where: { id: applicationId },
+        data: { mealOptions: { connect: withdrawn } },
+      })
+
+      const response = await request(mealsOf("/options"), organizer, {
+        method: "PUT",
+        body: { options: original },
+      })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual(original)
+      expect(await log()).toMatchObject([{ kind: "CHANGED", subject: "MEALS", actorId: actor.id }])
+      expect(
+        await prisma.application.count({
+          where: {
+            id: applicationId,
+            mealOptions: { some: { id: { in: withdrawn.map(({ id }) => id) } } },
+          },
+        }),
+      ).toBe(0)
+    } finally {
+      await prisma.mealOption.deleteMany({ where: { id: { in: withdrawn.map(({ id }) => id) } } })
+    }
+  })
+
   it("tells the state of the meals without the restrictions and without a record", async () => {
     await prisma.application.update({
       where: { id: applicationId },

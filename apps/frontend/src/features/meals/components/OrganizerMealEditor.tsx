@@ -49,7 +49,7 @@ export function OrganizerMealEditor({
       </DialogTrigger>
       {isOpen && (
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-130"
+          className="max-h-[90dvh] overflow-y-auto sm:max-w-130 print:hidden"
           showCloseButton={!isSaving}
         >
           <DialogHeader>

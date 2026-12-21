@@ -37,6 +37,19 @@ export function decideOptions(inputs: MealOptionInput[]): OptionsDecision {
   return { kind: "ok", options }
 }
 
+export function planMealOptionReplacement(
+  existing: MealOption[],
+  desired: MealOptionInput[],
+): { options: MealOptionInput[]; removedIds: string[] } {
+  const existingIds = new Set(existing.map(({ id }) => id))
+  const options = desired.map(({ id, name }) => ({
+    id: id && existingIds.has(id) ? id : undefined,
+    name,
+  }))
+  const keptIds = new Set(options.map(({ id }) => id))
+  return { options, removedIds: [...existingIds].filter((id) => !keptIds.has(id)) }
+}
+
 export type MealSelectionScope = { userId: string } | { organizationId: string; eventId: string }
 
 export type SelectionInput = {

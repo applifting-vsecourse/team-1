@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -17,7 +17,11 @@ import { Route } from "@/routes/organizer/_app/events/$eventId/applications_.$ap
 
 import type { PaymentApplication } from "@/features/event-overview/api/payments"
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
-import type { OrganizerMeals, OrganizerMealState } from "@/features/meals/api/meals"
+import {
+  organizerMealsQueryOptions,
+  type OrganizerMeals,
+  type OrganizerMealState,
+} from "@/features/meals/api/meals"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -126,7 +130,11 @@ const paths = {
 function renderDetail(
   loadHistory: () => Promise<unknown>,
   from?: ApplicationOrigin,
-  mealsOverride?: { state: OrganizerMealState; restrictions: OrganizerMeals },
+  mealsOverride?: {
+    state: OrganizerMealState
+    restrictions: OrganizerMeals
+    loadRestrictions?: () => Promise<OrganizerMeals>
+  },
 ) {
   const dataByPath = new Map<string, unknown>([
     [paths.payment, application],
@@ -141,7 +149,12 @@ function renderDetail(
     [paths.healthAccess, { total: 0, items: [], nextCursor: null }],
   ])
   get.mockImplementation((path: string) => ({
-    json: path === paths.history ? loadHistory : () => Promise.resolve(dataByPath.get(path)),
+    json:
+      path === paths.history
+        ? loadHistory
+        : path === restrictionsPath && mealsOverride?.loadRestrictions
+          ? mealsOverride.loadRestrictions
+          : () => Promise.resolve(dataByPath.get(path)),
   }))
   const root = createRootRoute()
   vi.spyOn(Route, "useParams").mockReturnValue({ eventId, applicationId })
@@ -214,9 +227,44 @@ it("reads the meal restrictions only when the row is opened, and then reloads th
 
   await userEvent.setup().click(row)
 
-  expect(await screen.findByText(/Peanuts/)).toBeVisible()
+  const allergies = await screen.findByText(/Peanuts/)
+  expect(allergies).toBeVisible()
+  expect(allergies.closest('[class~="print:hidden"]')).not.toBeNull()
   expect(requestCount(restrictionsPath)).toBe(1)
   await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
+})
+
+it("waits for the row's audited read even if the meal restrictions are cached", async () => {
+  const reading = Promise.withResolvers<OrganizerMeals>()
+  queryClient.setQueryData(organizerMealsQueryOptions(eventId, applicationId).queryKey, {
+    ...meals,
+    noRestrictions: false,
+    allergies: "Old restriction",
+  })
+  renderDetail(() => Promise.resolve([]), undefined, {
+    state: { ...mealState, state: "restricted" },
+    restrictions: meals,
+    loadRestrictions: () => reading.promise,
+  })
+  await userEvent.setup().click(await screen.findByRole("button", { name: /Meals/ }))
+  await waitFor(() => expect(requestCount(restrictionsPath)).toBe(1))
+  expect(screen.queryByText("Old restriction")).not.toBeInTheDocument()
+  act(() => reading.resolve({ ...meals, noRestrictions: false, allergies: "Peanuts" }))
+  expect(await screen.findByText(/Peanuts/)).toBeVisible()
+})
+
+it("refreshes the audit trail when focus returns with the meals row closed", async () => {
+  renderDetail(() => Promise.resolve([]))
+  await screen.findByRole("button", { name: /Access to health data/ })
+  await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(1))
+  try {
+    act(() => focusManager.setFocused(false))
+    act(() => focusManager.setFocused(true))
+    await waitFor(() => expect(requestCount(paths.healthAccess)).toBe(2))
+    expect(requestCount(restrictionsPath)).toBe(0)
+  } finally {
+    act(() => focusManager.setFocused(undefined))
+  }
 })
 
 it.each([false, true])(

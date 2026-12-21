@@ -26,6 +26,7 @@ import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { applicationKeys } from "@/lib/queryKeys"
 import { opensDetail } from "@/lib/row-click"
+import { cn } from "@/lib/utils"
 
 import {
   decideChangeRequest,
@@ -205,7 +206,12 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
         }}
       >
         {request ? (
-          <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160">
+          <DialogContent
+            className={cn(
+              "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
+              request.kind === "HEALTH" && "print:hidden",
+            )}
+          >
             <DialogHeader className="text-left">
               <DialogTitle className="text-2xl">
                 {t("changeRequests.reviewTitle", { name: request.participantName })}
