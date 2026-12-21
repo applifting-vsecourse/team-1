@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { SelectedLabel } from "@/components/atoms/SelectedLabel"
@@ -11,13 +10,11 @@ import { LoadingState } from "@/components/molecules/LoadingState"
 import { PrintChecklist } from "@/components/molecules/PrintChecklist"
 import { SectionActions } from "@/components/molecules/SectionActions"
 import { SectionHeader } from "@/components/molecules/SectionHeader"
-import { ToolbarSelectTrigger } from "@/components/molecules/ToolbarSelectTrigger"
 import { ViewToggleGroup, ViewToggleGroupItem } from "@/components/molecules/ViewToggleGroup"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem } from "@/components/ui/select"
 import { useOnPragueDayChange } from "@/hooks/useOnPragueDayChange"
 import { usePrintChecklist } from "@/hooks/usePrintChecklist"
-import { termDatesLine } from "@/lib/term-label"
+import { todayIsoInAppZone } from "@/lib/date-input"
 
 import {
   eventTransportQueryOptions,
@@ -31,8 +28,10 @@ import { StayChanges } from "@/features/transport/components/StayChanges"
 import { TermTransportRoster } from "@/features/transport/components/TermTransportRoster/TermTransportRoster"
 import { TransportCard } from "@/features/transport/components/TransportCard"
 import { TransportDialog } from "@/features/transport/components/TransportDialog"
+import { TransportTermSelect } from "@/features/transport/components/TransportList/TransportTermSelect"
 import { useTransportSpreadsheetExport } from "@/features/transport/hooks/useTransportSpreadsheetExport"
 import { transportChecklist } from "@/features/transport/lib/transportChecklist"
+import { withoutEndedExcess } from "@/features/transport/lib/withoutEndedExcess"
 
 type Editor = { kind: TransportKind; transport?: TransportSummary }
 
@@ -56,6 +55,11 @@ export function TransportList({
     const filters = { queryKey: transportKeys.event(eventId) }
     // Invalidating joins a first load already on its way, which may carry yesterday's answer.
     await client.cancelQueries(filters)
+    // Yesterday's warnings go at once: they would stay for good if the refresh failed.
+    client.setQueryData(
+      eventTransportQueryOptions(eventId).queryKey,
+      (data) => data && withoutEndedExcess(data, todayIsoInAppZone()),
+    )
     await client.invalidateQueries(filters)
   })
   const [view, setView] = useState("connections")
@@ -113,34 +117,11 @@ export function TransportList({
   }
 
   const termSelect = (
-    <Select
+    <TransportTermSelect
+      terms={terms}
       value={term.termId}
-      onValueChange={setTermId}
-    >
-      <ToolbarSelectTrigger label={t("termLabel")} />
-      <SelectContent>
-        {terms.map((item) => (
-          <SelectItem
-            key={item.termId}
-            value={item.termId}
-          >
-            <span className="flex flex-wrap items-center gap-x-3">
-              {termDatesLine({ ...item, name: item.termName })}
-              {/* The same `exceededBy` the card of the overview counts, so the two cannot differ. */}
-              {item.transports.some(({ exceededBy }) => exceededBy > 0) && (
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <TriangleAlert
-                    aria-hidden
-                    className="size-4 text-status-warning"
-                  />
-                  {t("termExceeded")}
-                </span>
-              )}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      onChange={setTermId}
+    />
   )
 
   return (

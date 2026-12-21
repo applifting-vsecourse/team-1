@@ -268,6 +268,35 @@ describe("EventOverview", () => {
     expect(attentionCalls).toBe(2)
   })
 
+  it("takes yesterday's excess down at midnight before the new answer arrives", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    renderOverview(overCapacity)
+    expect(await screen.findByRole("link", { name: /Transport over capacity/ })).toBeVisible()
+    const fetchOverview = vi.mocked(globalThis.fetch)
+    const respond = fetchOverview.getMockImplementation()!
+    const { promise: answering, resolve: answer } = Promise.withResolvers<void>()
+    fetchOverview.mockImplementation(async (input, init) => {
+      if (!(input instanceof Request) || !input.url.endsWith("/attention")) {
+        return respond(input, init)
+      }
+      await answering
+      return Response.json({ ...overCapacity, transportOverCapacity: { count: 0, termId: null } })
+    })
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fireEvent.focus(window)
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: /Transport over capacity/ }),
+      ).not.toBeInTheDocument(),
+    )
+    answer()
+    expect(await screen.findByRole("link", { name: /Awaiting evaluation/ })).toBeVisible()
+    expect(screen.queryByRole("link", { name: /Transport over capacity/ })).not.toBeInTheDocument()
+  })
+
   it("has no transport card when the event has the transport module off", async () => {
     renderOverview(overCapacity, undefined, [], undefined, false, {
       payments: true,

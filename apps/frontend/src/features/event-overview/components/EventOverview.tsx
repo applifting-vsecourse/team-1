@@ -60,9 +60,10 @@ export function EventOverview({
   // A ride over capacity stops counting after the last day of its term.
   useOnPragueDayChange(async () => {
     const filters = { queryKey: attentionQueryOptions(eventId).queryKey }
-    // Invalidating joins a first load already on its way, which may carry yesterday's answer.
+    // A refetch joins a first load already on its way, which may carry yesterday's answer.
     await client.cancelQueries(filters)
-    await client.invalidateQueries(filters)
+    // Reset, not invalidate: yesterday's cards must not stay up until the answer arrives.
+    await client.resetQueries(filters)
   })
 
   return (

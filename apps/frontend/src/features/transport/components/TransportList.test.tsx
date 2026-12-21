@@ -329,6 +329,42 @@ describe("TransportList", () => {
     expect(screen.queryByText("Yesterday's ride")).not.toBeInTheDocument()
   })
 
+  it("hides the excess of a term that ended at midnight even when the refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-07-18T21:59:30Z") })
+    onTestFinished(() => void vi.useRealTimers())
+    const over = { ...bus, participantsCount: 47, exceededBy: 2 }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fetchTransport = renderList(
+      {
+        ...listing,
+        terms: [
+          { ...listing.terms[0]!, transports: [over, own] },
+          { ...listing.terms[1]!, transports: [over] },
+        ],
+      },
+      ownParticipants,
+      true,
+      undefined,
+      client,
+    )
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+
+    vi.setSystemTime(new Date("2027-07-18T22:00:30Z"))
+    fetchTransport.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+    fireEvent.focus(window)
+
+    await waitFor(() =>
+      expect(client.getQueryState(transportKeys.event("e1"))?.status).toBe("error"),
+    )
+    expect(screen.getByRole("heading", { name: "Autobus z Prahy" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: /^Over capacity:/ })).not.toBeInTheDocument()
+    // The term that still runs keeps its warning.
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("combobox", { name: /Term/ }))
+    await user.click(await screen.findByRole("option", { name: /19–25 Jul 2027/ }))
+    expect(await screen.findByRole("button", { name: "Over capacity: 2" })).toBeVisible()
+  })
+
   it("leaves the term switcher unmarked while no ride is over capacity", async () => {
     renderList()
 
