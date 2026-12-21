@@ -31,6 +31,7 @@ const posts: { url: string; body: unknown }[] = []
 const terms: KitchenTerm[] = [
   {
     termId: "t1",
+    snapshotProof: "summary-one",
     name: "Summer week",
     startsOn: "2027-07-12",
     endsOn: "2027-07-19",
@@ -116,6 +117,7 @@ const terms: KitchenTerm[] = [
   },
   {
     termId: "t2",
+    snapshotProof: "summary-two",
     name: null,
     startsOn: "2027-08-02",
     endsOn: "2027-08-09",
@@ -143,13 +145,15 @@ const terms: KitchenTerm[] = [
   },
 ]
 
-function renderPage(data: KitchenTerm[] = terms) {
+function renderPage(data: KitchenTerm[] = terms, beforeRecord?: Promise<void>) {
   // A response body can be read once, and a term switch requests the summary again.
   posts.length = 0
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const request = input as Request
     if (request.method === "POST") {
       posts.push({ url: request.url, body: JSON.parse(await request.clone().text()) as unknown })
+      await beforeRecord
+      return new Response(null, { status: 204 })
     }
     return new Response(JSON.stringify(data), {
       status: 200,
@@ -574,10 +578,44 @@ describe("KitchenSummary", () => {
 
       expect(posted()).toHaveLength(1)
       expect(posted()[0]!.url).toMatch(/\/meals\/summary\/access$/)
-      expect(posted()[0]!.body).toMatchObject({ action: "PRINT", termId: terms[0]!.termId })
+      expect(posted()[0]!.body).toMatchObject({
+        action: "PRINT",
+        termId: terms[0]!.termId,
+        snapshotProof: terms[0]!.snapshotProof,
+      })
       expect(
         (posted()[0]!.body as { applicationIds: string[] }).applicationIds.length,
       ).toBeGreaterThan(0)
+    })
+
+    it("does not print a different term if the audit response arrives after selection changes", async () => {
+      const print = vi.spyOn(window, "print").mockImplementation(() => undefined)
+      const pendingRecord = Promise.withResolvers<void>()
+      renderPage(terms, pendingRecord.promise)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(posted()).toHaveLength(1))
+
+      const select = screen.getByRole("combobox", { name: "Term" })
+      await user.click(select)
+      await user.click(await screen.findByRole("option", { name: /Aug 2027/ }))
+      await waitFor(() =>
+        expect(screen.getByRole("combobox", { name: "Term" })).toHaveTextContent(/Aug 2027/),
+      )
+      pendingRecord.resolve()
+
+      // A second click must print the new term with its own audit request.
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Print summary" })).toBeVisible(),
+      )
+      expect(print).not.toHaveBeenCalled()
+      await user.click(screen.getByRole("button", { name: "Print summary" }))
+      await waitFor(() => expect(print).toHaveBeenCalledOnce())
+      expect(posted()[1]?.body).toMatchObject({
+        action: "PRINT",
+        termId: terms[1]!.termId,
+        snapshotProof: terms[1]!.snapshotProof,
+      })
     })
 
     it("does not print when the print could not be recorded", async () => {
@@ -726,6 +764,16 @@ describe("KitchenSummary", () => {
     expect(screen.queryByRole("combobox", { name: "Grouping" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Set up meal options" })).toBeVisible()
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(globalThis.fetch)
+          .mock.calls.some(
+            ([request]) =>
+              new URL((request as Request).url).searchParams.get("includeRestrictions") === "false",
+          ),
+      ).toBe(true),
+    )
   })
 
   it("shows a very long allergy note in full, wrapped and never clipped (#731)", async () => {

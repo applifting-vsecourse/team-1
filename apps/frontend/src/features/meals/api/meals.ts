@@ -9,9 +9,13 @@ export const mealKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "meals"] as const,
   options: (eventId: string) => [...mealKeys.event(eventId), "options"] as const,
   summary: (eventId: string) => [...mealKeys.event(eventId), "summary"] as const,
+  summaryOf: (eventId: string, termId: string | undefined, shouldIncludeRestrictions: boolean) =>
+    [...mealKeys.summary(eventId), termId, shouldIncludeRestrictions] as const,
   schedule: (eventId: string) => [...mealKeys.event(eventId), "schedule"] as const,
   application: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application", applicationId] as const,
+  applicationEditor: (eventId: string, applicationId: string, editorId: string) =>
+    [...mealKeys.application(eventId, applicationId), "editor", editorId] as const,
   applicationState: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application-state", applicationId] as const,
   roster: (eventId: string, termId: string) =>
@@ -80,6 +84,7 @@ export type MealScheduleTerm = MealSchedule["terms"][number]
 const mealCountsSchema = z.record(z.string(), z.number().int().nonnegative())
 
 const kitchenTermSchema = z.object({
+  snapshotProof: z.string().nullable(),
   termId: z.string(),
   name: z.string().nullable(),
   /** ISO date, `2027-07-04`. */
@@ -172,13 +177,22 @@ export async function saveMealOptions(
  * `GET /api/organizer/events/:id/meals/summary` — counts per active term; the restrictions are named only for `termId`
  * (the first term by default).
  */
-export const kitchenSummaryQueryOptions = (eventId: string, termId?: string) =>
+export const kitchenSummaryQueryOptions = (
+  eventId: string,
+  termId?: string,
+  shouldIncludeRestrictions = true,
+) =>
   queryOptions({
-    queryKey: [...mealKeys.summary(eventId), termId ?? "default"] as const,
+    queryKey: mealKeys.summaryOf(eventId, termId, shouldIncludeRestrictions),
     queryFn: async (): Promise<KitchenTerm[]> =>
       kitchenSummarySchema.parse(
         await api
-          .get(`${eventPath(eventId)}/summary`, { searchParams: termId ? { termId } : {} })
+          .get(`${eventPath(eventId)}/summary`, {
+            searchParams: {
+              ...(termId ? { termId } : {}),
+              ...(!shouldIncludeRestrictions && { includeRestrictions: "false" }),
+            },
+          })
           .json(),
       ),
     // Every load of the named restrictions is logged: a refetch on focus would add an entry per window switch.
@@ -210,11 +224,13 @@ export const organizerMealStateQueryOptions = (eventId: string, id: string) =>
   })
 
 // Every load of the restrictions is logged: a refetch on focus would add an entry per window switch.
-export const organizerMealsQueryOptions = (eventId: string, id: string) =>
+export const organizerMealsQueryOptions = (eventId: string, id: string, editorId?: string) =>
   queryOptions({
-    queryKey: mealKeys.application(eventId, id),
-    queryFn: async () =>
-      organizerMealsSchema.parse(await api.get(applicationPath(eventId, id)).json()),
+    queryKey: editorId
+      ? mealKeys.applicationEditor(eventId, id, editorId)
+      : mealKeys.application(eventId, id),
+    queryFn: async ({ signal }) =>
+      organizerMealsSchema.parse(await api.get(applicationPath(eventId, id), { signal }).json()),
     refetchOnWindowFocus: false,
   })
 
@@ -238,7 +254,7 @@ export const mealRosterQueryOptions = (eventId: string, termId: string) =>
  */
 export async function recordKitchenSummaryAction(
   eventId: string,
-  term: Pick<KitchenTerm, "termId" | "allergies" | "specialRequests">,
+  term: Pick<KitchenTerm, "termId" | "allergies" | "specialRequests" | "snapshotProof">,
   action: "PRINT" | "EXPORT",
 ): Promise<void> {
   // The applications this version of the summary names: what is printed is what is recorded.
@@ -246,7 +262,7 @@ export async function recordKitchenSummaryAction(
     ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
   ]
   await api.post(`${eventPath(eventId)}/summary/access`, {
-    json: { action, termId: term.termId, applicationIds },
+    json: { action, termId: term.termId, applicationIds, snapshotProof: term.snapshotProof },
   })
 }
 

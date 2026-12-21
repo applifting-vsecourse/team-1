@@ -28,7 +28,7 @@ function renderEditor(isEditable = true) {
     >
       <OrganizerMealEditor
         eventId="camp"
-        meals={{ ...person, editable: isEditable }}
+        meals={{ ...person, state: "missing", editable: isEditable }}
       />
     </QueryClientProvider>,
   )
@@ -70,23 +70,25 @@ describe("organizer meal editor", () => {
 
   it("discards the draft on cancel and saves only on explicit submit", async () => {
     const writes: Request[] = []
-    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
-      writes.push((request as Request).clone())
+    vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
+      const input = request as Request
+      if (input.method === "GET") return Promise.resolve(Response.json(person))
+      writes.push(input.clone())
       return Promise.resolve(Response.json({ ...person, noRestrictions: true }))
     })
     const user = userEvent.setup()
     renderEditor()
     const edit = screen.getByRole("button", { name: /Edit meals for Adam/ })
     await user.click(edit)
-    await user.click(screen.getByRole("checkbox", { name: "Vegetarian" }))
+    await user.click(await screen.findByRole("checkbox", { name: "Vegetarian" }))
     await user.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(fetch).not.toHaveBeenCalled()
+    expect(writes).toHaveLength(0)
     await user.click(edit)
     const dialog = within(screen.getByRole("dialog"))
-    expect(dialog.getByRole("checkbox", { name: "Vegetarian" })).not.toBeChecked()
+    expect(await dialog.findByRole("checkbox", { name: "Vegetarian" })).not.toBeChecked()
     await user.click(dialog.getByRole("checkbox", { name: "No restrictions" }))
     await user.click(dialog.getByRole("button", { name: /save/i }))
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(writes).toHaveLength(1)
     const req = writes[0]!
     expect(req.method).toBe("PUT")
     expect(req.url).toContain("/organizer/events/camp/meals/applications/a")
@@ -101,14 +103,16 @@ describe("organizer meal editor", () => {
   it("unticks the chosen options once „no restrictions“ is chosen and saves none", async () => {
     const writes: Request[] = []
     vi.spyOn(globalThis, "fetch").mockImplementation((request) => {
-      writes.push((request as Request).clone())
+      const input = request as Request
+      if (input.method === "GET") return Promise.resolve(Response.json(person))
+      writes.push(input.clone())
       return Promise.resolve(Response.json({ ...person, noRestrictions: true }))
     })
     const user = userEvent.setup()
     renderEditor()
     await user.click(screen.getByRole("button", { name: /Edit meals for Adam/ }))
     const dialog = within(screen.getByRole("dialog"))
-    await user.click(dialog.getByRole("checkbox", { name: "Vegetarian" }))
+    await user.click(await dialog.findByRole("checkbox", { name: "Vegetarian" }))
     await user.click(dialog.getByRole("checkbox", { name: "No restrictions" }))
     expect(dialog.getByRole("checkbox", { name: "Vegetarian" })).not.toBeChecked()
     await user.click(dialog.getByRole("button", { name: /save/i }))
@@ -120,16 +124,20 @@ describe("organizer meal editor", () => {
     })
   })
   it("keeps the dialog open and shows the error when saving fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json(
-        { statusCode: 500, code: "INTERNAL_ERROR", message: "Save failed" },
-        { status: 500 },
+    vi.spyOn(globalThis, "fetch").mockImplementation((request) =>
+      Promise.resolve(
+        (request as Request).method === "GET"
+          ? Response.json(person)
+          : Response.json(
+              { statusCode: 500, code: "INTERNAL_ERROR", message: "Save failed" },
+              { status: 500 },
+            ),
       ),
     )
     const user = userEvent.setup()
     renderEditor()
     await user.click(screen.getByRole("button", { name: /Edit meals for Adam/ }))
-    await user.click(screen.getByRole("checkbox", { name: "No restrictions" }))
+    await user.click(await screen.findByRole("checkbox", { name: "No restrictions" }))
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /save/i }))
     expect(await screen.findByRole("alert")).toBeInTheDocument()
     expect(screen.getByRole("dialog")).toBeInTheDocument()

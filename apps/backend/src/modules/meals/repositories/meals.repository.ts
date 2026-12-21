@@ -317,6 +317,15 @@ export class MealsRepository {
     return term.applicationTerms.map(({ application }) => organizerRecord(application, options))
   }
 
+  async hasActiveTerm(organizationId: string, eventId: string, termId: string): Promise<boolean> {
+    return (
+      (await this.prisma.term.findUnique({
+        where: { id: termId, organizationId, eventId, cancelledAt: null },
+        select: { id: true },
+      })) !== null
+    )
+  }
+
   /** Those of `ids` that are applications of this event of this organization. */
   async applicationIdsOfEvent(
     organizationId: string,

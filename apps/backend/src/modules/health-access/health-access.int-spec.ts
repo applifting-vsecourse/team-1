@@ -5,6 +5,13 @@ import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration
 const NOTE = "Astma · inhalátor u sebe."
 const ALLERGIES = "Ořechy, laktóza"
 
+type KitchenSnapshot = {
+  termId: string
+  snapshotProof: string | null
+  allergies: { applicationId: string; allergies: string }[]
+  specialRequests: { applicationId: string }[]
+}
+
 describe("access log of health and meal restrictions (integration)", () => {
   let prisma: PrismaService
   let applicationId: string
@@ -178,13 +185,36 @@ describe("access log of health and meal restrictions (integration)", () => {
     expect(await kinds()).toEqual([])
   })
 
-  it("records the kitchen summary of the named term only, then its printing and export", async () => {
+  async function snapshot(query = ""): Promise<{
+    term: KitchenSnapshot
+    actionBody: { termId: string; snapshotProof: string; applicationIds: string[] }
+  }> {
+    const response = await request(mealsOf(`/summary${query}`), organizer)
+    expect(response.status).toBe(200)
+    const terms = (await response.json()) as KitchenSnapshot[]
+    const term = terms.find(({ snapshotProof }) => snapshotProof !== null)
+    if (!term?.snapshotProof) throw new Error("Missing kitchen snapshot")
+    const applicationIds = [
+      ...new Set(
+        [...term.allergies, ...term.specialRequests].map((person) => person.applicationId),
+      ),
+    ]
+    return {
+      term,
+      actionBody: { termId: term.termId, snapshotProof: term.snapshotProof, applicationIds },
+    }
+  }
+
+  it("records the kitchen summary of the fallback term, then its printing and export", async () => {
     await prisma.application.update({
       where: { id: applicationId },
       data: { allergies: ALLERGIES },
     })
-    const summary = await request(mealsOf("/summary"), organizer)
-    expect(summary.status).toBe(200)
+    const { term, actionBody } = await snapshot("?termId=missing")
+    expect(term.termId).toBe(termId)
+    expect(term.allergies).toEqual(
+      expect.arrayContaining([expect.objectContaining({ applicationId, allergies: ALLERGIES })]),
+    )
     expect((await log()).map((row) => [row.kind, row.subject, row.termId])).toEqual([
       ["VIEWED", "KITCHEN_SUMMARY", termId],
     ])
@@ -192,7 +222,7 @@ describe("access log of health and meal restrictions (integration)", () => {
     for (const action of ["PRINT", "EXPORT"]) {
       const response = await request(mealsOf("/summary/access"), organizer, {
         method: "POST",
-        body: { action, termId, applicationIds: [applicationId] },
+        body: { action, ...actionBody },
       })
       expect(response.status).toBe(204)
     }
@@ -203,30 +233,66 @@ describe("access log of health and meal restrictions (integration)", () => {
     ])
   })
 
-  it("refuses to record a print of an unknown term or of a foreign event", async () => {
+  it("returns counts without named restrictions or summary audit in edit mode", async () => {
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: ALLERGIES },
+    })
+    const response = await request(mealsOf("/summary?includeRestrictions=false"), organizer)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          termId,
+          allergies: [],
+          specialRequests: [],
+          snapshotProof: null,
+        }),
+      ]),
+    )
+    expect(await kinds()).toEqual([])
+  })
+
+  it("requires the issued summary for the requested term and organizer", async () => {
+    const { actionBody } = await snapshot()
     const unknown = await request(mealsOf("/summary/access"), organizer, {
       method: "POST",
-      body: { action: "PRINT", termId: "missing", applicationIds: [] },
+      body: { ...actionBody, action: "PRINT", termId: "missing" },
     })
     expect(unknown.status).toBe(403)
     const foreign = await request(mealsOf("/summary/access"), foreignOrganizer, {
       method: "POST",
-      body: { action: "PRINT", termId, applicationIds: [applicationId] },
+      body: { ...actionBody, action: "PRINT" },
     })
     expect(foreign.status).toBe(403)
   })
 
-  it("records the printing for the applications the client printed, not for today's state", async () => {
-    // The restriction was deleted after the summary was loaded: the printout still names the person.
-    const print = (applicationIds: string[]) =>
-      request(mealsOf("/summary/access"), organizer, {
-        method: "POST",
-        body: { action: "PRINT", termId, applicationIds },
+  it("records the applications named in the issued summary after a restriction changes", async () => {
+    await prisma.application.update({
+      where: { id: applicationId },
+      data: { allergies: ALLERGIES },
+    })
+    const { actionBody } = await snapshot()
+    await prisma.application.update({ where: { id: applicationId }, data: { allergies: null } })
+
+    const response = await request(mealsOf("/summary/access"), organizer, {
+      method: "POST",
+      body: { ...actionBody, action: "PRINT" },
+    })
+    expect(response.status).toBe(204)
+    expect(await kinds()).toEqual(["VIEWED:KITCHEN_SUMMARY", "PRINTED:KITCHEN_SUMMARY"])
+  })
+
+  it("records only changes to the applicant's no-restriction confirmation", async () => {
+    const put = (noRestriction: boolean): Promise<Response> =>
+      request(`/participant/applications/${applicationId}/health`, participant, {
+        method: "PUT",
+        body: { note: "", noRestriction, consent: true },
       })
-    expect((await print([applicationId])).status).toBe(204)
-    expect(await kinds()).toEqual(["PRINTED:KITCHEN_SUMMARY"])
-    expect((await print(["not-an-application"])).status).toBe(403)
-    expect(await kinds()).toEqual(["PRINTED:KITCHEN_SUMMARY"])
+    for (const confirmed of [false, true, true, false, false]) {
+      expect((await put(confirmed)).status).toBe(200)
+    }
+    expect(await kinds()).toEqual(["ENTERED:HEALTH", "CHANGED:HEALTH"])
   })
 
   it("records the applicant's request to change a filled-in health restriction", async () => {

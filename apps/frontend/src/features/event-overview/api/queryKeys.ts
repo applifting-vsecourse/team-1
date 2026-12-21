@@ -58,4 +58,6 @@ export const overviewKeys = {
   changeRequests: (eventId: string) => [...all(), "change-requests", eventId] as const,
   changeRequest: (eventId: string, requestId: string) =>
     [...all(), "change-request", eventId, requestId] as const,
+  changeRequestReview: (eventId: string, requestId: string, reviewId: string) =>
+    [...overviewKeys.changeRequest(eventId, requestId), "review", reviewId] as const,
 }

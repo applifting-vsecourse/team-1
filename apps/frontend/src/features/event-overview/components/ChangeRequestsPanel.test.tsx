@@ -185,12 +185,16 @@ describe("ChangeRequestsPanel", () => {
       json: {},
     })
   })
-  it("lets nobody decide a health request before its notes are read", async () => {
+  it("requires a fresh read of a health request when it is reopened", async () => {
     const detail = Promise.withResolvers<unknown>()
+    const readDetail = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(healthRequest)
+      .mockImplementation(() => detail.promise)
     get.mockImplementation((path: string) => ({
       json: () =>
         path.endsWith("/r2")
-          ? detail.promise
+          ? readDetail()
           : Promise.resolve([
               { ...healthRequest, currentHealthNote: null, requestedHealthNote: null },
             ]),
@@ -203,9 +207,15 @@ describe("ChangeRequestsPanel", () => {
       </QueryClientProvider>,
     )
     const user = userEvent.setup()
-    await user.click(await screen.findByRole("button", { name: "Review request" }))
-    const dialog = screen.getByRole("dialog", { name: "Review request: Adam Test" })
+    const review = await screen.findByRole("button", { name: "Review request" })
+    await user.click(review)
+    expect(await screen.findByText("Astma")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Back to requests" }))
 
+    await user.click(review)
+    const dialog = screen.getByRole("dialog", { name: "Review request: Adam Test" })
+    expect(within(dialog).queryByText("Astma")).not.toBeInTheDocument()
+    expect(readDetail).toHaveBeenCalledTimes(2)
     expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
     expect(within(dialog).getByRole("button", { name: "Decline request" })).toBeDisabled()
 

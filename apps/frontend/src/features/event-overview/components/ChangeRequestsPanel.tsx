@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -54,11 +54,13 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
   const detailLink = useApplicationListLink(eventId, "requests")
+  const panelId = useId()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [reviewNumber, setReviewNumber] = useState(0)
   const selectedKind = query.data?.find((item) => item.id === selectedId)?.kind
   // The list carries no health notes: the detail loads them (and the server logs the view) when the dialog opens.
   const healthDetail = useQuery({
-    ...eventChangeRequestQueryOptions(eventId, selectedId ?? ""),
+    ...eventChangeRequestQueryOptions(eventId, selectedId ?? "", `${panelId}-${reviewNumber}`),
     enabled: selectedKind === "HEALTH",
     refetchOnWindowFocus: false,
   })
@@ -143,6 +145,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const review = (item: EventChangeRequest) => {
     mutation.reset()
     setDeclining(false)
+    setReviewNumber((number) => number + 1)
     setSelectedId(item.id)
     setReason("")
   }

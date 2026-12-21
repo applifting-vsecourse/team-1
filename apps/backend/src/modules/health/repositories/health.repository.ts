@@ -106,11 +106,13 @@ export class HealthRepository {
       if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
         throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
       }
-      await tx.application.update({
-        where: { id: applicationId },
+      const changed = await tx.application.updateMany({
+        where: { id: applicationId, organizationId, noHealthRestriction: true },
         data: { noHealthRestriction: false },
       })
-      await recordHealth(tx, organizationId, applicationId, actor, "CHANGED")
+      if (changed.count > 0) {
+        await recordHealth(tx, organizationId, applicationId, actor, "CHANGED")
+      }
     })
   }
 
@@ -169,10 +171,11 @@ export class HealthRepository {
       if ((await tx.applicationHealth.count({ where: { applicationId } })) > 0) {
         throw new AppException(HttpStatus.CONFLICT, "HEALTH_CHANGE_REQUEST_REQUIRED")
       }
-      await tx.application.update({
-        where: { id: applicationId },
+      const changed = await tx.application.updateMany({
+        where: { id: applicationId, organizationId, noHealthRestriction: false },
         data: { noHealthRestriction: true },
       })
+      if (changed.count === 0) return
       if (isOrganizer) {
         await this.logWritten(tx, organizationId, applicationId, actor, HEALTH_NO_RESTRICTION)
       }

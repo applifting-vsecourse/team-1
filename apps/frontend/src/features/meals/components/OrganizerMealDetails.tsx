@@ -106,7 +106,10 @@ export function OrganizerMealRow({
         setIsOpen(isNextOpen)
         // Not kept in the browser once hidden; the next opening reads (and logs) them again.
         if (!isNextOpen) {
-          client.removeQueries({ queryKey: mealKeys.application(eventId, data.applicationId) })
+          client.removeQueries({
+            queryKey: mealKeys.application(eventId, data.applicationId),
+            exact: true,
+          })
         }
       }}
       status={
@@ -119,7 +122,6 @@ export function OrganizerMealRow({
           <OrganizerMealEditor
             eventId={eventId}
             meals={data}
-            isRevealedByRow={isOpen && data.state === "restricted"}
           />
         ) : undefined
       }

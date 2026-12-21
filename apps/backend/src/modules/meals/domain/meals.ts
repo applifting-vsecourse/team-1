@@ -166,7 +166,6 @@ export type KitchenTermSummary = {
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
 
-/** Counts for the kitchen per term — the one place that computes them. */
 /** The applications a term of the summary names with their restrictions: the ones its viewing, printing or export concerns. */
 export function namedApplicationIds(term: KitchenTermSummary): string[] {
   return [
@@ -174,11 +173,12 @@ export function namedApplicationIds(term: KitchenTermSummary): string[] {
   ]
 }
 
+/** Counts for the kitchen per term — the one place that computes them. */
 export function kitchenSummary(
   terms: KitchenTermInput[],
   options: MealOption[],
   schedule: ScheduledMeal[],
-  namedTermId: string | undefined = terms[0]?.termId,
+  namedTermId: string | null = terms[0]?.termId ?? null,
 ): KitchenTermSummary[] {
   const meals = orderedMeals(schedule)
   return terms.map((term) => ({
@@ -215,19 +215,22 @@ export function kitchenSummary(
                 : [{ ...identify(person), specialRequest: person.specialRequest }],
             )
             .sort(byName),
-    stays: term.people
-      .flatMap((person) =>
-        person.lateArrival === null && person.earlyDeparture === null
-          ? []
-          : [
-              {
-                ...identify(person),
-                lateArrival: person.lateArrival,
-                earlyDeparture: person.earlyDeparture,
-              },
-            ],
-      )
-      .sort(byName),
+    stays:
+      namedTermId === null
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.lateArrival === null && person.earlyDeparture === null
+                ? []
+                : [
+                    {
+                      ...identify(person),
+                      lateArrival: person.lateArrival,
+                      earlyDeparture: person.earlyDeparture,
+                    },
+                  ],
+            )
+            .sort(byName),
   }))
 }
 

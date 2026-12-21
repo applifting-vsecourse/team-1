@@ -18,10 +18,12 @@ import { RequiresModule } from "@/shared/event-modules/requires-module.decorator
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   HttpCode,
   Param,
+  ParseBoolPipe,
   Post,
   Put,
   Query,
@@ -180,14 +182,17 @@ export class OrganizerMealsController {
     description:
       "The term whose participants are named with their restrictions; the first one by default.",
   })
+  @ApiQuery({ name: "includeRestrictions", required: false, type: Boolean })
   @ApiResponse({ status: 200, type: [KitchenTermSummaryDto] })
   @ApiResponse({ status: 403, description: "Unknown event or of another organization." })
   async summary(
     @User() user: Identity,
     @Param("eventId") eventId: string,
+    @Query("includeRestrictions", new DefaultValuePipe(true), ParseBoolPipe)
+    includeRestrictions: boolean,
     @Query("termId") termId?: string,
   ): Promise<KitchenTermSummaryDto[]> {
-    const summary = await this.meals.kitchenSummary(user, eventId, termId)
+    const summary = await this.meals.kitchenSummary(user, eventId, termId, includeRestrictions)
     return summary.map((term) => KitchenTermSummaryDto.fromDomain(term))
   }
 
@@ -210,6 +215,7 @@ export class OrganizerMealsController {
       body.termId,
       body.action,
       body.applicationIds,
+      body.snapshotProof,
     )
   }
 }

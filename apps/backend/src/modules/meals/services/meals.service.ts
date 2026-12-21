@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
@@ -29,6 +29,7 @@ import {
 } from "@/modules/meals/domain/meals"
 import { MealsRepository } from "@/modules/meals/repositories/meals.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
@@ -45,7 +46,14 @@ export class MealsService {
     private readonly organizationAccess: OrganizationAccessService,
     private readonly unitOfWork: UnitOfWork,
     private readonly access: HealthAccessService,
-  ) {}
+    config: Config,
+  ) {
+    this.summaryProofKey = createHmac("sha256", config.betterAuthSecret)
+      .update("togena:kitchen-summary-proof:v1")
+      .digest()
+  }
+
+  private readonly summaryProofKey: Buffer
 
   async listOptions(user: Identity, eventId: string): Promise<MealOption[]> {
     await this.organizationAccess.assertCanAccessEvent(user, eventId)
@@ -129,36 +137,64 @@ export class MealsService {
     user: Identity,
     eventId: string,
     termId?: string,
-  ): Promise<KitchenTermSummary[]> {
+    includeRestrictions = true,
+  ): Promise<(KitchenTermSummary & { snapshotProof: string | null })[]> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const data = await this.meals.kitchenData(organizationId, eventId)
     if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const summary = kitchenSummary(data.terms, data.options, data.meals, termId)
-    // Recorded before the names leave the server: when the record fails, they are not shown.
-    await this.recordSummary(user, organizationId, summary, termId, "VIEWED")
-    return summary
+
+    const namedTermId = includeRestrictions
+      ? ((data.terms.find((term) => term.termId === termId) ?? data.terms[0])?.termId ?? null)
+      : null
+    const summary = kitchenSummary(data.terms, data.options, data.meals, namedTermId)
+    const named = summary.find((term) => term.termId === namedTermId)
+    const applicationIds = named ? namedApplicationIds(named) : []
+    // Record the view before handing the named data to the organizer.
+    await this.access.record(
+      user,
+      "VIEWED",
+      "KITCHEN_SUMMARY",
+      applicationIds.map((applicationId) => ({
+        organizationId,
+        applicationId,
+        termId: namedTermId,
+      })),
+    )
+    return summary.map((term) => ({
+      ...term,
+      snapshotProof:
+        term === named
+          ? this.summaryProof(
+              user.id,
+              organizationId,
+              eventId,
+              term.termId,
+              applicationIds,
+            ).toString("hex")
+          : null,
+    }))
   }
 
-  /**
-   * The client prints and exports; the server records it for the applications of the summary it printed, which can
-   * differ from the current one when a restriction changed meanwhile.
-   */
+  /** The audit targets must be the ones named in the issued summary, even after a restriction changes. */
   async recordSummaryAction(
     user: Identity,
     eventId: string,
     termId: string,
     action: SummaryAction,
     applicationIds: string[],
+    snapshotProof: string,
   ): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    const data = await this.meals.kitchenData(organizationId, eventId)
-    if (!data) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-    const summary = kitchenSummary(data.terms, data.options, data.meals, termId)
-    if (!summary.some((term) => term.termId === termId)) {
+    const expected = this.summaryProof(user.id, organizationId, eventId, termId, applicationIds)
+    const provided = Buffer.from(snapshotProof, "hex")
+    if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+      throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    }
+    if (!(await this.meals.hasActiveTerm(organizationId, eventId, termId))) {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
     const known = await this.meals.applicationIdsOfEvent(organizationId, eventId, applicationIds)
-    if (known.length !== new Set(applicationIds).size) {
+    if (known.length !== applicationIds.length) {
       throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
     }
     await this.access.record(
@@ -169,25 +205,16 @@ export class MealsService {
     )
   }
 
-  private async recordSummary(
-    user: Identity,
+  private summaryProof(
+    userId: string,
     organizationId: string,
-    summary: KitchenTermSummary[],
-    termId: string | undefined,
-    kind: "VIEWED" | "PRINTED" | "EXPORTED",
-  ): Promise<void> {
-    const named = summary.find((term) => term.termId === (termId ?? summary[0]?.termId))
-    if (!named) return
-    await this.access.record(
-      user,
-      kind,
-      "KITCHEN_SUMMARY",
-      namedApplicationIds(named).map((applicationId) => ({
-        organizationId,
-        applicationId,
-        termId: named.termId,
-      })),
-    )
+    eventId: string,
+    termId: string,
+    applicationIds: string[],
+  ): Buffer {
+    return createHmac("sha256", this.summaryProofKey)
+      .update(JSON.stringify([userId, organizationId, eventId, termId, [...applicationIds].sort()]))
+      .digest()
   }
 
   async organizerMeals(user: Identity, eventId: string, id: string): Promise<OrganizerMeals> {

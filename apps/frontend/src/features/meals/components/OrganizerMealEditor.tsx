@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -35,13 +35,9 @@ import { MealSelectionFields, useMealDraft } from "./MealSelectionFields"
 export function OrganizerMealEditor({
   eventId,
   meals,
-  isRevealedByRow = false,
 }: {
   eventId: string
-  /** With the restrictions (a list of people), or only the state: then they are read when the dialog opens. */
-  meals: OrganizerMeals | OrganizerMealState
-  /** The row above the editor shows the restrictions it has just read; the editor reuses them. */
-  isRevealedByRow?: boolean
+  meals: OrganizerMealState
 }) {
   const { t } = useTranslation("meals")
   const [isOpen, setIsOpen] = useState(false)
@@ -77,46 +73,34 @@ export function OrganizerMealEditor({
               {meals.firstName} {meals.lastName}
             </DialogDescription>
           </DialogHeader>
-          {"options" in meals ? (
-            <EditorForm
-              eventId={eventId}
-              meals={meals}
-              onClose={() => setIsOpen(false)}
-              onSaving={setIsSaving}
-            />
-          ) : (
-            <LoadedEditorForm
-              eventId={eventId}
-              applicationId={meals.applicationId}
-              shouldReuse={isRevealedByRow}
-              onClose={() => setIsOpen(false)}
-              onSaving={setIsSaving}
-            />
-          )}
+          <LoadedEditorForm
+            eventId={eventId}
+            applicationId={meals.applicationId}
+            onClose={() => setIsOpen(false)}
+            onSaving={setIsSaving}
+          />
         </DialogContent>
       )}
     </Dialog>
   )
 }
 
-/** Reads the restrictions for the form; an opened row has just read them, so those are reused, otherwise it reads (and logs) again. */
 function LoadedEditorForm({
   eventId,
   applicationId,
-  shouldReuse,
   onClose,
   onSaving,
 }: {
   eventId: string
   applicationId: string
-  shouldReuse: boolean
   onClose: () => void
   onSaving: (isSaving: boolean) => void
 }) {
   const { t } = useTranslation("meals")
+  const editorId = useId()
   const { data, error, refetch } = useRevealedMeals(eventId, applicationId, {
     isEnabled: true,
-    shouldReuse,
+    editorId,
   })
   if (error) {
     return (

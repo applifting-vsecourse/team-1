@@ -183,15 +183,20 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
   const navigate = useNavigate()
   const detailLink = useApplicationListLink(eventId, "meals", "meals")
   const { data, isPending, error, refetch } = useQuery({
-    ...kitchenSummaryQueryOptions(eventId, termId ?? undefined),
+    ...kitchenSummaryQueryOptions(
+      eventId,
+      view === "summary" ? (termId ?? undefined) : undefined,
+      view === "summary",
+    ),
     enabled: view !== "schedule",
   })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
-  const spreadsheet = useKitchenSpreadsheetExport(eventId, term)
-  const { print, isPrintRecorded } = useKitchenPrint(eventId, term)
+  const outputTerm = view === "summary" && !error && term?.snapshotProof ? term : undefined
+  const spreadsheet = useKitchenSpreadsheetExport(eventId, outputTerm)
+  const { print, isPrintRecorded } = useKitchenPrint(eventId, outputTerm)
 
   return (
     <section
@@ -237,7 +242,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
         ) : (
           <SectionActions
             className="max-lg:[&_button[data-size=lg]]:px-1 max-lg:[&_button[data-size=lg]]:whitespace-normal"
-            pinnedSecondary={term && !error && view === "summary" ? spreadsheet.button : undefined}
+            pinnedSecondary={outputTerm ? spreadsheet.button : undefined}
             secondary={
               <Button
                 asChild
@@ -266,7 +271,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               </DropdownMenuItem>
             }
             primary={
-              term && view === "summary" ? (
+              outputTerm ? (
                 <Button
                   size="lg"
                   variant="outline"
@@ -366,19 +371,11 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
             )}
           >
             {view === "edit" ? (
-              <>
-                <OrganizerMealRoster
-                  key={term.termId}
-                  eventId={eventId}
-                  termId={term.termId}
-                />
-                <div className="hidden print:order-first print:block">
-                  <ParticipantNotes
-                    eventId={eventId}
-                    term={term}
-                  />
-                </div>
-              </>
+              <OrganizerMealRoster
+                key={term.termId}
+                eventId={eventId}
+                termId={term.termId}
+              />
             ) : isByParticipant ? (
               <ParticipantNotes
                 eventId={eventId}
