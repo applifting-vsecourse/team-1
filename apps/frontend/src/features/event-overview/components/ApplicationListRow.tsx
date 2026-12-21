@@ -1,18 +1,11 @@
 import { useId, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ChevronDown, ChevronRight, Ellipsis } from "lucide-react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { formatDate, formatDateRange } from "@/lib/date"
 import { todayIsoInAppZone } from "@/lib/date-input"
 import { opensDetail } from "@/lib/row-click"
@@ -22,15 +15,11 @@ import type { ListedApplication } from "@/features/event-overview/api/applicatio
 import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import type { TermStatus } from "@/features/event-overview/api/termStatus"
 import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog"
-import { ApplicationPaymentStatus } from "@/features/event-overview/components/ApplicationPaymentStatus"
+import { ApplicationListRowActions } from "@/features/event-overview/components/ApplicationListRow/ApplicationListRowActions"
 import {
   ApplicationTerms,
   VISIBLE_APPLICATION_TERMS,
 } from "@/features/event-overview/components/ApplicationTerms"
-import {
-  APPLICATION_STATUS_BADGE,
-  APPLICATION_STATUS_LABEL,
-} from "@/features/event-overview/lib/application-status-labels"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 // Figma: Přihlášky (ruční) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16217 (360 px: 28045-16614)
@@ -166,63 +155,15 @@ export function ApplicationListRow({
             </div>
           </div>
         </div>
-        <div className="col-span-2 col-start-1 row-start-2 flex flex-wrap items-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
-          <div className="flex flex-wrap gap-2">
-            {statuses.map((status) => (
-              <Badge
-                key={status}
-                variant={APPLICATION_STATUS_BADGE[status].variant}
-              >
-                {t(`applications.${APPLICATION_STATUS_LABEL[status]}`)}
-              </Badge>
-            ))}
-            {hasPayments && statuses.includes("CONFIRMED") && (
-              <ApplicationPaymentStatus application={application} />
-            )}
-          </div>
-          {(canConfirm || canEvaluate) && (
-            <div
-              className={cn("flex flex-wrap items-center gap-2", canEvaluate && "max-md:w-full")}
-            >
-              {canConfirm && (
-                <Button
-                  variant="outline"
-                  onClick={() => setDecision("CONFIRMED")}
-                >
-                  {t("applicationDecision.confirm")}
-                </Button>
-              )}
-              {canEvaluate && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="bg-muted"
-                      aria-label={t("applicationDecision.actions", { name })}
-                    >
-                      <Ellipsis aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                      {name}
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => setDecision("WAITLISTED")}>
-                      {t("applicationDecision.waitlist")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setDecision("CANCELLED")}>
-                      {t("applicationDecision.reject")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          )}
-        </div>
+        <ApplicationListRowActions
+          application={application}
+          name={name}
+          statuses={statuses}
+          hasPayments={hasPayments}
+          canEvaluate={canEvaluate}
+          canConfirm={canConfirm}
+          onDecide={setDecision}
+        />
         <Button
           asChild
           variant="ghost"
