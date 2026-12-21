@@ -88,6 +88,7 @@ export function RoomWishesOverview({
   const setFilter = (value: (typeof filters)[number]) => {
     void navigate({
       to: ".",
+      resetScroll: false,
       search: (previous) => ({ ...previous, wishesFilter: value === "all" ? undefined : value }),
       replace: true,
     })
@@ -95,6 +96,7 @@ export function RoomWishesOverview({
   const setIsOpen = (isOpen: boolean) => {
     void navigate({
       to: ".",
+      resetScroll: false,
       search: (previous) => ({ ...previous, wishesOpen: isOpen || undefined }),
       replace: true,
     })

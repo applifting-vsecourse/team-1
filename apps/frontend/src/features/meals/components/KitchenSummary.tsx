@@ -207,6 +207,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
             if (next === "summary" || next === "schedule" || next === "edit") {
               void navigate({
                 to: ".",
+                resetScroll: false,
                 search: (previous) => ({
                   ...previous,
                   mealView: next === "summary" ? undefined : next,
@@ -285,6 +286,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
               onValueChange={(next) => {
                 void navigate({
                   to: ".",
+                  resetScroll: false,
                   search: (previous) => ({
                     ...previous,
                     termId: next,
@@ -325,6 +327,7 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                 if (next === "participant" || next === "category") {
                   void navigate({
                     to: ".",
+                    resetScroll: false,
                     search: (previous) => ({
                       ...previous,
                       grouping: next === "participant" ? undefined : next,

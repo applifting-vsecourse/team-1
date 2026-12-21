@@ -134,6 +134,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
           const q = e.currentTarget.value
           void navigate({
             to: ".",
+            resetScroll: false,
             search: (previous) => ({ ...previous, q: q || undefined }),
             replace: true,
           })
@@ -148,6 +149,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
           if (next) {
             void navigate({
               to: ".",
+              resetScroll: false,
               search: (previous) => ({ ...previous, diet: next === "all" ? undefined : next }),
               replace: true,
             })

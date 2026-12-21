@@ -33,6 +33,7 @@ export function TransportParticipants({
   const setSearch = (q: string) => {
     void navigate({
       to: ".",
+      resetScroll: false,
       search: (previous) => ({ ...previous, q: q || undefined, page: undefined }),
       replace: true,
     })
@@ -106,6 +107,7 @@ export function TransportParticipants({
             onPageChange={(index) => {
               void navigate({
                 to: ".",
+                resetScroll: false,
                 search: (previous) => ({ ...previous, page: index > 0 ? index + 1 : undefined }),
               })
             }}

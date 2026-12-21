@@ -97,6 +97,7 @@ export function RoomAssignmentsCard({
   const changeSearch = (next: string) => {
     void navigate({
       to: ".",
+      resetScroll: false,
       search: (previous) => ({ ...previous, roomQ: next || undefined, page: undefined }),
       replace: true,
     })

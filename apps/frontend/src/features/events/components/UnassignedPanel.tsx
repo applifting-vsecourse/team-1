@@ -70,6 +70,7 @@ export function UnassignedPanel({
     setPage: (index) => {
       void navigate({
         to: ".",
+        resetScroll: false,
         search: (previous) => ({ ...previous, personPage: index > 0 ? index + 1 : undefined }),
       })
     },
@@ -120,6 +121,7 @@ export function UnassignedPanel({
                   const value = event.currentTarget.value
                   void navigate({
                     to: ".",
+                    resetScroll: false,
                     search: (previous) => ({
                       ...previous,
                       personQ: value || undefined,
