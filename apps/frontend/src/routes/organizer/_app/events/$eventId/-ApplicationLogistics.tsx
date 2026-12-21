@@ -12,7 +12,7 @@ import { termLine } from "@/lib/term-label"
 
 import type { TermStatusDetail } from "@/features/event-overview/api/termStatus"
 import { OnBehalfLinks } from "@/features/event-overview/components/OnBehalfLinks"
-import type { OrganizerMeals } from "@/features/meals/api/meals"
+import type { OrganizerMealState } from "@/features/meals/api/meals"
 import { OrganizerMealRow } from "@/features/meals/components/OrganizerMealDetails"
 import type { ApplicationTransport } from "@/features/transport/api/transport"
 
@@ -30,7 +30,7 @@ export function ApplicationLogistics({
 }: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  meals: UseQueryResult<OrganizerMeals>
+  meals: UseQueryResult<OrganizerMealState>
   isMealsOrigin?: boolean
   terms?: TermStatusDetail[]
   transport: UseQueryResult<ApplicationTransport>

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
+import { useId } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -28,9 +29,11 @@ export function OrganizerHealth({
   applicationId: string
 }) {
   const { t } = useTranslation("health")
-  const { data, isPending, error, refetch } = useQuery(organizerHealthQueryOptions(applicationId))
+  const viewId = useId()
+  const client = useQueryClient()
+  const query = organizerHealthQueryOptions(applicationId, viewId)
+  const { data, isPending, error, refetch } = useQuery(query)
 
-  if (isPending) return <LoadingState />
   if (error) {
     return (
       <ErrorState
@@ -40,6 +43,8 @@ export function OrganizerHealth({
       />
     )
   }
+
+  if (isPending) return <LoadingState />
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,7 +63,7 @@ export function OrganizerHealth({
           />
         </div>
       </div>
-      <Card className="gap-4 p-4 md:p-6">
+      <Card className="gap-4 p-4 md:p-6 print:hidden">
         <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("organizerCardTitle")}</h3>
         {data.note !== null && data.consentAt !== null ? (
           <>
@@ -84,6 +89,7 @@ export function OrganizerHealth({
           {...returnSearch}
           hasConfirmedNone={data.noRestriction}
           isClosed={!data.editable}
+          onSaved={(saved) => client.setQueryData(query.queryKey, saved)}
         />
       ) : null}
       <Alert

@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 
 import { api } from "@/lib/api-client"
@@ -9,11 +9,17 @@ export const mealKeys = {
   event: (eventId: string) => [...eventKeys.detail(eventId), "meals"] as const,
   options: (eventId: string) => [...mealKeys.event(eventId), "options"] as const,
   summary: (eventId: string) => [...mealKeys.event(eventId), "summary"] as const,
+  summaryOf: (eventId: string, termId: string | undefined, shouldIncludeRestrictions: boolean) =>
+    [...mealKeys.summary(eventId), termId, shouldIncludeRestrictions] as const,
   schedule: (eventId: string) => [...mealKeys.event(eventId), "schedule"] as const,
   application: (eventId: string, applicationId: string) =>
     [...mealKeys.event(eventId), "application", applicationId] as const,
-  roster: (eventId: string, termId: string) =>
-    [...mealKeys.event(eventId), "roster", termId] as const,
+  applicationEditor: (eventId: string, applicationId: string, editorId: string) =>
+    [...mealKeys.application(eventId, applicationId), "editor", editorId] as const,
+  applicationState: (eventId: string, applicationId: string) =>
+    [...mealKeys.event(eventId), "application-state", applicationId] as const,
+  roster: (eventId: string, termId: string, search: string, filter: MealRosterFilter) =>
+    [...mealKeys.event(eventId), "roster", termId, search, filter] as const,
 }
 
 const optionSchema = z.object({ id: z.string(), name: z.string() })
@@ -78,6 +84,7 @@ export type MealScheduleTerm = MealSchedule["terms"][number]
 const mealCountsSchema = z.record(z.string(), z.number().int().nonnegative())
 
 const kitchenTermSchema = z.object({
+  snapshotProof: z.string().nullable(),
   termId: z.string(),
   name: z.string().nullable(),
   /** ISO date, `2027-07-04`. */
@@ -166,12 +173,32 @@ export async function saveMealOptions(
   )
 }
 
-/** `GET /api/organizer/events/:id/meals/summary` — counts and allergies per active term. */
-export const kitchenSummaryQueryOptions = (eventId: string) =>
+/**
+ * `GET /api/organizer/events/:id/meals/summary` — counts per active term; the restrictions are named only for `termId`
+ * (the first term by default).
+ */
+export const kitchenSummaryQueryOptions = (
+  eventId: string,
+  termId?: string,
+  shouldIncludeRestrictions = true,
+) =>
   queryOptions({
-    queryKey: mealKeys.summary(eventId),
+    queryKey: mealKeys.summaryOf(eventId, termId, shouldIncludeRestrictions),
     queryFn: async (): Promise<KitchenTerm[]> =>
-      kitchenSummarySchema.parse(await api.get(`${eventPath(eventId)}/summary`).json()),
+      kitchenSummarySchema.parse(
+        await api
+          .get(`${eventPath(eventId)}/summary`, {
+            cache: "no-store",
+            searchParams: {
+              ...(termId ? { termId } : {}),
+              ...(!shouldIncludeRestrictions && { includeRestrictions: "false" }),
+            },
+          })
+          .json(),
+      ),
+    // Reopening an audited summary starts a new read rather than reusing it for the view.
+    refetchOnMount: shouldIncludeRestrictions ? "always" : true,
+    refetchOnWindowFocus: false,
   })
 
 const organizerMealsSchema = ownMealsSchema
@@ -181,25 +208,90 @@ export type MealSelection = Parameters<typeof saveOwnMeals>[1]
 const applicationPath = (eventId: string, id: string) =>
   `${eventPath(eventId)}/applications/${encodeURIComponent(id)}`
 
-export const organizerMealsQueryOptions = (eventId: string, id: string) =>
+const organizerMealStateSchema = z.object({
+  applicationId: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  state: z.enum(["none", "restricted", "missing"]),
+  editable: z.boolean(),
+})
+export type OrganizerMealState = z.infer<typeof organizerMealStateSchema>
+
+/** `GET …/applications/:id/state` — whether there are restrictions, not what they are; the read is not logged. */
+export const organizerMealStateQueryOptions = (eventId: string, id: string) =>
   queryOptions({
-    queryKey: mealKeys.application(eventId, id),
+    queryKey: mealKeys.applicationState(eventId, id),
     queryFn: async () =>
-      organizerMealsSchema.parse(await api.get(applicationPath(eventId, id)).json()),
+      organizerMealStateSchema.parse(await api.get(`${applicationPath(eventId, id)}/state`).json()),
   })
 
-export const mealRosterQueryOptions = (eventId: string, termId: string) =>
+// Every load of the restrictions is logged: a refetch on focus would add an entry per window switch.
+export const organizerMealsQueryOptions = (eventId: string, id: string, editorId?: string) =>
   queryOptions({
-    queryKey: mealKeys.roster(eventId, termId),
-    queryFn: async () =>
-      z
-        .array(organizerMealsSchema)
-        .parse(
-          await api
-            .get(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/participants`)
-            .json(),
-        ),
+    queryKey: editorId
+      ? mealKeys.applicationEditor(eventId, id, editorId)
+      : mealKeys.application(eventId, id),
+    queryFn: async ({ signal }) =>
+      organizerMealsSchema.parse(
+        await api.get(applicationPath(eventId, id), { signal, cache: "no-store" }).json(),
+      ),
+    refetchOnWindowFocus: false,
   })
+
+export const mealRosterFilters = ["all", "missing", "none", "restricted"] as const
+type MealRosterFilter = (typeof mealRosterFilters)[number]
+
+const mealRosterSchema = z.object({
+  rows: z.array(
+    z.object({
+      applicationId: z.string(),
+      firstName: z.string(),
+      lastName: z.string(),
+      state: z.enum(["missing", "none", "restricted"]),
+      restrictions: z.array(z.string()),
+    }),
+  ),
+  counts: z.record(z.enum(mealRosterFilters), z.number().int().nonnegative()),
+})
+
+export const mealRosterQueryOptions = (
+  eventId: string,
+  termId: string,
+  search: string,
+  filter: MealRosterFilter,
+) =>
+  queryOptions({
+    queryKey: mealKeys.roster(eventId, termId, search, filter),
+    queryFn: async ({ signal }) =>
+      mealRosterSchema.parse(
+        await api
+          .get(`${eventPath(eventId)}/terms/${encodeURIComponent(termId)}/participants`, {
+            signal,
+            searchParams: { q: search, diet: filter },
+          })
+          .json(),
+      ),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  })
+
+/**
+ * `POST /api/organizer/events/:id/meals/summary/access` — the summary is printed or exported in the browser, so the
+ * client tells the server. Wait for it before printing or exporting: the action that was not recorded does not happen.
+ */
+export async function recordKitchenSummaryAction(
+  eventId: string,
+  term: Pick<KitchenTerm, "termId" | "allergies" | "specialRequests" | "snapshotProof">,
+  action: "PRINT" | "EXPORT",
+): Promise<void> {
+  // The applications this version of the summary names: what is printed is what is recorded.
+  const applicationIds = [
+    ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
+  ]
+  await api.post(`${eventPath(eventId)}/summary/access`, {
+    json: { action, termId: term.termId, applicationIds, snapshotProof: term.snapshotProof },
+  })
+}
 
 export async function saveOrganizerMeals(eventId: string, id: string, values: MealSelection) {
   return organizerMealsSchema.parse(

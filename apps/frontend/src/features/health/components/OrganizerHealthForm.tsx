@@ -14,7 +14,7 @@ import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { notify } from "@/lib/notify"
 import { eventOverviewKeys, organizerKeys, participantKeys } from "@/lib/queryKeys"
 
-import { organizerHealthQueryOptions, saveOrganizerHealth } from "@/features/health/api/health"
+import { saveOrganizerHealth, type Health } from "@/features/health/api/health"
 
 /** Same limit as the API (`HEALTH_NOTE_MAX_LENGTH`). */
 const NOTE_MAX_LENGTH = 2000
@@ -31,6 +31,7 @@ export function OrganizerHealthForm({
   applicationId,
   hasConfirmedNone,
   isClosed = false,
+  onSaved,
   ...returnSearch
 }: ApplicationReturnSearch & {
   eventId: string
@@ -39,6 +40,7 @@ export function OrganizerHealthForm({
   hasConfirmedNone: boolean
   /** Every term is over or cancelled: nothing can be entered any more. */
   isClosed?: boolean
+  onSaved?: (saved: Health) => void
 }) {
   const { t } = useTranslation("health")
   const client = useQueryClient()
@@ -56,7 +58,7 @@ export function OrganizerHealthForm({
         consentConfirmed: hasConsent,
       }),
     onSuccess: async (saved) => {
-      client.setQueryData(organizerHealthQueryOptions(applicationId).queryKey, saved)
+      onSaved?.(saved)
       void client.invalidateQueries({ queryKey: participantKeys.applications() })
       void client.invalidateQueries({ queryKey: organizerKeys.application(applicationId) })
       void client.invalidateQueries({ queryKey: eventOverviewKeys.all() })
@@ -76,7 +78,7 @@ export function OrganizerHealthForm({
   const noteId = "organizer-health-note"
 
   return (
-    <Card className="gap-4 p-4 md:p-6">
+    <Card className="gap-4 p-4 md:p-6 print:hidden">
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {

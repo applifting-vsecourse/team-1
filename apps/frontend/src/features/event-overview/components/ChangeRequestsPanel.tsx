@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -26,9 +26,11 @@ import { formatCzk } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { applicationKeys } from "@/lib/queryKeys"
 import { opensDetail } from "@/lib/row-click"
+import { cn } from "@/lib/utils"
 
 import {
   decideChangeRequest,
+  eventChangeRequestQueryOptions,
   eventChangeRequestsQueryOptions,
   type EventChangeRequest,
 } from "@/features/event-overview/api/changeRequests"
@@ -53,7 +55,18 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const occupancy = useQuery(occupancyQueryOptions(eventId))
   const client = useQueryClient()
   const detailLink = useApplicationListLink(eventId, "requests")
+  const panelId = useId()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [reviewNumber, setReviewNumber] = useState(0)
+  const selectedKind = query.data?.find((item) => item.id === selectedId)?.kind
+  // The list carries no health notes: the detail loads them (and the server logs the view) when the dialog opens.
+  const healthDetail = useQuery({
+    ...eventChangeRequestQueryOptions(eventId, selectedId ?? "", `${panelId}-${reviewNumber}`),
+    enabled: selectedKind === "HEALTH",
+    refetchOnWindowFocus: false,
+  })
+  // The decision is made on what is read: not while the notes are loading or failed to load.
+  const isHealthUnread = selectedKind === "HEALTH" && !healthDetail.data
   const [isDeclining, setDeclining] = useState(false)
   const [completed, setCompleted] = useState<EventChangeRequest | null>(null)
   const [reason, setReason] = useState("")
@@ -133,6 +146,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
   const review = (item: EventChangeRequest) => {
     mutation.reset()
     setDeclining(false)
+    setReviewNumber((number) => number + 1)
     setSelectedId(item.id)
     setReason("")
   }
@@ -192,29 +206,46 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
         }}
       >
         {request ? (
-          <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160">
+          <DialogContent
+            className={cn(
+              "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto p-6 text-sm sm:max-w-160",
+              request.kind === "HEALTH" && "print:hidden",
+            )}
+          >
             <DialogHeader className="text-left">
               <DialogTitle className="text-2xl">
                 {t("changeRequests.reviewTitle", { name: request.participantName })}
               </DialogTitle>
               <DialogDescription>{caption(request)}</DialogDescription>
             </DialogHeader>
-            {request.kind === "HEALTH" ? (
+            {request.kind === "HEALTH" && !healthDetail.data ? (
+              healthDetail.error ? (
+                <ErrorState
+                  title={t("changeRequests.healthLoadFailed")}
+                  error={healthDetail.error}
+                  onRetry={() => void healthDetail.refetch()}
+                />
+              ) : (
+                <LoadingState />
+              )
+            ) : request.kind === "HEALTH" ? (
               <>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthCurrent")}
                   </p>
-                  <p className="break-words whitespace-pre-line">{request.currentHealthNote}</p>
+                  <p className="break-words whitespace-pre-line">
+                    {healthDetail.data?.currentHealthNote}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {t("changeRequests.healthRequested")}
                   </p>
                   <p className="break-words whitespace-pre-line">
-                    {request.requestedHealthNote === ""
+                    {healthDetail.data?.requestedHealthNote === ""
                       ? t("changeRequests.healthRemoved")
-                      : request.requestedHealthNote}
+                      : healthDetail.data?.requestedHealthNote}
                   </p>
                 </div>
                 <p>{t("changeRequests.healthNote")}</p>
@@ -286,7 +317,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       mutation.variables.decision === "approve"
                     }
                     className="sm:order-2"
-                    disabled={mutation.isPending || hasCapacityChanged}
+                    disabled={mutation.isPending || hasCapacityChanged || isHealthUnread}
                     onClick={() => mutation.mutate({ request, decision: "approve" })}
                   >
                     {t("changeRequests.approve")}
@@ -298,7 +329,7 @@ export function ChangeRequestsPanel({ eventId }: { eventId: string }) {
                       mutation.variables.decision === "reject"
                     }
                     variant="outline"
-                    disabled={mutation.isPending}
+                    disabled={mutation.isPending || isHealthUnread}
                     onClick={() =>
                       request.kind === "HEALTH"
                         ? mutation.mutate({ request, decision: "reject", reason })

@@ -36,7 +36,7 @@ import { termDates, termLine, termName } from "@/lib/term-label"
 
 import {
   deleteScheduledMeal,
-  kitchenSummaryQueryOptions,
+  mealKeys,
   mealScheduleQueryOptions,
   saveScheduledMeal,
   saveTermMealBounds,
@@ -53,7 +53,7 @@ function useScheduleMutation(eventId: string, onSuccess?: () => void) {
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries(mealScheduleQueryOptions(eventId)),
-        client.invalidateQueries(kitchenSummaryQueryOptions(eventId)),
+        client.invalidateQueries({ queryKey: mealKeys.summary(eventId) }),
       ])
       onSuccess?.()
     },

@@ -4,7 +4,12 @@ import {
   KitchenTermSummary,
   MEAL_OPTION_NAME_MAX_LENGTH,
   MEAL_OPTIONS_MAX,
+  MEAL_ROSTER_FILTERS,
   MealOption,
+  MealRoster,
+  MealRosterFilter,
+  MealRosterRow,
+  MealState,
   OwnMeals,
   SPECIAL_REQUEST_MAX_LENGTH,
 } from "@/modules/meals/domain/meals"
@@ -14,6 +19,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   Length,
@@ -22,6 +28,60 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator"
+
+export class MealRosterQueryDto {
+  @IsOptional()
+  @IsString()
+  q?: string
+
+  @IsOptional()
+  @IsIn(MEAL_ROSTER_FILTERS)
+  diet?: MealRosterFilter
+}
+
+class MealRosterRowDto implements MealRosterRow {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+  @ApiProperty({ enum: ["missing", "none", "restricted"] }) state!: MealState
+  @ApiProperty({ type: [String] }) restrictions!: string[]
+}
+
+class MealRosterCountsDto implements Record<MealRosterFilter, number> {
+  @ApiProperty() all!: number
+  @ApiProperty() missing!: number
+  @ApiProperty() none!: number
+  @ApiProperty() restricted!: number
+}
+
+export class MealRosterResponseDto implements MealRoster {
+  @ApiProperty({ type: [MealRosterRowDto] }) rows!: MealRosterRowDto[]
+  @ApiProperty({ type: MealRosterCountsDto }) counts!: MealRosterCountsDto
+}
+
+export class SummaryActionRequestDto {
+  @ApiProperty({ enum: ["PRINT", "EXPORT"] })
+  @IsIn(["PRINT", "EXPORT"])
+  action!: "PRINT" | "EXPORT"
+
+  @ApiProperty({ description: "The term whose summary is printed or exported." })
+  @IsString()
+  termId!: string
+
+  @ApiProperty({
+    type: [String],
+    description:
+      "The applications whose restrictions the printed or exported summary names: the version the client holds.",
+  })
+  @IsArray()
+  @ArrayMaxSize(5000)
+  @IsString({ each: true })
+  applicationIds!: string[]
+
+  @ApiProperty({ description: "Proof issued with the kitchen summary for this term." })
+  @Matches(/^[0-9a-f]{64}$/)
+  snapshotProof!: string
+}
 
 export class MealOptionInputDto {
   @ApiProperty({ required: false, description: "Id of an existing option; omitted for a new one." })
@@ -101,6 +161,16 @@ export class OwnMealsResponseDto {
 }
 
 export class OrganizerMealsResponseDto extends OwnMealsResponseDto {}
+
+/** What the application's meals are in, without the restrictions themselves: reading those is logged. */
+export class OrganizerMealStateResponseDto {
+  @ApiProperty() applicationId!: string
+  @ApiProperty() firstName!: string
+  @ApiProperty() lastName!: string
+  @ApiProperty({ enum: ["none", "restricted", "missing"] }) state!:
+    "none" | "restricted" | "missing"
+  @ApiProperty() editable!: boolean
+}
 
 class KitchenOptionCountDto extends MealOptionDto {
   @ApiProperty() count!: number
@@ -221,7 +291,12 @@ export class KitchenTermSummaryDto {
   })
   stays!: KitchenStayDto[]
 
-  static fromDomain(summary: KitchenTermSummary): KitchenTermSummaryDto {
+  @ApiProperty({ type: String, nullable: true, description: "Present for the detailed term." })
+  snapshotProof!: string | null
+
+  static fromDomain(
+    summary: KitchenTermSummary & { snapshotProof: string | null },
+  ): KitchenTermSummaryDto {
     return {
       ...summary,
       startsOn: summary.startsOn.toISOString().slice(0, 10),

@@ -3,6 +3,7 @@ import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.re
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
+import { OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import {
   ChangeRequest,
   changeRequestStatusEmail,
@@ -12,6 +13,7 @@ import {
 import { participantChangeAllowed } from "@/modules/applications/domain/participant-term-change"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
+import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import { HealthDecision } from "@/modules/health/domain/health"
 import { resolveChangeEmailLocale } from "@/modules/participants/domain/change-email-locale"
 import { queuedEmailJob } from "@/modules/participants/domain/queued-email"
@@ -166,6 +168,7 @@ export class ChangeRequestRepository {
     applicantId: string,
     applicationId: string,
     decision: HealthDecision,
+    applicant: OrganizerEditor,
   ): Promise<ChangeRequest> {
     return this.prisma.$transaction(async (tx) => {
       const application = await tx.application.findFirst({
@@ -207,6 +210,17 @@ export class ChangeRequestRepository {
         },
         include,
       })
+      // The new value is written down with the request; the approval is a record of its own.
+      await recordHealthAccess(tx, [
+        {
+          organizationId: application.organizationId,
+          applicationId,
+          actor: applicant,
+          kind: "ENTERED",
+          subject: "HEALTH",
+          termId: null,
+        },
+      ])
       return this.toDomain(created)
     })
   }
@@ -216,7 +230,7 @@ export class ChangeRequestRepository {
     organizationId: string,
     eventId: string,
     requestId: string,
-    reviewerId: string,
+    reviewer: OrganizerEditor,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       // Same event lock as `reject`, so a concurrent decision on one request is serialized.
@@ -230,13 +244,23 @@ export class ChangeRequestRepository {
         where: { id: requestId, status: "PENDING", kind: "HEALTH" },
         data: {
           status: "APPROVED",
-          reviewedById: reviewerId,
+          reviewedById: reviewer.id,
           reviewedAt: new Date(),
           notificationReadAt: null,
         },
       })
       if (closed.count === 0)
         throw new AppException(HttpStatus.CONFLICT, "CHANGE_REQUEST_NOT_PENDING")
+      await recordHealthAccess(tx, [
+        {
+          organizationId,
+          applicationId: request.applicationId,
+          actor: reviewer,
+          kind: "CHANGED",
+          subject: "HEALTH",
+          termId: null,
+        },
+      ])
       const note = request.healthNote ?? ""
       if (note === "") {
         await tx.applicationHealth.deleteMany({ where: { applicationId: request.applicationId } })

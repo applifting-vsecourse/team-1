@@ -381,6 +381,7 @@
     "freeBeds_other": "{{count}} volných míst",
     "goToPayments": "Přejít na platby přihlášky",
     "healthCurrent": "Současné zdravotní omezení",
+    "healthLoadFailed": "Podrobnosti žádosti se nepodařilo načíst",
     "healthNote": "Schválením se uložené zdravotní omezení nahradí požadovaným. Žadatel se o výsledku dozví v aplikaci.",
     "healthRemoved": "Odstranit zdravotní omezení",
     "healthRequested": "Požadované zdravotní omezení",
@@ -484,6 +485,28 @@
     "proposalFemale": "{{name}} je první vhodná náhradnice na {{bed}}.",
     "proposalMale": "{{name}} je první vhodný náhradník na {{bed}}.",
     "title": "Uvolnilo se nebo přibylo lůžko v termínu {{range}}"
+  },
+  "healthAccess": {
+    "count": "Záznamy: {{count}}",
+    "empty": "Zdravotní ani stravovací omezení zatím nikdo nezadal ani nezobrazil.",
+    "entry": "{{kind}}: {{subject}}",
+    "errorTitle": "Přístupy se nepodařilo načíst",
+    "kind": {
+      "CHANGED": "Změněno",
+      "ENTERED": "Zadáno",
+      "EXPORTED": "Export",
+      "PRINTED": "Tisk",
+      "VIEWED": "Zobrazeno"
+    },
+    "more": "Zobrazit další",
+    "remaining": "(zbývá {{count}})",
+    "subject": {
+      "HEALTH": "zdravotní omezení",
+      "KITCHEN_SUMMARY": "Souhrn pro kuchyni",
+      "KITCHEN_SUMMARY_TERM": "Souhrn pro kuchyni ({{term}})",
+      "MEALS": "stravovací omezení"
+    },
+    "title": "Přístupy ke zdravotním údajům"
   },
   "history": {
     "change": "{{field}}: {{from}} → {{to}}",

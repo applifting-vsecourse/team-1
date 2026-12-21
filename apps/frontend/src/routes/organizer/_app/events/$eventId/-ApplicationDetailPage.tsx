@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -10,6 +10,7 @@ import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
+import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
@@ -19,7 +20,7 @@ import { ApplicationSummary } from "@/features/event-overview/components/Applica
 import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
-import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
+import { organizerMealStateQueryOptions } from "@/features/meals/api/meals"
 import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
 
 import { ApplicationLogistics } from "./-ApplicationLogistics"
@@ -46,11 +47,15 @@ export function ApplicationDetailPage({
     enabled: modules.documentsLogistics,
   })
   const meals = useQuery({
-    ...organizerMealsQueryOptions(eventId, applicationId),
+    ...organizerMealStateQueryOptions(eventId, applicationId),
     enabled: modules.documentsLogistics,
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
+  const healthAccess = useInfiniteQuery({
+    ...healthAccessLogQueryOptions(applicationId),
+    enabled: modules.documentsLogistics,
+  })
   // Wait for the first result of each section. Later retries belong to the individual cards.
   const isLoading = [
     payment,
@@ -121,6 +126,7 @@ export function ApplicationDetailPage({
         <ApplicationParticipant
           application={application}
           history={history}
+          healthAccess={modules.documentsLogistics ? healthAccess : undefined}
         />
       ) : null}
       <ApplicationSubstituteRecords

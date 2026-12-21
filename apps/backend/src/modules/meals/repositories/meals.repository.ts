@@ -10,17 +10,17 @@ import {
   TermMealBounds,
 } from "@/modules/meals/domain/meal-schedule"
 import {
-  decideSelection,
   KitchenTermInput,
   MealOption,
+  MealOptionInput,
+  MealSelectionScope,
   OrganizerMeals,
   OwnMeals,
-  SelectionInput,
+  SelectionDecision,
 } from "@/modules/meals/domain/meals"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
-import { AppException } from "@/shared/errors/app.exception"
 import { isoDate } from "@/shared/utils/iso-date"
-import { HttpStatus, Injectable } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
 
 const scheduleSelect = { mealSchedule: true } as const
 const termMealSelect = {
@@ -109,7 +109,7 @@ export class MealsRepository {
         return {
           meals,
           terms: await this.kitchenTerms(tx, organizationId, eventId),
-          options: await this.listOptions(eventId, tx),
+          options: await this.optionsIn(tx, organizationId, eventId),
         }
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
@@ -226,47 +226,62 @@ export class MealsRepository {
   }
 
   async listOptions(
+    organizationId: string,
     eventId: string,
-    tx: Prisma.TransactionClient = this.prisma,
+    tx?: Transaction,
   ): Promise<MealOption[]> {
-    return tx.mealOption.findMany({
-      where: { eventId },
+    return this.optionsIn(tx ? prismaTransaction(tx) : this.prisma, organizationId, eventId)
+  }
+
+  private async optionsIn(
+    client: Prisma.TransactionClient,
+    organizationId: string,
+    eventId: string,
+  ): Promise<MealOption[]> {
+    return client.mealOption.findMany({
+      where: { organizationId, eventId },
       orderBy: { position: "asc" },
       select: { id: true, name: true },
     })
   }
 
-  /**
-   * Replaces the event's list: options missing from `options` are deleted together with the
-   * participants' ticks, the others keep their id and take the new name and order.
-   */
-  async replaceOptions(
+  async applicationsWithMealOptions(
+    tx: Transaction,
     organizationId: string,
     eventId: string,
-    options: { id?: string; name: string }[],
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.mealOption.findMany({ where: { eventId }, select: { id: true } })
-      const existingIds = new Set(existing.map((option) => option.id))
-      const keptIds = new Set(
-        options.flatMap((option) => (option.id && existingIds.has(option.id) ? [option.id] : [])),
-      )
-      await tx.mealOption.deleteMany({
-        where: { eventId, id: { in: [...existingIds].filter((id) => !keptIds.has(id)) } },
-      })
-      for (const [position, option] of options.entries()) {
-        if (option.id && keptIds.has(option.id)) {
-          await tx.mealOption.update({
-            where: { id: option.id },
-            data: { name: option.name, position },
-          })
-        } else {
-          await tx.mealOption.create({
-            data: { organizationId, eventId, name: option.name, position },
-          })
-        }
-      }
+    optionIds: string[],
+  ): Promise<string[]> {
+    const rows = await prismaTransaction(tx).application.findMany({
+      where: { organizationId, eventId, mealOptions: { some: { id: { in: optionIds } } } },
+      select: { id: true },
     })
+    return rows.map(({ id }) => id)
+  }
+
+  async replaceOptions(
+    tx: Transaction,
+    organizationId: string,
+    eventId: string,
+    options: MealOptionInput[],
+    removedIds: string[],
+  ): Promise<void> {
+    const client = prismaTransaction(tx)
+    if (removedIds.length > 0) {
+      // Deleting an option cascades to its application selections.
+      await client.mealOption.deleteMany({
+        where: { organizationId, eventId, id: { in: removedIds } },
+      })
+    }
+    for (const [position, { id, name }] of options.entries()) {
+      if (id) {
+        await client.mealOption.update({
+          where: { id, organizationId, eventId },
+          data: { name, position },
+        })
+      } else {
+        await client.mealOption.create({ data: { organizationId, eventId, name, position } })
+      }
+    }
   }
 
   /** `null` when the application does not exist or is not attached to this account. */
@@ -275,7 +290,7 @@ export class MealsRepository {
       where: { id: applicationId, userId },
       select: ownSelect,
     })
-    return row && mealRecord(row, await this.listOptions(row.eventId))
+    return row && mealRecord(row, await this.listOptions(row.organizationId, row.eventId))
   }
 
   async organizerMeals(
@@ -287,7 +302,7 @@ export class MealsRepository {
       where: { id, organizationId, eventId },
       select: organizerSelect,
     })
-    return row && organizerRecord(row, await this.listOptions(eventId))
+    return row && organizerRecord(row, await this.listOptions(organizationId, eventId))
   }
 
   async termRoster(
@@ -310,45 +325,68 @@ export class MealsRepository {
       },
     })
     if (!term) return null
-    const options = await this.listOptions(eventId)
+    const options = await this.listOptions(organizationId, eventId)
     return term.applicationTerms.map(({ application }) => organizerRecord(application, options))
   }
 
-  async saveOrganizerSelection(
+  async hasActiveTerm(organizationId: string, eventId: string, termId: string): Promise<boolean> {
+    return (
+      (await this.prisma.term.findUnique({
+        where: { id: termId, organizationId, eventId, cancelledAt: null },
+        select: { id: true },
+      })) !== null
+    )
+  }
+
+  /** Those of `ids` that are applications of this event of this organization. */
+  async applicationIdsOfEvent(
     organizationId: string,
     eventId: string,
-    id: string,
-    input: SelectionInput,
-  ): Promise<OrganizerMeals> {
-    return this.prisma.$transaction(async (tx) => {
-      // Match the lock order used by term changes and organizer edits.
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
-      await tx.$queryRaw`SELECT id FROM application WHERE id = ${id} AND "eventId" = ${eventId} FOR UPDATE`
-      const where = { id, organizationId, eventId }
-      const row = await tx.application.findFirst({ where, select: organizerSelect })
-      if (!row) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const options = await tx.mealOption.findMany({
-        where: { eventId, organizationId },
-        select: { id: true, name: true },
-        orderBy: { position: "asc" },
-      })
-      if (!organizerRecord(row, options).editable)
-        throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
-      const decision = decideSelection(input, options)
-      if (decision.kind === "invalid")
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      const saved = await tx.application.update({
-        where,
-        select: organizerSelect,
-        data: {
-          allergies: decision.allergies,
-          specialRequest: decision.specialRequest,
-          noMealRestrictions: decision.noRestrictions,
-          mealOptions: { set: decision.optionIds.map((optionId) => ({ id: optionId })) },
-        },
-      })
-      return organizerRecord(saved, options)
+    ids: string[],
+  ): Promise<string[]> {
+    const rows = await this.prisma.application.findMany({
+      where: { id: { in: ids }, organizationId, eventId },
+      select: { id: true },
     })
+    return rows.map(({ id }) => id)
+  }
+
+  async selectionForUpdate(
+    tx: Transaction,
+    id: string,
+    scope: MealSelectionScope,
+  ): Promise<{ organizationId: string; record: OwnMeals } | null> {
+    const client = prismaTransaction(tx)
+    // Meal writes take the event lock first so option removal cannot race with a new selection.
+    const owner =
+      "userId" in scope
+        ? Prisma.sql`"userId" = ${scope.userId}`
+        : Prisma.sql`"organizationId" = ${scope.organizationId} AND "eventId" = ${scope.eventId}`
+    await client.$queryRaw`SELECT id FROM application WHERE id = ${id} AND ${owner} FOR UPDATE`
+    const row = await client.application.findUnique({ where: { id, ...scope }, select: ownSelect })
+    if (!row) return null
+    const options = await this.optionsIn(client, row.organizationId, row.eventId)
+    return { organizationId: row.organizationId, record: mealRecord(row, options) }
+  }
+
+  async writeSelection(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    selection: Extract<SelectionDecision, { kind: "ok" }>,
+    options: MealOption[],
+  ): Promise<OwnMeals> {
+    const row = await prismaTransaction(tx).application.update({
+      where: { id, organizationId },
+      select: ownSelect,
+      data: {
+        allergies: selection.allergies,
+        specialRequest: selection.specialRequest,
+        noMealRestrictions: selection.noRestrictions,
+        mealOptions: { set: selection.optionIds.map((optionId) => ({ id: optionId })) },
+      },
+    })
+    return mealRecord(row, options)
   }
 
   async findEventId(userId: string, applicationId: string): Promise<string | null> {
@@ -357,24 +395,6 @@ export class MealsRepository {
       select: { eventId: true },
     })
     return row?.eventId ?? null
-  }
-
-  async saveSelection(
-    applicationId: string,
-    optionIds: string[],
-    allergies: string | null,
-    specialRequest: string | null,
-    noRestrictions: boolean,
-  ): Promise<void> {
-    await this.prisma.application.update({
-      where: { id: applicationId },
-      data: {
-        allergies,
-        specialRequest,
-        noMealRestrictions: noRestrictions,
-        mealOptions: { set: optionIds.map((id) => ({ id })) },
-      },
-    })
   }
 
   /** Active terms of the event with the applications confirmed in them. */

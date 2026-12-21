@@ -158,7 +158,15 @@ describe("ChangeRequestsPanel", () => {
 
   it("shows a health request with the current and the requested note and approves it", async () => {
     patch.mockResolvedValue(undefined)
-    get.mockImplementation(() => ({ json: () => Promise.resolve([healthRequest]) }))
+    // The list carries no notes; the detail does.
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        Promise.resolve(
+          path.endsWith("/r2")
+            ? healthRequest
+            : [{ ...healthRequest, currentHealthNote: null, requestedHealthNote: null }],
+        ),
+    }))
     renderTestRoute(
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -170,13 +178,53 @@ describe("ChangeRequestsPanel", () => {
     expect(await screen.findByText(/^Health restriction change/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Review request" }))
     const dialog = screen.getByRole("dialog", { name: "Review request: Adam Test" })
-    expect(within(dialog).getByText("Astma")).toBeInTheDocument()
+    expect(await within(dialog).findByText("Astma")).toBeInTheDocument()
     expect(within(dialog).getByText("Astma, alergie")).toBeInTheDocument()
+    expect(dialog).toHaveClass("print:hidden")
     await user.click(within(dialog).getByRole("button", { name: "Approve request" }))
     expect(patch).toHaveBeenCalledWith("organizer/events/e1/change-requests/r2/approve", {
       json: {},
     })
   })
+  it("requires a fresh read of a health request when it is reopened", async () => {
+    const detail = Promise.withResolvers<unknown>()
+    const readDetail = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(healthRequest)
+      .mockImplementation(() => detail.promise)
+    get.mockImplementation((path: string) => ({
+      json: () =>
+        path.endsWith("/r2")
+          ? readDetail()
+          : Promise.resolve([
+              { ...healthRequest, currentHealthNote: null, requestedHealthNote: null },
+            ]),
+    }))
+    renderTestRoute(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ChangeRequestsPanel eventId="e1" />
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    const review = await screen.findByRole("button", { name: "Review request" })
+    await user.click(review)
+    expect(await screen.findByText("Astma")).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Back to requests" }))
+
+    await user.click(review)
+    const dialog = screen.getByRole("dialog", { name: "Review request: Adam Test" })
+    expect(within(dialog).queryByText("Astma")).not.toBeInTheDocument()
+    expect(readDetail).toHaveBeenCalledTimes(2)
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+    expect(within(dialog).getByRole("button", { name: "Decline request" })).toBeDisabled()
+
+    detail.reject(new Error("down"))
+    expect(await within(dialog).findByText("Could not load the request details")).toBeVisible()
+    expect(within(dialog).getByRole("button", { name: "Approve request" })).toBeDisabled()
+  })
+
   describe.each([
     ["TERMS", request],
     ["HEALTH", healthRequest],
@@ -184,7 +232,13 @@ describe("ChangeRequestsPanel", () => {
     const renderPanel = () => {
       get.mockImplementation((path: string) => ({
         json: () =>
-          Promise.resolve(path.endsWith("occupancy") ? { eventId: "e1", terms: [] } : [item]),
+          Promise.resolve(
+            path.endsWith("occupancy")
+              ? { eventId: "e1", terms: [] }
+              : path.endsWith(`/${item.id}`)
+                ? item
+                : [item],
+          ),
       }))
       renderTestRoute(
         <QueryClientProvider

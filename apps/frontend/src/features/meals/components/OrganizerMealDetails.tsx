@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useQuery, type UseQueryResult } from "@tanstack/react-query"
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
@@ -14,37 +14,37 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useApplicationListLink } from "@/lib/application-detail-link"
 
-import { mealRosterQueryOptions, type OrganizerMeals } from "@/features/meals/api/meals"
+import {
+  mealKeys,
+  mealRosterFilters,
+  mealRosterQueryOptions,
+  type OrganizerMealState,
+} from "@/features/meals/api/meals"
+import { useRevealedMeals } from "@/features/meals/hooks/useRevealedMeals"
 
 import { OrganizerMealEditor } from "./OrganizerMealEditor"
-
-function status(meals: OrganizerMeals) {
-  if (meals.noRestrictions) return "none"
-  return meals.selectedOptionIds.length || meals.allergies || meals.specialRequest
-    ? "restricted"
-    : "missing"
-}
-
-function restrictions(meals: OrganizerMeals) {
-  return meals.options
-    .filter((option) => meals.selectedOptionIds.includes(option.id))
-    .map((option) => option.name)
-    .join(", ")
-}
+import { OrganizerMealRowContent } from "./OrganizerMealRowContent"
 
 // Figma (Design system v2): Detail přihlášky · Logistika · Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
-/** The application's meals as a row of the Logistika section: the state at the right, the restrictions and the editor when opened. */
+/**
+ * The application's meals as a row of the Logistika section: the state at the right, the restrictions and the editor
+ * when opened. The restrictions are read, and so logged, only when the row is opened.
+ */
 export function OrganizerMealRow({
   eventId,
   query: { data, isPending, error, refetch },
   isInitiallyOpen = false,
 }: {
   eventId: string
-  query: UseQueryResult<OrganizerMeals>
+  query: UseQueryResult<OrganizerMealState>
   isInitiallyOpen?: boolean
 }) {
   const { t } = useTranslation("meals")
-  const [isOpen, setOpen] = useState(isInitiallyOpen)
+  const client = useQueryClient()
+  const [isOpen, setIsOpen] = useState(isInitiallyOpen)
+  const revealed = useRevealedMeals(eventId, data?.applicationId ?? "", {
+    isEnabled: isOpen && data?.state === "restricted",
+  })
   if (isPending) return <LoadingState />
   if (error) {
     return (
@@ -55,15 +55,24 @@ export function OrganizerMealRow({
       />
     )
   }
-  const state = status(data)
-  const selectedRestrictions = restrictions(data)
   return (
     <ExpandableRow
-      isOpen={isOpen}
-      onOpenChange={setOpen}
       title={t("own.pageTitle")}
+      isOpen={isOpen}
+      onOpenChange={(isNextOpen) => {
+        setIsOpen(isNextOpen)
+        // Not kept in the browser once hidden; the next opening reads (and logs) them again.
+        if (!isNextOpen) {
+          client.removeQueries({
+            queryKey: mealKeys.application(eventId, data.applicationId),
+            exact: true,
+          })
+        }
+      }}
       status={
-        <Badge variant={state === "missing" ? "warning" : "secondary"}>{t(`edit.${state}`)}</Badge>
+        <Badge variant={data.state === "missing" ? "warning" : "secondary"}>
+          {t(`edit.${data.state}`)}
+        </Badge>
       }
       action={
         data.editable ? (
@@ -74,22 +83,12 @@ export function OrganizerMealRow({
         ) : undefined
       }
     >
-      {state === "missing" || selectedRestrictions || data.allergies || data.specialRequest ? (
-        <div className="flex flex-col gap-3">
-          {state === "missing" && <p>{t("edit.missingHint")}</p>}
-          {selectedRestrictions && <p>{selectedRestrictions}</p>}
-          {data.allergies && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("kitchen.allergiesColumn")}</strong> · {data.allergies}
-            </p>
-          )}
-          {data.specialRequest && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("own.specialRequestLabel")}</strong> · {data.specialRequest}
-            </p>
-          )}
-        </div>
-      ) : null}
+      {data.state !== "none" && (
+        <OrganizerMealRowContent
+          state={data.state}
+          query={revealed}
+        />
+      )}
     </ExpandableRow>
   )
 }
@@ -97,32 +96,16 @@ export function OrganizerMealRow({
 // Figma (Design system v2): Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-18489 (360 px: 28045-18833)
 export function OrganizerMealRoster({ eventId, termId }: { eventId: string; termId: string }) {
   const { t } = useTranslation("meals")
-  const { data, isPending, error, refetch } = useQuery(mealRosterQueryOptions(eventId, termId))
   const { q: search = "", diet: filter = "all" } = useSearch({ strict: false })
+  const { data, isPending, isPlaceholderData, fetchStatus, error, refetch } = useQuery(
+    mealRosterQueryOptions(eventId, termId, search.trim(), filter),
+  )
   const navigate = useNavigate()
   const detailLink = useApplicationListLink(eventId, "meals", "meals")
-  const filters = ["all", "missing", "none", "restricted"] as const
-  if (isPending) return <LoadingState />
-  if (error) {
-    return (
-      <ErrorState
-        title={t("edit.roster")}
-        error={error}
-        onRetry={() => void refetch()}
-      />
-    )
-  }
-  const matches = data.filter(
-    (person) =>
-      (filter === "all" || status(person) === filter) &&
-      `${person.firstName} ${person.lastName}`
-        .toLocaleLowerCase()
-        .includes(search.trim().toLocaleLowerCase()),
-  )
   return (
     <Card className="gap-4 p-4 print:hidden">
       <h2 className="text-xl font-semibold">
-        {t("kitchen.sectionTitle", { title: t("edit.roster"), count: data.length })}
+        {t("kitchen.sectionTitle", { title: t("edit.roster"), count: data?.counts.all ?? 0 })}
       </h2>
       <Input
         type="search"
@@ -145,7 +128,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
         aria-label={t("edit.rosterFilter")}
         value={filter}
         onValueChange={(value) => {
-          const next = filters.find((key) => key === value)
+          const next = mealRosterFilters.find((key) => key === value)
           if (next) {
             void navigate({
               to: ".",
@@ -156,24 +139,30 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
           }
         }}
       >
-        {filters.map((key) => (
+        {mealRosterFilters.map((key) => (
           <ViewToggleGroupItem
             key={key}
             value={key}
           >
-            {`${t(`edit.${key}`)} · ${
-              key === "all" ? data.length : data.filter((person) => status(person) === key).length
-            }`}
+            {`${t(`edit.${key}`)} · ${data?.counts[key] ?? 0}`}
           </ViewToggleGroupItem>
         ))}
       </ViewToggleGroup>
-      {matches.length ? (
+      {error ? (
+        <ErrorState
+          title={t("edit.roster")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
+      ) : isPending || isPlaceholderData || fetchStatus !== "idle" ? (
+        <LoadingState />
+      ) : data.rows.length ? (
         <RowList>
-          {matches.map((person) => (
+          {data.rows.map((person) => (
             <LinkRow
               key={person.applicationId}
               title={`${person.firstName} ${person.lastName}`}
-              description={restrictions(person) || t(`edit.${status(person)}`)}
+              description={person.restrictions.join(", ") || t(`edit.${person.state}`)}
               link={detailLink(person.applicationId)}
             />
           ))}
