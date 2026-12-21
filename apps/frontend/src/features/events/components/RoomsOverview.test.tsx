@@ -1,9 +1,11 @@
 import { useState, type ComponentProps } from "react"
 import type * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderTestRoute } from "@/test/render-test-route"
 
 import type { RoomAssignments, RoomWarning } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
@@ -142,7 +144,7 @@ function Overview(props: ComponentProps<typeof RoomsOverview>) {
 function renderOverview(isPrintOnly = false) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  renderTestRoute(
     <QueryClientProvider client={client}>
       <Overview
         term={term}
@@ -447,11 +449,20 @@ describe("RoomsOverview (US-36)", () => {
       await waitFor(() => expect(del).toHaveBeenCalledOnce())
     })
 
-    it("gives every person in a room a handle to drag", async () => {
-      renderOverview()
+    it("keeps the drag handle separate from the application link", async () => {
+      const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      const handle = card.getByText("Jana Nováková").closest("[aria-roledescription=draggable]")
-      expect(handle).not.toBeNull()
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
+      const handle = card.getByRole("button", { name: "Drag Jana Nováková" })
+      const link = card.getByRole("link", { name: "Jana Nováková" })
+      expect(link.closest('[role="button"], button')).toBeNull()
+      expect(handle).toHaveAttribute("aria-roledescription", "draggable")
+
+      handle.focus()
+      await user.keyboard("{Enter}")
+      expect(
+        await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+      ).toBeVisible()
     })
 
     it("lists all the unassigned people in a full-width section with search, like the assignment", async () => {
@@ -594,7 +605,7 @@ describe("RoomsOverview (US-36)", () => {
       renderOverview()
       await roomCard("Room A")
       const name = screen.getByText(LONG_NAME)
-      expect(name).toHaveClass("break-words")
+      expect(name).toHaveClass("wrap-anywhere")
       for (let node: HTMLElement | null = name; node; node = node.parentElement) {
         expect(node.className).not.toMatch(/truncate|text-ellipsis|line-clamp/)
         // The cards clip only their rounded corners on screen, never on paper.

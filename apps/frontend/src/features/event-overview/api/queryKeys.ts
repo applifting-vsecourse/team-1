@@ -11,8 +11,9 @@ export const overviewKeys = {
   occupancy: (eventId: string) => [...eventKeys.detail(eventId), "occupancy"] as const,
   attention: (eventId: string) => [...all(), "attention", eventId] as const,
   emailDeliveryIssues: (eventId: string) => [...all(), "emailDeliveryIssues", eventId] as const,
+  applicationLists: (eventId: string) => [...all(), "applications", eventId] as const,
   applications: (eventId: string, filters: ApplicationListFilters) =>
-    [...all(), "applications", eventId, filters] as const,
+    [...overviewKeys.applicationLists(eventId), filters] as const,
   applicationHistory: (applicationId: string) =>
     [...all(), "applicationHistory", applicationId] as const,
   termStatuses: (applicationId: string) => [...all(), "termStatuses", applicationId] as const,
@@ -57,4 +58,6 @@ export const overviewKeys = {
   changeRequests: (eventId: string) => [...all(), "change-requests", eventId] as const,
   changeRequest: (eventId: string, requestId: string) =>
     [...all(), "change-request", eventId, requestId] as const,
+  changeRequestReview: (eventId: string, requestId: string, reviewId: string) =>
+    [...overviewKeys.changeRequest(eventId, requestId), "review", reviewId] as const,
 }

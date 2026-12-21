@@ -1,19 +1,12 @@
 import { useState } from "react"
 import * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-  act,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react"
+import { act, createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { eventKeys } from "@/lib/queryKeys"
+import { renderTestRoute } from "@/test/render-test-route"
 
 import { organizerEventKeys } from "@/features/events/api/queryKeys"
 import type {
@@ -159,15 +152,16 @@ function TestCard() {
   )
 }
 
-function renderCard(moveOptions: RoomMoveOption[] = []) {
+function renderCard(moveOptions: RoomMoveOption[] = [], search = "") {
   get.mockImplementation((path: string) => ({
     json: () => Promise.resolve(path.endsWith("/move-options") ? moveOptions : data),
   }))
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  renderTestRoute(
     <QueryClientProvider client={client}>
       <TestCard />
     </QueryClientProvider>,
+    search,
   )
   return userEvent.setup()
 }
@@ -828,7 +822,7 @@ describe("room assignment", () => {
 
   it("lets a touch swipe scroll and cancels a long press drag without changing assignment", async () => {
     renderCard()
-    const participant = await screen.findByText("Barbora Šimková")
+    const participant = await screen.findByRole("button", { name: "Drag Barbora Šimková" })
     const roomRow = screen.getByRole("cell", { name: "Room C" }).closest("tr")
     expect(dnd.props?.sensors).toEqual([
       { sensor: Dnd.MouseSensor, options: { activationConstraint: { distance: 6 } } },
@@ -1267,6 +1261,17 @@ describe("room assignment", () => {
     expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled()
     expect(screen.queryByText("Test Osoba00")).not.toBeInTheDocument()
+  })
+
+  it("lets the organizer clear a saved search when few participants remain", async () => {
+    const user = renderCard([], "?personQ=zzz")
+    expect(await screen.findByText("No participant with this name.")).toBeVisible()
+    const search = screen.getByRole("searchbox", { name: "Search unassigned participants" })
+    await user.clear(search)
+    expect(
+      await screen.findByRole("button", { name: "Assign Nikola Králová to a room" }),
+    ).toBeVisible()
+    expect(search).not.toBeInTheDocument()
   })
 
   it("searches the unassigned by name once the list is long", async () => {

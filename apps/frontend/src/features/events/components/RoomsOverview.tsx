@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, GripVertical, MoreHorizontal } from "lucide-react"
+import { ChevronDown, MoreHorizontal } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
@@ -46,8 +46,10 @@ import {
   overviewTotals,
   type OverviewBed,
 } from "@/features/events/components/room-overview"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import { useRoomAssignmentActions } from "@/features/events/components/RoomAssignmentActions"
 import { RoomDndLayer, useRoomDnd } from "@/features/events/components/RoomDnd"
+import { RoomDragHandle } from "@/features/events/components/RoomDragHandle"
 import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
@@ -76,6 +78,7 @@ import { SelectEmptyRooms } from "./RoomsOverview/SelectEmptyRooms"
 // Figma (Design system v2): #542 / Pokoje · nabídka účastníka v pokoji · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5152 (mobile https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27273-5584)
 // Figma (Design system v2): #632 · kapacita a akce řádku · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27782-180998 (360 px: 27782-181211)
 // Figma (Design system v2): Pokoje · zvýrazněný účastník · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28227-47184 (360 px: 28227-47438)
+// Figma (Design system v2): Ubytování · Pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-24289 (360 px: 28222-24661)
 export function RoomsOverview({
   term,
   onAddRoom,
@@ -351,6 +354,7 @@ export function RoomsOverview({
       )}
       {isPrintOnly || (!hasRooms && data.unassigned.length === 0) ? null : (
         <UnassignedPanel
+          eventId={term.eventId}
           className={cn("print:hidden", isInRoomList && "rounded-none border-x-0 border-b-0")}
           highlightedParticipant={highlightedParticipant}
           isFullWidth
@@ -753,9 +757,17 @@ function BedRow({
       <NameCell
         participant={participant}
         roomId={roomId}
-        isDraggable={controls?.canEdit ?? false}
+        onMove={controls?.canEdit ? () => controls.onMove(participant) : undefined}
       >
-        <span className="break-words">{participantName(participant)}</span>
+        {controls ? (
+          <RoomApplicationName
+            eventId={controls.term.eventId}
+            applicationId={participant.applicationId}
+            name={participantName(participant)}
+          />
+        ) : (
+          <span className="break-words">{participantName(participant)}</span>
+        )}
         {participant.isLocked ? (
           <Badge
             variant="secondary"
@@ -923,24 +935,25 @@ function DropShell({
   )
 }
 
-/** The name of a person in a room; on screen it is the handle to drag them to another room. */
+/** The participant cell surrounds the name with space for dragging to another room. */
 function NameCell({
   participant,
   roomId,
-  isDraggable,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
-  isDraggable: boolean
+  onMove?: () => void
   children: ReactNode
 }) {
   const className = "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
-  return isDraggable ? (
+  return onMove ? (
     <DraggableName
       participant={participant}
       roomId={roomId}
       className={className}
+      onMove={onMove}
     >
       {children}
     </DraggableName>
@@ -953,11 +966,13 @@ function DraggableName({
   participant,
   roomId,
   className,
+  onMove,
   children,
 }: {
   participant: AssignmentParticipant
   roomId: string
   className: string
+  onMove: () => void
   children: ReactNode
 }) {
   const data: DragData = {
@@ -965,20 +980,21 @@ function DraggableName({
     name: participantName(participant),
     fromRoomId: roomId,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `bed:${participant.applicationTermId}`,
     data,
   })
   return (
     <span
-      {...attributes}
-      {...listeners}
       ref={setNodeRef}
-      className={cn(className, "cursor-grab touch-manipulation", isDragging && "opacity-40")}
+      className={cn(className, isDragging && "opacity-40")}
     >
-      <GripVertical
-        className="size-3.5 shrink-0 text-muted-foreground print:hidden"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={data.name}
+        onClick={onMove}
       />
       {children}
     </span>

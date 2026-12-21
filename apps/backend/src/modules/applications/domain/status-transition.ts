@@ -1,5 +1,8 @@
 import { computeAvailablePlaces, RoomCapacity } from "@/modules/applications/domain/capacity"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
+import { StatusChangeCommand } from "@/modules/applications/domain/term-status"
+import { isWaitlistExpired } from "@/modules/applications/domain/waitlist-expiry"
 import { Gender, GenderCounts } from "@/shared/domain/gender"
 
 /**
@@ -130,4 +133,35 @@ export function rejectStatusChange(
     if (exceedsCapacityWhenConfirmed(snapshot.gender, free)) return "CAPACITY_EXCEEDED"
   }
   return null
+}
+
+export type ApplicationListDecisionSnapshot = StatusChangeSnapshot & {
+  evaluationMode: EvaluationMode
+  cancelledAt: Date | null
+  startsOn: Date
+}
+
+/** The list evaluates pending terms and can confirm a substitute while the waitlist is active. */
+export function rejectApplicationListDecision(
+  snapshot: ApplicationListDecisionSnapshot,
+  command: Pick<StatusChangeCommand, "expectedFrom" | "to" | "isOverCapacityConfirmed">,
+  now: Date,
+): StatusChangeRejection | null {
+  if (
+    snapshot.evaluationMode !== "MANUAL" ||
+    snapshot.cancelledAt ||
+    snapshot.status !== command.expectedFrom
+  ) {
+    return "INVALID_STATUS_TRANSITION"
+  }
+
+  if (snapshot.status === "WAITLISTED") {
+    if (command.to !== "CONFIRMED" || isWaitlistExpired(snapshot.startsOn, now)) {
+      return "INVALID_STATUS_TRANSITION"
+    }
+    return rejectStatusChange(snapshot, command.to, false)
+  }
+
+  if (snapshot.status !== "TO_EVALUATE") return "INVALID_STATUS_TRANSITION"
+  return rejectStatusChange(snapshot, command.to, command.isOverCapacityConfirmed)
 }

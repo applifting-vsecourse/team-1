@@ -22,3 +22,34 @@ export function statusChangeEmail(
     isAmountChanged: result.to === "CONFIRMED",
   }
 }
+
+/** The final snapshot has every new status; the e-mail covers only terms changed by this decision. */
+export function applicationDecisionEmail(
+  results: StatusChangeResult[],
+  actorId: string,
+): ApplicationChange {
+  const final = results[results.length - 1]!
+  const changedNumbers = new Set(
+    results.flatMap(({ application }) =>
+      application.terms.filter((term) => term.includedInChange).map((term) => term.termNumber),
+    ),
+  )
+  const terms = final.application.terms.map((term) => ({
+    ...term,
+    includedInChange: changedNumbers.has(term.termNumber),
+  }))
+  const change = statusChangeEmail(final, actorId)
+  return {
+    ...change,
+    // Any newly evaluated term needs the general confirmation, even when a substitute is also confirmed.
+    kind: results.some((result) => result.to === "CONFIRMED" && result.from === "TO_EVALUATE")
+      ? "CONFIRMED"
+      : change.kind,
+    termName: terms
+      .filter((term) => term.includedInChange)
+      .map((term) => term.name)
+      .join(", "),
+    hadPayment: results.some((result) => result.hadPayment),
+    application: { ...change.application, terms },
+  }
+}

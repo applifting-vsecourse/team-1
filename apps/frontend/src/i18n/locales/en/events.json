@@ -138,14 +138,13 @@
     "noRoom": "No room",
     "noRoommates": "This participant has no roommates.",
     "none": "Nobody has asked for individual accommodation in the selected term.",
-    "openApplication": "Open the application detail: {{name}}",
-    "openApplicationShort": "Application detail",
     "participant": "Participant",
     "room": "Room",
     "roommates": "{{room}} · roommates",
     "showInRooms": "Show in rooms",
     "showParticipantInRooms": "Show in rooms: {{name}}",
     "title": "Individual accommodation requests",
+    "toggleNote": "Expand or collapse request · {{name}}",
     "waitlisted": "Waitlisted"
   },
   "list": {
@@ -775,7 +774,6 @@
     "loadFailed": "Could not load roommate wishes",
     "noMatchingWishes": "No wishes match this filter.",
     "none": "No roommate wishes",
-    "openApplication": "Open application: {{name}}",
     "participant": "Participant",
     "showUnfulfilled": "Unfulfilled wishes ({{count}})",
     "showUnfulfilledWithoutCount": "Unfulfilled wishes",

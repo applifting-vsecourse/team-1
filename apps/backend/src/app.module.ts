@@ -7,6 +7,7 @@ import { ApplicationsModule } from "./modules/applications/applications.module"
 import { BoardModule } from "./modules/board/board.module"
 import { EconomicsModule } from "./modules/economics/economics.module"
 import { EventsModule } from "./modules/events/events.module"
+import { HealthAccessModule } from "./modules/health-access/health-access.module"
 import { HealthModule } from "./modules/health/health.module"
 import { MealsModule } from "./modules/meals/meals.module"
 import { MonitoringModule } from "./modules/monitoring/monitoring.module"
@@ -39,6 +40,7 @@ const imports = [
   PaymentsModule,
   MealsModule,
   HealthModule,
+  HealthAccessModule,
   NotificationsModule,
   OverviewModule,
   BoardModule,

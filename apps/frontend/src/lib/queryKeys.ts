@@ -55,6 +55,9 @@ export const applicationKeys = {
 /** The organizer's overview of an event: applications, payments, substitutes, change requests. */
 export const eventOverviewKeys = {
   all: () => ["eventOverview"] as const,
+  /** Who viewed or changed the health and meal restrictions of an application; the meals feature refreshes it too. */
+  healthAccessLog: (applicationId: string) =>
+    [...eventOverviewKeys.all(), "healthAccessLog", applicationId] as const,
 }
 
 /** The signed-in user's notifications. */

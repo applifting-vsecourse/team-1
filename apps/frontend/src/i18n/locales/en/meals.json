@@ -1,6 +1,5 @@
 {
   "edit": {
-    "actions": "Actions",
     "all": "All",
     "cancel": "Cancel",
     "empty": "No participants match your selection.",
@@ -43,12 +42,12 @@
     "lunch": "Lunch",
     "nameColumn": "Name",
     "notes": "Allergies and notes",
-    "participantColumn": "Participant",
     "participantCount": "Participants: {{count}}",
     "participantNotesTitle": "Allergies and other requests",
     "personDiet": "Participant / diet",
     "print": "Print summary",
     "printDetails": "Term: {{dates}} · {{participants}}",
+    "printNotRecorded": "The print could not be recorded, so the summary was not printed.",
     "regularCombination": "Regular",
     "requestColumn": "Request",
     "sectionTitle": "{{title}} · {{count}}",

@@ -37,6 +37,25 @@ export function decideOptions(inputs: MealOptionInput[]): OptionsDecision {
   return { kind: "ok", options }
 }
 
+export function planMealOptionReplacement(
+  existing: MealOption[],
+  desired: MealOptionInput[],
+): { options: MealOptionInput[]; removedIds: string[]; changedIds: string[] } {
+  const existingIds = new Set(existing.map(({ id }) => id))
+  const options = desired.map(({ id, name }) => ({
+    id: id && existingIds.has(id) ? id : undefined,
+    name,
+  }))
+  const namesById = new Map(options.flatMap(({ id, name }) => (id ? [[id, name] as const] : [])))
+  const removedIds = [...existingIds].filter((id) => !namesById.has(id))
+  const changedIds = existing
+    .filter(({ id, name }) => namesById.get(id) !== name)
+    .map(({ id }) => id)
+  return { options, removedIds, changedIds }
+}
+
+export type MealSelectionScope = { userId: string } | { organizationId: string; eventId: string }
+
 export type SelectionInput = {
   optionIds: string[]
   allergies: string
@@ -93,6 +112,49 @@ export type OwnMeals = {
 }
 
 export type OrganizerMeals = OwnMeals
+
+export const MEAL_ROSTER_FILTERS = ["all", "missing", "none", "restricted"] as const
+export type MealRosterFilter = (typeof MEAL_ROSTER_FILTERS)[number]
+export type MealState = Exclude<MealRosterFilter, "all">
+
+export function mealState(person: OwnMeals): MealState {
+  if (person.noRestrictions) return "none"
+  return person.selectedOptionIds.length || person.allergies || person.specialRequest
+    ? "restricted"
+    : "missing"
+}
+
+export type MealRosterRow = Pick<OrganizerMeals, "applicationId" | "firstName" | "lastName"> & {
+  state: MealState
+  restrictions: string[]
+}
+
+export type MealRoster = {
+  rows: MealRosterRow[]
+  counts: Record<MealRosterFilter, number>
+}
+
+export function mealRoster(
+  people: OrganizerMeals[],
+  query: string,
+  filter: MealRosterFilter,
+): MealRoster {
+  const search = query.trim().toLowerCase()
+  const counts = { all: people.length, none: 0, missing: 0, restricted: 0 }
+  const rows: MealRosterRow[] = []
+  for (const person of people) {
+    const state = mealState(person)
+    counts[state]++
+    const { applicationId, firstName, lastName } = person
+    if (filter !== "all" && state !== filter) continue
+    if (!`${firstName} ${lastName}`.toLowerCase().includes(search)) continue
+    const restrictions = person.options
+      .filter(({ id }) => person.selectedOptionIds.includes(id))
+      .map(({ name }) => name)
+    rows.push({ applicationId, firstName, lastName, state, restrictions })
+  }
+  return { rows, counts }
+}
 
 type KitchenContact = {
   applicationId: string
@@ -166,11 +228,19 @@ export type KitchenTermSummary = {
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
 
+/** The applications a term of the summary names with their restrictions: the ones its viewing, printing or export concerns. */
+export function namedApplicationIds(term: KitchenTermSummary): string[] {
+  return [
+    ...new Set([...term.allergies, ...term.specialRequests].map((entry) => entry.applicationId)),
+  ]
+}
+
 /** Counts for the kitchen per term — the one place that computes them. */
 export function kitchenSummary(
   terms: KitchenTermInput[],
   options: MealOption[],
   schedule: ScheduledMeal[],
+  namedTermId: string | null = terms[0]?.termId ?? null,
 ): KitchenTermSummary[] {
   const meals = orderedMeals(schedule)
   return terms.map((term) => ({
@@ -186,31 +256,43 @@ export function kitchenSummary(
       ...option,
       count: term.people.filter((person) => person.optionIds.includes(option.id)).length,
     })),
-    allergies: term.people
-      .flatMap((person) =>
-        person.allergies === null ? [] : [{ ...identify(person), allergies: person.allergies }],
-      )
-      .sort(byName),
-    specialRequests: term.people
-      .flatMap((person) =>
-        person.specialRequest === null
-          ? []
-          : [{ ...identify(person), specialRequest: person.specialRequest }],
-      )
-      .sort(byName),
-    stays: term.people
-      .flatMap((person) =>
-        person.lateArrival === null && person.earlyDeparture === null
-          ? []
-          : [
-              {
-                ...identify(person),
-                lateArrival: person.lateArrival,
-                earlyDeparture: person.earlyDeparture,
-              },
-            ],
-      )
-      .sort(byName),
+    // Names with their restrictions go out only for the one term on screen: viewing them is logged per application.
+    allergies:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.allergies === null
+                ? []
+                : [{ ...identify(person), allergies: person.allergies }],
+            )
+            .sort(byName),
+    specialRequests:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.specialRequest === null
+                ? []
+                : [{ ...identify(person), specialRequest: person.specialRequest }],
+            )
+            .sort(byName),
+    stays:
+      namedTermId === null
+        ? []
+        : term.people
+            .flatMap((person) =>
+              person.lateArrival === null && person.earlyDeparture === null
+                ? []
+                : [
+                    {
+                      ...identify(person),
+                      lateArrival: person.lateArrival,
+                      earlyDeparture: person.earlyDeparture,
+                    },
+                  ],
+            )
+            .sort(byName),
   }))
 }
 

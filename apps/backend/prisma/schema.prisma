@@ -151,6 +151,7 @@ model User {
   reviewedChangeRequests  ChangeRequest[] @relation("ChangeRequestReviewer")
   notifications    Notification[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   lastOpenedEvent  LastOpenedEvent?
   eventPosts       EventPost[]
   eventPostReads   EventPostRead[]
@@ -189,6 +190,7 @@ model Organization {
   roomAssignments  RoomAssignment[]
   changeRequests   ChangeRequest[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   mealOptions      MealOption[]
   applicationHealth ApplicationHealth[]
   transports       Transport[]
@@ -484,6 +486,7 @@ model MealOption {
 }
 
 model Term {
+  healthAccessLogs HealthAccessLog[]
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
@@ -719,6 +722,7 @@ model Application {
   notifications Notification[]
   changeRequests ChangeRequest[]
   edits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   health        ApplicationHealth?
 
   bankTransactions BankTransaction[]
@@ -732,6 +736,43 @@ model Application {
 
 // A participant's change of personal details, contact or accommodation request (US-34).
 // The author name and old/new values remain available even if their account later changes.
+/// What was done with the health or meal restrictions of an application. The row says who, when and which kind
+/// of data, never the data themselves: there is no free text, so a restriction cannot leak into it.
+enum HealthAccessKind {
+  VIEWED
+  PRINTED
+  EXPORTED
+  ENTERED
+  CHANGED
+}
+
+enum HealthAccessSubject {
+  HEALTH
+  MEALS
+  KITCHEN_SUMMARY
+}
+
+model HealthAccessLog {
+  id             String              @id @default(cuid())
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  application    Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId  String
+  actor          User?               @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorId        String?
+  actorName      String
+  kind           HealthAccessKind
+  subject        HealthAccessSubject
+  /// The term of a kitchen summary; null for the other subjects.
+  term           Term?               @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  createdAt      DateTime            @default(now())
+
+  @@index([organizationId])
+  @@index([applicationId, createdAt, id])
+  @@map("health_access_log")
+}
+
 model ApplicationEdit {
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

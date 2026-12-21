@@ -9,6 +9,8 @@ export const healthKeys = {
     [...participantKeys.application(applicationId), "health"] as const,
   organizer: (applicationId: string) =>
     [...organizerKeys.application(applicationId), "health"] as const,
+  organizerView: (applicationId: string, viewId: string) =>
+    [...healthKeys.organizer(applicationId), viewId] as const,
 }
 
 export const healthSchema = z.object({
@@ -62,13 +64,21 @@ export async function requestHealthChange(
 }
 
 /** `GET /api/organizer/applications/:id/health` — organizers of the organization only. */
-export const organizerHealthQueryOptions = (applicationId: string) =>
+export const organizerHealthQueryOptions = (applicationId: string, viewId: string) =>
   queryOptions({
-    queryKey: healthKeys.organizer(applicationId),
-    queryFn: async (): Promise<Health> =>
+    queryKey: healthKeys.organizerView(applicationId, viewId),
+    queryFn: async ({ signal }): Promise<Health> =>
       healthSchema.parse(
-        await api.get(`organizer/applications/${encodeURIComponent(applicationId)}/health`).json(),
+        await api
+          .get(`organizer/applications/${encodeURIComponent(applicationId)}/health`, {
+            cache: "no-store",
+            signal,
+          })
+          .json(),
       ),
+    // Each opening gets its own audited read. Background refreshes would interrupt editing.
+    gcTime: 0,
+    staleTime: "static",
   })
 
 /**
