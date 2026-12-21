@@ -2,7 +2,7 @@ import {
   EvaluationMode,
   isEvaluationModeLocked,
 } from "@/modules/applications/domain/evaluation-mode"
-import { firstEventId } from "@/modules/applications/domain/event-fee"
+import { freeEventId, OrganizationEvents } from "@/modules/applications/domain/event-fee"
 import {
   isOpenForApplications,
   missingForApplications,
@@ -49,8 +49,8 @@ export type StoredEvent = RegistrationLaunch & {
   photoFileName: string | null
   publicToken: string
   createdAt: Date
-  /** Every event of the organization; the first of them is the free one (D-322). */
-  organizationEvents: { id: string; createdAt: Date }[]
+  /** The organization and its event history determine eligibility for the offer. */
+  organizationEvents: OrganizationEvents
   termCount: number
   /** Terms still offered that have no room; the application link stays closed while any does. */
   termsWithoutRooms: number
@@ -80,7 +80,7 @@ export type StoredEvent = RegistrationLaunch & {
 
 export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
   Partial<SectionVisits> & {
-    /** The organization's first event: free of charge, with every module (D-322). */
+    /** The eligible organization's oldest remaining event, with every module (D-365). */
     isFree: boolean
     /** Every offered term has started, so nobody can apply any more (D-271). */
     allTermsStarted: boolean
@@ -105,10 +105,10 @@ export type NewEvent = {
 }
 
 /** Readiness comes only from `applications/domain/public-event` — never recomputed here. */
-export function toOrganizerEvent(stored: StoredEvent, now: Date): OrganizerEvent {
+export function toOrganizerEvent(stored: StoredEvent, now: Date, rollout: string): OrganizerEvent {
   const today = todayInPrague(now)
   const { organizationEvents, ...event } = stored
-  const isFree = firstEventId(organizationEvents) === event.id
+  const isFree = freeEventId(organizationEvents, rollout) === event.id
   const setup = {
     termCount: event.termCount,
     termsWithoutRooms: event.termsWithoutRooms,

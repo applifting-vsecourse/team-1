@@ -28,9 +28,9 @@ export const ALL_MODULES_ON: EventModules = {
   economics: true,
 }
 
-/** The free first event has every module (D-322); a later one has what was ticked. */
-export function newEventModules(isFirstEvent: boolean, requested?: EventModules): EventModules {
-  return isFirstEvent ? ALL_MODULES_ON : (requested ?? NO_OPTIONAL_MODULES)
+/** The free first event has every module (D-322); paid events have what was ticked. */
+export function newEventModules(isFree: boolean, requested?: EventModules): EventModules {
+  return isFree ? ALL_MODULES_ON : (requested ?? NO_OPTIONAL_MODULES)
 }
 
 /** Modules that are on now and off in `next`. */

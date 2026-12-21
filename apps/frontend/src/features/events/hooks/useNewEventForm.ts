@@ -48,7 +48,9 @@ export function useNewEventForm(
     () => new Set(events.map((event) => event.organizationId)),
   )
   const organizationId = useWatch({ control: form.control, name: "organizationId" })
-  const isFree = !organizationsWithEvent.has(organizationId)
+  const isFree =
+    organizations.some((org) => org.id === organizationId && org.firstEventEligible) &&
+    !organizationsWithEvent.has(organizationId)
 
   const onSubmit = (values: NewEventFormValues) =>
     create.mutate(

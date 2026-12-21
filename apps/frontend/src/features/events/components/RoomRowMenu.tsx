@@ -29,20 +29,23 @@ function subscribe(onChange: () => void) {
 
 const isCompactMenu = () => compactMenu()?.matches ?? false
 
-type RoomAction = "toggleLock" | "edit" | "extraBeds" | "delete"
+type RoomAction = "toggleLock" | "edit" | "extraBeds" | "assignGroup" | "delete"
 
 // Figma (Design system v2): Nabídka pokoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28126-24796 (mobile 28126-25377)
+// Figma: Přiřadit i v dalších termínech · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28404-66238 (360 px: 28404-66350)
 export function RoomRowMenu({
   name,
   roomType,
   isLocked,
   isLockPending,
+  canAssignGroup = false,
   onAction,
 }: {
   name: string
   roomType: string
   isLocked?: boolean
   isLockPending: boolean
+  canAssignGroup?: boolean
   onAction: (action: RoomAction, trigger: HTMLButtonElement) => void
 }) {
   const { t } = useTranslation("events")
@@ -53,8 +56,10 @@ export function RoomRowMenu({
     { action: "toggleLock", label: t(isLocked ? "roomLock.unlock" : "roomLock.lock") },
     { action: "edit", label: t("rooms.edit") },
     { action: "extraBeds", label: t("rooms.extraBedsEdit") },
+    { action: "assignGroup", label: t("roomGroup.action") },
     { action: "delete", label: t("rooms.delete") },
   ] as const
+  const visibleItems = items.filter(({ action }) => action !== "assignGroup" || canAssignGroup)
   const select = (action: RoomAction) => {
     if (!trigger.current) return
     isOpeningDialog.current = action !== "toggleLock"
@@ -90,7 +95,7 @@ export function RoomRowMenu({
           <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
           <SheetDescription className="mt-1 mb-2">{roomType}</SheetDescription>
           <div className="divide-y divide-border border-t border-border">
-            {items.map(({ action, label }) => (
+            {visibleItems.map(({ action, label }) => (
               <SheetClose
                 asChild
                 key={action}
@@ -126,7 +131,7 @@ export function RoomRowMenu({
         <DropdownMenuLabel className="px-3 text-xs font-normal text-muted-foreground">
           {name}
         </DropdownMenuLabel>
-        {items.map(({ action, label }) => (
+        {visibleItems.map(({ action, label }) => (
           <DropdownMenuItem
             key={action}
             className="min-h-9 px-3"

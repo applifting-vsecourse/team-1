@@ -115,6 +115,28 @@ describe("event modules (integration)", () => {
     }
   }
 
+  it("does not grant or transfer free modules to a pre-rollout organization", async () => {
+    const id = await newOrganization()
+    await prisma.organization.update({ where: { id }, data: { createdAt: new Date("2020-01-01") } })
+    const me = (await (await send("/me", organizer)).json()) as {
+      organizations: { id: string; firstEventEligible: boolean }[]
+    }
+    expect(me.organizations.find((org) => org.id === id)?.firstEventEligible).toBe(false)
+    const create = await freshOrganization(id)
+    const first = await create("První")
+    expect(first).toMatchObject({ isFree: false, modules: none, modulesLocked: false })
+    expect((await setModules(first.id, all)).status).toBe(200)
+    expect((await setModules(first.id, none)).status).toBe(200)
+    const second = await create("Druhá")
+    expect((await send(`/organizer/events/${first.id}`, organizer, "DELETE")).status).toBe(204)
+    const remaining = await send(`/organizer/events/${second.id}`, organizer)
+    expect(await remaining.json()).toMatchObject({
+      isFree: false,
+      modules: none,
+      modulesLocked: false,
+    })
+  })
+
   // D-322: the organization's first event is free and has every module.
   it("creates the first event of an organization with every module, locked on", async () => {
     const create = await freshOrganization()

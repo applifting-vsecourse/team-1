@@ -9,6 +9,7 @@ export type FeeEventHead = {
   name: string
   organizationId: string
   organizationName: string
+  organizationCreatedAt: Date
   createdAt: Date
   modules: EventModules
   /** Start of the first term the event still offers; `null` without any. */
@@ -33,7 +34,7 @@ export class EventFeesRepository {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
-        organization: { select: { name: true } },
+        organization: { select: { name: true, createdAt: true } },
         terms: { select: { startsOn: true, cancelledAt: true }, orderBy: { startsOn: "asc" } },
       },
     })
@@ -42,6 +43,7 @@ export class EventFeesRepository {
       name: row.name,
       organizationId: row.organizationId,
       organizationName: row.organization.name,
+      organizationCreatedAt: row.organization.createdAt,
       createdAt: row.createdAt,
       modules: {
         payments: row.paymentsEnabled,

@@ -63,7 +63,7 @@ describe("EventFeeCard", () => {
     })
 
     expect(await screen.findByText("Free")).toBeInTheDocument()
-    expect(screen.getByText("The first event of an organization is free")).toBeInTheDocument()
+    expect(screen.getByText("The first event of a new organization is free")).toBeInTheDocument()
     expect(screen.getByText(/CZK 80/, { selector: "dd" })).toBeInTheDocument()
   })
 
