@@ -54,6 +54,7 @@ function candidate(term: ReminderTerm): PaymentReminderCandidate {
       confirmedAt: term.confirmedAt ?? term.evaluatedAt,
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
       startsOn: term.startsOn,
+      fixedPaymentDate: term.fixedPaymentDate,
       paymentPeriod: term.paymentPeriod,
     }),
     paymentReminderSentAt: term.paymentReminderSentAt,
