@@ -1,6 +1,6 @@
 import { useCallback, type ComponentProps, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
-import { AlertTriangle, Ellipsis, GripVertical } from "lucide-react"
+import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
@@ -12,21 +12,6 @@ import {
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -51,6 +36,8 @@ import {
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
+
+import { ParticipantChipMenu } from "./ParticipantChipMenu"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
 export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
@@ -90,7 +77,6 @@ export function ParticipantChip({
   onToggleLock: () => void
 }) {
   const { t } = useTranslation("events")
-  const { roomTitle } = useAssignmentLabels()
   const isBlock = scope === "card"
   const name = participantName(participant)
   const data: DragData = {
@@ -102,75 +88,6 @@ export function ParticipantChip({
     id: `chip:${scope}:${participant.applicationTermId}`,
     data,
   })
-  const trigger = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={t("roomAssignments.participantMenu", { name })}
-      className="shrink-0"
-      onPointerDown={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <Ellipsis aria-hidden />
-    </Button>
-  )
-  const menu = isBlock ? (
-    <Sheet>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-      >
-        <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-        <SheetDescription className="mt-1 mb-2">{roomTitle(room)}</SheetDescription>
-        <div className="divide-y divide-border border-t border-border">
-          <SheetClose asChild>
-            <Button
-              variant="ghost"
-              className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-              onClick={onMove}
-            >
-              {t("roomAssignments.move")}
-            </Button>
-          </SheetClose>
-          <SheetClose asChild>
-            <Button
-              variant="ghost"
-              className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-              onClick={onToggleLock}
-            >
-              {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
-            </Button>
-          </SheetClose>
-          <SheetClose asChild>
-            <Button
-              variant="ghost"
-              className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-              onClick={onRemove}
-            >
-              {t("roomAssignments.remove")}
-            </Button>
-          </SheetClose>
-        </div>
-      </SheetContent>
-    </Sheet>
-  ) : (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          {name}
-        </DropdownMenuLabel>
-        <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={onToggleLock}>
-          {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
   return (
     <div
       {...attributes}
@@ -197,7 +114,17 @@ export function ParticipantChip({
           {t("roomAssignments.individualShort")}
         </IndividualBadge>
       )}
-      <span className="ml-auto">{menu}</span>
+      <span className="ml-auto">
+        <ParticipantChipMenu
+          name={name}
+          room={room}
+          isBlock={isBlock}
+          isLocked={participant.isLocked}
+          onMove={onMove}
+          onToggleLock={onToggleLock}
+          onRemove={onRemove}
+        />
+      </span>
     </div>
   )
 }
