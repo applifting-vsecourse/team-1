@@ -11,10 +11,16 @@ export type RoomCapacity = {
    */
   individual?: boolean
   /**
-   * Confirmed participants assigned to the room, as the database returns them; read only for
-   * individual rooms (see `ROOM_CAPACITY_SELECT`).
+   * The beds taken that capacity needs to tell apart, as the database returns them (see
+   * `ROOM_CAPACITY_SELECT`): the confirmed participants of an individual room and every member of
+   * the organizing team (US-93). Exactly one of the two sides of a row is set.
    */
-  assignments?: { applicationTerm: { application: { gender: Gender } } }[]
+  assignments?: RoomCapacityAssignment[]
+}
+
+export type RoomCapacityAssignment = {
+  applicationTerm: { application: { gender: Gender } } | null
+  teamMemberTerm?: unknown | null
 }
 
 /** The rooms with a say in the mode and in the capacity by gender: all but the individual ones. */
@@ -27,8 +33,26 @@ function individualOccupants(rooms: RoomCapacity[]): Gender[] {
   return rooms
     .filter((room) => room.individual)
     .flatMap((room) =>
-      (room.assignments ?? []).map((row) => row.applicationTerm.application.gender),
+      (room.assignments ?? []).flatMap((row) =>
+        row.applicationTerm ? [row.applicationTerm.application.gender] : [],
+      ),
     )
+}
+
+/**
+ * Beds of ordinary rooms taken by the organizing team (D-372: a member takes a bed only by being
+ * assigned to one). They come off the free beds of the room's gender, or of the shared pool.
+ * Team in an individual room changes nothing: that bed is outside the capacity until someone
+ * sleeps there, and a member sleeping there counts as the participant would.
+ */
+export function computeTeamOccupancy(rooms: RoomCapacity[]): GenderCounts & { total: number } {
+  const occupancy = { ...emptyGenderCounts(), total: 0 }
+  for (const room of regularRooms(rooms)) {
+    const taken = (room.assignments ?? []).filter((row) => row.teamMemberTerm).length
+    occupancy.total += taken
+    if (room.gender !== null) occupancy[room.gender] += taken
+  }
+  return occupancy
 }
 
 /**
@@ -124,17 +148,18 @@ export function computeRoomCapacity(rooms: RoomCapacity[]): GenderCounts & { tot
 
 /** Shared rooms serve all genders from one pool. Existing confirmations keep their places. */
 export function computeAvailablePlaces(rooms: RoomCapacity[], confirmed: Gender[]): GenderCounts {
+  const team = computeTeamOccupancy(rooms)
   if (hasSharedRooms(rooms)) {
-    const free = computeRoomCapacity(rooms).total - confirmed.length
+    const free = computeRoomCapacity(rooms).total - confirmed.length - team.total
     return { FEMALE: free, MALE: free }
   }
-  return computeFreePlaces(
-    computeTermCapacity(rooms),
-    countByGender(confirmed.map((gender) => ({ gender }))),
-  )
+  const confirmedByGender = countByGender(confirmed.map((gender) => ({ gender })))
+  const free = computeFreePlaces(computeTermCapacity(rooms), confirmedByGender)
+  for (const gender of GENDERS) free[gender] -= team[gender]
+  return free
 }
 
-/** Free beds of a term in shared rooms: all beds minus all confirmed, whatever the gender. Not clamped. */
+/** Free beds of a term in shared rooms: all beds minus all confirmed and the team's, whatever the gender. Not clamped. */
 export function computeSharedFreePlaces(rooms: RoomCapacity[], confirmedCount: number): number {
-  return computeRoomCapacity(rooms).total - confirmedCount
+  return computeRoomCapacity(rooms).total - confirmedCount - computeTeamOccupancy(rooms).total
 }

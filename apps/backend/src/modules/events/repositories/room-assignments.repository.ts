@@ -105,7 +105,9 @@ export class RoomAssignmentsRepository {
 
     const roster = [
       ...term.rooms.flatMap((room) =>
-        room.assignments.map(({ applicationTerm }) => ({ row: applicationTerm, room })),
+        room.assignments.flatMap(({ applicationTerm }) =>
+          applicationTerm ? [{ row: applicationTerm, room }] : [],
+        ),
       ),
       ...waiting.map((row) => ({ row, room: null })),
     ]
@@ -158,8 +160,10 @@ export class RoomAssignmentsRepository {
       gender: room.gender,
       individual: room.individual,
       isLocked: room.isLocked,
-      participants: room.assignments.map((assignment) =>
-        toParticipant(assignment.applicationTerm, room, assignment),
+      participants: room.assignments.flatMap((assignment) =>
+        assignment.applicationTerm
+          ? [toParticipant(assignment.applicationTerm, room, assignment)]
+          : [],
       ),
     }))
 
@@ -205,10 +209,11 @@ export class RoomAssignmentsRepository {
       },
     })
     if (!source) return null
-    const participants = source.assignments.map(({ applicationTerm }) => ({
-      applicationId: applicationTerm.applicationId,
-      ...applicationTerm.application,
-    }))
+    const participants = source.assignments.flatMap(({ applicationTerm }) =>
+      applicationTerm
+        ? [{ applicationId: applicationTerm.applicationId, ...applicationTerm.application }]
+        : [],
+    )
     const eligible = {
       organizationId,
       applicationId: { in: participants.map(({ applicationId }) => applicationId) },
@@ -460,11 +465,18 @@ export class RoomAssignmentsRepository {
         gender: room.gender,
         isLocked: room.isLocked,
         freeBeds: computeFreeRoomBeds(room, room.assignments.length),
-        occupants: room.assignments.map(({ applicationTerm, isLocked }) => ({
-          ...toProposalParticipant(applicationTerm),
-          isConfirmed: applicationTerm.status === "CONFIRMED",
-          isLocked,
-        })),
+        // The team takes beds (`freeBeds` above) but is never moved by a proposal (D-372).
+        occupants: room.assignments.flatMap(({ applicationTerm, isLocked }) =>
+          applicationTerm
+            ? [
+                {
+                  ...toProposalParticipant(applicationTerm),
+                  isConfirmed: applicationTerm.status === "CONFIRMED",
+                  isLocked,
+                },
+              ]
+            : [],
+        ),
       })),
       participants: waiting.map(toProposalParticipant),
     }

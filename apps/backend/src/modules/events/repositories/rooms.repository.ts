@@ -53,7 +53,9 @@ export class RoomsRepository {
           isLocked,
           assignments,
           occupiedBy: countByGender(
-            assignments.map((row) => ({ gender: row.applicationTerm.application.gender })),
+            assignments.flatMap((row) =>
+              row.applicationTerm ? [{ gender: row.applicationTerm.application.gender }] : [],
+            ),
           ),
         }),
       ),
@@ -103,12 +105,18 @@ export class RoomsRepository {
       endsOn: term.endsOn,
       rooms: term.rooms.map(({ assignments, ...room }) => ({
         ...room,
-        stays: assignments.map(({ id, applicationTerm }) => ({
-          id,
-          ...applicationTerm.application,
-          lateArrivalAt: applicationTerm.lateArrivalAt,
-          earlyDepartureAt: applicationTerm.earlyDepartureAt,
-        })),
+        stays: assignments.flatMap(({ id, applicationTerm }) =>
+          applicationTerm
+            ? [
+                {
+                  id,
+                  ...applicationTerm.application,
+                  lateArrivalAt: applicationTerm.lateArrivalAt,
+                  earlyDepartureAt: applicationTerm.earlyDepartureAt,
+                },
+              ]
+            : [],
+        ),
       })),
     }
   }

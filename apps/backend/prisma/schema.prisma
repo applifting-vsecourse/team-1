@@ -192,6 +192,8 @@ model Organization {
   applicationEdits ApplicationEdit[]
   healthAccessLogs HealthAccessLog[]
   mealOptions      MealOption[]
+  teamMembers      TeamMember[]
+  teamMemberTerms  TeamMemberTerm[]
   applicationHealth ApplicationHealth[]
   transports       Transport[]
   programBlocks    ProgramBlock[]
@@ -437,6 +439,7 @@ model Event {
   // The event's daily schedule. Default labels are localized by the client.
   mealSchedule Json @default("[{\"id\":\"breakfast\",\"name\":null,\"time\":\"08:00\"},{\"id\":\"lunch\",\"name\":null,\"time\":\"12:00\"},{\"id\":\"dinner\",\"name\":null,\"time\":\"18:00\"}]")
   mealOptions  MealOption[]
+  teamMembers  TeamMember[]
   lastOpenedBy LastOpenedEvent[]
   eventPosts   EventPost[]
   costCategories CostCategory[]
@@ -479,6 +482,7 @@ model MealOption {
   createdAt      DateTime     @default(now())
 
   applications Application[]
+  teamMembers  TeamMember[]
 
   @@index([organizationId])
   @@index([eventId, position])
@@ -515,6 +519,7 @@ model Term {
   updatedAt      DateTime     @default(now()) @updatedAt
 
   applicationTerms ApplicationTerm[]
+  teamMemberTerms  TeamMemberTerm[]
   rooms            Room[]
   roomWarningAcknowledgements RoomWarningAcknowledgement[]
   transports       Transport[]
@@ -620,20 +625,69 @@ model Room {
 
 // Which room a participant (application in a term) sleeps in (US-35). Rooms count beds, there is
 // no bed entity; the assignment lives and dies with the room and with the application in the term.
+// A bed taken by a confirmed participant or by a member of the organizing team (US-93): exactly one of
+// `applicationTermId` and `teamMemberTermId` is set, which the migration enforces with a CHECK.
 model RoomAssignment {
-  id                String          @id @default(cuid())
-  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  id                String           @id @default(cuid())
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId    String
-  applicationTerm   ApplicationTerm @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
-  applicationTermId String          @unique
-  room              Room            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  applicationTerm   ApplicationTerm? @relation(fields: [applicationTermId], references: [id], onDelete: Cascade)
+  applicationTermId String?          @unique
+  teamMemberTerm    TeamMemberTerm?  @relation(fields: [teamMemberTermId], references: [id], onDelete: Cascade)
+  teamMemberTermId  String?          @unique
+  room              Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   roomId            String
-  isLocked          Boolean         @default(false)
-  createdAt         DateTime        @default(now())
+  isLocked          Boolean          @default(false)
+  createdAt         DateTime         @default(now())
 
   @@index([roomId])
   @@index([organizationId])
   @@map("room_assignment")
+}
+
+// A person of the event's organizing team (US-93): no account, application, status or payment.
+// Takes a bed only by being assigned to one (D-372).
+model TeamMember {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  event          Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  name           String
+  // Free text; the dialog only suggests the usual ones.
+  function       String
+  email          String?
+  phone          String?
+  gender         Gender
+  // Meal restrictions as of an application: ticked options of the event and free text.
+  mealOptions    MealOption[]
+  allergies      String?      @db.Text
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  terms TeamMemberTerm[]
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@map("team_member")
+}
+
+// The member's stay in one term; the bed is a RoomAssignment of this row.
+model TeamMemberTerm {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  teamMember     TeamMember   @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  teamMemberId   String
+  term           Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+  termId         String
+
+  roomAssignment RoomAssignment?
+
+  @@unique([teamMemberId, termId])
+  @@index([organizationId])
+  @@index([termId])
+  @@map("team_member_term")
 }
 
 enum RoomWarningKind {
