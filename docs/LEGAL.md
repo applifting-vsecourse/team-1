@@ -2,12 +2,12 @@
 
 > **Disclaimer:** Togena je školní projekt (4IT580). Texty a procesy nejsou konzultované s právníkem ani právně závazné. V reálném nasazení by je připravil a schválil právník / pověřenec. Cílem je ukázat, že na GDPR myslíme, a vytvořit rozumný základ, na který se dá později navázat.
 
-Tento dokument je konceptuální vrstva ([US-97](https://github.com/applifting-vsecourse/team-1/issues/164), feature F-56). Nasazení stránky v aplikaci a souhlas ve formuláři přihlášky řeší [US-77](https://github.com/applifting-vsecourse/team-1/issues/77). VOP, výmaz osobních údajů a záznam přístupů se podle rozhodnutí z 29. 10. 2026 nedělají.
+Tento dokument je konceptuální vrstva ([US-97](https://github.com/applifting-vsecourse/team-1/issues/164), feature F-56). Nasazení stránky v aplikaci a souhlas ve formuláři přihlášky řeší [US-77](https://github.com/applifting-vsecourse/team-1/issues/77). VOP a výmaz osobních údajů se podle rozhodnutí z 29. 10. 2026 nedělají. Záznam přístupů se dělá jen u zdravotních údajů včetně stravovacích omezení ([D-326](rozhodnuti/README.md#d-326), [#1147](https://github.com/applifting-vsecourse/team-1/issues/1147)).
 
 | Údaj                                | Hodnota               |
 | ----------------------------------- | --------------------- |
-| Verze                               | 1.1                   |
-| Datum platnosti                     | 1. 12. 2026           |
+| Verze                               | 1.2                   |
+| Datum platnosti                     | 21. 12. 2026          |
 | Kontakt pro dotazy k osobním údajům | support@togena.com    |
 | Provozovatel Togeny                 | Togena Systems s.r.o. |
 
@@ -19,7 +19,7 @@ Kontakt `support@togena.com` a provozovatel Togena Systems s.r.o. jsou fiktivní
 
 ### Zásady zpracování osobních údajů platformy Togena
 
-Verze 1.1, platné od 1. 12. 2026.
+Verze 1.2, platné od 21. 12. 2026.
 
 #### 1. Kdo je kdo
 
@@ -34,7 +34,7 @@ Verze 1.1, platné od 1. 12. 2026.
 
 #### 3. Komu se údaje zpřístupňují
 
-Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům.
+Údaje přihlášek vidí jen organizátoři organizace, které akce patří. Údaje jedné organizace jsou odděleny od ostatních organizací. Údaje nepředáváme dalším stranám k jejich vlastním účelům. U zdravotních údajů účastníka včetně stravovacích omezení se zaznamenává, kdo a kdy je zadal nebo změnil a který organizátor je zobrazil. Záznam neobsahuje samotné údaje, vidí ho jen organizátoři organizace a uchovává se po dobu existence přihlášky.
 
 #### 4. Vaše práva
 
@@ -54,7 +54,7 @@ Tyto zásady mají verzi a datum platnosti. Při změně se zvýší verze a upr
 
 ### Togena personal data processing policy
 
-Version 1.1, effective 1 Dec 2026.
+Version 1.2, effective 21 Dec 2026.
 
 #### 1. Roles
 
@@ -69,7 +69,7 @@ Version 1.1, effective 1 Dec 2026.
 
 #### 3. Who can see the data
 
-Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes.
+Application data is visible only to organizers of the organization that owns the event. Data of one organization is separated from other organizations. We do not pass data to third parties for their own purposes. For a participant's health data, including dietary restrictions, we record who entered or changed it and when, and which organizer viewed it. The record does not contain the data itself, is visible only to organizers of the organization and is kept for as long as the application exists.
 
 #### 4. Your rights
 
