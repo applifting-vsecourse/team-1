@@ -21,21 +21,16 @@ import {
   type OrganizerMealState,
 } from "@/features/meals/api/meals"
 import { useRevealedMeals } from "@/features/meals/hooks/useRevealedMeals"
+import { formatMealRestrictions } from "@/features/meals/lib/meal-label"
 
 import { OrganizerMealEditor } from "./OrganizerMealEditor"
+import { OrganizerMealRowContent } from "./OrganizerMealRowContent"
 
 function status(meals: OrganizerMeals) {
   if (meals.noRestrictions) return "none"
   return meals.selectedOptionIds.length || meals.allergies || meals.specialRequest
     ? "restricted"
     : "missing"
-}
-
-function restrictions(meals: OrganizerMeals) {
-  return meals.options
-    .filter((option) => meals.selectedOptionIds.includes(option.id))
-    .map((option) => option.name)
-    .join(", ")
 }
 
 // Figma (Design system v2): Detail přihlášky · Logistika · Stravování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-13715 (360 px: node-id=28045-14278)
@@ -68,36 +63,6 @@ export function OrganizerMealRow({
       />
     )
   }
-  const meals = revealed.data
-  const selectedRestrictions = meals ? restrictions(meals) : ""
-  const detail =
-    data.state === "missing" ? (
-      <p>{t("edit.missingHint")}</p>
-    ) : data.state === "restricted" ? (
-      revealed.error ? (
-        <ErrorState
-          title={t("own.pageTitle")}
-          error={revealed.error}
-          onRetry={() => void revealed.refetch()}
-        />
-      ) : meals ? (
-        <div className="flex flex-col gap-3">
-          {selectedRestrictions && <p>{selectedRestrictions}</p>}
-          {meals.allergies && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("kitchen.allergiesColumn")}</strong> · {meals.allergies}
-            </p>
-          )}
-          {meals.specialRequest && (
-            <p className="break-words whitespace-pre-line">
-              <strong>{t("own.specialRequestLabel")}</strong> · {meals.specialRequest}
-            </p>
-          )}
-        </div>
-      ) : (
-        <LoadingState />
-      )
-    ) : null
   return (
     <ExpandableRow
       title={t("own.pageTitle")}
@@ -126,7 +91,12 @@ export function OrganizerMealRow({
         ) : undefined
       }
     >
-      {detail}
+      {data.state !== "none" && (
+        <OrganizerMealRowContent
+          state={data.state}
+          query={revealed}
+        />
+      )}
     </ExpandableRow>
   )
 }
@@ -210,7 +180,7 @@ export function OrganizerMealRoster({ eventId, termId }: { eventId: string; term
             <LinkRow
               key={person.applicationId}
               title={`${person.firstName} ${person.lastName}`}
-              description={restrictions(person) || t(`edit.${status(person)}`)}
+              description={formatMealRestrictions(person) || t(`edit.${status(person)}`)}
               link={detailLink(person.applicationId)}
             />
           ))}

@@ -37,6 +37,8 @@ export function decideOptions(inputs: MealOptionInput[]): OptionsDecision {
   return { kind: "ok", options }
 }
 
+export type MealSelectionScope = { userId: string } | { organizationId: string; eventId: string }
+
 export type SelectionInput = {
   optionIds: string[]
   allergies: string

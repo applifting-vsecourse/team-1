@@ -1,8 +1,8 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { Transaction, UnitOfWork } from "@/core/prisma/unit-of-work"
-import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
   hasMealRestriction,
+  mealsWrite,
   SummaryAction,
   summaryActionKind,
 } from "@/modules/health-access/domain/health-access"
@@ -22,6 +22,7 @@ import {
   KitchenTermSummary,
   MealOption,
   MealOptionInput,
+  MealSelectionScope,
   namedApplicationIds,
   OrganizerMeals,
   OwnMeals,
@@ -56,8 +57,8 @@ export class MealsService {
   private readonly summaryProofKey: Buffer
 
   async listOptions(user: Identity, eventId: string): Promise<MealOption[]> {
-    await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.listOptions(eventId)
+    const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
+    return this.meals.listOptions(organizationId, eventId)
   }
 
   async saveOptions(
@@ -71,7 +72,7 @@ export class MealsService {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid meal options")
     }
     await this.meals.replaceOptions(organizationId, eventId, decision.options)
-    return this.meals.listOptions(eventId)
+    return this.meals.listOptions(organizationId, eventId)
   }
 
   async mealSchedule(user: Identity, eventId: string): Promise<MealSchedule> {
@@ -290,7 +291,9 @@ export class MealsService {
     input: SelectionInput,
   ): Promise<OrganizerMeals> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
-    return this.meals.saveOrganizerSelection(organizationId, eventId, id, input, editorOf(user))
+    return this.unitOfWork.forEvent(eventId, (tx) =>
+      this.saveSelection(tx, user, id, { organizationId, eventId }, input),
+    )
   }
 
   /** Someone else's application and a missing one look the same: 403 with no content. */
@@ -301,20 +304,38 @@ export class MealsService {
   }
 
   async saveOwn(user: Identity, applicationId: string, input: SelectionInput): Promise<OwnMeals> {
-    const current = await this.getOwn(user, applicationId)
-    if (!current.editable) throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
-    const decision = decideSelection(input, current.options)
-    if (decision.kind === "invalid") {
+    return this.unitOfWork.run((tx) =>
+      this.saveSelection(tx, user, applicationId, { userId: user.id }, input),
+    )
+  }
+
+  private async saveSelection(
+    tx: Transaction,
+    user: Identity,
+    applicationId: string,
+    scope: MealSelectionScope,
+    input: SelectionInput,
+  ): Promise<OwnMeals> {
+    const current = await this.meals.selectionForUpdate(tx, applicationId, scope)
+    if (!current) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    const { organizationId, record } = current
+    if (!record.editable) throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
+
+    const selection = decideSelection(input, record.options)
+    if (selection.kind === "invalid") {
       throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Invalid meal selection")
     }
-    await this.meals.saveSelection(
+    const kind = mealsWrite({ ...record, optionIds: record.selectedOptionIds }, selection)
+    const saved = await this.meals.writeSelection(
+      tx,
       applicationId,
-      decision.optionIds,
-      decision.allergies,
-      decision.specialRequest,
-      decision.noRestrictions,
-      editorOf(user),
+      organizationId,
+      selection,
+      record.options,
     )
-    return this.getOwn(user, applicationId)
+    if (kind) {
+      await this.access.record(user, kind, "MEALS", [{ organizationId, applicationId }], tx)
+    }
+    return saved
   }
 }

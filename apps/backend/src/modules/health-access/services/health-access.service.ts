@@ -1,3 +1,4 @@
+import { Transaction } from "@/core/prisma/unit-of-work"
 import { editorOf } from "@/modules/applications/domain/application-scope"
 import {
   HealthAccessEntry,
@@ -20,8 +21,7 @@ export type AccessTarget = {
 
 /**
  * D-326: who looked at, printed, exported, entered or changed the health and meal restrictions of an application.
- * Writes of the data record themselves in their own transaction (`recordHealthAccess`); everything the organizer
- * only reads goes through here.
+ * Callers writing data pass their transaction so the data and the audit record commit together.
  */
 @Injectable()
 export class HealthAccessService {
@@ -39,6 +39,7 @@ export class HealthAccessService {
     kind: HealthAccessKind,
     subject: HealthAccessSubject,
     targets: AccessTarget[],
+    tx?: Transaction,
   ): Promise<void> {
     const actor = editorOf(user)
     const entries: HealthAccessEntry[] = targets.map((target) => ({
@@ -49,7 +50,7 @@ export class HealthAccessService {
       subject,
       termId: target.termId ?? null,
     }))
-    await this.log.record(entries)
+    await this.log.record(entries, tx)
   }
 
   async list(

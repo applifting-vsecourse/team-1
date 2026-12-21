@@ -1,11 +1,8 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
-import { OrganizerEditor } from "@/modules/applications/domain/application-scope"
 import { isMealsEditable } from "@/modules/applications/domain/edit-window"
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
-import { mealsWrite } from "@/modules/health-access/domain/health-access"
-import { recordHealthAccess } from "@/modules/health-access/repositories/health-access-log"
 import {
   MealScheduleTerm,
   orderedMeals,
@@ -13,17 +10,16 @@ import {
   TermMealBounds,
 } from "@/modules/meals/domain/meal-schedule"
 import {
-  decideSelection,
   KitchenTermInput,
   MealOption,
+  MealSelectionScope,
   OrganizerMeals,
   OwnMeals,
-  SelectionInput,
+  SelectionDecision,
 } from "@/modules/meals/domain/meals"
 import { toPragueWallTime } from "@/shared/domain/prague-wall-time"
-import { AppException } from "@/shared/errors/app.exception"
 import { isoDate } from "@/shared/utils/iso-date"
-import { HttpStatus, Injectable } from "@nestjs/common"
+import { Injectable } from "@nestjs/common"
 
 const scheduleSelect = { mealSchedule: true } as const
 const termMealSelect = {
@@ -112,7 +108,7 @@ export class MealsRepository {
         return {
           meals,
           terms: await this.kitchenTerms(tx, organizationId, eventId),
-          options: await this.listOptions(eventId, tx),
+          options: await this.listOptions(organizationId, eventId, tx),
         }
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
@@ -229,11 +225,12 @@ export class MealsRepository {
   }
 
   async listOptions(
+    organizationId: string,
     eventId: string,
     tx: Prisma.TransactionClient = this.prisma,
   ): Promise<MealOption[]> {
     return tx.mealOption.findMany({
-      where: { eventId },
+      where: { organizationId, eventId },
       orderBy: { position: "asc" },
       select: { id: true, name: true },
     })
@@ -278,7 +275,7 @@ export class MealsRepository {
       where: { id: applicationId, userId },
       select: ownSelect,
     })
-    return row && mealRecord(row, await this.listOptions(row.eventId))
+    return row && mealRecord(row, await this.listOptions(row.organizationId, row.eventId))
   }
 
   async organizerMeals(
@@ -290,7 +287,7 @@ export class MealsRepository {
       where: { id, organizationId, eventId },
       select: organizerSelect,
     })
-    return row && organizerRecord(row, await this.listOptions(eventId))
+    return row && organizerRecord(row, await this.listOptions(organizationId, eventId))
   }
 
   async termRoster(
@@ -313,7 +310,7 @@ export class MealsRepository {
       },
     })
     if (!term) return null
-    const options = await this.listOptions(eventId)
+    const options = await this.listOptions(organizationId, eventId)
     return term.applicationTerms.map(({ application }) => organizerRecord(application, options))
   }
 
@@ -339,71 +336,42 @@ export class MealsRepository {
     return rows.map(({ id }) => id)
   }
 
-  async saveOrganizerSelection(
-    organizationId: string,
-    eventId: string,
+  async selectionForUpdate(
+    tx: Transaction,
     id: string,
-    input: SelectionInput,
-    editor: OrganizerEditor,
-  ): Promise<OrganizerMeals> {
-    return this.prisma.$transaction(async (tx) => {
-      // Match the lock order used by term changes and organizer edits.
-      await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
-      await tx.$queryRaw`SELECT id FROM application WHERE id = ${id} AND "eventId" = ${eventId} FOR UPDATE`
-      const where = { id, organizationId, eventId }
-      const row = await tx.application.findFirst({ where, select: organizerSelect })
-      if (!row) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
-      const options = await tx.mealOption.findMany({
-        where: { eventId, organizationId },
-        select: { id: true, name: true },
-        orderBy: { position: "asc" },
-      })
-      if (!organizerRecord(row, options).editable)
-        throw new AppException(HttpStatus.CONFLICT, "MEALS_EDIT_CLOSED")
-      const decision = decideSelection(input, options)
-      if (decision.kind === "invalid")
-        throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
-      const before = organizerRecord(row, options)
-      const saved = await tx.application.update({
-        where,
-        select: organizerSelect,
-        data: {
-          allergies: decision.allergies,
-          specialRequest: decision.specialRequest,
-          noMealRestrictions: decision.noRestrictions,
-          mealOptions: { set: decision.optionIds.map((optionId) => ({ id: optionId })) },
-        },
-      })
-      const record = organizerRecord(saved, options)
-      const write = mealsWrite(
-        {
-          optionIds: before.selectedOptionIds,
-          allergies: before.allergies,
-          specialRequest: before.specialRequest,
-          noRestrictions: before.noRestrictions,
-        },
-        {
-          optionIds: record.selectedOptionIds,
-          allergies: record.allergies,
-          specialRequest: record.specialRequest,
-          noRestrictions: record.noRestrictions,
-        },
-      )
-      // In the transaction of the write: the restrictions never change without their record.
-      if (write) {
-        await recordHealthAccess(tx, [
-          {
-            organizationId,
-            applicationId: id,
-            actor: editor,
-            kind: write,
-            subject: "MEALS",
-            termId: null,
-          },
-        ])
-      }
-      return record
+    scope: MealSelectionScope,
+  ): Promise<{ organizationId: string; record: OwnMeals } | null> {
+    const client = prismaTransaction(tx)
+    // Organizer writes already hold the event lock. Both paths lock the application before reading.
+    const owner =
+      "userId" in scope
+        ? Prisma.sql`"userId" = ${scope.userId}`
+        : Prisma.sql`"organizationId" = ${scope.organizationId} AND "eventId" = ${scope.eventId}`
+    await client.$queryRaw`SELECT id FROM application WHERE id = ${id} AND ${owner} FOR UPDATE`
+    const row = await client.application.findUnique({ where: { id, ...scope }, select: ownSelect })
+    if (!row) return null
+    const options = await this.listOptions(row.organizationId, row.eventId, client)
+    return { organizationId: row.organizationId, record: mealRecord(row, options) }
+  }
+
+  async writeSelection(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+    selection: Extract<SelectionDecision, { kind: "ok" }>,
+    options: MealOption[],
+  ): Promise<OwnMeals> {
+    const row = await prismaTransaction(tx).application.update({
+      where: { id, organizationId },
+      select: ownSelect,
+      data: {
+        allergies: selection.allergies,
+        specialRequest: selection.specialRequest,
+        noMealRestrictions: selection.noRestrictions,
+        mealOptions: { set: selection.optionIds.map((optionId) => ({ id: optionId })) },
+      },
     })
+    return mealRecord(row, options)
   }
 
   async findEventId(userId: string, applicationId: string): Promise<string | null> {
@@ -412,61 +380,6 @@ export class MealsRepository {
       select: { eventId: true },
     })
     return row?.eventId ?? null
-  }
-
-  async saveSelection(
-    applicationId: string,
-    optionIds: string[],
-    allergies: string | null,
-    specialRequest: string | null,
-    noRestrictions: boolean,
-    actor: OrganizerEditor,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      // Locked before the old values are read: two writes in a row compare against each other, not both against the first.
-      await tx.$queryRaw`SELECT id FROM application WHERE id = ${applicationId} FOR UPDATE`
-      const before = await tx.application.findUniqueOrThrow({
-        where: { id: applicationId },
-        select: {
-          organizationId: true,
-          allergies: true,
-          specialRequest: true,
-          noMealRestrictions: true,
-          mealOptions: { select: { id: true } },
-        },
-      })
-      await tx.application.update({
-        where: { id: applicationId },
-        data: {
-          allergies,
-          specialRequest,
-          noMealRestrictions: noRestrictions,
-          mealOptions: { set: optionIds.map((id) => ({ id })) },
-        },
-      })
-      // The applicant's writes are recorded like the organizer's (D-326).
-      const write = mealsWrite(
-        {
-          optionIds: before.mealOptions.map((option) => option.id),
-          allergies: before.allergies,
-          specialRequest: before.specialRequest,
-          noRestrictions: before.noMealRestrictions,
-        },
-        { optionIds, allergies, specialRequest, noRestrictions },
-      )
-      if (write) {
-        await recordHealthAccess(tx, [
-          {
-            organizationId: before.organizationId,
-            applicationId,
-            actor,
-            kind: write,
-            subject: "MEALS",
-            termId: null,
-          },
-        ])
-      }
-    })
   }
 
   /** Active terms of the event with the applications confirmed in them. */

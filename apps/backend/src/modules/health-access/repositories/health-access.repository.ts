@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import {
   HEALTH_ACCESS_PAGE_SIZE,
   HealthAccessEntry,
@@ -27,9 +28,8 @@ export type HealthAccessPage = {
 export class HealthAccessRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Writes the entries outside the transaction of any data: for what the organizer only reads. */
-  async record(entries: HealthAccessEntry[]): Promise<void> {
-    await recordHealthAccess(this.prisma, entries)
+  async record(entries: HealthAccessEntry[], tx?: Transaction): Promise<void> {
+    await recordHealthAccess(tx ? prismaTransaction(tx) : this.prisma, entries)
   }
 
   /** Newest first; the cursor is the id of the last row seen, so rows added meanwhile do not repeat. */
