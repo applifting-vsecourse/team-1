@@ -11,6 +11,11 @@ import {
   TermAssignments,
 } from "@/modules/events/domain/room-assignment"
 import {
+  GroupAssignmentCommand,
+  groupAssignmentOptions,
+  planGroupDestination,
+} from "@/modules/events/domain/room-group-assignment"
+import {
   ProposalPlacement,
   proposeRepeatRoomAssignments,
   rejectProposalChanges,
@@ -185,6 +190,50 @@ export class RoomAssignmentsService {
         await this.repository.finishAssignmentChange(otherScope, tx)
       }
       await this.repository.finishAssignmentChange(scope, tx)
+    })
+  }
+
+  async groupOptions(user: Identity, eventId: string, termId: string, roomId: string) {
+    const state = await this.repository.findGroupState(
+      await this.scope(user, eventId, termId),
+      roomId,
+    )
+    if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+    return groupAssignmentOptions(state)
+  }
+
+  async assignGroup(
+    user: Identity,
+    eventId: string,
+    termId: string,
+    roomId: string,
+    command: GroupAssignmentCommand,
+  ): Promise<void> {
+    const scope = await this.scope(user, eventId, termId)
+    await this.withinTerm(scope, async (tx) => {
+      const state = await this.repository.findGroupState(scope, roomId, tx)
+      if (!state) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
+      for (const destination of command.destinations) {
+        const plan = planGroupDestination(state, destination, command.confirmedRoomIds)
+        if (plan.error) {
+          const status = plan.error === "FORBIDDEN" ? HttpStatus.FORBIDDEN : HttpStatus.CONFLICT
+          throw new AppException(status, plan.error)
+        }
+        const target = { ...scope, termId: destination.termId }
+        for (const { application, addExtraBed } of plan.changes) {
+          await this.repository.saveAssignment(
+            target,
+            application.id,
+            destination.roomId,
+            addExtraBed,
+            tx,
+          )
+          if (application.roomAssignment?.isLocked) {
+            await this.requirementsNotifications.dismissForAssignment(tx, target, application.id)
+          }
+        }
+        if (plan.changes.length) await this.repository.finishAssignmentChange(target, tx)
+      }
     })
   }
 

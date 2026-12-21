@@ -183,6 +183,73 @@ export class RoomAssignmentsRepository {
     }
   }
 
+  async findGroupState(scope: TermScope, roomId: string, tx?: Transaction) {
+    const db = tx ? prismaTransaction(tx) : this.prisma
+    const { organizationId, eventId, termId } = scope
+    const source = await db.room.findFirst({
+      where: { id: roomId, termId, organizationId, term: { eventId, organizationId } },
+      select: {
+        name: true,
+        assignments: {
+          where: { organizationId },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: {
+            applicationTerm: {
+              select: {
+                applicationId: true,
+                application: { select: { firstName: true, lastName: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+    if (!source) return null
+    const participants = source.assignments.map(({ applicationTerm }) => ({
+      applicationId: applicationTerm.applicationId,
+      ...applicationTerm.application,
+    }))
+    const eligible = {
+      organizationId,
+      applicationId: { in: participants.map(({ applicationId }) => applicationId) },
+      status: { in: [...ASSIGNABLE_STATUSES] },
+    }
+    const terms = await db.term.findMany({
+      where: {
+        id: { not: termId },
+        eventId,
+        organizationId,
+        cancelledAt: null,
+        applicationTerms: { some: eligible },
+      },
+      orderBy: [{ startsOn: "asc" }, { id: "asc" }],
+      include: {
+        rooms: { ...otherTermInclude.rooms, where: { organizationId } },
+        applicationTerms: {
+          where: eligible,
+          select: {
+            id: true,
+            applicationId: true,
+            roomAssignment: {
+              select: {
+                isLocked: true,
+                room: { select: { id: true, name: true, isLocked: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+    return {
+      participants,
+      terms: terms.map(({ applicationTerms, ...term }) => ({
+        ...toOtherTerm(term),
+        applications: applicationTerms,
+      })),
+      roomName: source.name,
+    }
+  }
+
   async findMoveOptions(
     { eventId, termId, organizationId }: TermScope,
     applicationTermId: string,

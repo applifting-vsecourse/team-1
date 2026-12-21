@@ -13,6 +13,6 @@ One module per domain area under `apps/backend/src/modules/<module>/` with `cont
 - The acting user always comes from the session (`@User() user: Identity`), never from the request body.
 - Protect controllers with `@Auth('ORGANIZER')` / `@Auth('PARTICIPANT')` (401 without a session, 403 for the wrong account type). Public endpoints have no decorator.
 - Organization data is always filtered by `organizationId`; a foreign record returns 403 with no content. Use `OrganizationAccessService` (`shared/organization-access`) — never hand-roll the check.
-- Capacity, evaluation and price come only from `modules/applications/domain` (`capacity.ts`, `evaluation.ts`, `pricing.ts`). Reuse them; don't recompute.
+- Term capacity (with or without beds), evaluation and price come only from `modules/applications/domain` (`capacity.ts`, `evaluation.ts`, `pricing.ts`). Reuse them; don't recompute. The capacity of a ride is not one of them: it belongs in `modules/transport/domain`.
 - The worked example module is `modules/account` (`GET /api/me`).
 - Money is whole CZK as `Int`.
