@@ -55,10 +55,12 @@ export function HealthAccessLog({
       description={t("healthAccess.count", { count: total })}
     >
       {entries.length === 0 ? (
-        <p className="pt-1 text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
+        <p className="pt-3 text-sm text-muted-foreground">{t("healthAccess.empty")}</p>
       ) : (
         <div className="flex flex-col items-start gap-3">
           <LogEntryList
+            className="pt-3"
+            whatClassName="text-sm"
             entries={entries.map((entry) => ({
               id: entry.id,
               what: describe(entry),
