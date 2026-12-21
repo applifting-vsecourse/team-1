@@ -869,6 +869,121 @@ describe("room assignments (integration)", () => {
     expect(await roomOf(rows[term1])).toBe(here)
     expect(await roomOf(rows[term2])).toBe(later)
   })
+  it("places selected roommates across terms atomically and confirms only the needed locks and extra beds", async () => {
+    await prisma.term.update({ where: { id: term3 }, data: { cancelledAt: null } })
+    const source = await makeRoom(term1, "Group", 3)
+    const target2 = await makeRoom(term2, "group", 2)
+    const target3 = await makeRoom(term3, "Group", 1)
+    const previous = await makeRoom(term3, "Previous group room", 1)
+    const terms = [term1, term2, term3].map((termId) => ({ termId, status: "CONFIRMED" as const }))
+    const { rows: jana } = await makeApplication("Group Jana", terms)
+    const { rows: eva } = await makeApplication("Group Eva", terms)
+    const { rows: petra } = await makeApplication("Group Petra", terms)
+    const { rows: occupant } = await makeApplication("Group occupant", [terms[2]])
+    for (const person of [jana, eva, petra]) {
+      expect((await assign(person[term1], source)).status).toBe(204)
+    }
+    expect((await assign(eva[term3], previous, [], term3)).status).toBe(204)
+    expect((await assign(occupant[term3], target3, [], term3)).status).toBe(204)
+    await prisma.room.update({ where: { id: target3 }, data: { isLocked: true } })
+
+    const path = `${base()}/rooms/${source}`
+    const options = await call(`${path}/group-options`)
+    expect(await options.json()).toMatchObject({
+      participants: [
+        { lastName: "Group Jana" },
+        { lastName: "Group Eva" },
+        { lastName: "Group Petra" },
+      ],
+      terms: [
+        { termId: term2, room: { id: target2, freeBeds: 2, isLocked: false } },
+        {
+          termId: term3,
+          room: { id: target3, freeBeds: 0, isLocked: true },
+          applications: expect.arrayContaining([
+            {
+              id: eva[term3],
+              applicationId: expect.any(String),
+              roomAssignment: {
+                room: { id: previous, name: "Previous group room", isLocked: false },
+                isLocked: false,
+              },
+            },
+          ]),
+        },
+      ],
+    })
+    expect((await call(`${path}/group-options`, "GET", undefined, foreignCookie)).status).toBe(403)
+
+    const placement = (id: string, sourceRoomId: string | null = null) => ({
+      applicationTermId: id,
+      sourceRoomId,
+      confirmLocked: false,
+    })
+    const destinations = [
+      {
+        termId: term2,
+        roomId: target2,
+        extraBeds: 0,
+        placements: [placement(jana[term2]), placement(eva[term2])],
+      },
+      {
+        termId: term3,
+        roomId: target3,
+        extraBeds: 0,
+        placements: [placement(eva[term3], previous), placement(jana[term3])],
+      },
+    ]
+    const save = (confirmedRoomIds: string[], session = cookie) =>
+      call(`${path}/group-assignment`, "POST", { destinations, confirmedRoomIds }, session)
+    expect((await save([target3], foreignCookie)).status).toBe(403)
+    expect(await (await save([])).json()).toMatchObject({ code: "ROOM_LOCKED" })
+    expect(await (await save([target3])).json()).toMatchObject({ code: "ROOM_FULL" })
+    expect(await roomOf(jana[term2])).toBeUndefined()
+    expect(await roomOf(eva[term3])).toBe(previous)
+    destinations[1].extraBeds = 2
+    expect((await save([target3])).status).toBe(204)
+    expect((await save([target3])).status).toBe(204)
+    expect(await roomOf(jana[term2])).toBe(target2)
+    expect(await roomOf(eva[term2])).toBe(target2)
+    expect(await roomOf(petra[term2])).toBeUndefined()
+    expect(await roomOf(eva[term3])).toBe(target3)
+    expect(await roomOf(jana[term3])).toBe(target3)
+    expect(await roomOf(eva[term1])).toBe(source)
+    expect(await prisma.room.findUnique({ where: { id: target3 } })).toMatchObject({
+      extraBeds: 2,
+      isLocked: true,
+    })
+  })
+
+  it("offers terms without a same-named room but rejects a different destination", async () => {
+    const source = await makeRoom(term1, "Group without match", 1)
+    const other = await makeRoom(term2, "Not a match", 1)
+    const { rows } = await makeApplication(
+      "Group missing",
+      [term1, term2].map((termId) => ({ termId, status: "CONFIRMED" })),
+    )
+    expect((await assign(rows[term1], source)).status).toBe(204)
+    const path = `${base()}/rooms/${source}`
+    const options = await call(`${path}/group-options`)
+    expect(await options.json()).toMatchObject({ terms: [{ termId: term2, room: null }] })
+    const result = await call(`${path}/group-assignment`, "POST", {
+      confirmedRoomIds: [],
+      destinations: [
+        {
+          termId: term2,
+          roomId: other,
+          extraBeds: 0,
+          placements: [
+            { applicationTermId: rows[term2], sourceRoomId: null, confirmLocked: false },
+          ],
+        },
+      ],
+    })
+    expect(result.status).toBe(409)
+    expect(await roomOf(rows[term2])).toBeUndefined()
+  })
+
   describe("a move in several terms", () => {
     beforeAll(async () => {
       await prisma.term.update({ where: { id: term3 }, data: { cancelledAt: null } })
