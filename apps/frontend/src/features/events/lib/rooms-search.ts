@@ -21,10 +21,13 @@ export const roomsSearchSchema = z.object({
 })
 export type RoomsSearch = z.infer<typeof roomsSearchSchema>
 
-/** Another term starts on its first page. */
+/** Another term starts on its first page without searches from the previous term. */
 export const withTerm = (search: RoomsSearch, termId: string): RoomsSearch => ({
   ...search,
   termId,
+  roomQ: undefined,
+  personQ: undefined,
+  personPage: undefined,
   page: undefined,
 })
 

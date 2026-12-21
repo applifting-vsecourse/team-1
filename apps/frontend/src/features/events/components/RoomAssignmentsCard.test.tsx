@@ -152,7 +152,7 @@ function TestCard() {
   )
 }
 
-function renderCard(moveOptions: RoomMoveOption[] = []) {
+function renderCard(moveOptions: RoomMoveOption[] = [], search = "") {
   get.mockImplementation((path: string) => ({
     json: () => Promise.resolve(path.endsWith("/move-options") ? moveOptions : data),
   }))
@@ -161,6 +161,7 @@ function renderCard(moveOptions: RoomMoveOption[] = []) {
     <QueryClientProvider client={client}>
       <TestCard />
     </QueryClientProvider>,
+    search,
   )
   return userEvent.setup()
 }
@@ -1260,6 +1261,17 @@ describe("room assignment", () => {
     expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled()
     expect(screen.queryByText("Test Osoba00")).not.toBeInTheDocument()
+  })
+
+  it("lets the organizer clear a saved search when few participants remain", async () => {
+    const user = renderCard([], "?personQ=zzz")
+    expect(await screen.findByText("No participant with this name.")).toBeVisible()
+    const search = screen.getByRole("searchbox", { name: "Search unassigned participants" })
+    await user.clear(search)
+    expect(
+      await screen.findByRole("button", { name: "Assign Nikola Králová to a room" }),
+    ).toBeVisible()
+    expect(search).not.toBeInTheDocument()
   })
 
   it("searches the unassigned by name once the list is long", async () => {

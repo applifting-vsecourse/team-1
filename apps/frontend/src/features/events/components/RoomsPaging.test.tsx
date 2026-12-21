@@ -230,13 +230,15 @@ describe("paged rooms in the view Rooms (#728)", () => {
   })
 
   it("opens the page of a shared link and goes back to the first one with another term", async () => {
-    const { user, search } = renderAt("/rooms?termId=t1&view=overview&page=3")
+    const { user, search } = renderAt(
+      "/rooms?termId=t1&view=overview&page=3&roomQ=Room&personQ=Eva&personPage=2",
+    )
     await screen.findByRole("navigation", { name: "Pagination" })
     expect(onScreen()).toEqual(range(41, 60))
 
     await user.click(screen.getByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /19/ }))
-    await waitFor(() => expect(search()).toMatchObject({ termId: "t2" }))
+    await waitFor(() => expect(search()).toEqual({ termId: "t2", view: "overview" }))
     await waitFor(() => expect(onScreen()).toEqual(range(1, 20)))
     expect(search().page).toBeUndefined()
   })

@@ -62,6 +62,7 @@ export function UnassignedPanel({
   const { t } = useTranslation("events")
   const { personQ: search = "", personPage = 1 } = useSearch({ strict: false })
   const navigate = useNavigate()
+  const shouldShowSearch = unassigned.length > UNASSIGNED_PAGE_SIZE || search !== ""
   const found = unassigned.filter((participant) =>
     participantName(participant).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
   )
@@ -105,7 +106,7 @@ export function UnassignedPanel({
         </p>
       ) : (
         <>
-          {unassigned.length > UNASSIGNED_PAGE_SIZE ? (
+          {shouldShowSearch ? (
             <div className="relative border-t border-border px-3 py-2">
               <Search
                 className="pointer-events-none absolute top-1/2 left-5.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -141,7 +142,7 @@ export function UnassignedPanel({
           <ul
             className={cn(
               // Narrow list: the search row has its own bottom edge when it is shown.
-              !isFullWidth && unassigned.length > UNASSIGNED_PAGE_SIZE && "border-t border-border",
+              !isFullWidth && shouldShowSearch && "border-t border-border",
               // Full width: every row draws its own top edge, so a grid of columns has one line.
               isFullWidth &&
                 "grid sm:grid-cols-2 lg:grid-cols-3 [&>li]:border-t [&>li]:border-border",
