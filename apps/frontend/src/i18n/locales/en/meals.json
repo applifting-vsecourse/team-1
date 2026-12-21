@@ -1,6 +1,5 @@
 {
   "edit": {
-    "actions": "Actions",
     "all": "All",
     "cancel": "Cancel",
     "empty": "No participants match your selection.",
@@ -43,7 +42,6 @@
     "lunch": "Lunch",
     "nameColumn": "Name",
     "notes": "Allergies and notes",
-    "participantColumn": "Participant",
     "participantCount": "Participants: {{count}}",
     "participantNotesTitle": "Allergies and other requests",
     "personDiet": "Participant / diet",

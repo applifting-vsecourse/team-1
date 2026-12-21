@@ -15,7 +15,10 @@ test.describe("Payments", () => {
       .click()
     await page.getByRole("combobox", { name: "Payment", exact: true }).click()
     await page.getByRole("option", { name: "Unpaid", exact: true }).click()
-    await page.getByRole("link", { name: "Record payment" }).first().click()
+    await page
+      .getByRole("link", { name: /^Application detail · / })
+      .first()
+      .click()
     const desktopViewport = page.viewportSize() ?? { width: 1280, height: 720 }
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole("button", { name: "Record payment for the term" }).first().click()
@@ -151,7 +154,10 @@ test("organizer resolves an unmatched statement payment when recording a receipt
     .click()
   await page.getByRole("combobox", { name: "Payment", exact: true }).click()
   await page.getByRole("option", { name: "Unpaid", exact: true }).click()
-  await page.getByRole("link", { name: "Record payment" }).first().click()
+  await page
+    .getByRole("link", { name: /^Application detail · / })
+    .first()
+    .click()
   const recordTerm = page.getByRole("button", { name: "Record payment for the term" }).first()
   await expect(recordTerm).toBeVisible()
   const expectBankRowResolved = await importUnmatchedPayment(page)

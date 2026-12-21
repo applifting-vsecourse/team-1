@@ -206,6 +206,20 @@ beforeEach(() => {
 })
 
 describe("paged rooms in the view Rooms (#728)", () => {
+  it("clears view-specific filters when switching views", () => {
+    const search = {
+      termId: "t1",
+      roomQ: "Room A",
+      personQ: "Jana",
+      personPage: 2,
+      wishesFilter: "unfulfilled",
+      wishesOpen: true,
+    } satisfies RoomsSearch
+
+    expect(withView(search, "assignment")).toEqual(search)
+    expect(withView(search, "overview")).toEqual({ termId: "t1", view: "overview" })
+  })
+
   it("shows 20 of 300 rooms, keeps the page in the URL and prints them all", async () => {
     const { user, search, history } = renderAt("/rooms?termId=t1&view=overview")
     await screen.findByRole("navigation", { name: "Pagination" })
@@ -230,13 +244,15 @@ describe("paged rooms in the view Rooms (#728)", () => {
   })
 
   it("opens the page of a shared link and goes back to the first one with another term", async () => {
-    const { user, search } = renderAt("/rooms?termId=t1&view=overview&page=3")
+    const { user, search } = renderAt(
+      "/rooms?termId=t1&view=overview&page=3&roomQ=Room&personQ=Eva&personPage=2",
+    )
     await screen.findByRole("navigation", { name: "Pagination" })
     expect(onScreen()).toEqual(range(41, 60))
 
     await user.click(screen.getByRole("combobox", { name: "Term" }))
     await user.click(await screen.findByRole("option", { name: /19/ }))
-    await waitFor(() => expect(search()).toMatchObject({ termId: "t2" }))
+    await waitFor(() => expect(search()).toEqual({ termId: "t2", view: "overview" }))
     await waitFor(() => expect(onScreen()).toEqual(range(1, 20)))
     expect(search().page).toBeUndefined()
   })

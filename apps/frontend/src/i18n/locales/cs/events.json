@@ -138,14 +138,13 @@
     "noRoom": "Bez pokoje",
     "noRoommates": "Účastník nemá spolubydlící.",
     "none": "Pro vybraný termín nikdo individuální ubytování nepožaduje.",
-    "openApplication": "Otevřít detail přihlášky: {{name}}",
-    "openApplicationShort": "Detail přihlášky",
     "participant": "Účastník",
     "room": "Pokoj",
     "roommates": "{{room}} · spolubydlící",
     "showInRooms": "Zobrazit v pokojích",
     "showParticipantInRooms": "Zobrazit v pokojích: {{name}}",
     "title": "Individuální požadavky na ubytování",
+    "toggleNote": "Rozbalit nebo sbalit požadavek · {{name}}",
     "waitlisted": "Náhradník"
   },
   "list": {
@@ -764,7 +763,6 @@
     "loadFailed": "Přání spolubydlení se nepodařilo načíst",
     "noMatchingWishes": "Tomuto filtru neodpovídají žádná přání.",
     "none": "Bez přání spolubydlení",
-    "openApplication": "Otevřít přihlášku: {{name}}",
     "participant": "Účastník",
     "showUnfulfilled": "Nesplněná přání ({{count}})",
     "showUnfulfilledWithoutCount": "Nesplněná přání",

@@ -1,8 +1,6 @@
-import { Link } from "@tanstack/react-router"
 import { ChevronDown } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -11,6 +9,7 @@ import type { IndividualRequest } from "@/features/events/api/individual-request
 import type { AssignmentRoom } from "@/features/events/api/room-assignments"
 import { IndividualRequestRoom } from "@/features/events/components/IndividualRequestRoom"
 import { participantName } from "@/features/events/components/room-assignment-labels"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 
 export function IndividualRequestRow({
   item,
@@ -35,15 +34,21 @@ export function IndividualRequestRow({
           role="cell"
           className="min-w-0 wrap-anywhere"
         >
+          <RoomApplicationName
+            eventId={eventId}
+            applicationId={item.applicationId}
+            name={name}
+            className="text-sm font-medium"
+          />
           {item.request ? (
             <>
               <CollapsibleTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="group -mx-2 h-auto min-h-8 max-w-full justify-start px-2 text-left whitespace-normal"
+                  aria-label={t("individualRequests.toggleNote", { name })}
+                  className="group ml-1"
                 >
-                  <span className="min-w-0 wrap-anywhere">{name}</span>
                   <ChevronDown
                     aria-hidden
                     className="group-data-[state=open]:rotate-180"
@@ -57,9 +62,7 @@ export function IndividualRequestRow({
                 {item.request}
               </CollapsibleContent>
             </>
-          ) : (
-            <p className="text-sm font-medium">{name}</p>
-          )}
+          ) : null}
         </div>
         <div role="cell">
           {item.status === "WAITLISTED" ? (
@@ -79,20 +82,6 @@ export function IndividualRequestRow({
           role="cell"
           className="flex flex-wrap items-center gap-2 lg:justify-end"
         >
-          <Button
-            asChild
-            size="sm"
-            variant="ghost"
-            className="-ml-2 min-h-control px-2 lg:min-h-8"
-          >
-            <Link
-              to={ROUTES.organizer.application}
-              params={{ eventId, applicationId: item.applicationId }}
-              aria-label={t("individualRequests.openApplication", { name })}
-            >
-              {t("individualRequests.openApplicationShort")}
-            </Link>
-          </Button>
           {item.status === "CONFIRMED" || (item.status === "TO_EVALUATE" && room) ? (
             <Button
               size="sm"

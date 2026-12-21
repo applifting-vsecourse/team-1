@@ -1,7 +1,6 @@
-import type { ComponentProps, ReactNode } from "react"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, type ComponentProps, type ReactNode } from "react"
 import { useDraggable, useDroppable } from "@dnd-kit/core"
-import { AlertTriangle, Ellipsis, GripVertical } from "lucide-react"
+import { AlertTriangle, GripVertical } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { HelpTooltipContent } from "@/components/atoms/HelpTooltipContent"
@@ -13,21 +12,6 @@ import {
 } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -46,11 +30,15 @@ import {
   participantName,
   useAssignmentLabels,
 } from "@/features/events/components/room-assignment-labels"
+import { RoomApplicationName } from "@/features/events/components/RoomApplicationName"
 import {
   hasRoomRequirementsWarning,
   RoomRequirementsWarning,
 } from "@/features/events/components/RoomRequirementsWarning"
 import { RoomWarningMark, RoomWarningStrip } from "@/features/events/components/RoomWarnings"
+
+import { ParticipantChipMenu } from "./ParticipantChipMenu"
+import { RoomDragHandle } from "./RoomDragHandle"
 
 /** What is being dragged: a participant of the unassigned list, or one taken out of a room. */
 export type DragData = { applicationTermId: string; name: string; fromRoomId: string | null }
@@ -71,7 +59,8 @@ export function ParticipantGhost({ name }: { name: string }) {
   )
 }
 
-/** A participant sitting in a room: click opens the actions (move, remove), the chip can be dragged. */
+/** The name opens the application and the grip starts a drag. */
+// Figma (Design system v2): Ubytování · Rozřazování · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28222-23431 (360 px: 28222-23905)
 export function ParticipantChip({
   participant,
   room,
@@ -89,7 +78,6 @@ export function ParticipantChip({
   onToggleLock: () => void
 }) {
   const { t } = useTranslation("events")
-  const { roomTitle } = useAssignmentLabels()
   const isBlock = scope === "card"
   const name = participantName(participant)
   const data: DragData = {
@@ -97,146 +85,61 @@ export function ParticipantChip({
     name,
     fromRoomId: room.id,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `chip:${scope}:${participant.applicationTermId}`,
     data,
   })
-  // Radix opens its trigger on pointer down, which would fight the drag; so the chip opens the
-  // menu on click and the trigger is only an invisible anchor over it.
-  const [isOpen, setIsOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement | null>(null)
-  // A stable ref callback: a new one per render would detach the draggable mid-drag.
-  const setRefs = useCallback(
-    (node: HTMLButtonElement | null) => {
-      buttonRef.current = node
-      setNodeRef(node)
-    },
-    [setNodeRef],
-  )
-  const trigger = (
-    <button
-      {...attributes}
-      {...listeners}
-      ref={setRefs}
-      type="button"
-      aria-haspopup={isBlock ? "dialog" : "menu"}
-      {...(!isBlock && { "aria-expanded": isOpen })}
-      aria-label={t("roomAssignments.participantMenu", { name })}
-      onClick={isBlock ? undefined : () => setIsOpen((isShown) => !isShown)}
+  return (
+    <div
+      ref={setNodeRef}
       className={cn(
         chipClass,
         isBlock && "min-h-control w-full justify-start",
-        "cursor-grab touch-manipulation outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         isDragging && "opacity-40",
       )}
     >
-      <GripVertical
-        className="size-3 shrink-0 text-muted-foreground"
-        aria-hidden
+      <RoomDragHandle
+        attributes={attributes}
+        listeners={listeners}
+        setActivatorNodeRef={setActivatorNodeRef}
+        name={name}
+        onClick={onMove}
       />
-      <span className="min-w-0 break-words">{name}</span>
-      {participant.isLocked ? (
-        <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>
-      ) : null}
-      {participant.individualAccommodation ? (
+      <RoomApplicationName
+        applicationId={participant.applicationId}
+        name={name}
+      />
+      {participant.isLocked && <Badge variant="secondary">{t("roomAssignmentLock.locked")}</Badge>}
+      {participant.individualAccommodation && (
         <IndividualBadge note={participant.accommodationRequest}>
           {t("roomAssignments.individualShort")}
         </IndividualBadge>
-      ) : null}
-      {isBlock ? (
-        <Ellipsis
-          className="ml-auto size-4 shrink-0 text-muted-foreground"
-          aria-hidden
+      )}
+      <span className="ml-auto">
+        <ParticipantChipMenu
+          name={name}
+          room={room}
+          isBlock={isBlock}
+          isLocked={participant.isLocked}
+          onMove={onMove}
+          onToggleLock={onToggleLock}
+          onRemove={onRemove}
         />
-      ) : null}
-    </button>
-  )
-  if (isBlock) {
-    return (
-      <Sheet>
-        <SheetTrigger asChild>{trigger}</SheetTrigger>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="gap-0 rounded-t-xl bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetTitle className="text-sm font-medium">{name}</SheetTitle>
-          <SheetDescription className="mt-1 mb-2">{roomTitle(room)}</SheetDescription>
-          <div className="divide-y divide-border border-t border-border">
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-                onClick={onMove}
-              >
-                {t("roomAssignments.move")}
-              </Button>
-            </SheetClose>
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-                onClick={onToggleLock}
-              >
-                {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
-              </Button>
-            </SheetClose>
-            <SheetClose asChild>
-              <Button
-                variant="ghost"
-                className="min-h-14 w-full justify-start rounded-none px-0 text-base font-normal"
-                onClick={onRemove}
-              >
-                {t("roomAssignments.remove")}
-              </Button>
-            </SheetClose>
-          </div>
-        </SheetContent>
-      </Sheet>
-    )
-  }
-  return (
-    <DropdownMenu
-      open={isOpen}
-      onOpenChange={setIsOpen}
-    >
-      <span className="relative inline-flex">
-        {trigger}
-        <DropdownMenuTrigger asChild>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-          />
-        </DropdownMenuTrigger>
       </span>
-      <DropdownMenuContent
-        align="start"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          buttonRef.current?.focus()
-        }}
-      >
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          {name}
-        </DropdownMenuLabel>
-        <DropdownMenuItem onSelect={onMove}>{t("roomAssignments.move")}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={onToggleLock}>
-          {t(participant.isLocked ? "roomAssignmentLock.unlock" : "roomAssignmentLock.lock")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onRemove}>{t("roomAssignments.remove")}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </div>
   )
 }
 
 /** A confirmed / to-evaluate participant without a room: name, gender and status, and "Assign". */
 export function UnassignedRow({
+  eventId,
   participant,
   isHighlighted = false,
   isFirst,
   isDisabled,
   onAssign,
 }: {
+  eventId: string
   participant: UnassignedParticipant
   isHighlighted?: boolean
   isFirst: boolean
@@ -251,7 +154,7 @@ export function UnassignedRow({
     name,
     fromRoomId: null,
   }
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, isDragging } = useDraggable({
     id: `row:${participant.applicationTermId}`,
     data,
     disabled: isDisabled || !onAssign,
@@ -269,23 +172,27 @@ export function UnassignedRow({
       )}
     >
       <div
-        {...(onAssign ? attributes : undefined)}
-        {...listeners}
         ref={setNodeRef}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-2",
-          onAssign && !isDisabled && "cursor-grab",
-        )}
+        className="flex min-w-0 flex-1 items-center gap-2"
       >
         {onAssign ? (
-          <GripVertical
-            className="size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
+          <RoomDragHandle
+            attributes={attributes}
+            listeners={listeners}
+            setActivatorNodeRef={setActivatorNodeRef}
+            name={name}
+            isDisabled={isDisabled}
+            onClick={onAssign}
           />
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-medium break-words">{name}</span>
+            <RoomApplicationName
+              eventId={eventId}
+              applicationId={participant.applicationId}
+              name={name}
+              className="text-sm font-medium"
+            />
             {participant.individualAccommodation ? (
               <IndividualBadge
                 note={participant.accommodationRequest}

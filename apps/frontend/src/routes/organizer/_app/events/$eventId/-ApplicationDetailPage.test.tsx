@@ -9,6 +9,8 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
+
 import { ApplicationDetailPage } from "./-ApplicationDetailPage"
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -165,12 +167,13 @@ function respond(count: number) {
   }))
 }
 
-function setup() {
+function setup(returnSearch: ApplicationReturnSearch = {}) {
   const root = createRootRoute({
     component: () => (
       <ApplicationDetailPage
         eventId="e1"
         applicationId="a1"
+        {...returnSearch}
       />
     ),
   })
@@ -231,6 +234,38 @@ describe("organizer application detail (one page in sections)", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).toEqual(["#terms", "#payments", "#logistics", "#participant"])
+  })
+
+  it("links back to the transport overview when there is no trip ID", async () => {
+    respond(1)
+    setup({ from: "transport" })
+
+    expect(await screen.findByRole("link", { name: "Back to transport" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/transport",
+    )
+  })
+
+  it("passes the transport participants list context to every organizer subpage", async () => {
+    respond(3)
+    const returnSearch = {
+      from: "transport",
+      transportId: "ride-1",
+      listSearch: "?q=Adam+Test&page=3",
+    } as const
+    setup(returnSearch)
+
+    const logistics = within(await screen.findByRole("region", { name: "Logistics" }))
+    for (const [label, path] of [
+      ["Participant’s transport", "transport"],
+      ["Roommate wishes and stay", "arrangements"],
+      ["Health restriction", "health"],
+    ]) {
+      const link = logistics.getByRole<HTMLAnchorElement>("link", { name: label })
+      const url = new URL(link.href)
+      expect(url.pathname).toBe("/organizer/events/e1/applications/a1/" + path)
+      expect(Object.fromEntries(url.searchParams)).toEqual(returnSearch)
+    }
   })
 
   it("makes recording a payment the main action and shows the debt in the summary", async () => {

@@ -3,6 +3,8 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { renderTestRoute } from "@/test/render-test-route"
+
 import { OrganizerMealRoster } from "./OrganizerMealDetails"
 import { OrganizerMealEditor } from "./OrganizerMealEditor"
 
@@ -139,7 +141,7 @@ describe("organizer meal editor", () => {
 })
 
 describe("organizer meal roster", () => {
-  it("filters the participant table with the shared view controls and keeps editing available", async () => {
+  it("filters the participant rows and links to their meal details", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json([
         person,
@@ -153,7 +155,7 @@ describe("organizer meal roster", () => {
       ]),
     )
     const user = userEvent.setup()
-    render(
+    renderTestRoute(
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
@@ -170,13 +172,17 @@ describe("organizer meal roster", () => {
     const restricted = within(filters).getByRole("radio", { name: "With restrictions · 1" })
     await user.click(restricted)
     expect(restricted).toBeChecked()
-    const table = within(screen.getByRole("table", { name: "Participants" }))
-    expect(table.getByRole("columnheader", { name: "Diet" })).toBeVisible()
-    expect(table.queryByText("Adam Dvořák")).not.toBeInTheDocument()
-    expect(table.getByText("Vegetarian")).toBeVisible()
+    expect(screen.queryByText("Adam Dvořák")).not.toBeInTheDocument()
+    expect(screen.getByText("Vegetarian")).toBeVisible()
     await user.click(restricted)
     expect(restricted).toBeChecked()
-    await user.click(table.getByRole("button", { name: "Edit meals for Eva Malá" }))
-    expect(screen.getByRole("dialog", { name: "Edit meal preferences" })).toBeVisible()
+    const detail = screen.getByRole("link", { name: /Eva Malá/ })
+    expect(detail).toHaveAttribute(
+      "href",
+      expect.stringContaining("/organizer/events/camp/applications/b?from=meals"),
+    )
+    expect(detail).toHaveAttribute("href", expect.stringContaining("diet%3Drestricted"))
+    expect(detail).toHaveAttribute("href", expect.stringContaining("#meals"))
+    expect(screen.queryByRole("button", { name: /Edit meals for/ })).not.toBeInTheDocument()
   })
 })

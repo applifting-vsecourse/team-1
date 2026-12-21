@@ -1,6 +1,5 @@
 {
   "edit": {
-    "actions": "Akce",
     "all": "Vše",
     "cancel": "Zrušit",
     "empty": "Žádný účastník neodpovídá výběru.",
@@ -43,7 +42,6 @@
     "lunch": "Oběd",
     "nameColumn": "Jméno",
     "notes": "Alergie a poznámky",
-    "participantColumn": "Účastník",
     "participantCount": "Účastníci: {{count}}",
     "participantNotesTitle": "Alergie a další požadavky",
     "personDiet": "Účastník / strava",
