@@ -1,5 +1,6 @@
 import { isMealsEditable, isTermEditable } from "@/modules/applications/domain/edit-window"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
+import type { PaymentPeriod } from "@/modules/applications/domain/payment-deadline"
 import {
   buildPaymentDetails,
   computeApplicationDue,
@@ -41,8 +42,8 @@ export type MyApplicationRecord = {
   gender?: "FEMALE" | "MALE"
   /** Account number of the organization that runs the event. */
   bankAccount: string
-  /** Event's payment period in days (D-099). */
-  paymentPeriodDays: number
+  /** Event's payment period (D-099, D-156). */
+  paymentPeriod: PaymentPeriod
   /** Paid modules switched on for the event (D-320). */
   modules: EventModules
   organizationName: string
@@ -224,7 +225,7 @@ export function buildMyApplication(
   const { payments, documentsLogistics } = record.modules
   // With the module off the application shows the price only: no account, symbol or QR source.
   const details = payments
-    ? buildPaymentDetails(record.number, record.bankAccount, record.terms, record.paymentPeriodDays)
+    ? buildPaymentDetails(record.number, record.bankAccount, record.terms, record.paymentPeriod)
     : null
 
   return {

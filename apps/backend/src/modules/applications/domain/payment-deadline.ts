@@ -1,30 +1,68 @@
+import { fromPragueWallTime, toPragueWallTime } from "@/shared/domain/prague-wall-time"
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** US-112: a correction starts a full new period using the event's duration (D-099, D-101). */
-export function computePaymentDeadline(input: {
-  paymentPeriodStartedAt: Date | null
-  paymentPeriodDays: number
-}): Date | null {
-  return input.paymentPeriodStartedAt === null
-    ? null
-    : new Date(input.paymentPeriodStartedAt.getTime() + input.paymentPeriodDays * DAY_MS)
+/** The event's payment period with its past values. */
+export type PaymentPeriod = {
+  days: number
+  changes: { previousDays: number; changedAt: Date }[]
 }
 
-/** D-099: late confirmation is already overdue; a correction restarts the full period (D-100). */
+/** D-156: a change applies only to periods that start after it. */
+export function paymentPeriodDaysAt({ days, changes }: PaymentPeriod, at: Date): number {
+  const [next] = changes
+    .filter((change) => change.changedAt.getTime() > at.getTime())
+    .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime())
+  return next?.previousDays ?? days
+}
+
+/** The same wall time in Prague that many calendar days later, also across a clock change. */
+function addPragueDays(instant: Date, days: number): Date {
+  const shifted = new Date(instant.getTime() + days * DAY_MS)
+  return new Date(shifted.getTime() + pragueOffsetMs(instant) - pragueOffsetMs(shifted))
+}
+
+function pragueOffsetMs(instant: Date): number {
+  const minute = Math.floor(instant.getTime() / 60_000) * 60_000
+  return Date.parse(`${toPragueWallTime(instant)}:00Z`) - minute
+}
+
+/**
+ * D-363: the period runs from its start, at most to the day before the term. A start on that day or
+ * later is already overdue. The same holds for a period restarted by a correction (D-380).
+ */
+export function computePaymentDeadline(input: {
+  paymentPeriodStartedAt: Date | null
+  startsOn: Date
+  paymentPeriod: PaymentPeriod
+}): Date | null {
+  const { paymentPeriodStartedAt: startedAt, startsOn, paymentPeriod } = input
+  if (startedAt === null) return null
+  const lastDayMs = startsOn.getTime() - DAY_MS
+  const lastDay = new Date(lastDayMs).toISOString().slice(0, 10)
+  const startDay = toPragueWallTime(startedAt).slice(0, 10)
+  if (startDay >= lastDay) return startedAt
+  const latest = fromPragueWallTime(`${lastDay}T23:59`)!
+  const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
+  // Cap by calendar day first, since adding a large period can overflow Date.
+  const remainingDays = (lastDayMs - Date.parse(startDay)) / DAY_MS
+  if (days > remainingDays) return latest
+  const deadline = addPragueDays(startedAt, days)
+  return deadline > latest ? latest : deadline
+}
+
+/** The period runs from the confirmation, or from a later correction that restarted it (D-101). */
 export function computeOverviewPaymentDeadline(input: {
   confirmedAt: Date
   paymentPeriodStartedAt: Date | null
   startsOn: Date
-  paymentPeriodDays: number
+  paymentPeriod: PaymentPeriod
 }): Date {
-  const { confirmedAt, paymentPeriodStartedAt, startsOn, paymentPeriodDays } = input
-  const restartedLater =
-    paymentPeriodStartedAt !== null && paymentPeriodStartedAt.getTime() > confirmedAt.getTime()
-  if (!restartedLater && confirmedAt.getTime() >= startsOn.getTime() - paymentPeriodDays * DAY_MS) {
-    return confirmedAt
-  }
+  const { confirmedAt, paymentPeriodStartedAt, startsOn, paymentPeriod } = input
+  const isRestarted = paymentPeriodStartedAt !== null && paymentPeriodStartedAt > confirmedAt
   return computePaymentDeadline({
-    paymentPeriodStartedAt: restartedLater ? paymentPeriodStartedAt : confirmedAt,
-    paymentPeriodDays,
+    paymentPeriodStartedAt: isRestarted ? paymentPeriodStartedAt : confirmedAt,
+    startsOn,
+    paymentPeriod,
   })!
 }

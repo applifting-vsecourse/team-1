@@ -151,6 +151,58 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "DELETE")).status).toBe(204)
   })
 
+  it("bulk deletes the selected empty rooms and reports newly occupied or locked rooms", async () => {
+    const path = `/organizer/events/${eventId}/terms/${term1}/rooms/bulk-delete`
+    const empty = await makeRoom(term1, "Empty to delete", 3)
+    const occupied = await makeRoom(term1, "Occupied in the meantime", 4)
+    const locked = await makeRoom(term1, "Locked in the meantime", 4)
+    const otherTerm = await makeRoom(term2, "Room in another term", 2)
+    await prisma.room.update({ where: { id: empty }, data: { extraBeds: 2 } })
+    const body = {
+      roomIds: [empty, empty, occupied, locked],
+      confirmedLockedRoomIds: [],
+    }
+    expect((await call(path, "POST", body, "")).status).toBe(401)
+    expect((await call(path, "POST", body, participantCookie)).status).toBe(403)
+    expect((await call(path, "POST", body, foreignCookie)).status).toBe(403)
+    expect((await call(path, "POST", { ...body, roomIds: [] })).status).toBe(400)
+    expect((await call(path, "POST", { ...body, roomIds: [empty, otherTerm] })).status).toBe(403)
+    expect(await prisma.room.findUnique({ where: { id: empty } })).not.toBeNull()
+
+    const { rows } = await makeApplication("Assigned between preview and deletion", [
+      { termId: term1, status: "CONFIRMED" },
+    ])
+    expect((await assign(rows[term1], occupied)).status).toBe(204)
+    const lockPath = `/organizer/events/${eventId}/terms/${term1}/rooms/${locked}/lock`
+    expect((await call(lockPath, "PUT", { isLocked: true })).status).toBe(204)
+    const result = await call(path, "POST", body)
+    expect(result.status).toBe(200)
+    expect(await result.json()).toEqual({
+      deletedCount: 1,
+      deletedBeds: 5,
+      skipped: [
+        { id: occupied, name: "Occupied in the meantime", reason: "OCCUPIED" },
+        { id: locked, name: "Locked in the meantime", reason: "LOCKED" },
+      ],
+    })
+    expect(await roomOf(rows[term1])).toBe(occupied)
+    expect(await prisma.room.findUnique({ where: { id: otherTerm } })).not.toBeNull()
+    expect(await prisma.room.findUnique({ where: { id: empty } })).toBeNull()
+
+    expect(
+      (await call(path, "POST", { roomIds: [empty], confirmedLockedRoomIds: [] })).status,
+    ).toBe(403)
+    const retry = await call(path, "POST", {
+      roomIds: [locked],
+      confirmedLockedRoomIds: [locked],
+    })
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toEqual({ deletedCount: 1, deletedBeds: 4, skipped: [] })
+    expect(await prisma.room.findUnique({ where: { id: locked } })).toBeNull()
+    expect((await call(`${base()}/${rows[term1]}`, "DELETE")).status).toBe(204)
+    await prisma.room.deleteMany({ where: { id: { in: [occupied, otherTerm] } } })
+  })
+
   it("protects every endpoint by session, role and organization", async () => {
     const { rows } = await makeApplication("Auth", [{ termId: term1, status: "CONFIRMED" }])
     const id = rows[term1]
@@ -724,6 +776,17 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "PUT", { roomId: targetRoom, confirmLocked: true })).status).toBe(204)
     expect(await assignment()).toMatchObject({ roomId: targetRoom, isLocked: true })
     expect((await call(path, "DELETE")).status).toBe(409)
+    expect((await call(`${path}?confirmLocked=1`, "DELETE")).status).toBe(400)
+    expect(
+      (await call(`${path}?confirmLocked=false`, "DELETE", { confirmLocked: true })).status,
+    ).toBe(409)
+    expect(await assignment()).toMatchObject({ roomId: targetRoom, isLocked: true })
+    expect((await call(`${path}?confirmLocked=true`, "DELETE")).status).toBe(204)
+    expect(await assignment()).toBeNull()
+
+    // Old clients may still send confirmation in the DELETE body.
+    expect((await assign(applicationTermId, originalRoom)).status).toBe(204)
+    expect((await call(lockUrl, "PUT", lock)).status).toBe(204)
     expect((await call(path, "DELETE", { confirmLocked: true })).status).toBe(204)
     expect(await assignment()).toBeNull()
   })
@@ -772,7 +835,13 @@ describe("room assignments (integration)", () => {
     expect(occupied.status).toBe(409)
     expect(await occupied.json()).toMatchObject({ code: "ROOM_HAS_ASSIGNMENTS" })
     expect((await call(path, "DELETE")).status).toBe(409)
-    expect((await call(path, "DELETE", { confirmedRoomIds: [destination] })).status).toBe(204)
+    expect((await call(`${path}?confirmedRoomIds=`, "DELETE")).status).toBe(400)
+    expect((await call(`${path}?confirmedRoomIds=${source}`, "DELETE")).status).toBe(409)
+    expect(await roomOf(applicationTermId)).toBe(destination)
+    expect(
+      (await call(`${path}?confirmedRoomIds=${source}&confirmedRoomIds=${destination}`, "DELETE"))
+        .status,
+    ).toBe(204)
     expect(await roomOf(applicationTermId)).toBeUndefined()
     expect((await list()).rooms.find(({ id }) => id === destination)?.isLocked).toBe(true)
     expect((await call(roomUrl(destination), "DELETE")).status).toBe(409)
@@ -799,5 +868,297 @@ describe("room assignments (integration)", () => {
     expect((await call(path, "PUT", { ...input, confirmedRoomIds: [later] })).status).toBe(204)
     expect(await roomOf(rows[term1])).toBe(here)
     expect(await roomOf(rows[term2])).toBe(later)
+  })
+  it("places selected roommates across terms atomically and confirms only the needed locks and extra beds", async () => {
+    await prisma.term.update({ where: { id: term3 }, data: { cancelledAt: null } })
+    const source = await makeRoom(term1, "Group", 3)
+    const target2 = await makeRoom(term2, "group", 2)
+    const target3 = await makeRoom(term3, "Group", 1)
+    const previous = await makeRoom(term3, "Previous group room", 1)
+    const terms = [term1, term2, term3].map((termId) => ({ termId, status: "CONFIRMED" as const }))
+    const { rows: jana } = await makeApplication("Group Jana", terms)
+    const { rows: eva } = await makeApplication("Group Eva", terms)
+    const { rows: petra } = await makeApplication("Group Petra", terms)
+    const { rows: occupant } = await makeApplication("Group occupant", [terms[2]])
+    for (const person of [jana, eva, petra]) {
+      expect((await assign(person[term1], source)).status).toBe(204)
+    }
+    expect((await assign(eva[term3], previous, [], term3)).status).toBe(204)
+    expect((await assign(occupant[term3], target3, [], term3)).status).toBe(204)
+    await prisma.room.update({ where: { id: target3 }, data: { isLocked: true } })
+
+    const path = `${base()}/rooms/${source}`
+    const options = await call(`${path}/group-options`)
+    expect(await options.json()).toMatchObject({
+      participants: [
+        { lastName: "Group Jana" },
+        { lastName: "Group Eva" },
+        { lastName: "Group Petra" },
+      ],
+      terms: [
+        { termId: term2, room: { id: target2, freeBeds: 2, isLocked: false } },
+        {
+          termId: term3,
+          room: { id: target3, freeBeds: 0, isLocked: true },
+          applications: expect.arrayContaining([
+            {
+              id: eva[term3],
+              applicationId: expect.any(String),
+              roomAssignment: {
+                room: { id: previous, name: "Previous group room", isLocked: false },
+                isLocked: false,
+              },
+            },
+          ]),
+        },
+      ],
+    })
+    expect((await call(`${path}/group-options`, "GET", undefined, foreignCookie)).status).toBe(403)
+
+    const placement = (id: string, sourceRoomId: string | null = null) => ({
+      applicationTermId: id,
+      sourceRoomId,
+      confirmLocked: false,
+    })
+    const destinations = [
+      {
+        termId: term2,
+        roomId: target2,
+        extraBeds: 0,
+        placements: [placement(jana[term2]), placement(eva[term2])],
+      },
+      {
+        termId: term3,
+        roomId: target3,
+        extraBeds: 0,
+        placements: [placement(eva[term3], previous), placement(jana[term3])],
+      },
+    ]
+    const save = (confirmedRoomIds: string[], session = cookie) =>
+      call(`${path}/group-assignment`, "POST", { destinations, confirmedRoomIds }, session)
+    expect((await save([target3], foreignCookie)).status).toBe(403)
+    expect(await (await save([])).json()).toMatchObject({ code: "ROOM_LOCKED" })
+    expect(await (await save([target3])).json()).toMatchObject({ code: "ROOM_FULL" })
+    expect(await roomOf(jana[term2])).toBeUndefined()
+    expect(await roomOf(eva[term3])).toBe(previous)
+    destinations[1].extraBeds = 2
+    expect((await save([target3])).status).toBe(204)
+    expect((await save([target3])).status).toBe(204)
+    expect(await roomOf(jana[term2])).toBe(target2)
+    expect(await roomOf(eva[term2])).toBe(target2)
+    expect(await roomOf(petra[term2])).toBeUndefined()
+    expect(await roomOf(eva[term3])).toBe(target3)
+    expect(await roomOf(jana[term3])).toBe(target3)
+    expect(await roomOf(eva[term1])).toBe(source)
+    expect(await prisma.room.findUnique({ where: { id: target3 } })).toMatchObject({
+      extraBeds: 2,
+      isLocked: true,
+    })
+  })
+
+  it("offers terms without a same-named room but rejects a different destination", async () => {
+    const source = await makeRoom(term1, "Group without match", 1)
+    const other = await makeRoom(term2, "Not a match", 1)
+    const { rows } = await makeApplication(
+      "Group missing",
+      [term1, term2].map((termId) => ({ termId, status: "CONFIRMED" })),
+    )
+    expect((await assign(rows[term1], source)).status).toBe(204)
+    const path = `${base()}/rooms/${source}`
+    const options = await call(`${path}/group-options`)
+    expect(await options.json()).toMatchObject({ terms: [{ termId: term2, room: null }] })
+    const result = await call(`${path}/group-assignment`, "POST", {
+      confirmedRoomIds: [],
+      destinations: [
+        {
+          termId: term2,
+          roomId: other,
+          extraBeds: 0,
+          placements: [
+            { applicationTermId: rows[term2], sourceRoomId: null, confirmLocked: false },
+          ],
+        },
+      ],
+    })
+    expect(result.status).toBe(409)
+    expect(await roomOf(rows[term2])).toBeUndefined()
+  })
+
+  describe("a move in several terms", () => {
+    beforeAll(async () => {
+      await prisma.term.update({ where: { id: term3 }, data: { cancelledAt: null } })
+    })
+
+    const terms = () =>
+      [term1, term2, term3].map((termId) => ({
+        termId,
+        status: "CONFIRMED" as const,
+      }))
+    const expectConflict = async (response: Response, code: string) => {
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ code })
+    }
+
+    it("lists available terms, assignments and locks, then moves together after scoped consent", async () => {
+      const current = await makeRoom(term1, "Move current", 1)
+      const here = await makeRoom(term1, "Move target", 2)
+      const source = await makeRoom(term2, "Move source", 1)
+      const full = await makeRoom(term2, "MOVE TARGET", 1)
+      const free = await makeRoom(term3, "Move target", 2)
+      const { rows } = await makeApplication("Multi-term move", terms())
+      const occupant = await makeApplication("Full room occupant", [terms()[1]])
+      await assign(rows[term1], current)
+      await assign(rows[term2], source, undefined, term2)
+      await assign(occupant.rows[term2], full, undefined, term2)
+      await prisma.room.updateMany({
+        where: { id: { in: [source, full] } },
+        data: { isLocked: true },
+      })
+      await prisma.roomAssignment.update({
+        where: { applicationTermId: rows[term2] },
+        data: { isLocked: true },
+      })
+      const path = `${base()}/${rows[term1]}`
+      const options = `${path}/move-options`
+      const read = await call(options)
+      expect(read.status).toBe(200)
+      expect(await read.json()).toEqual([
+        expect.objectContaining({
+          termId: term2,
+          currentAssignment: {
+            isLocked: true,
+            room: { id: source, name: "Move source", isLocked: true },
+          },
+          rooms: expect.arrayContaining([
+            expect.objectContaining({ id: full, freeBeds: 0, isLocked: true }),
+          ]),
+        }),
+        expect.objectContaining({
+          termId: term3,
+          currentAssignment: null,
+          rooms: expect.arrayContaining([expect.objectContaining({ id: free, freeBeds: 2 })]),
+        }),
+      ])
+      for (const session of [participantCookie, foreignCookie]) {
+        expect((await call(options, "GET", undefined, session)).status).toBe(403)
+      }
+      expect((await call(`${base(term2)}/${rows[term1]}/move-options`)).status).toBe(403)
+
+      const lockedChange = { termId: term2, sourceRoomId: source, destinationRoomId: full }
+      const freeChange = { termId: term3, sourceRoomId: null, destinationRoomId: free }
+      const move = (
+        change: typeof lockedChange & { confirmLocked?: boolean; confirmExtraBed?: boolean },
+        confirmedRoomIds: string[] = [],
+      ) =>
+        call(path, "PUT", {
+          roomId: here,
+          confirmLocked: true,
+          confirmedRoomIds,
+          move: { sourceRoomId: current, otherTerms: [freeChange, change] },
+        })
+
+      await expectConflict(await move(lockedChange, [source, full]), "ROOM_ASSIGNMENT_LOCKED")
+      await expectConflict(
+        await move({ ...lockedChange, confirmLocked: true }, [full]),
+        "ROOM_LOCKED",
+      )
+      await expectConflict(
+        await move({ ...lockedChange, confirmLocked: true }, [source, full]),
+        "ROOM_FULL",
+      )
+      expect(await roomOf(rows[term1])).toBe(current)
+      expect(await roomOf(rows[term2])).toBe(source)
+      expect(await roomOf(rows[term3])).toBeUndefined()
+
+      const confirmed = { ...lockedChange, confirmLocked: true, confirmExtraBed: true }
+      expect((await move(confirmed, [source, full])).status).toBe(204)
+      expect((await move(confirmed, [source, full])).status).toBe(204)
+      expect(await roomOf(rows[term1])).toBe(here)
+      expect(await roomOf(rows[term3])).toBe(free)
+      expect(
+        await prisma.roomAssignment.findUnique({ where: { applicationTermId: rows[term2] } }),
+      ).toMatchObject({ roomId: full, isLocked: true })
+      expect(await prisma.room.findUnique({ where: { id: full } })).toMatchObject({
+        extraBeds: 1,
+        isLocked: true,
+      })
+      expect(await prisma.room.findUnique({ where: { id: source } })).toMatchObject({
+        isLocked: true,
+      })
+    })
+
+    it("rejects foreign terms and stale source or destination without persisting the main move", async () => {
+      const initial = await makeRoom(term1, "Stale move source", 2)
+      const target = await makeRoom(term1, "Stale move target", 2)
+      const later = await makeRoom(term2, "Stale move target", 2)
+      const different = await makeRoom(term2, "Stale room", 2)
+      const { rows } = await makeApplication("Stale move", terms().slice(0, 2))
+      await assign(rows[term1], initial)
+      await assign(rows[term2], different, undefined, term2)
+      const foreign = await prisma.term.findFirstOrThrow({
+        where: { organizationId: { not: organizationId } },
+      })
+      const path = `${base()}/${rows[term1]}`
+      const change = {
+        termId: term2,
+        sourceRoomId: null as string | null,
+        destinationRoomId: later,
+      }
+      const move = (other: typeof change) =>
+        call(path, "PUT", {
+          roomId: target,
+          move: { sourceRoomId: initial, otherTerms: [other] },
+        })
+      expect((await call(path, "PUT", { roomId: target, move: [] })).status).toBe(400)
+      expect(
+        (
+          await call(path, "PUT", {
+            roomId: target,
+            move: { sourceRoomId: initial, otherTerms: [null] },
+          })
+        ).status,
+      ).toBe(400)
+      expect((await move({ ...change, termId: foreign.id })).status).toBe(403)
+      await expectConflict(await move(change), "ROOM_MOVE_OUTDATED")
+      await expectConflict(
+        await move({ ...change, sourceRoomId: different, destinationRoomId: different }),
+        "ROOM_MOVE_OUTDATED",
+      )
+      expect(await roomOf(rows[term1])).toBe(initial)
+      expect(await roomOf(rows[term2])).toBe(different)
+    })
+
+    it("lets one concurrent move take the last bed and rolls back the other move", async () => {
+      const initial = await makeRoom(term1, "Concurrent move source", 2)
+      const target = await makeRoom(term1, "Concurrent move target", 2)
+      const later = await makeRoom(term2, "Concurrent move target", 1)
+      const first = await makeApplication("Race first", terms().slice(0, 2))
+      const second = await makeApplication("Race second", terms().slice(0, 2))
+      for (const { rows } of [first, second]) await assign(rows[term1], initial)
+      const results = await Promise.all(
+        [first, second].map(({ rows }) =>
+          call(`${base()}/${rows[term1]}`, "PUT", {
+            roomId: target,
+            move: {
+              sourceRoomId: initial,
+              otherTerms: [{ termId: term2, sourceRoomId: null, destinationRoomId: later }],
+            },
+          }),
+        ),
+      )
+      expect(results.map(({ status }) => status).sort()).toEqual([204, 409])
+      for (const [index, response] of results.entries()) {
+        const { rows } = [first, second][index]
+        if (response.status === 409) {
+          expect(await response.json()).toMatchObject({ code: "ROOM_FULL" })
+          expect(await roomOf(rows[term1])).toBe(initial)
+          expect(await roomOf(rows[term2])).toBeUndefined()
+        } else {
+          expect(await roomOf(rows[term1])).toBe(target)
+          expect(await roomOf(rows[term2])).toBe(later)
+        }
+      }
+      expect(await prisma.room.findUnique({ where: { id: later } })).toMatchObject({ extraBeds: 0 })
+    })
   })
 })

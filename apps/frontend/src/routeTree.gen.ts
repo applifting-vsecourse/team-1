@@ -20,7 +20,9 @@ import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as EventsPublicTokenRouteImport } from './routes/events/$publicToken'
 import { Route as OrganizerAppRouteImport } from './routes/organizer/_app'
 import { Route as OrganizerForgotPasswordRouteImport } from './routes/organizer/forgot-password'
+import { Route as OrganizerInvitationRouteImport } from './routes/organizer/invitation'
 import { Route as OrganizerLoginRouteImport } from './routes/organizer/login'
+import { Route as OrganizerNoOrganizationRouteImport } from './routes/organizer/no-organization'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer/onboarding'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer/register'
 import { Route as OrganizerVerifyEmailRouteImport } from './routes/organizer/verify-email'
@@ -32,9 +34,12 @@ import { Route as AdminAppFeesRouteImport } from './routes/admin/_app/fees'
 import { Route as ApplyConfirmationAccessTokenRouteImport } from './routes/apply/confirmation/$accessToken'
 import { Route as OrganizerAppIndexRouteImport } from './routes/organizer/_app/index'
 import { Route as OrganizerAppAccountRouteImport } from './routes/organizer/_app/account'
+import { Route as OrganizerAppOrganizersRouteImport } from './routes/organizer/_app/organizers'
 import { Route as ParticipantAppIndexRouteImport } from './routes/participant/_app/index'
 import { Route as ParticipantAppAccountRouteImport } from './routes/participant/_app/account'
 import { Route as ParticipantAppBoardRouteImport } from './routes/participant/_app/board'
+import { Route as AdminAppOrganizationsIndexRouteImport } from './routes/admin/_app/organizations/index'
+import { Route as AdminAppOrganizationsOrganizationIdRouteImport } from './routes/admin/_app/organizations/$organizationId'
 import { Route as OrganizerAppEventsIndexRouteImport } from './routes/organizer/_app/events/index'
 import { Route as OrganizerAppEventsEventIdRouteRouteImport } from './routes/organizer/_app/events/$eventId/route'
 import { Route as OrganizerAppEventsNewRouteImport } from './routes/organizer/_app/events/new'
@@ -128,9 +133,19 @@ const OrganizerForgotPasswordRoute = OrganizerForgotPasswordRouteImport.update({
   path: '/organizer/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerInvitationRoute = OrganizerInvitationRouteImport.update({
+  id: '/organizer/invitation',
+  path: '/organizer/invitation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerLoginRoute = OrganizerLoginRouteImport.update({
   id: '/organizer/login',
   path: '/organizer/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizerNoOrganizationRoute = OrganizerNoOrganizationRouteImport.update({
+  id: '/organizer/no-organization',
+  path: '/organizer/no-organization',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerOnboardingRoute = OrganizerOnboardingRouteImport.update({
@@ -189,6 +204,11 @@ const OrganizerAppAccountRoute = OrganizerAppAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => OrganizerAppRoute,
 } as any)
+const OrganizerAppOrganizersRoute = OrganizerAppOrganizersRouteImport.update({
+  id: '/organizers',
+  path: '/organizers',
+  getParentRoute: () => OrganizerAppRoute,
+} as any)
 const ParticipantAppIndexRoute = ParticipantAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -204,6 +224,18 @@ const ParticipantAppBoardRoute = ParticipantAppBoardRouteImport.update({
   path: '/board',
   getParentRoute: () => ParticipantAppRoute,
 } as any)
+const AdminAppOrganizationsIndexRoute =
+  AdminAppOrganizationsIndexRouteImport.update({
+    id: '/organizations/',
+    path: '/organizations/',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
+const AdminAppOrganizationsOrganizationIdRoute =
+  AdminAppOrganizationsOrganizationIdRouteImport.update({
+    id: '/organizations/$organizationId',
+    path: '/organizations/$organizationId',
+    getParentRoute: () => AdminAppRoute,
+  } as any)
 const OrganizerAppEventsIndexRoute = OrganizerAppEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -440,7 +472,9 @@ export interface FileRoutesByFullPath {
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer': typeof OrganizerAppRouteWithChildren
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -452,14 +486,17 @@ export interface FileRoutesByFullPath {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
   '/organizer/': typeof OrganizerAppIndexRoute
   '/participant/': typeof ParticipantAppIndexRoute
   '/organizer/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -504,7 +541,9 @@ export interface FileRoutesByTo {
   '/apply/$token': typeof ApplyTokenRoute
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -515,13 +554,16 @@ export interface FileRoutesByTo {
   '/admin/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/account': typeof OrganizerAppAccountRoute
+  '/organizer/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/account': typeof ParticipantAppAccountRoute
   '/participant/board': typeof ParticipantAppBoardRoute
   '/organizer': typeof OrganizerAppIndexRoute
   '/participant': typeof ParticipantAppIndexRoute
+  '/admin/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/board/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/organizations': typeof AdminAppOrganizationsIndexRoute
   '/organizer/events': typeof OrganizerAppEventsIndexRoute
   '/organizer/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -568,7 +610,9 @@ export interface FileRoutesById {
   '/events/$publicToken': typeof EventsPublicTokenRoute
   '/organizer/_app': typeof OrganizerAppRouteWithChildren
   '/organizer/forgot-password': typeof OrganizerForgotPasswordRoute
+  '/organizer/invitation': typeof OrganizerInvitationRoute
   '/organizer/login': typeof OrganizerLoginRoute
+  '/organizer/no-organization': typeof OrganizerNoOrganizationRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/organizer/verify-email': typeof OrganizerVerifyEmailRoute
@@ -580,14 +624,17 @@ export interface FileRoutesById {
   '/admin/_app/fees': typeof AdminAppFeesRoute
   '/apply/confirmation/$accessToken': typeof ApplyConfirmationAccessTokenRoute
   '/organizer/_app/account': typeof OrganizerAppAccountRoute
+  '/organizer/_app/organizers': typeof OrganizerAppOrganizersRoute
   '/participant/_app/account': typeof ParticipantAppAccountRoute
   '/participant/_app/board': typeof ParticipantAppBoardRoute
   '/organizer/_app/': typeof OrganizerAppIndexRoute
   '/participant/_app/': typeof ParticipantAppIndexRoute
   '/organizer/_app/events/$eventId': typeof OrganizerAppEventsEventIdRouteRouteWithChildren
+  '/admin/_app/organizations/$organizationId': typeof AdminAppOrganizationsOrganizationIdRoute
   '/organizer/_app/events/new': typeof OrganizerAppEventsNewRoute
   '/participant/_app/applications/$applicationId': typeof ParticipantAppApplicationsApplicationIdRoute
   '/participant/_app/board_/$postId': typeof ParticipantAppBoardPostIdRoute
+  '/admin/_app/organizations/': typeof AdminAppOrganizationsIndexRoute
   '/organizer/_app/events/': typeof OrganizerAppEventsIndexRoute
   '/organizer/_app/events/$eventId/applications': typeof OrganizerAppEventsEventIdApplicationsRoute
   '/organizer/_app/events/$eventId/board': typeof OrganizerAppEventsEventIdBoardRoute
@@ -635,7 +682,9 @@ export interface FileRouteTypes {
     | '/events/$publicToken'
     | '/organizer'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -647,14 +696,17 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
     | '/organizer/'
     | '/participant/'
     | '/organizer/events/$eventId'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations/'
     | '/organizer/events/'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -699,7 +751,9 @@ export interface FileRouteTypes {
     | '/apply/$token'
     | '/events/$publicToken'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -710,13 +764,16 @@ export interface FileRouteTypes {
     | '/admin/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/account'
+    | '/organizer/organizers'
     | '/participant/account'
     | '/participant/board'
     | '/organizer'
     | '/participant'
+    | '/admin/organizations/$organizationId'
     | '/organizer/events/new'
     | '/participant/applications/$applicationId'
     | '/participant/board/$postId'
+    | '/admin/organizations'
     | '/organizer/events'
     | '/organizer/events/$eventId/applications'
     | '/organizer/events/$eventId/board'
@@ -762,7 +819,9 @@ export interface FileRouteTypes {
     | '/events/$publicToken'
     | '/organizer/_app'
     | '/organizer/forgot-password'
+    | '/organizer/invitation'
     | '/organizer/login'
+    | '/organizer/no-organization'
     | '/organizer/onboarding'
     | '/organizer/register'
     | '/organizer/verify-email'
@@ -774,14 +833,17 @@ export interface FileRouteTypes {
     | '/admin/_app/fees'
     | '/apply/confirmation/$accessToken'
     | '/organizer/_app/account'
+    | '/organizer/_app/organizers'
     | '/participant/_app/account'
     | '/participant/_app/board'
     | '/organizer/_app/'
     | '/participant/_app/'
     | '/organizer/_app/events/$eventId'
+    | '/admin/_app/organizations/$organizationId'
     | '/organizer/_app/events/new'
     | '/participant/_app/applications/$applicationId'
     | '/participant/_app/board_/$postId'
+    | '/admin/_app/organizations/'
     | '/organizer/_app/events/'
     | '/organizer/_app/events/$eventId/applications'
     | '/organizer/_app/events/$eventId/board'
@@ -828,7 +890,9 @@ export interface RootRouteChildren {
   EventsPublicTokenRoute: typeof EventsPublicTokenRoute
   OrganizerAppRoute: typeof OrganizerAppRouteWithChildren
   OrganizerForgotPasswordRoute: typeof OrganizerForgotPasswordRoute
+  OrganizerInvitationRoute: typeof OrganizerInvitationRoute
   OrganizerLoginRoute: typeof OrganizerLoginRoute
+  OrganizerNoOrganizationRoute: typeof OrganizerNoOrganizationRoute
   OrganizerOnboardingRoute: typeof OrganizerOnboardingRoute
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
   OrganizerVerifyEmailRoute: typeof OrganizerVerifyEmailRoute
@@ -919,11 +983,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organizer/invitation': {
+      id: '/organizer/invitation'
+      path: '/organizer/invitation'
+      fullPath: '/organizer/invitation'
+      preLoaderRoute: typeof OrganizerInvitationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/login': {
       id: '/organizer/login'
       path: '/organizer/login'
       fullPath: '/organizer/login'
       preLoaderRoute: typeof OrganizerLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizer/no-organization': {
+      id: '/organizer/no-organization'
+      path: '/organizer/no-organization'
+      fullPath: '/organizer/no-organization'
+      preLoaderRoute: typeof OrganizerNoOrganizationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/onboarding': {
@@ -1003,6 +1081,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerAppAccountRouteImport
       parentRoute: typeof OrganizerAppRoute
     }
+    '/organizer/_app/organizers': {
+      id: '/organizer/_app/organizers'
+      path: '/organizers'
+      fullPath: '/organizer/organizers'
+      preLoaderRoute: typeof OrganizerAppOrganizersRouteImport
+      parentRoute: typeof OrganizerAppRoute
+    }
     '/participant/_app/': {
       id: '/participant/_app/'
       path: '/'
@@ -1023,6 +1108,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/participant/board'
       preLoaderRoute: typeof ParticipantAppBoardRouteImport
       parentRoute: typeof ParticipantAppRoute
+    }
+    '/admin/_app/organizations/': {
+      id: '/admin/_app/organizations/'
+      path: '/organizations'
+      fullPath: '/admin/organizations/'
+      preLoaderRoute: typeof AdminAppOrganizationsIndexRouteImport
+      parentRoute: typeof AdminAppRoute
+    }
+    '/admin/_app/organizations/$organizationId': {
+      id: '/admin/_app/organizations/$organizationId'
+      path: '/organizations/$organizationId'
+      fullPath: '/admin/organizations/$organizationId'
+      preLoaderRoute: typeof AdminAppOrganizationsOrganizationIdRouteImport
+      parentRoute: typeof AdminAppRoute
     }
     '/organizer/_app/events/': {
       id: '/organizer/_app/events/'
@@ -1288,10 +1387,15 @@ declare module '@tanstack/react-router' {
 
 interface AdminAppRouteChildren {
   AdminAppFeesRoute: typeof AdminAppFeesRoute
+  AdminAppOrganizationsOrganizationIdRoute: typeof AdminAppOrganizationsOrganizationIdRoute
+  AdminAppOrganizationsIndexRoute: typeof AdminAppOrganizationsIndexRoute
 }
 
 const AdminAppRouteChildren: AdminAppRouteChildren = {
   AdminAppFeesRoute: AdminAppFeesRoute,
+  AdminAppOrganizationsOrganizationIdRoute:
+    AdminAppOrganizationsOrganizationIdRoute,
+  AdminAppOrganizationsIndexRoute: AdminAppOrganizationsIndexRoute,
 }
 
 const AdminAppRouteWithChildren = AdminAppRoute._addFileChildren(
@@ -1387,6 +1491,7 @@ const OrganizerAppEventsEventIdRouteRouteWithChildren =
 
 interface OrganizerAppRouteChildren {
   OrganizerAppAccountRoute: typeof OrganizerAppAccountRoute
+  OrganizerAppOrganizersRoute: typeof OrganizerAppOrganizersRoute
   OrganizerAppIndexRoute: typeof OrganizerAppIndexRoute
   OrganizerAppEventsEventIdRouteRoute: typeof OrganizerAppEventsEventIdRouteRouteWithChildren
   OrganizerAppEventsNewRoute: typeof OrganizerAppEventsNewRoute
@@ -1395,6 +1500,7 @@ interface OrganizerAppRouteChildren {
 
 const OrganizerAppRouteChildren: OrganizerAppRouteChildren = {
   OrganizerAppAccountRoute: OrganizerAppAccountRoute,
+  OrganizerAppOrganizersRoute: OrganizerAppOrganizersRoute,
   OrganizerAppIndexRoute: OrganizerAppIndexRoute,
   OrganizerAppEventsEventIdRouteRoute:
     OrganizerAppEventsEventIdRouteRouteWithChildren,
@@ -1453,7 +1559,9 @@ const rootRouteChildren: RootRouteChildren = {
   EventsPublicTokenRoute: EventsPublicTokenRoute,
   OrganizerAppRoute: OrganizerAppRouteWithChildren,
   OrganizerForgotPasswordRoute: OrganizerForgotPasswordRoute,
+  OrganizerInvitationRoute: OrganizerInvitationRoute,
   OrganizerLoginRoute: OrganizerLoginRoute,
+  OrganizerNoOrganizationRoute: OrganizerNoOrganizationRoute,
   OrganizerOnboardingRoute: OrganizerOnboardingRoute,
   OrganizerRegisterRoute: OrganizerRegisterRoute,
   OrganizerVerifyEmailRoute: OrganizerVerifyEmailRoute,

@@ -1,8 +1,9 @@
 import { EvaluationMode } from "@/modules/applications/domain/evaluation-mode"
 import { MissingForApplications } from "@/modules/applications/domain/public-event"
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
+import { MODULE_SECTIONS, ModuleSection } from "@/modules/events/domain/module-sections"
 import { EventTermSummary, OrganizerEvent } from "@/modules/events/domain/organizer-event"
-import { ApiProperty } from "@nestjs/swagger"
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 
 export class EventTermSummaryDto {
   @ApiProperty()
@@ -78,6 +79,11 @@ export class OrganizerEventResponseDto {
   @ApiProperty()
   createdAt!: string
 
+  @ApiProperty({
+    description: "The organization's first event: free of charge, with every module (D-322).",
+  })
+  isFree!: boolean
+
   @ApiProperty()
   termCount!: number
 
@@ -112,6 +118,9 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: String, nullable: true, description: "Cancellation terms (US-47)." })
   cancellationTerms!: string | null
 
+  @ApiProperty({ example: 10, description: "Days from confirmation to pay (D-099)." })
+  paymentPeriodDays!: number
+
   @ApiProperty({ description: "The payment reminder goes out by itself after the deadline." })
   automaticPaymentReminder!: boolean
 
@@ -124,9 +133,23 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ type: EventModulesDto, description: "Paid modules switched on (D-320)." })
   modules!: EventModulesDto
 
+  @ApiPropertyOptional({
+    enum: MODULE_SECTIONS,
+    isArray: true,
+    description: "Unread menu markers on the current organizer's event detail.",
+  })
+  newSections?: ModuleSection[]
+
+  @ApiPropertyOptional({
+    enum: MODULE_SECTIONS,
+    isArray: true,
+    description: "Enabled sections not yet opened, including those enabled at creation.",
+  })
+  unvisitedSections?: ModuleSection[]
+
   @ApiProperty({
     description:
-      "The event has an application, so a switched-on module can no longer be switched off (D-320).",
+      "A switched-on module can no longer be switched off: the event has an application (D-320) or is the free one (D-322).",
   })
   modulesLocked!: boolean
 
@@ -138,6 +161,18 @@ export class OrganizerEventResponseDto {
 
   @ApiProperty({ description: "The application link works; otherwise the public page is a 404." })
   applicationsOpen!: boolean
+
+  @ApiProperty({ type: String, nullable: true, description: "Scheduled launch instant, in UTC." })
+  scheduledRegistrationAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Actual launch instant, in UTC." })
+  registrationLaunchedAt!: string | null
+
+  @ApiProperty({
+    description:
+      "The scheduled launch time has passed and registration is waiting for requirements.",
+  })
+  registrationOverdue!: boolean
 
   @ApiProperty({
     description: "The event meets or has previously met the initial setup requirements.",
@@ -178,10 +213,14 @@ export class OrganizerEventResponseDto {
       photoFileName: event.photoFileName,
       publicToken: event.publicToken,
       createdAt: event.createdAt.toISOString(),
+      isFree: event.isFree,
       termCount: event.termCount,
       startsOn: event.startsOn,
       endsOn: event.endsOn,
       applicationsOpen: event.applicationsOpen,
+      scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
+      registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
+      registrationOverdue: event.registrationOverdue,
       setupCompleted: event.setupCompleted || event.missing.length === 0,
       allTermsStarted: event.allTermsStarted,
       missing: event.missing,
@@ -189,10 +228,13 @@ export class OrganizerEventResponseDto {
       evaluationModePending: event.evaluationModePending,
       cancellationStartsOn: event.cancellationStartsOn,
       cancellationTerms: event.cancellationTerms,
+      paymentPeriodDays: event.paymentPeriodDays,
       automaticPaymentReminder: event.automaticPaymentReminder,
       evaluationModeLocked: event.evaluationModeLocked,
       modules: { ...event.modules },
       modulesLocked: event.modulesLocked,
+      newSections: event.newSections,
+      unvisitedSections: event.unvisitedSections,
       hasApplications: event.applicationCount > 0,
       terms: event.terms.map((term) => EventTermSummaryDto.fromDomain(term)),
     }

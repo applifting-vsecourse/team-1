@@ -33,7 +33,7 @@ function term(overrides: Partial<ReminderTerm>): ReminderTerm {
     paymentReminderSentAt: null,
     reminderDisabled: false,
     paymentsModuleEnabled: true,
-    paymentPeriodDays: 10,
+    paymentPeriod: { days: 10, changes: [] },
     payments: [],
     ...overrides,
   }

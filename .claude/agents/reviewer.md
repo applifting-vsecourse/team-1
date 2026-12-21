@@ -32,7 +32,7 @@ Only things that are clearly wrong and would hurt `main`. If you are not sure, i
 - The acting user taken from the request body instead of the session (`@User()`).
 - A controller that should be protected missing `@Auth(...)`.
 - Prisma used outside a repository, or a repository returning Prisma types.
-- Capacity, evaluation, price or debt computed outside `modules/applications/domain`.
+- Capacity of a term (with or without beds), evaluation, price or debt of an application computed outside `modules/applications/domain`. The capacity of a ride is not covered: it belongs in `modules/transport/domain`.
 - More than one new Prisma migration in the diff, or `schema.prisma` changed without a migration.
 - User-facing copy hardcoded in the frontend, or an i18n key added to only one of `en/` / `cs/`.
 - Backend errors thrown without `AppException` + a code from `shared/errors/error-code.ts`.

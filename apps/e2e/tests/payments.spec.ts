@@ -15,7 +15,10 @@ test.describe("Payments", () => {
       .click()
     await page.getByRole("combobox", { name: "Payment", exact: true }).click()
     await page.getByRole("option", { name: "Unpaid", exact: true }).click()
-    await page.getByRole("link", { name: "Record payment" }).first().click()
+    await page
+      .getByRole("link", { name: /^Application detail · / })
+      .first()
+      .click()
     const desktopViewport = page.viewportSize() ?? { width: 1280, height: 720 }
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole("button", { name: "Record payment for the term" }).first().click()
@@ -60,6 +63,15 @@ test.describe("Payments", () => {
     for (const viewport of [{ width: 360, height: 800 }, desktopViewport]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => amounts.count()).toBeGreaterThanOrEqual(2)
+      const termSummary = page.locator("#payments section dl").filter({ hasText: /CZK\s7,654,321/ })
+      await expect
+        .poll(() =>
+          termSummary.evaluate((list) => {
+            const rows = Array.from(list.children, (item) => item.getBoundingClientRect().top)
+            return new Set(rows).size
+          }),
+        )
+        .not.toBe(2)
       await expect
         .poll(() =>
           amounts.evaluateAll((items) =>
@@ -73,10 +85,13 @@ test.describe("Payments", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Payments" })
       .click()
+    // The row leads to the application; its name is the keyboard path.
     await page
-      .getByRole("link", { name: /^(Record payment|Application detail) / })
+      .getByRole("list", { name: "Payments by application and term" })
+      .getByRole("link")
       .first()
-      .click()
+      .press("Enter")
+    await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeInViewport()
     await page.getByRole("link", { name: "Roommate wishes and stay" }).click()
     await page.getByRole("link", { name: "Back to the application" }).click()
     await expect(page.getByRole("link", { name: "Back to payments" })).toBeVisible()
@@ -139,7 +154,10 @@ test("organizer resolves an unmatched statement payment when recording a receipt
     .click()
   await page.getByRole("combobox", { name: "Payment", exact: true }).click()
   await page.getByRole("option", { name: "Unpaid", exact: true }).click()
-  await page.getByRole("link", { name: "Record payment" }).first().click()
+  await page
+    .getByRole("link", { name: /^Application detail · / })
+    .first()
+    .click()
   const recordTerm = page.getByRole("button", { name: "Record payment for the term" }).first()
   await expect(recordTerm).toBeVisible()
   const expectBankRowResolved = await importUnmatchedPayment(page)

@@ -1,12 +1,16 @@
-import { useQuery } from "@tanstack/react-query"
+import { useEffect } from "react"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useLocation } from "@tanstack/react-router"
 import { CalendarDays, Route, User, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { LoadingState } from "@/components/molecules/LoadingState"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
+import { healthAccessLogQueryOptions } from "@/features/event-overview/api/healthAccessLog"
 import { paymentQueryOptions } from "@/features/event-overview/api/payments"
 import { termStatusesQueryOptions } from "@/features/event-overview/api/termStatus"
 import { ApplicationHeader } from "@/features/event-overview/components/ApplicationHeader"
@@ -16,7 +20,7 @@ import { ApplicationSummary } from "@/features/event-overview/components/Applica
 import { AutoConfirmedNotice } from "@/features/event-overview/components/AutoConfirmedNotice"
 import { PaymentDetail } from "@/features/event-overview/components/PaymentDetail"
 import { TermStatuses } from "@/features/event-overview/components/TermStatuses"
-import { organizerMealsQueryOptions } from "@/features/meals/api/meals"
+import { organizerMealStateQueryOptions } from "@/features/meals/api/meals"
 import { applicationTransportQueryOptions } from "@/features/transport/api/transport"
 
 import { ApplicationLogistics } from "./-ApplicationLogistics"
@@ -30,11 +34,10 @@ import { ApplicationLogistics } from "./-ApplicationLogistics"
 export function ApplicationDetailPage({
   eventId,
   applicationId,
-  isFromPayments = false,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  isFromPayments?: boolean
 }) {
   const { t } = useTranslation("eventOverview")
   const modules = useEventModules(eventId)
@@ -44,28 +47,37 @@ export function ApplicationDetailPage({
     enabled: modules.documentsLogistics,
   })
   const meals = useQuery({
-    ...organizerMealsQueryOptions(eventId, applicationId),
+    ...organizerMealStateQueryOptions(eventId, applicationId),
     enabled: modules.documentsLogistics,
   })
   const termStatuses = useQuery(termStatusesQueryOptions(applicationId))
   const history = useQuery(applicationHistoryQueryOptions(applicationId))
+  const healthAccess = useInfiniteQuery({
+    ...healthAccessLogQueryOptions(applicationId),
+    enabled: modules.documentsLogistics,
+  })
   // Wait for the first result of each section. Later retries belong to the individual cards.
-  if (
-    [
-      payment,
-      ...(modules.documentsLogistics ? [meals, transport] : []),
-      termStatuses,
-      history,
-    ].some((query) => query.isPending && !query.isFetched)
-  ) {
+  const isLoading = [
+    payment,
+    ...(modules.documentsLogistics ? [meals, transport] : []),
+    termStatuses,
+    history,
+  ].some((query) => query.isPending && !query.isFetched)
+  // A link to a section (#payments) arrives before the section is on the page.
+  const hash = useLocation({ select: (location) => location.hash })
+  useEffect(() => {
+    if (!isLoading && hash) document.getElementById(hash)?.scrollIntoView()
+  }, [isLoading, hash])
+  if (isLoading) {
     return <LoadingState />
   }
   const application = payment.data
   return (
-    <div className="flex flex-col gap-8">
+    // Below lg the anchored sections must clear the sticky header and section switcher.
+    <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
       <ApplicationHeader
         query={payment}
-        isFromPayments={isFromPayments}
+        {...returnSearch}
       />
       {application && termStatuses.data ? (
         <ApplicationSummary
@@ -104,15 +116,17 @@ export function ApplicationDetailPage({
         eventId={eventId}
         applicationId={applicationId}
         meals={meals}
+        isMealsOrigin={hash === "meals"}
         terms={termStatuses.data}
         transport={transport}
-        isFromPayments={isFromPayments}
         modules={modules}
+        {...returnSearch}
       />
       {application ? (
         <ApplicationParticipant
           application={application}
           history={history}
+          healthAccess={modules.documentsLogistics ? healthAccess : undefined}
         />
       ) : null}
       <ApplicationSubstituteRecords

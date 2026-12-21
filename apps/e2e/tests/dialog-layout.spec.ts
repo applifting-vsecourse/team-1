@@ -167,11 +167,23 @@ async function confirmRepeatIfOffered(page: Page) {
   }
 }
 
-async function confirmRoomProposal(page: Page, width: number, title: string, action: string) {
+async function confirmRoomProposal(
+  page: Page,
+  width: number,
+  title: string,
+  action: string,
+  published = false,
+) {
   const launch = page.getByRole("button", { name: action, exact: true })
   await launch.click()
   const dialog = page.getByRole("dialog", { name: title })
-  const back = dialog.getByRole("button", { name: "Back to the proposal" })
+  if (published) {
+    await expect(dialog.getByRole("alert")).toContainText("The distribution is already published")
+  }
+  const back = dialog.getByRole("button", {
+    name: published ? "Back" : "Back to the proposal",
+    exact: true,
+  })
   const confirm = dialog.getByRole("button", { name: action, exact: true })
   await expectDialogToFit(dialog, width, 480)
   await expectActionOrder(back, confirm, width === 360 ? "column" : "row")
@@ -512,14 +524,19 @@ for (const [index, width] of [360, 1280].entries()) {
 
     await confirmRoomProposal(page, width, "Discard the proposal?", "Discard proposal")
     await expect(rooms).toBeChecked()
+    await publication.click()
+    await expect(publication).toBeChecked()
     await assignment.click()
     await launch.press("Enter")
     await confirmRepeatIfOffered(page)
     await expect(proposalHeading).toBeFocused()
     await expect(proposalHeading).toBeInViewport({ ratio: 1 })
     await rooms.click()
-    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution")
+    await confirmRoomProposal(page, width, "Save the distribution?", "Save distribution", true)
     await expect(page.getByText("Distribution saved", { exact: true })).toBeVisible()
+    await expect(publication).toBeChecked()
+    await publication.click()
+    await expect(publication).not.toBeChecked()
 
     await launch.click()
     const repeatDialog = page.getByRole("dialog", { name: "Propose distribution?" })
@@ -533,7 +550,7 @@ for (const [index, width] of [360, 1280].entries()) {
     await page.getByRole("searchbox", { name: "Search applications" }).fill("Tomáš Dvořák")
     await expect(page.getByRole("heading", { name: "1 application", exact: true })).toBeVisible()
     // The phone card has no payment action: its arrow opens the detail, where the payment is recorded.
-    await page.getByRole("link", { name: /^(Record payment|Application detail)/ }).click()
+    await page.getByRole("link", { name: /^Application detail · / }).click()
     const cancelRecord = page
       .getByRole("list", { name: "Payment history" })
       .getByRole("button", { name: "Cancel record", exact: true })

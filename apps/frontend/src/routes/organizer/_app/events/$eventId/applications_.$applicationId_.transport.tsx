@@ -15,19 +15,19 @@ export const Route = createFileRoute(
 
 function OrganizerApplicationTransportPage() {
   const { eventId, applicationId } = Route.useParams()
-  const { from } = Route.useSearch()
+  const returnSearch = Route.useSearch()
   return (
     <>
       <ApplicationDetailPage
         eventId={eventId}
         applicationId={applicationId}
-        isFromPayments={from === "payments"}
+        {...returnSearch}
       />
       <ApplicationTransport
         applicationId={applicationId}
         eventId={eventId}
         writer="organizer"
-        shouldReturnToPayments={from === "payments"}
+        {...returnSearch}
       />
     </>
   )

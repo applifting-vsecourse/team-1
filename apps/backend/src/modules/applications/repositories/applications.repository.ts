@@ -1,6 +1,7 @@
 import { Locale } from "@/core/email/locale"
 import { PrismaEmailJobRepository } from "@/core/email/queue/prisma-email-job.repository"
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   NewApplication,
@@ -51,7 +52,18 @@ export class ApplicationsRepository {
   ) {}
 
   async findEventForSubmission(publicToken: string): Promise<SubmissionEvent | null> {
-    return this.findEvent({ publicToken })
+    return this.findEvent({ publicToken, registrationLaunchedAt: { not: null } })
+  }
+
+  async findSubmissionUnderLock(
+    tx: Transaction,
+    eventId: string,
+    publicToken: string,
+  ): Promise<SubmissionEvent | null> {
+    return this.findEvent(
+      { id: eventId, publicToken, registrationLaunchedAt: { not: null } },
+      prismaTransaction(tx),
+    )
   }
 
   async findEventForOrganizer(
@@ -61,8 +73,11 @@ export class ApplicationsRepository {
     return this.findEvent({ id: eventId, organizationId })
   }
 
-  private async findEvent(where: Prisma.EventWhereUniqueInput): Promise<SubmissionEvent | null> {
-    const event = await this.prisma.event.findUnique({
+  private async findEvent(
+    where: Prisma.EventWhereUniqueInput,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<SubmissionEvent | null> {
+    const event = await client.event.findUnique({
       where,
       include: {
         organization: { select: { name: true, bankAccount: true } },
@@ -125,11 +140,11 @@ export class ApplicationsRepository {
     evaluate: Evaluate,
     /** `bankAccount` is read under the event lock: null while the event has no Platby module. */
     confirmation: (saved: SavedApplication[], bankAccount: string | null) => QueuedEmail,
-    organizerId?: string,
+    { organizerId, transaction }: { organizerId?: string; transaction?: Transaction } = {},
   ): Promise<SavedApplication[]> {
     const termIds = [...new Set(applications.flatMap((application) => application.termIds))]
 
-    return this.prisma.$transaction(async (tx) => {
+    const save = async (tx: Prisma.TransactionClient): Promise<SavedApplication[]> => {
       // Room mutations (US-99) and the evaluation mode change (D-083) use this same lock.
       const [locked] = await tx.$queryRaw<{ evaluationMode: EvaluationMode }[]>`
         SELECT "evaluationMode" FROM event WHERE id = ${event.id} FOR UPDATE`
@@ -214,6 +229,8 @@ export class ApplicationsRepository {
                           fromStatus: term.status,
                           toStatus: term.status,
                           changedBy: { connect: { id: organizerId } },
+                          // Payment periods use the confirmation time taken under the event lock.
+                          createdAt: submittedAt,
                         },
                       },
                     }
@@ -239,7 +256,8 @@ export class ApplicationsRepository {
         ),
       ])
       return saved
-    })
+    }
+    return transaction ? save(prismaTransaction(transaction)) : this.prisma.$transaction(save)
   }
 
   /**

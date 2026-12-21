@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { Button } from "@/components/ui/button"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 
 /**
  * The organizer writes for the participant what the participant can write (D-191); they open it
@@ -13,12 +14,11 @@ import { Button } from "@/components/ui/button"
 export function OnBehalfLinks({
   eventId,
   applicationId,
-  isFromPayments,
   hasTransport = true,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  isFromPayments: boolean
   /** The transport module is on; without it only the arrangements stay. */
   hasTransport?: boolean
 }) {
@@ -46,7 +46,7 @@ export function OnBehalfLinks({
           <Link
             to={to}
             params={{ eventId, applicationId }}
-            search={isFromPayments ? { from: "payments" } : undefined}
+            search={returnSearch}
             // The transport opens as a dialog above the application: the page stays where it is.
             resetScroll={to !== ROUTES.organizer.applicationTransport}
           >

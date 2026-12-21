@@ -39,9 +39,13 @@ describe("EventFeeCard", () => {
     })
 
     const hint = await screen.findByRole("button", { name: "Participants" })
-    expect(screen.queryByText("Confirmed in a term")).not.toBeInTheDocument()
+    expect(
+      screen.queryByText("Each participant confirmed for at least one term counts once per event."),
+    ).not.toBeInTheDocument()
     await userEvent.click(hint)
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Confirmed in a term")
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Each participant confirmed for at least one term counts once per event.",
+    )
     expect(screen.getByText("42")).toBeInTheDocument()
     expect(screen.getByText(/42 × CZK 60 · excl. VAT/)).toBeInTheDocument()
     expect(screen.getByRole("cell", { name: "Payments" })).toBeInTheDocument()
@@ -59,7 +63,7 @@ describe("EventFeeCard", () => {
     })
 
     expect(await screen.findByText("Free")).toBeInTheDocument()
-    expect(screen.getByText("The first event of an organization is free")).toBeInTheDocument()
+    expect(screen.getByText("The first event of a new organization is free")).toBeInTheDocument()
     expect(screen.getByText(/CZK 80/, { selector: "dd" })).toBeInTheDocument()
   })
 
@@ -74,8 +78,11 @@ describe("EventFeeCard", () => {
 
     const trigger = await screen.findByRole("button", { name: "Who is counted" })
     expect(trigger).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText("Who you pay for")).toBeInTheDocument()
-    expect(screen.getByText("Who you don’t pay for")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 3, name: "Event fee" })).toBeVisible()
+    expect(screen.getByRole("heading", { level: 4, name: "Who you pay for" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Who you don’t pay for" }),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Later cancellations/)).toBeInTheDocument()
     await userEvent.click(trigger)
     expect(trigger).toHaveAttribute("aria-expanded", "false")

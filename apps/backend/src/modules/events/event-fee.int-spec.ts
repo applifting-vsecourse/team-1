@@ -226,6 +226,36 @@ describe("event fee (integration)", () => {
     expect((await previewFee(event.id, otherOrganizer)).status).toBe(403)
   })
 
+  it("charges an older organization's first event consistently across organizer and admin views", async () => {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "organizator@example.com" },
+    })
+    const organization = await prisma.organization.create({
+      data: {
+        name: "Před spuštěním",
+        bankAccount: "2900123456/2010",
+        createdAt: new Date("2020-01-01"),
+        members: { create: { userId: user.id } },
+      },
+    })
+    const event = await newEvent(organization.id, new Date())
+    const term = await newTerm(organization.id, event.id, "2078-07-10")
+    await apply(organization.id, event.id, [{ termId: term.id, status: "CONFIRMED" }])
+
+    const detail = await get(`/organizer/events/${event.id}`, organizer)
+    expect(await detail.json()).toMatchObject({ isFree: false })
+    expect(await organizerFee(event.id)).toMatchObject({ isFree: false, feeCzk: 80 })
+    expect(await (await previewFee(event.id)).json()).toMatchObject({
+      current: { isFree: false, feeCzk: 80 },
+      proposed: { isFree: false, feeCzk: 80 },
+    })
+    const fees = await adminFees("2078-01-01", "2078-12-31")
+    expect(fees.organizations.find((group) => group.name === organization.name)).toMatchObject({
+      feeCzk: 80,
+      events: [{ isFree: false, feeCzk: 80 }],
+    })
+  })
+
   it("makes the first event of the organization free but keeps the price", async () => {
     const event = await newEvent(organizationId, new Date("1990-01-01"), {
       economicsEnabled: false,
@@ -380,6 +410,88 @@ describe("event fee (integration)", () => {
       (item) => item.name === "Ccc dva termíny",
     )
     expect(inJanuary).toBeUndefined()
+  })
+
+  it("shows aggregates for active and empty organizations without exposing personal data", async () => {
+    const empty = await prisma.organization.create({
+      data: { name: "Aaa prázdná organizace", bankAccount: "2900123456/2010" },
+    })
+    const organization = await prisma.organization.create({
+      data: { name: "Zzz zkouška přehledu", bankAccount: "2900123456/2010" },
+    })
+    const event = await newEvent(organization.id, new Date("2020-01-01"))
+    const paid = await newEvent(organization.id, new Date("2021-01-01"))
+    const draft = await newEvent(organization.id, new Date("2022-01-01"))
+    const freeTerm = await newTerm(organization.id, event.id, "2084-07-12")
+    const first = await newTerm(organization.id, paid.id, "2084-08-13")
+    const second = await newTerm(organization.id, paid.id, "2084-08-14")
+    const person = { firstName: "Private given name", lastName: "Private family name" }
+    await apply(organization.id, event.id, [{ termId: freeTerm.id, status: "CONFIRMED" }], person)
+    await apply(organization.id, paid.id, [{ termId: first.id, status: "CONFIRMED" }], person)
+    await apply(organization.id, paid.id, [{ termId: second.id, status: "CONFIRMED" }], person)
+    await apply(organization.id, paid.id, [{ termId: first.id, status: "WAITLISTED" }])
+
+    const listResponse = await get("/admin/organizations", admin)
+    expect(listResponse.status).toBe(200)
+    const list = (await listResponse.json()) as { organizationId: string; name: string }[]
+    const names = list.map((item) => item.name)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "cs")))
+    const emptyRow = list.find((item) => item.organizationId === empty.id)
+    const organizationRow = list.find((item) => item.organizationId === organization.id)
+    expect(emptyRow).toEqual({
+      organizationId: empty.id,
+      name: empty.name,
+      createdAt: empty.createdAt.toISOString(),
+      organizerCount: 0,
+      eventCount: 0,
+      participants: 0,
+      feeCzk: 0,
+    })
+    expect(organizationRow).toMatchObject({
+      organizationId: organization.id,
+      name: organization.name,
+      eventCount: 3,
+      participants: 2,
+      feeCzk: 80,
+    })
+    expect(list.find((item) => item.organizationId === organizationId)).toMatchObject({
+      organizerCount: 2,
+    })
+
+    const path = `/admin/organizations/${organization.id}`
+    const detailResponse = await get(path, admin)
+    expect(detailResponse.status).toBe(200)
+    const fees = await adminFees("2084-01-01", "2084-12-31")
+    const group = fees.organizations.find(({ name }) => name === organization.name)
+    expect(group?.events).toHaveLength(2)
+    expect(await detailResponse.json()).toEqual({
+      ...organizationRow,
+      events: [
+        ...group!.events,
+        {
+          eventId: draft.id,
+          name: draft.name,
+          firstTermStartsOn: null,
+          participants: 0,
+          feeCzk: 0,
+          pricePerParticipantCzk: 80,
+          isFree: false,
+          modules: group!.events[0].modules,
+        },
+      ],
+    })
+    expect(await (await get(`/admin/organizations/${empty.id}`, admin)).json()).toEqual({
+      ...emptyRow,
+      events: [],
+    })
+    expect((await get("/admin/organizations/missing", admin)).status).toBe(404)
+    for (const endpoint of ["/admin/organizations", path]) {
+      expect((await get(endpoint, organizer)).status).toBe(403)
+      expect((await get(endpoint)).status).toBe(401)
+      expect(
+        (await fetch(api(endpoint), { method: "PATCH", headers: { Cookie: admin } })).status,
+      ).toBe(404)
+    }
   })
 
   it("rejects a malformed or reversed period", async () => {

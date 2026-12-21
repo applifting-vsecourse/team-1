@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
+import { useId } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -11,6 +12,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { formatDateTime } from "@/lib/date"
 
 import { organizerHealthQueryOptions } from "@/features/health/api/health"
@@ -21,16 +23,17 @@ import { OrganizerHealthForm } from "@/features/health/components/OrganizerHealt
 export function OrganizerHealth({
   eventId,
   applicationId,
-  from,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: "payments"
 }) {
   const { t } = useTranslation("health")
-  const { data, isPending, error, refetch } = useQuery(organizerHealthQueryOptions(applicationId))
+  const viewId = useId()
+  const client = useQueryClient()
+  const query = organizerHealthQueryOptions(applicationId, viewId)
+  const { data, isPending, error, refetch } = useQuery(query)
 
-  if (isPending) return <LoadingState />
   if (error) {
     return (
       <ErrorState
@@ -41,13 +44,15 @@ export function OrganizerHealth({
     )
   }
 
+  if (isPending) return <LoadingState />
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}
-          search={{ from }}
+          search={returnSearch}
         >
           {t("backToApplication")}
         </BackLink>
@@ -58,7 +63,7 @@ export function OrganizerHealth({
           />
         </div>
       </div>
-      <Card className="gap-4 p-4 md:p-6">
+      <Card className="gap-4 p-4 md:p-6 print:hidden">
         <h3 className="text-xl font-bold tracking-tight md:text-2xl">{t("organizerCardTitle")}</h3>
         {data.note !== null && data.consentAt !== null ? (
           <>
@@ -81,9 +86,10 @@ export function OrganizerHealth({
         <OrganizerHealthForm
           eventId={eventId}
           applicationId={applicationId}
-          from={from}
+          {...returnSearch}
           hasConfirmedNone={data.noRestriction}
           isClosed={!data.editable}
+          onSaved={(saved) => client.setQueryData(query.queryKey, saved)}
         />
       ) : null}
       <Alert

@@ -34,8 +34,7 @@
     "feeHint": "Excl. VAT",
     "organizations": "Organizations",
     "organizationsHint": "With an event in the period",
-    "participants": "Participants",
-    "participantsHint": "Confirmed in a term"
+    "participants": "Participants"
   },
   "title": "Fees",
   "to": "To"

@@ -40,6 +40,7 @@ describe("individual accommodation at submission (integration)", () => {
         organizationId: organization.id,
         name: "US-38",
         publicToken,
+        registrationLaunchedAt: new Date(),
         terms: {
           create: [
             {

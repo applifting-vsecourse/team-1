@@ -4,6 +4,7 @@ import {
   EventModules,
   isModuleChangeAllowed,
   modulesTurnedOff,
+  newEventModules,
   NO_OPTIONAL_MODULES,
 } from "@/modules/events/domain/event-modules"
 
@@ -19,6 +20,20 @@ describe("event modules", () => {
     expect(Object.values(NO_OPTIONAL_MODULES)).toEqual([false, false, false])
   })
 
+  it("gives the free first event every module, whatever was ticked", () => {
+    expect(newEventModules(true)).toEqual(all)
+    expect(newEventModules(true, NO_OPTIONAL_MODULES)).toEqual(all)
+    expect(newEventModules(false)).toEqual(NO_OPTIONAL_MODULES)
+    expect(newEventModules(false, all)).toEqual(all)
+  })
+
+  it("never turns a module of the free event off", () => {
+    const free = { applicationCount: 0, isFree: true }
+    expect(areModulesLocked(free)).toBe(true)
+    expect(isModuleChangeAllowed(all, NO_OPTIONAL_MODULES, free)).toBe(false)
+    expect(isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, free)).toBe(true)
+  })
+
   it("lists only the modules that go from on to off", () => {
     expect(modulesTurnedOff(all, { ...all, payments: false, economics: false })).toEqual([
       "payments",
@@ -28,21 +43,23 @@ describe("event modules", () => {
   })
 
   it("locks once the event has any application", () => {
-    expect(areModulesLocked({ applicationCount: 0 })).toBe(false)
-    expect(areModulesLocked({ applicationCount: 1 })).toBe(true)
+    expect(areModulesLocked({ applicationCount: 0, isFree: false })).toBe(false)
+    expect(areModulesLocked({ applicationCount: 1, isFree: false })).toBe(true)
   })
 
   it("turns a module on at any time", () => {
-    expect(isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, { applicationCount: 12 })).toBe(true)
+    expect(
+      isModuleChangeAllowed(NO_OPTIONAL_MODULES, all, { applicationCount: 12, isFree: false }),
+    ).toBe(true)
   })
 
   it("turns a module off only without applications", () => {
     const next = { ...all, payments: false }
-    expect(isModuleChangeAllowed(all, next, { applicationCount: 0 })).toBe(true)
-    expect(isModuleChangeAllowed(all, next, { applicationCount: 1 })).toBe(false)
+    expect(isModuleChangeAllowed(all, next, { applicationCount: 0, isFree: false })).toBe(true)
+    expect(isModuleChangeAllowed(all, next, { applicationCount: 1, isFree: false })).toBe(false)
   })
 
   it("accepts saving the same modules when the event has applications", () => {
-    expect(isModuleChangeAllowed(all, all, { applicationCount: 3 })).toBe(true)
+    expect(isModuleChangeAllowed(all, all, { applicationCount: 3, isFree: false })).toBe(true)
   })
 })

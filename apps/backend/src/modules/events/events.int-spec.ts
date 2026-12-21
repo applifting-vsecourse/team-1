@@ -45,6 +45,12 @@ describe("organizer events (integration)", () => {
       body: JSON.stringify({ evaluationMode }),
     })
 
+  const launch = (id: string, cookie = cookieA): Promise<Response> =>
+    fetch(api(`/organizer/events/${id}/registration-launch`), {
+      method: "POST",
+      headers: { Cookie: cookie },
+    })
+
   beforeAll(async () => {
     prisma = await connectTestPrisma()
     await resetAndSeed(prisma)
@@ -140,6 +146,7 @@ describe("organizer events (integration)", () => {
         gender: "FEMALE",
       },
     })
+    expect((await launch(created.id)).status).toBe(200)
     expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(200)
 
     const second = await makeTerm("Druhý", 3)
@@ -161,7 +168,7 @@ describe("organizer events (integration)", () => {
     expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(200)
   })
 
-  it("opens the public page once every term has a room", async () => {
+  it("opens the public page only when the organizer launches a ready event", async () => {
     const created = (await (await post(cookieA, { name: "Podzim" })).json()) as EventBody
     await chooseMode(cookieA, created.id)
     const event = await prisma.event.findUniqueOrThrow({ where: { id: created.id } })
@@ -185,6 +192,9 @@ describe("organizer events (integration)", () => {
         gender: "FEMALE",
       },
     })
+
+    expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(404)
+    expect((await launch(created.id)).status).toBe(200)
 
     const detail = await fetch(api(`/organizer/events/${created.id}`), {
       headers: { Cookie: cookieA },
@@ -308,6 +318,30 @@ describe("organizer events (integration)", () => {
     ).toBeNull()
   })
 
+  it("saves positive whole-day payment periods beyond 60 days", async () => {
+    const created = (await (await post(cookieA, { name: "Lhůta" })).json()) as EventBody
+    const save = (cookie: string | null, value: unknown): Promise<Response> =>
+      fetch(api(`/organizer/events/${created.id}/payment-period`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ paymentPeriodDays: value }),
+      })
+    const detail = async () =>
+      (await fetch(api(`/organizer/events/${created.id}`), { headers: { Cookie: cookieA } })).json()
+
+    expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
+    expect((await save(null, 14)).status).toBe(401)
+    expect((await save(cookieB, 14)).status).toBe(403)
+    for (const value of [0, -1, 2_147_483_648, 2.5, "14", "", null, undefined]) {
+      expect((await save(cookieA, value)).status).toBe(400)
+    }
+    expect(await detail()).toMatchObject({ paymentPeriodDays: 10 })
+    for (const value of [1, 61, 180, 2_147_483_647]) {
+      expect((await save(cookieA, value)).status).toBe(200)
+      expect(await detail()).toMatchObject({ paymentPeriodDays: value })
+    }
+  })
+
   it("saves the cancellation terms of an event (US-47)", async () => {
     const created = (await (await post(cookieA, { name: "Storno podmínky" })).json()) as EventBody
     const url = api(`/organizer/events/${created.id}/cancellation-terms`)
@@ -412,9 +446,10 @@ describe("organizer events (integration)", () => {
       expect(await chosen.json()).toMatchObject({
         evaluationMode: "AUTOMATIC",
         evaluationModePending: false,
-        applicationsOpen: true,
+        applicationsOpen: false,
         missing: [],
       })
+      expect((await launch(created.id)).status).toBe(200)
       expect((await fetch(api(`/public/events/${created.publicToken}`))).status).toBe(200)
     })
 
@@ -455,6 +490,7 @@ describe("organizer events (integration)", () => {
           gender: "FEMALE",
         },
       })
+      expect((await launch(event.id)).status).toBe(200)
       return { id: event.id, publicToken: event.publicToken, termId: term.id }
     }
 

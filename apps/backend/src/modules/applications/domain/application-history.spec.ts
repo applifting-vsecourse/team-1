@@ -4,6 +4,7 @@ const day = (iso: string) => new Date(`${iso}T10:00:00Z`)
 
 const source: ApplicationHistorySource = {
   applicantEmail: "jana@example.com",
+  applicantName: null,
   createdAt: day("2026-11-03"),
   statusChanges: [
     {
@@ -143,6 +144,13 @@ describe("buildApplicationHistory", () => {
     expect(history.find((entry) => entry.kind === "STATUS_CHANGE")?.author).toBeNull()
     expect(history.find((entry) => entry.kind === "APPLICATION_CREATED")?.author).toBe(
       "jana@example.com",
+    )
+  })
+
+  it("names the applicant as the author of the creation when the name is known", () => {
+    const history = buildApplicationHistory({ ...source, applicantName: "Jana Nováková" })
+    expect(history.find((entry) => entry.kind === "APPLICATION_CREATED")?.author).toBe(
+      "Jana Nováková",
     )
   })
 

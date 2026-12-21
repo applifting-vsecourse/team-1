@@ -92,6 +92,7 @@
     "terms": "Terms",
     "transport": "Transport"
   },
+  "feeParticipantsHint": "Each participant confirmed for at least one term counts once per event.",
   "language": {
     "cs": "Čeština",
     "en": "English",
@@ -107,8 +108,12 @@
     "eventSectionsTitle": "Event sections",
     "events": "Events",
     "fees": "Fees",
+    "hasNewSections": "There are new sections",
     "main": "Main navigation",
     "myApplications": "My applications",
+    "newSection": "New",
+    "organizations": "Organizations",
+    "organizers": "Organizers",
     "overview": "Overview"
   },
   "navigationPreferences": "Language and appearance",
@@ -149,6 +154,7 @@
     "login": "Sign in",
     "organizers": "For organizers",
     "participants": "For participants",
+    "privacyPolicy": "Privacy policy",
     "register": "Create an account",
     "signature": "Togena · Managing multi-term events",
     "tagline": "Managing multi-term events"

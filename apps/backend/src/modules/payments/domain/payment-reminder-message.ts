@@ -1,6 +1,9 @@
 import { Locale } from "@/core/email/locale"
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
-import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  computeOverviewPaymentDeadline,
+  type PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import {
   isAutomaticPaymentReminderDue,
   isAwaitingPaymentReminder,
@@ -33,7 +36,7 @@ export type ReminderTerm = {
   paymentReminderSentAt: Date | null
   reminderDisabled: boolean
   paymentsModuleEnabled: boolean
-  paymentPeriodDays: number
+  paymentPeriod: PaymentPeriod
   payments: { amountCzk: number }[]
 }
 
@@ -49,7 +52,7 @@ function candidate(term: ReminderTerm): PaymentReminderCandidate {
       confirmedAt: term.confirmedAt ?? term.evaluatedAt,
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
       startsOn: term.startsOn,
-      paymentPeriodDays: term.paymentPeriodDays,
+      paymentPeriod: term.paymentPeriod,
     }),
     paymentReminderSentAt: term.paymentReminderSentAt,
     reminderDisabled: term.reminderDisabled,

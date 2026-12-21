@@ -72,9 +72,10 @@ describe("history of filled beds at the waitlist (US-105)", () => {
     expect(within(section).getByText("Petr Svoboda")).toBeInTheDocument()
     expect(within(section).getByText(/ · Eva Malá$/)).toBeInTheDocument()
     expect(within(section).getByText("Skipped: Adam Dvořák, Jan Novák")).toBeInTheDocument()
-    expect(
-      within(section).getByRole("link", { name: "Open detail: Petr Svoboda" }),
-    ).toHaveAttribute("href", "/organizer/events/e1/applications/a3")
+    expect(within(section).getByRole("link", { name: "Petr Svoboda" })).toHaveAttribute(
+      "href",
+      "/organizer/events/e1/applications/a3?from=substitutes",
+    )
   })
 
   it("names a system action and leaves the skipped line out when nobody was skipped", async () => {

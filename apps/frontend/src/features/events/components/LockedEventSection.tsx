@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight, type LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -8,19 +8,24 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
-// Figma (Design system v2): Zamčené záložky nedokončené akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-155496 (360 px: 28384-156326)
+// Figma (Design system v2): Zamčené záložky · Přihlášky · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-155496 (360 px: 28384-156326)
+// Figma (Design system v2): Zamčené záložky · Termíny · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28384-156739 (360 px: 28384-157580)
 export function LockedEventSection({
   eventId,
   icon: Icon,
   label,
   size,
   onNavigate,
+  "aria-describedby": describedBy,
+  endAdornment,
 }: {
   eventId: string
   icon: LucideIcon
   label: string
   size: "compact" | "touch"
   onNavigate?: () => void
+  "aria-describedby"?: string
+  endAdornment?: ReactNode
 }) {
   const { t } = useTranslation("events")
   const [isOpen, setIsOpen] = useState(false)
@@ -53,9 +58,11 @@ export function LockedEventSection({
           type="button"
           variant="ghost"
           aria-disabled
+          aria-describedby={describedBy}
           className={cn(
             "w-full justify-start gap-3 text-left font-normal text-muted-foreground data-[state=open]:bg-wash",
-            isTouch && "h-full min-h-control gap-1 has-[>svg]:pr-0.5",
+            isTouch && "h-full min-h-control gap-1",
+            isTouch && !endAdornment && "has-[>svg]:pr-0.5",
           )}
           onPointerEnter={(event) => {
             if (event.pointerType !== "mouse") return
@@ -77,7 +84,8 @@ export function LockedEventSection({
             aria-hidden
             className={isTouch ? "size-4" : "size-5"}
           />
-          <span className={isTouch ? "truncate" : undefined}>{label}</span>
+          <span className={cn(isTouch && "truncate", endAdornment && "flex-1")}>{label}</span>
+          {endAdornment}
         </Button>
       </PopoverTrigger>
       <PopoverContent

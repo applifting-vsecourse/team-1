@@ -74,13 +74,19 @@ export type StatusChangeCommand = {
   /** The organizer knowingly confirms beyond the free beds. */
   isOverCapacityConfirmed: boolean
   /**
-   * Bulk actions only: the change applies only while the application still has this status,
+   * List decisions: the change applies only while the application still has this status,
    * checked under the event lock; otherwise it is refused as an invalid transition, so somebody
    * else's decision made meanwhile is never overwritten.
    */
   expectedFrom?: ApplicationTermStatus
   /** Bulk actions only: the e-mail goes to the queue with the change instead of out at once (#737). */
   isEmailQueued?: boolean
+}
+
+export type ApplicationDecisionTerm = {
+  termId: string
+  expectedFrom: "TO_EVALUATE" | "WAITLISTED"
+  confirmOverCapacity?: boolean
 }
 
 /** What a stored change leaves behind: enough to e-mail the applicant. */
@@ -105,7 +111,13 @@ export type StatusChangeResult = {
     lastName: string
     accessToken: string
     /** `name` is the term's label for the e-mail: its name, else its dates. */
-    terms: { name: string; termNumber: number; status: ApplicationTermStatus; priceCzk: number }[]
+    terms: {
+      name: string
+      termNumber: number
+      includedInChange?: boolean
+      status: ApplicationTermStatus
+      priceCzk: number
+    }[]
   }
 }
 

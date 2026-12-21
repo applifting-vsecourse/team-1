@@ -136,8 +136,12 @@ model User {
   // Preferred language of the user (UI and e-mails, D-069). Null = never chosen: e-mails about
   // an application change then follow the language of the first application (D-078).
   locale          Locale?
+  // Set when another organizer removed the account from its organization: tells that account
+  // from one that never had an organization, so it gets an explanation instead of onboarding.
+  accessRemovedAt DateTime?
 
   memberships      OrganizationMember[]
+  sentInvitations  OrganizationInvitation[] @relation("SentInvitations")
   applications     Application[]
   recordedPayments Payment[]
   disabledPaymentReminders Application[] @relation("PaymentReminderDisabledBy")
@@ -147,6 +151,7 @@ model User {
   reviewedChangeRequests  ChangeRequest[] @relation("ChangeRequestReviewer")
   notifications    Notification[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   lastOpenedEvent  LastOpenedEvent?
   eventPosts       EventPost[]
   eventPostReads   EventPostRead[]
@@ -172,6 +177,7 @@ model Organization {
   updatedAt   DateTime @default(now()) @updatedAt
 
   members          OrganizationMember[]
+  invitations      OrganizationInvitation[]
   events           Event[]
   terms            Term[]
   rooms            Room[]
@@ -184,6 +190,7 @@ model Organization {
   roomAssignments  RoomAssignment[]
   changeRequests   ChangeRequest[]
   applicationEdits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   mealOptions      MealOption[]
   applicationHealth ApplicationHealth[]
   transports       Transport[]
@@ -344,6 +351,28 @@ model OrganizationMember {
   @@map("organization_member")
 }
 
+/// Invitation of another organizer to an organization. Pending while neither accepted,
+/// cancelled nor expired; only the hash of the token from the link is stored.
+model OrganizationInvitation {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  // Lower-cased, like the e-mail of an account.
+  email          String
+  tokenHash      String       @unique
+  invitedBy      User?        @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedById    String?
+  createdAt      DateTime     @default(now())
+  // Null = no expiry.
+  expiresAt      DateTime?
+  acceptedAt     DateTime?
+  cancelledAt    DateTime?
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("organization_invitation")
+}
+
 enum EvaluationMode {
   AUTOMATIC
   MANUAL
@@ -370,8 +399,12 @@ model Event {
   evaluationModePending Boolean @default(false)
   // Keeps organizer sections open if setup requirements are later missing again (D-331).
   setupCompleted         Boolean @default(false)
+  scheduledRegistrationAt DateTime? @db.Timestamptz(3)
+  registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  // Past values of the period: a term keeps the one valid when its period started (D-156).
+  paymentPeriodChanges EventPaymentPeriodChange[]
   // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
   // switches this on; off by default, the organizer then sends it by hand.
   automaticPaymentReminder Boolean    @default(false)
@@ -415,6 +448,7 @@ model Event {
   emailJobs EmailJob[]
 
   @@index([organizationId])
+  @@index([scheduledRegistrationAt])
   @@map("event")
 }
 
@@ -452,6 +486,7 @@ model MealOption {
 }
 
 model Term {
+  healthAccessLogs HealthAccessLog[]
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
@@ -687,6 +722,7 @@ model Application {
   notifications Notification[]
   changeRequests ChangeRequest[]
   edits ApplicationEdit[]
+  healthAccessLogs HealthAccessLog[]
   health        ApplicationHealth?
 
   bankTransactions BankTransaction[]
@@ -700,6 +736,43 @@ model Application {
 
 // A participant's change of personal details, contact or accommodation request (US-34).
 // The author name and old/new values remain available even if their account later changes.
+/// What was done with the health or meal restrictions of an application. The row says who, when and which kind
+/// of data, never the data themselves: there is no free text, so a restriction cannot leak into it.
+enum HealthAccessKind {
+  VIEWED
+  PRINTED
+  EXPORTED
+  ENTERED
+  CHANGED
+}
+
+enum HealthAccessSubject {
+  HEALTH
+  MEALS
+  KITCHEN_SUMMARY
+}
+
+model HealthAccessLog {
+  id             String              @id @default(cuid())
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  application    Application         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId  String
+  actor          User?               @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorId        String?
+  actorName      String
+  kind           HealthAccessKind
+  subject        HealthAccessSubject
+  /// The term of a kitchen summary; null for the other subjects.
+  term           Term?               @relation(fields: [termId], references: [id], onDelete: SetNull)
+  termId         String?
+  createdAt      DateTime            @default(now())
+
+  @@index([organizationId])
+  @@index([applicationId, createdAt, id])
+  @@map("health_access_log")
+}
+
 model ApplicationEdit {
   id             String       @id @default(cuid())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1099,4 +1172,16 @@ model EmailJob {
   @@index([eventId])
   @@index([applicationId])
   @@map("email_job")
+}
+
+model EventPaymentPeriodChange {
+  id           String   @id @default(cuid())
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      String
+  // The period that was valid until `changedAt`.
+  previousDays Int
+  changedAt    DateTime @default(now())
+
+  @@index([eventId])
+  @@map("event_payment_period_change")
 }

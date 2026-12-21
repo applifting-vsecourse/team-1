@@ -1,128 +1,98 @@
 import { useId, useState } from "react"
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { EmptyState } from "@/components/molecules/EmptyState"
 import { Pagination } from "@/components/molecules/Pagination"
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { usePagination } from "@/hooks/usePagination"
+import { PAGE_SIZE, usePagination } from "@/hooks/usePagination"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 
 import type { TransportParticipant } from "@/features/transport/api/transport"
 
 import { TransportParticipantContact } from "./TransportParticipantContact"
 
-// Figma: US-65 Účastníci · Vlastní doprava · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=21206-64991 (360 px: 21206-65212)
+// Figma (Design system v2): Účastníci spoje · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-19008 (360 px: 28045-19362)
 export function TransportParticipantTable({
+  eventId,
+  transportId,
+  transportName,
   participants,
   summary,
-  resetKey,
+  page,
+  onPageChange,
 }: {
+  eventId: string
+  transportId: string
+  transportName: string
   participants: TransportParticipant[]
   summary: string
-  resetKey: string
+  page: number
+  onPageChange: (page: number) => void
 }) {
   const { t } = useTranslation("transport")
-  const tableId = useId()
-  const { pageItems, ...pagination } = usePagination(participants, resetKey)
+  const summaryId = useId()
+  const { pageItems, ...pagination } = usePagination(participants, "", PAGE_SIZE, {
+    page,
+    setPage: onPageChange,
+  })
+  const detailLink = useApplicationListLink(eventId, "transport", undefined, transportId)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set())
-  const isEntireListExpanded = participants.every(({ applicationId }) =>
-    expandedIds.has(applicationId),
-  )
-  const changeExpanded = (ids: string[], shouldExpand: boolean) => {
-    setExpandedIds((current) => {
-      const next = new Set(current)
-      for (const id of ids) {
-        if (shouldExpand) next.add(id)
-        else next.delete(id)
-      }
-      return next
-    })
-  }
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h2
-          id={tableId + "-summary"}
-          aria-live="polite"
-          className="font-semibold wrap-anywhere"
-        >
-          {summary}
-        </h2>
-        {participants.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            aria-controls={tableId}
-            onClick={() =>
-              changeExpanded(
-                participants.map(({ applicationId }) => applicationId),
-                !isEntireListExpanded,
-              )
-            }
-          >
-            {t(isEntireListExpanded ? "collapseAllContacts" : "expandAllContacts")}
-          </Button>
-        )}
-      </div>
+      <h2
+        id={summaryId}
+        aria-live="polite"
+        className="px-4 py-3 font-semibold wrap-anywhere"
+      >
+        {summary}
+      </h2>
       {participants.length === 0 ? (
         <EmptyState message={t("noSearchResults")} />
       ) : (
         <>
-          <Table
-            id={tableId}
-            aria-labelledby={tableId + "-summary"}
-            className="table-fixed border-t"
+          <ul
+            aria-labelledby={summaryId}
+            className="divide-y border-t"
           >
-            <TableHeader>
-              <TableRow>
-                <TableHead
-                  scope="col"
-                  className="w-2/5 ps-4"
+            {pageItems.map((participant) => {
+              const { applicationId, name } = participant
+              return (
+                <li
+                  key={applicationId}
+                  className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 hover:bg-muted"
                 >
-                  {t("stay.name")}
-                </TableHead>
-                <TableHead
-                  scope="col"
-                  className="pe-4 whitespace-normal"
-                >
-                  {t("contactColumn")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageItems.map((participant) => (
-                <TableRow key={participant.applicationId}>
-                  <TableCell className="py-2 ps-4 font-semibold wrap-anywhere whitespace-normal">
-                    {participant.name}
-                  </TableCell>
-                  <TableCell className="py-2 pe-4">
-                    <TransportParticipantContact
-                      participant={participant}
-                      isExpanded={expandedIds.has(participant.applicationId)}
-                      onToggle={(shouldExpand) =>
-                        changeExpanded([participant.applicationId], shouldExpand)
-                      }
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  <div className="flex min-w-0 flex-col wrap-anywhere">
+                    <Link
+                      {...detailLink(applicationId)}
+                      className="w-fit font-semibold underline underline-offset-2 after:absolute after:inset-0"
+                    >
+                      {name}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">{transportName}</span>
+                  </div>
+                  <TransportParticipantContact
+                    participant={participant}
+                    isExpanded={expandedIds.has(applicationId)}
+                    onToggle={(shouldExpand) => {
+                      setExpandedIds((current) => {
+                        const next = new Set(current)
+                        if (shouldExpand) next.add(applicationId)
+                        else next.delete(applicationId)
+                        return next
+                      })
+                    }}
+                  />
+                </li>
+              )
+            })}
+          </ul>
           {pagination.pageCount > 1 && (
             <div className="border-t p-4">
               <Pagination
                 {...pagination}
-                onPageChange={pagination.setPage}
+                onPageChange={onPageChange}
               />
             </div>
           )}

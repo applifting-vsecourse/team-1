@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { formatDate } from "@/lib/date"
-import { formatCzk, formatTermPrice } from "@/lib/money"
+import { formatCzk, formatCzkChange, formatTermPrice } from "@/lib/money"
 
 // Intl separates thousands and the currency with (narrow) no-break spaces;
 // normalise them so the assertions read like the UI does.
@@ -16,6 +16,11 @@ describe("formatCzk", () => {
   it("formats whole crowns the English way", () => {
     expect(normalise(formatCzk(1500, "en"))).toBe("CZK 1,500")
   })
+})
+
+it("shows both prices with one currency in a fee change", () => {
+  expect(normalise(formatCzkChange(2520, 4480, "cs"))).toBe("2 520 → 4 480 Kč")
+  expect(normalise(formatCzkChange(2520, 4480, "en"))).toBe("2,520 → CZK 4,480")
 })
 
 describe("formatTermPrice", () => {

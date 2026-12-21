@@ -4,7 +4,7 @@
   "hero": {
     "description": "The price is per event participant and depends on the modules you enable for the event. The base module is always included. Add other modules as needed.",
     "firstEvent": "First event free",
-    "firstEventDetails": "All modules included, with no limits on participants, terms or duration.",
+    "firstEventDetails": "New organizations get all modules with no limits on participants, terms or duration.",
     "label": "Pricing",
     "register": "Create an account",
     "title": "Pay only for the modules",

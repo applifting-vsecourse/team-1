@@ -1,11 +1,14 @@
 import {
+  AdminFeeEvent,
   AdminFees,
   computeEventFee,
   countFeeParticipants,
   EventFee,
+  FeeApplication,
   firstBilledCancelledTermStart,
-  firstEventId,
+  freeEventId,
   groupAdminFees,
+  OrganizationEvents,
 } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import {
@@ -13,23 +16,55 @@ import {
   FeeEventHead,
 } from "@/modules/events/repositories/event-fees.repository"
 import { Identity } from "@/shared/auth/domain/identity"
+import { Config } from "@/shared/config/config.service"
 import { AppException } from "@/shared/errors/app.exception"
 import { OrganizationAccessService } from "@/shared/organization-access/organization-access.service"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
-/** The first event of each organization among `heads`, which must hold all of its events. */
-function firstEventIds(heads: FeeEventHead[]): Set<string> {
-  const byOrganization = new Map<string, FeeEventHead[]>()
+/** The free event of each eligible organization among `heads`, which must hold all of its events. */
+function freeEventIds(heads: FeeEventHead[], rollout: string): Set<string> {
+  const byOrganization = new Map<string, OrganizationEvents>()
   for (const head of heads) {
-    byOrganization.set(head.organizationId, [
-      ...(byOrganization.get(head.organizationId) ?? []),
-      head,
-    ])
+    const organization = byOrganization.get(head.organizationId) ?? {
+      createdAt: head.organizationCreatedAt,
+      events: [],
+    }
+    organization.events.push(head)
+    byOrganization.set(head.organizationId, organization)
   }
-  const ids = [...byOrganization.values()].map((events) => firstEventId(events))
+  const ids = [...byOrganization.values()].map((org) => freeEventId(org, rollout))
   return new Set(ids.filter((id): id is string => id !== null))
+}
+
+export type OrganizationFeeEvent = Omit<AdminFeeEvent, "firstTermStartsOn"> & {
+  firstTermStartsOn: string | null
+}
+
+function firstFeeTerm(head: FeeEventHead, applications: FeeApplication[]): string | null {
+  const billed = head.hasCancelledTerm ? firstBilledCancelledTermStart(applications) : null
+  const start =
+    billed && (!head.firstTermStartsOn || billed < head.firstTermStartsOn)
+      ? billed
+      : head.firstTermStartsOn
+  return start ? isoDate(start) : null
+}
+
+function feeEvent(
+  head: FeeEventHead,
+  applications: FeeApplication[],
+  freeIds: Set<string>,
+): Omit<OrganizationFeeEvent, "firstTermStartsOn"> {
+  return {
+    eventId: head.id,
+    name: head.name,
+    ...computeEventFee({
+      modules: head.modules,
+      participants: countFeeParticipants(applications),
+      isFree: freeIds.has(head.id),
+    }),
+  }
 }
 
 @Injectable()
@@ -37,6 +72,7 @@ export class EventFeesService {
   constructor(
     private readonly repository: EventFeesRepository,
     private readonly organizationAccess: OrganizationAccessService,
+    private readonly config: Config,
   ) {}
 
   async forEvent(user: Identity, eventId: string): Promise<EventFee> {
@@ -64,7 +100,7 @@ export class EventFeesService {
     return {
       modules: head.modules,
       participants: countFeeParticipants(applications),
-      isFirstEventOfOrganization: firstEventIds(heads).has(eventId),
+      isFree: freeEventIds(heads, this.config.freeFirstEventFrom).has(eventId),
     }
   }
 
@@ -72,42 +108,48 @@ export class EventFeesService {
   async forPeriod(from: string, to: string): Promise<AdminFees> {
     if (from > to) throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
     const heads = await this.repository.findHeads()
-    const firstIds = firstEventIds(heads)
+    const freeIds = freeEventIds(heads, this.config.freeFirstEventFrom)
     // A cancelled term that still carries a fee keeps its event in the period it started in, even
     // when a later term is still on offer. Only events with a cancelled term need weighing.
     const applications = await this.repository.findApplicationTerms(
       heads.filter((head) => head.hasCancelledTerm).map((head) => head.id),
     )
-    const startOf = (head: FeeEventHead): Date | null => {
-      const billed = firstBilledCancelledTermStart(applications.get(head.id) ?? [])
-      if (!head.firstTermStartsOn) return billed
-      return billed && billed < head.firstTermStartsOn ? billed : head.firstTermStartsOn
-    }
-    const inPeriod = heads.filter((head) => {
-      const start = startOf(head)
-      return start !== null && isoDate(start) >= from && isoDate(start) <= to
+    const inPeriod = heads.flatMap((head) => {
+      const firstTermStartsOn = firstFeeTerm(head, applications.get(head.id) ?? [])
+      return firstTermStartsOn !== null && firstTermStartsOn >= from && firstTermStartsOn <= to
+        ? [{ head, firstTermStartsOn }]
+        : []
     })
-    const missing = inPeriod.filter((head) => !applications.has(head.id)).map((head) => head.id)
+    const missing = inPeriod
+      .filter(({ head }) => !applications.has(head.id))
+      .map(({ head }) => head.id)
     for (const [eventId, list] of await this.repository.findApplicationTerms(missing)) {
       applications.set(eventId, list)
     }
-    const events = inPeriod.map((head) => ({
-      head,
-      participants: countFeeParticipants(applications.get(head.id) ?? []),
-    }))
     return groupAdminFees(
-      events.map(({ head, participants }) => ({
+      inPeriod.map(({ head, firstTermStartsOn }) => ({
+        ...feeEvent(head, applications.get(head.id) ?? [], freeIds),
         organizationId: head.organizationId,
         organizationName: head.organizationName,
-        eventId: head.id,
-        name: head.name,
-        firstTermStartsOn: isoDate(startOf(head) as Date),
-        ...computeEventFee({
-          modules: head.modules,
-          participants,
-          isFirstEventOfOrganization: firstIds.has(head.id),
-        }),
+        firstTermStartsOn,
       })),
     )
+  }
+
+  async byOrganization(organizationId?: string): Promise<Map<string, OrganizationFeeEvent[]>> {
+    const heads = await this.repository.findHeads(organizationId)
+    const freeIds = freeEventIds(heads, this.config.freeFirstEventFrom)
+    const applications = await this.repository.findApplicationTerms(heads.map((head) => head.id))
+    const eventsByOrganization = new Map<string, OrganizationFeeEvent[]>()
+    for (const head of heads) {
+      const events = eventsByOrganization.get(head.organizationId) ?? []
+      const terms = applications.get(head.id) ?? []
+      events.push({
+        ...feeEvent(head, terms, freeIds),
+        firstTermStartsOn: firstFeeTerm(head, terms),
+      })
+      eventsByOrganization.set(head.organizationId, events)
+    }
+    return eventsByOrganization
   }
 }

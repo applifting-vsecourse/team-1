@@ -1,9 +1,11 @@
 import { useState, type ComponentProps } from "react"
 import type * as Dnd from "@dnd-kit/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { renderTestRoute } from "@/test/render-test-route"
 
 import type { RoomAssignments, RoomWarning } from "@/features/events/api/room-assignments"
 import type { TermRooms } from "@/features/events/api/rooms"
@@ -111,7 +113,7 @@ const term: TermRooms = {
 } as unknown as TermRooms
 
 let data = base()
-const onShowAssignment = vi.fn()
+const onAddRoom = vi.fn()
 const roomActions = (roomId: string) => (
   <button
     type="button"
@@ -142,12 +144,12 @@ function Overview(props: ComponentProps<typeof RoomsOverview>) {
 function renderOverview(isPrintOnly = false) {
   get.mockImplementation(() => ({ json: () => Promise.resolve(data) }))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  renderTestRoute(
     <QueryClientProvider client={client}>
       <Overview
         term={term}
         isPrintOnly={isPrintOnly}
-        onShowAssignment={onShowAssignment}
+        onAddRoom={onAddRoom}
         roomActions={roomActions}
       />
     </QueryClientProvider>,
@@ -166,7 +168,7 @@ const roomCard = async (name: string) =>
 beforeEach(() => {
   data = base()
   get.mockReset()
-  onShowAssignment.mockReset()
+  onAddRoom.mockReset()
   del.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
@@ -175,6 +177,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("RoomsOverview (US-36)", () => {
+  it("shows a locked participant's warning even with the bed list collapsed", async () => {
+    data.rooms[0] = {
+      ...room("r1", "Room A", 4),
+      participants: [
+        {
+          ...person("p1", "Jana", "Nováková"),
+          isLocked: true,
+          requirementsWarning: {
+            id: "w1",
+            roommateWishesChanged: false,
+            individualAccommodationChanged: true,
+          },
+        },
+      ],
+    }
+    renderOverview()
+    const card = within(await roomCard("Room A"))
+    expect(card.getByRole("button", { name: /^Beds · Room A/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
+    expect(card.getByRole("alert")).toHaveTextContent(
+      "Jana Nováková changed their individual accommodation request.",
+    )
+    expect(card.getByRole("button", { name: "Acknowledge" })).toBeVisible()
+  })
+
   // The organizer sees where everybody sleeps, the individual room is marked.
   it("shows an individual room with its people and a label instead of a gender", async () => {
     data.rooms.push(
@@ -287,8 +316,9 @@ describe("RoomsOverview (US-36)", () => {
     data.unassigned = []
     const user = renderOverview()
     expect(await screen.findByText("Rooms of this term will appear here.")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Go to Assignment" }))
-    expect(onShowAssignment).toHaveBeenCalledOnce()
+    expect(screen.queryByRole("button", { name: "Go to Assignment" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+    expect(onAddRoom).toHaveBeenCalledOnce()
   })
 
   it("shows an open room warning in the card with the confirm button of the assignment (#542)", async () => {
@@ -419,11 +449,20 @@ describe("RoomsOverview (US-36)", () => {
       await waitFor(() => expect(del).toHaveBeenCalledOnce())
     })
 
-    it("gives every person in a room a handle to drag", async () => {
-      renderOverview()
+    it("keeps the drag handle separate from the application link", async () => {
+      const user = renderOverview()
       const card = within(await roomCard("Room A"))
-      const handle = card.getByText("Jana Nováková").closest("[aria-roledescription=draggable]")
-      expect(handle).not.toBeNull()
+      await user.click(card.getByRole("button", { name: "Beds · Room A · Eva Horká +1" }))
+      const handle = card.getByRole("button", { name: "Drag Jana Nováková" })
+      const link = card.getByRole("link", { name: "Jana Nováková" })
+      expect(link.closest('[role="button"], button')).toBeNull()
+      expect(handle).toHaveAttribute("aria-roledescription", "draggable")
+
+      handle.focus()
+      await user.keyboard("{Enter}")
+      expect(
+        await screen.findByRole("dialog", { name: "Move the participant to another room" }),
+      ).toBeVisible()
     })
 
     it("lists all the unassigned people in a full-width section with search, like the assignment", async () => {
@@ -566,7 +605,7 @@ describe("RoomsOverview (US-36)", () => {
       renderOverview()
       await roomCard("Room A")
       const name = screen.getByText(LONG_NAME)
-      expect(name).toHaveClass("break-words")
+      expect(name).toHaveClass("wrap-anywhere")
       for (let node: HTMLElement | null = name; node; node = node.parentElement) {
         expect(node.className).not.toMatch(/truncate|text-ellipsis|line-clamp/)
         // The cards clip only their rounded corners on screen, never on paper.

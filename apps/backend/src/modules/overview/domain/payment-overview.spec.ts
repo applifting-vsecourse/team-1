@@ -24,11 +24,13 @@ const term: PaymentOverviewTerm = {
   payments: [{ amountCzk: 2000 }],
 }
 
+const period = { days: 10, changes: [] }
+
 describe("payment overview", () => {
   it("uses the same term debt and status as the application list and counts a reminder once", () => {
     const result = paymentOverview(
       [{ ...term, paymentReminderSentAt: new Date("2026-11-04T10:00:00Z") }],
-      10,
+      period,
       now,
     )
     expect(result).toMatchObject({
@@ -68,7 +70,7 @@ describe("payment overview", () => {
           payments: [{ amountCzk: 1500 }],
         },
       ],
-      10,
+      period,
       now,
     )
     expect(result.debtByFilter.ALL.NOT_SENT).toBe(2900)
@@ -83,7 +85,7 @@ describe("payment overview", () => {
   })
 
   it("keeps a confirmed free term visible without a debt", () => {
-    const result = paymentOverview([{ ...term, priceCzk: 0, payments: [] }], 10, now)
+    const result = paymentOverview([{ ...term, priceCzk: 0, payments: [] }], period, now)
     expect(result.entries[0]).toMatchObject({
       paymentStatus: "NOTHING_DUE",
       amountOwedCzk: 0,
@@ -93,7 +95,7 @@ describe("payment overview", () => {
   })
 
   it("starts the due period at a later confirmation and marks a last-minute confirmation overdue", () => {
-    const confirmation = new Date("2027-06-26T12:00:00Z")
+    const confirmation = new Date("2027-06-30T12:00:00Z")
     const result = paymentOverview(
       [
         {
@@ -102,7 +104,7 @@ describe("payment overview", () => {
           payments: [],
         },
       ],
-      10,
+      period,
       confirmation,
     )
     expect(result.entries[0]).toMatchObject({ paymentStatus: "UNPAID", overdue: true })
@@ -111,7 +113,7 @@ describe("payment overview", () => {
 
   it("restarts the due period after a correction creates debt", () => {
     const restarted = new Date("2026-11-05T12:00:00Z")
-    const result = paymentOverview([{ ...term, paymentPeriodStartedAt: restarted }], 10, now)
+    const result = paymentOverview([{ ...term, paymentPeriodStartedAt: restarted }], period, now)
     expect(result.entries[0]).toMatchObject({ overdue: false })
     expect(result.entries[0].paymentDueAt).toEqual(new Date("2026-11-15T12:00:00Z"))
     const late = paymentOverview(
@@ -122,14 +124,14 @@ describe("payment overview", () => {
           paymentPeriodStartedAt: new Date("2027-06-27T12:00:00Z"),
         },
       ],
-      10,
+      period,
       new Date("2027-06-28T12:00:00Z"),
     )
     expect(late.entries[0].overdue).toBe(false)
   })
 
   it("uses a later reconfirmation instead of an older correction period", () => {
-    const reconfirmed = new Date("2027-06-26T12:00:00Z")
+    const reconfirmed = new Date("2027-06-30T12:00:00Z")
     const result = paymentOverview(
       [
         {
@@ -139,7 +141,7 @@ describe("payment overview", () => {
           payments: [],
         },
       ],
-      10,
+      period,
       reconfirmed,
     )
     expect(result.entries[0].paymentDueAt).toEqual(reconfirmed)

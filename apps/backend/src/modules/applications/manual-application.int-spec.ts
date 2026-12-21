@@ -1,5 +1,12 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { api, connectTestPrisma, resetAndSeed, signIn } from "@/test/integration/test-api"
+import { computeOverviewPaymentDeadline } from "@/modules/applications/domain/payment-deadline"
+import {
+  api,
+  connectTestPrisma,
+  resetAndSeed,
+  signIn,
+  waitForBlockedQuery,
+} from "@/test/integration/test-api"
 
 type Created = { applicationId: string; number: number }
 
@@ -307,5 +314,56 @@ describe("organizer adds an application (US-83)", () => {
         data: { startsOn: term.startsOn, endsOn: term.endsOn },
       })
     }
+  })
+
+  it("uses the new period when manual confirmation waits for the event lock", async () => {
+    let creation!: Promise<Response>
+    const changedAt = await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM event WHERE id = ${eventId} FOR UPDATE`
+        const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`
+        creation = create(input("CONFIRMED", { confirmOverCapacity: true }))
+        await waitForBlockedQuery(prisma, pid, 'SELECT "evaluationMode" FROM event')
+
+        const changedAt = new Date()
+        await tx.event.update({
+          where: { id: eventId },
+          data: {
+            paymentPeriodDays: 20,
+            paymentPeriodChanges: { create: { previousDays: 10, changedAt } },
+          },
+        })
+        return changedAt
+      },
+      { timeout: 10_000 },
+    )
+
+    const response = await creation
+    expect(response.status).toBe(201)
+    const { applicationId } = (await response.json()) as Created
+    const confirmedTerm = await prisma.applicationTerm.findFirstOrThrow({
+      where: { applicationId, termId: termIds[0] },
+      include: { term: true, statusChanges: true },
+    })
+    expect(confirmedTerm.statusChanges[0].createdAt.getTime()).toBeGreaterThanOrEqual(
+      changedAt.getTime(),
+    )
+    expect(confirmedTerm.statusChanges[0].createdAt).toEqual(confirmedTerm.evaluatedAt)
+
+    const overview = await fetch(api(`/organizer/events/${eventId}/payments`), {
+      headers: { Cookie: cookie },
+    })
+    expect(overview.status).toBe(200)
+    const expected = computeOverviewPaymentDeadline({
+      confirmedAt: confirmedTerm.evaluatedAt!,
+      paymentPeriodStartedAt: null,
+      startsOn: confirmedTerm.term.startsOn,
+      paymentPeriod: { days: 20, changes: [] },
+    })
+    expect(await overview.json()).toMatchObject({
+      entries: expect.arrayContaining([
+        expect.objectContaining({ applicationId, paymentDueAt: expected.toISOString() }),
+      ]),
+    })
   })
 })

@@ -16,8 +16,14 @@ import { DEFAULT_MEAL_OPTION_NAMES } from "@/modules/meals/domain/meals"
 import { AppException } from "@/shared/errors/app.exception"
 import { HttpStatus, Injectable } from "@nestjs/common"
 
+/** What the domain needs to tell which event of the organization is the free one. */
+const organizationEvents = {
+  createdAt: true,
+  events: { select: { id: true, createdAt: true } },
+} as const
+
 const include = {
-  organization: { select: { name: true, contactEmail: true } },
+  organization: { select: { name: true, contactEmail: true, ...organizationEvents } },
   terms: {
     where: { cancelledAt: null },
     select: {
@@ -65,12 +71,15 @@ function toStored(row: EventRow): StoredEvent {
     photoFileName: row.photo?.fileName ?? null,
     publicToken: row.publicToken,
     createdAt: row.createdAt,
+    organizationEvents: { createdAt: row.organization.createdAt, events: row.organization.events },
     termCount: row.terms.length,
     termsWithoutRooms: row.terms.filter((term) => term.rooms.length === 0).length,
     applicationCount: row._count.applications,
     evaluationMode: row.evaluationMode,
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
+    scheduledRegistrationAt: row.scheduledRegistrationAt,
+    registrationLaunchedAt: row.registrationLaunchedAt,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,
@@ -78,6 +87,7 @@ function toStored(row: EventRow): StoredEvent {
     },
     cancellationStartsOn: row.cancellationStartsOn ? isoDate(row.cancellationStartsOn) : null,
     cancellationTerms: row.cancellationTerms,
+    paymentPeriodDays: row.paymentPeriodDays,
     automaticPaymentReminder: row.automaticPaymentReminder,
     startsOn: starts[0] ?? null,
     endsOn: ends[ends.length - 1] ?? null,
@@ -111,8 +121,8 @@ export class EventsRepository {
     return rows.map(toStored)
   }
 
-  async create(event: NewEvent): Promise<StoredEvent> {
-    const row = await this.prisma.event.create({
+  async create(tx: Transaction, event: NewEvent): Promise<StoredEvent> {
+    const row = await prismaTransaction(tx).event.create({
       data: {
         organizationId: event.organizationId,
         name: event.name,
@@ -139,17 +149,22 @@ export class EventsRepository {
     return toStored(row)
   }
 
-  /** Modules and application count of the event, read inside the event lock of `tx`. */
+  /** What decides a module change of the event, read inside the event lock of `tx`. */
   async findModulesState(
     tx: Transaction,
     eventId: string,
-  ): Promise<{ modules: EventModules; applicationCount: number } | null> {
+  ): Promise<{
+    modules: EventModules
+    applicationCount: number
+    organizationEvents: StoredEvent["organizationEvents"]
+  } | null> {
     const row = await prismaTransaction(tx).event.findUnique({
       where: { id: eventId },
       select: {
         paymentsEnabled: true,
         documentsLogisticsEnabled: true,
         economicsEnabled: true,
+        organization: { select: organizationEvents },
         _count: { select: { applications: true } },
       },
     })
@@ -161,6 +176,10 @@ export class EventsRepository {
         economics: row.economicsEnabled,
       },
       applicationCount: row._count.applications,
+      organizationEvents: {
+        createdAt: row.organization.createdAt,
+        events: row.organization.events,
+      },
     }
   }
 
@@ -200,6 +219,33 @@ export class EventsRepository {
     if (count !== 1) throw new AppException(HttpStatus.FORBIDDEN, "FORBIDDEN")
   }
 
+  async findPaymentPeriodDays(
+    tx: Transaction,
+    id: string,
+    organizationId: string,
+  ): Promise<number | null> {
+    const event = await prismaTransaction(tx).event.findFirst({
+      where: { id, organizationId },
+      select: { paymentPeriodDays: true },
+    })
+    return event?.paymentPeriodDays ?? null
+  }
+
+  async savePaymentPeriod(
+    tx: Transaction,
+    id: string,
+    change: { previousDays: number; days: number },
+    changedAt: Date,
+  ): Promise<void> {
+    await prismaTransaction(tx).event.update({
+      where: { id },
+      data: {
+        paymentPeriodDays: change.days,
+        paymentPeriodChanges: { create: { previousDays: change.previousDays, changedAt } },
+      },
+    })
+  }
+
   async setCancellationTerms(
     id: string,
     organizationId: string,
@@ -235,15 +281,33 @@ export class EventsRepository {
     })
   }
 
+  /** The event lock of `UnitOfWork.forEvent`, for a transaction that decides about another one. */
+  async lock(tx: Transaction, id: string): Promise<void> {
+    await prismaTransaction(tx).$queryRaw`SELECT id FROM event WHERE id = ${id} FOR UPDATE`
+  }
+
   /**
    * Deletes the event with its terms and rooms, but only while it has no application;
    * the condition is part of the delete, so an application arriving meanwhile wins.
    */
-  async deleteWithoutApplications(id: string): Promise<boolean> {
-    const { count } = await this.prisma.event.deleteMany({
+  async deleteWithoutApplications(tx: Transaction, id: string): Promise<boolean> {
+    const client = prismaTransaction(tx)
+    // The lock a submission holds: its application must be committed before the delete checks.
+    await this.lock(tx, id)
+    const { count } = await client.event.deleteMany({
       where: { id, applications: { none: {} } },
     })
     return count === 1
+  }
+
+  async findOrganizationEvents(
+    tx: Transaction,
+    organizationId: string,
+  ): Promise<StoredEvent["organizationEvents"]> {
+    return prismaTransaction(tx).organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: organizationEvents,
+    })
   }
 
   /**

@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test"
 import { ORGANIZER } from "./support/accounts"
 import { openEventList, signIn } from "./support/auth"
-import { addRoom, chooseEvaluationMode, createEventWithTerm } from "./support/event-setup"
+import {
+  addRoom,
+  chooseEvaluationMode,
+  createEventWithTerm,
+  launchRegistration,
+} from "./support/event-setup"
 
 const sections = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation", { name: "Event sections" })
@@ -16,7 +21,7 @@ test.describe("Evaluation mode", () => {
     await addRoom(page)
     await sections(page).getByRole("link", { name: "Overview" }).click()
 
-    await expect(page.getByText("Done: 2 / 3")).toBeVisible()
+    await expect(page.getByText("Done: 2 / 4")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Evaluation mode" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Change", exact: true })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Open page" })).toHaveCount(0)
@@ -30,9 +35,10 @@ test.describe("Evaluation mode", () => {
     await expect(page.getByText("Evaluation mode saved.")).toBeVisible()
 
     await sections(page).getByRole("link", { name: "Overview" }).click()
-    await expect(page.getByRole("link", { name: "Open page" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Launch now" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Open page" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "Open settings", exact: true })).toHaveCount(0)
-    await expect(page.getByText("Evaluation mode:")).toBeHidden()
+    await expect(page.getByRole("link", { name: "Change", exact: true })).toBeVisible()
     await sections(page).getByRole("link", { name: "Settings" }).click()
     await expect(page.getByRole("radio", { name: "Manual" })).toBeChecked()
   })
@@ -47,6 +53,7 @@ test.describe("Evaluation mode", () => {
 
     // Applications are open (the link works), yet no application has arrived.
     await sections(page).getByRole("link", { name: "Overview" }).click()
+    await launchRegistration(page)
     const applyLink =
       (await page.getByRole("link", { name: "Open page" }).getAttribute("href")) ?? ""
     await sections(page).getByRole("link", { name: "Settings" }).click()

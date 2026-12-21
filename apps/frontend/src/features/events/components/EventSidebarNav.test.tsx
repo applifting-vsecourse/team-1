@@ -27,15 +27,20 @@ const event: OrganizerEvent = {
   photoFileName: null,
   publicToken: "tok123",
   createdAt: "2027-01-01T10:00:00.000Z",
+  isFree: false,
   termCount: 0,
   startsOn: null,
   endsOn: null,
   applicationsOpen: true,
+  scheduledRegistrationAt: null,
+  registrationLaunchedAt: null,
+  registrationOverdue: false,
   allTermsStarted: false,
   evaluationMode: "AUTOMATIC",
   evaluationModePending: false,
   cancellationStartsOn: null,
   cancellationTerms: null,
+  paymentPeriodDays: 10,
   automaticPaymentReminder: false,
   evaluationModeLocked: true,
   modules: { payments: true, documentsLogistics: true, economics: true },
@@ -167,6 +172,19 @@ describe("EventSidebarNav", () => {
     await vi.waitFor(() => expect(applications).toHaveAttribute("aria-current", "page"))
     expect(applications).toHaveClass("min-h-10", "text-sm")
     expect(within(nav).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
+  })
+
+  it("announces only marked sections as new", async () => {
+    renderSidebar("/organizer/events/e1", { ...event, newSections: ["meals", "board"] })
+
+    const nav = await screen.findByRole("navigation", { name: "Event sections" })
+    expect(
+      await within(nav).findByRole("link", { name: "Meals", description: "New" }),
+    ).toHaveAttribute("title", "Meals")
+    expect(within(nav).getByRole("link", { name: "Board", description: "New" })).toBeVisible()
+    expect(within(nav).getByRole("link", { name: "Program" })).not.toHaveAttribute(
+      "aria-describedby",
+    )
   })
 
   // D-320: a section of a switched-off module is not a dimmed link, it is not there; a group left

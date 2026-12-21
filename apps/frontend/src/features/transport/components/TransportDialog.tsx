@@ -4,6 +4,7 @@ import { DialogStep } from "@/components/molecules/DialogStep"
 import { ErrorState } from "@/components/molecules/ErrorState"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
+import { useRepeatedPressGuard } from "@/hooks/useRepeatedPressGuard"
 import { formatDateTime } from "@/lib/date"
 import { termTitle } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
@@ -46,7 +47,16 @@ export function TransportDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation(["transport", "common"])
-  const state = useTransportDialog({ eventId, term, initialKind, transport, copyable, onClose })
+  const state = useTransportDialog({
+    eventId,
+    term,
+    initialKind,
+    transport,
+    canAddOwn,
+    copyable,
+    onClose,
+  })
+  const pressGuard = useRepeatedPressGuard()
   const { form, isRide, isRideEdit, isAdding, isTypeStep, isDepartureStep, isPending } = state
   const stepTitle = isTypeStep
     ? t("createSteps.type")
@@ -64,6 +74,7 @@ export function TransportDialog({
       <DialogContent
         aria-describedby={undefined}
         closeButtonDisabled={isPending}
+        onPointerDownOutside={pressGuard.onPointerDownOutside}
         className={cn(
           "max-h-[90dvh] overflow-y-auto bg-card",
           isRideEdit || isAdding ? "sm:max-w-120" : "sm:max-w-132",
@@ -150,10 +161,13 @@ export function TransportDialog({
             <TransportDialogActions
               isAdding={isAdding}
               isRideEdit={isRideEdit}
-              isTypeStep={isTypeStep}
+              canGoBack={isAdding && state.step > 1}
               isPending={isPending}
               canSubmit={state.canSubmit}
-              goBack={state.goBack}
+              goBack={(event) => {
+                pressGuard.remember(event)
+                state.goBack()
+              }}
             />
           </form>
         </Form>

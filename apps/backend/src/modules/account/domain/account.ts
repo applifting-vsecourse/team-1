@@ -4,6 +4,7 @@ import { AccountType } from "@/shared/auth/domain/identity"
 export type OrganizationSummary = {
   id: string
   name: string
+  firstEventEligible: boolean
 }
 
 export type Account = {
@@ -16,6 +17,11 @@ export type Account = {
   locale: Locale | null
   /** Organizations an organizer acts for; empty for other account types. */
   organizations: OrganizationSummary[]
+  /**
+   * An organizer who was invited, joined and was removed again: no organization is left, and the
+   * app explains that instead of offering to set up a new one.
+   */
+  hasLostAccess: boolean
 }
 
 /** What the user edits in their profile (US-124). */

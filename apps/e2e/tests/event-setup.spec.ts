@@ -1,5 +1,9 @@
 import { devices, expect, test } from "@playwright/test"
-import { chooseEvaluationMode, createEventWithTerm } from "./support/event-setup"
+import {
+  chooseEvaluationMode,
+  createEventWithTerm,
+  launchRegistration,
+} from "./support/event-setup"
 import {
   assertSwipeAndCancelDoNotAssign,
   dragToRoom,
@@ -14,8 +18,7 @@ import {
   unassignedDragHandle,
 } from "./support/room-assignment"
 
-// US-12 event, US-13 terms, US-16 term price, US-14 rooms. The application link works only once
-// the event has a term with a price and a room and the organizer has chosen the evaluation mode.
+// A working application link requires complete setup and an explicit launch.
 test.describe("Event setup", () => {
   test("organizer creates an event, adds a term with a price and sees that a room is missing", async ({
     page,
@@ -27,7 +30,7 @@ test.describe("Event setup", () => {
       .getByRole("link", { name: "Overview" })
       .click()
     await expect(page.getByRole("heading", { name: "Application setup" })).toBeVisible()
-    await expect(page.getByText("Done: 1 / 3")).toBeVisible()
+    await expect(page.getByText("Done: 1 / 4")).toBeVisible()
     await expect(page.getByText("The event isn’t set up yet.")).toBeVisible()
     const sections = page.getByRole("navigation", { name: "Event sections" })
     const applications = sections.getByRole("button", { name: "Applications" })
@@ -44,7 +47,10 @@ test.describe("Event setup", () => {
     await expect(page.getByRole("button", { name: /Copy/ })).toHaveCount(0)
   })
 
-  test("organizer adds a room and copies the application link", async ({ page, context }) => {
+  test("organizer adds a room, launches registration and copies the application link", async ({
+    page,
+    context,
+  }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"])
     await createEventWithTerm(page, `E2E akce ${Date.now()}`)
 
@@ -63,14 +69,14 @@ test.describe("Event setup", () => {
     // A room alone does not open the link: the evaluation mode has to be chosen too (US-560).
     const sections = page.getByRole("navigation", { name: "Event sections" })
     await sections.getByRole("link", { name: "Overview" }).click()
-    await expect(page.getByText("Done: 2 / 3")).toBeVisible()
+    await expect(page.getByText("Done: 2 / 4")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Occupancy by term" })).toBeVisible()
     await expect(page.getByRole("link", { name: "View applications" })).toHaveCount(0)
     await expect(sections.getByRole("button", { name: "Accommodation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     )
-    await page.getByRole("link", { name: "Set capacity" }).click()
+    await page.goBack()
     await expect(page.getByRole("cell", { name: "Pokoj E2E", exact: true })).toBeVisible()
 
     await chooseEvaluationMode(page, "Automatic")
@@ -78,6 +84,15 @@ test.describe("Event setup", () => {
       .getByRole("navigation", { name: "Event sections" })
       .getByRole("link", { name: "Overview" })
       .click()
+    await expect(page.getByRole("link", { name: "Edit terms and prices" })).toHaveAttribute(
+      "href",
+      /\/terms$/,
+    )
+    await expect(page.getByRole("link", { name: "Set capacity" })).toHaveAttribute(
+      "href",
+      /\/rooms$/,
+    )
+    await launchRegistration(page)
     const link = await page.getByRole("link", { name: "Open page" }).getAttribute("href")
     await expect(page.getByRole("button", { name: /Copy/ })).toHaveCount(1)
     await page.getByRole("button", { name: "Copy link", exact: true }).click()
@@ -98,6 +113,28 @@ test.describe("Event setup", () => {
     await expect(page.getByText("The event isn’t set up yet.")).toHaveCount(0)
     await sections.getByRole("link", { name: "Applications" }).click()
     await expect(page).toHaveURL(/\/applications$/)
+  })
+
+  test("organizer schedules, changes and cancels registration before the event is ready", async ({
+    page,
+  }) => {
+    await createEventWithTerm(page, `E2E plán ${Date.now()}`)
+    await page
+      .getByRole("navigation", { name: "Event sections" })
+      .getByRole("link", { name: "Overview" })
+      .click()
+    await page.getByRole("link", { name: "Schedule", exact: true }).click()
+    const launchForm = page.locator("form").filter({ has: page.getByLabel("Launch time") })
+    await launchForm.getByLabel("Launch date").fill("01/06/2099")
+    await launchForm.getByLabel("Launch time").fill("09:00")
+    await launchForm.getByRole("button", { name: "Schedule launch" }).click()
+    await expect(page.getByText("1 Jun 2099 at 09:00 (Prague)", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "Change time" }).click()
+    await launchForm.getByLabel("Launch time").fill("10:30")
+    await launchForm.getByRole("button", { name: "Save changes" }).click()
+    await expect(page.getByText("1 Jun 2099 at 10:30 (Prague)", { exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "Cancel schedule" }).click()
+    await expect(page.getByRole("button", { name: "Schedule launch" })).toBeVisible()
   })
 })
 
@@ -123,7 +160,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await assertSwipeAndCancelDoNotAssign(page, person)
 
       const assign = page.getByRole("button", { name: "Assign " + person + " to a room" })
-      const actions = page.getByRole("button", { name: "Actions for " + person })
+      const actions = page.getByRole("button", { name: "Actions for " + person, exact: true })
       const dialog = page.getByRole("dialog")
       expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual(
         [360, 360],
@@ -149,7 +186,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await moreActions.tap()
       await page.getByRole("menuitem", { name: "Expand all" }).tap()
       await expect(
-        originalRoom.getByRole("button", { name: "Actions for " + person }),
+        originalRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Move to another room…")
@@ -160,7 +197,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
       await fullDialog.getByRole("button", { name: "Cancel" }).tap()
       await expect(
-        originalRoom.getByRole("button", { name: "Actions for " + person }),
+        originalRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Lock in room")
@@ -175,7 +212,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       const destinationRoom = roomCard(page, FIRST_ROOM)
       await destinationRoom.getByRole("button", { name: /^Participants · / }).tap()
       await expect(
-        destinationRoom.getByRole("button", { name: "Actions for " + person }),
+        destinationRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
       await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
@@ -215,9 +252,10 @@ assignmentTest(
     })
     await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toBeVisible()
     await page.getByRole("button", { name: "Expand all" }).press("Enter")
-    const actions = originalRoom.getByRole("button", { name: "Actions for " + person })
+    const actions = originalRoom.getByRole("button", { name: "Actions for " + person, exact: true })
     await expect(actions).toBeVisible()
-    await dragToRoom(page, actions, FULL_ROOM, "E2E Room 1")
+    const draggable = originalRoom.getByRole("button", { name: "Drag " + person, exact: true })
+    await dragToRoom(page, draggable, FULL_ROOM, "E2E Room 1")
     const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
     await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
     await fullDialog.getByRole("button", { name: "Cancel" }).click()

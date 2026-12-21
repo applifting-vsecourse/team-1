@@ -40,6 +40,7 @@ import { termsSummary } from "@/features/events/lib/terms-summary"
 // Figma (Design system v2): F5 / Akce · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15376-2 (mobile 15376-98)
 // Figma (Design system v2): F5 / Akce · filtr organizace · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=15376-300 (mobile 15376-361)
 // Figma (Design system v2): #916 / Seznam akcí · přihlašování uzavřeno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28047-16261 (mobile 28047-16781); filtr Neaktivní 28128-33996 (mobile 28128-34462)
+// Figma (Design system v2): #1144 / Seznam akcí · štítek Zdarma · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28351-273490 (mobile 28351-273598)
 // Figma (Design system v2): F5 / Akce · první spuštění · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27777-148660 (mobile 27777-148725)
 export function EventList({ createdEventId }: { createdEventId?: string }) {
   const { t } = useTranslation("events")
@@ -313,11 +314,14 @@ function EventRow({ event, hasOrganization }: { event: OrganizerEvent; hasOrgani
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1 lg:flex-row lg:items-center lg:gap-4">
         <div className="flex min-w-0 flex-col gap-1 lg:flex-1 lg:gap-0.5">
-          <h2 className="font-semibold wrap-anywhere">{event.name}</h2>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="font-semibold wrap-anywhere">{event.name}</h2>
+            {event.isFree ? <Badge variant="neutral">{t("fee.free")}</Badge> : null}
+          </div>
           <p className="text-sm text-muted-foreground">{meta}</p>
         </div>
         <div className="pt-1 lg:w-50 lg:shrink-0 lg:pt-0">
-          {event.allTermsStarted ? (
+          {event.registrationLaunchedAt && event.allTermsStarted ? (
             <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
           ) : (
             <Badge variant={event.applicationsOpen ? "success" : "warning"}>

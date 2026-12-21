@@ -2,13 +2,20 @@ import {
   EvaluationMode,
   isEvaluationModeLocked,
 } from "@/modules/applications/domain/evaluation-mode"
+import { freeEventId, OrganizationEvents } from "@/modules/applications/domain/event-fee"
 import {
   isOpenForApplications,
   missingForApplications,
   MissingForApplications,
 } from "@/modules/applications/domain/public-event"
+import {
+  isRegistrationOverdue,
+  type RegistrationLaunch,
+} from "@/modules/applications/domain/registration-launch"
 import { termAcceptsSelection } from "@/modules/applications/domain/term-selection-window"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
+import { SectionVisits } from "@/modules/events/domain/module-sections"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -25,7 +32,7 @@ export type EventTermSummary = {
 }
 
 /** What the repository returns: the event plus the counts the readiness check needs. */
-export type StoredEvent = {
+export type StoredEvent = RegistrationLaunch & {
   id: string
   organizationId: string
   organizationName: string
@@ -42,6 +49,8 @@ export type StoredEvent = {
   photoFileName: string | null
   publicToken: string
   createdAt: Date
+  /** The organization and its event history determine eligibility for the offer. */
+  organizationEvents: OrganizationEvents
   termCount: number
   /** Terms still offered that have no room; the application link stays closed while any does. */
   termsWithoutRooms: number
@@ -60,6 +69,8 @@ export type StoredEvent = {
   cancellationStartsOn: string | null
   /** Free text shown to applicants (US-47); null until the organizer writes it. */
   cancellationTerms: string | null
+  /** Days from confirmation within which the price is to be paid (D-099). */
+  paymentPeriodDays: number
   /** Sends the payment reminder by itself after the deadline; off by default. */
   automaticPaymentReminder: boolean
   /** ISO dates, `2027-07-04`: first term start and last term end; null without terms. */
@@ -69,18 +80,22 @@ export type StoredEvent = {
   terms: EventTermSummary[]
 }
 
-export type OrganizerEvent = StoredEvent & {
-  /** Every offered term has started, so nobody can apply any more (D-271). */
-  allTermsStarted: boolean
-  /** The application link works (public page answers 200). */
-  applicationsOpen: boolean
-  /** What the organizer still has to add before it does. */
-  missing: MissingForApplications[]
-  /** The evaluation mode can no longer be changed (applications are open, US-101). */
-  evaluationModeLocked: boolean
-  /** A module can no longer be switched off: the event has an application (D-320). */
-  modulesLocked: boolean
-}
+export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
+  Partial<SectionVisits> & {
+    /** The eligible organization's oldest remaining event, with every module (D-365). */
+    isFree: boolean
+    /** Every offered term has started, so nobody can apply any more (D-271). */
+    allTermsStarted: boolean
+    registrationOverdue: boolean
+    /** The application link works (public page answers 200). */
+    applicationsOpen: boolean
+    /** What the organizer still has to add before it does. */
+    missing: MissingForApplications[]
+    /** The evaluation mode can no longer be changed (applications are open, US-101). */
+    evaluationModeLocked: boolean
+    /** A module can no longer be switched off: an application (D-320) or the free event (D-322). */
+    modulesLocked: boolean
+  }
 
 export type NewEvent = {
   organizationId: string
@@ -92,7 +107,10 @@ export type NewEvent = {
 }
 
 /** Readiness comes only from `applications/domain/public-event` — never recomputed here. */
-export function toOrganizerEvent(event: StoredEvent, today: Date): OrganizerEvent {
+export function toOrganizerEvent(stored: StoredEvent, now: Date, rollout: string): OrganizerEvent {
+  const today = todayInPrague(now)
+  const { organizationEvents, ...event } = stored
+  const isFree = freeEventId(organizationEvents, rollout) === event.id
   const setup = {
     termCount: event.termCount,
     termsWithoutRooms: event.termsWithoutRooms,
@@ -108,12 +126,15 @@ export function toOrganizerEvent(event: StoredEvent, today: Date): OrganizerEven
           false,
         ),
     )
+  const canOpen = !allTermsStarted && isOpenForApplications(setup)
   return {
     ...event,
+    isFree,
     allTermsStarted,
-    applicationsOpen: !allTermsStarted && isOpenForApplications(setup),
+    registrationOverdue: !canOpen && isRegistrationOverdue(event, now),
+    applicationsOpen: event.registrationLaunchedAt !== null && canOpen,
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),
-    modulesLocked: areModulesLocked({ applicationCount: event.applicationCount }),
+    modulesLocked: areModulesLocked({ applicationCount: event.applicationCount, isFree }),
   }
 }
