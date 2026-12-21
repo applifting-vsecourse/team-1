@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
@@ -111,6 +111,7 @@ const paths = {
   terms: "organizer/applications/a1/terms",
   history: "organizer/applications/a1/history",
   transport: "organizer/applications/a1/transport",
+  healthAccess: "organizer/applications/a1/health-access-log",
 }
 
 function renderDetail(loadHistory: () => Promise<unknown>, from?: ApplicationOrigin) {
@@ -123,6 +124,7 @@ function renderDetail(loadHistory: () => Promise<unknown>, from?: ApplicationOri
       { participantName: "Eva Nováková", eventName: participant.eventName, terms: [] },
     ],
     [`${paths.terms}/change-options`, []],
+    [paths.healthAccess, { total: 0, items: [], nextCursor: null }],
   ])
   get.mockImplementation((path: string) => ({
     json: path === paths.history ? loadHistory : () => Promise.resolve(dataByPath.get(path)),
@@ -178,7 +180,8 @@ it("shows one loading state and requests each section once on the first visit", 
 
   expect(await screen.findByRole("button", { name: /History of changes/ })).toBeVisible()
   expectOtherSections()
-  expect(screen.queryByText("Loading…")).not.toBeInTheDocument()
+  // The access log loads after the meals, so it still shows its own loading state for a moment.
+  await waitFor(() => expect(screen.queryByText("Loading…")).not.toBeInTheDocument())
   for (const path of Object.values(paths)) {
     expect(requestCount(path)).toBe(1)
   }
