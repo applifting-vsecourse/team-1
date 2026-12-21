@@ -11,7 +11,7 @@ import { SectionHeader } from "@/components/molecules/SectionHeader"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { formatDateTime } from "@/lib/date"
 
 import { organizerHealthQueryOptions } from "@/features/health/api/health"
@@ -22,11 +22,10 @@ import { OrganizerHealthForm } from "@/features/health/components/OrganizerHealt
 export function OrganizerHealth({
   eventId,
   applicationId,
-  from,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation("health")
   const { data, isPending, error, refetch } = useQuery(organizerHealthQueryOptions(applicationId))
@@ -48,7 +47,7 @@ export function OrganizerHealth({
         <BackLink
           to={ROUTES.organizer.application}
           params={{ eventId, applicationId }}
-          search={{ from }}
+          search={returnSearch}
         >
           {t("backToApplication")}
         </BackLink>
@@ -82,7 +81,7 @@ export function OrganizerHealth({
         <OrganizerHealthForm
           eventId={eventId}
           applicationId={applicationId}
-          from={from}
+          {...returnSearch}
           hasConfirmedNone={data.noRestriction}
           isClosed={!data.editable}
         />

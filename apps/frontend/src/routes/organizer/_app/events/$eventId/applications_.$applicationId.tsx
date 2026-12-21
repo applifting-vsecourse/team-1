@@ -15,12 +15,12 @@ export const Route = createFileRoute(
 
 function PaymentPage() {
   const { eventId, applicationId } = Route.useParams()
-  const { from } = Route.useSearch()
+  const origin = Route.useSearch()
   return (
     <ApplicationDetailPage
       eventId={eventId}
       applicationId={applicationId}
-      from={from}
+      {...origin}
     />
   )
 }

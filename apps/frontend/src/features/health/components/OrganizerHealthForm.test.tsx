@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
+
 import { OrganizerHealthForm } from "@/features/health/components/OrganizerHealthForm"
 
 const { saveOrganizerHealth } = vi.hoisted(() => ({ saveOrganizerHealth: vi.fn() }))
@@ -17,14 +19,18 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }))
 const CONSENT = /I confirm that I have the applicant’s explicit consent/
 const SAVE = "Save for the participant"
 
-function setup(hasConfirmedNone = false, isClosed = false, from?: "payments") {
+function setup(
+  hasConfirmedNone = false,
+  isClosed = false,
+  returnSearch: ApplicationReturnSearch = {},
+) {
   const client = new QueryClient()
   const form = (hasStoredConfirmation: boolean) => (
     <QueryClientProvider client={client}>
       <OrganizerHealthForm
         eventId="e1"
         applicationId="a1"
-        from={from}
+        {...returnSearch}
         hasConfirmedNone={hasStoredConfirmation}
         isClosed={isClosed}
       />
@@ -73,22 +79,23 @@ describe("OrganizerHealthForm (#789)", () => {
     )
   })
 
-  it.each([undefined, "payments"] as const)(
-    "returns to the application with origin %s once saved",
-    async (from) => {
-      setup(false, false, from)
-      await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
-      await userEvent.click(screen.getByRole("checkbox", { name: CONSENT }))
-      await userEvent.click(screen.getByRole("button", { name: SAVE }))
-      await waitFor(() =>
-        expect(navigate).toHaveBeenCalledWith({
-          to: "/organizer/events/$eventId/applications/$applicationId",
-          params: { eventId: "e1", applicationId: "a1" },
-          search: { from },
-        }),
-      )
-    },
-  )
+  it.each<ApplicationReturnSearch>([
+    {},
+    { from: "payments" },
+    { from: "transport", transportId: "ride-1", listSearch: "?q=Jana&page=2" },
+  ])("returns to the application with search %j once saved", async (returnSearch) => {
+    setup(false, false, returnSearch)
+    await userEvent.click(screen.getByRole("checkbox", { name: "I have no health restriction" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: CONSENT }))
+    await userEvent.click(screen.getByRole("button", { name: SAVE }))
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/organizer/events/$eventId/applications/$applicationId",
+        params: { eventId: "e1", applicationId: "a1" },
+        search: returnSearch,
+      }),
+    )
+  })
 
   it("withdraws a stored confirmation without seeking consent again (#868)", async () => {
     setup(true)

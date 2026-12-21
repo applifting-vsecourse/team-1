@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
@@ -29,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useApplicationListLink } from "@/lib/application-detail-link"
 import { termDatesLine } from "@/lib/term-label"
 import { cn } from "@/lib/utils"
 
@@ -121,9 +122,10 @@ function KitchenSection({
 }
 
 // Figma v2: US-143 souhrn pro kuchyni · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=24969-10806 (mobile 24969-12256).
-function ParticipantNotes({ term }: { term: KitchenTerm }) {
+function ParticipantNotes({ eventId, term }: { eventId: string; term: KitchenTerm }) {
   const { t } = useTranslation("meals")
   const people = getKitchenParticipantNotes(term)
+  const detailLink = useApplicationListLink(eventId, "meals", "meals")
   return (
     <KitchenSection
       title={t("kitchen.participantNotesTitle")}
@@ -143,8 +145,13 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
                 key={person.applicationId}
                 className="max-sm:flex max-sm:flex-col max-sm:border-0"
               >
-                <TableCell className="align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
-                  {person.firstName} {person.lastName}
+                <TableCell className="relative align-top font-medium wrap-anywhere whitespace-normal max-sm:text-lg">
+                  <Link
+                    {...detailLink(person.applicationId)}
+                    className="text-link underline after:absolute after:inset-0 print:text-black"
+                  >
+                    {person.firstName} {person.lastName}
+                  </Link>
                 </TableCell>
                 <TableCell className="space-y-1 text-sm wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {person.allergies && <p>{person.allergies}</p>}
@@ -162,15 +169,18 @@ function ParticipantNotes({ term }: { term: KitchenTerm }) {
 // Figma (Design system v2): Kitchen export · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=27789-254760 (360 px: 28024-23819)
 export function KitchenSummary({ eventId, eventName }: { eventId: string; eventName: string }) {
   const { t } = useTranslation("meals")
-  const [termId, setTermId] = useState<string | null>(null)
-
-  const [view, setView] = useState<"summary" | "schedule" | "edit">("summary")
+  const {
+    termId,
+    mealView: view = "summary",
+    grouping = "participant",
+  } = useSearch({ strict: false })
+  const navigate = useNavigate()
+  const detailLink = useApplicationListLink(eventId, "meals", "meals")
   const { data, isPending, error, refetch } = useQuery({
     ...kitchenSummaryQueryOptions(eventId),
     enabled: view !== "schedule",
   })
   // The merged table per participant is the drawn default (24969-10806); by category stays a choice.
-  const [grouping, setGrouping] = useState<"participant" | "category">("participant")
   const isByParticipant = grouping === "participant"
 
   const term = data?.find((entry) => entry.termId === termId) ?? data?.[0]
@@ -194,7 +204,17 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           value={view}
           onValueChange={(next) => {
             // Pressing the active view again must not leave the group empty.
-            if (next === "summary" || next === "schedule" || next === "edit") setView(next)
+            if (next === "summary" || next === "schedule" || next === "edit") {
+              void navigate({
+                to: ".",
+                resetScroll: false,
+                search: (previous) => ({
+                  ...previous,
+                  mealView: next === "summary" ? undefined : next,
+                }),
+                replace: true,
+              })
+            }
           }}
         >
           <ViewToggleGroupItem value="summary">{t("kitchen.summaryView")}</ViewToggleGroupItem>
@@ -263,7 +283,19 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center print:hidden">
             <Select
               value={term.termId}
-              onValueChange={setTermId}
+              onValueChange={(next) => {
+                void navigate({
+                  to: ".",
+                  resetScroll: false,
+                  search: (previous) => ({
+                    ...previous,
+                    termId: next,
+                    q: undefined,
+                    diet: undefined,
+                  }),
+                  replace: true,
+                })
+              }}
             >
               <ToolbarSelectTrigger label={t("kitchen.termLabel")} />
               <SelectContent>
@@ -292,7 +324,17 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
             <Select
               value={grouping}
               onValueChange={(next) => {
-                if (next === "participant" || next === "category") setGrouping(next)
+                if (next === "participant" || next === "category") {
+                  void navigate({
+                    to: ".",
+                    resetScroll: false,
+                    search: (previous) => ({
+                      ...previous,
+                      grouping: next === "participant" ? undefined : next,
+                    }),
+                    replace: true,
+                  })
+                }
               }}
             >
               <ToolbarSelectTrigger
@@ -320,11 +362,17 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                   termId={term.termId}
                 />
                 <div className="hidden print:order-first print:block">
-                  <ParticipantNotes term={term} />
+                  <ParticipantNotes
+                    eventId={eventId}
+                    term={term}
+                  />
                 </div>
               </>
             ) : isByParticipant ? (
-              <ParticipantNotes term={term} />
+              <ParticipantNotes
+                eventId={eventId}
+                term={term}
+              />
             ) : (
               <>
                 <KitchenSection
@@ -336,7 +384,12 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                       {term.allergies.map((entry) => (
                         <TableRow key={entry.applicationId}>
                           <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.firstName} {entry.lastName}
+                            <Link
+                              {...detailLink(entry.applicationId)}
+                              className="text-link underline print:text-black"
+                            >
+                              {entry.firstName} {entry.lastName}
+                            </Link>
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.allergies}
@@ -355,7 +408,12 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                       {term.specialRequests.map((entry) => (
                         <TableRow key={entry.applicationId}>
                           <TableCell className="wrap-anywhere whitespace-normal">
-                            {entry.firstName} {entry.lastName}
+                            <Link
+                              {...detailLink(entry.applicationId)}
+                              className="text-link underline print:text-black"
+                            >
+                              {entry.firstName} {entry.lastName}
+                            </Link>
                           </TableCell>
                           <TableCell className="wrap-anywhere whitespace-pre-line">
                             {entry.specialRequest}

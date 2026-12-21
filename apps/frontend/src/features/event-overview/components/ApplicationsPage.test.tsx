@@ -880,8 +880,8 @@ describe("ApplicationsPage", () => {
       term: "t2",
       status: "WAITLISTED",
     })
-    expect((await screen.findAllByText("Waitlisted · 1")).length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Waitlisted · 2").length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/Waitlisted · 1/)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Waitlisted · 2/).length).toBeGreaterThan(0)
     expect(screen.getByText("Sorted: waitlist order")).toBeInTheDocument()
     expect(screen.getByRole("status")).toHaveTextContent(/not a confirmed place/)
   })
@@ -896,7 +896,7 @@ describe("ApplicationsPage", () => {
       status: "WAITLISTED",
       waitlist: "FREE_BED",
     })
-    expect((await screen.findAllByText("Waitlisted · 1")).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/Waitlisted · 1/)).length).toBeGreaterThan(0)
     expect(screen.getByRole("radio", { name: "Waitlisted" })).toBeChecked()
     // The free-bed filter is a select of its own, not a loose chip.
     expect(screen.getAllByRole("combobox", { name: "Waitlist" })[0]).toHaveTextContent(

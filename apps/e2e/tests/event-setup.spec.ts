@@ -160,7 +160,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await assertSwipeAndCancelDoNotAssign(page, person)
 
       const assign = page.getByRole("button", { name: "Assign " + person + " to a room" })
-      const actions = page.getByRole("button", { name: "Actions for " + person })
+      const actions = page.getByRole("button", { name: "Actions for " + person, exact: true })
       const dialog = page.getByRole("dialog")
       expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual(
         [360, 360],
@@ -186,7 +186,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await moreActions.tap()
       await page.getByRole("menuitem", { name: "Expand all" }).tap()
       await expect(
-        originalRoom.getByRole("button", { name: "Actions for " + person }),
+        originalRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Move to another room…")
@@ -197,7 +197,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
       await fullDialog.getByRole("button", { name: "Cancel" }).tap()
       await expect(
-        originalRoom.getByRole("button", { name: "Actions for " + person }),
+        originalRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
 
       await openRoomAction(page, actions, "Lock in room")
@@ -212,7 +212,7 @@ assignmentTest.describe("Room assignments on a touch phone", () => {
       const destinationRoom = roomCard(page, FIRST_ROOM)
       await destinationRoom.getByRole("button", { name: /^Participants · / }).tap()
       await expect(
-        destinationRoom.getByRole("button", { name: "Actions for " + person }),
+        destinationRoom.getByRole("button", { name: "Actions for " + person, exact: true }),
       ).toBeVisible()
       await expect(destinationRoom.getByText("Locked", { exact: true })).toBeVisible()
       await openRoomAction(page, actions, "Remove from room")
@@ -252,9 +252,10 @@ assignmentTest(
     })
     await expect(originalRoom.getByRole("button", { name: /^Participants · / })).toBeVisible()
     await page.getByRole("button", { name: "Expand all" }).press("Enter")
-    const actions = originalRoom.getByRole("button", { name: "Actions for " + person })
+    const actions = originalRoom.getByRole("button", { name: "Actions for " + person, exact: true })
     await expect(actions).toBeVisible()
-    await dragToRoom(page, actions, FULL_ROOM, "E2E Room 1")
+    const draggable = originalRoom.getByRole("button", { name: "Drag " + person, exact: true })
+    await dragToRoom(page, draggable, FULL_ROOM, "E2E Room 1")
     const fullDialog = page.getByRole("dialog", { name: FULL_ROOM + " is full" })
     await expect(fullDialog.getByRole("button", { name: "Assign as an extra bed" })).toBeVisible()
     await fullDialog.getByRole("button", { name: "Cancel" }).click()

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 
 import { AnchorNav } from "@/components/molecules/AnchorNav"
 import { LoadingState } from "@/components/molecules/LoadingState"
-import type { ApplicationOrigin } from "@/lib/application-detail-link"
+import type { ApplicationReturnSearch } from "@/lib/application-detail-link"
 import { useEventModules } from "@/lib/event-modules"
 
 import { applicationHistoryQueryOptions } from "@/features/event-overview/api/applicationHistory"
@@ -33,11 +33,10 @@ import { ApplicationLogistics } from "./-ApplicationLogistics"
 export function ApplicationDetailPage({
   eventId,
   applicationId,
-  from,
-}: {
+  ...returnSearch
+}: ApplicationReturnSearch & {
   eventId: string
   applicationId: string
-  from?: ApplicationOrigin
 }) {
   const { t } = useTranslation("eventOverview")
   const modules = useEventModules(eventId)
@@ -73,7 +72,7 @@ export function ApplicationDetailPage({
     <div className="flex flex-col gap-8 max-lg:[&_section[id]]:scroll-mt-32">
       <ApplicationHeader
         query={payment}
-        from={from}
+        {...returnSearch}
       />
       {application && termStatuses.data ? (
         <ApplicationSummary
@@ -112,10 +111,11 @@ export function ApplicationDetailPage({
         eventId={eventId}
         applicationId={applicationId}
         meals={meals}
+        isMealsOrigin={hash === "meals"}
         terms={termStatuses.data}
         transport={transport}
-        from={from}
         modules={modules}
+        {...returnSearch}
       />
       {application ? (
         <ApplicationParticipant
