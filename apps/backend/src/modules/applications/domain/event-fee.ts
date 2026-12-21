@@ -149,7 +149,7 @@ export type EventFee = {
   participants: number
   pricePerParticipantCzk: number
   feeCzk: number
-  /** The first event of an organization is free (D-322); price and modules stay visible. */
+  /** Eligible organizations get their first event free (D-365). Price and modules stay visible. */
   isFree: boolean
   modules: FeeModuleLine[]
 }
@@ -157,20 +157,37 @@ export type EventFee = {
 export function computeEventFee(input: {
   modules: EventModules
   participants: number
-  isFirstEventOfOrganization: boolean
+  isFree: boolean
 }): EventFee {
   const price = pricePerParticipantCzk(input.modules)
   return {
     participants: input.participants,
     pricePerParticipantCzk: price,
-    feeCzk: input.isFirstEventOfOrganization ? 0 : input.participants * price,
-    isFree: input.isFirstEventOfOrganization,
+    feeCzk: input.isFree ? 0 : input.participants * price,
+    isFree: input.isFree,
     modules: enabledFeeModules(input.modules),
   }
 }
 
-/** The first event an organization created, by `createdAt`; the id breaks a tie (D-322). */
-export function firstEventId(events: { id: string; createdAt: Date }[]): string | null {
+export function qualifiesForFreeEvent(organizationCreatedAt: Date, rollout: string): boolean {
+  return organizationCreatedAt.getTime() >= Date.parse(rollout)
+}
+
+export type OrganizationEvents = {
+  createdAt: Date
+  events: { id: string; createdAt: Date }[]
+}
+
+export function isNextEventFree(organization: OrganizationEvents, rollout: string): boolean {
+  return organization.events.length === 0 && qualifiesForFreeEvent(organization.createdAt, rollout)
+}
+
+/** The offer follows the oldest remaining event, with the id breaking ties (D-349, D-365). */
+export function freeEventId(
+  { createdAt, events }: OrganizationEvents,
+  rollout: string,
+): string | null {
+  if (!qualifiesForFreeEvent(createdAt, rollout)) return null
   const [first] = [...events].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   )

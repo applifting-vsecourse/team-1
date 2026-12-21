@@ -9,6 +9,9 @@ export class OrganizationSummaryDto {
 
   @ApiProperty({ example: "Letní kemp z. s." })
   name!: string
+
+  @ApiProperty({ description: "Whether the organization qualifies for a free first event." })
+  firstEventEligible!: boolean
 }
 
 export class MeResponseDto {
@@ -54,10 +57,7 @@ export class MeResponseDto {
       mustSetPassword: account.mustSetPassword,
       locale: account.locale,
       hasLostAccess: account.hasLostAccess,
-      organizations: account.organizations.map((organization) => ({
-        id: organization.id,
-        name: organization.name,
-      })),
+      organizations: account.organizations,
     }
   }
 }
