@@ -19,12 +19,16 @@ export type ApplicationDecisionDialogProps = {
   onClose: () => void
 }
 
-export function canDecide(term: TermStatusDetail, status: TermStatus): term is DecisionTerm {
+export function canDecide<
+  T extends Pick<TermStatusDetail, "status" | "startsOn"> & {
+    confirmationExceedsCapacity?: boolean
+  },
+>(term: T, status: TermStatus): term is T & Pick<DecisionTerm, "status"> {
   return (
     term.status === "TO_EVALUATE" ||
     (status === "CONFIRMED" &&
       term.status === "WAITLISTED" &&
-      !term.confirmationExceedsCapacity &&
+      term.confirmationExceedsCapacity === false &&
       term.startsOn > todayIsoInAppZone())
   )
 }

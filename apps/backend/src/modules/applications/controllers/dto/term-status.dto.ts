@@ -1,6 +1,7 @@
 import { SubstituteRecordDto } from "@/modules/applications/controllers/dto/substitute-record.dto"
 import { manualStatusTargets } from "@/modules/applications/domain/status-transition"
 import { TermStatusDetail } from "@/modules/applications/domain/term-status"
+import { MAX_TERM_NUMBER } from "@/modules/applications/domain/variable-symbol"
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger"
 import { Type } from "class-transformer"
 import {
@@ -54,10 +55,10 @@ export class ApplyApplicationDecisionDto {
   @IsIn(TARGET_STATUSES)
   status!: (typeof TARGET_STATUSES)[number]
 
-  @ApiProperty({ type: [ApplicationDecisionTermDto] })
+  @ApiProperty({ type: [ApplicationDecisionTermDto], maxItems: MAX_TERM_NUMBER })
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(999)
+  @ArrayMaxSize(MAX_TERM_NUMBER)
   @ArrayUnique((term: ApplicationDecisionTermDto | null) => term?.termId)
   @ValidateNested({ each: true })
   @Type(() => ApplicationDecisionTermDto)

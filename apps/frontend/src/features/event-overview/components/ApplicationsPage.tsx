@@ -663,7 +663,6 @@ export function ApplicationsPage({
                         application={application}
                         eventId={eventId}
                         filters={filters}
-                        occupancy={terms}
                         isAutomatic={isAutomatic}
                         hasPayments={hasPayments}
                         selection={

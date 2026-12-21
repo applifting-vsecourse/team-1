@@ -17,7 +17,7 @@ import {
   APPLICATION_DECISION_COPY,
   type ApplicationDecisionDialogProps,
   type DecisionTerm,
-} from "@/features/event-overview/components/ApplicationDecisionDialog/lib/application-decision"
+} from "@/features/event-overview/lib/application-decision"
 
 import { ApplicationDecisionTerm } from "./ApplicationDecisionTerm"
 
@@ -44,6 +44,7 @@ export function ApplicationDecisionForm({
     toggleConsent,
   } = useApplicationDecision({ application, eventId, status, onClose }, initialTerms)
 
+  const hasTerms = terms.length > 0
   const description =
     status === "CONFIRMED"
       ? "confirmDescription"
@@ -88,8 +89,16 @@ export function ApplicationDecisionForm({
             onConsentChange={(isChecked) => toggleConsent(term.termId, isChecked)}
           />
         ))}
-        <DialogDescription>{t(`applicationDecision.${description}`)}</DialogDescription>
-        {mutation.error && (
+        {hasTerms ? (
+          <DialogDescription>{t(`applicationDecision.${description}`)}</DialogDescription>
+        ) : (
+          <Alert variant="destructive">
+            <DialogDescription asChild>
+              <AlertDescription>{t("applicationDecision.noTerms")}</AlertDescription>
+            </DialogDescription>
+          </Alert>
+        )}
+        {hasTerms && mutation.error && (
           <Alert variant="destructive">
             <AlertDescription>{mutation.error.message}</AlertDescription>
           </Alert>
@@ -103,14 +112,16 @@ export function ApplicationDecisionForm({
           >
             {t("termStatus.dialog.back")}
           </Button>
-          <PendingButton
-            size="lg"
-            isPending={mutation.isPending}
-            disabled={!canSubmit}
-            onClick={() => mutation.mutate()}
-          >
-            {t(`applicationDecision.${APPLICATION_DECISION_COPY[status].submit}`)}
-          </PendingButton>
+          {hasTerms && (
+            <PendingButton
+              size="lg"
+              isPending={mutation.isPending}
+              disabled={!canSubmit}
+              onClick={() => mutation.mutate()}
+            >
+              {t(`applicationDecision.${APPLICATION_DECISION_COPY[status].submit}`)}
+            </PendingButton>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

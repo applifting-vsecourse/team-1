@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { formatDateRange } from "@/lib/date"
 import { formatCzk } from "@/lib/money"
 
-import type { DecisionTerm } from "@/features/event-overview/components/ApplicationDecisionDialog/lib/application-decision"
+import type { DecisionTerm } from "@/features/event-overview/lib/application-decision"
 
 export function ApplicationDecisionTerm({
   term,

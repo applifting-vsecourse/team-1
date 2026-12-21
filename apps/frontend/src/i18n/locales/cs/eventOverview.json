@@ -9,7 +9,7 @@
     "freeWaitlist": "Náhradník, volné lůžko",
     "hideDetails": "Skrýt údaje · {{name}}",
     "noTerms": "U přihlášky už není žádný termín pro tuto akci.",
-    "occupancy": "Obsazenost: {{occupied}}/{{capacity}} → {{next}}/{{capacity}}",
+    "occupancy": "Obsazenost: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
     "received": "přijato {{date}}",
     "reject": "Zamítnout",
     "rejectOneDescription": "Přihláška bude v tomto termínu zamítnuta a přihlašovatel dostane e-mail.",

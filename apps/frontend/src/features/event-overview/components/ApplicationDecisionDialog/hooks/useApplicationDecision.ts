@@ -13,7 +13,7 @@ import {
   canDecide,
   type ApplicationDecisionDialogProps,
   type DecisionTerm,
-} from "@/features/event-overview/components/ApplicationDecisionDialog/lib/application-decision"
+} from "@/features/event-overview/lib/application-decision"
 
 export function useApplicationDecision(
   { application, eventId, status, onClose }: Omit<ApplicationDecisionDialogProps, "hasPayments">,
@@ -61,7 +61,7 @@ export function useApplicationDecision(
     onError: async (error) => {
       const code = apiErrorCode(error)
       if (code !== "CAPACITY_EXCEEDED" && code !== "INVALID_STATUS_TRANSITION") return
-      // Fetch directly so a background refetch can't unmount the dialog or reset its selection.
+      // Recheck the original terms before letting the organizer retry.
       try {
         const latest = await client.fetchQuery({
           ...termStatusesQueryOptions(application.id),
@@ -80,6 +80,7 @@ export function useApplicationDecision(
         // Keep the original write error visible if the refreshed capacity could not be loaded.
       }
       setApproved(new Set())
+      await client.invalidateQueries({ queryKey: overviewKeys.applicationLists(eventId) })
     },
   })
   const toggleTerm = (termId: string, isChecked: boolean) => {

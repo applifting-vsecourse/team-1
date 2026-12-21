@@ -21,8 +21,9 @@ import { notify } from "@/lib/notify"
 import { ApplicationsPage } from "@/features/event-overview/components/ApplicationsPage"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
-const { get, patch } = vi.hoisted(() => ({
+const { get, patch, apiErrorCode } = vi.hoisted(() => ({
   patch: vi.fn(),
+  apiErrorCode: vi.fn(),
   get: vi.fn<
     (
       path: string,
@@ -32,7 +33,7 @@ const { get, patch } = vi.hoisted(() => ({
     }
   >(),
 }))
-vi.mock("@/lib/api-client", () => ({ api: { get, patch }, apiErrorCode: () => undefined }))
+vi.mock("@/lib/api-client", () => ({ api: { get, patch }, apiErrorCode }))
 const { writeXlsxFile, saveFile } = vi.hoisted(() => ({
   writeXlsxFile:
     vi.fn<(sheets: { data: SheetData }[]) => { toFile: (name: string) => Promise<void> }>(),
@@ -802,6 +803,40 @@ describe("ApplicationsPage", () => {
           for (const option of dialog.getAllByRole("checkbox")) expect(option).not.toBeChecked()
           expect(ready).toBeDisabled()
         }
+      },
+    )
+
+    it("hides confirmation when the server says a waitlisted term is full", async () => {
+      prepare([term(0, "WAITLISTED", true)])
+      await screen.findByRole("link", { name: "Jana Test" })
+      expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ["CAPACITY_EXCEEDED", "WAITLISTED", "WAITLISTED", true],
+      ["INVALID_STATUS_TRANSITION", "TO_EVALUATE", "WAITLISTED", false],
+    ] as const)(
+      "explains that no terms remain after %s",
+      async (code, originalStatus, refreshedStatus, isFull) => {
+        const views = [term(0, originalStatus)]
+        prepare(views)
+        const user = userEvent.setup()
+        apiErrorCode.mockReturnValueOnce(code)
+        patch.mockImplementationOnce(() => {
+          views[0] = term(0, refreshedStatus, isFull)
+          return Promise.reject(new Error("The requested change conflicts with the current term"))
+        })
+
+        await user.click(await screen.findByRole("button", { name: "Confirm" }))
+        const dialog = within(await screen.findByRole("dialog"))
+        await user.click(await dialog.findByRole("button", { name: "Confirm" }))
+
+        expect(
+          await screen.findByText("There are no longer any terms available for this action."),
+        ).toBeVisible()
+        expect(
+          within(screen.getByRole("dialog")).queryByRole("button", { name: "Confirm" }),
+        ).not.toBeInTheDocument()
       },
     )
 

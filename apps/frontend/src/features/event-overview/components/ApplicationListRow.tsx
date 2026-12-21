@@ -7,12 +7,10 @@ import { ROUTES } from "@/app/routes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDate, formatDateRange } from "@/lib/date"
-import { todayIsoInAppZone } from "@/lib/date-input"
 import { opensDetail } from "@/lib/row-click"
 import { cn } from "@/lib/utils"
 
 import type { ListedApplication } from "@/features/event-overview/api/applications"
-import type { TermOccupancy } from "@/features/event-overview/api/occupancy"
 import type { TermStatus } from "@/features/event-overview/api/termStatus"
 import { ApplicationDecisionDialog } from "@/features/event-overview/components/ApplicationDecisionDialog"
 import { ApplicationListRowActions } from "@/features/event-overview/components/ApplicationListRow/ApplicationListRowActions"
@@ -20,6 +18,7 @@ import {
   ApplicationTerms,
   VISIBLE_APPLICATION_TERMS,
 } from "@/features/event-overview/components/ApplicationTerms"
+import { canDecide } from "@/features/event-overview/lib/application-decision"
 import type { ApplicationsSearch } from "@/features/event-overview/lib/applications-search"
 
 // Figma: Přihlášky (ruční) · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28045-16217 (360 px: 28045-16614)
@@ -29,7 +28,6 @@ export function ApplicationListRow({
   application,
   eventId,
   filters,
-  occupancy,
   isAutomatic,
   hasPayments,
   selection,
@@ -39,7 +37,6 @@ export function ApplicationListRow({
   application: ListedApplication
   eventId: string
   filters: ApplicationsSearch
-  occupancy: TermOccupancy[]
   isAutomatic: boolean
   hasPayments: boolean
   selection: ReactNode
@@ -54,7 +51,6 @@ export function ApplicationListRow({
   const [decision, setDecision] = useState<TermStatus | null>(null)
   const name = `${application.firstName} ${application.lastName}`
   const params = { eventId, applicationId: application.id }
-  const today = todayIsoInAppZone()
   const statuses = [...new Set(application.terms.map((term) => term.status))]
   const hasManyTerms = application.terms.length > VISIBLE_APPLICATION_TERMS
   const termLabel = hasManyTerms
@@ -65,18 +61,11 @@ export function ApplicationListRow({
             term.name ?? formatDateRange(term.startsOn, term.endsOn, { shouldShowYear: true }),
         ),
       )
-  const canDecide = !isAutomatic && hasCurrentApplications
-  const canEvaluate = canDecide && statuses.includes("TO_EVALUATE")
+  const canDecideFromRow = !isAutomatic && hasCurrentApplications
+  const canEvaluate =
+    canDecideFromRow && application.terms.some((term) => canDecide(term, "WAITLISTED"))
   const canConfirm =
-    canEvaluate ||
-    (canDecide &&
-      application.terms.some((term) => {
-        if (term.status !== "WAITLISTED" || term.startsOn <= today) return false
-        const capacity = occupancy.find((entry) => entry.id === term.id)
-        return (
-          capacity !== undefined && (capacity.byGender?.[application.gender] ?? capacity).free > 0
-        )
-      }))
+    canDecideFromRow && application.terms.some((term) => canDecide(term, "CONFIRMED"))
   return (
     <li className={cn("relative", isSelected && "bg-accent")}>
       {/* Widen the pointer target while keeping the name link and row actions separate. */}

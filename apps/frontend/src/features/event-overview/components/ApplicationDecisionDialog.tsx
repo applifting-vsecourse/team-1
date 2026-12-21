@@ -12,7 +12,7 @@ import {
   APPLICATION_DECISION_COPY,
   canDecide,
   type ApplicationDecisionDialogProps,
-} from "@/features/event-overview/components/ApplicationDecisionDialog/lib/application-decision"
+} from "@/features/event-overview/lib/application-decision"
 
 // Figma: Potvrzení · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28079-80365 (360 px: 28079-80745), volba termínů 28079-81003 (360 px: 28079-81198)
 // Figma: Nad kapacitu · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28202-42302 (360 px: 28202-42755), volba termínů 28233-39504 (360 px: 28233-39890)

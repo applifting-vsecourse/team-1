@@ -9,7 +9,7 @@
     "freeWaitlist": "Waitlisted, free bed available",
     "hideDetails": "Hide details · {{name}}",
     "noTerms": "There are no longer any terms available for this action.",
-    "occupancy": "Occupancy: {{occupied}}/{{capacity}} → {{next}}/{{capacity}}",
+    "occupancy": "Occupancy: {{occupied}} / {{capacity}} → {{next}} / {{capacity}}",
     "received": "received {{date}}",
     "reject": "Reject",
     "rejectOneDescription": "The application will be rejected for this term and the applicant will receive an email.",
