@@ -19,7 +19,9 @@ describe("PricingContent", () => {
     })
     render(<RouterProvider router={router} />)
 
-    expect(await screen.findByText(/all modules included, with no limits/i)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/new organizations get all modules with no limits/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Prices exclude VAT./)).toBeInTheDocument()
 
     for (const [module, price] of [

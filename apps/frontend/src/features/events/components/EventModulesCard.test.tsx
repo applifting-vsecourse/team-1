@@ -250,7 +250,7 @@ describe("EventModulesCard", () => {
     })
 
     expect(screen.getByText("Free")).toBeInTheDocument()
-    expect(screen.getByText(/The first event of an organization is free/)).toBeInTheDocument()
+    expect(screen.getByText(/The first event of a new organization is free/)).toBeInTheDocument()
     expect(screen.queryByText(/only while the event has no application/)).not.toBeInTheDocument()
     expect(screen.queryByText(/can no longer be switched off/)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument()

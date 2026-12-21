@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, Locale } from "@/core/email/locale"
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { OrganizationSummary, ProfileChange, SavedProfile } from "@/modules/account/domain/account"
+import { ProfileChange, SavedProfile } from "@/modules/account/domain/account"
 import { Injectable } from "@nestjs/common"
 
 /**
@@ -11,16 +11,15 @@ import { Injectable } from "@nestjs/common"
 export class AccountRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findOrganizationsOfMember(userId: string): Promise<OrganizationSummary[]> {
+  async findOrganizationsOfMember(
+    userId: string,
+  ): Promise<{ id: string; name: string; createdAt: Date }[]> {
     const memberships = await this.prisma.organizationMember.findMany({
       where: { userId },
-      include: { organization: { select: { id: true, name: true } } },
+      include: { organization: { select: { id: true, name: true, createdAt: true } } },
       orderBy: { organization: { name: "asc" } },
     })
-    return memberships.map(({ organization }) => ({
-      id: organization.id,
-      name: organization.name,
-    }))
+    return memberships.map(({ organization }) => organization)
   }
 
   async wasRemovedFromOrganization(userId: string): Promise<boolean> {
