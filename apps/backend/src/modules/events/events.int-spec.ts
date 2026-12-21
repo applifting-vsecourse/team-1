@@ -342,6 +342,95 @@ describe("organizer events (integration)", () => {
     }
   })
 
+  it("validates fixed dates for every active term and on term creation", async () => {
+    const { id } = (await (await post(cookieA, { name: "Pevná splatnost" })).json()) as EventBody
+    const eventPath = `/organizer/events/${id}`
+    const send = (
+      method: string,
+      path: string,
+      body: object,
+      cookie = cookieA,
+    ): Promise<Response> =>
+      fetch(api(`${eventPath}${path}`), {
+        method,
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify(body),
+      })
+    const createTerm = (body: object = {}): Promise<Response> =>
+      send("POST", "/terms", {
+        startsOn: "2099-07-12",
+        endsOn: "2099-07-18",
+        priceCzk: 6900,
+        ...body,
+      })
+    const first = (await (await createTerm()).json()) as { id: string }
+    const second = (await (await createTerm()).json()) as { id: string }
+    const paymentDates = [
+      { termId: first.id, paymentDueOn: "2099-06-08" },
+      { termId: second.id, paymentDueOn: "2099-06-09" },
+    ]
+    const save = (body: object, cookie = cookieA): Promise<Response> =>
+      send("PUT", "/payment-period", body, cookie)
+    expect((await save({ paymentDates }, cookieB)).status).toBe(403)
+    expect((await save({ paymentDates, paymentPeriodDays: 10 })).status).toBe(400)
+    expect((await save({ paymentDates: [null] })).status).toBe(400)
+    expect((await save({ paymentDates: [paymentDates[0], paymentDates[0]] })).status).toBe(400)
+    expect(
+      (
+        await save({
+          paymentDates: [paymentDates[0], { ...paymentDates[1], paymentDueOn: "2099-02-31" }],
+        })
+      ).status,
+    ).toBe(400)
+    const incomplete = await save({ paymentDates: [paymentDates[0]] })
+    expect(incomplete.status).toBe(400)
+    expect(await incomplete.json()).toMatchObject({ code: "PAYMENT_DATES_REQUIRED" })
+    const past = await save({
+      paymentDates: [paymentDates[0], { termId: second.id, paymentDueOn: "2000-01-01" }],
+    })
+    expect(past.status).toBe(400)
+    expect(await past.json()).toMatchObject({ code: "PAYMENT_DATE_IN_PAST" })
+
+    const fixed = await save({ paymentDates })
+    expect(fixed.status).toBe(200)
+    expect(await fixed.json()).toMatchObject({
+      isPaymentDateFixed: true,
+      paymentPeriodDays: 10,
+      terms: paymentDates.map(({ termId, paymentDueOn }) => ({ id: termId, paymentDueOn })),
+    })
+    const missing = await createTerm()
+    expect(missing.status).toBe(400)
+    expect(await missing.json()).toMatchObject({ code: "PAYMENT_DATES_REQUIRED" })
+    expect((await createTerm({ paymentDueOn: "2000-01-01" })).status).toBe(400)
+    const third = await createTerm({ paymentDueOn: "2099-06-10" })
+    expect(third.status).toBe(201)
+    expect(await third.json()).toMatchObject({ paymentDueOn: "2099-06-10" })
+    expect(
+      (
+        await send("POST", "/terms/series", {
+          terms: [{ startsOn: "2099-07-20", endsOn: "2099-07-27", priceCzk: 6900 }],
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await send("POST", `/terms/${first.id}/duplicate`, {
+          startsOn: "2099-07-20",
+          endsOn: "2099-07-27",
+          priceCzk: 6900,
+        })
+      ).status,
+    ).toBe(400)
+
+    const days = await save({ paymentPeriodDays: 14 })
+    expect(days.status).toBe(200)
+    expect(await days.json()).toMatchObject({
+      isPaymentDateFixed: false,
+      paymentPeriodDays: 14,
+      terms: [{ paymentDueOn: null }, { paymentDueOn: null }, { paymentDueOn: null }],
+    })
+  })
+
   it("saves the cancellation terms of an event (US-47)", async () => {
     const created = (await (await post(cookieA, { name: "Storno podmínky" })).json()) as EventBody
     const url = api(`/organizer/events/${created.id}/cancellation-terms`)

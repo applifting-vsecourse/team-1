@@ -9,6 +9,8 @@ import {
   termHasDebt,
 } from "@/modules/applications/domain/pricing"
 import {
+  FIXED_PAYMENT_DATE_SELECT,
+  LATEST_CONFIRMATION_SELECT,
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
@@ -58,13 +60,8 @@ export class QueuedEmailRepository {
       },
       include: {
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
-        term: { select: { startsOn: true } },
-        statusChanges: {
-          where: { toStatus: "CONFIRMED" },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { createdAt: true },
-        },
+        term: { select: { startsOn: true, ...FIXED_PAYMENT_DATE_SELECT } },
+        statusChanges: LATEST_CONFIRMATION_SELECT,
         application: {
           select: {
             paymentReminderDisabledAt: true,
@@ -97,6 +94,7 @@ export class QueuedEmailRepository {
           confirmedAt: term.statusChanges[0]?.createdAt ?? term.evaluatedAt,
           paymentPeriodStartedAt: term.paymentPeriodStartedAt,
           startsOn: term.term.startsOn,
+          fixedPaymentDate: term.term,
           paymentPeriod: toPaymentPeriod(event),
         }).getTime() <= now,
     )

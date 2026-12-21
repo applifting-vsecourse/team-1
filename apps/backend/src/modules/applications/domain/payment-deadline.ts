@@ -8,6 +8,25 @@ export type PaymentPeriod = {
   changes: { previousDays: number; changedAt: Date }[]
 }
 
+export type FixedPaymentDate = {
+  paymentDueOn: Date | null
+  paymentDateChanges: { previousDueOn: Date | null; changedAt: Date }[]
+}
+
+function fixedPaymentDeadlineAt(
+  fixedPaymentDate: FixedPaymentDate | undefined,
+  startedAt: Date,
+): Date | null {
+  if (!fixedPaymentDate) return null
+  const [next] = fixedPaymentDate.paymentDateChanges
+    .filter((change) => change.changedAt > startedAt)
+    .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime())
+  const day = next ? next.previousDueOn : fixedPaymentDate.paymentDueOn
+  if (!day) return null
+  const lastMinute = fromPragueWallTime(`${day.toISOString().slice(0, 10)}T23:59`)!
+  return new Date(lastMinute.getTime() + 59_999)
+}
+
 /** D-156: a change applies only to periods that start after it. */
 export function paymentPeriodDaysAt({ days, changes }: PaymentPeriod, at: Date): number {
   const [next] = changes
@@ -35,9 +54,12 @@ export function computePaymentDeadline(input: {
   paymentPeriodStartedAt: Date | null
   startsOn: Date
   paymentPeriod: PaymentPeriod
+  fixedPaymentDate?: FixedPaymentDate
 }): Date | null {
   const { paymentPeriodStartedAt: startedAt, startsOn, paymentPeriod } = input
   if (startedAt === null) return null
+  const fixedDeadline = fixedPaymentDeadlineAt(input.fixedPaymentDate, startedAt)
+  if (fixedDeadline) return fixedDeadline
   const lastDay = new Date(startsOn.getTime() - DAY_MS).toISOString().slice(0, 10)
   if (toPragueWallTime(startedAt).slice(0, 10) >= lastDay) return startedAt
   const days = paymentPeriodDaysAt(paymentPeriod, startedAt)
@@ -52,12 +74,12 @@ export function computeOverviewPaymentDeadline(input: {
   paymentPeriodStartedAt: Date | null
   startsOn: Date
   paymentPeriod: PaymentPeriod
+  fixedPaymentDate?: FixedPaymentDate
 }): Date {
-  const { confirmedAt, paymentPeriodStartedAt, startsOn, paymentPeriod } = input
+  const { confirmedAt, paymentPeriodStartedAt } = input
   const isRestarted = paymentPeriodStartedAt !== null && paymentPeriodStartedAt > confirmedAt
   return computePaymentDeadline({
+    ...input,
     paymentPeriodStartedAt: isRestarted ? paymentPeriodStartedAt : confirmedAt,
-    startsOn,
-    paymentPeriod,
   })!
 }

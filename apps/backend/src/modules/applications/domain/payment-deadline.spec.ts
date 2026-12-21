@@ -120,3 +120,55 @@ describe("deadline before the term starts (D-363)", () => {
     ).toEqual(new Date("2027-06-14T21:59:00Z"))
   })
 })
+
+describe("fixed term payment dates (D-243)", () => {
+  const input = {
+    startsOn: new Date("2027-06-28"),
+    paymentPeriod: { days: 10, changes: [] },
+    paymentPeriodStartedAt: null,
+    fixedPaymentDate: {
+      paymentDueOn: null,
+      paymentDateChanges: [
+        { previousDueOn: null, changedAt: new Date("2027-06-10T12:00Z") },
+        { previousDueOn: new Date("2027-06-12"), changedAt: new Date("2027-06-15T12:00Z") },
+        { previousDueOn: new Date("2027-07-03"), changedAt: new Date("2027-06-20T12:00Z") },
+      ],
+    },
+  }
+
+  it.each([
+    ["before switching to fixed mode", "2027-06-01T10:00Z", "2027-06-11T10:00:00Z"],
+    ["after the fixed date had passed", "2027-06-14T10:00Z", "2027-06-12T21:59:59.999Z"],
+    ["after changing the fixed date", "2027-06-17T10:00Z", "2027-07-03T21:59:59.999Z"],
+    ["after switching back to days", "2027-06-21T10:00Z", "2027-06-27T21:59:00Z"],
+  ])("gets the deadline for a confirmation %s", (_case, confirmation, deadline) => {
+    expect(
+      computeOverviewPaymentDeadline({ ...input, confirmedAt: new Date(confirmation) }),
+    ).toEqual(new Date(deadline))
+  })
+
+  it.each([
+    ["from days to fixed", "2027-06-08T10:00Z", "2027-06-11T12:00Z", "2027-06-12T21:59:59.999Z"],
+    ["from fixed to days", "2027-06-14T10:00Z", "2027-06-21T12:00Z", "2027-06-27T21:59:00Z"],
+  ])(
+    "uses the mode at the correction when switching %s",
+    (_case, confirmation, restart, deadline) => {
+      const restarted = { ...input, paymentPeriodStartedAt: new Date(restart) }
+      const expected = new Date(deadline)
+      expect(computePaymentDeadline(restarted)).toEqual(expected)
+      expect(
+        computeOverviewPaymentDeadline({ ...restarted, confirmedAt: new Date(confirmation) }),
+      ).toEqual(expected)
+    },
+  )
+
+  it("uses Prague end of day in winter as well", () => {
+    expect(
+      computeOverviewPaymentDeadline({
+        ...input,
+        confirmedAt: new Date("2027-11-17T10:00Z"),
+        fixedPaymentDate: { paymentDueOn: new Date("2027-11-18"), paymentDateChanges: [] },
+      }),
+    ).toEqual(new Date("2027-11-18T22:59:59.999Z"))
+  })
+})

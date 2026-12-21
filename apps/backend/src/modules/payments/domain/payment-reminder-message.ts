@@ -2,6 +2,7 @@ import { Locale } from "@/core/email/locale"
 import type { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
 import {
   computeOverviewPaymentDeadline,
+  type FixedPaymentDate,
   type PaymentPeriod,
 } from "@/modules/applications/domain/payment-deadline"
 import {
@@ -33,6 +34,7 @@ export type ReminderTerm = {
   evaluatedAt: Date
   confirmedAt: Date | null
   paymentPeriodStartedAt: Date | null
+  fixedPaymentDate?: FixedPaymentDate
   paymentReminderSentAt: Date | null
   reminderDisabled: boolean
   paymentsModuleEnabled: boolean
