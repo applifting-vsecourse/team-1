@@ -74,7 +74,7 @@ export function LoadedRoomGroup({
   })
   const [isReloading, setIsReloading] = useState(false)
   const errorCode = apiErrorCode(mutation.error)
-  const needsReload = errorCode === "ROOM_FULL" || errorCode === "ROOM_MOVE_OUTDATED"
+  const shouldReload = errorCode === "ROOM_FULL" || errorCode === "ROOM_MOVE_OUTDATED"
   const error = mutation.error && (
     <AssignmentSaveError
       error={
@@ -84,7 +84,7 @@ export function LoadedRoomGroup({
     />
   )
   const advance = () => {
-    if (needsReload) {
+    if (shouldReload) {
       setIsReloading(true)
       void onReload().finally(() => setIsReloading(false))
       return
@@ -101,11 +101,11 @@ export function LoadedRoomGroup({
         destinations={destinations}
         isPending={mutation.isPending || isReloading}
         error={error}
-        reloadLabel={needsReload ? t("roomGroup.reload") : undefined}
+        reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
         onCloseAutoFocus={restoreFocus}
         onNext={advance}
         onBack={() => {
-          if (needsReload) setStep("pick")
+          if (shouldReload) setStep("pick")
           else {
             mutation.reset()
             setStep(step === "beds" && hasLocks ? "lock" : "pick")
@@ -124,11 +124,11 @@ export function LoadedRoomGroup({
       isPending={mutation.isPending || isReloading}
       isConfirmationNeeded={hasLocks || hasExtraBeds}
       error={error}
-      reloadLabel={needsReload ? t("roomGroup.reload") : undefined}
+      reloadLabel={shouldReload ? t("roomGroup.reload") : undefined}
       onClose={close}
       onCloseAutoFocus={restoreFocus}
       onToggle={(id, isChecked) => {
-        if (!needsReload) mutation.reset()
+        if (!shouldReload) mutation.reset()
         setChecked((current) => {
           const next = new Set(current)
           if (isChecked) next.add(id)

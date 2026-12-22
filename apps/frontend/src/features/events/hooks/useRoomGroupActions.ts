@@ -31,7 +31,7 @@ export function useRoomGroupActions({
         : undefined,
     canAssignGroup: (roomId: string) =>
       isAvailable &&
-      !!rooms?.some(({ id, participants }) => id === roomId && participants.length > 0),
+      Boolean(rooms?.some(({ id, participants }) => id === roomId && participants.length > 0)),
     openGroup: (roomId: string) => {
       if (termId) setSource({ termId, roomId })
     },
