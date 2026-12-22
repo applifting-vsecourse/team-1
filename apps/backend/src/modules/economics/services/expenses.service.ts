@@ -96,6 +96,8 @@ export class ExpensesService {
     const expense = await this.expenses.findReceipt({ id, eventId, organizationId }, receiptId)
     if (!expense) throw this.forbidden()
     const [receipt] = expense.receipts
+    // A caller-supplied ID must not reveal whether it belongs to another expense.
+    if (!receipt && receiptId !== undefined) throw this.forbidden()
     if (!receipt) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
     return receipt
   }

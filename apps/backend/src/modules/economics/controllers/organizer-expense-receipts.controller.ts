@@ -35,8 +35,8 @@ export class OrganizerExpenseReceiptsController {
   @ApiOperation({ summary: "View a private receipt of an expense" })
   @ApiProduces("image/jpeg", "image/png", "application/pdf")
   @ApiResponse({ status: 401, description: "Not signed in." })
-  @ApiResponse({ status: 403, description: "Unknown or foreign event or expense." })
-  @ApiResponse({ status: 404, description: "The requested receipt is unavailable." })
+  @ApiResponse({ status: 403, description: "Unknown or foreign event, expense or receipt ID." })
+  @ApiResponse({ status: 404, description: "The expense has no legacy receipt." })
   @ApiQuery({ name: "download", required: false, enum: ["1"] })
   async get(
     @User() user: Identity,

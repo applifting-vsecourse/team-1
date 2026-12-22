@@ -258,7 +258,7 @@ describe("expenses of cost items (integration)", () => {
       removeReceiptIds: [image.id],
     })
     expect(changed.status).toBe(200)
-    expect((await send("GET", `${receiptUrl}/${image.id}`, olga)).status).toBe(404)
+    expect((await send("GET", `${receiptUrl}/${image.id}`, olga)).status).toBe(403)
     const [updated] = await listedExpenses()
     expect(updated).toMatchObject({
       amount: 125,
@@ -329,9 +329,6 @@ describe("expenses of cost items (integration)", () => {
       removeReceiptIds: [originalReceipt.id, foreign.id],
     })
     expect(wrongExpense.status).toBe(403)
-    expect((await send("GET", `${unassigned()}/${id}/receipts/${foreign.id}`, olga)).status).toBe(
-      404,
-    )
     expect(
       (await send("GET", `${unassigned()}/${otherId}/receipts/${foreign.id}`, olga)).status,
     ).toBe(200)
@@ -341,6 +338,14 @@ describe("expenses of cost items (integration)", () => {
     expect(outside.status).toBe(201)
     const { id: outsideId } = (await outside.json()) as { id: string }
     const outsideReceipt = `${outsideEvent}/${outsideId}/receipts/${outsideId}`
+    for (const receiptId of [foreign.id, outsideId, "unknown"]) {
+      const wrongReceipt = `${unassigned()}/${id}/receipts/${receiptId}`
+      for (const suffix of ["", "?download=1"]) {
+        const denied = await send("GET", wrongReceipt + suffix, olga)
+        expect(denied.status).toBe(403)
+        expect(await denied.json()).toMatchObject({ code: "FORBIDDEN" })
+      }
+    }
     expect((await send("GET", outsideReceipt, olga)).status).toBe(403)
     expect(
       (
