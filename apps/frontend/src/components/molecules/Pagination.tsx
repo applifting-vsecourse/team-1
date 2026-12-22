@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 type PaginationProps = {
   isCompact?: boolean
+  isCentered?: boolean
   shouldShowSinglePage?: boolean
   page: number
   pageCount: number
@@ -28,6 +29,7 @@ const arrow = "h-control w-10 shrink-0 rounded-md [&_svg]:size-6"
 /** Range, arrows and page numbers; renders nothing when everything fits on one page. */
 export function Pagination({
   isCompact = false,
+  isCentered = false,
   shouldShowSinglePage = false,
   page,
   pageCount,
@@ -50,6 +52,7 @@ export function Pagination({
       className={cn(
         "flex flex-col gap-2",
         isCompact && "@container/pagination",
+        isCentered && "text-center",
         !isCompact && "md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-3",
       )}
     >
@@ -60,7 +63,12 @@ export function Pagination({
           total,
         })}
       </span>
-      <div className={cn("flex flex-wrap items-center gap-2", !isCompact && "md:justify-center")}>
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          isCentered ? "justify-center" : !isCompact && "md:justify-center",
+        )}
+      >
         <Button
           type="button"
           variant="outline"

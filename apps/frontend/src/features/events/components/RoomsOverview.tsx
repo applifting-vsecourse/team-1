@@ -320,6 +320,7 @@ export function RoomsOverview({
               <Pagination
                 // Compact: on a phone three page numbers fit one row.
                 isCompact
+                isCentered
                 page={pages.page}
                 pageCount={pages.pageCount}
                 pageSize={pages.pageSize}
