@@ -1,6 +1,9 @@
 import { isMealsEditable, isTermEditable } from "@/modules/applications/domain/edit-window"
 import { ApplicationTermStatus } from "@/modules/applications/domain/evaluation"
-import type { PaymentPeriod } from "@/modules/applications/domain/payment-deadline"
+import type {
+  FixedPaymentDate,
+  PaymentPeriod,
+} from "@/modules/applications/domain/payment-deadline"
 import {
   buildPaymentDetails,
   computeApplicationDue,
@@ -76,6 +79,7 @@ export type MyApplicationRecord = {
     confirmedAt: Date | null
     /** Restart of the payment period after a correction (US-112). */
     paymentPeriodStartedAt: Date | null
+    fixedPaymentDate?: FixedPaymentDate
     /** The organizer set up at least one transport to this term (US-65). */
     transportOffered: boolean
     /** The participant chose a transport or their own transport for this term. */

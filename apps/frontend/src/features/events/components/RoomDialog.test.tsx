@@ -3,6 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { formatDateRange } from "@/lib/date"
+
 import type { TermRooms } from "@/features/events/api/rooms"
 import { RoomDialog } from "@/features/events/components/RoomDialog"
 
@@ -59,6 +61,16 @@ describe("room form", () => {
     put.mockReset()
   })
 
+  it("omits the term heading from both add-room forms", async () => {
+    const { user } = renderDialog()
+    const termDates = formatDateRange(event.startsOn, event.endsOn, { shouldShowYear: true })
+    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
+    expect(screen.queryByText(termDates)).not.toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "Multiple rooms at once" }))
+    expect(screen.queryByText(event.termName ?? "")).not.toBeInTheDocument()
+    expect(screen.queryByText(termDates)).not.toBeInTheDocument()
+  })
+
   it("changes the form value using the room stepper and respects the minimum", async () => {
     const { user } = renderDialog()
     const down = screen.getByRole("button", { name: "Decrease bed count" })
@@ -82,6 +94,33 @@ describe("room form", () => {
     expect(await screen.findByText("Enter a whole number of at least 1.")).toBeInTheDocument()
     expect(screen.getByLabelText("Capacity *")).toHaveValue(0)
     expect(screen.getByLabelText("Capacity *")).toHaveFocus()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("shows a known duplicate name and invalid capacity on the same submit", async () => {
+    const { user } = renderDialog({
+      ...event,
+      rooms: [
+        {
+          id: "r1",
+          name: "Modrá",
+          capacity: 4,
+          extraBeds: 0,
+          beds: 4,
+          gender: "FEMALE",
+          individual: false,
+          isLocked: false,
+        },
+      ],
+    })
+    await user.type(screen.getByLabelText("Room name *"), " modrá ")
+    await user.type(screen.getByLabelText("Capacity *"), "0")
+    await user.click(screen.getByRole("button", { name: "Add room" }))
+
+    expect(
+      await screen.findByText("A room with this name already exists in the term."),
+    ).toBeVisible()
+    expect(screen.getByText("Enter a whole number of at least 1.")).toBeVisible()
     expect(post).not.toHaveBeenCalled()
   })
 
