@@ -1,8 +1,8 @@
 import { Ellipsis } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,66 +26,66 @@ type TeamListProps = {
 export function TeamCards({ members, terms, onEdit, onRemove }: TeamListProps) {
   const { t } = useTranslation("team")
   return (
-    <Card className="gap-0 py-0">
-      <ul
-        aria-label={t("list.label")}
-        className="divide-y divide-border"
-      >
-        {members.map((member) => (
-          <li
-            key={member.id}
-            className="flex flex-col gap-3 p-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 flex-col">
-                <span className="text-base font-semibold">{member.name}</span>
-                <span className="text-sm text-muted-foreground">{member.function}</span>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={t("list.menu", { name: member.name })}
-                  >
-                    <Ellipsis aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    className="min-h-control px-3 text-base"
-                    onSelect={() => onEdit(member)}
-                  >
-                    {t("list.editShort")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="min-h-control px-3 text-base"
-                    onSelect={() => onRemove(member)}
-                  >
-                    {t("list.removeShort")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+    <ul
+      aria-label={t("list.label")}
+      className="flex flex-col gap-3"
+    >
+      {members.map((member) => (
+        <li
+          key={member.id}
+          className="flex flex-col overflow-hidden rounded-lg border border-border-strong bg-card nested:border-border"
+        >
+          <div className="flex items-start justify-between gap-2 p-3">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-base font-semibold">{member.name}</span>
+              <span className="text-sm text-muted-foreground">{member.function}</span>
             </div>
-            <div className="flex flex-col text-sm">
-              {member.email ? <span>{member.email}</span> : null}
-              {member.phone ? <span>{member.phone}</span> : null}
-            </div>
-            <div className="flex flex-col">
-              {termRows(member, terms).map(({ term, roomName }) => (
-                <div
-                  key={term.id}
-                  className="flex items-center justify-between gap-3"
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={t("list.menu", { name: member.name })}
                 >
-                  <TermCell term={term} />
+                  <Ellipsis aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  className="min-h-control px-3 text-base"
+                  onSelect={() => onEdit(member)}
+                >
+                  {t("list.editShort")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-control px-3 text-base"
+                  onSelect={() => onRemove(member)}
+                >
+                  {t("list.removeShort")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <div className="flex flex-col gap-0.5 border-t border-border px-3 py-2.5 text-sm">
+            {member.email ? <span className="wrap-anywhere">{member.email}</span> : null}
+            {member.phone ? <span>{member.phone}</span> : null}
+          </div>
+          <div className="flex flex-col divide-y divide-border border-t border-border px-3">
+            {termRows(member, terms).map(({ term, roomName }) => (
+              <div
+                key={term.id}
+                className="flex items-center justify-between gap-3 py-1.5"
+              >
+                <TermCell term={term} />
+                <Badge variant={roomName ? "secondary" : "neutral"}>
                   <BedLabel roomName={roomName} />
-                </div>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Card>
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }

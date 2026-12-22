@@ -410,6 +410,33 @@ export function KitchenSummary({ eventId, eventName }: { eventId: string; eventN
                     </KitchenTable>
                   ) : null}
                 </KitchenSection>
+                {(term.team ?? []).length > 0 ? (
+                  <KitchenSection
+                    title={t("kitchen.teamTitle")}
+                    isSensitive
+                    count={(term.team ?? []).length}
+                  >
+                    <KitchenTable head={[t("kitchen.nameColumn"), t("kitchen.restrictionsColumn")]}>
+                      {(term.team ?? []).map((member) => (
+                        <TableRow key={member.name}>
+                          <TableCell className="wrap-anywhere whitespace-normal">
+                            {member.name}
+                          </TableCell>
+                          <TableCell className="wrap-anywhere whitespace-pre-line">
+                            {[
+                              ...term.options
+                                .filter((option) => member.optionIds.includes(option.id))
+                                .map((option) => option.name),
+                              member.allergies,
+                            ]
+                              .filter(Boolean)
+                              .join("\n")}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </KitchenTable>
+                  </KitchenSection>
+                ) : null}
                 {term.specialRequests.length > 0 ? (
                   <KitchenSection
                     title={t("kitchen.specialRequestsTitle")}

@@ -506,8 +506,17 @@ function MetricCard({
       />
       <p className="text-sm text-muted-foreground">{helper}</p>
       {team > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("capacity.teamSplit", { participants: figures.confirmed, team })}
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-primary"
+          />
+          {t("capacity.teamParticipants", { count: figures.confirmed })}
+          <span
+            aria-hidden
+            className="size-2.5 shrink-0 rounded-full bg-status-info"
+          />
+          {t("capacity.teamMembers", { count: team })}
         </p>
       ) : null}
       <div className="mt-auto flex flex-wrap gap-2">

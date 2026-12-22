@@ -74,7 +74,7 @@ describe("TeamPage", () => {
 
   it("shows the empty state with the add action", async () => {
     renderTeam([])
-    expect(await screen.findByText("No organizing team yet")).toBeInTheDocument()
+    expect(await screen.findByText("The organizing team is empty so far")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Add member" })).toBeInTheDocument()
   })
 

@@ -118,6 +118,16 @@ const kitchenTermSchema = z.object({
       specialRequest: z.string(),
     }),
   ),
+  /** Members of the organizing team with a meal restriction. */
+  team: z
+    .array(
+      z.object({
+        name: z.string(),
+        optionIds: z.array(z.string()),
+        allergies: z.string().nullable(),
+      }),
+    )
+    .optional(),
   /** Later arrival / earlier departure, Prague wall time `yyyy-MM-ddTHH:mm`. */
   stays: z.array(
     kitchenContactSchema.extend({

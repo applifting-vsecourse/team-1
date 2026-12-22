@@ -2,8 +2,8 @@
   "add": "Přidat člena",
   "count": "Členové: {{count}}",
   "empty": {
-    "message": "Přidejte vedoucí, kuchaře nebo zdravotníka, kteří na akci jedou.",
-    "title": "Zatím žádný organizační tým"
+    "message": "Přidejte vedoucí, kuchaře nebo zdravotníky, kteří na akci pojedou.",
+    "title": "Organizační tým je zatím prázdný"
   },
   "errorTitle": "Organizační tým se nepodařilo načíst",
   "form": {

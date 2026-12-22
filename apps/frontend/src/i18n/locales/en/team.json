@@ -2,8 +2,8 @@
   "add": "Add member",
   "count": "Members: {{count}}",
   "empty": {
-    "message": "Add the leaders, cooks or medics who go to the event.",
-    "title": "No organizing team yet"
+    "message": "Add the leaders, cooks or medics who will be going to the event.",
+    "title": "The organizing team is empty so far"
   },
   "errorTitle": "Couldn't load the organizing team",
   "form": {

@@ -509,4 +509,16 @@ describe("kitchenSummary with the organizing team", () => {
     expect(summary!.allergies).toEqual([])
     expect(namedApplicationIds(summary!)).toEqual([])
   })
+
+  it("lists the team's restrictions apart, and only for the term on screen", () => {
+    const people = [
+      person({ applicationId: "a1" }),
+      person({ applicationId: "team-1", firstName: "Jana", isTeam: true, optionIds: ["veg"] }),
+      person({ applicationId: "team-2", firstName: "Petr", isTeam: true }),
+    ]
+    const [summary] = kitchenSummary([term(people)], [veg, gf])
+    expect(summary!.team).toEqual([{ name: "Jana", optionIds: ["veg"], allergies: null }])
+    const [other] = buildKitchenSummary([term(people)], [veg, gf], defaults, "other-term")
+    expect(other!.team).toEqual([])
+  })
 })

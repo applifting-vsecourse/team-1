@@ -2,7 +2,6 @@ import { Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -28,16 +27,18 @@ type TeamListProps = {
 export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
   const { t } = useTranslation("team")
   return (
-    <Card className="gap-0 overflow-hidden py-0">
+    <div className="overflow-hidden rounded-lg border border-border-strong nested:border-border">
       <Table aria-label={t("list.label")}>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("list.name")}</TableHead>
+            <TableHead className="pl-4">{t("list.name")}</TableHead>
             <TableHead>{t("list.function")}</TableHead>
             <TableHead>{t("list.contact")}</TableHead>
             <TableHead>{t("list.terms")}</TableHead>
             <TableHead>{t("list.bed")}</TableHead>
-            <TableHead className="text-right">{t("list.actions")}</TableHead>
+            <TableHead className="w-px pr-4 text-right">
+              <span className="sr-only">{t("list.actions")}</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -45,7 +46,7 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
             const rows = termRows(member, terms)
             return (
               <TableRow key={member.id}>
-                <TableCell className="align-top font-semibold">{member.name}</TableCell>
+                <TableCell className="pl-4 align-top font-semibold">{member.name}</TableCell>
                 <TableCell className="align-top">{member.function}</TableCell>
                 <TableCell className="align-top">
                   <div className="flex flex-col">
@@ -73,7 +74,7 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
                     </div>
                   ))}
                 </TableCell>
-                <TableCell className="align-top">
+                <TableCell className="pr-4 align-top">
                   <div className="flex justify-end gap-1">
                     <Button
                       type="button"
@@ -100,6 +101,6 @@ export function TeamTable({ members, terms, onEdit, onRemove }: TeamListProps) {
           })}
         </TableBody>
       </Table>
-    </Card>
+    </div>
   )
 }

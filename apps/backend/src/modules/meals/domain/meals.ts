@@ -229,6 +229,8 @@ export type KitchenTermSummary = {
   options: (MealOption & { count: number })[]
   allergies: (KitchenContact & { allergies: string })[]
   specialRequests: (KitchenContact & { specialRequest: string })[]
+  /** Members of the organizing team with a restriction; no application, so no audit-logged viewing. */
+  team: { name: string; optionIds: string[]; allergies: string | null }[]
   /** Participants who give a later arrival or an earlier departure (US-143). */
   stays: (KitchenContact & { lateArrival: string | null; earlyDeparture: string | null })[]
 }
@@ -282,6 +284,20 @@ export function kitchenSummary(
                 : [{ ...identify(person), specialRequest: person.specialRequest }],
             )
             .sort(byName),
+    team:
+      term.termId !== namedTermId
+        ? []
+        : term.people
+            .filter(
+              (person) =>
+                person.isTeam && (person.optionIds.length > 0 || person.allergies !== null),
+            )
+            .map((person) => ({
+              name: person.firstName,
+              optionIds: person.optionIds,
+              allergies: person.allergies,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name, "cs")),
     stays:
       namedTermId === null
         ? []
