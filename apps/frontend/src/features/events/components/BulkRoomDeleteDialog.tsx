@@ -40,6 +40,10 @@ export function BulkRoomDeleteDialog({
   const { roomGenderLabel } = useAssignmentLabels()
   const label = { count: rooms.length }
   const totalBeds = rooms.reduce((sum, room) => sum + room.beds, 0)
+  const individual = rooms.filter((room) => room.individual)
+  const capacityLoss = rooms
+    .filter((room) => !room.individual)
+    .reduce((sum, room) => sum + room.beds, 0)
   const locked = rooms.filter((room) => room.isLocked)
   return (
     <Dialog
@@ -72,7 +76,7 @@ export function BulkRoomDeleteDialog({
           </div>
           {term.roomMode === "GENDERED" &&
             (["FEMALE", "MALE"] as const).map((gender) => {
-              const group = rooms.filter((room) => room.gender === gender)
+              const group = rooms.filter((room) => !room.individual && room.gender === gender)
               return (
                 <div
                   key={gender}
@@ -89,13 +93,21 @@ export function BulkRoomDeleteDialog({
                 </div>
               )
             })}
+          {individual.length > 0 && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-muted-foreground">{t("rooms.individual")}</dt>
+              <dd className="text-right">
+                {t("rooms.bulkRemove.roomCount", { count: individual.length })}
+                {" · "}
+                {t("roomWarnings.beds", {
+                  count: individual.reduce((sum, room) => sum + room.beds, 0),
+                })}
+              </dd>
+            </div>
+          )}
         </dl>
         <p className="border-t border-border pt-4 text-sm">
-          {t("rooms.bulkRemove.impact", {
-            count: rooms
-              .filter((room) => !room.individual)
-              .reduce((sum, room) => sum + room.beds, 0),
-          })}{" "}
+          {capacityLoss > 0 && <>{t("rooms.bulkRemove.impact", { count: capacityLoss })} </>}
           {t("rooms.bulkRemove.occupiedImpact")}
         </p>
         {locked.length > 0 ? (

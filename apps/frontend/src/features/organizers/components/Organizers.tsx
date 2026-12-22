@@ -45,7 +45,10 @@ export function Organizers({
       await refresh()
       notify.success(t("cancelled"))
     },
-    onError: (failure) => notify.error(failure.message),
+    onError: async (failure) => {
+      notify.error(failure.message)
+      await refresh()
+    },
   })
 
   return (

@@ -139,16 +139,22 @@ export class EventFeesService {
   async byOrganization(organizationId?: string): Promise<Map<string, OrganizationFeeEvent[]>> {
     const heads = await this.repository.findHeads(organizationId)
     const freeIds = freeEventIds(heads, this.config.freeFirstEventFrom)
-    const applications = await this.repository.findApplicationTerms(heads.map((head) => head.id))
     const eventsByOrganization = new Map<string, OrganizationFeeEvent[]>()
-    for (const head of heads) {
-      const events = eventsByOrganization.get(head.organizationId) ?? []
-      const terms = applications.get(head.id) ?? []
-      events.push({
-        ...feeEvent(head, terms, freeIds),
-        firstTermStartsOn: firstFeeTerm(head, terms),
-      })
-      eventsByOrganization.set(head.organizationId, events)
+    // Calculate exact fees with the participant identity rules in the domain while keeping
+    // the platform-wide list from materializing application history for every event at once.
+    const batchSize = 25
+    for (let offset = 0; offset < heads.length; offset += batchSize) {
+      const batch = heads.slice(offset, offset + batchSize)
+      const applications = await this.repository.findApplicationTerms(batch.map(({ id }) => id))
+      for (const head of batch) {
+        const events = eventsByOrganization.get(head.organizationId) ?? []
+        const terms = applications.get(head.id) ?? []
+        events.push({
+          ...feeEvent(head, terms, freeIds),
+          firstTermStartsOn: firstFeeTerm(head, terms),
+        })
+        eventsByOrganization.set(head.organizationId, events)
+      }
     }
     return eventsByOrganization
   }

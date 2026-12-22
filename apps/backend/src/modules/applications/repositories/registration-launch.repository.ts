@@ -1,6 +1,7 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
 import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { RegistrationLaunchState } from "@/modules/applications/domain/registration-launch"
+import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { Injectable } from "@nestjs/common"
 
 export type ScheduledRegistrationScope = {
@@ -15,8 +16,18 @@ export class RegistrationLaunchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async dueEventIds(now: Date, scope: ScheduledRegistrationScope): Promise<string[]> {
+    // Filter by the same readiness rules as canLaunchRegistration before taking event locks.
     const rows = await this.prisma.event.findMany({
-      where: { ...scope, scheduledRegistrationAt: { lte: now }, registrationLaunchedAt: null },
+      where: {
+        ...scope,
+        scheduledRegistrationAt: { lte: now },
+        registrationLaunchedAt: null,
+        evaluationModePending: false,
+        terms: {
+          some: { cancelledAt: null, startsOn: { gt: todayInPrague(now) } },
+          none: { cancelledAt: null, rooms: { none: {} } },
+        },
+      },
       select: { id: true },
     })
     return rows.map(({ id }) => id)

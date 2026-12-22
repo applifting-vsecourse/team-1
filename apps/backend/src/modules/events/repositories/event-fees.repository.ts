@@ -1,4 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
+import { Prisma } from "@/generated/prisma/client"
 import { FeeApplication } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { Injectable } from "@nestjs/common"
@@ -16,6 +17,15 @@ export type FeeEventHead = {
   firstTermStartsOn: Date | null
   /** Whether the organizer cancelled any term; only then is the fee of those terms still to weigh. */
   hasCancelledTerm: boolean
+}
+
+// Only terms that reached a billable status can influence a fee, including its cancellation history.
+const everConfirmed: Prisma.ApplicationTermWhereInput = {
+  OR: [
+    { status: { in: ["CONFIRMED", "ARCHIVED"] } },
+    { statusChanges: { some: { toStatus: "CONFIRMED" } } },
+    { statusChanges: { some: { fromStatus: { in: ["CONFIRMED", "ARCHIVED"] } } } },
+  ],
 }
 
 @Injectable()
@@ -57,14 +67,16 @@ export class EventFeesRepository {
 
   /** Per event, the terms of each application with the history of their status. */
   async findApplicationTerms(eventIds: string[]): Promise<Map<string, FeeApplication[]>> {
+    if (eventIds.length === 0) return new Map()
     const applications = await this.prisma.application.findMany({
-      where: { eventId: { in: eventIds } },
+      where: { eventId: { in: eventIds }, terms: { some: everConfirmed } },
       select: {
         eventId: true,
         firstName: true,
         lastName: true,
         birthDate: true,
         terms: {
+          where: everConfirmed,
           select: {
             status: true,
             term: { select: { startsOn: true, cancelledAt: true } },

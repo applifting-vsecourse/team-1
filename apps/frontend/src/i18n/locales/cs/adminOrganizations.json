@@ -6,6 +6,7 @@
   "emptyEvents": "Organizace zatím nemá žádnou akci.",
   "emptyOrganizations": "Zatím se nezaregistrovala žádná organizace.",
   "eventCount": "Akce: {{count}}",
+  "events": "Akce",
   "loadFailed": "Organizace se nepodařilo načíst",
   "loadFailedMessage": "Server teď neodpovídá. Zkuste to za chvíli znovu.",
   "organization": "Organizace",

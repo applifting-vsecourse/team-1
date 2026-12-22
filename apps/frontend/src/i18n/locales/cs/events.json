@@ -834,7 +834,7 @@
       "impact_other": "Po smazání kapacita termínu klesne o {{count}} lůžek.",
       "keep": "Ponechat pokoje",
       "lockedConfirm": "Potvrzením smažete i tyto zamčené pokoje: {{names}}.",
-      "lockedResult": "Některé z vynechaných pokojů někdo mezitím zamkl. Pro jejich smazání potvrďte zámek.",
+      "lockedResult": "Některé z vynechaných pokojů někdo mezitím zamkl. Pro smazání je vyberte znovu a potvrďte v dialogu.",
       "occupied": "Má přiřazené účastníky, nejde smazat.",
       "occupiedImpact": "Pokoj, do kterého mezitím někdo přiřadí účastníka, se nesmaže.",
       "occupiedResult": "Mezitím do pokoje někdo přiřadil účastníka. Pokoj s přiřazenými účastníky nejde smazat.",

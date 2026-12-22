@@ -75,7 +75,9 @@ function MissingSteps({ event }: { event: OrganizerEvent }) {
   const launched = event.registrationLaunchedAt
   const scheduled = event.scheduledRegistrationAt
   const launchLabel = launched
-    ? t("registration.launchedOn", { date: registrationDate(launched) })
+    ? event.registrationLaunchBackfilled
+      ? t("registration.launched")
+      : t("registration.launchedOn", { date: registrationDate(launched) })
     : scheduled &&
       (event.registrationOverdue ? t("registration.scheduled") : registrationDateTime(scheduled))
   const done = STEPS.filter((step) => completed[step]).length
