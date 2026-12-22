@@ -61,7 +61,7 @@ const cancellationsFromPaid = (term: FeeTerm) =>
  * Whether the term was ever confirmed for the participant. Automatic evaluation confirms on
  * arrival, so no change leads into CONFIRMED; leaving a confirmed state proves it as well.
  */
-const wasConfirmed = (term: FeeTerm) =>
+export const wasConfirmed = (term: FeeTerm): boolean =>
   isPaidStatus(term.status) ||
   term.history.some((change) => change.toStatus === "CONFIRMED" || isPaidStatus(change.fromStatus))
 

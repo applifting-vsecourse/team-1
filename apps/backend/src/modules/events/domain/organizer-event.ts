@@ -64,6 +64,7 @@ export type StoredEvent = RegistrationLaunch & {
   evaluationModePending: boolean
   /** Setup was complete before a later change could close the application link. */
   setupCompleted: boolean
+  registrationLaunchBackfilled?: boolean
   /** Paid modules switched on for this event (D-320). */
   modules: EventModules
   /** First day when cancellation rules apply; null means changes happen immediately. */

@@ -30,9 +30,9 @@ export function RemoveOrganizerDialog({
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => removeOrganizer(organizationId, member.userId),
-    onSuccess: async () => {
+    onSettled: async (_data, error) => {
       await client.invalidateQueries({ queryKey: organizersKeys.list(organizationId) })
-      onClose()
+      if (!error) onClose()
     },
   })
 

@@ -53,8 +53,8 @@ export function OrganizerTermPaymentCard({
         className={cn(
           "grid gap-2",
           hasLargeAmount
-            ? "@max-lg:*:flex-row @max-lg:*:justify-between @lg:grid-cols-3"
-            : "@max-2xs:*:flex-row @max-2xs:*:justify-between @2xs:grid-cols-3",
+            ? "@max-lg:*:flex-row @max-lg:*:items-baseline @max-lg:*:justify-between @lg:grid-cols-3"
+            : "@max-2xs:*:flex-row @max-2xs:*:items-baseline @max-2xs:*:justify-between @2xs:grid-cols-3",
         )}
       >
         <SummaryItem label={t("payment.editorDue")}>

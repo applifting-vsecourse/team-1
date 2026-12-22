@@ -62,6 +62,7 @@ export const organizerEventSchema = z.object({
   applicationsOpen: z.boolean(),
   scheduledRegistrationAt: z.string().nullable().default(null),
   registrationLaunchedAt: z.string().nullable().default(null),
+  registrationLaunchBackfilled: z.boolean().optional(),
   registrationOverdue: z.boolean().default(false),
   /** The event meets or has previously met the initial setup requirements. */
   setupCompleted: z.boolean().optional(),
@@ -220,14 +221,14 @@ export type PublicPageInput = {
   publishedInCatalog: boolean
 }
 
-/** `PUT /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
+/** `PATCH /api/organizer/events/:eventId/public-page` — 400 `PUBLIC_PAGE_INCOMPLETE` for the catalog. */
 export async function savePublicPage(
   eventId: string,
-  input: PublicPageInput,
+  input: Partial<PublicPageInput>,
 ): Promise<OrganizerEvent> {
   return organizerEventSchema.parse(
     await api
-      .put(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
+      .patch(`organizer/events/${encodeURIComponent(eventId)}/public-page`, { json: input })
       .json(),
   )
 }

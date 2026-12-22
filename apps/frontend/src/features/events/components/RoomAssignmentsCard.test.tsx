@@ -726,6 +726,17 @@ describe("room assignment", () => {
         termId: "t6",
         startsOn: "2027-08-16",
         endsOn: "2027-08-22",
+        rooms: [{ ...target, id: "r3-t6" }],
+        currentAssignment: {
+          isLocked: false,
+          room: { id: "r1-t6", name: "room a", isLocked: false },
+        },
+      },
+      {
+        ...otherTerm,
+        termId: "t7",
+        startsOn: "2027-08-23",
+        endsOn: "2027-08-29",
         rooms: [],
         currentAssignment: null,
       },
@@ -748,13 +759,15 @@ describe("room assignment", () => {
       await screen.findByRole("dialog", { name: "Move the participant to another room" }),
     )
     await user.click(dialog.getByRole("radio", { name: /Room C/ }))
-    const [free, full, locked, assigned, missing] = await dialog.findAllByRole("checkbox")
+    const [free, full, locked, assigned, sameSource, missing] =
+      await dialog.findAllByRole("checkbox")
     expect(free).toBeChecked()
     expect(full).not.toBeChecked()
     expect(full).toHaveAccessibleDescription(/an extra bed will be added/)
     expect(locked).not.toBeChecked()
     expect(assigned).not.toBeChecked()
     expect(assigned).toHaveAccessibleDescription(/Current room: Room 14/)
+    expect(sameSource).toBeChecked()
     expect(missing).toBeDisabled()
     await user.click(locked!)
     await user.click(dialog.getByRole("button", { name: "Continue" }))
@@ -771,7 +784,7 @@ describe("room assignment", () => {
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith(
         "Participant moved to the room",
-        "Jana Nováková · Room C in 3 terms",
+        "Jana Nováková · Room C in 4 terms",
       ),
     )
     expect(put).toHaveBeenCalledWith("organizer/events/e1/terms/t1/room-assignments/p1", {
@@ -792,6 +805,13 @@ describe("room assignment", () => {
               termId: "t4",
               sourceRoomId: null,
               destinationRoomId: "locked",
+              confirmExtraBed: false,
+              confirmLocked: false,
+            },
+            {
+              termId: "t6",
+              sourceRoomId: "r1-t6",
+              destinationRoomId: "r3-t6",
               confirmExtraBed: false,
               confirmLocked: false,
             },
