@@ -28,7 +28,12 @@ describe("public page of an event (integration)", () => {
   let cookieB: string
   let eventId: string
 
-  const savePage = (method: "PUT" | "PATCH", cookie: string, id: string, body: object): Promise<Response> =>
+  const savePage = (
+    method: "PUT" | "PATCH",
+    cookie: string,
+    id: string,
+    body: object,
+  ): Promise<Response> =>
     fetch(api(`/organizer/events/${id}/public-page`), {
       method,
       headers: { "Content-Type": "application/json", Cookie: cookie },
@@ -36,7 +41,8 @@ describe("public page of an event (integration)", () => {
     })
 
   const putPage = (cookie: string, id: string, body: object) => savePage("PUT", cookie, id, body)
-  const patchPage = (cookie: string, id: string, body: object) => savePage("PATCH", cookie, id, body)
+  const patchPage = (cookie: string, id: string, body: object) =>
+    savePage("PATCH", cookie, id, body)
 
   const putPhoto = (
     cookie: string,

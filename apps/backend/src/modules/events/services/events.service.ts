@@ -223,11 +223,19 @@ export class EventsService {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
     const changes: Partial<PublicPageInput> = {
       ...(input.name !== undefined && { name: input.name.trim() }),
-      ...(input.description !== undefined && { description: blankToNull(input.description ?? undefined) }),
+      ...(input.description !== undefined && {
+        description: blankToNull(input.description ?? undefined),
+      }),
       ...(input.location !== undefined && { location: blankToNull(input.location ?? undefined) }),
-      ...(input.contactEmail !== undefined && { contactEmail: blankToNull(input.contactEmail ?? undefined) }),
-      ...(input.contactPhone !== undefined && { contactPhone: blankToNull(input.contactPhone ?? undefined) }),
-      ...(input.publishedInCatalog !== undefined && { publishedInCatalog: input.publishedInCatalog }),
+      ...(input.contactEmail !== undefined && {
+        contactEmail: blankToNull(input.contactEmail ?? undefined),
+      }),
+      ...(input.contactPhone !== undefined && {
+        contactPhone: blankToNull(input.contactPhone ?? undefined),
+      }),
+      ...(input.publishedInCatalog !== undefined && {
+        publishedInCatalog: input.publishedInCatalog,
+      }),
     }
     if (changes.name === "") throw new AppException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED")
 

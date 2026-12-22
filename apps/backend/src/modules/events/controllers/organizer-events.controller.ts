@@ -5,7 +5,10 @@ import { EvaluationModeRequestDto } from "@/modules/events/controllers/dto/evalu
 import { EventModulesDto } from "@/modules/events/controllers/dto/event-modules.dto"
 import { OrganizerEventResponseDto } from "@/modules/events/controllers/dto/organizer-event.response.dto"
 import { PaymentPeriodRequestDto } from "@/modules/events/controllers/dto/payment-period.request.dto"
-import { PublicPagePatchDto, PublicPageRequestDto } from "@/modules/events/controllers/dto/public-page.request.dto"
+import {
+  PublicPagePatchDto,
+  PublicPageRequestDto,
+} from "@/modules/events/controllers/dto/public-page.request.dto"
 import { RegistrationScheduleDto } from "@/modules/events/controllers/dto/registration-schedule.dto"
 import { EventsService } from "@/modules/events/services/events.service"
 import { Auth } from "@/shared/auth/decorators/auth.decorator"
