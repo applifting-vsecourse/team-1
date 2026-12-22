@@ -60,9 +60,6 @@ export type ManualApplicationInput = {
 }
 
 function requireAcceptingApplications(event: SubmissionEvent | null): SubmissionEvent {
-  if (event?.registrationPaused) {
-    throw new AppException(HttpStatus.CONFLICT, "REGISTRATION_PAUSED")
-  }
   if (
     !event ||
     !isOpenForApplications({
@@ -72,6 +69,9 @@ function requireAcceptingApplications(event: SubmissionEvent | null): Submission
     })
   ) {
     throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
+  }
+  if (event.registrationPaused) {
+    throw new AppException(HttpStatus.CONFLICT, "REGISTRATION_PAUSED")
   }
   return event
 }

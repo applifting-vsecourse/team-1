@@ -203,6 +203,18 @@ describe("registration launch (integration)", () => {
     expect((await apply(publicToken, termId, email)).status).toBe(201)
   })
 
+  it("returns not found when a paused event no longer meets the public link requirements", async () => {
+    const { id, publicToken, termId } = await fixture()
+    expect((await launch(id)).status).toBe(200)
+    expect((await setPause(id, { isPaused: true })).status).toBe(204)
+    await prisma.room.deleteMany({ where: { termId } })
+
+    expect(await publicStatuses(publicToken)).toEqual([404, 404, 404])
+    const response = await apply(publicToken, termId)
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ code: "NOT_FOUND" })
+  })
+
   it("rejects a submission whose event is paused while it waits for the event lock", async () => {
     const { id, publicToken, termId } = await fixture()
     expect((await launch(id)).status).toBe(200)

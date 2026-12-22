@@ -2,30 +2,32 @@ import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
 
-import type { OrganizerEvent } from "@/features/events/api/events"
+import {
+  getRegistrationStatus,
+  type RegistrationStatusFields,
+} from "@/features/events/lib/registration-status"
 
-/** Whether the event's application is open, in the event header and the contextual sidebar. */
+/** Registration status in the event list, header and contextual sidebar. */
 // Figma (Design system v2): #916 / Přehled · přihlašování uzavřeno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28040-17742 (mobile 28040-18321)
 // Figma: Přehled · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233089 (mobile 28331-233188)
 export function EventStatusBadge({
   event,
+  openLabel,
 }: {
-  event: Pick<
-    OrganizerEvent,
-    "applicationsOpen" | "allTermsStarted" | "registrationLaunchedAt" | "registrationPaused"
-  >
+  event: RegistrationStatusFields
+  openLabel?: string
 }) {
   const { t } = useTranslation("events")
+  const status = getRegistrationStatus(event)
 
-  if (event.registrationLaunchedAt && event.allTermsStarted) {
+  if (status === "closed") {
     return <Badge variant="neutral">{t("list.statusRegistrationClosed")}</Badge>
   }
-  if (event.registrationPaused) {
+  if (status === "paused") {
     return <Badge variant="warning">{t("registrationPause.badge")}</Badge>
   }
-  return (
-    <Badge variant={event.applicationsOpen ? "success" : "warning"}>
-      {event.applicationsOpen ? t("header.applicationsOpen") : t("list.statusClosed")}
-    </Badge>
-  )
+  if (status === "open") {
+    return <Badge variant="success">{openLabel ?? t("header.applicationsOpen")}</Badge>
+  }
+  return <Badge variant="warning">{t("list.statusClosed")}</Badge>
 }
