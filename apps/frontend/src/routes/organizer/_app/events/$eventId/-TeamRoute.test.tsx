@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { notify } from "@/lib/notify"
-import { Route, TeamRoute } from "@/routes/organizer/_app/events/$eventId/team"
+import { Route } from "@/routes/organizer/_app/events/$eventId/team"
 
 const terms = [
   { id: "t1", name: "Letní týden", startsOn: "2027-07-03", endsOn: "2027-07-10" },
@@ -44,6 +44,7 @@ function renderTeam(members: unknown[] = [jana]) {
       headers: { "Content-Type": "application/json" },
     })
   })
+  const TeamRoute = Route.options.component!
   render(
     <QueryClientProvider client={new QueryClient()}>
       <TeamRoute />

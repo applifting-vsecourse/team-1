@@ -27,7 +27,7 @@ type Dialog = { kind: "add" } | { kind: "edit" | "remove"; memberId: string }
 
 // Figma: Organizační tým · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28311-140482
 // Empty states: 28319-28137 (desktop), 28319-28375 (mobile).
-export function TeamRoute() {
+function TeamRoute() {
   const { eventId } = Route.useParams()
   const { t } = useTranslation("team")
   const team = useQuery(teamQueryOptions(eventId))
