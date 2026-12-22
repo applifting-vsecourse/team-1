@@ -36,7 +36,7 @@
     "exportCombination": "Combination",
     "exportDayTotal": "Daily total",
     "exportDinerCount": "Diner count",
-    "exportParticipantNotes": "Participant notes",
+    "exportDinerNotes": "Diner notes",
     "groupBy": "Grouping",
     "lateArrival": "Later arrival",
     "lateArrivalPrint": "{{name}} · arrival {{when}}",

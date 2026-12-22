@@ -36,7 +36,7 @@
     "exportCombination": "Kombinace",
     "exportDayTotal": "Celkem za den",
     "exportDinerCount": "Počet strávníků",
-    "exportParticipantNotes": "Poznámky k účastníkům",
+    "exportDinerNotes": "Poznámky ke strávníkům",
     "groupBy": "Seskupit",
     "lateArrival": "Příjezd později",
     "lateArrivalPrint": "{{name}} · příjezd {{when}}",

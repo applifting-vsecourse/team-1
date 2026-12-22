@@ -49,7 +49,7 @@ export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm |
           }),
         },
         {
-          sheet: t("kitchen.exportParticipantNotes"),
+          sheet: t("kitchen.exportDinerNotes"),
           headers: [
             termHeader,
             t("kitchen.nameColumn"),
@@ -60,16 +60,34 @@ export function useKitchenSpreadsheetExport(eventId: string, term: KitchenTerm |
             t("spreadsheetExport.email", { ns: "common" }),
             t("spreadsheetExport.phone", { ns: "common" }),
           ],
-          rows: getKitchenParticipantNotes(term, term.stays).map((person) => [
-            termLabel,
-            `${person.firstName} ${person.lastName}`,
-            person.allergies,
-            person.specialRequest,
-            person.lateArrival ? spreadsheetDateTime(person.lateArrival) : null,
-            person.earlyDeparture ? spreadsheetDateTime(person.earlyDeparture) : null,
-            person.email,
-            person.phone,
-          ]),
+          rows: [
+            ...getKitchenParticipantNotes(term, term.stays).map((person) => [
+              termLabel,
+              `${person.firstName} ${person.lastName}`,
+              person.allergies,
+              person.specialRequest,
+              person.lateArrival ? spreadsheetDateTime(person.lateArrival) : null,
+              person.earlyDeparture ? spreadsheetDateTime(person.earlyDeparture) : null,
+              person.email,
+              person.phone,
+            ]),
+            ...(term.team ?? []).flatMap(({ name, allergies }) =>
+              allergies
+                ? [
+                    [
+                      termLabel,
+                      `${name} (${t("kitchen.teamBadge")})`,
+                      allergies,
+                      null,
+                      null,
+                      null,
+                      null,
+                      null,
+                    ],
+                  ]
+                : [],
+            ),
+          ],
         },
         {
           sheet: termHeader,

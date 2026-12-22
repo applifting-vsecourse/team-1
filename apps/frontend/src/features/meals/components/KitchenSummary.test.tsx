@@ -458,16 +458,24 @@ describe("KitchenSummary", () => {
     expect(within(notes).getAllByRole("row")).toHaveLength(3)
   })
 
-  it("exports daily totals, combinations and notes with the diner count for the term", async () => {
+  it("exports daily totals, combinations and notes with team allergies and the diner count", async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage([
+      {
+        ...terms[0]!,
+        team: [
+          { id: "team-1", name: "Jana Zelená", allergies: "Sesame", optionIds: [] },
+          { id: "team-2", name: "Jan Modrý", allergies: null, optionIds: ["veg"] },
+        ],
+      },
+    ])
     await user.click(await screen.findByRole("button", { name: "Export" }))
     await waitFor(() => expect(toFile).toHaveBeenCalledWith("Kitchen summary.xlsx"))
     const [daily, notes, summary] = writeXlsxFile.mock.calls[0]![0]
     const term = "12–19 Jul 2027 · Summer week"
     expect(writeXlsxFile.mock.calls[0]![0].map((sheet) => sheet.sheet)).toEqual([
       "Meal counts by day",
-      "Participant notes",
+      "Diner notes",
       "Term",
     ])
     const day12 = spreadsheetDate("2027-07-12")
@@ -506,6 +514,17 @@ describe("KitchenSummary", () => {
       "test@example.com",
       null,
     ])
+    expect(notes?.data).toContainEqual([
+      term,
+      "Jana Zelená (Team)",
+      "Sesame",
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
+    expect(notes?.data.flat()).not.toContain("Jan Modrý (Team)")
     expect(summary?.data).toEqual([
       ["Term", "Diner count"].map((value) => ({ value, fontWeight: "bold" })),
       [term, 10],
