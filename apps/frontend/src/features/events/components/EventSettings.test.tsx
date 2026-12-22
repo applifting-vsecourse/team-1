@@ -49,6 +49,7 @@ const event = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   evaluationModeLocked: false,
   modules: { payments: true, documentsLogistics: true, economics: true },

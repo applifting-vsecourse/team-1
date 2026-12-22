@@ -5,6 +5,7 @@ import { isoToLocalDate, localDateToIso } from "@/lib/date-input"
 
 import type { EventTerm } from "@/features/events/api/terms"
 import { useBatchTermMutation } from "@/features/events/hooks/useTermMutations"
+import { paymentDateError } from "@/features/events/lib/payment-date"
 import { termPriceError } from "@/features/events/lib/term-price"
 
 export type BatchTermAction =
@@ -25,18 +26,26 @@ function shiftPeriod(period: { startsOn: string; endsOn: string }, days: number)
 export type BatchTermDialogProps = {
   action: BatchTermAction
   eventId: string
+  isPaymentDateFixed: boolean
   onClose: () => void
   onSaved: (termIds: string[], count: number) => void
 }
 
-export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchTermDialogProps) {
+export function useBatchTermDialog({
+  action,
+  eventId,
+  isPaymentDateFixed,
+  onSaved,
+  onClose,
+}: BatchTermDialogProps) {
   const source = action.kind === "duplicate" ? action.term : undefined
   const isSeries = action.kind === "series"
   const isPriceChange = action.kind === "price"
   const [period, setPeriod] = useState(() =>
     source ? shiftPeriod(source, DAYS_PER_WEEK) : { startsOn: "", endsOn: "" },
   )
-  const [isCalendarOpen, setCalendarOpen] = useState(false)
+  const isPaymentDateRequired = isPaymentDateFixed && !isPriceChange
+  const [paymentDueOn, setPaymentDueOn] = useState("")
   const [name, setName] = useState(source?.name ?? "")
   const [price, setPrice] = useState(source ? String(source.priceCzk) : "")
   const [countText, setCountText] = useState("1")
@@ -58,11 +67,12 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
   const hasCountError = hasSubmitted && !isValidCount
   const priceError = hasSubmitted ? invalidPrice : null
   const hasPeriodError = hasSubmitted && !hasPeriod
+  const invalidPaymentDate = isPaymentDateRequired ? paymentDateError(paymentDueOn) : null
 
   const submit = () => {
     setSubmitted(true)
-    if (isPending || invalidPrice || (!isPriceChange && !hasPeriod)) return
-    const input = { ...period, name, priceCzk }
+    if (isPending || invalidPrice || invalidPaymentDate || (!isPriceChange && !hasPeriod)) return
+    const input = { ...period, name, priceCzk, ...(isPaymentDateRequired && { paymentDueOn }) }
     switch (action.kind) {
       case "price":
         if (action.termIds.length === 0) return
@@ -114,8 +124,10 @@ export function useBatchTermDialog({ action, eventId, onSaved, onClose }: BatchT
     isPriceChange,
     period,
     setPeriod,
-    isCalendarOpen,
-    setCalendarOpen,
+    isPaymentDateRequired,
+    paymentDueOn,
+    setPaymentDueOn,
+    paymentDateError: hasSubmitted ? invalidPaymentDate : null,
     name,
     setName,
     price,
