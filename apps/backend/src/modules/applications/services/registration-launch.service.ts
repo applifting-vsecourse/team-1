@@ -10,7 +10,7 @@ import {
   ScheduledRegistrationScope,
 } from "@/modules/applications/repositories/registration-launch.repository"
 import { AppException } from "@/shared/errors/app.exception"
-import { HttpStatus, Injectable } from "@nestjs/common"
+import { HttpStatus, Injectable, Logger } from "@nestjs/common"
 
 const rejectionStatus: Record<RegistrationLaunchRejection, HttpStatus> = {
   REGISTRATION_ALREADY_LAUNCHED: HttpStatus.CONFLICT,
@@ -21,6 +21,8 @@ const rejectionStatus: Record<RegistrationLaunchRejection, HttpStatus> = {
 
 @Injectable()
 export class RegistrationLaunchService {
+  private readonly logger = new Logger(RegistrationLaunchService.name)
+
   constructor(
     private readonly repository: RegistrationLaunchRepository,
     private readonly unitOfWork: UnitOfWork,
@@ -46,9 +48,16 @@ export class RegistrationLaunchService {
   }
 
   async launchDue(scope: ScheduledRegistrationScope = {}): Promise<void> {
-    const due = await this.repository.dueEventIds(new Date(), scope)
-    for (const id of due) {
-      await this.unitOfWork.forEvent(id, (tx) => this.launchDueUnderLock(tx, id))
+    const now = new Date()
+    const due = await this.repository.findDueStates(now, scope)
+    for (const { id, state } of due) {
+      if (!canLaunchRegistration(state, now)) continue
+      // The snapshot avoids locking unready events, while the locked read protects the write.
+      try {
+        await this.unitOfWork.forEvent(id, (tx) => this.launchDueUnderLock(tx, id))
+      } catch (error) {
+        this.logger.error(`Scheduled registration launch failed for event ${id}`, error)
+      }
     }
   }
 

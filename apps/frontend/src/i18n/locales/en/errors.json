@@ -99,7 +99,7 @@
   "ROOM_FULL": "This room has no free bed.",
   "ROOM_HAS_ASSIGNMENTS": "Move the participants assigned to this room first.",
   "ROOM_LOCKED": "The room is locked. Reload the distribution and confirm the change.",
-  "ROOM_MOVE_OUTDATED": "The rooms or assignments changed. Close this dialog and reopen the move.",
+  "ROOM_MOVE_OUTDATED": "The rooms or assignments changed. Close this dialog and reopen it.",
   "ROOM_NAME_TAKEN": "A room with this name already exists in the event.",
   "ROOM_NOT_IN_TERM": "The room does not belong to this term.",
   "ROOM_PROPOSAL_OUTDATED": "The proposal is out of date, the assignments in the term changed meanwhile. Propose the distribution again.",

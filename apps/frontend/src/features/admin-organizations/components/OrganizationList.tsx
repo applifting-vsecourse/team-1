@@ -32,7 +32,7 @@ export function OrganizationList({ organizations }: { organizations: Organizatio
               <TableHead className="w-[30%]">{t("organization")}</TableHead>
               <TableHead>{t("created")}</TableHead>
               <TableHead className="text-right">{t("organizers")}</TableHead>
-              <TableHead className="text-right">{t("event", { ns: "adminFees" })}</TableHead>
+              <TableHead className="text-right">{t("events")}</TableHead>
               <TableHead className="text-right">{t("participants", { ns: "adminFees" })}</TableHead>
               <TableHead className="text-right">{t("fee", { ns: "adminFees" })}</TableHead>
               <TableHead

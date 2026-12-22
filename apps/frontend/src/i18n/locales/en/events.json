@@ -847,7 +847,7 @@
       "deleted_other": "Deleted {{count}} rooms",
       "keep": "Keep rooms",
       "lockedConfirm": "Confirming will also delete these locked rooms: {{names}}.",
-      "lockedResult": "Someone locked one or more skipped rooms in the meantime. Confirm their locks to delete them.",
+      "lockedResult": "Someone locked one or more skipped rooms in the meantime. To delete them, select them again and confirm in the dialog.",
       "occupied": "Has assigned participants and can’t be deleted.",
       "occupiedResult": "Someone assigned a participant to a room in the meantime. Rooms with assigned participants can’t be deleted.",
       "otherPages_few": "{{count}} on other pages",

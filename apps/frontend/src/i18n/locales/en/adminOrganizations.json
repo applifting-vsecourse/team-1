@@ -6,6 +6,7 @@
   "emptyEvents": "This organization has no events yet.",
   "emptyOrganizations": "No organizations have registered yet.",
   "eventCount": "Events: {{count}}",
+  "events": "Events",
   "loadFailed": "Organizations could not be loaded",
   "loadFailedMessage": "The server is not responding. Please try again in a moment.",
   "organization": "Organization",

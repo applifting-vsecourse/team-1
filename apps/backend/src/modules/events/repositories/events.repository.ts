@@ -42,11 +42,17 @@ const include = {
   _count: { select: { applications: true } },
 } as const
 
+type MigrationWindow = { startedAt: Date; finishedAt: Date }
+
 type EventRow = Prisma.EventGetPayload<{ include: typeof include }>
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
-function toStored(row: EventRow): StoredEvent {
+function toStored(row: EventRow, backfill: MigrationWindow | undefined = undefined): StoredEvent {
+  const launchedAt = row.registrationLaunchedAt
+  const registrationLaunchBackfilled = Boolean(
+    launchedAt && backfill && launchedAt >= backfill.startedAt && launchedAt <= backfill.finishedAt,
+  )
   const starts = row.terms.map((term) => isoDate(term.startsOn)).sort()
   const ends = row.terms.map((term) => isoDate(term.endsOn)).sort()
   const terms = row.terms.map((term) => ({
@@ -82,7 +88,8 @@ function toStored(row: EventRow): StoredEvent {
     evaluationModePending: row.evaluationModePending,
     setupCompleted: row.setupCompleted,
     scheduledRegistrationAt: row.scheduledRegistrationAt,
-    registrationLaunchedAt: row.registrationLaunchedAt,
+    registrationLaunchedAt: launchedAt,
+    registrationLaunchBackfilled,
     modules: {
       payments: row.paymentsEnabled,
       documentsLogistics: row.documentsLogisticsEnabled,
@@ -113,7 +120,10 @@ export class EventsRepository {
 
   async findById(id: string): Promise<StoredEvent | null> {
     const row = await this.prisma.event.findUnique({ where: { id }, include })
-    return row ? toStored(row) : null
+    const backfill = row?.registrationLaunchedAt
+      ? await this.registrationBackfillWindow()
+      : undefined
+    return row ? toStored(row, backfill) : null
   }
 
   async findByOrganizations(organizationIds: string[]): Promise<StoredEvent[]> {
@@ -122,7 +132,23 @@ export class EventsRepository {
       include,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     })
-    return rows.map(toStored)
+    const backfill = rows.some((row) => row.registrationLaunchedAt)
+      ? await this.registrationBackfillWindow()
+      : undefined
+    return rows.map((row) => toStored(row, backfill))
+  }
+
+  private async registrationBackfillWindow(): Promise<MigrationWindow | undefined> {
+    // The backfill wrote CURRENT_TIMESTAMP while applying this migration. Round its bounds
+    // to the precision of the event column on the same clock that supplied that timestamp.
+    const windows = await this.prisma.$queryRaw<MigrationWindow[]>`
+      SELECT "started_at"::timestamptz(3) AS "startedAt",
+             "finished_at"::timestamptz(3) AS "finishedAt"
+      FROM "_prisma_migrations"
+      WHERE "migration_name" = '20261220091000_registration_launch'
+        AND "finished_at" IS NOT NULL AND "rolled_back_at" IS NULL
+    `
+    return windows[0]
   }
 
   async create(tx: Transaction, event: NewEvent): Promise<StoredEvent> {

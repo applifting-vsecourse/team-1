@@ -162,6 +162,27 @@ describe("EventSetup", () => {
     expect(screen.getByRole("link", { name: "Open settings" })).toBeVisible()
   })
 
+  it.each([true, false])(
+    "keeps the checklist step complete and hides backfilled dates (%s)",
+    async (isLaunchBackfilled) => {
+      renderSetup({
+        ...base,
+        termCount: 1,
+        evaluationModePending: false,
+        registrationLaunchedAt: "2027-01-01T10:00:00Z",
+        registrationLaunchBackfilled: isLaunchBackfilled,
+        missing: ["ROOM"],
+      })
+
+      const step = (await screen.findByRole("heading", { name: "Registration launch" })).closest(
+        "li",
+      )
+      expect(step).toHaveTextContent(
+        isLaunchBackfilled ? "Registration launched" : /Launched .+2027/,
+      )
+    },
+  )
+
   it("says that every term has started and offers no link or setup step (D-271)", async () => {
     renderSetup({
       ...base,

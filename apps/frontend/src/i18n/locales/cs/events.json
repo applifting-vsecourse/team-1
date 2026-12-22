@@ -847,7 +847,7 @@
       "deleted_other": "Smazáno {{count}} pokojů",
       "keep": "Ponechat pokoje",
       "lockedConfirm": "Potvrzením smažete i tyto zamčené pokoje: {{names}}.",
-      "lockedResult": "Některé z vynechaných pokojů někdo mezitím zamkl. Pro jejich smazání potvrďte zámek.",
+      "lockedResult": "Některé z vynechaných pokojů někdo mezitím zamkl. Pro smazání je vyberte znovu a potvrďte v dialogu.",
       "occupied": "Má přiřazené účastníky, nejde smazat.",
       "occupiedResult": "Mezitím do pokoje někdo přiřadil účastníka. Pokoj s přiřazenými účastníky nejde smazat.",
       "otherPages_few": "z toho {{count}} na jiných stránkách",
