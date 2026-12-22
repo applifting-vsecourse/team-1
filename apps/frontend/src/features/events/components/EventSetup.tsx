@@ -46,12 +46,13 @@ export function EventSetup({ eventId }: { eventId: string }) {
     !(event.scheduledRegistrationAt && canLaunchNow(event))
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={cn("flex flex-col gap-6", event.registrationPaused && "max-sm:gap-4")}>
       <RegistrationOverviewStatus event={event} />
       {event.applicationsOpen ? (
         <RegistrationShareLink
           key={event.id}
           link={applicationLink(event.publicToken)}
+          isPaused={event.registrationPaused}
         />
       ) : null}
       {shouldShowChecklist ? <MissingSteps event={event} /> : null}

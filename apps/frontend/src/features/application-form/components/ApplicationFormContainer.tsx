@@ -38,6 +38,7 @@ function ApplicationFormForLink({ token, event }: { token: string; event: Public
   useConnectionFeedback()
   const navigate = useNavigate()
   const submit = useSubmitApplication(token)
+  const errorCode = apiErrorCode(submit.error)
 
   return (
     <ApplicationForm
@@ -45,7 +46,8 @@ function ApplicationFormForLink({ token, event }: { token: string; event: Public
       draftKey={token}
       isDone={submit.isSuccess}
       errorMessage={submit.error?.message}
-      isRateLimited={apiErrorCode(submit.error) === "TOO_MANY_REQUESTS"}
+      isRateLimited={errorCode === "TOO_MANY_REQUESTS"}
+      isRegistrationPausedError={errorCode === "REGISTRATION_PAUSED"}
       onReview={() => submit.reset()}
       onSubmit={async (values) => {
         let accessToken: string

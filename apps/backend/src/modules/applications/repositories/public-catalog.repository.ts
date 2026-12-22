@@ -54,6 +54,7 @@ export class PublicCatalogRepository {
       where: published,
       select: {
         publicToken: true,
+        registrationPausedAt: true,
         name: true,
         location: true,
         evaluationModePending: true,
@@ -80,7 +81,7 @@ export class PublicCatalogRepository {
         })),
         ...summarizeTerms(event.terms),
         hasPhoto: event.photo !== null,
-        isOpenForApplications: true,
+        isOpenForApplications: event.registrationPausedAt === null,
       }))
       .sort(
         (a, b) =>
@@ -104,6 +105,7 @@ export class PublicCatalogRepository {
         location: true,
         contactEmail: true,
         contactPhone: true,
+        registrationPausedAt: true,
         organization: { select: { name: true } },
         photo: { select: { id: true } },
         terms: termsInclude,
@@ -121,6 +123,7 @@ export class PublicCatalogRepository {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
+      registrationPaused: event.registrationPausedAt !== null,
       terms: offeredTerms(event.terms, today).map((term) => ({
         id: term.id,
         name: term.name,

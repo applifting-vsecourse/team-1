@@ -286,6 +286,7 @@
     "errorTitle": "Couldn't load the event",
     "openPage": "Open page",
     "ready": {
+      "pausedTitle": "Application link",
       "title": "The application is available"
     },
     "setup": {
@@ -459,6 +460,26 @@
     },
     "whenReady": "As soon as the event meets the requirements",
     "willLaunch": "Registration will launch"
+  },
+  "registrationPause": {
+    "badge": "Registration paused",
+    "body": "New applications cannot be submitted. Received applications are unchanged.",
+    "dialogBody": "New applications cannot be submitted, even if someone is already filling one out. Received applications are unchanged. You can resume registration at any time.",
+    "dialogTitle": "Pause registration?",
+    "noteHint": "Only event organizers can see this note. Applicants cannot see the reason.",
+    "noteLabel": "Internal note (optional)",
+    "overviewNote": "Internal note: {{note}}",
+    "overviewTitle": "Registration is paused",
+    "pause": "Pause registration",
+    "pauseFailed": "Could not pause registration.",
+    "paused": "Paused",
+    "pausedAt": "Paused since",
+    "pausedBy": "{{dateTime}} · {{name}}",
+    "pausedToast": "Registration has been paused.",
+    "privateNote": "Internal note · only visible to organizers",
+    "resume": "Resume registration",
+    "resumeFailed": "Could not resume registration.",
+    "resumedToast": "Registration has resumed."
   },
   "roomAssignmentLock": {
     "back": "Back",

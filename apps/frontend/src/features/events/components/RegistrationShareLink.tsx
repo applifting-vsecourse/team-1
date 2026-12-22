@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 
 // Figma: Přehled · přihlášky spuštěné, odkaz · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28129-29239
-export function RegistrationShareLink({ link }: { link: string }) {
+// Figma: Přehled · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233089 (mobile 28331-233188)
+export function RegistrationShareLink({ link, isPaused }: { link: string; isPaused: boolean }) {
   const { t } = useTranslation("events")
   const headingId = useId()
   const [isCopied, setIsCopied] = useState(false)
@@ -18,7 +19,7 @@ export function RegistrationShareLink({ link }: { link: string }) {
         id={headingId}
         className="font-semibold tracking-tight"
       >
-        {t("overview.ready.title")}
+        {t(isPaused ? "overview.ready.pausedTitle" : "overview.ready.title")}
       </h2>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input

@@ -17,6 +17,7 @@ import { mock, MockProxy } from "jest-mock-extended"
 import { ApplicationsService } from "./applications.service"
 
 const event: SubmissionEvent = {
+  registrationPaused: false,
   id: "e1",
   organizationId: "o1",
   organizationName: "Alpine Collective",

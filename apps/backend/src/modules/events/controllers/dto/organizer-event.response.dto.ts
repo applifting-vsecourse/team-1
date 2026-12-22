@@ -168,6 +168,18 @@ export class OrganizerEventResponseDto {
   @ApiProperty({ description: "The application link works; otherwise the public page is a 404." })
   applicationsOpen!: boolean
 
+  @ApiProperty()
+  registrationPaused!: boolean
+
+  @ApiProperty({ type: String, nullable: true, description: "Pause instant, in UTC." })
+  registrationPausedAt!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Organizer who paused registration." })
+  registrationPausedByName!: string | null
+
+  @ApiProperty({ type: String, nullable: true, description: "Internal organizer note." })
+  registrationPauseNote!: string | null
+
   @ApiProperty({ type: String, nullable: true, description: "Scheduled launch instant, in UTC." })
   scheduledRegistrationAt!: string | null
 
@@ -226,6 +238,10 @@ export class OrganizerEventResponseDto {
       applicationsOpen: event.applicationsOpen,
       scheduledRegistrationAt: event.scheduledRegistrationAt?.toISOString() ?? null,
       registrationLaunchedAt: event.registrationLaunchedAt?.toISOString() ?? null,
+      registrationPaused: event.registrationPaused,
+      registrationPausedAt: event.registrationPausedAt?.toISOString() ?? null,
+      registrationPausedByName: event.registrationPausedByName,
+      registrationPauseNote: event.registrationPauseNote,
       registrationOverdue: event.registrationOverdue,
       setupCompleted: event.setupCompleted || event.missing.length === 0,
       allTermsStarted: event.allTermsStarted,

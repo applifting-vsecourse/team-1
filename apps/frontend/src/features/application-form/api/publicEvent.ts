@@ -19,6 +19,7 @@ export const publicEventSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   location: z.string().nullable(),
+  registrationPaused: z.boolean().default(false),
   terms: z.array(publicTermSchema),
 })
 export type PublicEvent = z.infer<typeof publicEventSchema>
