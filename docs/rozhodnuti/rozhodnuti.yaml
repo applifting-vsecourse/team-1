@@ -7706,4 +7706,5 @@ rozhodnuti:
   dokumentace:
   - soubor: docs/PROJEKT.md
     popis: 'nejzazší pevné datum splatnosti u termínu'
-    stav: ceka
+    stav: hotovo
+    commit: c44ba413c
