@@ -10,6 +10,10 @@
     "organizedBy": "Pořádá",
     "phone": "Telefon",
     "priceColumn": "Cena",
+    "registrationPaused": {
+      "description": "Organizace přihlašování dočasně pozastavila. Zkuste to prosím později.",
+      "title": "Přihlašování je pozastavené"
+    },
     "showFewerTerms": "Zobrazit méně",
     "showMoreTerms_few": "Zobrazit další {{count}} termíny",
     "showMoreTerms_many": "Zobrazit dalších {{count}} termínů",

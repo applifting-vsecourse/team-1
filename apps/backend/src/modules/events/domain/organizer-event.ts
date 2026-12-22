@@ -16,6 +16,7 @@ import { termAcceptsSelection } from "@/modules/applications/domain/term-selecti
 import { todayInPrague } from "@/modules/applications/domain/waitlist-expiry"
 import { areModulesLocked, EventModules } from "@/modules/events/domain/event-modules"
 import { SectionVisits } from "@/modules/events/domain/module-sections"
+import { RegistrationPause } from "@/modules/events/domain/registration-pause"
 
 /** A term in the event list: its dates, name and how full it is. */
 export type EventTermSummary = {
@@ -33,7 +34,7 @@ export type EventTermSummary = {
 }
 
 /** What the repository returns: the event plus the counts the readiness check needs. */
-export type StoredEvent = RegistrationLaunch & {
+export interface StoredEvent extends RegistrationLaunch, RegistrationPause {
   id: string
   organizationId: string
   organizationName: string
@@ -90,6 +91,7 @@ export type OrganizerEvent = Omit<StoredEvent, "organizationEvents"> &
     /** Every offered term has started, so nobody can apply any more (D-271). */
     allTermsStarted: boolean
     registrationOverdue: boolean
+    registrationPaused: boolean
     /** The application link works (public page answers 200). */
     applicationsOpen: boolean
     /** What the organizer still has to add before it does. */
@@ -135,6 +137,7 @@ export function toOrganizerEvent(stored: StoredEvent, now: Date, rollout: string
     isFree,
     allTermsStarted,
     registrationOverdue: !canOpen && isRegistrationOverdue(event, now),
+    registrationPaused: event.registrationPausedAt !== null,
     applicationsOpen: event.registrationLaunchedAt !== null && canOpen,
     missing: missingForApplications(setup),
     evaluationModeLocked: isEvaluationModeLocked({ applicationCount: event.applicationCount }),

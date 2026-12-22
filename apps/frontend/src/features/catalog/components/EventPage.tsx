@@ -1,12 +1,13 @@
 import { useState } from "react"
 import { Link } from "@tanstack/react-router"
-import { ChevronDown, MapPin } from "lucide-react"
+import { ChevronDown, MapPin, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ROUTES } from "@/app/routes"
 import { CopyButton } from "@/components/atoms/CopyButton"
 import { DateTile } from "@/components/atoms/DateTile"
 import { BackLink } from "@/components/molecules/BackLink"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -26,6 +27,7 @@ const STICKY_TERMS = 3
 // Many terms: first eight and „Zobrazit další…“ as in 27413-17449 / 27413-17584 (mobile 27413-17719 / 27413-17826), kept in this card.
 // System B (2026-11-27): each term row starts with its date tile (term 27424-16440, Datovka 27719-4271).
 // Figma (Design system v2): Stránka akce · kontakt rozbalený · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-27854 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28352-28005
+// Figma (Design system v2): Stránka akce · pozastaveno · https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233281 / https://www.figma.com/design/6MuZPIqmrziZoZwyqEKsyK/Design-system-v2?node-id=28331-233366
 export function EventPage({ event }: { event: CatalogEventDetail }) {
   const { t } = useTranslation("catalog")
   const [isContactOpen, setIsContactOpen] = useState(false)
@@ -184,33 +186,50 @@ export function EventPage({ event }: { event: CatalogEventDetail }) {
                 : t("event.showMoreTerms", { count: hiddenCount })}
             </Button>
           ) : null}
+          {event.registrationPaused ? (
+            <Alert
+              variant="warning"
+              className="border-status-warning/30"
+            >
+              <TriangleAlert aria-hidden />
+              <AlertTitle>{t("event.registrationPaused.title")}</AlertTitle>
+              <AlertDescription className="text-foreground">
+                {t("event.registrationPaused.description")}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <>
+              <Button
+                asChild
+                size="lg"
+                className="w-full max-md:hidden"
+              >
+                {apply}
+              </Button>
+              <p className="text-center text-xs font-medium text-muted-foreground">
+                {t("event.applyNote")}
+              </p>
+            </>
+          )}
+        </Card>
+      </div>
+      {event.registrationPaused ? null : (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-card px-4 py-3 md:hidden">
+          {price !== null ? (
+            <p className="text-base font-semibold whitespace-nowrap text-foreground">
+              {event.terms.length > 1 ? `${t("price.from")} ` : null}
+              {formatTermPrice(price)}
+            </p>
+          ) : null}
           <Button
             asChild
             size="lg"
-            className="w-full max-md:hidden"
+            className="w-55"
           >
             {apply}
           </Button>
-          <p className="text-center text-xs font-medium text-muted-foreground">
-            {t("event.applyNote")}
-          </p>
-        </Card>
-      </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-card px-4 py-3 md:hidden">
-        {price !== null ? (
-          <p className="text-base font-semibold whitespace-nowrap text-foreground">
-            {event.terms.length > 1 ? `${t("price.from")} ` : null}
-            {formatTermPrice(price)}
-          </p>
-        ) : null}
-        <Button
-          asChild
-          size="lg"
-          className="w-55"
-        >
-          {apply}
-        </Button>
-      </div>
+        </div>
+      )}
     </article>
   )
 }

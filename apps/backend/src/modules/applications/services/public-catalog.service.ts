@@ -2,6 +2,7 @@ import {
   Catalog,
   CatalogEventDetail,
   organizationsOf,
+  toCatalogEvent,
 } from "@/modules/applications/domain/public-catalog"
 import { PublicCatalogRepository } from "@/modules/applications/repositories/public-catalog.repository"
 import { AppException } from "@/shared/errors/app.exception"
@@ -17,7 +18,8 @@ export class PublicCatalogService {
 
   async list(): Promise<Catalog> {
     await this.registration.launchDue({ publishedInCatalog: true })
-    const events = await this.repository.listPublished()
+    const published = await this.repository.listPublished()
+    const events = published.map(toCatalogEvent)
     return { organizations: organizationsOf(events), events }
   }
 

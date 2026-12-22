@@ -64,6 +64,10 @@ export const organizerEventSchema = z.object({
   registrationLaunchedAt: z.string().nullable().default(null),
   registrationLaunchBackfilled: z.boolean().optional(),
   registrationOverdue: z.boolean().default(false),
+  registrationPaused: z.boolean().default(false),
+  registrationPausedAt: z.string().nullable().default(null),
+  registrationPausedByName: z.string().nullable().default(null),
+  registrationPauseNote: z.string().nullable().default(null),
   /** The event meets or has previously met the initial setup requirements. */
   setupCompleted: z.boolean().optional(),
   /** Every offered term has started: registration is closed (D-271). */
