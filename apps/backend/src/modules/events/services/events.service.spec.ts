@@ -38,6 +38,7 @@ const stored: StoredEvent = {
   cancellationStartsOn: null,
   cancellationTerms: null,
   paymentPeriodDays: 10,
+  isPaymentDateFixed: false,
   automaticPaymentReminder: false,
   startsOn: null,
   endsOn: null,

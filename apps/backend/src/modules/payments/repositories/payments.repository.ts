@@ -6,6 +6,7 @@ import { prismaTransaction, Transaction } from "@/core/prisma/unit-of-work"
 import { Prisma } from "@/generated/prisma/client"
 import {
   computePaymentDeadline,
+  type FixedPaymentDate,
   type PaymentPeriod,
 } from "@/modules/applications/domain/payment-deadline"
 import { planPaymentDebtRenewal } from "@/modules/applications/domain/payment-debt-renewal"
@@ -20,6 +21,7 @@ import {
   resolvePaymentAmount,
 } from "@/modules/applications/domain/pricing"
 import {
+  FIXED_PAYMENT_DATE_SELECT,
   PAYMENT_PERIOD_SELECT,
   toPaymentPeriod,
 } from "@/modules/applications/repositories/payment-period.select"
@@ -43,7 +45,16 @@ const include = {
   terms: {
     include: {
       paymentReminderSentBy: { select: { name: true } },
-      term: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
+      term: {
+        select: {
+          id: true,
+          number: true,
+          name: true,
+          startsOn: true,
+          endsOn: true,
+          ...FIXED_PAYMENT_DATE_SELECT,
+        },
+      },
       payments: {
         include: { recordedBy: { select: { name: true } } },
       },
@@ -81,6 +92,7 @@ const toDomain = (row: Row): PaymentApplication => ({
     startsOn: applicationTerm.term.startsOn,
     endsOn: applicationTerm.term.endsOn,
     paymentPeriodStartedAt: applicationTerm.paymentPeriodStartedAt,
+    fixedPaymentDate: applicationTerm.term,
     paymentReminderSentAt: applicationTerm.paymentReminderSentAt,
     paymentReminderDeliveredAt: applicationTerm.paymentReminderDeliveredAt,
     paymentReminderSentByName: applicationTerm.paymentReminderSentBy?.name ?? null,
@@ -411,6 +423,7 @@ export class PaymentsRepository {
       owedCzk: number
       paymentPeriodStartedAt: Date | null
       paymentPeriod: PaymentPeriod
+      fixedPaymentDate: FixedPaymentDate
       name: string | null
       startsOn: Date
       endsOn: Date
@@ -419,7 +432,15 @@ export class PaymentsRepository {
     const terms = await tx.applicationTerm.findMany({
       where: { applicationId, status: "CONFIRMED" },
       include: {
-        term: { select: { number: true, name: true, startsOn: true, endsOn: true } },
+        term: {
+          select: {
+            number: true,
+            name: true,
+            startsOn: true,
+            endsOn: true,
+            ...FIXED_PAYMENT_DATE_SELECT,
+          },
+        },
         application: { select: { event: { select: PAYMENT_PERIOD_SELECT } } },
         payments: { where: { cancelledAt: null }, select: { amountCzk: true } },
       },
@@ -430,6 +451,7 @@ export class PaymentsRepository {
       owedCzk: computeTermOwed(term, term.payments),
       paymentPeriodStartedAt: term.paymentPeriodStartedAt,
       paymentPeriod: toPaymentPeriod(term.application.event),
+      fixedPaymentDate: term.term,
       name: term.term.name,
       startsOn: term.term.startsOn,
       endsOn: term.term.endsOn,
