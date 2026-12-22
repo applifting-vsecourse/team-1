@@ -75,6 +75,8 @@
   "PASSWORD_ALREADY_SET": "Your password is already set.",
   "PASSWORD_REQUIRED": "Set your password first, then you can continue.",
   "PAYMENT_ALREADY_RECORDED": "This payment was already recorded with a different amount. Refresh the detail.",
+  "PAYMENT_DATES_REQUIRED": "Enter a payment due date for each term.",
+  "PAYMENT_DATE_IN_PAST": "The date cannot be in the past.",
   "PAYMENT_RECEIPT_ALREADY_CANCELLED": "The original entry has already been corrected or cancelled. Refresh the history.",
   "PAYMENT_REMINDER_NOT_ALLOWED": "The payment reminder can no longer be sent to this application: it was already sent, is switched off, or nothing is overdue.",
   "PAYMENT_TERM_NOT_IN_APPLICATION": "The selected term does not belong to this application.",

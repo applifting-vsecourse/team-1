@@ -403,6 +403,7 @@ model Event {
   registrationLaunchedAt   DateTime? @db.Timestamptz(3)
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
+  isPaymentDateFixed   Boolean        @default(false)
   // Past values of the period: a term keeps the one valid when its period started (D-156).
   paymentPeriodChanges EventPaymentPeriodChange[]
   // D-325: the one payment reminder goes out by itself after the deadline only when the organizer
@@ -499,6 +500,8 @@ model Term {
   name           String?
   startsOn       DateTime     @db.Date
   endsOn         DateTime     @db.Date
+  paymentDueOn   DateTime?    @db.Date
+  paymentDateChanges TermPaymentDateChange[]
   // The ids refer to the event's daily schedule. Null uses the default meal of the term.
   firstMealId    String?
   lastMealId     String?
@@ -525,6 +528,18 @@ model Term {
   @@index([organizationId])
   @@index([eventId])
   @@map("term")
+}
+
+// A null previous date represents the days-from-confirmation mode.
+model TermPaymentDateChange {
+  id            String   @id @default(cuid())
+  termId        String
+  term          Term     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  previousDueOn DateTime? @db.Date
+  changedAt     DateTime @db.Timestamptz(3)
+
+  @@index([termId, changedAt])
+  @@map("term_payment_date_change")
 }
 
 // Kind of transport: a ride with a place and time of departure, or "own transport" — the
