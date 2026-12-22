@@ -1,13 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 
 import type { RoomGroupOptions } from "@/features/events/api/room-assignments"
 import { RoomGroupDialog } from "@/features/events/components/RoomGroupDialog"
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
-vi.mock("@/lib/api-client", () => ({ api: { get, post } }))
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api-client")>()),
+  api: { get, post },
+}))
+
+beforeEach(() => {
+  get.mockReset()
+  post.mockReset()
+})
 
 const applicants = ["Jana", "Eva", "Petra"].map((firstName) => ({
   applicationId: firstName,
@@ -124,4 +132,50 @@ it("offers only eligible defaults and confirms a locked room before adding beds 
       },
     },
   )
+})
+
+it.each(["ROOM_FULL", "ROOM_MOVE_OUTDATED"])("reloads room options after %s", async (code) => {
+  const room = { id: "room-12", name: "Room 12", freeBeds: 1, isLocked: false }
+  const load = (freeBeds: number) => ({
+    json: () =>
+      Promise.resolve({ participants: applicants, terms: [group("Other", { ...room, freeBeds })] }),
+  })
+  get.mockReturnValueOnce(load(code === "ROOM_FULL" ? 0 : 1)).mockReturnValueOnce(load(2))
+  const { HTTPError: KyError } = await import("ky")
+  const request = new Request("https://example.test/rooms", { method: "POST" })
+  const error = Object.assign(
+    new KyError(new Response(null, { status: 409 }), request, {} as never),
+    { code },
+  )
+  post.mockRejectedValueOnce(error)
+  const onClose = vi.fn()
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RoomGroupDialog
+        eventId="event"
+        termId="source-term"
+        roomId="source-room"
+        sourceTerm={dates}
+        roomName="Room 12"
+        roomSummary="Room 12 · 3 / 4"
+        onClose={onClose}
+        onCloseAutoFocus={vi.fn()}
+      />
+    </QueryClientProvider>,
+  )
+  if (code === "ROOM_FULL") {
+    await user.click(await screen.findByRole("checkbox", { name: "Jana Test" }))
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.click(await screen.findByRole("button", { name: "Assign as an extra bed" }))
+  } else {
+    await user.click(await screen.findByRole("button", { name: "Assign" }))
+  }
+  await user.click(await screen.findByRole("button", { name: "Reload options" }))
+
+  expect(await screen.findByRole("checkbox", { name: "Eva Test" })).toBeChecked()
+  expect(get).toHaveBeenCalledTimes(2)
+  expect(post).toHaveBeenCalledOnce()
+  expect(onClose).not.toHaveBeenCalled()
+  expect(screen.queryByRole("button", { name: "Reload options" })).toBeNull()
 })

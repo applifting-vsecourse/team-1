@@ -570,6 +570,8 @@
     "missing": "V tom termínu není pokoj se stejným názvem. Přiřazení se tu nezmění.",
     "noCandidates": "Účastníci nemají v dalších termínech žádné přiřazení ke změně.",
     "noRoom": "Teď bez pokoje",
+    "outdated": "Pokoje nebo přiřazení se mezitím změnily.",
+    "reload": "Načíst nabídku znovu",
     "roomsStayLocked_few": "Pokoje zůstanou zamčené: {{rooms}}.",
     "roomsStayLocked_many": "Pokoje zůstanou zamčené: {{rooms}}.",
     "roomsStayLocked_one": "{{rooms}} zůstane zamčený.",

@@ -142,10 +142,8 @@ export class EventsService {
   }
 
   /**
-   * Turning a module on works at any time; turning one off only while the event has no
-   * application (D-320) and is not the free one (D-322). Decided under the event lock the
-   * submission takes too, so an application arriving meanwhile either comes first (409 here) or
-   * after the module is already off.
+   * An application locks enabled modules (D-320), as does a free event for an organization
+   * created since the offer began. The shared event lock orders module changes and submissions.
    */
   async setModules(
     user: Identity,
@@ -281,8 +279,9 @@ export class EventsService {
   }
 
   /**
-   * Only an event without applications can be deleted. In eligible organizations the next
-   * oldest event becomes free (D-349), so it gets every module in the same transaction.
+   * Only an event without applications can be deleted. For organizations created since the
+   * offer began, deletion can make the oldest remaining event free and enables all its modules
+   * in the same transaction.
    */
   async delete(user: Identity, eventId: string): Promise<void> {
     const { organizationId } = await this.organizationAccess.assertCanAccessEvent(user, eventId)
