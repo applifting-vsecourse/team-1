@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils"
 import type { TransportSummary } from "@/features/transport/api/transport"
 import { TransportCapacity } from "@/features/transport/components/TransportCapacity"
 
-import { TransportAbsentList } from "./TransportAbsentList"
 import { TransportCardMenu } from "./TransportCardMenu"
 import { TransportCardParticipantCount } from "./TransportCardParticipantCount"
 import { TransportCardSummary } from "./TransportCardSummary"
@@ -44,8 +43,7 @@ export function TransportCard({
 }) {
   const { t } = useTranslation("transport")
   const [isOpen, setIsOpen] = useState(false)
-  const { absent, capacity, departureAt, departurePlace, exceededBy, id, participantsCount } =
-    transport
+  const { capacity, departureAt, departurePlace, exceededBy, id, participantsCount } = transport
   const hasCapacity = capacity !== null
   const name = transport.kind === "OWN" ? t("own") : transport.name
 
@@ -118,19 +116,13 @@ export function TransportCard({
         )}
 
         {/* Above the row's stretched trigger, so the names can be clicked. */}
-        <CollapsibleContent className="relative z-10 col-span-full flex flex-col gap-3">
+        <CollapsibleContent className="relative z-10 col-span-full">
           <div className="border-t px-3 py-2 lg:px-4 lg:py-3">
             <TransportParticipantsPreview
               eventId={eventId}
               transportId={id}
             />
           </div>
-          {absent.length > 0 && (
-            <TransportAbsentList
-              eventId={eventId}
-              absent={absent}
-            />
-          )}
         </CollapsibleContent>
       </Collapsible>
     </Card>

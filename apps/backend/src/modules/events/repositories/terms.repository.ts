@@ -27,6 +27,7 @@ function toTerm(row: TermRow): EventTerm {
     name: row.name,
     startsOn: isoDate(row.startsOn),
     endsOn: isoDate(row.endsOn),
+    paymentDueOn: row.paymentDueOn && isoDate(row.paymentDueOn),
     priceCzk: row.priceCzk,
     roomMode: row.roomMode,
     roomCount: row.rooms.length,
@@ -53,15 +54,12 @@ export class TermsRepository {
     return row ? toTerm(row) : null
   }
 
-  /** Null if the event no longer belongs to the organization, zero if it has no terms. */
-  async findLastNumber(
-    tx: Transaction,
-    organizationId: string,
-    eventId: string,
-  ): Promise<number | null> {
+  /** The current mode and highest term number, zero if the event has no terms. */
+  async findCreationContext(tx: Transaction, organizationId: string, eventId: string) {
     const event = await prismaTransaction(tx).event.findFirst({
       where: { id: eventId, organizationId },
       select: {
+        isPaymentDateFixed: true,
         terms: {
           where: { organizationId },
           orderBy: { number: "desc" },
@@ -70,7 +68,12 @@ export class TermsRepository {
         },
       },
     })
-    return event ? (event.terms[0]?.number ?? 0) : null
+    return (
+      event && {
+        lastNumber: event.terms[0]?.number ?? 0,
+        isPaymentDateFixed: event.isPaymentDateFixed,
+      }
+    )
   }
 
   async create(
@@ -86,6 +89,7 @@ export class TermsRepository {
         eventId,
         number: input.number,
         ...this.toData(input),
+        paymentDueOn: input.paymentDueOn && new Date(input.paymentDueOn),
         roomMode: roomSetup?.roomMode,
         rooms: roomSetup && {
           createMany: { data: roomSetup.rooms.map((room) => ({ ...room, organizationId })) },
@@ -108,6 +112,7 @@ export class TermsRepository {
         eventId,
         number: input.number,
         ...this.toData(input),
+        paymentDueOn: input.paymentDueOn && new Date(input.paymentDueOn),
       })),
     })
   }
