@@ -18,6 +18,7 @@ export function TransportChoice({
   options,
   placeholder,
   isDisabled,
+  disabledOptionId,
   onChange,
 }: {
   id?: string
@@ -26,6 +27,7 @@ export function TransportChoice({
   options: TransportSummary[]
   placeholder: string
   isDisabled?: boolean
+  disabledOptionId?: string
   onChange: (value: string) => void
 }) {
   const { t } = useTranslation("transport")
@@ -52,6 +54,7 @@ export function TransportChoice({
             <SelectItem
               key={option.id}
               value={option.id}
+              disabled={option.id === disabledOptionId}
               textValue={name}
               className="text-sm *:[span]:last:w-full"
             >

@@ -40,6 +40,12 @@ export function AssignTransportDialog({
   const { t } = useTranslation("transport")
   const [transportId, setTransportId] = useState("")
   const option = options.find((item) => item.id === transportId)
+  const firstTransportId = participants[0]?.transportId
+  const unchangedTransportId =
+    firstTransportId &&
+    participants.every((participant) => participant.transportId === firstTransportId)
+      ? firstTransportId
+      : undefined
   const added = participants.filter((participant) => participant.transportId !== transportId).length
   const preview = useQuery(
     transportAssignmentPreviewQueryOptions(
@@ -78,6 +84,7 @@ export function AssignTransportDialog({
             value={transportId}
             options={options}
             isDisabled={isPending}
+            disabledOptionId={unchangedTransportId}
             placeholder={t("choicePlaceholder")}
             onChange={setTransportId}
           />
