@@ -9,6 +9,7 @@ import {
   freeEventId,
   groupAdminFees,
   OrganizationEvents,
+  wasConfirmed,
 } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import {
@@ -96,12 +97,28 @@ export class EventFeesService {
     const heads = await this.repository.findHeads(organizationId)
     const head = heads.find((candidate) => candidate.id === eventId)
     if (!head) throw new AppException(HttpStatus.NOT_FOUND, "NOT_FOUND")
-    const applications = (await this.repository.findApplicationTerms([eventId])).get(eventId) ?? []
+    const applications = (await this.findApplicationTerms([eventId])).get(eventId) ?? []
     return {
       modules: head.modules,
       participants: countFeeParticipants(applications),
       isFree: freeEventIds(heads, this.config.freeFirstEventFrom).has(eventId),
     }
+  }
+
+  private async findApplicationTerms(eventIds: string[]): Promise<Map<string, FeeApplication[]>> {
+    const byEvent = new Map<string, FeeApplication[]>(eventIds.map((id) => [id, []]))
+    const facts = await this.repository.findApplicationTermFacts(eventIds)
+    // Applications that were never confirmed contribute nothing. A formerly confirmed
+    // term can affect another application by the same participant, so keep its identity.
+    const relevant = facts
+      .map(({ terms, ...application }) => ({ ...application, terms: terms.filter(wasConfirmed) }))
+      .filter(({ terms }) => terms.length > 0)
+    const identities = await this.repository.findApplicationIdentities(relevant.map(({ id }) => id))
+    for (const { id, eventId, terms } of relevant) {
+      const identity = identities.get(id)
+      if (identity) byEvent.get(eventId)?.push({ ...identity, terms })
+    }
+    return byEvent
   }
 
   /** Events whose first term starts within `from`–`to` (ISO dates, both included). */
@@ -111,7 +128,7 @@ export class EventFeesService {
     const freeIds = freeEventIds(heads, this.config.freeFirstEventFrom)
     // A cancelled term that still carries a fee keeps its event in the period it started in, even
     // when a later term is still on offer. Only events with a cancelled term need weighing.
-    const applications = await this.repository.findApplicationTerms(
+    const applications = await this.findApplicationTerms(
       heads.filter((head) => head.hasCancelledTerm).map((head) => head.id),
     )
     const inPeriod = heads.flatMap((head) => {
@@ -123,7 +140,7 @@ export class EventFeesService {
     const missing = inPeriod
       .filter(({ head }) => !applications.has(head.id))
       .map(({ head }) => head.id)
-    for (const [eventId, list] of await this.repository.findApplicationTerms(missing)) {
+    for (const [eventId, list] of await this.findApplicationTerms(missing)) {
       applications.set(eventId, list)
     }
     return groupAdminFees(
@@ -145,7 +162,7 @@ export class EventFeesService {
     const batchSize = 25
     for (let offset = 0; offset < heads.length; offset += batchSize) {
       const batch = heads.slice(offset, offset + batchSize)
-      const applications = await this.repository.findApplicationTerms(batch.map(({ id }) => id))
+      const applications = await this.findApplicationTerms(batch.map(({ id }) => id))
       for (const head of batch) {
         const events = eventsByOrganization.get(head.organizationId) ?? []
         const terms = applications.get(head.id) ?? []

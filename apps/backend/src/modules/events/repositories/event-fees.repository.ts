@@ -1,6 +1,5 @@
 import { PrismaService } from "@/core/prisma/prisma.service"
-import { Prisma } from "@/generated/prisma/client"
-import { FeeApplication } from "@/modules/applications/domain/event-fee"
+import { FeeApplication, FeeTerm } from "@/modules/applications/domain/event-fee"
 import { EventModules } from "@/modules/events/domain/event-modules"
 import { Injectable } from "@nestjs/common"
 
@@ -19,14 +18,13 @@ export type FeeEventHead = {
   hasCancelledTerm: boolean
 }
 
-// Only terms that reached a billable status can influence a fee, including its cancellation history.
-const everConfirmed: Prisma.ApplicationTermWhereInput = {
-  OR: [
-    { status: { in: ["CONFIRMED", "ARCHIVED"] } },
-    { statusChanges: { some: { toStatus: "CONFIRMED" } } },
-    { statusChanges: { some: { fromStatus: { in: ["CONFIRMED", "ARCHIVED"] } } } },
-  ],
+type ApplicationTermFacts = {
+  id: string
+  eventId: string
+  terms: FeeTerm[]
 }
+
+type ApplicationIdentity = Omit<FeeApplication, "terms">
 
 @Injectable()
 export class EventFeesRepository {
@@ -65,18 +63,14 @@ export class EventFeesRepository {
     }))
   }
 
-  /** Per event, the terms of each application with the history of their status. */
-  async findApplicationTerms(eventIds: string[]): Promise<Map<string, FeeApplication[]>> {
-    if (eventIds.length === 0) return new Map()
+  async findApplicationTermFacts(eventIds: string[]): Promise<ApplicationTermFacts[]> {
+    if (eventIds.length === 0) return []
     const applications = await this.prisma.application.findMany({
-      where: { eventId: { in: eventIds }, terms: { some: everConfirmed } },
+      where: { eventId: { in: eventIds } },
       select: {
+        id: true,
         eventId: true,
-        firstName: true,
-        lastName: true,
-        birthDate: true,
         terms: {
-          where: everConfirmed,
           select: {
             status: true,
             term: { select: { startsOn: true, cancelledAt: true } },
@@ -85,22 +79,28 @@ export class EventFeesRepository {
         },
       },
     })
-    const byEvent = new Map<string, FeeApplication[]>()
-    for (const application of applications) {
-      const list = byEvent.get(application.eventId) ?? []
-      list.push({
-        firstName: application.firstName,
-        lastName: application.lastName,
-        birthDate: application.birthDate.toISOString().slice(0, 10),
-        terms: application.terms.map((applicationTerm) => ({
-          status: applicationTerm.status,
-          startsOn: applicationTerm.term.startsOn,
-          isTermCancelled: applicationTerm.term.cancelledAt !== null,
-          history: applicationTerm.statusChanges,
-        })),
-      })
-      byEvent.set(application.eventId, list)
-    }
-    return byEvent
+    return applications.map(({ terms, ...application }) => ({
+      ...application,
+      terms: terms.map(({ status, term, statusChanges }) => ({
+        status,
+        startsOn: term.startsOn,
+        isTermCancelled: term.cancelledAt !== null,
+        history: statusChanges,
+      })),
+    }))
+  }
+
+  async findApplicationIdentities(ids: string[]): Promise<Map<string, ApplicationIdentity>> {
+    if (ids.length === 0) return new Map()
+    const rows = await this.prisma.application.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, firstName: true, lastName: true, birthDate: true },
+    })
+    return new Map(
+      rows.map(({ id, birthDate, ...name }) => [
+        id,
+        { ...name, birthDate: birthDate.toISOString().slice(0, 10) },
+      ]),
+    )
   }
 }
