@@ -35,7 +35,8 @@ vi.stubGlobal(
 
 // Radix's select uses pointer APIs jsdom doesn't have.
 Element.prototype.hasPointerCapture = () => false
-Element.prototype.scrollIntoView = vi.fn()
+const scroll = vi.fn<Element["scrollIntoView"]>()
+Element.prototype.scrollIntoView = scroll
 
 const { get, post, patch, success } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -592,7 +593,6 @@ describe("accommodation by term", () => {
     await user.hover(roomTrigger)
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Jana Šimková")
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("Barbora")
-    const scroll = vi.mocked(Element.prototype.scrollIntoView)
     scroll.mockClear()
     await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
     expect(onSelectView).toHaveBeenLastCalledWith("overview", "t1", 1)
@@ -628,9 +628,7 @@ describe("accommodation by term", () => {
       },
     })
     expect(await screen.findByText("No room")).toBeInTheDocument()
-    const scroll = vi.mocked(Element.prototype.scrollIntoView)
     scroll.mockClear()
-    const matchMedia = window.matchMedia
     vi.stubGlobal("matchMedia", () => ({ matches: true }))
     try {
       await user.click(screen.getByRole("button", { name: "Show in rooms: Barbora Šimková" }))
@@ -639,7 +637,7 @@ describe("accommodation by term", () => {
       expect(scroll).toHaveBeenLastCalledWith({ block: "center", behavior: "instant" })
       expect(scroll.mock.contexts.at(-1)).toBe(row)
     } finally {
-      vi.stubGlobal("matchMedia", matchMedia)
+      vi.unstubAllGlobals()
     }
     await user.click(screen.getByRole("radio", { name: "Individual requests" }))
     await user.click(screen.getByRole("radio", { name: "Rooms" }))

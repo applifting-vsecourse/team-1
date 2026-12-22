@@ -3,7 +3,7 @@ export const participantHighlightClass =
 
 export function focusHighlightedParticipant(row: HTMLLIElement | null) {
   if (!row) return
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  const shouldReduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   row.focus({ preventScroll: true })
-  row.scrollIntoView?.({ block: "center", behavior: reduceMotion ? "instant" : "smooth" })
+  row.scrollIntoView?.({ block: "center", behavior: shouldReduceMotion ? "instant" : "smooth" })
 }
