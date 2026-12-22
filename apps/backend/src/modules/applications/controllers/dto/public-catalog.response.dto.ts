@@ -50,7 +50,7 @@ export class CatalogEventDto {
   @ApiProperty({ type: Number, nullable: true, example: 4500, description: "Whole CZK." })
   fromPriceCzk!: number | null
 
-  @ApiProperty({ description: "The application link works." })
+  @ApiProperty({ description: "The event currently accepts applications." })
   isOpenForApplications!: boolean
 
   @ApiProperty({ description: "A photo can be loaded from the photo endpoint." })
@@ -91,6 +91,9 @@ export class CatalogResponseDto {
 }
 
 export class CatalogEventDetailResponseDto {
+  @ApiProperty()
+  registrationPaused!: boolean
+
   @ApiProperty({ description: "Token of the application link." })
   publicToken!: string
 
@@ -127,6 +130,7 @@ export class CatalogEventDetailResponseDto {
       location: event.location,
       contactEmail: event.contactEmail,
       contactPhone: event.contactPhone,
+      registrationPaused: event.registrationPaused,
       terms: event.terms.map((term) => PublicTermDto.fromDomain(term)),
       hasPhoto: event.hasPhoto,
     }

@@ -79,6 +79,9 @@ describe("public catalog (integration)", () => {
       expect(text).not.toContain("bankAccount")
       expect(text).not.toContain("2900123456")
       expect(text).not.toContain("evaluationMode")
+      expect(text).not.toContain("registrationPausedAt")
+      expect(text).not.toContain("registrationPausedByName")
+      expect(text).not.toContain("registrationPauseNote")
     }
     expect(Object.keys(JSON.parse(detail)).sort()).toEqual([
       "contactEmail",
@@ -89,6 +92,7 @@ describe("public catalog (integration)", () => {
       "name",
       "organizationName",
       "publicToken",
+      "registrationPaused",
       "terms",
     ])
   })

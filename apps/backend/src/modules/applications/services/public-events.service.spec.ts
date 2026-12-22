@@ -5,6 +5,7 @@ import { mock, MockProxy } from "jest-mock-extended"
 import { PublicEventsService } from "./public-events.service"
 
 const event: PublicEvent = {
+  registrationPaused: false,
   name: "Letní kemp 2027",
   description: null,
   location: null,

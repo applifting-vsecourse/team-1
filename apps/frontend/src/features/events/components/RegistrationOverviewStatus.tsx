@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card"
 import { termTitle } from "@/lib/term-label"
 
 import type { OrganizerEvent } from "@/features/events/api/events"
+import { PausedRegistrationBanner } from "@/features/events/components/PausedRegistrationBanner"
 import {
   canLaunchNow,
   REGISTRATION_SCHEDULE_ANCHOR,
@@ -37,6 +38,9 @@ export function RegistrationOverviewStatus({ event }: { event: OrganizerEvent })
         <AlertDescription>{t("overview.allTermsStarted")}</AlertDescription>
       </Alert>
     )
+  }
+  if (event.registrationPaused) {
+    return <PausedRegistrationBanner event={event} />
   }
   if (launched && !event.applicationsOpen) {
     return (

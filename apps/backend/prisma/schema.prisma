@@ -403,6 +403,9 @@ model Event {
   setupCompleted         Boolean @default(false)
   scheduledRegistrationAt DateTime? @db.Timestamptz(3)
   registrationLaunchedAt   DateTime? @db.Timestamptz(3)
+  registrationPausedAt     DateTime? @db.Timestamptz(3)
+  registrationPausedByName String?
+  registrationPauseNote    String?
   // D-099: payment period from confirmation; D-101: restarted when a correction creates a debt.
   paymentPeriodDays    Int            @default(10)
   isPaymentDateFixed   Boolean        @default(false)
